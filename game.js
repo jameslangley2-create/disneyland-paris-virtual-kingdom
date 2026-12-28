@@ -461,6 +461,8 @@ function makeRecoveryScene(){
   const plaza=BABYLON.MeshBuilder.CreateGround("recovery-plaza",{width:78,height:58},scene);plaza.position.set(0,.03,112);plaza.material=mat(scene,"recovery-paving","#c9c0ad");
   const fountain=BABYLON.MeshBuilder.CreateCylinder("fountain-base",{height:1,diameter:12,tessellation:32},scene);fountain.position.set(0,.5,112);fountain.material=mat(scene,"recovery-stone","#b6a17c");
   const water=BABYLON.MeshBuilder.CreateCylinder("fountain-water",{height:.3,diameter:10,tessellation:32},scene);water.position.set(0,1,112);water.material=mat(scene,"recovery-water","#6eabc0");
+  const fountainJet=BABYLON.MeshBuilder.CreateCylinder("fountain-jet",{height:2,diameter:.18,tessellation:12},scene);fountainJet.position.set(0,2.5,112);fountainJet.material=mat(scene,"recovery-jet","#e8c77b");
+  const fountainTop=BABYLON.MeshBuilder.CreateSphere("fountain-top",{diameter:.8,segments:12},scene);fountainTop.position.set(0,3.5,112);fountainTop.material=mat(scene,"recovery-top","#e8c77b");
   const player=new BABYLON.TransformNode("player",scene);player.position.set(0,0,132);
   const avatarMat=mat(scene,"recovery-avatar","#385b78"),skinMat=mat(scene,"recovery-skin","#d6a27e"),hairMat=mat(scene,"recovery-hair","#503a32");
   const body=BABYLON.MeshBuilder.CreateBox("recovery-body",{width:1,height:1.3,depth:.55},scene);body.position.y=1.35;body.material=avatarMat;body.parent=player;
