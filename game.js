@@ -81,7 +81,15 @@ function makeScene() {
   // Main Street buildings
   function building(x,z,w,d,baseColor,accentColor,sign) {
     const root = new BABYLON.TransformNode("street-building",scene); root.position.set(x,0,z);
-    const body = BABYLON.MeshBuilder.CreateBox("facade",{width:w,height:8,depth:d},scene); body.position.y=4; body.material=mat(scene,"facade-"+x+"-"+z,baseColor); body.parent=root;
+    // Ground floor is built as an open-front shop shell so its interior can be seen from Main Street.
+    const wallMat=mat(scene,"shop-interior-wall-"+x+"-"+z,"#e8d9c2");
+    const floorMat=mat(scene,"shop-interior-floor-"+x+"-"+z,"#9a8065");
+    const floor=BABYLON.MeshBuilder.CreateBox("shop-interior-floor",{width:w-.5,height:.18,depth:d-.5},scene);floor.position.set(0,.12,0);floor.material=floorMat;floor.parent=root;
+    for(const side of [-1,1]){const wall=BABYLON.MeshBuilder.CreateBox("shop-side-wall",{width:.35,height:7.8,depth:d},scene);wall.position.set(side*(w/2-.15),3.9,0);wall.material=mat(scene,"shop-side-wall-mat-"+x+"-"+z+"-"+side,baseColor);wall.parent=root;}
+    const rearWall=BABYLON.MeshBuilder.CreateBox("shop-rear-wall",{width:w,height:7.8,depth:.35},scene);rearWall.position.set(0,3.9,-d/2+.15);rearWall.material=wallMat;rearWall.parent=root;
+    const lintel=BABYLON.MeshBuilder.CreateBox("shop-front-lintel",{width:w,height:.65,depth:.55},scene);lintel.position.set(0,7.65,d/2-.1);lintel.material=mat(scene,"shop-lintel-"+x+"-"+z,baseColor);lintel.parent=root;
+    const frontLeft=BABYLON.MeshBuilder.CreateBox("shop-front-pier",{width:1.05,height:7.6,depth:.6},scene);frontLeft.position.set(-w/2+.5,3.8,d/2-.1);frontLeft.material=cream;frontLeft.parent=root;
+    const frontRight=BABYLON.MeshBuilder.CreateBox("shop-front-pier",{width:1.05,height:7.6,depth:.6},scene);frontRight.position.set(w/2-.5,3.8,d/2-.1);frontRight.material=cream;frontRight.parent=root;
     const upper = BABYLON.MeshBuilder.CreateBox("upper-floor",{width:w*.94,height:3.3,depth:d*.92},scene); upper.position.y=9.2; upper.material=mat(scene,"upper-"+x+"-"+z,accentColor); upper.parent=root;
     const awning = BABYLON.MeshBuilder.CreateBox("awning",{width:w*.55,height:.35,depth:2.2},scene); awning.position.set(0,3.5,d/2+.8); awning.material=red; awning.parent=root;
     const roofBox = BABYLON.MeshBuilder.CreateBox("roofline",{width:w+0.6,height:.6,depth:d+.5},scene); roofBox.position.y=11.1; roofBox.material=dark; roofBox.parent=root;
@@ -89,13 +97,32 @@ function makeScene() {
       const win=BABYLON.MeshBuilder.CreateBox("window",{width:1.25,height:1.8,depth:.18},scene); win.position.set(-w/2+1.6+i*(w-2.8)/Math.max(1,Math.floor(w/3)-1),7.8,d/2+.12); win.material=roof; win.parent=root;
     }
     // Ground-floor shop windows, entrance door and facade trim.
-    const door=BABYLON.MeshBuilder.CreateBox("shop-door",{width:1.8,height:3.5,depth:.22},scene);door.position.set(0,1.8,d/2+.14);door.material=dark;door.parent=root;
-    const doorTop=BABYLON.MeshBuilder.CreateBox("door-transom",{width:2,height:.45,depth:.25},scene);doorTop.position.set(0,3.65,d/2+.15);doorTop.material=gold;doorTop.parent=root;
+    const doorFrameMat=mat(scene,"door-frame-"+x+"-"+z,"#6b4937");
+    for(const dx of [-1,1]){const jamb=BABYLON.MeshBuilder.CreateBox("shop-door-jamb",{width:.18,height:3.7,depth:.3},scene);jamb.position.set(dx*.98,1.85,d/2+.18);jamb.material=doorFrameMat;jamb.parent=root;}
+    const doorTop=BABYLON.MeshBuilder.CreateBox("door-transom",{width:2.15,height:.22,depth:.3},scene);doorTop.position.set(0,3.7,d/2+.18);doorTop.material=gold;doorTop.parent=root;
+    const doorThreshold=BABYLON.MeshBuilder.CreateBox("door-threshold",{width:2.1,height:.12,depth:.65},scene);doorThreshold.position.set(0,.08,d/2+.25);doorThreshold.material=gold;doorThreshold.parent=root;
     for(const wx of [-w*.29,w*.29]){
-      const lowerWin=BABYLON.MeshBuilder.CreateBox("shop-window-lower",{width:2.2,height:2.5,depth:.2},scene);lowerWin.position.set(wx,2.2,d/2+.14);lowerWin.material=roof;lowerWin.parent=root;
+      const lowerWin=BABYLON.MeshBuilder.CreateBox("shop-window-lower",{width:2.2,height:2.5,depth:.2},scene);lowerWin.position.set(wx,2.2,d/2+.14);lowerWin.material=mat(scene,"shop-glass-"+x+"-"+z+"-"+wx,"#91b6c2");lowerWin.material.alpha=.22;lowerWin.parent=root;
       const sill=BABYLON.MeshBuilder.CreateBox("shop-window-sill",{width:2.5,height:.22,depth:.45},scene);sill.position.set(wx,.95,d/2+.22);sill.material=gold;sill.parent=root;
     }
     for(const px of [-w/2+.35,w/2-.35]){const pilaster=BABYLON.MeshBuilder.CreateBox("shop-pilaster",{width:.45,height:8.3,depth:.5},scene);pilaster.position.set(px,4.1,d/2+.2);pilaster.material=cream;pilaster.parent=root;}
+    // Furnished interiors: counters, display cases, shelving, wall art and warm ambient lights.
+    const wood=mat(scene,"interior-wood-"+x+"-"+z,"#684632"), brass=mat(scene,"interior-brass-"+x+"-"+z,"#c49a50"), rug=mat(scene,"interior-rug-"+x+"-"+z,"#7d3e43");
+    const rugMesh=BABYLON.MeshBuilder.CreateBox("shop-rug",{width:5.2,height:.06,depth:4.2},scene);rugMesh.position.set(0,.25,1.15);rugMesh.material=rug;rugMesh.parent=root;
+    const counter=BABYLON.MeshBuilder.CreateBox("shop-counter",{width:6.1,height:1.15,depth:1.15},scene);counter.position.set(0,.78,-1.55);counter.material=wood;counter.parent=root;
+    const counterTop=BABYLON.MeshBuilder.CreateBox("shop-counter-top",{width:6.3,height:.13,depth:1.3},scene);counterTop.position.set(0,1.42,-1.55);counterTop.material=brass;counterTop.parent=root;
+    for(const side of [-1,1]){
+      const shelf=BABYLON.MeshBuilder.CreateBox("shop-display-shelf",{width:2.6,height:.18,depth:1.0},scene);shelf.position.set(side*3.6,2.1,-4.3);shelf.material=wood;shelf.parent=root;
+      const shelfTop=BABYLON.MeshBuilder.CreateBox("shop-display-shelf",{width:2.6,height:.18,depth:1.0},scene);shelfTop.position.set(side*3.6,3.45,-4.3);shelfTop.material=wood;shelfTop.parent=root;
+      for(let i=0;i<3;i++){const display=BABYLON.MeshBuilder.CreateBox("shop-merchandise-display",{width:.48,height:.62,depth:.42},scene);display.position.set(side*3.6+(i-1)*.72,2.48,-4.3);display.material=i===1?brass:cream;display.parent=root;}
+      const bracket=BABYLON.MeshBuilder.CreateBox("shop-shelf-support",{width:.12,height:1.2,depth:.12},scene);bracket.position.set(side*3.6,2.8,-4.72);bracket.material=brass;bracket.parent=root;
+    }
+    const rearDisplay=BABYLON.MeshBuilder.CreateBox("shop-rear-display",{width:3.8,height:1.8,depth:.35},scene);rearDisplay.position.set(0,2.5,-6.0);rearDisplay.material=wood;rearDisplay.parent=root;
+    const interiorSign=BABYLON.MeshBuilder.CreatePlane("shop-interior-sign",{width:3.2,height:.75},scene);interiorSign.position.set(0,4.2,-5.77);interiorSign.parent=root;
+    const interiorTexture=new BABYLON.DynamicTexture("shop-interior-sign-texture-"+x+"-"+z,{width:512,height:128},scene,false);interiorTexture.drawText(sign,null,86,"bold 56px Georgia","#f8e8c9","transparent",true);
+    const interiorSignMat=new BABYLON.StandardMaterial("shop-interior-sign-material-"+x+"-"+z,scene);interiorSignMat.diffuseTexture=interiorTexture;interiorSignMat.emissiveColor=new BABYLON.Color3(.45,.34,.2);interiorSignMat.backFaceCulling=false;interiorSign.material=interiorSignMat;
+    const ceilingLight=BABYLON.MeshBuilder.CreateSphere("shop-pendant-light",{diameter:.42,segments:10},scene);ceilingLight.position.set(0,6.65,0);ceilingLight.material=brass;ceilingLight.parent=root;
+    const glow=new BABYLON.PointLight("shop-warm-light-"+x+"-"+z,new BABYLON.Vector3(x,5,z+1),scene);glow.diffuse=new BABYLON.Color3(1,.72,.43);glow.intensity=.42;glow.range=19;
     const signBoard=BABYLON.MeshBuilder.CreateBox("shop-sign",{width:w*.7,height:.85,depth:.25},scene); signBoard.position.set(0,5.2,d/2+.3); signBoard.material=gold; signBoard.parent=root;
     const label=BABYLON.MeshBuilder.CreatePlane("sign-text",{width:w*.66,height:.7},scene); label.position.set(0,5.2,d/2+.45); label.parent=root;
     const tex=new BABYLON.DynamicTexture("sign-texture",{width:512,height:128},scene,false); tex.hasAlpha=true; tex.drawText(sign, null, 88, "bold 58px Georgia", "#35271d", "transparent", true); const tm=new BABYLON.StandardMaterial("sign-mat",scene); tm.diffuseTexture=tex; tm.emissiveColor=new BABYLON.Color3(.5,.4,.25); tm.backFaceCulling=false; label.material=tm;
