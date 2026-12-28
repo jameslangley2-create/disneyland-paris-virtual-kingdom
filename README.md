@@ -71,3 +71,15 @@ This is a visual-quality foundation built from procedural geometry; imported bes
 ## Notes
 
 This is an original fan-made prototype and is not affiliated with, endorsed by, or sponsored by The Walt Disney Company or Disneyland Paris. Visuals are procedural placeholders; later releases can replace them with custom art and more detailed park environments.
+
+
+## Current development — Main Street shop update
+
+The current build adds contextual visits to four Main Street destinations: Café Belle, Discovery Arcade, Castle Gifts and Market Street Bakery. Each destination has its own collectible pin available for Park Coins. The Emporium remains available from the main toolbar with the Castle Discovery Pin.
+
+- Walk close to a shopfront and select **VISIT SHOP**.
+- Buy a shop pin with earned Park Coins and view it in the Pin Album.
+- Coins, purchased pins and the first-discovery rewards are saved in the browser's local storage on that device/browser.
+- This is local single-player progress for now; accounts and cloud synchronisation are not implemented.
+
+The next development focus is giving the shops more convincing 3D interiors and then opening another themed park area. The world is still built from procedural Babylon.js geometry; imported high-detail character and environment assets are a later visual upgrade.
