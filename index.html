@@ -12,6 +12,20 @@
 <body>
   <main id="game-shell">
     <canvas id="renderCanvas" aria-label="3D Virtual Kingdom game world"></canvas>
+    <section class="splash-screen" id="splash-screen" aria-label="Virtual Kingdom title screen">
+      <div class="splash-skyline" aria-hidden="true"><span class="splash-castle">♜</span><span class="splash-star">✦</span><span class="splash-star splash-star-two">✧</span></div>
+      <div class="splash-content">
+        <div class="splash-emblem" aria-hidden="true"><span>✦</span></div>
+        <div class="splash-kicker">A NEW PARK ADVENTURE</div>
+        <h1>DISNEYLAND PARIS<br><span>VIRTUAL KINGDOM</span></h1>
+        <div class="splash-rule"><i></i><span>✦</span><i></i></div>
+        <div class="splash-version">CURRENT BUILD <strong>0.3</strong></div>
+        <p class="splash-credit">WORK IN PROGRESS BY <strong>WEEZYJIM</strong></p>
+        <p class="splash-status">Currently single-player · Multiplayer coming soon</p>
+        <button id="click-to-play" class="click-to-play" type="button">CLICK TO PLAY <span>✦</span></button>
+        <small class="splash-footnote">Your kingdom awaits</small>
+      </div>
+    </section>
     <header class="topbar">
       <div class="brand"><span class="brand-mark">✦</span><div><strong>VIRTUAL KINGDOM</strong><small>DISNEYLAND PARIS</small></div></div>
       <div class="wallet"><span>✧</span><strong id="coin-count">250</strong><small>COINS</small></div>
@@ -38,7 +52,7 @@
         <div id="panel-content"></div>
       </section>
     </div>
-    <div class="character-creator" id="character-creator">
+    <div class="character-creator hidden" id="character-creator">
       <section class="creator-card">
         <div class="eyebrow">YOUR ADVENTURE STARTS HERE</div>
         <h1>Create your park avatar</h1>
@@ -59,6 +73,6 @@
     <div class="toast hidden" id="toast" role="status"></div>
     <div class="loading" id="loading"><div class="loading-star">✦</div><strong>Welcome to Virtual Kingdom</strong><small>The Esplanade is waiting</small></div>
   </main>
-  <script type="module" src="./game.js?v=20261228-esplanade8"></script>
+  <script type="module" src="./game.js?v=20261228-splash03"></script>
 </body>
 </html>
