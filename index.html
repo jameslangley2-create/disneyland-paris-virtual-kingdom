@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#101827">
+  <meta name="description" content="Explore Disneyland Paris Virtual Kingdom, a browser-based 3D park world.">
+  <title>Disneyland Paris Virtual Kingdom</title>
+  <link rel="stylesheet" href="./style.css">
+  <script src="https://cdn.babylonjs.com/babylon.js"></script>
+</head>
+<body>
+  <main id="game-shell">
+    <canvas id="renderCanvas" aria-label="3D Virtual Kingdom game world"></canvas>
+    <header class="topbar">
+      <div class="brand"><span class="brand-mark">✦</span><div><strong>VIRTUAL KINGDOM</strong><small>DISNEYLAND PARIS</small></div></div>
+      <div class="wallet"><span>✧</span><strong id="coin-count">250</strong><small>COINS</small></div>
+    </header>
+    <section class="quest-card" id="quest-card">
+      <div class="eyebrow">YOUR FIRST ADVENTURE</div>
+      <strong id="quest-title">A Kingdom to Discover</strong>
+      <p id="quest-copy">Explore the plaza and discover Sleeping Beauty Castle.</p>
+      <div class="quest-progress"><span id="quest-progress"></span></div>
+      <small id="quest-status">0 / 2 discoveries</small>
+    </section>
+    <nav class="toolbar" aria-label="Game menu">
+      <button data-panel="shop"><span>🏬</span><b>Emporium</b></button>
+      <button data-panel="pins"><span>📌</span><b>Pin Album</b></button>
+      <button data-panel="map"><span>🗺️</span><b>Map</b></button>
+    </nav>
+    <div class="hint" id="hint">WASD / arrows to explore · Walk up to places to discover them</div>
+    <div class="touch-controls" id="touch-controls"><div class="stick" id="stick"><div class="stick-knob" id="stick-knob"></div></div><button id="run-button">RUN</button></div>
+    <div class="panel-backdrop hidden" id="panel-backdrop">
+      <section class="panel" role="dialog" aria-modal="true" aria-labelledby="panel-title">
+        <button class="close" id="close-panel" aria-label="Close">×</button>
+        <div class="eyebrow">VIRTUAL KINGDOM</div>
+        <h2 id="panel-title">The Emporium</h2>
+        <div id="panel-content"></div>
+      </section>
+    </div>
+    <div class="toast hidden" id="toast" role="status"></div>
+    <div class="loading" id="loading"><div class="loading-star">✦</div><strong>Opening the gates…</strong><small>Preparing your kingdom</small></div>
+  </main>
+  <script type="module" src="./game.js"></script>
+</body>
+</html>
