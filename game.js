@@ -166,6 +166,17 @@ function applyAvatarAppearance(){
 }
 try{const saved=JSON.parse(localStorage.getItem("vk-avatar")||"null");if(saved){for(const key of Object.keys(state.avatar)){if(key==="name"&&typeof saved[key]==="string")state.avatar[key]=saved[key].slice(0,18);else if(key==="hairStyle"&&hairStyles.includes(saved[key]))state.avatar[key]=saved[key];else if(key==="outfitStyle"&&outfitStyles.includes(saved[key]))state.avatar[key]=saved[key];else if(avatarPalettes[key]?.includes(saved[key]))state.avatar[key]=saved[key];}}}catch(_){}
 applyAvatarAppearance();
+function setupCharacterCreator(){
+  let hasSaved=false;
+  try{hasSaved=localStorage.getItem("vk-avatar")!==null;}catch(_){}
+  const creator=document.getElementById("character-creator");
+  const configs=[["creator-skin","skin",avatarPalettes.skin],["creator-hair","hair",avatarPalettes.hair],["creator-outfit","outfit",avatarPalettes.outfit],["creator-trousers","trousers",avatarPalettes.trousers],["creator-hair-style","hairStyle",hairStyles],["creator-outfit-style","outfitStyle",outfitStyles]];
+  configs.forEach(([id,key,values])=>{const select=document.getElementById(id);select.innerHTML=values.map(v=>'<option value="'+v+'">'+(v.startsWith("#")?v.toUpperCase():v.charAt(0).toUpperCase()+v.slice(1))+'</option>').join("");select.value=state.avatar[key];select.addEventListener("change",()=>{state.avatar[key]=select.value;applyAvatarAppearance();});});
+  document.getElementById("creator-name").value=state.avatar.name;
+  document.getElementById("create-character").addEventListener("click",()=>{state.avatar.name=document.getElementById("creator-name").value.trim().slice(0,18)||"Park Guest";saveAvatar();creator.classList.add("hidden");showToast("Welcome, "+state.avatar.name+"!");});
+  if(hasSaved)creator.classList.add("hidden");
+}
+setupCharacterCreator();
 const enterButton=document.getElementById("enter-park");
 enterButton.addEventListener("click",()=>{
   if(state.gateOpened)return;
@@ -181,6 +192,7 @@ function updateQuest(){
   else{ui.title.textContent="Welcome to the Kingdom!";ui.copy.textContent="You've discovered the castle and the Emporium. Your next adventure awaits.";}
 }
 function discover(id,label){if(state.discoveries.has(id))return;state.discoveries.add(id);updateQuest();showToast("Discovery unlocked: "+label+" · +50 coins");state.coins+=50;ui.coins.textContent=state.coins;}
+function saveAvatar(){try{localStorage.setItem("vk-avatar",JSON.stringify(state.avatar));}catch(_){}}
 function openPanel(type){
   ui.panel.classList.remove("hidden");
   if(type==="shop"){
@@ -193,9 +205,10 @@ function openPanel(type){
     ui.panelContent.innerHTML=state.pins.length?state.pins.map(p=>'<div class="pin-item"><div class="item-icon">📌</div><div class="item-info"><strong>'+p+'</strong><small>Collected · Virtual Kingdom</small></div></div>').join(""):'<p class="empty-note">Your album is waiting for its first pin. Visit the Emporium and collect the Castle Discovery Pin.</p>';
   }else if(type==="avatar"){
     ui.panelTitle.textContent="My Avatar";
-    const fields=[["skin","Skin tone"],["hair","Hair colour"],["outfit","Outfit"],["trousers","Trousers"]];
-    ui.panelContent.innerHTML='<p class="empty-note">Make this character yours. Your choices are saved on this device.</p>'+fields.map(([key,label])=>'<label class="avatar-field"><span>'+label+'</span><select data-avatar-choice="'+key+'">'+avatarPalettes[key].map(color=>'<option value="'+color+'" '+(state.avatar[key]===color?"selected":"")+'>'+color.toUpperCase()+'</option>').join("")+'</select></label>').join("")+'<div class="avatar-preview-note">✦ Appearance updates instantly</div>';
-    ui.panelContent.querySelectorAll("[data-avatar-choice]").forEach(select=>select.addEventListener("change",()=>{const key=select.dataset.avatarChoice;if(!avatarPalettes[key].includes(select.value))return;state.avatar[key]=select.value;applyAvatarAppearance();try{localStorage.setItem("vk-avatar",JSON.stringify(state.avatar));}catch(_){}showToast("Avatar appearance saved!");}));
+    const fields=[["skin","Skin tone"],["hair","Hair colour"],["outfit","Outfit colour"],["trousers","Trousers"]];
+    ui.panelContent.innerHTML='<p class="empty-note">Update your character. Changes appear on the 3D avatar and save automatically.</p><label class="avatar-field"><span>Character name</span><input id="avatar-name" maxlength="18" value="'+state.avatar.name+'"></label>'+fields.map(([key,label])=>'<label class="avatar-field"><span>'+label+'</span><select data-avatar-choice="'+key+'">'+avatarPalettes[key].map(color=>'<option value="'+color+'" '+(state.avatar[key]===color?"selected":"")+'>'+color.toUpperCase()+'</option>').join("")+'</select></label>').join("")+'<label class="avatar-field"><span>Hairstyle</span><select data-avatar-choice="hairStyle">'+hairStyles.map(v=>'<option value="'+v+'" '+(state.avatar.hairStyle===v?"selected":"")+'>'+v+'</option>').join("")+'</select></label><label class="avatar-field"><span>Outfit style</span><select data-avatar-choice="outfitStyle">'+outfitStyles.map(v=>'<option value="'+v+'" '+(state.avatar.outfitStyle===v?"selected":"")+'>'+v+'</option>').join("")+'</select></label><div class="avatar-preview-note">✦ Appearance updates instantly</div>';
+    document.getElementById("avatar-name").addEventListener("change",e=>{state.avatar.name=e.target.value.trim().slice(0,18)||"Park Guest";saveAvatar();});
+    ui.panelContent.querySelectorAll("[data-avatar-choice]").forEach(select=>select.addEventListener("change",()=>{const key=select.dataset.avatarChoice;const valid=key==="hairStyle"?hairStyles.includes(select.value):key==="outfitStyle"?outfitStyles.includes(select.value):avatarPalettes[key]?.includes(select.value);if(!valid)return;state.avatar[key]=select.value;applyAvatarAppearance();saveAvatar();showToast("Avatar updated!");}));
   }else{
     ui.panelTitle.textContent="Park Map";
     ui.panelContent.innerHTML='<div class="map-item"><div class="item-icon">🏰</div><div class="item-info"><strong>Sleeping Beauty Castle</strong><small>At the end of the central plaza</small></div></div><div class="map-item"><div class="item-icon">🏬</div><div class="item-info"><strong>Main Street Emporium</strong><small>On the left side of Main Street</small></div></div><p class="empty-note">This is the first district of the kingdom. More lands will open in future updates.</p>';
