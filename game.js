@@ -1,7 +1,59 @@
 import { finishEsplanade } from "./esplanade-materials.js?v=01";
 import { createExplorer } from "./avatar.js?v=20261228-motion05";
 const canvas = document.getElementById("renderCanvas");
-const engine = new BABYLON.Engine(canvas, true, { preserveDrawingBuffer: true, stencil: true, adaptToDeviceRatio: true });
+const engine = new BABYLON.Engine(canvas, true, { preserveDrawingBuffer: true, stencil: true, adaptToDeviceRatio: false });
+// Preferences are deliberately independent of saved avatars and inventory.
+const defaults={resolution:"auto",shadows:true,fps:false,distance:"13",sensitivity:"1",invert:false,touch:"auto",map:true,motion:false};
+const options={resolution:["auto","0.6","0.8","1"],distance:["9","13","17"],sensitivity:["0.5","0.75","1","1.5","2"],touch:["auto","on","off"]};
+const storageKey="vk-settings-v1";
+const prefs={...defaults};
+try{
+  const saved=JSON.parse(localStorage.getItem(storageKey));
+  for(const key of Object.keys(defaults)){
+    if(options[key]?options[key].includes(saved?.[key]):typeof saved?.[key]==="boolean")prefs[key]=saved[key];
+  }
+}catch{}
+const settings=document.getElementById("settings");
+const fpsLabel=document.getElementById("fps-label");
+let fpsTime=0;
+function setResolution(){
+  const ratio=window.devicePixelRatio||1;
+  const scale=prefs.resolution==="auto"?Math.min(ratio,window.matchMedia?.("(pointer: coarse)")?.matches?1.5:2):ratio*Number(prefs.resolution);
+  engine.setHardwareScalingLevel(1/scale);
+}
+function applySettings(){
+  setResolution();
+  world.scene.shadowsEnabled=prefs.shadows;
+  const camera=world.camera;
+  camera.radius=Number(prefs.distance);
+  camera.angularSensibilityX=1000/Number(prefs.sensitivity);
+  camera.angularSensibilityY=camera.angularSensibilityX*(prefs.invert?-1:1);
+  document.getElementById("mini-map-open").classList.toggle("hidden",!prefs.map);
+  document.getElementById("touch-controls").classList.toggle("force-touch",prefs.touch==="on");
+  document.getElementById("touch-controls").classList.toggle("no-touch",prefs.touch==="off");
+  document.getElementById("game-shell").classList.toggle("low-motion",prefs.motion);
+  fpsLabel.classList.toggle("hidden",!prefs.fps);
+}
+function fillSettings(values){
+  for(const key of Object.keys(defaults)){
+    document.getElementById("pref-"+key)[options[key]?"value":"checked"]=values[key];
+  }
+}
+document.getElementById("open-settings").addEventListener("click",()=>{
+  fillSettings(prefs);
+  settings.showModal();
+});
+document.getElementById("close-settings").addEventListener("click",()=>settings.close());
+document.getElementById("reset-settings").addEventListener("click",()=>fillSettings(defaults));
+document.getElementById("save-settings").addEventListener("click",()=>{
+  for(const key of Object.keys(defaults)){
+    prefs[key]=document.getElementById("pref-"+key)[options[key]?"value":"checked"];
+  }
+  applySettings();
+  settings.close();
+  try{localStorage.setItem(storageKey,JSON.stringify(prefs));}
+  catch{document.getElementById("splash-note").textContent="Settings applied for this session only.";}
+});
 const ui = {
   coins: document.getElementById("coin-count"),
   panel: document.getElementById("panel-backdrop"),
@@ -808,6 +860,7 @@ try{world=makeScene();}catch(error){sceneRecoveryError=error;console.error("Virt
 
 
 
+applySettings();
 let previewEngine=null,previewScene=null,previewParts=null;
 function applyAvatarAppearance(){
   world.avatarParts.apply(state.avatar);
@@ -974,7 +1027,7 @@ let jumpQueued=false;
 const isTypingTarget=target=>target instanceof HTMLElement && (target.isContentEditable || /INPUT|TEXTAREA|SELECT|BUTTON/.test(target.tagName));
 window.addEventListener("keydown",e=>{
   const key=e.key.toLowerCase();
-  if(previewEngine||isTypingTarget(e.target))return;
+  if(settings.open||!document.getElementById("splash-screen").classList.contains("splash-dismissed")||previewEngine||isTypingTarget(e.target))return;
   if(["w","a","s","d","arrowup","arrowdown","arrowleft","arrowright","shift"," "].includes(key))e.preventDefault();
   if(key===" "&&!e.repeat)jumpQueued=true;
   keys.add(key);
@@ -1068,7 +1121,8 @@ engine.runRenderLoop(()=>{
   if(Math.hypot(p.x,p.z+(-18))<12){discover("castle","Sleeping Beauty Castle");}
   if(Math.hypot(p.x+17,p.z-11)<10){discover("emporium","Main Street Emporium");}
   world.castleMarker.rotation.z+=dt*.5;world.shopMarker.rotation.z-=dt*.5;
-  drawZoneMap(document.getElementById("mini-map-canvas"),.7,true);
+  if(prefs.fps&&(fpsTime+=dt)>.5){fpsTime=0;fpsLabel.textContent=Math.round(engine.getFps())+" FPS";}
+  if(prefs.map)drawZoneMap(document.getElementById("mini-map-canvas"),.7,true);
   const fullMap=document.getElementById("zone-map-canvas");if(fullMap&&!ui.panel.classList.contains("hidden"))drawZoneMap(fullMap,state.mapZoom,false);
   const fountainJet=world.scene.getMeshByName("fountain-jet");if(fountainJet)fountainJet.position.y=3.65+Math.sin(performance.now()*.003)*.16;
   const fountainTop=world.scene.getMeshByName("fountain-top");if(fountainTop)fountainTop.position.y=4.45+Math.sin(performance.now()*.003)*.08;
@@ -1090,7 +1144,7 @@ engine.runRenderLoop(()=>{
   }
   world.scene.render();
 });
-window.addEventListener("resize",()=>engine.resize());
+window.addEventListener("resize",()=>{setResolution();engine.resize();previewEngine?.resize();});
 setTimeout(()=>document.getElementById("loading")?.classList.add("done"),850);
 window.addEventListener("error",()=>document.getElementById("loading")?.classList.add("done"));
 window.addEventListener("unhandledrejection",()=>document.getElementById("loading")?.classList.add("done"));

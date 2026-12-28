@@ -231,3 +231,31 @@
 .creator-card .creator-preview{grid-row:1/4}
 .creator-card h1{font-size:18px;margin:0}
 }
+
+.splash-screen{place-items:safe center}
+#open-settings,#settings button{color:#f6dfab;border:1px solid #e6c07970;background:#15283d;border-radius:24px;padding:10px 17px;cursor:pointer;font:600 14px system-ui}
+#open-settings{display:block;margin:2px auto 12px;min-width:170px}
+#open-settings span{margin-right:6px}
+#settings{width:min(460px,94vw);max-width:94vw;max-height:min(90dvh,740px);padding:0;border:1px solid #dcba7a;border-radius:20px;color:#fff5df;background:linear-gradient(145deg,#203853,#0e1a2b);text-align:left;box-shadow:0 20px 80px #0009;font:14px system-ui}
+#settings[open]{display:flex;flex-direction:column}
+#settings::backdrop{background:#020a16bd;backdrop-filter:blur(5px)}
+.settings-heading,.settings-actions,#settings label{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.settings-heading,.settings-actions{padding:12px 18px;flex:none}
+.settings-heading{border-bottom:1px solid #ffffff20}
+.settings-heading h2{font:600 25px Georgia;margin:0}
+#settings #close-settings{font-size:23px;line-height:1;padding:7px 12px}
+.settings-scroll{overflow:auto;overscroll-behavior:contain;padding:0 18px}
+#settings fieldset{border:0;margin:17px 0;padding:0;min-width:0}
+#settings legend{color:#eac883;font-size:12px;text-transform:uppercase;letter-spacing:1.5px;font-weight:bold}
+#settings label{min-height:44px;border-bottom:1px solid #ffffff10}
+#settings select{max-width:51%;font:inherit;padding:7px;border-radius:7px;color:#f7edd8;background:#101d31;border:1px solid #bba47788}
+#settings input{accent-color:#eec474;width:21px;height:21px}
+#settings-note{font-size:12px;color:#bdcddf}
+.settings-actions{border-top:1px solid #ffffff20}
+#settings #save-settings{color:#152237;background:linear-gradient(#ffe6ae,#d6aa62)}
+#settings button:hover,#open-settings:hover{filter:brightness(1.25)}
+#fps-label{position:absolute;top:92px;left:14px;background:#081722d9;padding:5px 9px;border-radius:7px;font:13px monospace;color:#fff;z-index:5;pointer-events:none}
+#touch-controls.force-touch:not(.hidden){display:block!important}
+#touch-controls.no-touch{display:none!important}
+.low-motion *{transition:none!important;animation:none!important}
+@media(max-width:390px){.settings-actions{padding:10px}#settings button{font-size:12px;padding:10px}}
