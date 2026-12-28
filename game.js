@@ -1,3 +1,4 @@
+import { finishEsplanade } from "./esplanade-materials.js?v=01";
 import { createExplorer } from "./avatar.js?v=20261228-motion05";
 const canvas = document.getElementById("renderCanvas");
 const engine = new BABYLON.Engine(canvas, true, { preserveDrawingBuffer: true, stencil: true, adaptToDeviceRatio: true });
@@ -348,7 +349,7 @@ function makeScene() {
   const hubIron=mat(scene,"hub-iron","#263d42"),hubBorder=mat(scene,"hub-border","#b6a17c"),hubBlue=mat(scene,"hub-blue","#344d68");
   const hubOuter=BABYLON.MeshBuilder.CreateGround("arrival-hub-outer-court",{width:88,height:66},scene);hubOuter.position.set(0,.018,112);hubOuter.material=grass;
   const arrivalHubSurface=BABYLON.MeshBuilder.CreateGround("arrival-hub",{width:78,height:58},scene);arrivalHubSurface.position.set(0,.035,112);arrivalHubSurface.material=paving;
-  const hubInset=BABYLON.MeshBuilder.CreateGround("arrival-hub-inner-stone",{width:72,height:52},scene);hubInset.position.set(0,.045,112);hubInset.material=applySurface(mat(scene,"esplanade-cut-stone","#c9c0ad"),scene,"esplanade-cut-stone-joints","#c9c0ad","paving",11,8);
+  const hubInset=BABYLON.MeshBuilder.CreateGround("arrival-hub-inner-stone",{width:72,height:52},scene);hubInset.position.set(0,.045,112);hubInset.material=paving;
   hubInset.receiveShadows=true;
   buildEsplanadeFountain(scene,shadows,gold,hubBlue);
    // 0.7 Esplanade art pass: richer stonework, ornamental planting and architectural lighting.
@@ -404,7 +405,7 @@ function makeScene() {
    }
 
   // Guest Services pavilion on the player's left as they arrive.
-  const serviceMat=applySurface(mat(scene,"guest-services-pink","#c98e87"),scene,"guest-services-plaster","#c98e87","grain",2,2);
+  const serviceMat=mat(scene,"guest-services-pink","#c98e87");
   const serviceCream=mat(scene,"guest-services-cream","#f2e2c9"),serviceRoof=mat(scene,"guest-services-roof","#754653");
   const serviceRoot=new BABYLON.TransformNode("guest-services-pavilion",scene);serviceRoot.position.set(-27,0,113);serviceRoot.rotation.y=Math.PI/2;
   const serviceBody=BABYLON.MeshBuilder.CreateBox("guest-services-body",{width:15,height:6.5,depth:10},scene);serviceBody.position.y=3.25;serviceBody.material=serviceMat;serviceBody.parent=serviceRoot;
@@ -415,7 +416,24 @@ function makeScene() {
   const serviceTex=new BABYLON.DynamicTexture("guest-services-sign-texture",{width:768,height:160},scene,false); serviceTex.uScale=-1; serviceTex.uOffset=1;serviceTex.drawText("GUEST SERVICES",null,108,"bold 66px Georgia","#fff4df","transparent",true);
   const serviceSignMat=new BABYLON.StandardMaterial("guest-services-sign-material",scene);serviceSignMat.diffuseTexture=serviceTex;serviceSignMat.emissiveColor=new BABYLON.Color3(.55,.48,.38);serviceSignMat.backFaceCulling=false;serviceSign.material=serviceSignMat;
   serviceSign.isPickable=true;serviceSign.actionManager=new BABYLON.ActionManager(scene);serviceSign.actionManager.registerAction(new BABYLON.ExecuteCodeAction(BABYLON.ActionManager.OnPickTrigger,()=>openPanel("guest-services")));
-  for(const x of [-5.2,5.2]){const win=BABYLON.MeshBuilder.CreateBox("guest-services-window",{width:2.8,height:2.5,depth:.18},scene);win.position.set(x,2.8,5.12);win.material=mat(scene,"guest-services-glass-"+x,"#91b9c3");win.material.alpha=.45;win.parent=serviceRoot;const frame=BABYLON.MeshBuilder.CreateBox("guest-services-window-frame",{width:3.1,height:2.8,depth:.22},scene);frame.position.copyFrom(win.position);frame.position.z+=.08;frame.material=gold;frame.parent=serviceRoot;}
+  const glass=mat(scene,"service-glass","#355365");
+  glass.specularColor=new BABYLON.Color3(.72,.84,.93);glass.specularPower=90;
+  const sheen=new BABYLON.FresnelParameters();
+  sheen.leftColor=new BABYLON.Color3(.35,.48,.56);
+  sheen.rightColor=new BABYLON.Color3(.035,.065,.085);
+  sheen.power=2;
+  glass.emissiveFresnelParameters=sheen;
+  function serviceDetail(name,x,y,z,width,height,depth,material){
+    const mesh=BABYLON.MeshBuilder.CreateBox("guest-services-"+name,{width,height,depth},scene);
+    mesh.position.set(x,y,z);mesh.material=material;mesh.parent=serviceRoot;
+  }
+  for(const x of [-5.2,5.2]){
+    serviceDetail("window-frame",x,2.8,5.1,3.1,2.8,.22,gold);
+    serviceDetail("window",x,2.8,5.22,2.83,2.53,.06,glass);
+    serviceDetail("sash",x,2.8,5.28,.085,2.54,.08,serviceCream);
+    for(const y of [2.4,3.22])serviceDetail("sash",x,y,5.28,2.84,.075,.08,serviceCream);
+    serviceDetail("sill",x,1.36,5.25,3.3,.19,.65,serviceCream);
+  }
   const serviceCounter=BABYLON.MeshBuilder.CreateBox("guest-services-counter",{width:7.8,height:1.1,depth:1.1},scene);serviceCounter.position.set(0,1.25,5.6);serviceCounter.material=dark;serviceCounter.parent=serviceRoot;
    const serviceCornice=BABYLON.MeshBuilder.CreateBox("guest-services-cornice",{width:16.5,height:.32,depth:11.5},scene);
    serviceCornice.position.y=6.48;serviceCornice.material=serviceCream;serviceCornice.parent=serviceRoot;
@@ -463,7 +481,7 @@ function makeScene() {
    for(const side of [-1,1]){for(const z of [56,68,80]){const bed=BABYLON.MeshBuilder.CreateBox("esplanade-avenue-planter",{width:5.5,height:.65,depth:4.2},scene);bed.position.set(side*29,.34,z);bed.material=hubBorder;const hedge=BABYLON.MeshBuilder.CreateSphere("esplanade-avenue-topiary",{diameter:3.4,segments:12},scene);hedge.position.set(side*29,1.95,z);hedge.scaling.y=.8;hedge.material=hubLeaves;}const lamp=BABYLON.MeshBuilder.CreateCylinder("esplanade-avenue-lamp",{height:6.5,diameter:.22,tessellation:10},scene);lamp.position.set(side*19,3.25,65);lamp.material=hubIron;const lampTop=BABYLON.MeshBuilder.CreateSphere("esplanade-avenue-lamp-globe",{diameter:1,segments:12},scene);lampTop.position.set(side*19,6.7,65);lampTop.material=hubGlow;const rail=BABYLON.MeshBuilder.CreateBox("esplanade-avenue-rail",{width:.18,height:1.05,depth:31},scene);rail.position.set(side*36,.55,67);rail.material=hubIron;}
    // Park-style pin trading kiosk with canopy, counter and enamel pin display.
 const pinStall=new BABYLON.TransformNode("esplanade-pin-trading-stall",scene);pinStall.position.set(27,0,91);
-const stallWood=applySurface(mat(scene,"pin-stall-wood","#704b32"),scene,"pin-stall-grain","#704b32","grain",2,2);
+const stallWood=dark;
 const stallCream=mat(scene,"pin-stall-cream","#f3e3c8"),stallGold=mat(scene,"pin-stall-gold","#c79c55"),stallTeal=mat(scene,"pin-stall-teal","#2c6b70"),stallRed=mat(scene,"pin-stall-red","#9b4c4c");
 const stallBase=BABYLON.MeshBuilder.CreateBox("pin-stall-base",{width:11.5,height:.35,depth:9.2},scene);stallBase.position.y=.18;stallBase.material=stallCream;stallBase.parent=pinStall;
 const stallCounter=BABYLON.MeshBuilder.CreateBox("pin-stall-counter",{width:10.4,height:1.25,depth:1.55},scene);stallCounter.position.set(0,1.05,-2.85);stallCounter.material=stallWood;stallCounter.parent=pinStall;
@@ -541,6 +559,7 @@ const welcomeMat=new BABYLON.StandardMaterial("esplanade-welcome-material",scene
    }
   }
   }catch(error){console.error("Arrival Hub scenery section:",error);}
+  finishEsplanade(scene,shadows);
   // Grand entrance gates between the arrival hub and Main Street.
   const gateStone=mat(scene,"entrance-stone","#e4d4b4"), gateMetal=mat(scene,"entrance-metal","#34485b");
   for(const x of [-10,10]){
