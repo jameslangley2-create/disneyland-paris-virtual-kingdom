@@ -162,3 +162,8 @@
 .news-story p{font-size:12px;line-height:1.55;color:#d3dce5}
 .news-story small{color:#c7a96e;font-size:10px}
 @media(max-width:520px){.read-news{top:61%;max-width:90%;white-space:nowrap;font-size:10px}}
+
+
+/* Contextual Guest Services prompt in the arrival hub. */
+.guest-services{position:absolute;left:50%;top:72%;transform:translate(-50%,-50%);z-index:3;padding:13px 22px;border:1px solid #e6d5b2;border-radius:28px;background:linear-gradient(135deg,#e8e0cf,#b9a98c);color:#1d2b37;font:700 11px "DM Sans",sans-serif;letter-spacing:1.2px;box-shadow:0 8px 28px #0007;cursor:pointer}.guest-services span{margin-left:7px}.guest-services:hover{filter:brightness(1.08)}
+@media(max-width:520px){.guest-services{top:68%;max-width:90%;white-space:nowrap;font-size:10px}}
