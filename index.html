@@ -7,12 +7,12 @@
   <meta name="description" content="Explore Disneyland Paris Virtual Kingdom, a browser-based 3D park world.">
   <title>Disneyland Paris Virtual Kingdom</title>
   <link rel="preload" as="image" href="./park-title.webp">
-  <link rel="stylesheet" href="./style.css?v=park10">
+  <link rel="stylesheet" href="./style.css?v=dialog14">
   <script src="https://cdn.babylonjs.com/babylon.js"></script>
 </head>
 <body>
   <main id="game-shell">
-    <canvas id="renderCanvas" aria-label="3D Virtual Kingdom game world"></canvas>
+    <canvas id="renderCanvas" tabindex="-1" aria-label="3D Virtual Kingdom game world"></canvas>
     <section class="splash-screen" id="splash-screen" aria-label="Virtual Kingdom title screen">
       <div class="splash-content">
         <button id="click-to-play" class="title-action" type="button">Enter Park</button>
@@ -61,6 +61,23 @@
     <button id="read-news" class="read-news hidden">READ PARK NEWS <span>✦</span></button>
      <button id="guest-services" class="guest-services hidden">Talk to Phoebe <span>✦</span></button>
     <div class="touch-controls" id="touch-controls" aria-label="Movement controls"><div class="stick" id="stick" role="application" aria-label="Move character with virtual joystick"><div class="stick-knob" id="stick-knob"></div><span class="stick-label">MOVE</span></div><div class="action-controls"><button id="run-button" type="button" aria-label="Hold to run">RUN</button><button id="jump-button" type="button" aria-label="Jump">JUMP</button></div></div>
+    <section id="conversation" class="hidden" role="dialog" aria-labelledby="speaker">
+      <div class="speech">
+        <h2 id="speaker">Phoebe</h2>
+        <span>Guest Services</span>
+        <p id="line" aria-live="polite"></p>
+      </div>
+      <div id="replies">
+        <button id="guest-map-button">Show me the park map</button>
+        <button id="guest-quest-button">What quests do I have?</button>
+        <button id="guest-info-button">Tell me about the park</button>
+        <button id="goodbye">Goodbye</button>
+      </div>
+    </section>
+    <section id="board-reader" class="hidden" role="dialog" aria-labelledby="board-title">
+      <div><h2 id="board-title"></h2><p id="board-copy"></p></div>
+      <button id="board-close">Back to park</button>
+    </section>
     <div class="panel-backdrop hidden" id="panel-backdrop">
       <section class="panel" role="dialog" aria-modal="true" aria-labelledby="panel-title">
         <button class="close" id="close-panel" aria-label="Close">×</button>
@@ -98,6 +115,6 @@
     <div class="toast hidden" id="toast" role="status"></div>
     <div class="loading" id="loading"><div class="loading-star">✦</div><strong>Welcome to Virtual Kingdom</strong><small>The Esplanade is waiting</small></div>
   </main>
-  <script type="module" src="./game.js?v=host13"></script>
+  <script type="module" src="./game.js?v=dialog14"></script>
 </body>
 </html>

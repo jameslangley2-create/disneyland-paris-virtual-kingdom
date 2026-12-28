@@ -635,7 +635,8 @@ function makeScene() {
     if(Math.hypot(p.x+22,p.z-113)>32)return;
     const dt=Math.min(.05,scene.getEngine().getDeltaTime()/1000);
     employee.updatePose(dt);
-    if(atServiceHatch(p))employee.head.rotation.y=BABYLON.Scalar.Clamp(Math.atan2(113-p.z,p.x+22.4),-.58,.58);
+    if(interaction?.kind==="host")employee.head.rotation.y=-.04;
+    else if(atServiceHatch(p))employee.head.rotation.y=BABYLON.Scalar.Clamp(Math.atan2(113-p.z,p.x+22.4),-.58,.58);
   });
   // Interactive in-world news board opposite Guest Services.
   const newsRoot=new BABYLON.TransformNode("park-news-board",scene);newsRoot.position.set(27,0,113);newsRoot.rotation.y=-Math.PI/2;
@@ -648,7 +649,7 @@ function makeScene() {
   const newsMat=new BABYLON.StandardMaterial("park-news-screen-material",scene);newsMat.diffuseTexture=newsTex;newsMat.emissiveColor=new BABYLON.Color3(.65,.65,.65);newsMat.backFaceCulling=false;newsScreen.material=newsMat;
   const newsTrim=BABYLON.MeshBuilder.CreateBox("news-board-trim",{width:10.7,height:6.3,depth:.2},scene);newsTrim.position.set(0,5.5,.34);newsTrim.material=newsFrame;newsTrim.parent=newsRoot;
   newsScreen.isPickable=true;newsScreen.actionManager=new BABYLON.ActionManager(scene);
-  newsScreen.actionManager.registerAction(new BABYLON.ExecuteCodeAction(BABYLON.ActionManager.OnPickTrigger,()=>openPanel("news")));
+  newsScreen.actionManager.registerAction(new BABYLON.ExecuteCodeAction(BABYLON.ActionManager.OnPickTrigger,()=>beginInteraction("news")));
   const newsCanopy=BABYLON.MeshBuilder.CreateBox("news-board-canopy",{width:11.2,height:.45,depth:1.2},scene);newsCanopy.position.set(0,8.8,0);newsCanopy.material=newsFrame;newsCanopy.parent=newsRoot;
   // Benches, planters and warm lanterns give the courtyard scale and life.
   for(const x of [-34,34])for(const z of [94,130]){const planter=BABYLON.MeshBuilder.CreateBox("hub-planter",{width:5,height:.8,depth:5},scene);planter.position.set(x,.4,z);planter.material=hubBorder;const shrub=BABYLON.MeshBuilder.CreateSphere("hub-shrub",{diameter:3.6,segments:10},scene);shrub.position.set(x,2.2,z);shrub.material=hubLeaves;}
@@ -717,6 +718,9 @@ const welcomeSignRoot=new BABYLON.TransformNode("esplanade-welcome-sign",scene);
 const welcomeBacking=BABYLON.MeshBuilder.CreateBox("esplanade-welcome-backing",{width:29,height:9.4,depth:.75},scene);welcomeBacking.position.y=8.2;welcomeBacking.material=hubBlue;welcomeBacking.parent=welcomeSignRoot;
 for(const x of [-15.1,15.1]){const support=BABYLON.MeshBuilder.CreateBox("esplanade-welcome-support",{width:.9,height:9.5,depth:1.1},scene);support.position.set(x,4.75,0);support.material=wallTrim;support.parent=welcomeSignRoot;}
 const welcomeFace=BABYLON.MeshBuilder.CreatePlane("esplanade-welcome-face",{width:28,height:8.7},scene);welcomeFace.position.set(0,8.2,-.42);welcomeFace.rotation.y=Math.PI;welcomeFace.parent=welcomeSignRoot;
+welcomeFace.isPickable=true;
+welcomeFace.actionManager=new BABYLON.ActionManager(scene);
+welcomeFace.actionManager.registerAction(new BABYLON.ExecuteCodeAction(BABYLON.ActionManager.OnPickTrigger,()=>beginInteraction("welcome")));
 const welcomeTex=new BABYLON.DynamicTexture("esplanade-welcome-texture",{width:1400,height:440},scene,false);welcomeTex.uScale=-1;welcomeTex.uOffset=1;
 const wc=welcomeTex.getContext();wc.fillStyle="#20384c";wc.fillRect(0,0,1400,440);const grad=wc.createLinearGradient(0,0,1400,440);grad.addColorStop(0,"#294e64");grad.addColorStop(.5,"#172d42");grad.addColorStop(1,"#3d5262");wc.fillStyle=grad;wc.fillRect(0,0,1400,440);
 wc.strokeStyle="#d7b66d";wc.lineWidth=9;wc.strokeRect(18,18,1364,404);wc.strokeStyle="#8d754b";wc.lineWidth=2;wc.strokeRect(34,34,1332,372);
@@ -1041,8 +1045,7 @@ function talkToHost(){
     showToast("Come closer to the Guest Services counter.");
     return;
   }
-  releaseAllControls();
-  openPanel("guest-services");
+  beginInteraction("host");
 }
 function insidePavilion(x,z){
   const across=Math.abs(z-113);
@@ -1051,7 +1054,7 @@ function insidePavilion(x,z){
     (x>=-21.05&&x<-19.8&&z>108.6&&z<111.8);
 }
 guestServicesButton.addEventListener("click",talkToHost);
-readNewsButton.addEventListener("click",()=>openPanel("news"));
+readNewsButton.addEventListener("click",()=>beginInteraction("news"));
 visitShopButton.addEventListener("click",()=>{if(state.nearStore){state.activeShop=state.nearStore;openPanel("shop");}});
 enterButton.addEventListener("click",()=>{
   if(state.gateOpened)return;
@@ -1136,14 +1139,6 @@ function openPanel(type){
     document.getElementById("create-character").textContent="Save changes";
     requestAnimationFrame(initAvatarPreview);
     return;
-  }else if(type==="guest-services"){
-    ui.panelTitle.textContent="Guest Services";
-    ui.panelContent.innerHTML='<p class="map-intro">Bonjour! I’m Phoebe. How can I help you today?</p><article class="news-story"><span class="quest-journal-kicker">PARK INFORMATION</span><h3>Make the most of your visit</h3><p>Use the zone map to find your way around, visit the shops along Main Street and check the Quest Journal for your current objectives.</p></article><article class="news-story"><span class="quest-journal-kicker">GUEST SUPPORT</span><h3>Services coming soon</h3><p>Lost property, accessibility information, park help and player support will be available here as the world develops.</p></article><button class="gold-button" id="guest-map-button">OPEN PARK MAP</button><button class="gold-button" id="guest-quest-button">QUEST JOURNAL</button>';
-    document.getElementById("guest-quest-button").addEventListener("click",()=>openPanel("quest"));
-    document.getElementById("guest-map-button").addEventListener("click",()=>openPanel("map"));
-  }else if(type==="news"){
-    ui.panelTitle.textContent="Virtual Kingdom News";
-    ui.panelContent.innerHTML='<p class="map-intro">The latest announcements from around the Kingdom. This noticeboard will become the in-game news and event hub.</p><article class="news-story"><span class="quest-journal-kicker">WELCOME · KINGDOM UPDATE</span><h3>The Esplanade is your home base</h3><p>Meet other players, check park-wide quests, show off your pins and head through the gates into Disneyland Park.</p><small>Virtual Kingdom Team · Today</small></article><article class="news-story"><span class="quest-journal-kicker">COMING SOON</span><h3>More to discover</h3><p>New park areas, pin releases, community events and ride-inspired coin challenges are planned for future updates.</p><small>Development Roadmap</small></article>';
   }else if(type==="quest"){
     ui.panelTitle.textContent="Quest Journal";
     const count=state.discoveries.size;
@@ -1169,12 +1164,138 @@ toolbar.addEventListener("click",e=>{
  openPanel(panel);
 });
 
-document.getElementById("close-panel").addEventListener("click",()=>ui.panel.classList.add("hidden"));
-ui.panel.addEventListener("click",e=>{if(e.target===ui.panel)ui.panel.classList.add("hidden");});
+// The follow camera stays parked while a separate camera frames the conversation.
+const byId=id=>document.getElementById(id);
+const conversation=byId("conversation"),reader=byId("board-reader");
+const replies=["guest-map-button","guest-quest-button","guest-info-button","goodbye"].map(byId);
+let interaction=null;
+function showReplies(index=0){
+  conversation.classList.remove("hidden");
+  replies[index].focus({preventScroll:true});
+}
+function beginInteraction(kind){
+  if(interaction||previewEngine||!ui.panel.classList.contains("hidden"))return;
+  releaseAllControls();jumpQueued=false;
+  const B=BABYLON,c=world.camera;
+  const view=new B.ArcRotateCamera("interaction",c.alpha,c.beta,c.radius,c.target.clone(),world.scene);
+  view.minZ=.045;view.fov=c.fov;
+  c.detachControl();
+  c.inertialAlphaOffset=c.inertialBetaOffset=c.inertialRadiusOffset=0;
+  world.scene.activeCamera=view;
+  interaction={kind,view,t:0,closing:false,ready:false,back:0,
+    instant:prefs.motion||window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches};
+  byId("game-shell").classList.add("interacting");
+  byId("line").textContent="Bonjour! How can I help you today?";
+  if(kind!=="host"){
+    const welcome=kind==="welcome";
+    byId("board-title").textContent=welcome?"Welcome to Virtual Kingdom":"Virtual Kingdom News";
+    byId("board-copy").textContent=welcome?
+      "Meet Phoebe at Guest Services, visit the pin trading stall or follow the promenade to the park gates.":
+      "The Esplanade is open. Explore the fountain courtyard and meet Phoebe at Guest Services. Seasonal pins and multiplayer are planned for future updates.";
+  }
+}
+function leaveInteraction(){
+  if(!interaction)return;
+  interaction.closing=true;
+  conversation.classList.add("hidden");reader.classList.add("hidden");
+  ui.panel.classList.add("hidden");
+}
+function closePanel(){
+  ui.panel.classList.add("hidden");
+  if(interaction?.kind==="host"&&!interaction.closing)showReplies(interaction.back);
+}
+function updateInteraction(dt){
+  const a=interaction;
+  if(!a)return;
+  const {view,kind,closing}=a,B=BABYLON,V=B.Vector3,c=world.camera;
+  const aspect=engine.getRenderWidth()/Math.max(1,engine.getRenderHeight());
+  const portrait=aspect<1,host=kind==="host",welcome=kind==="welcome";
+  const step=a.instant?1:dt/(closing?.52:.75);
+  a.t=Math.max(0,Math.min(1,a.t+(closing?-step:step)));
+  const t=a.t*a.t*(3-2*a.t);
+  const radius=host?(portrait?4.35:3.86):Math.max(welcome?18:11,(welcome?15:5.8)/(Math.tan(view.fov/2)*aspect));
+  const short=(window.innerHeight||engine.getRenderHeight())<570;
+  const eyeLine=portrait?1.91:short?1.95:2.11;
+  const aim=host?new V(-22.4,eyeLine,portrait?113:113.22):
+    new V(welcome?0:26.53,(welcome?8.2:5.55)-radius*.105,welcome?142.4:113);
+  const heading=host?.09:welcome?-Math.PI/2:Math.PI;
+  const delta=heading-c.alpha;
+  view.setTarget(V.Lerp(c.target,aim,t));
+  view.alpha=c.alpha+Math.atan2(Math.sin(delta),Math.cos(delta))*t;
+  view.beta=c.beta+(1.45-c.beta)*t;
+  view.radius=c.radius+(radius-c.radius)*t;
+  view.getViewMatrix(true);
+  // Frame the player's real shoulder without moving their gameplay position.
+  const root=world.avatarParts.root;
+  if(root){
+    const shoulder=host&&!portrait&&a.t>.84;
+    const opacity=shoulder?Math.min(1,(a.t-.84)/.12):Math.max(0,1-a.t/.27);
+    for(const part of world.avatarParts.meshes)part.visibility=opacity;
+    if(shoulder){
+      const forward=aim.subtract(view.position).normalize();
+      const side=V.Cross(V.Up(),forward).normalize();
+      const pos=view.position.add(forward.scale(1.32)).subtract(side.scale(.49*aspect));
+      pos.y=eyeLine-2.55;
+      if(root.parent)root.parent=null;
+      root.position.copyFrom(pos);root.rotation.y=Math.atan2(forward.x,forward.z);
+      root.setEnabled(true);
+    }else{
+      if(!root.parent){root.parent=world.player;root.position.setAll(0);root.rotation.y=0;}
+      root.setEnabled(a.t<.27);
+    }
+  }
+  if(closing&&a.t===0){
+    world.scene.activeCamera=c;view.dispose();c.attachControl(canvas,true);
+    interaction=null;byId("game-shell").classList.remove("interacting");
+    canvas.focus({preventScroll:true});return;
+  }
+  if(!closing&&a.t===1&&!a.ready){
+    a.ready=true;
+    if(host)showReplies();
+    else{reader.classList.remove("hidden");byId("board-close").focus({preventScroll:true});}
+  }
+}
+for(const [i,type] of ["map","quest"].entries()){
+  replies[i].addEventListener("click",()=>{
+    interaction.back=i;
+    conversation.classList.add("hidden");openPanel(type);byId("close-panel").focus();
+  });
+}
+replies[2].addEventListener("click",()=>{
+  byId("line").textContent="You’re in the Esplanade. Visit the pin stall by the fountain, then follow the promenade to the park gates.";
+});
+replies[3].addEventListener("click",leaveInteraction);
+byId("board-close").addEventListener("click",leaveInteraction);
+function interactionKeys(e){
+  if(e.key==="Escape"){
+    e.preventDefault();
+    if(ui.panel.classList.contains("hidden"))leaveInteraction();else closePanel();
+    return;
+  }
+  if(!interaction.ready||interaction.closing)return;
+  if(!ui.panel.classList.contains("hidden")){
+    if(e.key==="Tab"){
+      const controls=[...ui.panel.querySelectorAll("button:not(:disabled),input")];
+      if(controls.length){
+        e.preventDefault();
+        controls[(controls.indexOf(document.activeElement)+(e.shiftKey?-1:1)+controls.length)%controls.length].focus();
+      }
+    }
+    return;
+  }
+  if(!["ArrowUp","ArrowDown","Tab"].includes(e.key))return;
+  e.preventDefault();
+  if(interaction.kind!=="host")return;
+  const direction=e.key==="ArrowUp"||e.shiftKey?-1:1;
+  replies[(replies.indexOf(document.activeElement)+direction+replies.length)%replies.length].focus();
+}
+byId("close-panel").addEventListener("click",closePanel);
+ui.panel.addEventListener("click",e=>{if(e.target===ui.panel)closePanel();});
 // Unified keyboard + multi-touch controls. Movement is camera-relative on every device.
 let jumpQueued=false;
 const isTypingTarget=target=>target instanceof HTMLElement && (target.isContentEditable || /INPUT|TEXTAREA|SELECT|BUTTON/.test(target.tagName));
 window.addEventListener("keydown",e=>{
+  if(interaction){interactionKeys(e);return;}
   const key=e.key.toLowerCase();
   if(settings.open||!document.getElementById("splash-screen").classList.contains("splash-dismissed")||previewEngine||isTypingTarget(e.target))return;
   if(key==="e"&&!e.repeat&&ui.panel.classList.contains("hidden")&&atServiceHatch(world.player.position)){talkToHost();return;}
@@ -1236,7 +1357,7 @@ engine.runRenderLoop(()=>{
   const sideInput=(keys.has("d")?1:0)-(keys.has("a")?1:0)+state.moveX;
   const inputLength=Math.hypot(forwardInput,sideInput);
   const startX=world.player.position.x,startZ=world.player.position.z;
-  if(inputLength>.04){
+  if(!interaction&&inputLength>.04){
     const camera=world.camera;
     const viewForward=camera.getDirection(BABYLON.Axis.Z);
     viewForward.y=0;viewForward.normalize();
@@ -1267,12 +1388,12 @@ engine.runRenderLoop(()=>{
   world.rightGatePivot.rotation.y+=((-gateOpenTarget)-world.rightGatePivot.rotation.y)*gateEase;
   const p=world.player.position;
   // Keep the third-person camera target locked to the avatar every frame.
-  world.camera.setTarget(new BABYLON.Vector3(p.x,p.y+1.5,p.z));
+  if(!interaction)world.camera.setTarget(new BABYLON.Vector3(p.x,p.y+1.5,p.z));
   if(Math.hypot(p.x,p.z+(-18))<12){discover("castle","Sleeping Beauty Castle");}
   if(Math.hypot(p.x+17,p.z-11)<10){discover("emporium","Main Street Emporium");}
   world.castleMarker.rotation.z+=dt*.5;world.shopMarker.rotation.z-=dt*.5;
   if(prefs.fps&&(fpsTime+=dt)>.5){fpsTime=0;fpsLabel.textContent=Math.round(engine.getFps())+" FPS";}
-  if(prefs.map)drawZoneMap(document.getElementById("mini-map-canvas"),.7,true);
+  if(!interaction&&prefs.map)drawZoneMap(document.getElementById("mini-map-canvas"),.7,true);
   const fullMap=document.getElementById("zone-map-canvas");if(fullMap&&!ui.panel.classList.contains("hidden"))drawZoneMap(fullMap,state.mapZoom,false);
   const fountainJet=world.scene.getMeshByName("fountain-jet");if(fountainJet)fountainJet.position.y=3.65+Math.sin(performance.now()*.003)*.16;
   const fountainTop=world.scene.getMeshByName("fountain-top");if(fountainTop)fountainTop.position.y=4.45+Math.sin(performance.now()*.003)*.08;
@@ -1292,6 +1413,7 @@ engine.runRenderLoop(()=>{
     parts.legPivots.forEach((leg,i)=>leg.rotation.x=i?step:-step);
     parts.armPivots.forEach((arm,i)=>arm.rotation.x=i?-step:step);
   }
+  updateInteraction(dt);
   world.scene.render();
 });
 window.addEventListener("resize",()=>{setResolution();engine.resize();previewEngine?.resize();});

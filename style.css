@@ -253,3 +253,45 @@
 #touch-controls.no-touch{display:none!important}
 .low-motion *{transition:none!important;animation:none!important}
 @media(max-width:390px){.settings-actions{padding:10px}#settings button{font-size:12px;padding:10px}}
+
+/* Hide the HUD without changing the player's saved visibility choices. */
+#game-shell.interacting > :is(.topbar,.toolbar,.mini-map-open,#touch-controls,.toast,#fps-label,#read-news,#guest-services,#enter-park,#visit-shop){display:none!important}
+.interacting #renderCanvas{pointer-events:none}
+.interacting .panel-backdrop{z-index:14}
+#conversation,#board-reader{
+  position:absolute;z-index:12;left:50%;transform:translateX(-50%);
+  bottom:max(12px,env(safe-area-inset-bottom));width:min(1180px,97%);
+  display:grid;grid-template-columns:1.12fr 1fr;gap:3%;align-items:center;
+  padding:clamp(12px,1.6vw,24px) clamp(18px,2.6vw,42px);
+  border:2px solid #f4c773;border-radius:22px;
+  background:linear-gradient(120deg,#101f46f7,#0c1330fa);
+  color:#fff1d2;box-shadow:0 8px 32px #050a20aa,inset 0 0 0 3px #eebe5a20;
+  font:600 clamp(16px,1.55vw,23px)/1.32 Georgia,serif;
+  max-height:48dvh;overflow:auto;animation:arrive .24s ease-out
+}
+@keyframes arrive{from{opacity:0;translate:0 10px}}
+#conversation h2,#board-reader h2{margin:0;color:#ffcf73;font:700 clamp(26px,3.3vw,48px)/1.1 Georgia,serif}
+.speech span{display:inline-block;padding:3px 10px;margin-top:6px;font-size:.78em;border:1px solid #f3c878;border-radius:9px}
+#conversation p,#board-reader p{margin:12px 0 0}
+#replies{display:grid;gap:6px}
+#replies button,#board-reader button{border-radius:13px;border:1px solid #ffcf73;background:#17254a;color:#fff2d2;font:inherit;text-align:left;padding:7px 12px;min-height:42px;cursor:pointer}
+#replies button:before{content:"▶";display:inline-block;margin-right:.8em;font-size:.8em;visibility:hidden}
+#replies button:is(:focus,:hover),#board-reader button:is(:focus,:hover){background:linear-gradient(#ffe09a,#f5bc57);color:#0c1836;outline:0}
+#replies button:is(:focus,:hover):before{visibility:visible}
+#board-reader{grid-template-columns:1fr auto}
+#board-reader h2{font-size:1.3em}
+@media(orientation:portrait){
+ #conversation,#board-reader{grid-template-columns:1fr;gap:10px;padding:13px 16px;max-height:52dvh}
+ .speech h2{display:inline;margin-right:10px!important}
+ .speech span{margin:0;vertical-align:4px}
+ #conversation p,#board-reader p{margin-top:6px}
+ #replies button{min-height:40px}
+}
+@media(orientation:landscape) and (max-height:550px){
+ #conversation,#board-reader{padding:7px 14px;font-size:14px;bottom:4px;max-height:49dvh}
+ #conversation h2{font-size:21px}
+ #replies{gap:3px}
+ #replies button{padding:4px 9px;min-height:30px}
+ #conversation p{margin-top:4px}
+}
+@media(prefers-reduced-motion:reduce){#conversation,#board-reader{animation:none}}
