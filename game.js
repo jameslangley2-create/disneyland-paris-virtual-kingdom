@@ -11,7 +11,7 @@ const ui = {
   panelContent: document.getElementById("panel-content"),
   toast: document.getElementById("toast")
 };
-const state = { coins: 250, discoveries: new Set(), pins: [], purchased: false, near: null, toastTimer: 0, moveX: 0, moveZ: 0, running: false, gateOpened: false, avatar: { name: "Park Guest", skin: "#d6a27e", hair: "#503a32", outfit: "#385b78", trousers: "#303b4a", hairStyle: "classic", outfitStyle: "adventurer" } };
+const state = { coins: 250, discoveries: new Set(), pins: [], purchased: false, ownedItems: [], activeShop: "emporium", nearStore: null, near: null, toastTimer: 0, moveX: 0, moveZ: 0, running: false, gateOpened: false, avatar: { name: "Park Guest", skin: "#d6a27e", hair: "#503a32", outfit: "#385b78", trousers: "#303b4a", hairStyle: "classic", outfitStyle: "adventurer" } };
 const keys = new Set();
 const mat = (scene, name, color, roughness = 0.8) => {
   const m = new BABYLON.StandardMaterial(name, scene);
@@ -251,6 +251,7 @@ function applyAvatarAppearance(){
 }
 try{const saved=JSON.parse(localStorage.getItem("vk-avatar")||"null");if(saved){for(const key of Object.keys(state.avatar)){if(key==="name"&&typeof saved[key]==="string")state.avatar[key]=saved[key].slice(0,18);else if(key==="hairStyle"&&hairStyles.includes(saved[key]))state.avatar[key]=saved[key];else if(key==="outfitStyle"&&outfitStyles.includes(saved[key]))state.avatar[key]=saved[key];else if(avatarPalettes[key]?.includes(saved[key]))state.avatar[key]=saved[key];}}}catch(_){}
 applyAvatarAppearance();
+try{const progress=JSON.parse(localStorage.getItem("vk-progress")||"null");if(progress){if(Number.isFinite(progress.coins))state.coins=Math.max(0,progress.coins);if(Array.isArray(progress.pins))state.pins=progress.pins.filter(x=>typeof x==="string");if(Array.isArray(progress.ownedItems))state.ownedItems=progress.ownedItems.filter(x=>typeof x==="string");if(Array.isArray(progress.discoveries))progress.discoveries.forEach(x=>{if(["castle","emporium"].includes(x))state.discoveries.add(x);});ui.coins.textContent=state.coins;updateQuest();}}catch(_){}
 function setupCharacterCreator(){
   let hasSaved=false;
   try{hasSaved=localStorage.getItem("vk-avatar-creator-v03")==="done";}catch(_){}
@@ -263,6 +264,8 @@ function setupCharacterCreator(){
 }
 setupCharacterCreator();
 const enterButton=document.getElementById("enter-park");
+const visitShopButton=document.getElementById("visit-shop");
+visitShopButton.addEventListener("click",()=>{if(state.nearStore){state.activeShop=state.nearStore;openPanel("shop");}});
 enterButton.addEventListener("click",()=>{
   if(state.gateOpened)return;
   state.gateOpened=true;
@@ -276,15 +279,23 @@ function updateQuest(){
   else if(count===1){ui.title.textContent="The Adventure Continues";ui.copy.textContent="Wonderful! Find the Emporium on Main Street.";}
   else{ui.title.textContent="Welcome to the Kingdom!";ui.copy.textContent="You've discovered the castle and the Emporium. Your next adventure awaits.";}
 }
-function discover(id,label){if(state.discoveries.has(id))return;state.discoveries.add(id);updateQuest();showToast("Discovery unlocked: "+label+" · +50 coins");state.coins+=50;ui.coins.textContent=state.coins;}
+function discover(id,label){if(state.discoveries.has(id))return;state.discoveries.add(id);updateQuest();showToast("Discovery unlocked: "+label+" · +50 coins");state.coins+=50;ui.coins.textContent=state.coins;saveProgress();}
 function saveAvatar(){try{localStorage.setItem("vk-avatar",JSON.stringify(state.avatar));}catch(_){}}
+function saveProgress(){try{localStorage.setItem("vk-progress",JSON.stringify({coins:state.coins,pins:state.pins,ownedItems:state.ownedItems,discoveries:[...state.discoveries]}));}catch(_){}}
 function openPanel(type){
   ui.panel.classList.remove("hidden");
   if(type==="shop"){
-    ui.panelTitle.textContent="The Emporium";
-    ui.panelContent.innerHTML='<p class="empty-note">A little keepsake from your first visit. Spend your Park Coins on a commemorative pin.</p><div class="shop-item"><div class="item-icon">🏰</div><div class="item-info"><strong>Castle Discovery Pin</strong><small>A golden keepsake for your pin album · 100 coins</small></div><button class="gold-button" id="buy-pin">100 ✧</button></div><p class="empty-note">Your balance: <strong>'+state.coins+' Park Coins</strong></p>';
-    const button=document.getElementById("buy-pin");button.disabled=state.purchased||state.coins<100;button.textContent=state.purchased?"OWNED":state.coins<100?"NOT ENOUGH":"100 ✧";
-    button.addEventListener("click",()=>{if(state.purchased||state.coins<100)return;state.coins-=100;state.purchased=true;state.pins.push("Castle Discovery Pin");ui.coins.textContent=state.coins;showToast("Castle Discovery Pin added to your album!");openPanel("pins");});
+    const stores={
+      emporium:{name:"The Emporium",intro:"Your main stop for kingdom keepsakes.",items:[{id:"castle-pin",name:"Castle Discovery Pin",detail:"A golden keepsake inspired by the castle.",price:100,icon:"🏰"}]},
+      cafe:{name:"Café Belle",intro:"Take a little pause on Main Street.",items:[{id:"cafe-pin",name:"Café Belle Pin",detail:"A charming café collectible.",price:75,icon:"☕"}]},
+      arcade:{name:"Discovery Arcade",intro:"A little nostalgia for curious explorers.",items:[{id:"arcade-pin",name:"Discovery Arcade Pin",detail:"A bright Main Street arcade collectible.",price:90,icon:"🎠"}]},
+      gifts:{name:"Castle Gifts",intro:"Find a keepsake to remember your visit.",items:[{id:"gifts-pin",name:"Castle Gifts Pin",detail:"A royal souvenir for your album.",price:85,icon:"🎁"}]},
+      bakery:{name:"Market Street Bakery",intro:"A sweet stop along Main Street.",items:[{id:"bakery-pin",name:"Bakery Treat Pin",detail:"A delicious-looking collectible (not edible!).",price:80,icon:"🥐"}]}
+    };
+    const store=stores[state.activeShop]||stores.emporium;
+    ui.panelTitle.textContent=store.name;
+    ui.panelContent.innerHTML='<p class="empty-note">'+store.intro+' Collect each shop pin and build your album.</p>'+store.items.map(item=>'<div class="shop-item"><div class="item-icon">'+item.icon+'</div><div class="item-info"><strong>'+item.name+'</strong><small>'+item.detail+' · '+item.price+' coins</small></div><button class="gold-button" data-buy-item="'+item.id+'">'+(state.ownedItems.includes(item.id)?"OWNED":item.price+' ✧')+'</button></div>').join('')+'<p class="empty-note">Your balance: <strong>'+state.coins+' Park Coins</strong></p>';
+    store.items.forEach(item=>{const button=ui.panelContent.querySelector('[data-buy-item="'+item.id+'"]');button.disabled=state.ownedItems.includes(item.id)||state.coins<item.price;button.addEventListener("click",()=>{if(state.ownedItems.includes(item.id)||state.coins<item.price)return;state.coins-=item.price;state.ownedItems.push(item.id);state.pins.push(item.name);ui.coins.textContent=state.coins;saveProgress();showToast(item.name+" added to your album!");openPanel("pins");});});
   }else if(type==="pins"){
     ui.panelTitle.textContent="Your Pin Album";
     ui.panelContent.innerHTML=state.pins.length?state.pins.map(p=>'<div class="pin-item"><div class="item-icon">📌</div><div class="item-info"><strong>'+p+'</strong><small>Collected · Virtual Kingdom</small></div></div>').join(""):'<p class="empty-note">Your album is waiting for its first pin. Visit the Emporium and collect the Castle Discovery Pin.</p>';
@@ -366,7 +377,10 @@ engine.runRenderLoop(()=>{
   world.castleMarker.rotation.z+=dt*.5;world.shopMarker.rotation.z-=dt*.5;
   world.scene.getMeshByName("fountain-jet").position.y=2.3+Math.sin(performance.now()*.003)*.12;
   const nearCastle=Math.hypot(p.x,p.z+18)<16,nearShop=Math.hypot(p.x+17,p.z-11)<13;
-  document.getElementById("hint").textContent=canEnter?"✦ Welcome to the park entrance":p.z>49?"✦ Arrival Hub · Take your time before entering":nearCastle?"✦ Sleeping Beauty Castle":nearShop?"✦ Main Street Emporium":"WASD / arrows to explore · Walk up to places to discover them";
+  const shops=[{id:"cafe",x:-17,z:22,name:"Café Belle"},{id:"arcade",x:17,z:22,name:"Discovery Arcade"},{id:"gifts",x:-17,z:39,name:"Castle Gifts"},{id:"bakery",x:17,z:39,name:"Market Street Bakery"}];
+  const nearby=shops.find(shop=>Math.hypot(p.x-shop.x,p.z-(shop.z+8))<9);
+  state.nearStore=nearby?nearby.id:null;visitShopButton.classList.toggle("hidden",!nearby);if(nearby)visitShopButton.innerHTML="VISIT "+nearby.name.toUpperCase()+" <span>✦</span>";
+  document.getElementById("hint").textContent=canEnter?"✦ Welcome to the park entrance":nearby?"✦ "+nearby.name+" · Visit to browse keepsakes":p.z>49?"✦ Arrival Hub · Take your time before entering":nearCastle?"✦ Sleeping Beauty Castle":nearShop?"✦ Main Street Emporium":"WASD / arrows to explore · Walk up to places to discover them";
   world.scene.render();
 });
 window.addEventListener("resize",()=>engine.resize());
