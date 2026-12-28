@@ -30,6 +30,16 @@ function makeScene() {
   hemi.intensity = 0.85;
   const sun = new BABYLON.DirectionalLight("sun", new BABYLON.Vector3(-0.45,-1,0.3), scene);
   sun.position = new BABYLON.Vector3(35,55,-25); sun.intensity = 1.15;
+  // 0.4 visual pass: directional shadows and warmer, more dimensional daylight.
+  const shadows = new BABYLON.ShadowGenerator(1024, sun);
+  shadows.usePercentageCloserFiltering = true;
+  shadows.filteringQuality = BABYLON.ShadowGenerator.QUALITY_MEDIUM;
+  shadows.bias = 0.0005;
+  shadows.normalBias = 0.025;
+  scene.imageProcessingConfiguration.toneMappingEnabled = true;
+  scene.imageProcessingConfiguration.toneMappingType = BABYLON.ImageProcessingConfiguration.TONEMAPPING_ACES;
+  scene.imageProcessingConfiguration.exposure = 1.05;
+  scene.imageProcessingConfiguration.contrast = 1.12;
   const grass = mat(scene,"grass","#64866a"), paving = mat(scene,"paving","#c9c0ad"), stone = mat(scene,"castle-stone","#e8d9b8"), roof = mat(scene,"castle-roof","#3c527b"), roofLight = mat(scene,"roof-light","#536a91"), red = mat(scene,"shop-red","#9d5144"), cream = mat(scene,"shop-cream","#f0dfbd"), dark = mat(scene,"dark-wood","#503a32"), gold = mat(scene,"gold","#d6ad58"), skin = mat(scene,"avatar-skin","#d6a27e"), coat = mat(scene,"avatar-coat","#385b78");
   const ground = BABYLON.MeshBuilder.CreateGround("park-ground",{width:220,height:220},scene); ground.material=grass;
   const plaza = BABYLON.MeshBuilder.CreateGround("plaza",{width:54,height:62},scene); plaza.position.y=.025; plaza.material=paving;
@@ -147,6 +157,30 @@ function makeScene() {
   const camera=new BABYLON.FollowCamera("follow-camera",new BABYLON.Vector3(0,7,27),scene);camera.lockedTarget=player;camera.radius=13;camera.heightOffset=5;camera.rotationOffset=180;camera.cameraAcceleration=.06;camera.maxCameraSpeed=12;camera.attachControl(canvas,true);camera.lowerRadiusLimit=7;camera.upperRadiusLimit=20;camera.lowerHeightOffsetLimit=2;camera.upperHeightOffsetLimit=10;scene.activeCamera=camera;
   const castleMarker=BABYLON.MeshBuilder.CreateTorus("castle-discovery-ring",{diameter:5,thickness:.12,tessellation:32},scene);castleMarker.position.set(0,.16,-11);castleMarker.rotation.x=Math.PI/2;castleMarker.material=gold;
   const shopMarker=BABYLON.MeshBuilder.CreateTorus("emporium-discovery-ring",{diameter:4,thickness:.12,tessellation:32},scene);shopMarker.position.set(-17,.16,11);shopMarker.rotation.x=Math.PI/2;shopMarker.material=gold;
+  // Receive soft contact shadows across the main walkable surfaces.
+  [ground,plaza,path,hubFloor].forEach(m=>m.receiveShadows=true);
+  // Keep the shadow map focused on the landmark silhouettes and player for browser performance.
+  scene.meshes.forEach(m=>{
+    if(m.name.startsWith("facade") || m.name.startsWith("upper-floor") || m.name==="roofline" || m.name==="tree-trunk" || m.name==="tree-crown" || ["turret","spire","castle-main","castle-central","castle-left-wing","castle-right-wing","entrance-pier"].includes(m.name)){
+      shadows.addShadowCaster(m);
+    }
+  });
+  player.getChildMeshes().forEach(m=>shadows.addShadowCaster(m));
+  // Fine architectural trim makes the shopfronts read as built structures rather than plain blocks.
+  scene.meshes.filter(m=>m.name==="shop-window-lower" || m.name==="window").forEach((m,i)=>{
+    const frame=BABYLON.MeshBuilder.CreateBox("window-frame-detail",{width:m.getBoundingInfo().boundingBox.extendSize.x*2+.24,height:m.getBoundingInfo().boundingBox.extendSize.y*2+.24,depth:.12},scene);
+    frame.position.copyFrom(m.position); frame.position.z+=.13; frame.parent=m.parent; frame.material=gold;
+  });
+  // Small paving joints add scale and definition to the arrival plaza and Main Street.
+  const jointMat=mat(scene,"paving-joints","#b6aa96");
+  for(let z=-14;z<=82;z+=4){
+    const joint=BABYLON.MeshBuilder.CreateBox("paving-joint",{width:21.7,height:.018,depth:.035},scene);
+    joint.position.set(0,.065,z); joint.material=jointMat;
+  }
+  for(let x=-18;x<=18;x+=4){
+    const joint=BABYLON.MeshBuilder.CreateBox("plaza-joint",{width:.035,height:.018,depth:28},scene);
+    joint.position.set(x,.061,64); joint.material=jointMat;
+  }
   return {scene,player,camera,castleMarker,shopMarker,leftGatePivot,rightGatePivot,avatarParts:{body,head,hair,legs:player.getChildMeshes().filter(m=>m.name==="avatar-leg"),hairBun,hairLocks,cape,sash,collar,nameTagTexture}};
 }
 const world=makeScene();
