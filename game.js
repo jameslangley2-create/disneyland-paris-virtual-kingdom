@@ -11,7 +11,7 @@ const ui = {
   panelContent: document.getElementById("panel-content"),
   toast: document.getElementById("toast")
 };
-const state = { coins: 250, discoveries: new Set(), pins: [], displayedPins: [], activePin: null, inventoryItems: [], purchased: false, ownedItems: [], activeShop: "emporium", nearStore: null, near: null, toastTimer: 0, moveX: 0, moveZ: 0, running: false, gateOpened: false, avatar: { name: "Park Guest", skin: "#d6a27e", hair: "#503a32", outfit: "#385b78", trousers: "#303b4a", hairStyle: "classic", outfitStyle: "adventurer" } };
+const state = { mapZoom:0.7, coins: 250, discoveries: new Set(), pins: [], displayedPins: [], activePin: null, inventoryItems: [], purchased: false, ownedItems: [], activeShop: "emporium", nearStore: null, near: null, toastTimer: 0, moveX: 0, moveZ: 0, running: false, gateOpened: false, avatar: { name: "Park Guest", skin: "#d6a27e", hair: "#503a32", outfit: "#385b78", trousers: "#303b4a", hairStyle: "classic", outfitStyle: "adventurer" } };
 
 const pinCatalog={
  "castle-pin":{id:"castle-pin",name:"Sleeping Beauty Castle",subtitle:"Disneyland Paris · Park Icon",series:"Park Icons",rarity:"Open Edition",glyph:"🏰",shape:"shield",colors:["#f8dc91","#b67b35","#3e6a9d"],tradeable:true,release:"Core Collection"},
@@ -430,8 +430,48 @@ function discover(id,label){if(state.discoveries.has(id))return;state.discoverie
 function saveAvatar(){try{localStorage.setItem("vk-avatar",JSON.stringify(state.avatar));}catch(_){}}
 function saveProgress(){try{localStorage.setItem("vk-progress",JSON.stringify({coins:state.coins,ownedItems:state.ownedItems,discoveries:[...state.discoveries]}));}catch(_){}saveInventory();}
 function saveInventory(){try{localStorage.setItem("vk-inventory",JSON.stringify({pins:state.pins,displayedPins:state.displayedPins,activePin:state.activePin,items:state.inventoryItems}));}catch(_){}}
+
+// Simple illustrated zone map shared by the mini-map and full-screen map.
+function drawZoneMap(canvas,zoom=1,mini=false){
+  if(!canvas||!world)return;
+  const ctx=canvas.getContext("2d");if(!ctx)return;
+  const w=canvas.width,h=canvas.height;
+  ctx.clearRect(0,0,w,h);
+  const bounds={minX:-34,maxX:34,minZ:-64,maxZ:82};
+  const base=Math.min(w/(bounds.maxX-bounds.minX),h/(bounds.maxZ-bounds.minZ));
+  const scale=base*zoom;
+  const centerX=0,centerZ=zoom<=.72?9:world.player.position.z;
+  const sx=x=>w/2+(x-centerX)*scale;
+  const sy=z=>h/2-(z-centerZ)*scale;
+  ctx.fillStyle="#172a38";ctx.fillRect(0,0,w,h);
+  // Soft green park grounds and the walkable plaza.
+  ctx.fillStyle="#29483d";ctx.fillRect(0,0,w,h);
+  ctx.strokeStyle="#8b795c";ctx.lineWidth=Math.max(9,scale*14);ctx.lineCap="round";
+  ctx.beginPath();ctx.moveTo(sx(0),sy(76));ctx.lineTo(sx(0),sy(-47));ctx.stroke();
+  ctx.fillStyle="#8a806e";ctx.beginPath();ctx.roundRect(sx(-23),sy(77),46*scale,23*scale,Math.max(4,scale*2));ctx.fill();
+  ctx.fillStyle="#b4a58b";ctx.beginPath();ctx.roundRect(sx(-11),sy(54),22*scale,101*scale,Math.max(4,scale*2));ctx.fill();
+  ctx.fillStyle="#657c70";ctx.beginPath();ctx.arc(sx(0),sy(63),Math.max(3,scale*4),0,Math.PI*2);ctx.fill();
+  // Main Street buildings.
+  const buildings=[[-17,22,"CAFÉ"],[17,22,"ARCADE"],[-17,39,"GIFTS"],[17,39,"BAKERY"],[-17,11,"EMPORIUM"]];
+  buildings.forEach(([x,z,label])=>{
+    const bw=10*scale,bh=9*scale;
+    ctx.fillStyle="#d7b987";ctx.fillRect(sx(x)-bw/2,sy(z)+bh/2,bw,bh);
+    ctx.strokeStyle="#f4dfb2";ctx.lineWidth=1;ctx.strokeRect(sx(x)-bw/2,sy(z)+bh/2,bw,bh);
+    if(!mini&&scale>2){ctx.fillStyle="#fff1d5";ctx.font="bold "+Math.max(8,Math.min(12,scale*1.1))+"px sans-serif";ctx.textAlign="center";ctx.fillText(label,sx(x),sy(z)+bh/2+bh+12);}
+  });
+  // Castle landmark at the north end of Main Street.
+  ctx.fillStyle="#d9d1bd";ctx.beginPath();ctx.arc(sx(0),sy(-18),Math.max(5,scale*5),0,Math.PI*2);ctx.fill();
+  ctx.fillStyle="#547aa3";ctx.beginPath();ctx.moveTo(sx(0),sy(-18)-scale*8);ctx.lineTo(sx(0)-scale*5,sy(-18));ctx.lineTo(sx(0)+scale*5,sy(-18));ctx.closePath();ctx.fill();
+  // Zone title and player marker.
+  if(!mini){ctx.fillStyle="#f5e5c5";ctx.font="600 16px sans-serif";ctx.textAlign="left";ctx.fillText("ARRIVAL HUB",16,28);ctx.fillText("MAIN STREET",16,Math.max(48,sy(29)));ctx.fillText("SLEEPING BEAUTY CASTLE",16,Math.min(h-18,sy(-30)));}
+  const px=sx(world.player.position.x),py=sy(world.player.position.z);
+  ctx.fillStyle="#f8df91";ctx.beginPath();ctx.arc(px,py,mini?6:9,0,Math.PI*2);ctx.fill();
+  ctx.strokeStyle="#fff";ctx.lineWidth=mini?2:3;ctx.stroke();
+  ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(px,py,mini?2:3,0,Math.PI*2);ctx.fill();
+}
 function openPanel(type){
   ui.panel.classList.remove("hidden");
+  ui.panel.classList.remove("map-panel");
   if(type==="shop"){
     const stores={
       emporium:{name:"The Emporium",intro:"Collect beautiful enamel-style keepsake pins for your lanyard.",items:[{id:"castle-pin",name:"Sleeping Beauty Castle",detail:"A golden park icon pin.",price:100},{id:"mouse-icon-pin",name:"Classic Mouse Icon",detail:"A character collection pin.",price:125},{id:"fireworks-pin",name:"Castle Fireworks",detail:"A night-time spectacular pin.",price:110}]},
@@ -461,13 +501,22 @@ function openPanel(type){
     ui.panelContent.innerHTML='<p class="empty-note">Update your character. Changes appear on the 3D avatar and save automatically.</p><label class="avatar-field"><span>Character name</span><input id="avatar-name" maxlength="18" value="'+state.avatar.name+'"></label>'+fields.map(([key,label])=>'<label class="avatar-field"><span>'+label+'</span><select data-avatar-choice="'+key+'">'+avatarPalettes[key].map(color=>'<option value="'+color+'" '+(state.avatar[key]===color?"selected":"")+'>'+color.toUpperCase()+'</option>').join("")+'</select></label>').join("")+'<label class="avatar-field"><span>Hairstyle</span><select data-avatar-choice="hairStyle">'+hairStyles.map(v=>'<option value="'+v+'" '+(state.avatar.hairStyle===v?"selected":"")+'>'+v+'</option>').join("")+'</select></label><label class="avatar-field"><span>Outfit style</span><select data-avatar-choice="outfitStyle">'+outfitStyles.map(v=>'<option value="'+v+'" '+(state.avatar.outfitStyle===v?"selected":"")+'>'+v+'</option>').join("")+'</select></label><div class="avatar-preview-note">✦ Appearance updates instantly</div>';
     document.getElementById("avatar-name").addEventListener("change",e=>{state.avatar.name=e.target.value.trim().slice(0,18)||"Park Guest";saveAvatar();});
     ui.panelContent.querySelectorAll("[data-avatar-choice]").forEach(select=>select.addEventListener("change",()=>{const key=select.dataset.avatarChoice;const valid=key==="hairStyle"?hairStyles.includes(select.value):key==="outfitStyle"?outfitStyles.includes(select.value):avatarPalettes[key]?.includes(select.value);if(!valid)return;state.avatar[key]=select.value;applyAvatarAppearance();saveAvatar();showToast("Avatar updated!");}));
-  }else{
-    ui.panelTitle.textContent="Park Map";
-    ui.panelContent.innerHTML='<div class="map-item"><div class="item-icon">🏰</div><div class="item-info"><strong>Sleeping Beauty Castle</strong><small>At the end of the central plaza</small></div></div><div class="map-item"><div class="item-icon">🏬</div><div class="item-info"><strong>Main Street Emporium</strong><small>On the left side of Main Street</small></div></div><p class="empty-note">This is the first district of the kingdom. More lands will open in future updates.</p>';
+  }else if(type==="quest"){
+    ui.panelTitle.textContent="Quest Journal";
+    const count=state.discoveries.size;
+    ui.panelContent.innerHTML='<div class="quest-journal-card"><span class="quest-journal-kicker">CURRENT STORY · ARRIVAL HUB</span><h3>Welcome to the Kingdom</h3><p>Explore the arrival hub, then head through the grand entrance and discover the magic of the park.</p><div class="quest-journal-progress"><span style="width:'+Math.min(100,count/2*100)+'%"></span></div><strong>'+count+' / 2 discoveries</strong><ul><li class="'+(count>=1?'complete':'')+'">Discover Sleeping Beauty Castle</li><li class="'+(count>=2?'complete':'')+'">Discover the Main Street Emporium</li></ul></div><p class="empty-note">More quests, rewards, objectives and quest tracking will be added here in a future update.</p>';
+  }else if(type==="map"){
+    ui.panelTitle.textContent="Arrival Hub & Main Street";
+    ui.panel.classList.add("map-panel");
+    ui.panelContent.innerHTML='<p class="map-intro">Your current zone. Find the hub, explore Main Street and locate the castle. Use the slider to zoom in or out.</p><div class="zone-map-wrap"><canvas id="zone-map-canvas" width="760" height="650" aria-label="Full map of the Arrival Hub and Main Street zone"></canvas></div><div class="map-zoom-row"><label for="map-zoom">MAP ZOOM</label><input id="map-zoom" type="range" min="0.55" max="2.2" step="0.05" value="0.7"><span id="map-zoom-value">70%</span></div><div class="map-legend"><span><i class="legend-player"></i>You</span><span><i class="legend-castle"></i>Castle</span><span><i class="legend-shop"></i>Shops</span><span><i class="legend-hub"></i>Arrival Hub</span></div>';
+    const zoom=document.getElementById("map-zoom");
+    zoom.addEventListener("input",()=>{state.mapZoom=Number(zoom.value);document.getElementById("map-zoom-value").textContent=Math.round(state.mapZoom*100)+"%";drawZoneMap(document.getElementById("zone-map-canvas"),state.mapZoom,false);});
+    requestAnimationFrame(()=>drawZoneMap(document.getElementById("zone-map-canvas"),state.mapZoom,false));
   }
 }
 // Centralised toolbar routing: stop bubbling and map each button to its own panel.
 const toolbar=document.querySelector(".toolbar");
+document.getElementById("mini-map-open").addEventListener("click",()=>openPanel("map"));
 toolbar.addEventListener("click",e=>{
  const button=e.target.closest("button[data-panel]");
  if(!button||!toolbar.contains(button))return;
@@ -579,6 +628,8 @@ engine.runRenderLoop(()=>{
   if(Math.hypot(p.x,p.z+(-18))<12){discover("castle","Sleeping Beauty Castle");}
   if(Math.hypot(p.x+17,p.z-11)<10){discover("emporium","Main Street Emporium");}
   world.castleMarker.rotation.z+=dt*.5;world.shopMarker.rotation.z-=dt*.5;
+  drawZoneMap(document.getElementById("mini-map-canvas"),.7,true);
+  const fullMap=document.getElementById("zone-map-canvas");if(fullMap&&!ui.panel.classList.contains("hidden"))drawZoneMap(fullMap,state.mapZoom,false);
   world.scene.getMeshByName("fountain-jet").position.y=2.3+Math.sin(performance.now()*.003)*.12;
   const nearCastle=Math.hypot(p.x,p.z+18)<16,nearShop=Math.hypot(p.x+17,p.z-11)<13;
   const shops=[{id:"cafe",x:-17,z:22,name:"Café Belle"},{id:"arcade",x:17,z:22,name:"Discovery Arcade"},{id:"gifts",x:-17,z:39,name:"Castle Gifts"},{id:"bakery",x:17,z:39,name:"Market Street Bakery"}];
