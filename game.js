@@ -1,4 +1,4 @@
-import { createExplorer } from "./avatar.js?v=20261228-wardrobe04";
+import { createExplorer } from "./avatar.js?v=20261228-motion05";
 const canvas = document.getElementById("renderCanvas");
 const engine = new BABYLON.Engine(canvas, true, { preserveDrawingBuffer: true, stencil: true, adaptToDeviceRatio: true });
 const ui = {
@@ -725,7 +725,7 @@ function initAvatarPreview(){
     const shadows=new BABYLON.ShadowGenerator(512,key);shadows.useBlurExponentialShadowMap=true;shadows.blurKernel=12;
     root.getChildMeshes().filter(m=>m.getTotalVertices()>100).forEach(m=>shadows.addShadowCaster(m));
     previewEngine.resize();
-    previewEngine.runRenderLoop(()=>{if(previewScene&&!document.getElementById("character-creator").classList.contains("hidden"))previewScene.render();});
+    previewEngine.runRenderLoop(()=>{if(previewScene&&!document.getElementById("character-creator").classList.contains("hidden")){previewParts?.updatePose?.(Math.min(.05,previewEngine.getDeltaTime()/1000));previewScene.render();}});
   }catch(error){console.error("Character preview unavailable:",error);disposeAvatarPreview();}
 }
 function disposeAvatarPreview(){
@@ -918,7 +918,7 @@ function releaseAllControls(){
 window.addEventListener("blur",releaseAllControls);
 document.addEventListener("visibilitychange",()=>{if(document.hidden)releaseAllControls();});
 let verticalVelocity=0;
-let gaitPhase=0;
+
 const gravity=-24,jumpImpulse=9;
 engine.runRenderLoop(()=>{
   if(previewEngine)return;
@@ -926,6 +926,7 @@ engine.runRenderLoop(()=>{
   const forwardInput=(keys.has("w")?1:0)-(keys.has("s")?1:0)+state.moveZ;
   const sideInput=(keys.has("d")?1:0)-(keys.has("a")?1:0)+state.moveX;
   const inputLength=Math.hypot(forwardInput,sideInput);
+  const startX=world.player.position.x,startZ=world.player.position.z;
   if(inputLength>.04){
     const camera=world.camera;
     const viewForward=camera.getDirection(BABYLON.Axis.Z);
@@ -940,19 +941,6 @@ engine.runRenderLoop(()=>{
     world.player.position.x=nextX;
     if(state.gateOpened||nextZ>=47.5)world.player.position.z=nextZ;
     world.player.rotation.y=Math.atan2(moveX,moveZ);
-    const run=state.running||keys.has("shift");
-    gaitPhase+=dt*(run?12.8:8.6);
-    const gait=Math.sin(gaitPhase)*(run?.68:.42),ease=Math.min(1,dt*14);
-    const parts=world.avatarParts;
-    parts.legPivots.forEach((leg,i)=>{const swing=gait*(i===0?1:-1);leg.rotation.x+=(swing-leg.rotation.x)*ease;});
-    parts.armPivots.forEach((arm,i)=>{const swing=-gait*(i===0?1:-1)*.71;arm.rotation.x+=(swing-arm.rotation.x)*ease;});
-    parts.kneePivots?.forEach((k,i)=>{const bend=Math.max(0,Math.sin(gaitPhase+(i===0?0:Math.PI)))*(run?.64:.36);k.rotation.x+=(bend-k.rotation.x)*ease;});
-    parts.elbowPivots?.forEach((e,i)=>{const bend=run?.28:.10;e.rotation.x+=(-bend-Math.max(0,-gait*(i===0?1:-1))*.3-e.rotation.x)*ease;});
-  }else{
-    world.avatarParts.legPivots.forEach(leg=>leg.rotation.x*=.78);
-    world.avatarParts.armPivots.forEach(arm=>arm.rotation.x*=.78);
-    world.avatarParts.kneePivots?.forEach(k=>k.rotation.x*=.78);
-    world.avatarParts.elbowPivots?.forEach(e=>e.rotation.x*=.78);
   }
   if(jumpQueued&&world.player.position.y<=.001){verticalVelocity=jumpImpulse;}
   jumpQueued=false;
@@ -985,7 +973,15 @@ engine.runRenderLoop(()=>{
   const shops=[{id:"cafe",x:-17,z:22,name:"Café Belle"},{id:"arcade",x:17,z:22,name:"Discovery Arcade"},{id:"gifts",x:-17,z:39,name:"Castle Gifts"},{id:"bakery",x:17,z:39,name:"Market Street Bakery"}];
   const nearby=shops.find(shop=>Math.hypot(p.x-shop.x,p.z-(shop.z+8))<9);
   state.nearStore=nearby?nearby.id:null;visitShopButton.classList.toggle("hidden",!nearby);if(nearby)visitShopButton.innerHTML="VISIT "+nearby.name.toUpperCase()+" <span>✦</span>";
-  world.avatarParts.updatePose?.();
+  const actualSpeed=Math.hypot(p.x-startX,p.z-startZ)/Math.max(.001,dt);
+  const parts=world.avatarParts;
+  if(parts.updatePose)parts.updatePose(dt,actualSpeed,state.running||keys.has("shift"),p.y>.001);
+  else {
+    parts.phase=(parts.phase||0)+actualSpeed*dt*1.5;
+    const step=Math.sin(parts.phase)*Math.min(.55,actualSpeed*.07);
+    parts.legPivots.forEach((leg,i)=>leg.rotation.x=i?step:-step);
+    parts.armPivots.forEach((arm,i)=>arm.rotation.x=i?-step:step);
+  }
   world.scene.render();
 });
 window.addEventListener("resize",()=>engine.resize());
