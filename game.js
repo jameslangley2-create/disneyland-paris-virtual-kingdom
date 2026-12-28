@@ -185,7 +185,7 @@ function makeScene() {
   // Arrival Hub — a broad, welcoming courtyard and the start of the arrival sequence.
   const hubIron=mat(scene,"hub-iron","#263d42"),hubBorder=mat(scene,"hub-border","#b6a17c"),hubBlue=mat(scene,"hub-blue","#344d68");
   const hubOuter=BABYLON.MeshBuilder.CreateGround("arrival-hub-outer-court",{width:88,height:66},scene);hubOuter.position.set(0,.018,112);hubOuter.material=grass;
-  const hubFloor=BABYLON.MeshBuilder.CreateGround("arrival-hub",{width:78,height:58},scene);hubFloor.position.set(0,.035,112);hubFloor.material=paving;
+  const arrivalHubSurface=BABYLON.MeshBuilder.CreateGround("arrival-hub",{width:78,height:58},scene);arrivalHubSurface.position.set(0,.035,112);arrivalHubSurface.material=paving;
   const hubInset=BABYLON.MeshBuilder.CreateGround("arrival-hub-inner-stone",{width:72,height:52},scene);hubInset.position.set(0,.045,112);hubInset.material=paving;
   // A large, tiered central fountain anchors the hub.
   const fountainBase=BABYLON.MeshBuilder.CreateCylinder("hub-fountain-base",{height:1,diameter:14,tessellation:48},scene);fountainBase.position.set(0,.52,112);fountainBase.material=hubBorder;
