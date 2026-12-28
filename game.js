@@ -491,7 +491,9 @@ function makeScene() {
   const castleMarker=BABYLON.MeshBuilder.CreateTorus("castle-discovery-ring",{diameter:5,thickness:.12,tessellation:32},scene);castleMarker.position.set(0,.16,-11);castleMarker.rotation.x=Math.PI/2;castleMarker.material=gold;
   const shopMarker=BABYLON.MeshBuilder.CreateTorus("emporium-discovery-ring",{diameter:4,thickness:.12,tessellation:32},scene);shopMarker.position.set(-17,.16,11);shopMarker.rotation.x=Math.PI/2;shopMarker.material=gold;
   // Receive soft contact shadows across the main walkable surfaces.
-  [ground,plaza,path,hubFloor].forEach(m=>m.receiveShadows=true);
+  [ground,plaza,path].forEach(m=>m.receiveShadows=true);
+  // Hub floor is created inside the isolated hub block; retrieve it by name here.
+  const hubFloorMesh=scene.getMeshByName("arrival-hub");if(hubFloorMesh)hubFloorMesh.receiveShadows=true;
   // Keep the shadow map focused on the landmark silhouettes and player for browser performance.
   scene.meshes.forEach(m=>{
     if(m.name.startsWith("facade") || m.name.startsWith("upper-floor") || m.name==="roofline" || m.name==="tree-trunk" || m.name==="tree-crown" || ["turret","spire","castle-main","castle-central","castle-left-wing","castle-right-wing","entrance-pier"].includes(m.name)){
