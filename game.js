@@ -137,6 +137,44 @@ function makeScene() {
     const crown=BABYLON.MeshBuilder.CreateSphere("tree-crown",{diameter:4.3,segments:8},scene);crown.position.set(t.position.x,4,z);crown.material=leaves;
   }
   for(let z=-8;z<65;z+=12){for(const x of [-12,12]){const pole=BABYLON.MeshBuilder.CreateCylinder("lamp-post",{height:4,diameter:.22},scene);pole.position.set(x,2,z);pole.material=lampMat;const bulb=BABYLON.MeshBuilder.CreateSphere("lamp",{diameter:.8},scene);bulb.position.set(x,4.2,z);bulb.material=gold;}}
+  // 0.4 world dressing: benches, formal flower beds and richer park edges.
+  const benchWood=mat(scene,"bench-wood","#76513b"), benchMetal=mat(scene,"bench-metal","#263746"), planterStone=mat(scene,"garden-planter-stone","#b7a88e"), flowerPink=mat(scene,"flower-pink","#d77d91"), flowerGold=mat(scene,"flower-gold","#e6bd61"), flowerWhite=mat(scene,"flower-white","#f3ead5");
+  function parkBench(x,z,rotation=0){
+    const root=new BABYLON.TransformNode("park-bench",scene);root.position.set(x,0,z);root.rotation.y=rotation;
+    const seat=BABYLON.MeshBuilder.CreateBox("bench-seat",{width:3.2,height:.18,depth:.72},scene);seat.position.set(0,.75,0);seat.material=benchWood;seat.parent=root;
+    const back=BABYLON.MeshBuilder.CreateBox("bench-back",{width:3.2,height:.85,depth:.16},scene);back.position.set(0,1.22,-.28);back.material=benchWood;back.parent=root;
+    for(const lx of [-1.25,1.25]){const support=BABYLON.MeshBuilder.CreateBox("bench-support",{width:.16,height:.72,depth:.58},scene);support.position.set(lx,.38,0);support.material=benchMetal;support.parent=root;}
+  }
+  parkBench(-9,60,Math.PI/2);parkBench(9,60,-Math.PI/2);parkBench(-8,31,Math.PI/2);parkBench(8,31,-Math.PI/2);
+  function flowerBed(x,z,width,depth){
+    const bed=BABYLON.MeshBuilder.CreateBox("flower-bed",{width:width,height:.42,depth:depth},scene);bed.position.set(x,.21,z);bed.material=planterStone;
+    const soil=mat(scene,"flower-soil-"+x+"-"+z,"#594638");const top=BABYLON.MeshBuilder.CreateBox("flower-bed-soil",{width:width-.22,height:.12,depth:depth-.22},scene);top.position.set(x,.45,z);top.material=soil;
+    const colours=[flowerPink,flowerGold,flowerWhite];
+    for(let i=0;i<9;i++){
+      const fx=x-width*.38+(i%3)*width*.38,fz=z-depth*.3+Math.floor(i/3)*depth*.3;
+      const stem=BABYLON.MeshBuilder.CreateCylinder("flower-stem",{height:.42,diameter:.055},scene);stem.position.set(fx,.7,fz);stem.material=hubLeaves;
+      const bloom=BABYLON.MeshBuilder.CreateSphere("flower-bloom",{diameter:.34,segments:8},scene);bloom.position.set(fx,.94,fz);bloom.material=colours[i%colours.length];
+    }
+  }
+  flowerBed(-18,66,4.5,3);flowerBed(18,66,4.5,3);flowerBed(-18,52,4.5,3);flowerBed(18,52,4.5,3);
+  flowerBed(-10,12,3.5,2.5);flowerBed(10,12,3.5,2.5);
+  // Low decorative hedges soften the hub edges and frame the central approach.
+  for(const side of [-1,1]){
+    for(let i=0;i<5;i++){
+      const hedge=BABYLON.MeshBuilder.CreateSphere("formal-hedge",{diameter:2.1,segments:8},scene);
+      hedge.scaling.set(1.25,.62,.8);hedge.position.set(side*(18.5+i*.15),.78,59-i*3.1);hedge.material=hubLeaves;
+    }
+  }
+  // Cornices and roof-edge details give the Main Street facades more depth.
+  for(const x of [-17,17]){
+    for(const z of [22,39]){
+      const cornice=BABYLON.MeshBuilder.CreateBox("facade-cornice",{width:12.7,height:.32,depth:13.5},scene);cornice.position.set(x,8.12,z);cornice.material=gold;
+      const upperCornice=BABYLON.MeshBuilder.CreateBox("upper-cornice",{width:12.9,height:.24,depth:13.7},scene);upperCornice.position.set(x,11.35,z);upperCornice.material=cream;
+      for(const wx of [-3.2,3.2]){
+        const sill=BABYLON.MeshBuilder.CreateBox("upper-window-sill",{width:2.0,height:.18,depth:.45},scene);sill.position.set(x+wx,6.82,z+6.65);sill.material=gold;
+      }
+    }
+  }
   // Player avatar
   const player = new BABYLON.TransformNode("player",scene); player.position.set(0,0,62);
   const body=BABYLON.MeshBuilder.CreateCapsule("avatar-body",{height:2.1,radius:.48},scene);body.position.y=1.15;body.material=coat;body.parent=player;
