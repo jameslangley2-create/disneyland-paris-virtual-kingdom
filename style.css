@@ -167,3 +167,34 @@
 /* Contextual Guest Services prompt in the arrival hub. */
 .guest-services{position:absolute;left:50%;top:72%;transform:translate(-50%,-50%);z-index:3;padding:13px 22px;border:1px solid #e6d5b2;border-radius:28px;background:linear-gradient(135deg,#e8e0cf,#b9a98c);color:#1d2b37;font:700 11px "DM Sans",sans-serif;letter-spacing:1.2px;box-shadow:0 8px 28px #0007;cursor:pointer}.guest-services span{margin-left:7px}.guest-services:hover{filter:brightness(1.08)}
 @media(max-width:520px){.guest-services{top:68%;max-width:90%;white-space:nowrap;font-size:10px}}
+
+
+/* Virtual Kingdom 0.3 title splash and start flow. */
+.splash-screen{position:absolute;inset:0;z-index:20;display:grid;place-items:center;overflow:auto;padding:24px;background:radial-gradient(ellipse at 50% 35%,#344c68 0%,#172b43 48%,#091321 100%);color:#fff4dc;transition:opacity .65s ease,transform .65s ease}
+.splash-screen:before,.splash-screen:after{content:"";position:absolute;left:-5%;right:-5%;height:22%;bottom:-5%;background:linear-gradient(180deg,#273f48,#132d35);clip-path:polygon(0 55%,12% 45%,21% 60%,32% 38%,43% 57%,54% 34%,66% 58%,78% 42%,90% 59%,100% 38%,100% 100%,0 100%);opacity:.8}
+.splash-screen:after{height:15%;bottom:-3%;background:linear-gradient(180deg,#b28a4e,#59452f);opacity:.45;clip-path:polygon(0 62%,100% 28%,100% 100%,0 100%)}
+.splash-content{position:relative;z-index:2;width:min(620px,100%);text-align:center;padding:clamp(24px,5vw,48px);border:1px solid #e7c98288;border-radius:26px;background:linear-gradient(155deg,#172b42eF,#0b1728f2);box-shadow:0 25px 90px #0009,inset 0 1px #fff2;backdrop-filter:blur(10px)}
+.splash-emblem{width:66px;height:66px;margin:0 auto 17px;display:grid;place-items:center;border:2px solid #e8c77b;border-radius:50%;box-shadow:0 0 0 6px #e8c77b20,0 0 35px #e8c77b30;color:#f5d992;font-size:36px}
+.splash-kicker{font-size:9px;font-weight:700;letter-spacing:4px;color:#d9bd80}
+.splash-content h1{margin:14px 0 12px;font:600 clamp(25px,5.8vw,43px)/1.22 Cinzel,Georgia,serif;letter-spacing:1.2px;color:#fff4dc;text-shadow:0 3px 16px #0008}
+.splash-content h1 span{color:#f0d18d;font-size:.82em;letter-spacing:2.5px}
+.splash-rule{display:flex;align-items:center;justify-content:center;gap:12px;margin:18px auto}
+.splash-rule i{display:block;width:70px;height:1px;background:linear-gradient(90deg,transparent,#d9b76e)}
+.splash-rule i:last-child{transform:rotate(180deg)}
+.splash-rule span{color:#e9c979;font-size:14px}
+.splash-version{font-size:10px;letter-spacing:2px;color:#bfcbd7}
+.splash-version strong{margin-left:6px;color:#f1d18a;font-size:13px}
+.splash-credit{margin:19px 0 7px;font-size:10px;letter-spacing:2px;color:#c4ced8}
+.splash-credit strong{color:#f0d18d}
+.splash-status{margin:0;color:#b8c6d3;font-size:11px}
+.click-to-play{margin:27px auto 10px;min-width:210px;padding:15px 27px;border:1px solid #fff0c2;border-radius:30px;background:linear-gradient(135deg,#f5d995,#b98943);color:#172238;font:800 12px 'DM Sans',sans-serif;letter-spacing:2px;box-shadow:0 8px 28px #0006,inset 0 1px #fff9;cursor:pointer;transition:transform .18s,filter .18s}
+.click-to-play span{margin-left:9px}
+.click-to-play:hover{filter:brightness(1.1);transform:translateY(-2px)}
+.click-to-play:active{transform:scale(.98)}
+.splash-footnote{display:block;color:#8497aa;font-size:9px;letter-spacing:1.5px}
+.splash-skyline{position:absolute;inset:0;pointer-events:none;opacity:.17}
+.splash-castle{position:absolute;bottom:12%;left:50%;transform:translateX(-50%);font-size:min(45vw,360px);line-height:1;color:#d8c18e;text-shadow:0 0 45px #e9d7a0}
+.splash-star{position:absolute;top:14%;left:17%;font-size:36px;color:#f1d28c}
+.splash-star-two{top:22%;left:auto;right:16%;font-size:25px}
+.splash-screen.splash-dismissed{opacity:0;transform:scale(1.025);pointer-events:none}
+@media(max-width:520px){.splash-screen{padding:14px}.splash-content{padding:27px 19px;border-radius:20px}.splash-emblem{width:56px;height:56px;font-size:30px}.splash-kicker{letter-spacing:2.5px}.splash-content h1{font-size:clamp(23px,7vw,34px)}.splash-status{font-size:10px}.click-to-play{margin-top:23px}}
