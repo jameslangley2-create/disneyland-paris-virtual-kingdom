@@ -427,7 +427,7 @@ function makeScene() {
     const colours=[flowerPink,flowerGold,flowerWhite];
     for(let i=0;i<9;i++){
       const fx=x-width*.38+(i%3)*width*.38,fz=z-depth*.3+Math.floor(i/3)*depth*.3;
-      const stem=BABYLON.MeshBuilder.CreateCylinder("flower-stem",{height:.42,diameter:.055},scene);stem.position.set(fx,.7,fz);stem.material=hubLeaves;
+      const stem=BABYLON.MeshBuilder.CreateCylinder("flower-stem",{height:.42,diameter:.055},scene);stem.position.set(fx,.7,fz);stem.material=leaves;
       const bloom=BABYLON.MeshBuilder.CreateSphere("flower-bloom",{diameter:.34,segments:8},scene);bloom.position.set(fx,.94,fz);bloom.material=colours[i%colours.length];
     }
   }
@@ -437,7 +437,7 @@ function makeScene() {
   for(const side of [-1,1]){
     for(let i=0;i<5;i++){
       const hedge=BABYLON.MeshBuilder.CreateSphere("formal-hedge",{diameter:2.1,segments:8},scene);
-      hedge.scaling.set(1.25,.62,.8);hedge.position.set(side*(18.5+i*.15),.78,59-i*3.1);hedge.material=hubLeaves;
+      hedge.scaling.set(1.25,.62,.8);hedge.position.set(side*(18.5+i*.15),.78,59-i*3.1);hedge.material=leaves;
     }
   }
   // Additional facade quoins and moulded horizontal bands.
