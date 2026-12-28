@@ -2,6 +2,12 @@
 
 A browser-first 3D social exploration prototype inspired by the spirit of classic virtual theme-park worlds.
 
+## Virtual Kingdom 0.2
+
+- New arrival hub with welcome and guest-services kiosks, central fountain and landscaped planters
+- Grand entrance gates with an explicit enter-park interaction; the player begins in the hub and cannot pass the gates until choosing to enter
+- Updated hub-first welcome quest and mobile-friendly entrance prompt
+
 ## Virtual Kingdom 0.1
 
 - Babylon.js 3D scene with a third-person follow camera
@@ -34,7 +40,15 @@ Then visit http://localhost:8000.
 - WASD / arrow keys: move
 - Shift: move faster
 - Touch devices: use the on-screen joystick
+- Start in the arrival hub; approach the entrance and choose **Enter the Park**
 - Walk to the castle and the Emporium to discover them
+
+## Roadmap
+
+- **0.3 — Player avatars:** customisable appearance, hair, clothing, outfits, animations and saved character choices
+- **0.4 — Park expansion:** more themed lands, shops and collectible pins
+- **0.5 — Activities:** ride-inspired mini-games and coin rewards
+- **Later — Social world:** multiplayer and shared park experiences
 
 ## Notes
 
