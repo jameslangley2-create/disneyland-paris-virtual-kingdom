@@ -6,8 +6,8 @@
   <meta name="theme-color" content="#101827">
   <meta name="description" content="Explore Disneyland Paris Virtual Kingdom, a browser-based 3D park world.">
   <title>Disneyland Paris Virtual Kingdom</title>
-  <link rel="preload" as="image" href="./twilight.webp">
-  <link rel="stylesheet" href="./style.css?v=twilight09">
+  <link rel="preload" as="image" href="./park-title.webp">
+  <link rel="stylesheet" href="./style.css?v=park10">
   <script src="https://cdn.babylonjs.com/babylon.js"></script>
 </head>
 <body>
@@ -15,14 +15,9 @@
     <canvas id="renderCanvas" aria-label="3D Virtual Kingdom game world"></canvas>
     <section class="splash-screen" id="splash-screen" aria-label="Virtual Kingdom title screen">
       <div class="splash-content">
-        <div class="park-name">Disneyland Paris</div>
-        <h1>Virtual <span>Kingdom</span></h1>
-        <svg class="park-flourish" viewBox="0 0 300 30" aria-hidden="true" fill="currentColor">
-          <path d="M150 0Q151 14 164 15Q151 16 150 30Q149 16 136 15Q149 14 150 0M121 10l5 5-5 5-5-5zM179 10l5 5-5 5-5-5z"/>
-          <path fill="none" stroke="currentColor" d="M0 15h110m80 0h110M52 10q32 0 47 5t36 0m30 0q21 5 36 0t47-5"/>
-        </svg>
-        <button id="click-to-play" class="click-to-play" type="button"><span aria-hidden="true">✦</span>Enter Park<span aria-hidden="true">✦</span></button>
-        <button type="button" id="open-settings" aria-haspopup="dialog"><span aria-hidden="true">⚙</span> Settings</button>
+        <button id="click-to-play" class="title-action" type="button">Enter Park</button>
+        <button type="button" class="title-action" id="open-settings" aria-haspopup="dialog">Settings</button>
+        <small class="park-credit">By WEEZYJIM</small>
         <dialog id="settings" aria-labelledby="settings-title">
           <div class="settings-heading"><h2 id="settings-title">Settings</h2><button id="close-settings" aria-label="Cancel and close">×</button></div>
           <div class="settings-scroll">
@@ -45,7 +40,7 @@
           </div>
           <div class="settings-actions"><button id="reset-settings">Restore defaults</button><button id="save-settings">Apply &amp; close</button></div>
         </dialog>
-        <small id="splash-note" class="splash-footnote">Single-player preview · By WEEZYJIM</small>
+        <small id="splash-note" class="splash-footnote" role="status"></small>
       </div>
     </section>
     <span id="fps-label" class="hidden">FPS</span>
