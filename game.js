@@ -1,4 +1,4 @@
-import { createExplorer } from "./avatar.js?v=20261228-avatar03";
+import { createExplorer } from "./avatar.js?v=20261228-wardrobe04";
 const canvas = document.getElementById("renderCanvas");
 const engine = new BABYLON.Engine(canvas, true, { preserveDrawingBuffer: true, stencil: true, adaptToDeviceRatio: true });
 const ui = {
@@ -8,12 +8,12 @@ const ui = {
   panelContent: document.getElementById("panel-content"),
   toast: document.getElementById("toast")
 };
-const state = { mapZoom:0.7, coins: 250, discoveries: new Set(), pins: [], displayedPins: [], activePin: null, inventoryItems: [], purchased: false, ownedItems: [], activeShop: "emporium", nearStore: null, near: null, toastTimer: 0, moveX: 0, moveZ: 0, running: false, gateOpened: false, avatar: { name: "Park Guest", gender:"male", skin: "#d6a27e", hair: "#503a32", outfit: "#385b78", trousers: "#303b4a", hairStyle: "classic", outfitStyle: "adventurer" } };
+const state = { mapZoom:0.7, coins: 250, discoveries: new Set(), pins: [], displayedPins: [], activePin: null, inventoryItems: [], purchased: false, ownedItems: [], activeShop: "emporium", nearStore: null, near: null, toastTimer: 0, moveX: 0, moveZ: 0, running: false, gateOpened: false, avatar: { name: "Park Guest", gender:"male", skin: "#d6a27e", hair: "#503a32", outfit: "#385b78", trousers: "#303b4a", hairStyle: "classic", outfitStyle:"varsity", hat:"none", glasses:"none", beard:"none", bottoms:"jeans", shoes:"trainers" } };
 
 // Initialise the character creator before constructing the 3D world.
 // This keeps the selectors usable even if a scenery/graphics component fails.
-const hairStyles=["classic","long","bun","spiky","curly"];
-const outfitStyles=["adventurer","royal","classic"];
+const hairStyles=["classic","long","bun","spiky","curly","crop","bob","ponytail","side part","twin buns","curly bob","long curls"];
+const outfitStyles=["varsity","breton","sweater","hoodie","adventurer","royal","classic"];
 const avatarPalettes={skin:["#f1c7a5","#d6a27e","#a96f4f","#70452f"],hair:["#241b18","#503a32","#a8753e","#d8c18a","#8b929c"],outfit:["#385b78","#7b3541","#3e704d","#6b548b","#d0a64c","#252b36"],trousers:["#303b4a","#51433a","#263d36","#343044"]};
 const avatarColourNames={
  skin:{"#f1c7a5":"Porcelain","#d6a27e":"Warm Beige","#a96f4f":"Golden Tan","#70452f":"Deep Brown"},
@@ -21,16 +21,35 @@ const avatarColourNames={
  outfit:{"#385b78":"Royal Blue","#7b3541":"Burgundy","#3e704d":"Forest Green","#6b548b":"Amethyst","#d0a64c":"Golden Yellow","#252b36":"Midnight Navy"},
  trousers:{"#303b4a":"Charcoal","#51433a":"Cocoa Brown","#263d36":"Forest Green","#343044":"Plum"}
 };
+Object.assign(avatarPalettes,{
+  hat:["none","round ears","rose ears","navy cap","red cap","green cap"],
+  glasses:["none","round","square","sunglasses"],
+  beard:["none","stubble","moustache","goatee","full beard"],
+  bottoms:["jeans","chinos","cargo trousers","shorts","skirt"],
+  shoes:["trainers","high tops","boots"]
+});
+avatarPalettes.skin.push("#ffdbbf","#ba7959","#865238","#472b24");
+Object.assign(avatarColourNames.skin,{"#ffdbbf":"Porcelain","#ba7959":"Caramel","#865238":"Chestnut","#472b24":"Deep brown"});
+function focusPreview(close){
+  const camera=previewScene?.activeCamera;
+  if(!camera)return;
+  camera.setTarget(new BABYLON.Vector3(0,close?2.61:1.58,0));
+  camera.radius=close?2.05:5.55;
+  camera.beta=close?1.53:1.46;
+}
 function setupCharacterCreator(){
+  document.getElementById("zoom-face").onclick=()=>focusPreview(true);
+  document.getElementById("zoom-body").onclick=()=>focusPreview(false);
   const creator=document.getElementById("character-creator");
   const touchControls=document.getElementById("touch-controls");
   const configs=[["creator-gender","gender",["male","female"]],["creator-skin","skin",avatarPalettes.skin],["creator-hair","hair",avatarPalettes.hair],["creator-outfit","outfit",avatarPalettes.outfit],["creator-trousers","trousers",avatarPalettes.trousers],["creator-hair-style","hairStyle",hairStyles],["creator-outfit-style","outfitStyle",outfitStyles]];
+  for(const key of ["hat","glasses","beard","bottoms","shoes"])configs.push(["creator-"+key,key,avatarPalettes[key]]);
   configs.forEach(([id,key,values])=>{
     const select=document.getElementById(id);
     if(!select)return;
     select.innerHTML=values.map(v=>'<option value="'+v+'">'+(v.startsWith("#")?(avatarColourNames[key]?.[v]||v.toUpperCase()):v.charAt(0).toUpperCase()+v.slice(1))+'</option>').join("");
     select.value=state.avatar[key];
-    select.addEventListener("change",()=>{state.avatar[key]=select.value;applyAvatarAppearance();});
+    select.addEventListener("change",()=>{state.avatar[key]=select.value;applyAvatarAppearance();focusPreview(["hair","skin","hairStyle","hat","glasses","beard"].includes(key));});
   });
   document.getElementById("creator-name").value=state.avatar.name;
   const continueButton=document.getElementById("create-character");
@@ -702,7 +721,7 @@ function initAvatarPreview(){
     const root=new BABYLON.TransformNode("preview-avatar-root",previewScene);
     previewParts=createDetailedAvatar(previewScene,root);
     const camera=new BABYLON.ArcRotateCamera("preview-camera",Math.PI/2,1.46,5.9,new BABYLON.Vector3(0,1.53,0),previewScene);
-    camera.fov=.65;camera.lowerRadiusLimit=4.3;camera.upperRadiusLimit=8;camera.lowerBetaLimit=.8;camera.upperBetaLimit=1.75;camera.wheelPrecision=70;camera.panningSensibility=0;camera.attachControl(canvas,true);previewScene.activeCamera=camera;
+    camera.fov=.65;camera.lowerRadiusLimit=1.6;camera.upperRadiusLimit=8;camera.lowerBetaLimit=.8;camera.upperBetaLimit=1.75;camera.wheelPrecision=70;camera.panningSensibility=0;camera.attachControl(canvas,true);previewScene.activeCamera=camera;focusPreview(false);
     const shadows=new BABYLON.ShadowGenerator(512,key);shadows.useBlurExponentialShadowMap=true;shadows.blurKernel=12;
     root.getChildMeshes().filter(m=>m.getTotalVertices()>100).forEach(m=>shadows.addShadowCaster(m));
     previewEngine.resize();
@@ -800,11 +819,16 @@ function openPanel(type){
     ui.panelContent.innerHTML='<p class="pin-collection-intro">Your backpack stores collected pins that are not currently displayed. General items and souvenirs will live here too.</p><div class="backpack-section"><h3>Pin storage · '+stored.length+' stored</h3>'+(cards?'<div class="pin-grid">'+cards+'</div>':'<p class="empty-note">No stored pins. Remove a pin from your lanyard to store it here.</p>')+'</div><div class="backpack-section"><h3>Items</h3><p class="empty-note">Park items, souvenirs and useful objects will be added in a future update.</p></div>';
     ui.panelContent.querySelectorAll("[data-pin-wear]").forEach(btn=>btn.addEventListener("click",()=>{if(state.displayedPins.length>=15){showToast("Your lanyard is full. Remove a pin first.");return;}state.displayedPins.push(btn.dataset.pinWear);if(!state.activePin)state.activePin=btn.dataset.pinWear;saveInventory();openPanel("backpack");}));
   }else if(type==="avatar"){
-    ui.panelTitle.textContent="My Avatar";
-    const fields=[["gender","Character style"],["skin","Skin tone"],["hair","Hair colour"],["outfit","Outfit colour"],["trousers","Trousers"]];
-    ui.panelContent.innerHTML='<p class="empty-note">Update your character. Changes appear on the 3D avatar and save automatically.</p><label class="avatar-field"><span>Character name</span><input id="avatar-name" maxlength="18" value="'+state.avatar.name+'"></label>'+fields.map(([key,label])=>'<label class="avatar-field"><span>'+label+'</span><select data-avatar-choice="'+key+'">'+(key==="gender"?["male","female"].map(v=>'<option value="'+v+'" '+(state.avatar.gender===v?"selected":"")+'>'+(v==="male"?"Male":"Female")+'</option>').join(""):avatarPalettes[key].map(color=>'<option value="'+color+'" '+(state.avatar[key]===color?"selected":"")+'>'+(avatarColourNames[key]?.[color]||color.toUpperCase())+'</option>').join(""))+'</select></label>').join("")+'<label class="avatar-field"><span>Hairstyle</span><select data-avatar-choice="hairStyle">'+hairStyles.map(v=>'<option value="'+v+'" '+(state.avatar.hairStyle===v?"selected":"")+'>'+v+'</option>').join("")+'</select></label><label class="avatar-field"><span>Outfit style</span><select data-avatar-choice="outfitStyle">'+outfitStyles.map(v=>'<option value="'+v+'" '+(state.avatar.outfitStyle===v?"selected":"")+'>'+v+'</option>').join("")+'</select></label><div class="avatar-preview-note">✦ Appearance updates instantly</div>';
-    document.getElementById("avatar-name").addEventListener("change",e=>{state.avatar.name=e.target.value.trim().slice(0,18)||"Park Guest";saveAvatar();});
-    ui.panelContent.querySelectorAll("[data-avatar-choice]").forEach(select=>select.addEventListener("change",()=>{const key=select.dataset.avatarChoice;const valid=key==="gender"?["male","female"].includes(select.value):key==="hairStyle"?hairStyles.includes(select.value):key==="outfitStyle"?outfitStyles.includes(select.value):avatarPalettes[key]?.includes(select.value);if(!valid)return;state.avatar[key]=select.value;applyAvatarAppearance();saveAvatar();showToast("Avatar updated!");}));
+    ui.panel.classList.add("hidden");
+    keys.clear();
+    state.moveX=state.moveZ=0;
+    state.running=false;
+    document.getElementById("touch-controls")?.classList.add("hidden");
+    document.getElementById("character-creator").classList.remove("hidden");
+    document.getElementById("creator-name").value=state.avatar.name;
+    document.getElementById("create-character").textContent="Save changes";
+    requestAnimationFrame(initAvatarPreview);
+    return;
   }else if(type==="guest-services"){
     ui.panelTitle.textContent="Guest Services";
     ui.panelContent.innerHTML='<p class="map-intro">Welcome to the Kingdom. The Guest Services pavilion is your starting point for help around the park.</p><article class="news-story"><span class="quest-journal-kicker">PARK INFORMATION</span><h3>Make the most of your visit</h3><p>Use the zone map to find your way around, visit the shops along Main Street and check the Quest Journal for your current objectives.</p></article><article class="news-story"><span class="quest-journal-kicker">GUEST SUPPORT</span><h3>Services coming soon</h3><p>Lost property, accessibility information, park help and player support will be available here as the world develops.</p></article><button class="gold-button" id="guest-map-button">OPEN PARK MAP</button>';
@@ -844,7 +868,7 @@ let jumpQueued=false;
 const isTypingTarget=target=>target instanceof HTMLElement && (target.isContentEditable || /INPUT|TEXTAREA|SELECT|BUTTON/.test(target.tagName));
 window.addEventListener("keydown",e=>{
   const key=e.key.toLowerCase();
-  if(isTypingTarget(e.target))return;
+  if(previewEngine||isTypingTarget(e.target))return;
   if(["w","a","s","d","arrowup","arrowdown","arrowleft","arrowright","shift"," "].includes(key))e.preventDefault();
   if(key===" "&&!e.repeat)jumpQueued=true;
   keys.add(key);

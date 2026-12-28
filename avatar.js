@@ -142,8 +142,8 @@ export function createExplorer(scene, player, appearance, simple = false) {
     const earInside=ball("ear-inner",side*.391,-.033,.01,.067,.125,.045,inner,skinHead,18);earInside.rotation.z=-side*.12;
     const eyeX=side*.151;
     // Eye fitted into the sculpted socket; iris and pupil nest on its curved front.
-    const eyeball=ball("eye-white",eyeX,.095,.277,.179,.126,.139,eye,skinHead,32);eyeball.rotation.z=side*.045;
-    ball("iris",eyeX,.090,.342,.079,.087,.022,iris,skinHead,28);
+    const eyeball=ball("eye-white",eyeX,.095,.277,.17,.101,.139,eye,skinHead,32);eyeball.rotation.z=side*.045;
+    ball("iris",eyeX,.090,.342,.076,.078,.022,iris,skinHead,28);
     ball("pupil",eyeX,.090,.354,.039,.051,.012,pupil,skinHead,20);
     ball("catchlight",eyeX-.015,.110,.362,.017,.019,.006,eye,skinHead,12);
     // Narrow upper lid and lightly sculpted lower lid prevent a floating-eye appearance.
@@ -273,11 +273,114 @@ export function createExplorer(scene, player, appearance, simple = false) {
     cord("toe-stitch",[[-.104,-.621,.255],[-.068,-.618,.29],[0,-.618,.307],[.068,-.618,.29],[.104,-.621,.255]],.004,leather,k);
   }
 
+  // Independently equipped slots share the existing head, torso and leg rigs.
+  const ink=m("ebony","#191927"),cap=m("canvas","#213964"),shoe=m("footwear","#ede9de");
+  const slots=[];
+  function variant(key,values,build){
+    const start=meshes.length;
+    build();
+    slots.push({key,values,parts:meshes.slice(start)});
+  }
+  const sides=[-1,1];
+  variant("hat",["round ears","rose ears"],()=>{
+    cord("headband",Array.from({length:21},(_,i)=>{
+      const a=i*Math.PI/20;return [.414*Math.cos(a),.025+.472*Math.sin(a),-.045];
+    }),.028,ink,skinHead);
+    for(const s of sides)ball("round-ear",s*.367,.459,-.046,.398,.405,.109,ink,skinHead);
+  });
+  variant("hat",["rose ears"],()=>{
+    for(const s of sides)ball("bow-wing",s*.095,.505,.095,.166,.15,.083,capeMat,skinHead).rotation.z=s*.2;
+    ball("bow-knot",0,.505,.115,.082,.09,.08,gold,skinHead);
+  });
+  variant("hat",["navy cap","red cap","green cap"],()=>{
+    loft("cap-crown",[[.245,.415,.407,0,0],[.30,.412,.411,0,0],[.45,.321,.327,0,0],[.54,.19,.19,0,0],[.58,.002,.002,0,0]],cap,skinHead,null,36,20);
+    ball("visor",0,.266,.354,.696,.047,.518,cap,skinHead).rotation.x=.12;
+    ball("button",0,.579,0,.072,.045,.072,cap,skinHead);
+    ball("badge",0,.375,.39,.098,.1,.022,gold,skinHead).rotation.x=-.5;
+  });
+  for(const style of ["round","square","sunglasses"])variant("glasses",[style],()=>{
+    const frame=style==="round"?gold:ink;
+    cord("bridge",[[-.045,.115,.388],[0,.132,.395],[.045,.115,.388]],.009,frame,skinHead);
+    for(const s of sides){
+      const curve=x=>style==="square"?Math.sign(x)*Math.sqrt(Math.abs(x)):x;
+      cord("rim",Array.from({length:33},(_,i)=>{
+        const a=i*Math.PI/16;return [s*(.155+.118*curve(Math.cos(a))),.092+.096*curve(Math.sin(a)),.386-.012*Math.cos(a)];
+      }),.011,frame,skinHead);
+      cord("temple-arm",[[s*.272,.108,.374],[s*.354,.106,.21],[s*.391,.075,0]],.009,frame,skinHead);
+      if(style==="sunglasses")ball("lens",s*.155,.092,.386,.24,.2,.024,ink,skinHead).rotation.y=s*.1;
+    }
+  });
+  variant("bottoms",["skirt"],()=>{
+    const skirt=loft("skirt",[[.855,.424,.32,0,0],[1.12,.376,.248,0,0],[1.305,.345,.207,0,0],[1.365,.32,.20,0,0]],pants,root,(x,y,z,a)=>{
+      const pleat=1+.035*Math.cos(16*a)*(1.37-y);
+      return [x*pleat,y,z*pleat];
+    });
+    skirt.material.backFaceCulling=false;
+  });
+  for(const s of sides){
+    variant("bottoms",["shorts"],()=>loft("shorts",[[-.476,.157,.16,s*.026,0],[-.44,.161,.165,s*.026,0],[-.28,.178,.178,s*.016,0],[0,.181,.175,0,0],[.089,.141,.142,0,0]],pants,legPivots[s<0?0:1]));
+    variant("beard",["moustache","full beard","goatee"],()=>sweep("moustache",[[0,-.103,.352,.014],[s*.048,-.109,.343,.028],[s*.103,-.125,.302,.021],[s*.138,-.16,.268,.005]],hair,skinHead));
+    for(const style of ["stubble","full beard","goatee"])variant("beard",[style],()=>{
+      const beard=surface("beard",14,24,(u,v)=>{
+        const w=style==="goatee"?.36:1;
+        const a=v*1.68*w,y=mix(-.35,-.213+.193*v*w,u);
+        const [rx,rz,,cz]=sample(headProfile,y),d=style==="stubble"?.008:.025;
+        return [s*(rx+d)*Math.sin(a),y-d*(1-u),cz+(rz+d+.038*(1-v))*Math.cos(a)];
+      },brow,skinHead,false);
+      beard.material.backFaceCulling=false;
+    });
+    variant("bottoms",["cargo trousers"],()=>{
+      box("cargo-pocket",s*.144,-.29,0,.063,.219,.208,pantsEdge,legPivots[s<0?0:1]);
+      box("cargo-flap",s*.154,-.221,0,.066,.075,.22,pants,legPivots[s<0?0:1]);
+    });
+    variant("shoes",["high tops","boots"],()=>loft("ankle",[[-.592,.112,.14,0,0],[-.47,.12,.127,0,0],[-.337,.125,.14,0,0]],shoe,kneePivots[s<0?0:1],null,24,10));
+    variant("outfitStyle",["hoodie"],()=>cord("drawstring",[[s*.093,2.245,.155],[s*.1,2.146,frontAt(.1,2.146,.02)],[s*.08,1.963,frontAt(.08,1.963,.02)]],.009,shirt,torsoRig));
+  }
+  variant("outfitStyle",["hoodie"],()=>ball("hood",0,2.177,-.147,.646,.337,.409,coatEdge,torsoRig));
+  variant("outfitStyle",["varsity"],()=>{
+    cord("zip",Array.from({length:16},(_,i)=>{const y=1.31+i*.062;return [0,y,frontAt(0,y,.012)]}),.01,shirt,torsoRig);
+    ball("chest-badge",-.182,2.02,frontAt(-.182,2.02,.012),.096,.11,.036,gold,torsoRig);
+  });
+  variant("outfitStyle",["breton"],()=>{
+    for(let i=0;i<9;i++){
+      const stripe=surface("stripe",3,48,(u,v)=>{
+        const y=1.39+i*.093+.034*u,[rx,rz,,cz]=sample(jacketProfile,y);
+        return [(rx+.006)*Math.cos(v*6.283),y,cz+(rz+.006)*Math.sin(v*6.283)];
+      },shirt,torsoRig);
+    }
+  });
+  groups.crop=[];
+  groups.ponytail=[];
+  for(let j=-2;j<=2;j++)groups.ponytail.push(sweep("pony",[[0,.22,-.32,.06],[j*.04,.19,-.452,.077],[j*.053,-.12,-.499,.079],[j*.05,-.47,-.485,.065],[j*.066,-.66,-.546,.006]],hair,skinHead));
+  groups.bob=groups.long.filter(lock=>lock.name==="avatar-long-lock").map(lock=>{const part=lock.clone("avatar-bob",skinHead);part.scaling.y=.63;meshes.push(part);return part});
+  groups["side part"]=classicLocks.slice();
+  groups["twin buns"]=[];
+  for(const s of sides)groups["twin buns"].push(ball("double-bun",s*.295,.315,-.232,.317,.314,.325,hair,skinHead));
+  groups["curly bob"]=[...groups.curly,...groups.bob];
+  groups["long curls"]=[...groups.curly,...groups.long];
+  for(let i=0;i<6;i++)groups["side part"].push(sweep("part",[[.167,.34,.224,.022],[0,.391+i*.009,.265-i*.019,.042],[-.23,.317+i*.013,.206,.036],[-.345,.163,.135,.007]],i===3?hairAccent:hair,skinHead));
+  root.scaling.set(.84,1,.93);
+  skinHead.position.y=2.59;
+  function dress(a){
+    for(const slot of slots)for(const part of slot.parts)part.setEnabled(slot.values.includes(a[slot.key]));
+    cap.diffuseColor=color({"red cap":"#b33042","green cap":"#216358"}[a.hat]||"#213964");
+    shoe.diffuseColor=color({"high tops":"#af3041",boots:"#573928"}[a.shoes]||"#faf4e5");
+    sole.diffuseColor=color(a.shoes==="boots"?"#211c1b":"#d9d5c9");
+    const casual=["varsity","hoodie","breton","sweater"].includes(a.outfitStyle);
+    for(const mesh of meshes){
+      if(/^avatar-(shirt-inset|linen-collar|folded-lapel|lapel-piping|brass-button|pocket-|jacket-side)/.test(mesh.name))mesh.setEnabled(!casual);
+      if(mesh.name==="avatar-upper-arm")mesh.material=a.outfitStyle==="varsity"?shirt:coat;
+      if(mesh.name==="avatar-shoe-upper")mesh.material=shoe;
+      if(mesh.name==="avatar-thigh")mesh.material=["shorts","skirt"].includes(a.bottoms)?skin:pants;
+      if(mesh.name==="avatar-trouser-crease")mesh.setEnabled(a.bottoms==="chinos");
+      if(a.hat?.endsWith("cap")&&/^avatar-(swept-quiff|part|soft-curl|textured-tousle|double-bun|hair-bun|bun-wrap)/.test(mesh.name))mesh.setEnabled(false);
+    }
+  }
   // Character-specific soft daylight fill keeps the facial features readable outdoors.
   const fill=new B.HemisphericLight("explorer-soft-fill",new V(0,.65,1),scene);
   fill.diffuse=new B.Color3(.91,.95,1);fill.groundColor=new B.Color3(.23,.19,.17);
   fill.intensity=.32;fill.includedOnlyMeshes=meshes;
-  const result={root,updatePose(){for(const {bend,joint} of limbBones)bend.setRotation(new V(joint.rotation.x,0,0),B.Space.LOCAL);},head:skinHead,torsoRig,torso,hips,armPivots,legPivots,elbowPivots,kneePivots,meshes,groups,outfits,materials:{skin,inner,hair,hairAccent,brow,coat,coatEdge,pants,pantsEdge,lip,mouth},fill};
+  const result={dress,root,updatePose(){for(const {bend,joint} of limbBones)bend.setRotation(new V(joint.rotation.x,0,0),B.Space.LOCAL);},head:skinHead,torsoRig,torso,hips,armPivots,legPivots,elbowPivots,kneePivots,meshes,groups,outfits,materials:{skin,inner,hair,hairAccent,brow,coat,coatEdge,pants,pantsEdge,lip,mouth},fill};
   result.apply=avatar=>applyExplorerAppearance(result,avatar);
   result.apply(appearance);
   return result;
@@ -300,6 +403,7 @@ export function applyExplorerAppearance(p,a) {
   const feminine=a.gender==="female";
   p.torsoRig.scaling.x=feminine?.90:1;
   p.hips.scaling.x=feminine?1.07:1;
-  p.head.scaling.set(feminine?.96:1,1,feminine?.97:1);
+  p.head.scaling.set(feminine?.68:.72,.70,.695);
+  p.dress(a);
   p.armPivots.forEach((arm,i)=>arm.position.x=(i===0?-1:1)*(feminine?.378:.407));
 }

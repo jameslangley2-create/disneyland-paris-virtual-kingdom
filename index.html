@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#101827">
   <meta name="description" content="Explore Disneyland Paris Virtual Kingdom, a browser-based 3D park world.">
   <title>Disneyland Paris Virtual Kingdom</title>
-  <link rel="stylesheet" href="./style.css?v=20261228-avatar03">
+  <link rel="stylesheet" href="./style.css?v=20261228-wardrobe04">
   <script src="https://cdn.babylonjs.com/babylon.js"></script>
 </head>
 <body>
@@ -54,25 +54,32 @@
     <div class="character-creator hidden" id="character-creator">
       <section class="creator-card">
         <div class="eyebrow">YOUR ADVENTURE STARTS HERE</div>
-        <h1>Create your park avatar</h1>
-        <p>Choose your look before stepping into the Virtual Kingdom. You can change it again at any time.</p><div class="creator-preview"><canvas id="creator-preview-canvas" aria-label="Live 3D character preview"></canvas></div>
+        <h1>Create your character</h1>
+        <div class="creator-preview"><canvas id="creator-preview-canvas" aria-label="Drag to rotate character"></canvas><div class="zoom"><button id="zoom-face">Face</button><button id="zoom-body">Full body</button></div></div>
+        <div class="wardrobe">
         <label class="creator-name">Character name<input id="creator-name" maxlength="18" value="Park Guest" autocomplete="off"></label>
         <div class="creator-grid">
-          <label>Character style<select id="creator-gender"></select></label>
+          <label>Gender<select id="creator-gender"></select></label>
           <label>Skin tone<select id="creator-skin"></select></label>
           <label>Hair colour<select id="creator-hair"></select></label>
           <label>Hairstyle<select id="creator-hair-style"></select></label>
-          <label>Outfit colour<select id="creator-outfit"></select></label>
-          <label>Outfit style<select id="creator-outfit-style"></select></label>
-          <label>Trousers<select id="creator-trousers"></select></label>
+          <label>Facial hair<select id="creator-beard"></select></label>
+          <label>Hats<select id="creator-hat"></select></label>
+          <label>Glasses<select id="creator-glasses"></select></label>
+          <label>Shoes<select id="creator-shoes"></select></label>
+          <label>Bottoms<select id="creator-bottoms"></select></label>
+          <label>Top colour<select id="creator-outfit"></select></label>
+          <label>Top<select id="creator-outfit-style"></select></label>
+          <label>Bottoms colour<select id="creator-trousers"></select></label>
         </div>
-        <button id="create-character" class="create-character">SAVE CHARACTER & CONTINUE ✦</button>
+        </div>
+        <button id="create-character" class="create-character">Enter Esplanade</button>
         <small>Your character is saved in this browser.</small>
       </section>
     </div>
     <div class="toast hidden" id="toast" role="status"></div>
     <div class="loading" id="loading"><div class="loading-star">✦</div><strong>Welcome to Virtual Kingdom</strong><small>The Esplanade is waiting</small></div>
   </main>
-  <script type="module" src="./game.js?v=20261228-avatar03"></script>
+  <script type="module" src="./game.js?v=20261228-wardrobe04"></script>
 </body>
 </html>
