@@ -36,7 +36,7 @@ function makeScene() {
   const path = BABYLON.MeshBuilder.CreateGround("main-street",{width:22,height:112},scene); path.position.set(0,.04,38); path.material=paving;
   // Arrival hub: a calm welcome courtyard before the park entrance.
   const hubFloor = BABYLON.MeshBuilder.CreateGround("arrival-hub",{width:42,height:30},scene); hubFloor.position.set(0,.035,64); hubFloor.material=paving;
-  const hubBorder = mat(scene,"hub-border","#b6a17c"), hubBlue = mat(scene,"hub-blue","#344d68");
+  const hubBorder = mat(scene,"hub-border","#b6a17c"), hubBlue = mat(scene,"hub-blue","#344d68"), hubLeaves = mat(scene,"hub-shrubs","#3d704d");
   const fountainBase = BABYLON.MeshBuilder.CreateCylinder("hub-fountain-base",{height:.7,diameter:8,tessellation:32},scene); fountainBase.position.set(0,.38,65); fountainBase.material=hubBorder;
   const fountainBowl = BABYLON.MeshBuilder.CreateCylinder("hub-fountain-bowl",{height:.65,diameter:6.4,tessellation:32},scene); fountainBowl.position.set(0,.95,65); fountainBowl.material=hubBlue;
   const fountainWater = mat(scene,"fountain-water","#6eabc0"); fountainWater.alpha=.8;
@@ -50,7 +50,7 @@ function makeScene() {
     const sm=new BABYLON.StandardMaterial("hub-sign-material-"+x,scene);sm.diffuseTexture=tex;sm.emissiveColor=new BABYLON.Color3(.5,.5,.5);sm.backFaceCulling=false;sign.material=sm;
   }
   hubKiosk(-14,"WELCOME","#b58a62"); hubKiosk(14,"GUEST SERVICES","#8c6c55");
-  for(const x of [-18,18]){const planter=BABYLON.MeshBuilder.CreateBox("hub-planter",{width:3,height:.8,depth:3},scene);planter.position.set(x,.4,57);planter.material=hubBorder;const shrub=BABYLON.MeshBuilder.CreateSphere("hub-shrub",{diameter:2.4,segments:8},scene);shrub.position.set(x,1.8,57);shrub.material=leaves;}
+  for(const x of [-18,18]){const planter=BABYLON.MeshBuilder.CreateBox("hub-planter",{width:3,height:.8,depth:3},scene);planter.position.set(x,.4,57);planter.material=hubBorder;const shrub=BABYLON.MeshBuilder.CreateSphere("hub-shrub",{diameter:2.4,segments:8},scene);shrub.position.set(x,1.8,57);shrub.material=hubLeaves;}
   // Grand entrance gates between the arrival hub and Main Street.
   const gateStone=mat(scene,"entrance-stone","#e4d4b4"), gateMetal=mat(scene,"entrance-metal","#34485b");
   for(const x of [-10,10]){
