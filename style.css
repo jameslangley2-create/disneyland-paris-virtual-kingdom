@@ -13,3 +13,10 @@
 .touch-controls{display:none;position:absolute;left:22px;bottom:115px;align-items:center;gap:15px}.stick{width:112px;height:112px;border:1px solid #ffffff66;border-radius:50%;background:#10182755;touch-action:none;position:relative}.stick-knob{position:absolute;width:43px;height:43px;left:34px;top:34px;border-radius:50%;background:#f5e4bdcc;box-shadow:0 3px 10px #0005}.touch-controls button{border:1px solid #e8c77b;border-radius:50%;width:54px;height:54px;background:#101827bb;color:#fff;font-weight:700;font-size:10px}
 @media(pointer:coarse){.touch-controls{display:flex}.hint{bottom:245px}.quest-card{top:90px}.toolbar{bottom:calc(16px + env(safe-area-inset-bottom))}}
 @media(max-width:520px){.topbar{padding-left:14px;padding-right:14px}.brand strong{font-size:12px}.quest-card{left:12px;top:83px;width:min(275px,calc(100% - 24px));padding:13px 15px}.toolbar{gap:2px;padding:6px}.toolbar button{min-width:76px;padding:8px 7px}.hint{font-size:10px}.panel{padding:24px 20px}}
+
+/* Virtual Kingdom 0.2 — arrival hub and park entrance */
+.enter-park{position:absolute;left:50%;top:58%;transform:translate(-50%,-50%);z-index:3;padding:15px 24px;border:1px solid #f0d89e;border-radius:30px;background:linear-gradient(135deg,#f1d18a,#c49a50);color:#172033;font:700 12px 'DM Sans',sans-serif;letter-spacing:1.5px;box-shadow:0 8px 30px #0007;cursor:pointer;animation:gate-pulse 1.8s infinite}
+.enter-park span{margin-left:8px}
+.enter-park:hover{filter:brightness(1.08);transform:translate(-50%,-50%) scale(1.04)}
+@keyframes gate-pulse{50%{box-shadow:0 8px 34px #e8c77b66,0 0 0 7px #e8c77b1c}}
+@media(max-width:520px){.enter-park{top:55%;width:max-content;max-width:90%;font-size:11px}}
