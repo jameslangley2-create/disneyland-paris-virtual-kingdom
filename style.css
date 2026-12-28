@@ -83,3 +83,27 @@
  .toolbar button span{font-size:18px;margin-bottom:3px}
 }
 .pin-art svg{filter:drop-shadow(0 1px 0 rgba(255,255,255,.12))}
+
+/* Movement controls — dedicated left joystick and right-side action buttons. */
+.touch-controls{display:none;position:absolute;inset:0;z-index:7;pointer-events:none;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.stick{position:absolute;left:max(18px,env(safe-area-inset-left));bottom:calc(112px + env(safe-area-inset-bottom));width:138px;height:138px;display:block;flex:none;border:1px solid #ffffff99;border-radius:50%;background:radial-gradient(circle,#26384dcc,#0c1728bb);box-shadow:inset 0 0 0 7px #ffffff0b,0 5px 20px #0007;touch-action:none;pointer-events:auto;overscroll-behavior:contain}
+.stick-knob{position:absolute;left:50%;top:50%;width:56px;height:56px;margin:-28px 0 0 -28px;border:2px solid #fff1c9;border-radius:50%;background:linear-gradient(145deg,#f7e7c5,#b99b68);box-shadow:0 4px 14px #0009;pointer-events:none;will-change:transform}
+.stick-label{position:absolute;left:0;right:0;bottom:13px;text-align:center;color:#ffffffa8;font-size:8px;font-weight:700;letter-spacing:2px;pointer-events:none}
+.action-controls{position:absolute;right:max(20px,env(safe-area-inset-right));bottom:calc(120px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:14px;pointer-events:none}
+.action-controls button{width:72px;height:72px;border:2px solid #e8c77b;border-radius:50%;background:linear-gradient(145deg,#253951f5,#101827f5);color:#fff5df;font:700 11px 'DM Sans',sans-serif;letter-spacing:1px;box-shadow:0 5px 18px #0008,inset 0 1px #ffffff25;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;pointer-events:auto}
+.action-controls button:active{background:linear-gradient(145deg,#b58d4b,#76572f);transform:scale(.96)}
+#run-button{width:66px;height:66px}
+@media(pointer:coarse),(hover:none) and (max-width:900px){
+ .touch-controls{display:block}
+ .toolbar{bottom:calc(12px + env(safe-area-inset-bottom))}
+ .hint{bottom:calc(290px + env(safe-area-inset-bottom))}
+}
+@media(max-width:520px){
+ .stick{width:126px;height:126px;left:max(14px,env(safe-area-inset-left));bottom:calc(108px + env(safe-area-inset-bottom))}
+ .stick-knob{width:52px;height:52px;margin:-26px 0 0 -26px}
+ .action-controls{right:max(15px,env(safe-area-inset-right));bottom:calc(112px + env(safe-area-inset-bottom));gap:12px}
+ .action-controls button{width:66px;height:66px}
+ #run-button{width:60px;height:60px}
+ .hint{bottom:calc(260px + env(safe-area-inset-bottom))}
+}
+@media(hover:hover) and (pointer:fine){.touch-controls{display:none!important}}
