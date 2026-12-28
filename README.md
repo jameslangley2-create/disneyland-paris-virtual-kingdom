@@ -152,27 +152,16 @@ The pin designs in this prototype are original fan-made interpretations and plac
 - This remains an illustrated schematic. The future expansion marker is a planning placeholder, not a playable area or a confirmed park layout.
 
 
-## Arrival experience rebuild — Hub and pre-gates forecourt
+## World structure locked — VMK Esplanade → Disneyland Park gates → Disneyland Park
 
-The current development focus is now the complete arrival sequence, not park expansion. The new layout is designed as two connected spaces:
+The world is organised into three connected stages:
 
-- **Arrival Hub:** enlarged courtyard with a prominent central tiered fountain, left-side Guest Services pavilion, interactive park-news billboard, benches, planters and warm lanterns. The player now spawns inside this larger hub.
-- **Fantasia Gardens-inspired forecourt:** a broad landscaped transition with a reflecting pool, floral island, split pedestrian promenades, formal hedges, garden railings and gazebo structures.
-- **Disneyland Hotel-inspired entrance:** a pink-and-cream Victorian facade with a central clock tower, red slate roofs, teal awnings, balconies and a central passage. The entrance approach includes a decorative park arch and stylised ticket-scanning lanes.
-- **Interactive news:** the billboard can be clicked/tapped, and a contextual **READ PARK NEWS** prompt appears when the player approaches. It opens the in-game news panel, which is a foundation for future announcements and events.
-- **Guest Services:** a distinct pavilion is positioned on the left side of the hub and reserved for future guest utilities.
-- **Map:** the current-zone map now shows the expanded hub, Guest Services, news board, gardens, hotel entrance and Main Street.
+1. **Virtual Kingdom Esplanade:** the player's social home base and starting location, inspired by the original VMK Esplanade. It contains the central fountain plaza, Guest Services, park-news board, Quest Pavilion, pin-trading display, landscaped perimeter and a broad processional promenade.
+2. **Disneyland Park entrance gates:** a clear architectural threshold at the end of the Esplanade. The gates open when the player approaches and chooses to enter.
+3. **Disneyland Park recreation:** the playable park begins beyond the gates, with Main Street U.S.A. and Sleeping Beauty Castle as the first major landmarks. Future lands expand from this park area, not from the Esplanade.
 
-The real-world references used for this layout are the Fantasia Gardens forecourt (central pond, floral display, paths, water features, themed planting, gazebos and poster displays) and the Disneyland Hotel entrance (Victorian pink facade, clock tower, teal awnings and park entry beneath the hotel). This is a fan-made, procedural interpretation rather than a one-to-one architectural replica. See the project research notes in the development conversation.
+The previous Fantasia Gardens / Disneyland Hotel forecourt sequence has been removed from the hub-to-park route. The Esplanade is now the hub in its own right; the park gates lead directly into the park recreation. The zone map, contextual guidance and Quest Journal language follow this structure.
 
-This is still procedural Babylon.js geometry and materials. It is a larger, more recognisable layout foundation; higher-detail custom models, PBR materials, animated water and performance testing remain later polish tasks.
+The Esplanade includes clickable Quest and Pin Trading displays. The Quest Pavilion opens the Quest Journal; the Pin Trading board opens the player's lanyard. These are foundations for future live social trading and richer quest/event functionality. The park-news board and Guest Services remain interactive.
 
-
-## Arrival Hub restoration and enclosure pass
-
-- Isolated the Arrival Hub scenery block so a hub-only graphics error cannot blank the Main Street and castle buildings.
-- Added a formal low stone perimeter with capped walls, decorative piers, metal detailing and an open approach toward Fantasia Gardens.
-- Added layered flower beds, clipped shrubs and seasonal-colour blooms around the inside edges of the walls.
-- Guest Services is accessible by selecting its pavilion sign and through a contextual prompt when standing nearby. Its panel introduces park information and planned guest support utilities, with a shortcut to the zone map.
-- The park-news billboard remains clickable and the READ PARK NEWS prompt remains available when nearby.
-- The hub remains the current development focus; no new lands are being added until its visual layout is approved.
+The hub and promenade remain procedural Babylon.js geometry and materials. No new park lands have been added in this rebuild. Visual asset quality, runtime testing on mobile/desktop and future social/multiplayer systems remain separate development tasks.
