@@ -190,6 +190,120 @@ function createDetailedAvatar(scene,player){
   }
 }
 
+function buildEsplanadeFountain(scene,shadows,gold,blue){
+  const B=BABYLON,M=B.MeshBuilder,T=Math.PI*2;
+  const stone=applySurface(mat(scene,"limestone","#fff7ef"),scene,"carved-stone","#dfcaaa","grain",7,1);
+  const bronze=mat(scene,"aged-bronze","#795333");
+  const pool=mat(scene,"basin-turquoise","#3b9ca6");
+  // Periodic highlights scroll over the three pools without redrawing a canvas.
+  const pixels=new Uint8Array(128*128*4);
+  for(let row=0;row<128;row++)for(let col=0;col<128;col++){
+    const x=col*T/128,y=row*T/128;
+    const wave=Math.sin(4*x+1.7*Math.cos(3*y))+Math.cos(5*y+Math.sin(3*x));
+    const light=Math.round(185+55*Math.exp(-18*wave*wave)+7*wave);
+    pixels.set([light,light,Math.min(255,light+13),255],4*(row*128+col));
+  }
+  const glints=B.RawTexture.CreateRGBATexture(pixels,128,128,scene,true,false,B.Texture.TRILINEAR_SAMPLINGMODE);
+  glints.uScale=glints.vScale=3;
+  pool.diffuseTexture=glints;
+  pool.specularColor=new B.Color3(.72,.91,1);
+  const foam=mat(scene,"spray","#caf5ff");
+  foam.emissiveColor=new B.Color3(.26,.42,.46);
+  const groups=new Map();
+  function fixed(mesh,material,y){
+    mesh.position.set(0,y,112);mesh.material=material;
+    if(!groups.has(material))groups.set(material,[]);
+    groups.get(material).push(mesh);
+  }
+  function tier(y,h,base,top,material){
+    fixed(M.CreateCylinder("tier",{height:h,diameterBottom:base*2,diameterTop:top*2,tessellation:80},scene),material,y);
+  }
+  function rim(y,r,width,material){
+    fixed(M.CreateTorus("moulding",{diameter:r*2,thickness:width,tessellation:64},scene),material,y);
+  }
+  // Concentric courses of cut stone, with a 32-point compass border.
+  const mosaic=mat(scene,"compass-rose","#ffffff");
+  const tex=new B.DynamicTexture("radial-inlay",1024,scene,true);
+  const ctx=tex.getContext();
+  ctx.translate(512,512);
+  ctx.fillStyle="#786854";ctx.fillRect(-512,-512,1024,1024);
+  for(const [inner,outer,count,colors] of [
+    [0,350,48,["#bbaa96","#c4b09b"]],[350,379,64,["#314959","#365365"]],
+    [379,465,64,["#eddabd","#e9d4b2","#dfc9aa"]],[465,483,64,["#97604b","#ab7359"]],
+    [483,512,80,["#decdb3","#e6d4ba"]]]){
+    for(let i=0;i<count;i++){
+      const a=T*i/count+.0016,b=T*(i+1)/count-.0016;
+      ctx.beginPath();ctx.arc(0,0,outer-1,a,b);ctx.arc(0,0,inner+1,b,a,true);
+      ctx.closePath();ctx.fillStyle=colors[i%colors.length];ctx.fill();
+    }
+  }
+  for(let i=0;i<32;i++){
+    ctx.rotate(T/32);
+    for(const side of [-1,1]){
+      ctx.beginPath();ctx.moveTo(361,0);ctx.lineTo(405,side*19);
+      ctx.lineTo(i%2?441:463,0);ctx.closePath();
+      ctx.fillStyle=side<0?"#926639":"#d9a84f";ctx.fill();
+    }
+  }
+  tex.update();mosaic.diffuseTexture=tex;
+  const disc=M.CreateDisc("fountain-mosaic",{radius:10.8,tessellation:128},scene);
+  disc.rotation.x=Math.PI/2;disc.position.set(0,.065,112);disc.material=mosaic;disc.receiveShadows=true;
+  tier(.19,.29,7,6.93,stone);tier(.48,.31,6.55,6.45,stone);
+  tier(.91,.56,6.02,5.92,blue);rim(.69,6,.095,gold);rim(1.15,5.96,.09,gold);
+  tier(1.27,.18,6.03,6.17,stone);rim(1.38,5.94,.49,stone);
+  tier(1.39,.06,5.79,5.79,pool);
+  tier(1.62,.44,1.62,1.16,stone);rim(1.83,1.16,.17,gold);
+  tier(2.37,1.07,1.05,.59,stone);tier(3.18,.58,.64,2.39,stone);
+  rim(3.46,2.34,.17,bronze);tier(3.49,.06,2.32,2.32,pool);
+  tier(4.01,1,.64,.31,stone);tier(4.68,.36,.33,1.22,stone);
+  rim(4.86,1.2,.14,gold);tier(4.88,.06,1.17,1.17,pool);
+  tier(5.1,.41,.36,.19,bronze);rim(5.3,.2,.082,gold);
+  // Gravity arcs shared by the streams and their travelling highlights.
+  const arcs=[],drops=[],rings=[];
+  const point=(a,r,y)=>new B.Vector3(r*Math.cos(a),y,r*Math.sin(a));
+  for(let i=0;i<12;i++){
+    const a=i*T/12;
+    const arc=t=>point(a,5.13-2.19*t,1.51+7.9*t-7.99*t*t);
+    arcs.push(arc);
+    fixed(M.CreateTube("water-arc",{path:Array.from({length:25},(_,k)=>arc(k/24)),radius:.04,tessellation:6},scene),foam,0);
+    const nozzle=M.CreateSphere("nozzle",{diameter:.25,segments:8},scene);
+    fixed(nozzle,bronze,0);nozzle.position.addInPlace(arc(0));
+    const medallion=M.CreateSphere("rosette",{diameter:.35,segments:8},scene);
+    fixed(medallion,gold,0);medallion.position.addInPlace(point(a,6,.92));medallion.scaling.x=.33;medallion.rotation.y=-a;
+    const fall=Array.from({length:17},(_,k)=>point(a+T/24,1.17+k*.032,4.91-1.39*(k/16)**2));
+    fixed(M.CreateTube("cascade",{path:fall,radius:.046,tessellation:6},scene),foam,0);
+  }
+  for(const [material,parts] of groups){
+    const mesh=B.Mesh.MergeMeshes(parts,true,true);
+    mesh.name="fountain-"+material.name;mesh.isPickable=false;
+    if(material!==foam&&material!==pool)shadows.addShadowCaster(mesh);
+  }
+  // Instance repeated moving details instead of building a mesh per frame.
+  const bead=M.CreateSphere("fountain-droplet",{diameter:.124,segments:6},scene);
+  const ring=M.CreateTorus("impact-wave",{diameter:1,thickness:.037,tessellation:24},scene);
+  bead.material=ring.material=foam;
+  for(let i=0;i<36;i++)drops.push(i?bead.createInstance("spray"):bead);
+  for(let i=0;i<12;i++)rings.push(i?ring.createInstance("wave"):ring);
+  let time=0;
+  scene.onBeforeRenderObservable.add(()=>{
+    if(Math.abs(scene.activeCamera.position.z-112)>64)return;
+    time+=Math.min(.05,scene.getEngine().getDeltaTime()/1000);
+    glints.uOffset=.05*Math.sin(time*.6);
+    glints.vOffset=(time*.031)%1;
+    drops.forEach((drop,i)=>{
+      const t=(time*1.16+i*.38197)%1;
+      if(i<24)drop.position.copyFrom(arcs[i%12](t));
+      else drop.position.set(.27*t*Math.cos(i*2.4),5.31+5.7*t-6.1*t*t,.27*t*Math.sin(i*2.4));
+      drop.position.z+=112;
+    });
+    rings.forEach((wave,i)=>{
+      const t=(time*1.35+i*.31)%1;
+      wave.position.copyFrom(arcs[i](1));wave.position.z+=112;wave.position.y+=.019;
+      wave.scaling.set(.1+t,.86*(1-t)+.06,.1+t);
+    });
+  });
+}
+
 function makeScene() {
   const scene = new BABYLON.Scene(engine);
   scene.clearColor = new BABYLON.Color4(0.67,0.79,0.87,1);
@@ -235,15 +349,8 @@ function makeScene() {
   const hubOuter=BABYLON.MeshBuilder.CreateGround("arrival-hub-outer-court",{width:88,height:66},scene);hubOuter.position.set(0,.018,112);hubOuter.material=grass;
   const arrivalHubSurface=BABYLON.MeshBuilder.CreateGround("arrival-hub",{width:78,height:58},scene);arrivalHubSurface.position.set(0,.035,112);arrivalHubSurface.material=paving;
   const hubInset=BABYLON.MeshBuilder.CreateGround("arrival-hub-inner-stone",{width:72,height:52},scene);hubInset.position.set(0,.045,112);hubInset.material=applySurface(mat(scene,"esplanade-cut-stone","#c9c0ad"),scene,"esplanade-cut-stone-joints","#c9c0ad","paving",11,8);
-  // A large, tiered central fountain anchors the hub.
-  const fountainBase=BABYLON.MeshBuilder.CreateCylinder("hub-fountain-base",{height:1,diameter:14,tessellation:48},scene);fountainBase.position.set(0,.52,112);fountainBase.material=hubBorder;
-  const fountainRim=BABYLON.MeshBuilder.CreateCylinder("hub-fountain-rim",{height:.55,diameter:12.2,tessellation:48},scene);fountainRim.position.set(0,1.25,112);fountainRim.material=gold;
-  const fountainBowl=BABYLON.MeshBuilder.CreateCylinder("hub-fountain-bowl",{height:.65,diameter:11.4,tessellation:48},scene);fountainBowl.position.set(0,1.52,112);fountainBowl.material=hubBlue;
-  const fountainWater=mat(scene,"fountain-water","#6eabc0");fountainWater.alpha=.84;
-  const water=BABYLON.MeshBuilder.CreateCylinder("fountain-water",{height:.09,diameter:10.2,tessellation:48},scene);water.position.set(0,1.88,112);water.material=fountainWater;
-  const fountainStem=BABYLON.MeshBuilder.CreateCylinder("fountain-stem",{height:2.3,diameter:.48,tessellation:16},scene);fountainStem.position.set(0,3.02,112);fountainStem.material=hubBorder;
-  const fountainJet=BABYLON.MeshBuilder.CreateCylinder("fountain-jet",{height:2.4,diameter:.2,tessellation:12},scene);fountainJet.position.set(0,3.65,112);fountainJet.material=gold;
-  const fountainTop=BABYLON.MeshBuilder.CreateSphere("fountain-top",{diameter:1.25,segments:16},scene);fountainTop.position.set(0,4.45,112);fountainTop.material=gold;
+  hubInset.receiveShadows=true;
+  buildEsplanadeFountain(scene,shadows,gold,hubBlue);
    // 0.7 Esplanade art pass: richer stonework, ornamental planting and architectural lighting.
    const hubFoliageLight=mat(scene,"esplanade-foliage-light","#527c50");
    const hubFoliageDark=mat(scene,"esplanade-foliage-dark","#294f3c");
@@ -252,8 +359,6 @@ function makeScene() {
    const hubFlowerGold=mat(scene,"esplanade-flower-gold","#e6bd61");
    const hubFlowerCentre=mat(scene,"esplanade-flower-centre","#9a6737");
    const hubBronze=mat(scene,"esplanade-bronze","#80603a");
-   const hubWaterHighlight=mat(scene,"esplanade-water-highlight","#b9e4e9");
-   hubWaterHighlight.alpha=.68;
    function hubFlower(x,z,scale=1,colour=hubFlowerPink){
      const stem=BABYLON.MeshBuilder.CreateCylinder("esplanade-flower-stem",{height:.72*scale,diameter:.055*scale,tessellation:6},scene);
      stem.position.set(x,.52*scale,z);stem.material=hubFoliageDark;
@@ -276,24 +381,6 @@ function makeScene() {
      });
      const trunk=BABYLON.MeshBuilder.CreateCylinder("esplanade-topiary-trunk",{height:1.05*scale,diameter:.38*scale,tessellation:8},scene);
      trunk.position.set(x,.52*scale,z);trunk.material=dark;
-   }
-   // Circular stone and brass inlay gives the fountain a designed architectural setting.
-   for(const radius of [8.2,8.55,9.35,9.62]){
-     const ring=BABYLON.MeshBuilder.CreateTorus("fountain-plaza-inlay",{diameter:radius*2,thickness:radius===8.55||radius===9.62?.12:.075,tessellation:72},scene);
-     ring.position.set(0,.105,112);ring.rotation.x=Math.PI/2;ring.material=radius===8.55||radius===9.62?hubBronze:hubBorder;
-   }
-   for(let n=0;n<20;n++){
-     const a=n*Math.PI*2/20;
-     const tile=BABYLON.MeshBuilder.CreateBox("fountain-radial-paving-detail",{width:.16,height:.025,depth:.62},scene);
-     tile.position.set(Math.sin(a)*10.45,.105,112+Math.cos(a)*10.45);tile.rotation.y=a;tile.material=hubBorder;
-   }
-   // Fine water highlights and a more ornate fountain crown.
-   const fountainCrown=BABYLON.MeshBuilder.CreateTorus("fountain-crown-ring",{diameter:2.15,thickness:.16,tessellation:32},scene);
-   fountainCrown.position.set(0,4.18,112);fountainCrown.material=hubBronze;
-   for(let n=0;n<8;n++){
-     const a=n*Math.PI/4;
-     const spout=BABYLON.MeshBuilder.CreateSphere("fountain-spout",{diameter:.24,segments:8},scene);
-     spout.position.set(Math.sin(a)*4.9,1.96,112+Math.cos(a)*4.9);spout.material=hubWaterHighlight;
    }
    // Formal flower borders and clipped topiary replace the impression of bare, empty planters.
    for(const side of [-1,1]){
