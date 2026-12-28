@@ -729,6 +729,40 @@ let world;
 try{world=makeScene();}catch(error){sceneRecoveryError=error;console.error("Virtual Kingdom scene recovery:",error);try{world=makeRecoveryScene();}catch(recoveryError){console.error("Recovery scene failed:",recoveryError);world=makeEmergencyScene();}}
 
 
+
+let previewEngine=null,previewScene=null,previewParts=null;
+function applyAvatarPreview(){
+ if(!previewParts)return;
+ const p=previewParts;
+ const colours={skin:BABYLON.Color3.FromHexString(state.avatar.skin),hair:BABYLON.Color3.FromHexString(state.avatar.hair),outfit:BABYLON.Color3.FromHexString(state.avatar.outfit),trousers:BABYLON.Color3.FromHexString(state.avatar.trousers)};
+ p.head.material.diffuseColor=colours.skin;p.skinParts.forEach(m=>m.material.diffuseColor=colours.skin);
+ p.hair.material.diffuseColor=colours.hair;p.alwaysHair.forEach(m=>m.material.diffuseColor=colours.hair);
+ Object.values(p.hairStyleParts).flat().forEach(m=>m.setEnabled(false));
+ if(p.hairStyleParts[state.avatar.hairStyle])p.hairStyleParts[state.avatar.hairStyle].forEach(m=>m.setEnabled(true));
+ p.body.material.diffuseColor=colours.outfit;p.legs.forEach(m=>m.material.diffuseColor=colours.trousers);
+ p.armPivots.forEach(pivot=>pivot.getChildMeshes().forEach(m=>{if(m.material&&!m.name.includes("hand")&&!m.name.includes("finger"))m.material.diffuseColor=colours.outfit;}));
+ p.shoulderParts.forEach(m=>m.material.diffuseColor=colours.outfit);p.waist.material.diffuseColor=colours.outfit;p.hips.material.diffuseColor=colours.trousers;
+ p.body.scaling.x=state.avatar.gender==="female"?.88:.94;p.waist.scaling.x=state.avatar.gender==="female"?.64:.68;p.hips.scaling.x=state.avatar.gender==="female"?.84:.76;
+ p.cape.setEnabled(state.avatar.outfitStyle==="royal");p.capeHem.setEnabled(state.avatar.outfitStyle==="royal");p.sash.setEnabled(state.avatar.outfitStyle==="adventurer");
+ p.collarParts.forEach(m=>m.setEnabled(state.avatar.outfitStyle==="royal"));p.outfitDetails[0].setEnabled(state.avatar.outfitStyle==="classic");
+}
+function initAvatarPreview(){
+ const canvas=document.getElementById("creator-preview-canvas");if(!canvas||!BABYLON.Engine.isSupported())return;
+ try{
+  previewEngine=new BABYLON.Engine(canvas,true,{preserveDrawingBuffer:false,stencil:true,adaptToDeviceRatio:true});
+  previewScene=new BABYLON.Scene(previewEngine);previewScene.clearColor=new BABYLON.Color4(.09,.15,.23,1);
+  const hemi=new BABYLON.HemisphericLight("preview-hemi",new BABYLON.Vector3(0,1,0),previewScene);hemi.intensity=1.05;
+  const key=new BABYLON.DirectionalLight("preview-key",new BABYLON.Vector3(-.4,-1,.5),previewScene);key.intensity=.65;
+  const ground=BABYLON.MeshBuilder.CreateGround("preview-floor",{width:8,height:8},previewScene);const gm=mat(previewScene,"preview-floor-mat","#34495d");ground.material=gm;ground.position.y=-.04;
+  const root=new BABYLON.TransformNode("preview-avatar-root",previewScene);
+  try{previewParts=createDetailedAvatar(previewScene,root);}catch(error){console.warn("Detailed preview fallback:",error);previewParts=createFallbackAvatar(previewScene,root);}
+  const camera=new BABYLON.ArcRotateCamera("preview-camera",-Math.PI/2,1.22,5.9,new BABYLON.Vector3(0,1.65,0),previewScene);camera.lowerRadiusLimit=4.8;camera.upperRadiusLimit=7.2;camera.wheelPrecision=70;camera.panningSensibility=0;camera.attachControl(canvas,true);previewScene.activeCamera=camera;
+  applyAvatarPreview();
+  previewEngine.runRenderLoop(()=>{if(!document.getElementById("character-creator")?.classList.contains("hidden"))previewScene.render();});
+  window.addEventListener("resize",()=>previewEngine?.resize());
+ }catch(error){console.error("Avatar preview unavailable:",error);}
+}
+
 function applyAvatarAppearance(){
   const p=world.avatarParts,skin=BABYLON.Color3.FromHexString(state.avatar.skin),hair=BABYLON.Color3.FromHexString(state.avatar.hair),outfit=BABYLON.Color3.FromHexString(state.avatar.outfit),trousers=BABYLON.Color3.FromHexString(state.avatar.trousers);
   p.head.material.diffuseColor=skin;p.skinParts.forEach(part=>part.material.diffuseColor=skin);
@@ -742,9 +776,11 @@ function applyAvatarAppearance(){
   p.cape.setEnabled(state.avatar.outfitStyle==="royal");p.capeHem.setEnabled(state.avatar.outfitStyle==="royal");p.sash.setEnabled(state.avatar.outfitStyle==="adventurer");
   p.collarParts.forEach(part=>part.setEnabled(state.avatar.outfitStyle==="royal"));p.outfitDetails[0].setEnabled(state.avatar.outfitStyle==="classic");
   p.nameTagTexture.clear();p.nameTagTexture.drawText(state.avatar.name||"Park Guest",null,82,"bold 48px Arial","#fff5df","#182438",true);
+  applyAvatarPreview();
 }
 
 applyAvatarAppearance();
+initAvatarPreview();
 try{const progress=JSON.parse(localStorage.getItem("vk-progress")||"null");if(progress){if(Number.isFinite(progress.coins))state.coins=Math.max(0,progress.coins);if(Array.isArray(progress.ownedItems))state.ownedItems=progress.ownedItems.filter(x=>typeof x==="string");if(Array.isArray(progress.discoveries))progress.discoveries.forEach(x=>{if(["castle","emporium"].includes(x))state.discoveries.add(x);});ui.coins.textContent=state.coins;updateQuest();}}catch(_){}
 try{const inv=JSON.parse(localStorage.getItem("vk-inventory")||"null");if(inv){if(Array.isArray(inv.pins))state.pins=inv.pins.filter(id=>!!pinById(id));if(Array.isArray(inv.displayedPins))state.displayedPins=inv.displayedPins.filter(id=>state.pins.includes(id)).slice(0,15);if(state.displayedPins.length===0&&state.pins.length)state.displayedPins=state.pins.slice(0,Math.min(3,state.pins.length));if(state.pins.includes(inv.activePin))state.activePin=inv.activePin;if(Array.isArray(inv.items))state.inventoryItems=inv.items;}}catch(_){}
 if(!state.pins.length){const legacy={"Castle Discovery Pin":"castle-pin","Café Belle Pin":"cafe-pin","Discovery Arcade Pin":"arcade-pin","Castle Gifts Pin":"gifts-pin","Bakery Treat Pin":"bakery-pin"};try{const old=JSON.parse(localStorage.getItem("vk-progress")||"null");if(Array.isArray(old?.pins)){state.pins=old.pins.map(x=>legacy[x]).filter(Boolean);state.displayedPins=state.pins.slice(0,Math.min(3,state.pins.length));}}catch(_){}}
