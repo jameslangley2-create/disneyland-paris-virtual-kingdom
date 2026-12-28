@@ -29,7 +29,7 @@ A browser-first 3D social exploration prototype inspired by the spirit of classi
 ## Virtual Kingdom 0.3 — avatar customisation foundation
 
 - First-visit character creator with character name and appearance choices
-- Selectable hairstyles (classic, long, bun and spiky) and outfit silhouettes (adventurer sash, royal cape and collar)
+- Selectable hairstyles (classic, long, bun, spiky and curly) plus male/female character presentation and outfit silhouettes (adventurer sash, royal cape and collar)
 - Simple 3D eye details, live appearance changes and a persistent My Avatar editor
 - Appearance is saved locally in the browser; cloud/account saves and more detailed clothing remain future work
 
@@ -84,9 +84,18 @@ Then visit http://localhost:8000.
 
 This is a visual-quality foundation built from procedural geometry; imported bespoke park models, high-resolution PBR texture sets and fully rigged character models remain future art-production work.
 
+## Stylised-realistic avatar overhaul
+
+- Replaced the original basic avatar shapes with a layered 3D character featuring shaped proportions, detailed face, expressive eyes, brows, ears, nose and smile.
+- Added articulated arm and leg pivots, hands and fingers, layered shoes, tailored clothing details, buttons, pocket, belt and outfit accents.
+- Male and female character presentation options are available in both first-time character creation and the Character panel; the selection is saved with the avatar.
+- Hairstyle options now include classic, long, bun, spiky and curly styles.
+- Existing colour names, outfit styles, local avatar saving, third-person camera and movement remain in place.
+- This is a browser-generated Babylon.js prototype model. It is a substantial step beyond the old primitives, but not yet a bespoke artist-authored GLB character, advanced facial rig or final AAA-quality animation set.
+
 ## Roadmap
 
-- **0.3 — Player avatars:** first-run character creator, appearance choices and local browser saves; detailed clothing and full character rigging remain planned
+- **0.3 — Player avatars:** first-run character creator, appearance choices and local browser saves; the detailed stylised-realistic model and articulated limb pivots are now implemented; advanced rigging and bespoke GLB assets remain planned
 - **0.6 — Main Street visual overhaul:** richer materials, facade detail and paving
 - **0.7 — Esplanade visual overhaul (in progress):** detailed courtyard paving, fountain ornament, planting, lanterns and architectural trim
 - **0.8 — Castle and entrance visual overhaul**
