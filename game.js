@@ -1046,6 +1046,7 @@ function applyAvatarAppearance(){
   if(previewParts)previewParts.apply(state.avatar);
 }
 function initAvatarPreview(){
+  if(document.getElementById("character-creator").classList.contains("hidden"))return;
   const canvas=document.getElementById("creator-preview-canvas");
   if(!canvas||previewEngine||!BABYLON.Engine.isSupported())return;
   try{
@@ -1067,8 +1068,16 @@ function initAvatarPreview(){
   }catch(error){console.error("Character preview unavailable:",error);disposeAvatarPreview();}
 }
 function disposeAvatarPreview(){
-  if(previewEngine){previewEngine.stopRenderLoop();previewScene?.dispose();previewEngine.dispose();}
+  // Release the main render loop even if preview disposal fails.
+  const engineToClose=previewEngine,sceneToClose=previewScene;
   previewEngine=null;previewScene=null;previewParts=null;
+  if(!engineToClose)return;
+  try{
+    engineToClose.stopRenderLoop();
+    sceneToClose?.dispose();
+  }catch(error){console.warn("Preview scene cleanup failed",error);}
+  try{engineToClose.dispose();}
+  catch(error){console.warn("Preview engine cleanup failed",error);}
 }
 window.addEventListener("resize",()=>previewEngine?.resize());
 applyAvatarAppearance();
