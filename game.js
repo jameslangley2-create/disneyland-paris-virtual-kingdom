@@ -179,6 +179,7 @@ function makeScene() {
     const kerb=BABYLON.MeshBuilder.CreateBox("main-street-kerb",{width:.55,height:.22,depth:108},scene);
     kerb.position.set(side*11.25,.13,38);kerb.material=kerbMat;
   }
+  try{
   {
   // Arrival Hub — a broad, welcoming courtyard and the start of the arrival sequence.
   const hubIron=mat(scene,"hub-iron","#263d42"),hubBorder=mat(scene,"hub-border","#b6a17c"),hubBlue=mat(scene,"hub-blue","#344d68"),hubLeaves=mat(scene,"hub-shrubs","#3d704d");
@@ -205,6 +206,7 @@ function makeScene() {
   const serviceSign=BABYLON.MeshBuilder.CreatePlane("guest-services-sign",{width:9,height:1.8},scene);serviceSign.position.set(0,5.8,5.13);serviceSign.parent=serviceRoot;
   const serviceTex=new BABYLON.DynamicTexture("guest-services-sign-texture",{width:768,height:160},scene,false);serviceTex.drawText("GUEST SERVICES",null,108,"bold 66px Georgia","#fff4df","transparent",true);
   const serviceSignMat=new BABYLON.StandardMaterial("guest-services-sign-material",scene);serviceSignMat.diffuseTexture=serviceTex;serviceSignMat.emissiveColor=new BABYLON.Color3(.55,.48,.38);serviceSignMat.backFaceCulling=false;serviceSign.material=serviceSignMat;
+  serviceSign.isPickable=true;serviceSign.actionManager=new BABYLON.ActionManager(scene);serviceSign.actionManager.registerAction(new BABYLON.ExecuteCodeAction(BABYLON.ActionManager.OnPickTrigger,()=>openPanel("guest-services")));
   for(const x of [-5.2,5.2]){const win=BABYLON.MeshBuilder.CreateBox("guest-services-window",{width:2.8,height:2.5,depth:.18},scene);win.position.set(x,2.8,5.12);win.material=mat(scene,"guest-services-glass-"+x,"#91b9c3");win.material.alpha=.45;win.parent=serviceRoot;const frame=BABYLON.MeshBuilder.CreateBox("guest-services-window-frame",{width:3.1,height:2.8,depth:.22},scene);frame.position.copyFrom(win.position);frame.position.z+=.08;frame.material=gold;frame.parent=serviceRoot;}
   const serviceCounter=BABYLON.MeshBuilder.CreateBox("guest-services-counter",{width:7.8,height:1.1,depth:1.1},scene);serviceCounter.position.set(0,1.25,5.6);serviceCounter.material=dark;serviceCounter.parent=serviceRoot;
   // Interactive in-world news board opposite Guest Services.
@@ -241,7 +243,38 @@ function makeScene() {
   for(const side of [-1,1]){for(const z of [58,76]){const hedge=BABYLON.MeshBuilder.CreateBox("forecourt-hedge",{width:15,height:1.3,depth:1.4},scene);hedge.position.set(side*22,.65,z);hedge.material=hubLeaves;}const gazeboBase=BABYLON.MeshBuilder.CreateCylinder("garden-gazebo-base",{height:.45,diameter:8,tessellation:16},scene);gazeboBase.position.set(side*29,.23,78);gazeboBase.material=hubBorder;const gazeboRoof=BABYLON.MeshBuilder.CreateCylinder("garden-gazebo-roof",{height:1.1,diameter:8.8,tessellation:8},scene);gazeboRoof.position.set(side*29,4.1,78);gazeboRoof.material=serviceRoof;for(let i=0;i<8;i++){const a=i*Math.PI/4,pole=BABYLON.MeshBuilder.CreateCylinder("gazebo-post",{height:4,diameter:.18,tessellation:8},scene);pole.position.set(side*29+Math.cos(a)*3.5,2.1,78+Math.sin(a)*3.5);pole.material=serviceCream;}}
   const welcomePath=BABYLON.MeshBuilder.CreateGround("hub-to-forecourt-walk",{width:18,height:28},scene);welcomePath.position.set(0,.08,84);welcomePath.material=paving;
   
+
+   // Formal themed walls frame the courtyard but keep the southern approach open.
+   const wallStone=applySurface(mat(scene,"hub-perimeter-stone","#d7c7a8"),scene,"hub-perimeter-stonework","#d7c7a8","stone",3,2);
+   const wallTrim=mat(scene,"hub-perimeter-trim","#b8955b"),wallIron=mat(scene,"hub-perimeter-iron","#29444a");
+   for(const side of [-1,1]){
+     const wall=BABYLON.MeshBuilder.CreateBox("hub-themed-side-wall",{width:.9,height:2.5,depth:54},scene);wall.position.set(side*40.8,1.25,112);wall.material=wallStone;
+     const cap=BABYLON.MeshBuilder.CreateBox("hub-side-wall-cap",{width:1.25,height:.22,depth:54.5},scene);cap.position.set(side*40.8,2.62,112);cap.material=wallTrim;
+     for(const z of [88,100,112,124,136]){
+       const pier=BABYLON.MeshBuilder.CreateBox("hub-wall-pier",{width:1.45,height:3.25,depth:1.45},scene);pier.position.set(side*40.8,1.62,z);pier.material=serviceCream;
+       const pierCap=BABYLON.MeshBuilder.CreateBox("hub-wall-pier-cap",{width:1.8,height:.28,depth:1.8},scene);pierCap.position.set(side*40.8,3.38,z);pierCap.material=wallTrim;
+       const finial=BABYLON.MeshBuilder.CreateSphere("hub-wall-finial",{diameter:.48,segments:10},scene);finial.position.set(side*40.8,3.72,z);finial.material=wallTrim;
+     }
+     const rail=BABYLON.MeshBuilder.CreateBox("hub-wall-rail",{width:.16,height:.12,depth:51},scene);rail.position.set(side*40.8,3.05,112);rail.material=wallIron;
+   }
+   const backWall=BABYLON.MeshBuilder.CreateBox("hub-themed-back-wall",{width:82,height:2.5,depth:.9},scene);backWall.position.set(0,1.25,143.5);backWall.material=wallStone;
+   const backCap=BABYLON.MeshBuilder.CreateBox("hub-back-wall-cap",{width:82.5,height:.22,depth:1.25},scene);backCap.position.set(0,2.62,143.5);backCap.material=wallTrim;
+   for(const x of [-34,-22,-10,10,22,34]){
+     const planter=BABYLON.MeshBuilder.CreateBox("hub-perimeter-flower-planter",{width:7.5,height:.65,depth:2.8},scene);planter.position.set(x,.34,139.5);planter.material=hubBorder;
+     for(let i=0;i<7;i++){
+       const shrub=BABYLON.MeshBuilder.CreateSphere("hub-perimeter-shrub",{diameter:1.45,segments:8},scene);shrub.position.set(x-2.7+i*.9,1.05,139.5);shrub.scaling.y=.78;shrub.material=hubLeaves;
+       const bloom=BABYLON.MeshBuilder.CreateSphere("hub-perimeter-flower",{diameter:.48,segments:8},scene);bloom.position.set(x-2.7+i*.9,1.65,139.5);bloom.material=i%3===0?forecourtFlowerWhite:i%2?forecourtFlowerPink:forecourtFlowerGold;
+     }
+   }
+   for(const side of [-1,1])for(const z of [91,103,121,133]){
+     const bed=BABYLON.MeshBuilder.CreateBox("hub-side-flower-bed",{width:3.6,height:.55,depth:7.5},scene);bed.position.set(side*37.2,.28,z);bed.material=hubBorder;
+     for(let i=0;i<5;i++){
+       const shrub=BABYLON.MeshBuilder.CreateSphere("hub-side-shrub",{diameter:1.45,segments:8},scene);shrub.position.set(side*37.2,.9,z-2.7+i*1.35);shrub.scaling.y=.72;shrub.material=hubLeaves;
+       const flower=BABYLON.MeshBuilder.CreateSphere("hub-side-flower",{diameter:.5,segments:8},scene);flower.position.set(side*37.2,1.45,z-2.7+i*1.35);flower.material=i%2?forecourtFlowerPink:forecourtFlowerGold;
+     }
+   }
   }
+  }catch(error){console.error("Arrival Hub scenery section:",error);}
   // Grand entrance gates between the arrival hub and Main Street.
   const gateStone=mat(scene,"entrance-stone","#e4d4b4"), gateMetal=mat(scene,"entrance-metal","#34485b");
   for(const x of [-10,10]){
@@ -542,6 +575,8 @@ if(!state.activePin&&state.displayedPins.length)state.activePin=state.displayedP
 const enterButton=document.getElementById("enter-park");
 const visitShopButton=document.getElementById("visit-shop");
 const readNewsButton=document.getElementById("read-news");
+const guestServicesButton=document.getElementById("guest-services");
+guestServicesButton.addEventListener("click",()=>openPanel("guest-services"));
 readNewsButton.addEventListener("click",()=>openPanel("news"));
 visitShopButton.addEventListener("click",()=>{if(state.nearStore){state.activeShop=state.nearStore;openPanel("shop");}});
 enterButton.addEventListener("click",()=>{
@@ -551,7 +586,7 @@ enterButton.addEventListener("click",()=>{
   enterButton.classList.add("hidden");
 });
 function showToast(message){ui.toast.textContent=message;ui.toast.classList.remove("hidden");clearTimeout(state.toastTimer);state.toastTimer=setTimeout(()=>ui.toast.classList.add("hidden"),2300);}
-if(sceneRecoveryError)setTimeout(()=>showToast("A scenery component failed to load. Recovery mode is active."),1000);
+if(sceneRecoveryError)setTimeout(()=>showToast("A scenery component failed to load. Check the browser console for details."),1000);
 function updateQuest(){
   // Quest progress lives in the Quest Journal, never as a permanent HUD card.
   if(!ui.panel.classList.contains("hidden")&&ui.panelTitle.textContent==="Quest Journal")openPanel("quest");
@@ -632,6 +667,10 @@ function openPanel(type){
     ui.panelContent.innerHTML='<p class="empty-note">Update your character. Changes appear on the 3D avatar and save automatically.</p><label class="avatar-field"><span>Character name</span><input id="avatar-name" maxlength="18" value="'+state.avatar.name+'"></label>'+fields.map(([key,label])=>'<label class="avatar-field"><span>'+label+'</span><select data-avatar-choice="'+key+'">'+avatarPalettes[key].map(color=>'<option value="'+color+'" '+(state.avatar[key]===color?"selected":"")+'>'+color.toUpperCase()+'</option>').join("")+'</select></label>').join("")+'<label class="avatar-field"><span>Hairstyle</span><select data-avatar-choice="hairStyle">'+hairStyles.map(v=>'<option value="'+v+'" '+(state.avatar.hairStyle===v?"selected":"")+'>'+v+'</option>').join("")+'</select></label><label class="avatar-field"><span>Outfit style</span><select data-avatar-choice="outfitStyle">'+outfitStyles.map(v=>'<option value="'+v+'" '+(state.avatar.outfitStyle===v?"selected":"")+'>'+v+'</option>').join("")+'</select></label><div class="avatar-preview-note">✦ Appearance updates instantly</div>';
     document.getElementById("avatar-name").addEventListener("change",e=>{state.avatar.name=e.target.value.trim().slice(0,18)||"Park Guest";saveAvatar();});
     ui.panelContent.querySelectorAll("[data-avatar-choice]").forEach(select=>select.addEventListener("change",()=>{const key=select.dataset.avatarChoice;const valid=key==="hairStyle"?hairStyles.includes(select.value):key==="outfitStyle"?outfitStyles.includes(select.value):avatarPalettes[key]?.includes(select.value);if(!valid)return;state.avatar[key]=select.value;applyAvatarAppearance();saveAvatar();showToast("Avatar updated!");}));
+  }else if(type==="guest-services"){
+    ui.panelTitle.textContent="Guest Services";
+    ui.panelContent.innerHTML='<p class="map-intro">Welcome to the Kingdom. The Guest Services pavilion is your starting point for help around the park.</p><article class="news-story"><span class="quest-journal-kicker">PARK INFORMATION</span><h3>Make the most of your visit</h3><p>Use the zone map to find your way around, visit the shops along Main Street and check the Quest Journal for your current objectives.</p></article><article class="news-story"><span class="quest-journal-kicker">GUEST SUPPORT</span><h3>Services coming soon</h3><p>Lost property, accessibility information, park help and player support will be available here as the world develops.</p></article><button class="gold-button" id="guest-map-button">OPEN PARK MAP</button>';
+    document.getElementById("guest-map-button").addEventListener("click",()=>openPanel("map"));
   }else if(type==="news"){
     ui.panelTitle.textContent="Virtual Kingdom News";
     ui.panelContent.innerHTML='<p class="map-intro">The latest announcements from around the Kingdom. This noticeboard will become the in-game news and event hub.</p><article class="news-story"><span class="quest-journal-kicker">WELCOME · KINGDOM UPDATE</span><h3>The Arrival Hub is being transformed</h3><p>Take a moment by the fountain, visit Guest Services and explore the new approach to the Disneyland Park entrance.</p><small>Virtual Kingdom Team · Today</small></article><article class="news-story"><span class="quest-journal-kicker">COMING SOON</span><h3>More to discover</h3><p>New park areas, pin releases, community events and ride-inspired coin challenges are planned for future updates.</p><small>Development Roadmap</small></article>';
@@ -770,11 +809,13 @@ engine.runRenderLoop(()=>{
   world.scene.getMeshByName("fountain-top").position.y=4.45+Math.sin(performance.now()*.003)*.08;
   const nearCastle=Math.hypot(p.x,p.z+18)<16,nearShop=Math.hypot(p.x+17,p.z-11)<13;
   const nearNews=Math.hypot(p.x-27,p.z-113)<12;
+   const nearServices=Math.hypot(p.x+27,p.z-113)<12;
+   guestServicesButton.classList.toggle("hidden",!nearServices);
   readNewsButton.classList.toggle("hidden",!nearNews);
   const shops=[{id:"cafe",x:-17,z:22,name:"Café Belle"},{id:"arcade",x:17,z:22,name:"Discovery Arcade"},{id:"gifts",x:-17,z:39,name:"Castle Gifts"},{id:"bakery",x:17,z:39,name:"Market Street Bakery"}];
   const nearby=shops.find(shop=>Math.hypot(p.x-shop.x,p.z-(shop.z+8))<9);
   state.nearStore=nearby?nearby.id:null;visitShopButton.classList.toggle("hidden",!nearby);if(nearby)visitShopButton.innerHTML="VISIT "+nearby.name.toUpperCase()+" <span>✦</span>";
-  document.getElementById("hint").textContent=canEnter?"✦ Disneyland Park entrance · Ready to enter?":nearNews?"✦ Park News · Read the latest Kingdom updates":nearby?"✦ "+nearby.name+" · Visit to browse keepsakes":p.z>88?"✦ Arrival Hub · Fountain, Guest Services and park news":p.z>49?"✦ Fantasia Gardens · Follow the paths to the hotel entrance":nearCastle?"✦ Sleeping Beauty Castle":nearShop?"✦ Main Street Emporium":"WASD / arrows to explore · Walk up to places to discover them";
+  document.getElementById("hint").textContent=nearServices?"✦ Guest Services · Park information and help":canEnter?"✦ Disneyland Park entrance · Ready to enter?":nearNews?"✦ Park News · Read the latest Kingdom updates":nearby?"✦ "+nearby.name+" · Visit to browse keepsakes":p.z>88?"✦ Arrival Hub · Fountain, Guest Services and park news":p.z>49?"✦ Fantasia Gardens · Follow the paths to the hotel entrance":nearCastle?"✦ Sleeping Beauty Castle":nearShop?"✦ Main Street Emporium":"WASD / arrows to explore · Walk up to places to discover them";
   world.scene.render();
 });
 window.addEventListener("resize",()=>engine.resize());
