@@ -80,7 +80,8 @@ This is a visual-quality foundation built from procedural geometry; imported bes
 ## Roadmap
 
 - **0.3 — Player avatars:** first-run character creator, appearance choices and local browser saves; detailed clothing and full character rigging remain planned
-- **0.6 — Main Street visual overhaul (in progress):** richer materials, facade detail, paving and realistic architectural assets
+- **0.6 — Main Street visual overhaul:** richer materials, facade detail and paving
+- **0.7 — Esplanade visual overhaul (in progress):** detailed courtyard paving, fountain ornament, planting, lanterns and architectural trim
 - **0.8 — Castle and entrance visual overhaul**
 - **0.9 — Shop interiors and atmosphere**
 - **1.0 — Performance and visual polish**
