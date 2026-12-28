@@ -205,7 +205,7 @@ function makeScene() {
   const serviceRoofMesh=BABYLON.MeshBuilder.CreateBox("guest-services-roof",{width:16.2,height:.8,depth:11.2},scene);serviceRoofMesh.position.y=6.9;serviceRoofMesh.material=serviceRoof;serviceRoofMesh.parent=serviceRoot;
   const serviceCanopy=BABYLON.MeshBuilder.CreateBox("guest-services-canopy",{width:11,height:.45,depth:2.3},scene);serviceCanopy.position.set(0,4.8,5.7);serviceCanopy.material=mat(scene,"service-teal","#2f7774");serviceCanopy.parent=serviceRoot;
   const serviceSign=BABYLON.MeshBuilder.CreatePlane("guest-services-sign",{width:9,height:1.8},scene);serviceSign.position.set(0,5.8,5.13);serviceSign.parent=serviceRoot;
-  const serviceTex=new BABYLON.DynamicTexture("guest-services-sign-texture",{width:768,height:160},scene,false);serviceTex.drawText("GUEST SERVICES",null,108,"bold 66px Georgia","#fff4df","transparent",true);
+  const serviceTex=new BABYLON.DynamicTexture("guest-services-sign-texture",{width:768,height:160},scene,false); serviceTex.uScale=-1; serviceTex.uOffset=1;serviceTex.drawText("GUEST SERVICES",null,108,"bold 66px Georgia","#fff4df","transparent",true);
   const serviceSignMat=new BABYLON.StandardMaterial("guest-services-sign-material",scene);serviceSignMat.diffuseTexture=serviceTex;serviceSignMat.emissiveColor=new BABYLON.Color3(.55,.48,.38);serviceSignMat.backFaceCulling=false;serviceSign.material=serviceSignMat;
   serviceSign.isPickable=true;serviceSign.actionManager=new BABYLON.ActionManager(scene);serviceSign.actionManager.registerAction(new BABYLON.ExecuteCodeAction(BABYLON.ActionManager.OnPickTrigger,()=>openPanel("guest-services")));
   for(const x of [-5.2,5.2]){const win=BABYLON.MeshBuilder.CreateBox("guest-services-window",{width:2.8,height:2.5,depth:.18},scene);win.position.set(x,2.8,5.12);win.material=mat(scene,"guest-services-glass-"+x,"#91b9c3");win.material.alpha=.45;win.parent=serviceRoot;const frame=BABYLON.MeshBuilder.CreateBox("guest-services-window-frame",{width:3.1,height:2.8,depth:.22},scene);frame.position.copyFrom(win.position);frame.position.z+=.08;frame.material=gold;frame.parent=serviceRoot;}
@@ -216,7 +216,7 @@ function makeScene() {
   for(const x of [-4.8,4.8]){const post=BABYLON.MeshBuilder.CreateBox("news-board-post",{width:.45,height:7.8,depth:.55},scene);post.position.set(x,3.9,0);post.material=newsPosts;post.parent=newsRoot;}
   const newsPanel=BABYLON.MeshBuilder.CreateBox("news-board-panel",{width:10.2,height:5.8,depth:.45},scene);newsPanel.position.y=5.5;newsPanel.material=newsBack;newsPanel.parent=newsRoot;
   const newsScreen=BABYLON.MeshBuilder.CreatePlane("news-board-screen",{width:9.3,height:4.9},scene);newsScreen.position.set(0,5.55,.47);newsScreen.parent=newsRoot;
-  const newsTex=new BABYLON.DynamicTexture("park-news-texture",{width:1024,height:560},scene,false);
+  const newsTex=new BABYLON.DynamicTexture("park-news-texture",{width:1024,height:560},scene,false); newsTex.uScale=-1; newsTex.uOffset=1;
   const nctx=newsTex.getContext();nctx.fillStyle="#17283b";nctx.fillRect(0,0,1024,560);nctx.fillStyle="#e7c77f";nctx.font="bold 54px Georgia";nctx.fillText("VIRTUAL KINGDOM",52,86);nctx.fillStyle="#fff4dc";nctx.font="bold 38px Georgia";nctx.fillText("PARK NEWS",52,164);nctx.fillStyle="#d7e1e8";nctx.font="28px Arial";nctx.fillText("Welcome to the Arrival Hub!",52,245);nctx.fillText("Discover new places, collect pins",52,300);nctx.fillText("and make memories in the Kingdom.",52,345);nctx.fillStyle="#e7c77f";nctx.font="bold 25px Arial";nctx.fillText("TOUCH OR CLICK TO READ MORE",52,475);newsTex.update();
   const newsMat=new BABYLON.StandardMaterial("park-news-screen-material",scene);newsMat.diffuseTexture=newsTex;newsMat.emissiveColor=new BABYLON.Color3(.65,.65,.65);newsMat.backFaceCulling=false;newsScreen.material=newsMat;
   const newsTrim=BABYLON.MeshBuilder.CreateBox("news-board-trim",{width:10.7,height:6.3,depth:.2},scene);newsTrim.position.set(0,5.5,.34);newsTrim.material=newsFrame;newsTrim.parent=newsRoot;
@@ -285,7 +285,7 @@ function makeScene() {
   }
   const gateHeader=BABYLON.MeshBuilder.CreateBox("entrance-header",{width:18,height:1.8,depth:1.8},scene);gateHeader.position.set(0,10,47);gateHeader.material=gateStone;
   const gateLabel=BABYLON.MeshBuilder.CreatePlane("entrance-title",{width:13,height:1.2},scene);gateLabel.position.set(0,10,46.05);
-  const gateTex=new BABYLON.DynamicTexture("entrance-title-texture",{width:1024,height:160},scene,false);gateTex.drawText("DISNEYLAND PARIS",null,106,"bold 76px Georgia","#59442a","transparent",true);
+  const gateTex=new BABYLON.DynamicTexture("entrance-title-texture",{width:1024,height:160},scene,false); gateTex.uScale=-1; gateTex.uOffset=1;gateTex.drawText("DISNEYLAND PARIS",null,106,"bold 76px Georgia","#59442a","transparent",true);
   const gateTextMat=new BABYLON.StandardMaterial("entrance-title-material",scene);gateTextMat.diffuseTexture=gateTex;gateTextMat.emissiveColor=new BABYLON.Color3(.6,.5,.3);gateTextMat.backFaceCulling=false;gateLabel.material=gateTextMat;
   const leftGatePivot=new BABYLON.TransformNode("left-gate-pivot",scene);leftGatePivot.position.set(-8.8,0,47);
   const rightGatePivot=new BABYLON.TransformNode("right-gate-pivot",scene);rightGatePivot.position.set(8.8,0,47);
@@ -320,7 +320,7 @@ function makeScene() {
   const archTop=BABYLON.MeshBuilder.CreateBox("hotel-entrance-arch-top",{width:21,height:2.2,depth:2.4},scene);archTop.position.set(0,14.1,40.2);archTop.material=hotelCream;
   const archCanopy=BABYLON.MeshBuilder.CreateBox("hotel-entrance-canopy",{width:23,height:.6,depth:5.5},scene);archCanopy.position.set(0,12.7,43.1);archCanopy.material=gateMetal;
   const archSign=BABYLON.MeshBuilder.CreatePlane("hotel-entrance-sign",{width:15,height:1.6},scene);archSign.position.set(0,14.1,47.25);
-  const archTex=new BABYLON.DynamicTexture("hotel-entrance-sign-texture",{width:1024,height:180},scene,false);archTex.drawText("DISNEYLAND PARK",null,118,"bold 82px Georgia","#f6d78d","transparent",true);
+  const archTex=new BABYLON.DynamicTexture("hotel-entrance-sign-texture",{width:1024,height:180},scene,false); archTex.uScale=-1; archTex.uOffset=1;archTex.drawText("DISNEYLAND PARK",null,118,"bold 82px Georgia","#f6d78d","transparent",true);
   const archSignMat=new BABYLON.StandardMaterial("hotel-entrance-sign-material",scene);archSignMat.diffuseTexture=archTex;archSignMat.emissiveColor=new BABYLON.Color3(.5,.4,.2);archSignMat.backFaceCulling=false;archSign.material=archSignMat;
   // Stylised ticket scan pedestals and glass lanes beneath the hotel canopy.
   for(let i=0;i<6;i++){const x=-7.5+i*3;const pedestal=BABYLON.MeshBuilder.CreateBox("ticket-scan-pedestal",{width:.7,height:1.25,depth:1.1},scene);pedestal.position.set(x,.62,44.8);pedestal.material=hotelTeal;const scanner=BABYLON.MeshBuilder.CreateBox("ticket-scan-screen",{width:.48,height:.32,depth:.08},scene);scanner.position.set(x,1.25,44.2);scanner.material=hotelTrim;if(i<5){const barrier=BABYLON.MeshBuilder.CreateBox("ticket-lane-glass",{width:2.2,height:1.15,depth:.12},scene);barrier.position.set(x+1.5,.62,44.8);barrier.material=hotelWindow;barrier.material.alpha=.32;}}
@@ -367,13 +367,13 @@ function makeScene() {
     }
     const rearDisplay=BABYLON.MeshBuilder.CreateBox("shop-rear-display",{width:3.8,height:1.8,depth:.35},scene);rearDisplay.position.set(0,2.5,-6.0);rearDisplay.material=wood;rearDisplay.parent=root;
     const interiorSign=BABYLON.MeshBuilder.CreatePlane("shop-interior-sign",{width:3.2,height:.75},scene);interiorSign.position.set(0,4.2,-5.77);interiorSign.parent=root;
-    const interiorTexture=new BABYLON.DynamicTexture("shop-interior-sign-texture-"+x+"-"+z,{width:512,height:128},scene,false);interiorTexture.drawText(sign,null,86,"bold 56px Georgia","#f8e8c9","transparent",true);
+    const interiorTexture=new BABYLON.DynamicTexture("shop-interior-sign-texture-"+x+"-"+z,{width:512,height:128},scene,false); interiorTexture.uScale=-1; interiorTexture.uOffset=1;interiorTexture.drawText(sign,null,86,"bold 56px Georgia","#f8e8c9","transparent",true);
     const interiorSignMat=new BABYLON.StandardMaterial("shop-interior-sign-material-"+x+"-"+z,scene);interiorSignMat.diffuseTexture=interiorTexture;interiorSignMat.emissiveColor=new BABYLON.Color3(.45,.34,.2);interiorSignMat.backFaceCulling=false;interiorSign.material=interiorSignMat;
     const ceilingLight=BABYLON.MeshBuilder.CreateSphere("shop-pendant-light",{diameter:.42,segments:10},scene);ceilingLight.position.set(0,6.65,0);ceilingLight.material=brass;ceilingLight.parent=root;
     const glow=new BABYLON.PointLight("shop-warm-light-"+x+"-"+z,new BABYLON.Vector3(x,5,z+1),scene);glow.diffuse=new BABYLON.Color3(1,.72,.43);glow.intensity=.42;glow.range=19;
     const signBoard=BABYLON.MeshBuilder.CreateBox("shop-sign",{width:w*.7,height:.85,depth:.25},scene); signBoard.position.set(0,5.2,d/2+.3); signBoard.material=gold; signBoard.parent=root;
     const label=BABYLON.MeshBuilder.CreatePlane("sign-text",{width:w*.66,height:.7},scene); label.position.set(0,5.2,d/2+.45); label.parent=root;
-    const tex=new BABYLON.DynamicTexture("sign-texture",{width:512,height:128},scene,false); tex.hasAlpha=true; tex.drawText(sign, null, 88, "bold 58px Georgia", "#35271d", "transparent", true); const tm=new BABYLON.StandardMaterial("sign-mat",scene); tm.diffuseTexture=tex; tm.emissiveColor=new BABYLON.Color3(.5,.4,.25); tm.backFaceCulling=false; label.material=tm;
+    const tex=new BABYLON.DynamicTexture("sign-texture",{width:512,height:128},scene,false); tex.uScale=-1; tex.uOffset=1; tex.hasAlpha=true; tex.drawText(sign, null, 88, "bold 58px Georgia", "#35271d", "transparent", true); const tm=new BABYLON.StandardMaterial("sign-mat",scene); tm.diffuseTexture=tex; tm.emissiveColor=new BABYLON.Color3(.5,.4,.25); tm.backFaceCulling=false; label.material=tm;
     return root;
   }
   building(-17,22,12,13,"#d7b99a","#f0d7b7","CAFÉ");
@@ -467,7 +467,7 @@ function makeScene() {
   const head=BABYLON.MeshBuilder.CreateSphere("avatar-head",{diameter:1,segments:12},scene);head.position.y=2.55;head.material=skin;head.parent=player;
   const hair=BABYLON.MeshBuilder.CreateSphere("avatar-hair",{diameter:1.04,segments:10},scene);hair.position.set(0,2.82,-.06);hair.scaling.y=.48;hair.material=dark;hair.parent=player;
   const nameTag=BABYLON.MeshBuilder.CreatePlane("avatar-name-tag",{width:2.8,height:.55},scene);nameTag.position.set(0,3.65,0);nameTag.parent=player;
-  const nameTagTexture=new BABYLON.DynamicTexture("avatar-name-tag-texture",{width:512,height:128},scene,false);nameTagTexture.drawText("Park Guest",null,82,"bold 48px Arial","#fff5df","#182438",true);
+  const nameTagTexture=new BABYLON.DynamicTexture("avatar-name-tag-texture",{width:512,height:128},scene,false); nameTagTexture.uScale=-1; nameTagTexture.uOffset=1;nameTagTexture.drawText("Park Guest",null,82,"bold 48px Arial","#fff5df","#182438",true);
   const nameTagMaterial=new BABYLON.StandardMaterial("avatar-name-tag-material",scene);nameTagMaterial.diffuseTexture=nameTagTexture;nameTagMaterial.emissiveColor=new BABYLON.Color3(.55,.55,.55);nameTagMaterial.backFaceCulling=false;nameTag.material=nameTagMaterial;
   const hairBun=BABYLON.MeshBuilder.CreateSphere("avatar-hair-bun",{diameter:.42,segments:8},scene);hairBun.position.set(0,3.05,-.28);hairBun.material=dark;hairBun.parent=player;
   const hairLocks=[];
