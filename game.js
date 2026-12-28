@@ -516,65 +516,40 @@ function saveInventory(){try{localStorage.setItem("vk-inventory",JSON.stringify(
 function drawZoneMap(canvas,zoom=1,mini=false){
   if(!canvas||!world)return;
   const ctx=canvas.getContext("2d");if(!ctx)return;
-  const w=canvas.width,h=canvas.height;
-  ctx.clearRect(0,0,w,h);
+  const w=canvas.width,h=canvas.height;ctx.clearRect(0,0,w,h);
   const bounds={minX:-44,maxX:44,minZ:-64,maxZ:150};
-  const base=Math.min(w/(bounds.maxX-bounds.minX),h/(bounds.maxZ-bounds.minZ));
-  const scale=base*zoom;
-  const centerX=0,centerZ=zoom<=.72?43:world.player.position.z;
-  const sx=x=>w/2+(x-centerX)*scale;
-  const sy=z=>h/2-(z-centerZ)*scale;
-  const line=(points,color,width)=>{ctx.beginPath();points.forEach(([x,z],i)=>i?ctx.lineTo(sx(x),sy(z)):ctx.moveTo(sx(x),sy(z)));ctx.strokeStyle=color;ctx.lineWidth=Math.max(width,scale*width);ctx.lineCap="round";ctx.lineJoin="round";ctx.stroke();};
-  const label=(text,x,z,size=11,color="#f4e7ca")=>{ctx.font="700 "+Math.max(mini?7:9,Math.min(size,scale*1.15))+"px sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";ctx.lineWidth=3;ctx.strokeStyle="#172a38";ctx.strokeText(text,sx(x),sy(z));ctx.fillStyle=color;ctx.fillText(text,sx(x),sy(z));};
+  const base=Math.min(w/(bounds.maxX-bounds.minX),h/(bounds.maxZ-bounds.minZ)),scale=base*zoom;
+  const centerZ=zoom<=.72?43:world.player.position.z;
+  const sx=x=>w/2+x*scale,sy=z=>h/2-(z-centerZ)*scale;
+  const line=(pts,color,width)=>{ctx.beginPath();pts.forEach(([x,z],i)=>i?ctx.lineTo(sx(x),sy(z)):ctx.moveTo(sx(x),sy(z)));ctx.strokeStyle=color;ctx.lineWidth=Math.max(width,scale*width);ctx.lineCap="round";ctx.lineJoin="round";ctx.stroke();};
+  const label=(t,x,z,size=11,color="#f4e7ca")=>{ctx.font="700 "+Math.max(mini?7:9,Math.min(size,scale*1.15))+"px sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";ctx.lineWidth=3;ctx.strokeStyle="#172a38";ctx.strokeText(t,sx(x),sy(z));ctx.fillStyle=color;ctx.fillText(t,sx(x),sy(z));};
   const dot=(x,z,r,color,stroke="#fff2d5")=>{ctx.beginPath();ctx.arc(sx(x),sy(z),Math.max(mini?2.5:4,scale*r),0,Math.PI*2);ctx.fillStyle=color;ctx.fill();ctx.lineWidth=Math.max(1,scale*.12);ctx.strokeStyle=stroke;ctx.stroke();};
-  const rounded=(x,z,width,depth,fill,stroke="#e8d4ad")=>{const px=sx(x-width/2),py=sy(z+depth/2),pw=width*scale,ph=depth*scale;ctx.fillStyle=fill;ctx.strokeStyle=stroke;ctx.lineWidth=1.5;ctx.beginPath();ctx.roundRect(px,py,pw,ph,Math.max(3,scale*.6));ctx.fill();ctx.stroke();};
-  // Landscaped park parcel and subtle paths.
+  const block=(x,z,bw,bd,color,stroke="#e8d4ad")=>{ctx.fillStyle=color;ctx.strokeStyle=stroke;ctx.lineWidth=1.5;ctx.beginPath();ctx.roundRect(sx(x-bw/2),sy(z+bd/2),bw*scale,bd*scale,Math.max(3,scale*.6));ctx.fill();ctx.stroke();};
   ctx.fillStyle="#29483d";ctx.fillRect(0,0,w,h);
-  for(let i=0;i<42;i++){const x=-31+(i*17%63),z=-59+(i*29%137);dot(x,z,.34,"#3d6249","#3d6249");}
-  line([[-5,76],[-5,49],[-5,31],[-5,8],[-5,-14]],"#b6a98f",2.4);
-  line([[5,76],[5,49],[5,31],[5,8],[5,-14]],"#b6a98f",2.4);
-  line([[-25,64],[-12,64],[0,64],[12,64],[25,64]],"#a99b80",1.8);
-  line([[-21,47],[-12,47],[-5,47],[5,47],[12,47],[21,47]],"#c5b69a",1.6);
-  // Arrival Hub courtyard and fountain.
-  rounded(0,64,42,30,"#8b806d","#d1c3a7");
-  rounded(0,64,34,24,"#b6a98f","#e1d3b7");
-  dot(0,65,3.8,"#5d9ab0","#d9c79e");
-  dot(-14,70,1.4,"#d4b17a");dot(14,70,1.4,"#d4b17a");
-  label("ARRIVAL HUB",0,78,13);
-  // Entrance gates and the threshold into the park.
-  line([[-9,47],[-3,47],[3,47],[9,47]],"#e5c77e",3.2);
-  rounded(-10,47,2.8,3.5,"#d6c5a5","#f4e4c4");rounded(10,47,2.8,3.5,"#d6c5a5","#f4e4c4");
-  label("PARK GATES",0,51,10,"#f5d88f");
-  // Main Street promenade, side paths and shop forecourts.
-  rounded(0,17,22,78,"#c4b69a","#e1d4bb");
-  line([[-11,42],[-11,22],[-11,5]],"#dfd0b1",1.2);
-  line([[11,42],[11,22],[11,5]],"#dfd0b1",1.2);
-  label("MAIN STREET",0,4,13);
-  const buildings=[
-    [-17,39,"CASTLE GIFTS","gift"],[17,39,"MARKET BAKERY","bakery"],
-    [-17,22,"CAFÉ BELLE","cafe"],[17,22,"DISCOVERY ARCADE","arcade"],
-    [-17,11,"EMPORIUM","shop"]
-  ];
-  buildings.forEach(([x,z,name,type])=>{
-    rounded(x,z,9.5,7.5,type==="shop"?"#a87855":"#d7b987","#f4dfb2");
-    dot(x,z,.95,type==="shop"?"#e8c77b":"#f0d7a2");
-    if(!mini&&scale>2.1)label(name,x,z-6.1,9,"#fff1d5");
-  });
-  // Castle gardens, forecourt and Sleeping Beauty Castle landmark.
-  rounded(0,-18,28,22,"#52745a","#9cb08a");
-  line([[-12,-18],[0,-18],[12,-18]],"#c8b894",1.4);
-  dot(0,-18,6.5,"#d9d1bd","#f2dfb8");
+  for(let i=0;i<50;i++){const x=-41+(i*17%83),z=-59+(i*29%205);dot(x,z,.3,"#3d6249","#3d6249");}
+  // Arrival Hub: large courtyard, central fountain, left-side Guest Services and news board.
+  block(0,112,78,58,"#b6a98f","#e1d3b7");block(0,112,72,52,"#c7baa1","#e8dcc6");
+  dot(0,112,6.2,"#5d9ab0","#e2c77d");dot(-27,113,2.1,"#c98e87");dot(27,113,2.1,"#c59a55");
+  label("ARRIVAL HUB",0,137,13);if(!mini){label("GUEST SERVICES",-27,103,9);label("PARK NEWS",27,103,9);}
+  line([[-18,87],[-10,87],[0,87],[10,87],[18,87]],"#c5b69a",2.1);
+  // Fantasia Gardens-inspired forecourt: reflecting pool, floral island, gardens and paths.
+  block(0,67,76,43,"#55765b","#8fa88a");block(0,67,66,34,"#52745a","#9cb08a");
+  block(-22,67,13,43,"#c4b69a");block(22,67,13,43,"#c4b69a");
+  dot(0,67,8.2,"#638fa0","#e0c78f");dot(0,67,3.8,"#d77a9b","#f3dfbd");
+  line([[-31,83],[-31,67],[-31,51]],"#8b795c",1.5);line([[31,83],[31,67],[31,51]],"#8b795c",1.5);
+  label("FANTASIA GARDENS",0,84,12);
+  // Victorian Disneyland Hotel facade, ticket lanes and main entrance.
+  block(0,43,58,9,"#d9a0a0","#f3e4d2");block(-20,43,22,17,"#d9a0a0");block(20,43,22,17,"#d9a0a0");
+  dot(0,43,3.2,"#347a78","#e7c77f");label("DISNEYLAND HOTEL",0,31,10);
+  line([[-10,47],[-5,47],[0,47],[5,47],[10,47]],"#e5c77e",3.2);label("PARK ENTRANCE",0,53,10,"#f5d88f");
+  // Main Street beyond the gates.
+  block(0,0,22,92,"#c4b69a","#e1d4bb");line([[-11,39],[-11,22],[-11,5]],"#dfd0b1",1.2);line([[11,39],[11,22],[11,5]],"#dfd0b1",1.2);label("MAIN STREET",0,4,13);
+  const buildings=[[-17,39,"CASTLE GIFTS"],[17,39,"MARKET BAKERY"],[-17,22,"CAFÉ BELLE"],[17,22,"DISCOVERY ARCADE"],[-17,11,"EMPORIUM"]];
+  buildings.forEach(([x,z,name])=>{block(x,z,9.5,7.5,"#d7b987");dot(x,z,.95,"#f0d7a2");if(!mini&&scale>2.1)label(name,x,z-6,9,"#fff1d5");});
+  block(0,-18,28,22,"#52745a","#9cb08a");dot(0,-18,6.5,"#d9d1bd","#f2dfb8");
   ctx.fillStyle="#547aa3";ctx.beginPath();ctx.moveTo(sx(0),sy(-18)-scale*8);ctx.lineTo(sx(0)-scale*5,sy(-18)+scale*1.5);ctx.lineTo(sx(0)+scale*5,sy(-18)+scale*1.5);ctx.closePath();ctx.fill();
-  if(!mini)label("SLEEPING BEAUTY CASTLE",0,-29,12);
-  // Direction marker and a simple future-land gateway beyond the castle.
-  if(!mini){rounded(0,-48,16,5,"#455b72","#a7b7c4");label("FUTURE PARK EXPANSION",0,-48,9,"#d7e2e9");}
-  // Compass.
-  if(!mini){ctx.save();ctx.translate(w-35,34);ctx.fillStyle="#f4e5c6";ctx.font="bold 13px sans-serif";ctx.textAlign="center";ctx.fillText("N",0,-12);ctx.beginPath();ctx.moveTo(0,-7);ctx.lineTo(-5,4);ctx.lineTo(0,1);ctx.lineTo(5,4);ctx.closePath();ctx.fillStyle="#d9b86f";ctx.fill();ctx.restore();}
-  // Live player marker, drawn last so it remains easy to find.
-  const px=sx(world.player.position.x),py=sy(world.player.position.z);
-  ctx.beginPath();ctx.arc(px,py,mini?6:9,0,Math.PI*2);ctx.fillStyle="#f8df91";ctx.fill();
-  ctx.strokeStyle="#fff";ctx.lineWidth=mini?2:3;ctx.stroke();
-  ctx.beginPath();ctx.arc(px,py,mini?2:3,0,Math.PI*2);ctx.fillStyle="#fff";ctx.fill();
+  if(!mini){label("SLEEPING BEAUTY CASTLE",0,-30,12);block(0,-49,16,5,"#455b72","#a7b7c4");label("FUTURE PARK EXPANSION",0,-49,9,"#d7e2e9");ctx.save();ctx.translate(w-35,34);ctx.fillStyle="#f4e5c6";ctx.font="bold 13px sans-serif";ctx.textAlign="center";ctx.fillText("N",0,-12);ctx.beginPath();ctx.moveTo(0,-7);ctx.lineTo(-5,4);ctx.lineTo(0,1);ctx.lineTo(5,4);ctx.closePath();ctx.fillStyle="#d9b86f";ctx.fill();ctx.restore();}
+  const px=sx(world.player.position.x),py=sy(world.player.position.z);ctx.beginPath();ctx.arc(px,py,mini?6:9,0,Math.PI*2);ctx.fillStyle="#f8df91";ctx.fill();ctx.strokeStyle="#fff";ctx.lineWidth=mini?2:3;ctx.stroke();ctx.beginPath();ctx.arc(px,py,mini?2:3,0,Math.PI*2);ctx.fillStyle="#fff";ctx.fill();
 }
 function openPanel(type){
   ui.panel.classList.remove("hidden");
