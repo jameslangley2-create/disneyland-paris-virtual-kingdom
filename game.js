@@ -176,13 +176,37 @@ ui.panel.addEventListener("click",e=>{if(e.target===ui.panel)ui.panel.classList.
 window.addEventListener("keydown",e=>{keys.add(e.key.toLowerCase());if(["arrowup","arrowdown","arrowleft","arrowright"," "].includes(e.key.toLowerCase()))e.preventDefault();});
 window.addEventListener("keyup",e=>keys.delete(e.key.toLowerCase()));
 window.addEventListener("blur",()=>keys.clear());
-const stick=document.getElementById("stick"), knob=document.getElementById("stick-knob");let stickPointer=null;
-stick.addEventListener("pointerdown",e=>{stickPointer=e.pointerId;stick.setPointerCapture(e.pointerId);moveStick(e);});
-stick.addEventListener("pointermove",e=>{if(e.pointerId===stickPointer)moveStick(e);});
-function moveStick(e){const r=stick.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;let dx=e.clientX-cx,dy=e.clientY-cy;const max=35,len=Math.hypot(dx,dy);if(len>max){dx=dx/len*max;dy=dy/len*max;}state.moveX=dx/max;state.moveZ=-dy/max;knob.style.transform='translate('+dx+'px,'+dy+'px)';}
-function resetStick(){stickPointer=null;state.moveX=0;state.moveZ=0;knob.style.transform='translate(0,0)';}
-stick.addEventListener("pointerup",resetStick);stick.addEventListener("pointercancel",resetStick);
-document.getElementById("run-button").addEventListener("pointerdown",()=>state.running=true);["pointerup","pointercancel","pointerleave"].forEach(ev=>document.getElementById("run-button").addEventListener(ev,()=>state.running=false));
+const stick=document.getElementById("stick"), knob=document.getElementById("stick-knob"), runButton=document.getElementById("run-button");
+let stickPointer=null;
+function moveStick(e){
+  const r=stick.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;
+  let dx=e.clientX-cx,dy=e.clientY-cy;
+  const max=Math.max(1,(Math.min(r.width,r.height)-knob.offsetWidth)/2-5);
+  const len=Math.hypot(dx,dy);
+  if(len>max){dx=dx/len*max;dy=dy/len*max;}
+  let x=dx/max,y=dy/max;
+  const magnitude=Math.hypot(x,y),deadZone=.12;
+  if(magnitude<deadZone){x=0;y=0;}else{const scaled=(magnitude-deadZone)/(1-deadZone);x=x/magnitude*scaled;y=y/magnitude*scaled;}
+  state.moveX=x;state.moveZ=-y;
+  knob.style.transform='translate('+dx+'px,'+dy+'px)';
+}
+function resetStick(){
+  if(stickPointer!==null && stick.hasPointerCapture?.(stickPointer))stick.releasePointerCapture(stickPointer);
+  stickPointer=null;state.moveX=0;state.moveZ=0;knob.style.transform='translate(0px,0px)';
+}
+stick.addEventListener("pointerdown",e=>{
+  if(stickPointer!==null)return;
+  e.preventDefault();stickPointer=e.pointerId;
+  try{stick.setPointerCapture(e.pointerId);}catch(_){}
+  moveStick(e);
+});
+stick.addEventListener("pointermove",e=>{if(e.pointerId===stickPointer){e.preventDefault();moveStick(e);}});
+stick.addEventListener("pointerup",e=>{if(e.pointerId===stickPointer)resetStick();});
+stick.addEventListener("pointercancel",e=>{if(e.pointerId===stickPointer)resetStick();});
+stick.addEventListener("lostpointercapture",()=>{stickPointer=null;state.moveX=0;state.moveZ=0;knob.style.transform='translate(0px,0px)';});
+window.addEventListener("blur",()=>{keys.clear();resetStick();state.running=false;});
+runButton.addEventListener("pointerdown",e=>{e.preventDefault();state.running=true;try{runButton.setPointerCapture(e.pointerId);}catch(_){}});
+["pointerup","pointercancel","lostpointercapture"].forEach(ev=>runButton.addEventListener(ev,()=>state.running=false));
 engine.runRenderLoop(()=>{
   const dt=Math.min(engine.getDeltaTime()/1000,.05), forward=(keys.has("w")||keys.has("arrowup")?1:0)-(keys.has("s")||keys.has("arrowdown")?1:0)+state.moveZ, side=(keys.has("d")||keys.has("arrowright")?1:0)-(keys.has("a")||keys.has("arrowleft")?1:0)+state.moveX;
   const len=Math.hypot(forward,side);if(len>.05){
