@@ -153,7 +153,16 @@ function makeScene() {
   const sash=BABYLON.MeshBuilder.CreateBox("avatar-sash",{width:.2,height:1.45,depth:.08},scene);sash.position.set(.22,1.2,.45);sash.rotation.z=-.28;sash.material=mat(scene,"avatar-sash-material","#d6ad58");sash.parent=player;
   const collar=BABYLON.MeshBuilder.CreateTorus("avatar-collar",{diameter:.9,thickness:.12,tessellation:16},scene);collar.position.y=2.05;collar.rotation.x=Math.PI/2;collar.material=mat(scene,"avatar-collar-material","#e8d7b7");collar.parent=player;
   const legMat=mat(scene,"trousers","#303b4a");
-  for(const x of [-.22,.22]){const leg=BABYLON.MeshBuilder.CreateCylinder("avatar-leg",{height:.85,diameter:.28},scene);leg.position.set(x,.45,0);leg.material=legMat;leg.parent=player;}
+  const shoeMat=mat(scene,"avatar-shoes","#242a34");
+  const legs=[],arms=[];
+  for(const x of [-.22,.22]){
+    const leg=BABYLON.MeshBuilder.CreateCapsule("avatar-leg",{height:1.05,radius:.17},scene);leg.position.set(x,.52,0);leg.material=legMat;leg.parent=player;legs.push(leg);
+    const shoe=BABYLON.MeshBuilder.CreateBox("avatar-shoe",{width:.38,height:.2,depth:.58},scene);shoe.position.set(x,.12,.12);shoe.material=shoeMat;shoe.parent=player;
+  }
+  for(const x of [-.62,.62]){
+    const arm=BABYLON.MeshBuilder.CreateCapsule("avatar-arm",{height:1.05,radius:.17},scene);arm.position.set(x,1.45,0);arm.rotation.z=x<0?-.12:.12;arm.material=coat;arm.parent=player;arms.push(arm);
+    const hand=BABYLON.MeshBuilder.CreateSphere("avatar-hand",{diameter:.32,segments:8},scene);hand.position.set(x*1.13,.91,.02);hand.material=skin;hand.parent=player;
+  }
   const camera=new BABYLON.FollowCamera("follow-camera",new BABYLON.Vector3(0,7,27),scene);camera.lockedTarget=player;camera.radius=13;camera.heightOffset=5;camera.rotationOffset=180;camera.cameraAcceleration=.06;camera.maxCameraSpeed=12;camera.attachControl(canvas,true);camera.lowerRadiusLimit=7;camera.upperRadiusLimit=20;camera.lowerHeightOffsetLimit=2;camera.upperHeightOffsetLimit=10;scene.activeCamera=camera;
   const castleMarker=BABYLON.MeshBuilder.CreateTorus("castle-discovery-ring",{diameter:5,thickness:.12,tessellation:32},scene);castleMarker.position.set(0,.16,-11);castleMarker.rotation.x=Math.PI/2;castleMarker.material=gold;
   const shopMarker=BABYLON.MeshBuilder.CreateTorus("emporium-discovery-ring",{diameter:4,thickness:.12,tessellation:32},scene);shopMarker.position.set(-17,.16,11);shopMarker.rotation.x=Math.PI/2;shopMarker.material=gold;
@@ -181,7 +190,7 @@ function makeScene() {
     const joint=BABYLON.MeshBuilder.CreateBox("plaza-joint",{width:.035,height:.018,depth:28},scene);
     joint.position.set(x,.061,64); joint.material=jointMat;
   }
-  return {scene,player,camera,castleMarker,shopMarker,leftGatePivot,rightGatePivot,avatarParts:{body,head,hair,legs:player.getChildMeshes().filter(m=>m.name==="avatar-leg"),hairBun,hairLocks,cape,sash,collar,nameTagTexture}};
+  return {scene,player,camera,castleMarker,shopMarker,leftGatePivot,rightGatePivot,avatarParts:{body,head,hair,legs,arms,hairBun,hairLocks,cape,sash,collar,nameTagTexture}};
 }
 const world=makeScene();
 const hairStyles=["classic","long","bun","spiky"];
@@ -299,7 +308,12 @@ engine.runRenderLoop(()=>{
     world.player.position.x=nextX;
     if(state.gateOpened||nextZ>=47.5)world.player.position.z=nextZ;
     world.player.rotation.y=Math.atan2(s,-f);
-    world.player.getChildMeshes().forEach((m,i)=>{if(m.name==="avatar-leg")m.rotation.x=Math.sin(performance.now()*.012+i)*.35;});
+    const gait=Math.sin(performance.now()*.012)*.48;
+    world.avatarParts.legs.forEach((leg,i)=>{leg.rotation.x=gait*(i===0?1:-1);});
+    world.avatarParts.arms.forEach((arm,i)=>{arm.rotation.x=-gait*(i===0?1:-1)*.72;});
+  }else{
+    world.avatarParts.legs.forEach(leg=>leg.rotation.x*=.78);
+    world.avatarParts.arms.forEach(arm=>arm.rotation.x*=.78);
   }
   const gateDistance=Math.hypot(world.player.position.x,world.player.position.z-49);
   const canEnter=!state.gateOpened&&gateDistance<12;
