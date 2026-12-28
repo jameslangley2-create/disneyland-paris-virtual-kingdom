@@ -218,7 +218,8 @@ function openPanel(type){
     ui.panelContent.innerHTML='<div class="map-item"><div class="item-icon">🏰</div><div class="item-info"><strong>Sleeping Beauty Castle</strong><small>At the end of the central plaza</small></div></div><div class="map-item"><div class="item-icon">🏬</div><div class="item-info"><strong>Main Street Emporium</strong><small>On the left side of Main Street</small></div></div><p class="empty-note">This is the first district of the kingdom. More lands will open in future updates.</p>';
   }
 }
-document.querySelectorAll("[data-panel]").forEach(b=>b.addEventListener("click",()=>openPanel(b.dataset.panel)));
+document.querySelectorAll("[data-panel]:not(#avatar-button)").forEach(b=>b.addEventListener("click",e=>{e.preventDefault();openPanel(b.getAttribute("data-panel"));}));
+document.getElementById("avatar-button").addEventListener("click",e=>{e.preventDefault();e.stopPropagation();openPanel("avatar");});
 document.getElementById("close-panel").addEventListener("click",()=>ui.panel.classList.add("hidden"));
 ui.panel.addEventListener("click",e=>{if(e.target===ui.panel)ui.panel.classList.add("hidden");});
 window.addEventListener("keydown",e=>{keys.add(e.key.toLowerCase());if(["arrowup","arrowdown","arrowleft","arrowright"," "].includes(e.key.toLowerCase()))e.preventDefault();});
