@@ -4,10 +4,10 @@ A browser-first 3D social exploration prototype inspired by the spirit of classi
 
 ## Virtual Kingdom 0.3 — avatar customisation foundation
 
-- New **My Avatar** menu with skin tone, hair colour, outfit and trousers choices
-- Appearance changes update the 3D character immediately
-- Avatar appearance is saved locally in the player's browser and restored on return
-- This is the first customisation layer; more hairstyles, faces, clothing models and animations remain on the roadmap
+- First-visit character creator with character name and appearance choices
+- Selectable hairstyles (classic, long, bun and spiky) and outfit silhouettes (adventurer sash, royal cape and collar)
+- Simple 3D eye details, live appearance changes and a persistent My Avatar editor
+- Appearance is saved locally in the browser; cloud/account saves and more detailed clothing remain future work
 
 ## Virtual Kingdom 0.2
 
