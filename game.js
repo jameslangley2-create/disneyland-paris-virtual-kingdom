@@ -188,8 +188,8 @@ function createDetailedAvatar(scene,player){
     sph("elbow",side*.5,1.37,0,.25,.25,.25,outfit);
     cap("forearm",pivot,0,-.78,.015,.58,.12,outfit);
     bx("cuff",0,-1.02,.015,.27,.1,.27,gold);
-    const hand=sph("hand",0,-1.18,.04,.25,.27,.2,skin,16);skinParts.push(hand);
-    for(let f=0;f<4;f++)cap("finger-"+f,pivot,(f-1.5)*.052,-1.31,.075,.16,.035,skin);
+    const hand=sph("hand",0,-1.18,.04,.25,.27,.2,skin,16,pivot);skinParts.push(hand);
+    for(let f=0;f<4;f++)skinParts.push(cap("finger-"+f,pivot,(f-1.5)*.052,-1.31,.075,.16,.035,skin));
     arms.push(pivot);
   }
   const legPivots=[],legs=[],shoes=[];
@@ -197,9 +197,9 @@ function createDetailedAvatar(scene,player){
     const pivot=new BABYLON.TransformNode("avatar-leg-pivot",scene);pivot.position.set(side*.2,1.22,0);pivot.parent=player;legPivots.push(pivot);
     legs.push(cap("thigh",pivot,0,-.32,0,.72,.17,trousers),cap("calf",pivot,0,-.79,.015,.64,.135,trousers),cap("ankle",pivot,0,-1.1,.035,.25,.12,trousers));
     sph("knee",side*.2,.56,.015,.29,.28,.3,trousers);
-    shoes.push(sph("shoe-upper",side*.2,-.17,.15,.34,.2,.53,shoe,18));
-    bx("shoe-sole",side*.2,-.255,.16,.36,.075,.56,sole);
-    sph("shoe-toe",side*.2,-.17,.34,.29,.15,.22,shoe,16);
+    shoes.push(sph("shoe-upper",0,-1.11,.15,.34,.2,.53,shoe,18,pivot));
+    bx("shoe-sole",0,-1.205,.16,.36,.075,.56,sole,pivot);
+    sph("shoe-toe",0,-1.11,.34,.29,.15,.22,shoe,16,pivot);
   }
   bx("shirt-front",0,1.58,.326,.28,.72,.035,shirt);bx("jacket-placket",0,1.57,.36,.055,.72,.035,gold);
   for(const y of [1.78,1.57,1.36])sph("jacket-button",.055,y,.386,.045,.045,.025,gold,10);
