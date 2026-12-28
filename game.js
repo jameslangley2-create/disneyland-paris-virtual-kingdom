@@ -11,7 +11,7 @@ const ui = {
   panelContent: document.getElementById("panel-content"),
   toast: document.getElementById("toast")
 };
-const state = { coins: 250, discoveries: new Set(), pins: [], purchased: false, near: null, toastTimer: 0, moveX: 0, moveZ: 0, running: false, gateOpened: false, avatar: { skin: "#d6a27e", hair: "#503a32", outfit: "#385b78", trousers: "#303b4a" } };
+const state = { coins: 250, discoveries: new Set(), pins: [], purchased: false, near: null, toastTimer: 0, moveX: 0, moveZ: 0, running: false, gateOpened: false, avatar: { name: "Park Guest", skin: "#d6a27e", hair: "#503a32", outfit: "#385b78", trousers: "#303b4a", hairStyle: "classic", outfitStyle: "adventurer" } };
 const keys = new Set();
 const mat = (scene, name, color, roughness = 0.8) => {
   const m = new BABYLON.StandardMaterial(name, scene);
@@ -132,14 +132,23 @@ function makeScene() {
   const body=BABYLON.MeshBuilder.CreateCapsule("avatar-body",{height:2.1,radius:.48},scene);body.position.y=1.15;body.material=coat;body.parent=player;
   const head=BABYLON.MeshBuilder.CreateSphere("avatar-head",{diameter:1,segments:12},scene);head.position.y=2.55;head.material=skin;head.parent=player;
   const hair=BABYLON.MeshBuilder.CreateSphere("avatar-hair",{diameter:1.04,segments:10},scene);hair.position.set(0,2.82,-.06);hair.scaling.y=.48;hair.material=dark;hair.parent=player;
+  const hairBun=BABYLON.MeshBuilder.CreateSphere("avatar-hair-bun",{diameter:.42,segments:8},scene);hairBun.position.set(0,3.05,-.28);hairBun.material=dark;hairBun.parent=player;
+  const hairLocks=[];
+  for(const x of [-.42,.42]){const lock=BABYLON.MeshBuilder.CreateSphere("avatar-hair-lock",{diameter:.42,segments:8},scene);lock.position.set(x,2.55,-.02);lock.scaling.set(.7,1.35,.8);lock.material=dark;lock.parent=player;hairLocks.push(lock);}
+  for(const x of [-.19,.19]){const eye=BABYLON.MeshBuilder.CreateSphere("avatar-eye",{diameter:.1,segments:8},scene);eye.position.set(x,2.58,.445);eye.material=mat(scene,"avatar-eye-"+x,"#fffaf0");eye.parent=player;const pupil=BABYLON.MeshBuilder.CreateSphere("avatar-pupil",{diameter:.05,segments:8},scene);pupil.position.set(x,2.58,.49);pupil.material=mat(scene,"avatar-pupil-"+x,"#273344");pupil.parent=player;}
+  const cape=BABYLON.MeshBuilder.CreateBox("avatar-cape",{width:1.05,height:1.45,depth:.12},scene);cape.position.set(0,1.28,-.48);cape.material=mat(scene,"avatar-cape-material","#8b3545");cape.parent=player;
+  const sash=BABYLON.MeshBuilder.CreateBox("avatar-sash",{width:.2,height:1.45,depth:.08},scene);sash.position.set(.22,1.2,.45);sash.rotation.z=-.28;sash.material=mat(scene,"avatar-sash-material","#d6ad58");sash.parent=player;
+  const collar=BABYLON.MeshBuilder.CreateTorus("avatar-collar",{diameter:.9,thickness:.12,tessellation:16},scene);collar.position.y=2.05;collar.rotation.x=Math.PI/2;collar.material=mat(scene,"avatar-collar-material","#e8d7b7");collar.parent=player;
   const legMat=mat(scene,"trousers","#303b4a");
   for(const x of [-.22,.22]){const leg=BABYLON.MeshBuilder.CreateCylinder("avatar-leg",{height:.85,diameter:.28},scene);leg.position.set(x,.45,0);leg.material=legMat;leg.parent=player;}
   const camera=new BABYLON.FollowCamera("follow-camera",new BABYLON.Vector3(0,7,27),scene);camera.lockedTarget=player;camera.radius=13;camera.heightOffset=5;camera.rotationOffset=180;camera.cameraAcceleration=.06;camera.maxCameraSpeed=12;camera.attachControl(canvas,true);camera.lowerRadiusLimit=7;camera.upperRadiusLimit=20;camera.lowerHeightOffsetLimit=2;camera.upperHeightOffsetLimit=10;scene.activeCamera=camera;
   const castleMarker=BABYLON.MeshBuilder.CreateTorus("castle-discovery-ring",{diameter:5,thickness:.12,tessellation:32},scene);castleMarker.position.set(0,.16,-11);castleMarker.rotation.x=Math.PI/2;castleMarker.material=gold;
   const shopMarker=BABYLON.MeshBuilder.CreateTorus("emporium-discovery-ring",{diameter:4,thickness:.12,tessellation:32},scene);shopMarker.position.set(-17,.16,11);shopMarker.rotation.x=Math.PI/2;shopMarker.material=gold;
-  return {scene,player,camera,castleMarker,shopMarker,leftGatePivot,rightGatePivot,avatarParts:{body,head,hair,legs:player.getChildMeshes().filter(m=>m.name==="avatar-leg")}};
+  return {scene,player,camera,castleMarker,shopMarker,leftGatePivot,rightGatePivot,avatarParts:{body,head,hair,legs:player.getChildMeshes().filter(m=>m.name==="avatar-leg"),hairBun,hairLocks,cape,sash,collar}};
 }
 const world=makeScene();
+const hairStyles=["classic","long","bun","spiky"];
+const outfitStyles=["adventurer","royal","classic"];
 const avatarPalettes={skin:["#f1c7a5","#d6a27e","#a96f4f","#70452f"],hair:["#241b18","#503a32","#a8753e","#d8c18a","#8b929c"],outfit:["#385b78","#7b3541","#3e704d","#6b548b","#d0a64c","#252b36"],trousers:["#303b4a","#51433a","#263d36","#343044"]};
 function applyAvatarAppearance(){
   const p=world.avatarParts;
@@ -147,8 +156,15 @@ function applyAvatarAppearance(){
   p.hair.material.diffuseColor=BABYLON.Color3.FromHexString(state.avatar.hair);
   p.body.material.diffuseColor=BABYLON.Color3.FromHexString(state.avatar.outfit);
   p.legs.forEach(leg=>leg.material.diffuseColor=BABYLON.Color3.FromHexString(state.avatar.trousers));
+  p.hairBun.setEnabled(state.avatar.hairStyle==="bun");
+  p.hairLocks.forEach(lock=>lock.setEnabled(state.avatar.hairStyle==="long"));
+  p.hair.scaling.set(1.04,state.avatar.hairStyle==="spiky"?.72:.48,state.avatar.hairStyle==="spiky"?.82:1);
+  p.hair.position.y=state.avatar.hairStyle==="spiky"?2.91:2.82;
+  p.cape.setEnabled(state.avatar.outfitStyle==="royal");
+  p.sash.setEnabled(state.avatar.outfitStyle==="adventurer");
+  p.collar.setEnabled(state.avatar.outfitStyle==="royal");
 }
-try{const saved=JSON.parse(localStorage.getItem("vk-avatar")||"null");if(saved){for(const key of Object.keys(state.avatar)){if(avatarPalettes[key].includes(saved[key]))state.avatar[key]=saved[key];}}}catch(_){}
+try{const saved=JSON.parse(localStorage.getItem("vk-avatar")||"null");if(saved){for(const key of Object.keys(state.avatar)){if(key==="name"&&typeof saved[key]==="string")state.avatar[key]=saved[key].slice(0,18);else if(key==="hairStyle"&&hairStyles.includes(saved[key]))state.avatar[key]=saved[key];else if(key==="outfitStyle"&&outfitStyles.includes(saved[key]))state.avatar[key]=saved[key];else if(avatarPalettes[key]?.includes(saved[key]))state.avatar[key]=saved[key];}}}catch(_){}
 applyAvatarAppearance();
 const enterButton=document.getElementById("enter-park");
 enterButton.addEventListener("click",()=>{
