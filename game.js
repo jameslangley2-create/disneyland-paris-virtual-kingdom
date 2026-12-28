@@ -180,10 +180,10 @@ function createDetailedAvatar(scene,player){
   const longHair=[sph("long-hair-left",-.37,2.37,-.08,.22,.65,.24,hair),sph("long-hair-right",.37,2.37,-.08,.22,.65,.24,hair)];
   const curls=[];for(let r=0;r<2;r++)for(let c=0;c<5;c++)curls.push(sph("curl",(c-2)*.17,3.12-(r*.11),r? .18:-.13,.15,.16,.15,hair,12));
   const spikes=[];for(let n=0;n<7;n++){const a=n/7*Math.PI*2,o=BABYLON.MeshBuilder.CreateCylinder("avatar-hair-spike",{height:.34,diameterTop:.015,diameterBottom:.19,tessellation:10},scene);o.position.set(Math.cos(a)*.28,3.28,Math.sin(a)*.23);o.rotation.z=Math.cos(a)*-.48;o.rotation.x=Math.sin(a)*.48;o.material=hair;o.parent=player;spikes.push(o);}
-  const armPivots=[],arms=[],skinParts=[neck,...ears];
+  const armPivots=[],arms=[],shoulderParts=[],skinParts=[neck,...ears];
   for(const side of [-1,1]){
     const pivot=new BABYLON.TransformNode("avatar-arm-pivot",scene);pivot.position.set(side*.5,1.96,0);pivot.parent=player;armPivots.push(pivot);
-    sph("shoulder",side*.52,1.94,0,.39,.4,.4,outfit);
+    shoulderParts.push(sph("shoulder",side*.52,1.94,0,.39,.4,.4,outfit));
     cap("upper-arm",pivot,0,-.29,0,.66,.145,outfit);
     sph("elbow",side*.5,1.37,0,.25,.25,.25,outfit);
     cap("forearm",pivot,0,-.78,.015,.58,.12,outfit);
@@ -212,7 +212,7 @@ function createDetailedAvatar(scene,player){
   const nameTagTexture=new BABYLON.DynamicTexture("avatar-name-tag-texture",{width:512,height:128},scene,false);nameTagTexture.uScale=-1;nameTagTexture.uOffset=1;nameTagTexture.drawText(state.avatar.name||"Park Guest",null,82,"bold 48px Arial","#fff5df","#182438",true);
   const nameTag=BABYLON.MeshBuilder.CreatePlane("avatar-name-tag",{width:2.8,height:.55},scene);nameTag.position.y=3.8;nameTag.parent=player;nameTag.isVisible=false;
   const nameTagMaterial=new BABYLON.StandardMaterial("avatar-name-tag-material",scene);nameTagMaterial.diffuseTexture=nameTagTexture;nameTagMaterial.emissiveColor=new BABYLON.Color3(.55,.55,.55);nameTagMaterial.backFaceCulling=false;nameTag.material=nameTagMaterial;
-  return {body,head,hair:hairCap,legs,arms,hairBun:bun,hairLocks:longHair,cape,sash,collar:collar[0],nameTagTexture,skinParts,legPivots,armPivots,
+  return {body,head,hair:hairCap,legs,arms:armPivots,hairBun:bun,hairLocks:longHair,cape,sash,collar:collar[0],nameTagTexture,skinParts:[...skinParts,nose],legPivots,armPivots,shoulderParts,
     waist,hips,hairStyleParts:{bun:[bun],long:longHair,curly:curls,spiky:spikes},alwaysHair:[hairCap,fringe,...sides],outfitDetails:[stripe]};
 }
 
@@ -699,7 +699,7 @@ function applyAvatarAppearance(){
   Object.values(p.hairStyleParts).flat().forEach(part=>{part.material.diffuseColor=hair;part.setEnabled(false);});
   if(p.hairStyleParts[state.avatar.hairStyle])p.hairStyleParts[state.avatar.hairStyle].forEach(part=>part.setEnabled(true));
   p.body.material.diffuseColor=outfit;p.legs.forEach(part=>part.material.diffuseColor=trousers);
-  p.armPivots.forEach(pivot=>pivot.getChildMeshes().forEach(part=>{if(part.material)part.material.diffuseColor=outfit;}));
+  p.armPivots.forEach(pivot=>pivot.getChildMeshes().forEach(part=>{if(part.material)part.material.diffuseColor=outfit;}));p.shoulderParts.forEach(part=>part.material.diffuseColor=outfit);
   p.waist.material.diffuseColor=outfit;p.hips.material.diffuseColor=trousers;
   p.body.scaling.x=state.avatar.gender==="female"?.88:.94;p.waist.scaling.x=state.avatar.gender==="female"?.64:.68;p.hips.scaling.x=state.avatar.gender==="female"?.84:.76;
   p.cape.setEnabled(state.avatar.outfitStyle==="royal");p.sash.setEnabled(state.avatar.outfitStyle==="adventurer");
@@ -908,11 +908,11 @@ engine.runRenderLoop(()=>{
     if(state.gateOpened||nextZ>=47.5)world.player.position.z=nextZ;
     world.player.rotation.y=Math.atan2(moveX,moveZ);
     const gait=Math.sin(performance.now()*.012)*.48;
-    world.avatarParts.legs.forEach((leg,i)=>{leg.rotation.x=gait*(i===0?1:-1);});
-    world.avatarParts.arms.forEach((arm,i)=>{arm.rotation.x=-gait*(i===0?1:-1)*.72;});
+    world.avatarParts.legPivots.forEach((leg,i)=>{leg.rotation.x=gait*(i===0?1:-1);});
+    world.avatarParts.armPivots.forEach((arm,i)=>{arm.rotation.x=-gait*(i===0?1:-1)*.72;});
   }else{
-    world.avatarParts.legs.forEach(leg=>leg.rotation.x*=.78);
-    world.avatarParts.arms.forEach(arm=>arm.rotation.x*=.78);
+    world.avatarParts.legPivots.forEach(leg=>leg.rotation.x*=.78);
+    world.avatarParts.armPivots.forEach(arm=>arm.rotation.x*=.78);
   }
   if(jumpQueued&&world.player.position.y<=.001){verticalVelocity=jumpImpulse;}
   jumpQueued=false;
