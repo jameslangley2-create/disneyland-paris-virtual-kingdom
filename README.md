@@ -2,6 +2,13 @@
 
 A browser-first 3D social exploration prototype inspired by the spirit of classic virtual theme-park worlds.
 
+## Virtual Kingdom 0.3 — avatar customisation foundation
+
+- New **My Avatar** menu with skin tone, hair colour, outfit and trousers choices
+- Appearance changes update the 3D character immediately
+- Avatar appearance is saved locally in the player's browser and restored on return
+- This is the first customisation layer; more hairstyles, faces, clothing models and animations remain on the roadmap
+
 ## Virtual Kingdom 0.2
 
 - New arrival hub with welcome and guest-services kiosks, central fountain and landscaped planters
@@ -45,7 +52,7 @@ Then visit http://localhost:8000.
 
 ## Roadmap
 
-- **0.3 — Player avatars:** customisable appearance, hair, clothing, outfits, animations and saved character choices
+- **0.3 — Player avatars (in progress):** expand customisation with more hairstyles, face options, wearable clothing models and improved walking/running animations
 - **0.4 — Park expansion:** more themed lands, shops and collectible pins
 - **0.5 — Activities:** ride-inspired mini-games and coin rewards
 - **Later — Social world:** multiplayer and shared park experiences
