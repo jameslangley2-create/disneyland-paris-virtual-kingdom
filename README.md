@@ -150,3 +150,19 @@ The pin designs in this prototype are original fan-made interpretations and plac
 - Added a north compass and a labelled future-expansion marker so the map can grow as new lands are built.
 - The live player marker remains visible while the map updates; the zoomed-out view frames the whole current zone.
 - This remains an illustrated schematic. The future expansion marker is a planning placeholder, not a playable area or a confirmed park layout.
+
+
+## Arrival experience rebuild — Hub and pre-gates forecourt
+
+The current development focus is now the complete arrival sequence, not park expansion. The new layout is designed as two connected spaces:
+
+- **Arrival Hub:** enlarged courtyard with a prominent central tiered fountain, left-side Guest Services pavilion, interactive park-news billboard, benches, planters and warm lanterns. The player now spawns inside this larger hub.
+- **Fantasia Gardens-inspired forecourt:** a broad landscaped transition with a reflecting pool, floral island, split pedestrian promenades, formal hedges, garden railings and gazebo structures.
+- **Disneyland Hotel-inspired entrance:** a pink-and-cream Victorian facade with a central clock tower, red slate roofs, teal awnings, balconies and a central passage. The entrance approach includes a decorative park arch and stylised ticket-scanning lanes.
+- **Interactive news:** the billboard can be clicked/tapped, and a contextual **READ PARK NEWS** prompt appears when the player approaches. It opens the in-game news panel, which is a foundation for future announcements and events.
+- **Guest Services:** a distinct pavilion is positioned on the left side of the hub and reserved for future guest utilities.
+- **Map:** the current-zone map now shows the expanded hub, Guest Services, news board, gardens, hotel entrance and Main Street.
+
+The real-world references used for this layout are the Fantasia Gardens forecourt (central pond, floral display, paths, water features, themed planting, gazebos and poster displays) and the Disneyland Hotel entrance (Victorian pink facade, clock tower, teal awnings and park entry beneath the hotel). This is a fan-made, procedural interpretation rather than a one-to-one architectural replica. See the project research notes in the development conversation.
+
+This is still procedural Babylon.js geometry and materials. It is a larger, more recognisable layout foundation; higher-detail custom models, PBR materials, animated water and performance testing remain later polish tasks.
