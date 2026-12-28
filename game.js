@@ -2,10 +2,6 @@ const canvas = document.getElementById("renderCanvas");
 const engine = new BABYLON.Engine(canvas, true, { preserveDrawingBuffer: true, stencil: true, adaptToDeviceRatio: true });
 const ui = {
   coins: document.getElementById("coin-count"),
-  title: document.getElementById("quest-title"),
-  copy: document.getElementById("quest-copy"),
-  progress: document.getElementById("quest-progress"),
-  status: document.getElementById("quest-status"),
   panel: document.getElementById("panel-backdrop"),
   panelTitle: document.getElementById("panel-title"),
   panelContent: document.getElementById("panel-content"),
@@ -457,7 +453,7 @@ function makeScene() {
     const arm=BABYLON.MeshBuilder.CreateCapsule("avatar-arm",{height:1.05,radius:.17},scene);arm.position.set(x,1.45,0);arm.rotation.z=x<0?-.12:.12;arm.material=coat;arm.parent=player;arms.push(arm);
     const hand=BABYLON.MeshBuilder.CreateSphere("avatar-hand",{diameter:.32,segments:8},scene);hand.position.set(x*1.13,.91,.02);hand.material=skin;hand.parent=player;
   }
-  const camera=new BABYLON.FollowCamera("follow-camera",new BABYLON.Vector3(0,7,27),scene);camera.lockedTarget=player;camera.radius=13;camera.heightOffset=5;camera.rotationOffset=180;camera.cameraAcceleration=.06;camera.maxCameraSpeed=12;camera.attachControl(canvas,true);camera.lowerRadiusLimit=7;camera.upperRadiusLimit=20;camera.lowerHeightOffsetLimit=2;camera.upperHeightOffsetLimit=10;scene.activeCamera=camera;
+  const camera=new BABYLON.ArcRotateCamera("third-person-camera",Math.PI/2,1.15,13,new BABYLON.Vector3(0,1.5,132),scene);camera.attachControl(canvas,true);camera.lowerRadiusLimit=7;camera.upperRadiusLimit=20;camera.lowerBetaLimit=.55;camera.upperBetaLimit=1.48;camera.wheelPrecision=45;camera.panningSensibility=0;camera.inertia=.82;scene.activeCamera=camera;
   const castleMarker=BABYLON.MeshBuilder.CreateTorus("castle-discovery-ring",{diameter:5,thickness:.12,tessellation:32},scene);castleMarker.position.set(0,.16,-11);castleMarker.rotation.x=Math.PI/2;castleMarker.material=gold;
   const shopMarker=BABYLON.MeshBuilder.CreateTorus("emporium-discovery-ring",{diameter:4,thickness:.12,tessellation:32},scene);shopMarker.position.set(-17,.16,11);shopMarker.rotation.x=Math.PI/2;shopMarker.material=gold;
   // Receive soft contact shadows across the main walkable surfaces.
@@ -510,7 +506,7 @@ function makeRecoveryScene(){
   const sash=BABYLON.MeshBuilder.CreateBox("recovery-sash",{width:.9,height:.12,depth:.6},scene);sash.position.y=1.55;sash.material=mat(scene,"recovery-sash-mat","#d0a64c");sash.parent=player;
   const collar=BABYLON.MeshBuilder.CreateBox("recovery-collar",{width:.6,height:.18,depth:.58},scene);collar.position.y=1.95;collar.material=mat(scene,"recovery-collar-mat","#f2d18a");collar.parent=player;
   const tagTex=new BABYLON.DynamicTexture("recovery-name-tag",{width:256,height:96},scene,false);
-  const camera=new BABYLON.ArcRotateCamera("recovery-camera",-Math.PI/2,1.12,12,new BABYLON.Vector3(0,1.5,132),scene);camera.attachControl(canvas,true);camera.lowerRadiusLimit=7;camera.upperRadiusLimit=18;
+  const camera=new BABYLON.ArcRotateCamera("recovery-third-person-camera",Math.PI/2,1.15,13,new BABYLON.Vector3(0,1.5,132),scene);camera.attachControl(canvas,true);camera.lowerRadiusLimit=7;camera.upperRadiusLimit=20;camera.lowerBetaLimit=.55;camera.upperBetaLimit=1.48;camera.panningSensibility=0;camera.inertia=.82;
   const marker=BABYLON.MeshBuilder.CreateTorus("recovery-marker",{diameter:3,thickness:.25},scene);marker.position.set(0,.4,-18);marker.material=mat(scene,"recovery-marker-mat","#e8c77b");
   const shopMarker=BABYLON.MeshBuilder.CreateTorus("recovery-shop-marker",{diameter:2,thickness:.2},scene);shopMarker.position.set(-17,.4,11);shopMarker.material=mat(scene,"recovery-shop-mat","#e8c77b");
   const leftGatePivot=new BABYLON.TransformNode("recovery-left-gate",scene),rightGatePivot=new BABYLON.TransformNode("recovery-right-gate",scene);
@@ -557,10 +553,8 @@ enterButton.addEventListener("click",()=>{
 function showToast(message){ui.toast.textContent=message;ui.toast.classList.remove("hidden");clearTimeout(state.toastTimer);state.toastTimer=setTimeout(()=>ui.toast.classList.add("hidden"),2300);}
 if(sceneRecoveryError)setTimeout(()=>showToast("A scenery component failed to load. Recovery mode is active."),1000);
 function updateQuest(){
-  const count=state.discoveries.size;ui.progress.style.width=(count/2*100)+"%";ui.status.textContent=count+" / 2 discoveries";
-  if(count===0){ui.title.textContent="Welcome to the Kingdom";ui.copy.textContent="Explore the arrival hub, then head to the grand entrance when you are ready.";}
-  else if(count===1){ui.title.textContent="The Adventure Continues";ui.copy.textContent="Wonderful! Find the Emporium on Main Street.";}
-  else{ui.title.textContent="Welcome to the Kingdom!";ui.copy.textContent="You've discovered the castle and the Emporium. Your next adventure awaits.";}
+  // Quest progress lives in the Quest Journal, never as a permanent HUD card.
+  if(!ui.panel.classList.contains("hidden")&&ui.panelTitle.textContent==="Quest Journal")openPanel("quest");
 }
 function discover(id,label){if(state.discoveries.has(id))return;state.discoveries.add(id);updateQuest();showToast("Discovery unlocked: "+label+" · +50 coins");state.coins+=50;ui.coins.textContent=state.coins;saveProgress();}
 function saveAvatar(){try{localStorage.setItem("vk-avatar",JSON.stringify(state.avatar));}catch(_){}}
@@ -765,6 +759,8 @@ engine.runRenderLoop(()=>{
   world.leftGatePivot.rotation.y+=((gateOpenTarget)-world.leftGatePivot.rotation.y)*gateEase;
   world.rightGatePivot.rotation.y+=((-gateOpenTarget)-world.rightGatePivot.rotation.y)*gateEase;
   const p=world.player.position;
+  // Keep the third-person camera target locked to the avatar every frame.
+  world.camera.setTarget(new BABYLON.Vector3(p.x,p.y+1.5,p.z));
   if(Math.hypot(p.x,p.z+(-18))<12){discover("castle","Sleeping Beauty Castle");}
   if(Math.hypot(p.x+17,p.z-11)<10){discover("emporium","Main Street Emporium");}
   world.castleMarker.rotation.z+=dt*.5;world.shopMarker.rotation.z-=dt*.5;
