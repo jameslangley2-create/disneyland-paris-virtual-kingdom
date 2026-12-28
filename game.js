@@ -11,7 +11,7 @@ const ui = {
   panelContent: document.getElementById("panel-content"),
   toast: document.getElementById("toast")
 };
-const state = { coins: 250, discoveries: new Set(), pins: [], purchased: false, near: null, toastTimer: 0, moveX: 0, moveZ: 0, running: false, gateOpened: false };
+const state = { coins: 250, discoveries: new Set(), pins: [], purchased: false, near: null, toastTimer: 0, moveX: 0, moveZ: 0, running: false, gateOpened: false, avatar: { skin: "#d6a27e", hair: "#503a32", outfit: "#385b78", trousers: "#303b4a" } };
 const keys = new Set();
 const mat = (scene, name, color, roughness = 0.8) => {
   const m = new BABYLON.StandardMaterial(name, scene);
@@ -137,9 +137,19 @@ function makeScene() {
   const camera=new BABYLON.FollowCamera("follow-camera",new BABYLON.Vector3(0,7,27),scene);camera.lockedTarget=player;camera.radius=13;camera.heightOffset=5;camera.rotationOffset=180;camera.cameraAcceleration=.06;camera.maxCameraSpeed=12;camera.attachControl(canvas,true);camera.lowerRadiusLimit=7;camera.upperRadiusLimit=20;camera.lowerHeightOffsetLimit=2;camera.upperHeightOffsetLimit=10;scene.activeCamera=camera;
   const castleMarker=BABYLON.MeshBuilder.CreateTorus("castle-discovery-ring",{diameter:5,thickness:.12,tessellation:32},scene);castleMarker.position.set(0,.16,-11);castleMarker.rotation.x=Math.PI/2;castleMarker.material=gold;
   const shopMarker=BABYLON.MeshBuilder.CreateTorus("emporium-discovery-ring",{diameter:4,thickness:.12,tessellation:32},scene);shopMarker.position.set(-17,.16,11);shopMarker.rotation.x=Math.PI/2;shopMarker.material=gold;
-  return {scene,player,camera,castleMarker,shopMarker,leftGatePivot,rightGatePivot};
+  return {scene,player,camera,castleMarker,shopMarker,leftGatePivot,rightGatePivot,avatarParts:{body,head,hair,legs:player.getChildMeshes().filter(m=>m.name==="avatar-leg")}};
 }
 const world=makeScene();
+const avatarPalettes={skin:["#f1c7a5","#d6a27e","#a96f4f","#70452f"],hair:["#241b18","#503a32","#a8753e","#d8c18a","#8b929c"],outfit:["#385b78","#7b3541","#3e704d","#6b548b","#d0a64c","#252b36"],trousers:["#303b4a","#51433a","#263d36","#343044"]};
+function applyAvatarAppearance(){
+  const p=world.avatarParts;
+  p.head.material.diffuseColor=BABYLON.Color3.FromHexString(state.avatar.skin);
+  p.hair.material.diffuseColor=BABYLON.Color3.FromHexString(state.avatar.hair);
+  p.body.material.diffuseColor=BABYLON.Color3.FromHexString(state.avatar.outfit);
+  p.legs.forEach(leg=>leg.material.diffuseColor=BABYLON.Color3.FromHexString(state.avatar.trousers));
+}
+try{const saved=JSON.parse(localStorage.getItem("vk-avatar")||"null");if(saved){for(const key of Object.keys(state.avatar)){if(avatarPalettes[key].includes(saved[key]))state.avatar[key]=saved[key];}}}catch(_){}
+applyAvatarAppearance();
 const enterButton=document.getElementById("enter-park");
 enterButton.addEventListener("click",()=>{
   if(state.gateOpened)return;
@@ -165,6 +175,11 @@ function openPanel(type){
   }else if(type==="pins"){
     ui.panelTitle.textContent="Your Pin Album";
     ui.panelContent.innerHTML=state.pins.length?state.pins.map(p=>'<div class="pin-item"><div class="item-icon">📌</div><div class="item-info"><strong>'+p+'</strong><small>Collected · Virtual Kingdom</small></div></div>').join(""):'<p class="empty-note">Your album is waiting for its first pin. Visit the Emporium and collect the Castle Discovery Pin.</p>';
+  }else if(type==="avatar"){
+    ui.panelTitle.textContent="My Avatar";
+    const fields=[["skin","Skin tone"],["hair","Hair colour"],["outfit","Outfit"],["trousers","Trousers"]];
+    ui.panelContent.innerHTML='<p class="empty-note">Make this character yours. Your choices are saved on this device.</p>'+fields.map(([key,label])=>'<label class="avatar-field"><span>'+label+'</span><select data-avatar-choice="'+key+'">'+avatarPalettes[key].map(color=>'<option value="'+color+'" '+(state.avatar[key]===color?"selected":"")+'>'+color.toUpperCase()+'</option>').join("")+'</select></label>').join("")+'<div class="avatar-preview-note">✦ Appearance updates instantly</div>';
+    ui.panelContent.querySelectorAll("[data-avatar-choice]").forEach(select=>select.addEventListener("change",()=>{const key=select.dataset.avatarChoice;if(!avatarPalettes[key].includes(select.value))return;state.avatar[key]=select.value;applyAvatarAppearance();try{localStorage.setItem("vk-avatar",JSON.stringify(state.avatar));}catch(_){}showToast("Avatar appearance saved!");}));
   }else{
     ui.panelTitle.textContent="Park Map";
     ui.panelContent.innerHTML='<div class="map-item"><div class="item-icon">🏰</div><div class="item-info"><strong>Sleeping Beauty Castle</strong><small>At the end of the central plaza</small></div></div><div class="map-item"><div class="item-icon">🏬</div><div class="item-info"><strong>Main Street Emporium</strong><small>On the left side of Main Street</small></div></div><p class="empty-note">This is the first district of the kingdom. More lands will open in future updates.</p>';
