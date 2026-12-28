@@ -1,3 +1,4 @@
+import { buildGardens } from "./gardens.js?v=1";
 import { finishEsplanade } from "./esplanade-materials.js?v=01";
 import { createExplorer } from "./avatar.js?v=20261228-host12";
 const canvas = document.getElementById("renderCanvas");
@@ -394,7 +395,6 @@ function makeScene() {
     const kerb=BABYLON.MeshBuilder.CreateBox("main-street-kerb",{width:.55,height:.22,depth:108},scene);
     kerb.position.set(side*11.25,.13,38);kerb.material=kerbMat;
   }
-  const hubLeaves=mat(scene,"hub-shrubs","#3d704d");
   try{
   {
   // Arrival Hub — a broad, welcoming courtyard and the start of the arrival sequence.
@@ -404,46 +404,7 @@ function makeScene() {
   const hubInset=BABYLON.MeshBuilder.CreateGround("arrival-hub-inner-stone",{width:72,height:52},scene);hubInset.position.set(0,.045,112);hubInset.material=paving;
   hubInset.receiveShadows=true;
   buildEsplanadeFountain(scene,shadows,gold,hubBlue);
-   // 0.7 Esplanade art pass: richer stonework, ornamental planting and architectural lighting.
-   const hubFoliageLight=mat(scene,"esplanade-foliage-light","#527c50");
-   const hubFoliageDark=mat(scene,"esplanade-foliage-dark","#294f3c");
-   const hubFlowerPink=mat(scene,"esplanade-flower-pink","#d66f91");
-   const hubFlowerCream=mat(scene,"esplanade-flower-cream","#f4e6c7");
-   const hubFlowerGold=mat(scene,"esplanade-flower-gold","#e6bd61");
-   const hubFlowerCentre=mat(scene,"esplanade-flower-centre","#9a6737");
    const hubBronze=mat(scene,"esplanade-bronze","#80603a");
-   function hubFlower(x,z,scale=1,colour=hubFlowerPink){
-     const stem=BABYLON.MeshBuilder.CreateCylinder("esplanade-flower-stem",{height:.72*scale,diameter:.055*scale,tessellation:6},scene);
-     stem.position.set(x,.52*scale,z);stem.material=hubFoliageDark;
-     const leaf=BABYLON.MeshBuilder.CreateSphere("esplanade-flower-leaf",{diameter:.42*scale,segments:7},scene);
-     leaf.position.set(x+.18*scale,.48*scale,z);leaf.scaling.set(1.5,.28,.55);leaf.rotation.z=-.28;leaf.material=hubFoliageLight;
-     for(let p=0;p<5;p++){
-       const a=p*Math.PI*2/5;
-       const petal=BABYLON.MeshBuilder.CreateSphere("esplanade-flower-petal",{diameter:.3*scale,segments:7},scene);
-       petal.position.set(x+Math.cos(a)*.19*scale,.91*scale,z+Math.sin(a)*.19*scale);
-       petal.scaling.set(1,.55,.72);petal.material=colour;
-     }
-     const centre=BABYLON.MeshBuilder.CreateSphere("esplanade-flower-centre",{diameter:.16*scale,segments:7},scene);
-     centre.position.set(x,.94*scale,z);centre.material=hubFlowerCentre;
-   }
-   function hubTopiary(x,z,scale=1){
-     const shapes=[[0,.85,1.8],[0,2.05,1.45],[0,3.05,1.05]];
-     shapes.forEach(([ox,y,d],n)=>{
-       const crown=BABYLON.MeshBuilder.CreateIcoSphere("esplanade-clipped-topiary",{radius:d*.5, subdivisions:2},scene);
-       crown.position.set(x+ox,y*scale,z);crown.scaling.y=1.08;crown.material=n===1?hubFoliageLight:hubLeaves;
-     });
-     const trunk=BABYLON.MeshBuilder.CreateCylinder("esplanade-topiary-trunk",{height:1.05*scale,diameter:.38*scale,tessellation:8},scene);
-     trunk.position.set(x,.52*scale,z);trunk.material=dark;
-   }
-   // Formal flower borders and clipped topiary replace the impression of bare, empty planters.
-   for(const side of [-1,1]){
-     for(const z of [94,130])hubTopiary(side*34,z,.9);
-     for(const z of [58,68,78])hubTopiary(side*29,z,.82);
-   }
-   for(let n=0;n<18;n++){
-     const a=n*Math.PI*2/18;
-     hubFlower(Math.sin(a)*8.8,112+Math.cos(a)*8.8,.8,n%3===0?hubFlowerCream:n%2?hubFlowerPink:hubFlowerGold);
-   }
    // Brass lanterns, stone plinth details and wall sconces add scale to the enclosed Esplanade.
    const sconceGlass=mat(scene,"esplanade-sconce-glass","#f5d99b");
    sconceGlass.emissiveColor=new BABYLON.Color3(.42,.29,.12);
@@ -651,18 +612,13 @@ function makeScene() {
   newsScreen.isPickable=true;newsScreen.actionManager=new BABYLON.ActionManager(scene);
   newsScreen.actionManager.registerAction(new BABYLON.ExecuteCodeAction(BABYLON.ActionManager.OnPickTrigger,()=>beginInteraction("news")));
   const newsCanopy=BABYLON.MeshBuilder.CreateBox("news-board-canopy",{width:11.2,height:.45,depth:1.2},scene);newsCanopy.position.set(0,8.8,0);newsCanopy.material=newsFrame;newsCanopy.parent=newsRoot;
-  // Benches, planters and warm lanterns give the courtyard scale and life.
-  for(const x of [-34,34])for(const z of [94,130]){const planter=BABYLON.MeshBuilder.CreateBox("hub-planter",{width:5,height:.8,depth:5},scene);planter.position.set(x,.4,z);planter.material=hubBorder;const shrub=BABYLON.MeshBuilder.CreateSphere("hub-shrub",{diameter:3.6,segments:10},scene);shrub.position.set(x,2.2,z);shrub.material=hubLeaves;}
-  function hubBench(x,z){const seat=BABYLON.MeshBuilder.CreateBox("hub-bench-seat",{width:5,height:.35,depth:1.1},scene);seat.position.set(x,.8,z);seat.material=dark;const back=BABYLON.MeshBuilder.CreateBox("hub-bench-back",{width:5,height:1.5,depth:.3},scene);back.position.set(x,1.65,z-.42);back.material=dark;for(const dx of [-1.8,1.8]){const leg=BABYLON.MeshBuilder.CreateBox("hub-bench-leg",{width:.25,height:.8,depth:.8},scene);leg.position.set(x+dx,.4,z);leg.material=hubIron;}}
-  hubBench(-15,132);hubBench(15,132);hubBench(-15,91);hubBench(15,91);
   const hubLampMat=mat(scene,"hub-lamp-metal","#263d42"),hubGlow=mat(scene,"hub-lamp-glass","#f8e4ad");hubGlow.emissiveColor=new BABYLON.Color3(.8,.62,.3);
   for(const x of [-34,34])for(const z of [91,108,132]){const pole=BABYLON.MeshBuilder.CreateCylinder("hub-lamp-post",{height:6,diameter:.22,tessellation:10},scene);pole.position.set(x,3,z);pole.material=hubLampMat;const globe=BABYLON.MeshBuilder.CreateSphere("hub-lamp-globe",{diameter:1.1,segments:12},scene);globe.position.set(x,6.3,z);globe.material=hubGlow;}
   // Esplanade promenade: a landscaped transition from the social plaza to the park gates.
    const esplanadeCourt=BABYLON.MeshBuilder.CreateGround("esplanade-approach-court",{width:72,height:36},scene);esplanadeCourt.position.set(0,.04,67);esplanadeCourt.material=paving;
    const esplanadeWalk=BABYLON.MeshBuilder.CreateGround("esplanade-processional-walk",{width:26,height:36},scene);esplanadeWalk.position.set(0,.065,67);esplanadeWalk.material=hubBorder;
    const walkInset=BABYLON.MeshBuilder.CreateGround("esplanade-walk-inset",{width:20,height:34},scene);walkInset.position.set(0,.08,67);walkInset.material=paving;
-   const forecourtFlowerPink=mat(scene,"floral-pink","#d77a9b"),forecourtFlowerGold=mat(scene,"floral-gold","#e7c66d"),forecourtFlowerWhite=mat(scene,"floral-white","#f4e9d6");
-   for(const side of [-1,1]){for(const z of [56,68,80]){const bed=BABYLON.MeshBuilder.CreateBox("esplanade-avenue-planter",{width:5.5,height:.65,depth:4.2},scene);bed.position.set(side*29,.34,z);bed.material=hubBorder;const hedge=BABYLON.MeshBuilder.CreateSphere("esplanade-avenue-topiary",{diameter:3.4,segments:12},scene);hedge.position.set(side*29,1.95,z);hedge.scaling.y=.8;hedge.material=hubLeaves;}const lamp=BABYLON.MeshBuilder.CreateCylinder("esplanade-avenue-lamp",{height:6.5,diameter:.22,tessellation:10},scene);lamp.position.set(side*19,3.25,65);lamp.material=hubIron;const lampTop=BABYLON.MeshBuilder.CreateSphere("esplanade-avenue-lamp-globe",{diameter:1,segments:12},scene);lampTop.position.set(side*19,6.7,65);lampTop.material=hubGlow;const rail=BABYLON.MeshBuilder.CreateBox("esplanade-avenue-rail",{width:.18,height:1.05,depth:31},scene);rail.position.set(side*36,.55,67);rail.material=hubIron;}
+   for(const side of [-1,1]){const lamp=BABYLON.MeshBuilder.CreateCylinder("esplanade-avenue-lamp",{height:6.5,diameter:.22,tessellation:10},scene);lamp.position.set(side*19,3.25,65);lamp.material=hubIron;const lampTop=BABYLON.MeshBuilder.CreateSphere("esplanade-avenue-lamp-globe",{diameter:1,segments:12},scene);lampTop.position.set(side*19,6.7,65);lampTop.material=hubGlow;const rail=BABYLON.MeshBuilder.CreateBox("esplanade-avenue-rail",{width:.18,height:1.05,depth:31},scene);rail.position.set(side*36,.55,67);rail.material=hubIron;}
    // Park-style pin trading kiosk with canopy, counter and enamel pin display.
 const pinStall=new BABYLON.TransformNode("esplanade-pin-trading-stall",scene);pinStall.position.set(27,0,91);
 const stallWood=dark;
@@ -808,20 +764,7 @@ wc.fillStyle="#fff0cb";wc.beginPath();wc.arc(700,126,9,0,Math.PI*2);wc.fill();
 wc.fillStyle="#f3dfb7";wc.textAlign="center";wc.font="bold 65px Georgia";wc.fillText("VIRTUAL KINGDOM",700,265);wc.fillStyle="#e6c77f";wc.font="bold 43px Georgia";wc.fillText("WELCOME TO THE GAME",700,328);wc.fillStyle="#e6e1d5";wc.font="27px Arial";wc.fillText("YOUR ADVENTURE STARTS HERE",700,378);welcomeTex.update();
 const welcomeMat=new BABYLON.StandardMaterial("esplanade-welcome-material",scene);welcomeMat.diffuseTexture=welcomeTex;welcomeMat.emissiveColor=new BABYLON.Color3(.45,.45,.45);welcomeMat.backFaceCulling=false;welcomeFace.material=welcomeMat;
 
-   for(const x of [-34,-22,-10,10,22,34]){
-     const planter=BABYLON.MeshBuilder.CreateBox("hub-perimeter-flower-planter",{width:7.5,height:.65,depth:2.8},scene);planter.position.set(x,.34,139.5);planter.material=hubBorder;
-     for(let i=0;i<7;i++){
-       const shrub=BABYLON.MeshBuilder.CreateSphere("hub-perimeter-shrub",{diameter:1.45,segments:8},scene);shrub.position.set(x-2.7+i*.9,1.05,139.5);shrub.scaling.y=.78;shrub.material=hubLeaves;
-       const bloom=BABYLON.MeshBuilder.CreateSphere("hub-perimeter-flower",{diameter:.48,segments:8},scene);bloom.position.set(x-2.7+i*.9,1.65,139.5);bloom.material=i%3===0?forecourtFlowerWhite:i%2?forecourtFlowerPink:forecourtFlowerGold;
-     }
-   }
-   for(const side of [-1,1])for(const z of [58,76,112,130]){
-     const bed=BABYLON.MeshBuilder.CreateBox("hub-side-flower-bed",{width:3.6,height:.55,depth:7.5},scene);bed.position.set(side*37.2,.28,z);bed.material=hubBorder;
-     for(let i=0;i<5;i++){
-       const shrub=BABYLON.MeshBuilder.CreateSphere("hub-side-shrub",{diameter:1.45,segments:8},scene);shrub.position.set(side*37.2,.9,z-2.7+i*1.35);shrub.scaling.y=.72;shrub.material=hubLeaves;
-       const flower=BABYLON.MeshBuilder.CreateSphere("hub-side-flower",{diameter:.5,segments:8},scene);flower.position.set(side*37.2,1.45,z-2.7+i*1.35);flower.material=i%2?forecourtFlowerPink:forecourtFlowerGold;
-     }
-   }
+   buildGardens(scene,shadows,hubIron,hubBronze,dark,hubBorder);
   }
   }catch(error){console.error("Arrival Hub scenery section:",error);}
   finishEsplanade(scene,shadows);

@@ -1,0 +1,140 @@
+// Local, seeded planting. Batch by garden section so off-screen beds can be culled.
+export function buildGardens(scene,shadows,iron,brass,wood,stone){
+  const B=BABYLON,M=B.MeshBuilder,V=B.Vector3,tau=Math.PI*2;
+  const compact=window.matchMedia?.("(pointer: coarse)")?.matches;
+  let seed=793;
+  const random=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296);
+  const leaf=new B.StandardMaterial("garden-colour",scene);
+  leaf.backFaceCulling=false;leaf.specularColor=new B.Color3(.045,.05,.035);
+  const palette=["#234c39","#34623d","#497642","#71934d","#8da65c","#ee6383","#ad305d","#ffdc85","#fff5db","#74523b","#4c372e"].map(c=>B.Color3.FromHexString(c));
+  const batches=new Map();
+  function part(mesh,material,x,y,z,name){
+    mesh.position.set(x,y,z);mesh.material=material;
+    if(!batches.has(name))batches.set(name,[]);
+    batches.get(name).push(mesh);
+    return mesh;
+  }
+  function box(name,m,x,y,z,w,h,d){
+    return part(M.CreateBox(name,{width:w,height:h,depth:d},scene),m,x,y,z,name);
+  }
+  function stem(a,b,r,end=r){
+    const diff=b.subtract(a),mid=V.Center(a,b);
+    const mesh=part(M.CreateCylinder("branch",{height:diff.length(),diameterBottom:r*2,diameterTop:end*2,tessellation:8},scene),wood,mid.x,mid.y,mid.z,"garden-bark");
+    mesh.rotationQuaternion=B.Quaternion.FromUnitVectorsToRef(V.Up(),diff.normalize(),new B.Quaternion());
+  }
+  let positions=[],indices=[],colors=[];
+  function vertex(x,y,z,index,light=1){
+    const c=palette[index];positions.push(x,y,z);colors.push(c.r*light,c.g*light,c.b*light,1);
+    return positions.length/3-1;
+  }
+  function tuft(x,y,z,r,h,d,tone){
+    const top=vertex(x,y+h,z,tone,1.16),bottom=vertex(x,y-h,z,tone,.58);
+    for(let i=0;i<7;i++){
+      const a=tau*i/7,scale=.86+.24*random();
+      const j=vertex(x+r*Math.cos(a)*scale,y+h*(random()-.5)*.48,z+d*Math.sin(a)*scale,tone,.83+.18*random());
+      const next=i===6?top+2:j+1;
+      indices.push(top,j,next,bottom,next,j);
+    }
+  }
+  // A folded leaf catches the light with two triangles per outer spray.
+  function spray(x,y,z,tone,angle){
+    const c=Math.cos(angle),s=Math.sin(angle);
+    const i=vertex(x-.35*c,y-.18,z-.35*s,tone,.64);
+    vertex(x+.31*s,y,z-.31*c,tone,.94);
+    vertex(x+.51*c,y+.23,z+.51*s,tone,1.1);
+    vertex(x-.31*s,y,z+.31*c,tone,.91);
+    indices.push(i,i+1,i+2,i,i+2,i+3);
+  }
+  function flower(x,y,z,tone){
+    const r=.12+.08*random();
+    spray(x,y-.19,z,2,x*z);
+    for(let i=0;i<5;i++){
+      const a=tau*i/5,c=Math.cos(a),s=Math.sin(a);
+      const j=vertex(x,y,z,tone,.66);
+      vertex(x+(c*.72+s*.52)*r,y+.067,z+(s*.72-c*.52)*r,tone);
+      vertex(x+c*r,y+.11*random(),z+s*r,tone,1.09);
+      vertex(x+(c*.72-s*.52)*r,y+.067,z+(s*.72+c*.52)*r,tone);
+      indices.push(j,j+1,j+2,j,j+2,j+3);
+    }
+    const i=vertex(x-.06,y+.041,z,7);
+    vertex(x,y+.055,z-.06,7);vertex(x+.06,y+.041,z,7);vertex(x,y+.055,z+.06,7);
+    indices.push(i,i+1,i+2,i,i+2,i+3);
+  }
+  function flush(label){
+    const mesh=new B.Mesh("garden-"+label,scene),data=new B.VertexData();
+    data.positions=positions;data.indices=indices;data.colors=colors;data.normals=[];
+    B.VertexData.ComputeNormals(positions,indices,data.normals);
+    data.applyToMesh(mesh);mesh.material=leaf;mesh.isPickable=false;mesh.receiveShadows=true;
+    if(label.startsWith("crown"))shadows.addShadowCaster(mesh);
+    positions=[];indices=[];colors=[];
+  }
+  function tree(x,z){
+    const fork=new V(x+.16,3.42+random()*.55,z-.09);
+    stem(new V(x,.65,z),fork,.39,.24);
+    for(let i=0;i<8;i++){
+      const a=i*2.4,reach=i===7?.18:1.5+random()*.75;
+      const tip=fork.add(new V(Math.cos(a)*reach,1.31+i*.28,Math.sin(a)*reach));
+      const bend=V.Lerp(fork,tip,.52);bend.y-=.29;
+      stem(fork,bend,.15,.11);stem(bend,tip,.11,.055);
+      for(let j=0;j<6;j++){
+        const theta=j*tau/6;
+        const cx=tip.x+.78*Math.cos(theta),cz=tip.z+.78*Math.sin(theta),cy=tip.y+random()*.96;
+        tuft(cx,cy,cz,1.21,1.13,1.18,i<3?1:2);
+        for(let k=0;k<(compact?8:17);k++){
+          const t=random()*tau,v=random()*2-1,w=Math.sqrt(1-v*v);
+          spray(cx+w*Math.cos(t),cy+v,cz+w*Math.sin(t),v<0?1:2+Math.floor(random()*3),t);
+        }
+      }
+    }
+    flush("crown-"+x+"-"+z);
+  }
+  function bed(x,z,w,d,withTree=false){
+    const name=withTree?"hub-planter":"hub-perimeter-flower-planter";
+    box(name,stone,x,.38,z,w,.66,d);
+    box("garden-coping",stone,x,.73,z,w+.14,.14,d+.14);
+    box("garden-soil",wood,x,.82,z,w-.24,.08,d-.24);
+    for(let a=-w/2+.55;a<w/2-.24;a+=.58)for(let b=-d/2+.55;b<d/2-.24;b+=.58){
+      const edge=Math.min(w/2-Math.abs(a),d/2-Math.abs(b));
+      const h=edge>.92?.56:.31;
+      tuft(x+a,.94+h*.43,z+b,.59,h,.57,1+Math.floor(random()*2));
+      if(edge<.93){
+        for(let k=0;k<(compact?2:3);k++)flower(x+a+random()*.38-.19,1.27+random()*.18,z+b+random()*.38-.19,[5,6,8,7][Math.floor(random()*4)]);
+      }else tuft(x+a,1.59,z+b,.48,.24,.49,2);
+    }
+    flush("border-"+x+"-"+z);
+    if(withTree)tree(x,z);
+  }
+  for(const s of [-1,1]){
+    for(const z of [57,68,78])bed(s*27,z,5.4,4.3,true);
+    for(const z of [96,128])bed(s*33.9,z,4.6,4.6,true);
+    for(const z of [64,83,111,136])bed(s*37.6,z,3.1,7.1);
+    for(const x of [9,20,30])bed(s*x,139,7.5,2.8);
+    bed(s*21,132,5,2.5);
+    if(s<0)bed(-21,91,5,2.5);
+  }
+  // Inward-facing slatted benches with iron end frames and brass scrolls.
+  for(const x of [-15,15])for(const z of [91,132]){
+    const facing=Math.atan2(-x,112-z),c=Math.cos(facing),s=Math.sin(facing);
+    function benchPiece(name,m,u,y,v,w,h,d){
+      const part=box(name,m,x+u*c+v*s,y,z-u*s+v*c,w,h,d);
+      part.rotation.y=facing;return part;
+    }
+    for(let i=0;i<5;i++)benchPiece("hub-bench-seat",wood,0,.91,(i-2)*.25,5,.13,.207);
+    for(let i=0;i<4;i++)benchPiece("hub-bench-back",wood,0,1.22+i*.29,-.58-i*.055,5,.24,.12);
+    for(const side of [-1,1]){
+      const u=side*2.12;
+      for(const v of [-.46,.46])benchPiece("garden-iron",iron,u,.48,v,.13,.87,.155);
+      benchPiece("garden-iron",iron,u,.79,0,.19,.12,1.35);
+      benchPiece("garden-iron",iron,u,1.49,-.73,.12,1.53,.14).rotation.x=-.18;
+      benchPiece("garden-iron",iron,u,1.5,-.09,.16,.11,1.12);
+      const scroll=part(M.CreateTorus("armrest",{diameter:.51,thickness:.086,tessellation:16},scene),iron,x+u*c+.24*s,1.23,z-u*s+.24*c,"garden-iron");
+      scroll.rotationQuaternion=B.Quaternion.RotationYawPitchRoll(facing,0,Math.PI/2);
+      benchPiece("garden-brass",brass,u,1.57,-.09,.18,.042,1.14);
+    }
+  }
+  for(const [name,parts] of batches){
+    const merged=B.Mesh.MergeMeshes(parts,true,true);
+    merged.name=name;merged.isPickable=false;merged.receiveShadows=true;
+    if(name==="garden-iron"||name==="garden-bark")shadows.addShadowCaster(merged);
+  }
+}
