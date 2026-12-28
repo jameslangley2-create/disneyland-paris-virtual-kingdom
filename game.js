@@ -1,6 +1,7 @@
+import { resortBackdrop } from "./resort.js?v=1";
 import { daylightSky, lanterns } from "./daylight.js?v=1";
 import { buildGardens } from "./gardens.js?v=1";
-import { finishEsplanade } from "./esplanade-materials.js?v=01";
+import { finishEsplanade } from "./esplanade-materials.js?v=02";
 import { createExplorer } from "./avatar.js?v=20261228-host12";
 const canvas = document.getElementById("renderCanvas");
 const engine = new BABYLON.Engine(canvas, true, { preserveDrawingBuffer: true, stencil: true, adaptToDeviceRatio: false });
@@ -283,8 +284,8 @@ function buildEsplanadeFountain(scene,shadows,gold,blue){
   ctx.translate(512,512);
   ctx.fillStyle="#786854";ctx.fillRect(-512,-512,1024,1024);
   for(const [inner,outer,count,colors] of [
-    [0,350,48,["#bbaa96","#c4b09b"]],[350,379,64,["#314959","#365365"]],
-    [379,465,64,["#eddabd","#e9d4b2","#dfc9aa"]],[465,483,64,["#97604b","#ab7359"]],
+    [0,350,48,["#bbaa96","#c4b09b"]],[350,379,64,["#374592","#494fa2"]],
+    [379,465,64,["#5868ac","#5961a7","#6255a1"]],[465,483,64,["#97604b","#ab7359"]],
     [483,512,80,["#decdb3","#e6d4ba"]]]){
     for(let i=0;i<count;i++){
       const a=T*i/count+.0016,b=T*(i+1)/count-.0016;
@@ -297,7 +298,7 @@ function buildEsplanadeFountain(scene,shadows,gold,blue){
     for(const side of [-1,1]){
       ctx.beginPath();ctx.moveTo(361,0);ctx.lineTo(405,side*19);
       ctx.lineTo(i%2?441:463,0);ctx.closePath();
-      ctx.fillStyle=side<0?"#926639":"#d9a84f";ctx.fill();
+      ctx.fillStyle=side<0?"#e8af48":"#fff2a4";ctx.fill();
     }
   }
   tex.update();mosaic.diffuseTexture=tex;
@@ -359,6 +360,23 @@ function buildEsplanadeFountain(scene,shadows,gold,blue){
   });
 }
 
+// Narrow sandstone paths connect the central mosaic with the courtyard edges.
+function plazaInlays(scene,trim){
+  const B=BABYLON,sections=[];
+  for(let i=0;i<8;i++){
+    const angle=Math.PI*i/4;
+    const end=i%2?29:i%4===0?25.8:35.7;
+    const count=Math.ceil((end-10.8)/1.28);
+    for(let j=0;j<count;j++){
+      const length=(end-10.8)/count,r=10.8+length*(j+.5);
+      const slab=B.MeshBuilder.CreateBox("path-slab",{width:1.14,height:.016,depth:length-.024},scene);
+      slab.position.set(r*Math.sin(angle),.055,112+r*Math.cos(angle));slab.rotation.y=angle;
+      slab.material=trim;sections.push(slab);
+    }
+  }
+  const paths=B.Mesh.MergeMeshes(sections,true,true);
+  paths.name="plaza-sandstone-inlays";paths.receiveShadows=true;paths.isPickable=false;
+}
 function makeScene() {
   const scene = new BABYLON.Scene(engine);
   scene.clearColor = new BABYLON.Color4(0.67,0.79,0.87,1);
@@ -406,11 +424,12 @@ function makeScene() {
   try{
   {
   // Arrival Hub — a broad, welcoming courtyard and the start of the arrival sequence.
-  const hubIron=mat(scene,"hub-iron","#263d42"),hubBorder=mat(scene,"hub-border","#b6a17c"),hubBlue=mat(scene,"hub-blue","#344d68");
+  const hubIron=mat(scene,"hub-iron","#263d42"),hubBorder=mat(scene,"hub-border","#e9bb85"),hubBlue=mat(scene,"hub-blue","#294c9c");
   const hubOuter=BABYLON.MeshBuilder.CreateGround("arrival-hub-outer-court",{width:88,height:66},scene);hubOuter.position.set(0,.018,112);hubOuter.material=grass;
   const arrivalHubSurface=BABYLON.MeshBuilder.CreateGround("arrival-hub",{width:78,height:58},scene);arrivalHubSurface.position.set(0,.035,112);arrivalHubSurface.material=paving;
   const hubInset=BABYLON.MeshBuilder.CreateGround("arrival-hub-inner-stone",{width:72,height:52},scene);hubInset.position.set(0,.045,112);hubInset.material=paving;
   hubInset.receiveShadows=true;
+  plazaInlays(scene,mat(scene,"paris-sandstone","#ffdc99"));
   buildEsplanadeFountain(scene,shadows,gold,hubBlue);
    const hubBronze=mat(scene,"esplanade-bronze","#80603a");
    // Brass lanterns, stone plinth details and wall sconces add scale to the enclosed Esplanade.
@@ -740,8 +759,8 @@ for(const piece of pinStall.getChildMeshes()){
   piece.isPickable=true;piece.actionManager=browsePins;
 }
    // Formal themed walls frame the courtyard but keep the southern approach open.
-   const wallStone=applySurface(mat(scene,"hub-perimeter-stone","#d7c7a8"),scene,"hub-perimeter-stonework","#d7c7a8","stone",3,2);
-   const wallTrim=mat(scene,"hub-perimeter-trim","#b8955b"),wallIron=mat(scene,"hub-perimeter-iron","#29444a");
+   const wallStone=applySurface(mat(scene,"hub-perimeter-stone","#fff3d9"),scene,"hub-perimeter-stonework","#e6b1a2","stone",3,2);
+   const wallTrim=mat(scene,"hub-perimeter-trim","#e2af53"),wallIron=mat(scene,"hub-perimeter-iron","#18615e");
    for(const side of [-1,1]){
      const wall=BABYLON.MeshBuilder.CreateBox("hub-themed-side-wall",{width:.9,height:2.5,depth:88},scene);wall.position.set(side*40.8,1.25,99);wall.material=wallStone;
      const cap=BABYLON.MeshBuilder.CreateBox("hub-side-wall-cap",{width:1.25,height:.22,depth:88.5},scene);cap.position.set(side*40.8,2.62,99);cap.material=wallTrim;
@@ -757,21 +776,29 @@ for(const x of [-13.5,13.5]){const entryPier=BABYLON.MeshBuilder.CreateBox("espl
 const backWall=BABYLON.MeshBuilder.CreateBox("hub-themed-back-wall",{width:82,height:2.5,depth:.9},scene);backWall.position.set(0,1.25,143.5);backWall.material=wallStone;
    const backCap=BABYLON.MeshBuilder.CreateBox("hub-back-wall-cap",{width:82.5,height:.22,depth:1.25},scene);backCap.position.set(0,2.62,143.5);backCap.material=wallTrim;
 const welcomeSignRoot=new BABYLON.TransformNode("esplanade-welcome-sign",scene);welcomeSignRoot.position.set(0,0,142.82);
-const welcomeBacking=BABYLON.MeshBuilder.CreateBox("esplanade-welcome-backing",{width:29,height:9.4,depth:.75},scene);welcomeBacking.position.y=8.2;welcomeBacking.material=hubBlue;welcomeBacking.parent=welcomeSignRoot;
-for(const x of [-15.1,15.1]){const support=BABYLON.MeshBuilder.CreateBox("esplanade-welcome-support",{width:.9,height:9.5,depth:1.1},scene);support.position.set(x,4.75,0);support.material=wallTrim;support.parent=welcomeSignRoot;}
-const welcomeFace=BABYLON.MeshBuilder.CreatePlane("esplanade-welcome-face",{width:28,height:8.7},scene);welcomeFace.position.set(0,8.2,-.42);welcomeFace.rotation.y=Math.PI;welcomeFace.parent=welcomeSignRoot;
+const welcomeBacking=BABYLON.MeshBuilder.CreateBox("esplanade-welcome-backing",{width:29,height:11.1,depth:.75},scene);welcomeBacking.position.y=8.2;welcomeBacking.material=hubBlue;welcomeBacking.parent=welcomeSignRoot;
+for(const x of [-14.8,14.8]){const support=BABYLON.MeshBuilder.CreateBox("esplanade-welcome-support",{width:.9,height:13.82,depth:1.1},scene);support.position.set(x,6.91,0);support.material=wallTrim;support.parent=welcomeSignRoot;}
+const welcomeFace=BABYLON.MeshBuilder.CreatePlane("esplanade-welcome-face",{width:28,height:10.483},scene);welcomeFace.position.set(0,8.2,-.42);welcomeFace.parent=welcomeSignRoot;
 welcomeFace.isPickable=true;
 welcomeFace.actionManager=new BABYLON.ActionManager(scene);
 welcomeFace.actionManager.registerAction(new BABYLON.ExecuteCodeAction(BABYLON.ActionManager.OnPickTrigger,()=>beginInteraction("welcome")));
-const welcomeTex=new BABYLON.DynamicTexture("esplanade-welcome-texture",{width:1400,height:440},scene,false);welcomeTex.uScale=-1;welcomeTex.uOffset=1;
-const wc=welcomeTex.getContext();wc.fillStyle="#20384c";wc.fillRect(0,0,1400,440);const grad=wc.createLinearGradient(0,0,1400,440);grad.addColorStop(0,"#294e64");grad.addColorStop(.5,"#172d42");grad.addColorStop(1,"#3d5262");wc.fillStyle=grad;wc.fillRect(0,0,1400,440);
-wc.strokeStyle="#d7b66d";wc.lineWidth=9;wc.strokeRect(18,18,1364,404);wc.strokeStyle="#8d754b";wc.lineWidth=2;wc.strokeRect(34,34,1332,372);
-wc.beginPath();wc.arc(700,126,76,0,Math.PI*2);wc.fillStyle="#e1c17b";wc.fill();wc.strokeStyle="#fff0cb";wc.lineWidth=7;wc.stroke();
-wc.fillStyle="#263e52";wc.beginPath();wc.moveTo(655,163);wc.lineTo(655,115);wc.lineTo(678,115);wc.lineTo(678,89);wc.lineTo(700,62);wc.lineTo(722,89);wc.lineTo(722,115);wc.lineTo(745,115);wc.lineTo(745,163);wc.closePath();wc.fill();
-wc.fillStyle="#fff0cb";wc.beginPath();wc.arc(700,126,9,0,Math.PI*2);wc.fill();
-wc.fillStyle="#f3dfb7";wc.textAlign="center";wc.font="bold 65px Georgia";wc.fillText("VIRTUAL KINGDOM",700,265);wc.fillStyle="#e6c77f";wc.font="bold 43px Georgia";wc.fillText("WELCOME TO THE GAME",700,328);wc.fillStyle="#e6e1d5";wc.font="27px Arial";wc.fillText("YOUR ADVENTURE STARTS HERE",700,378);welcomeTex.update();
-const welcomeMat=new BABYLON.StandardMaterial("esplanade-welcome-material",scene);welcomeMat.diffuseTexture=welcomeTex;welcomeMat.emissiveColor=new BABYLON.Color3(.45,.45,.45);welcomeMat.backFaceCulling=false;welcomeFace.material=welcomeMat;
-
+// Use the upper illustrated part of the title art, excluding its menu buttons.
+// The plane faces -Z; Babylon's standard bottom-left UV origin needs no U flip.
+const welcomeTex=new BABYLON.Texture("./park-title.webp",scene,false,true,BABYLON.Texture.TRILINEAR_SAMPLINGMODE);
+welcomeTex.wrapU=welcomeTex.wrapV=BABYLON.Texture.CLAMP_ADDRESSMODE;
+welcomeTex.vScale=626/941;welcomeTex.vOffset=1-welcomeTex.vScale;
+const welcomeMat=new BABYLON.StandardMaterial("esplanade-welcome-material",scene);
+welcomeMat.disableLighting=true;welcomeMat.emissiveTexture=welcomeTex;
+welcomeFace.material=welcomeMat;
+for(const side of [-1,1]){
+  for(const [x,y,w,h] of [[0,8.2+side*5.34,28.6,.16],[side*14.2,8.2,.16,10.6]]){
+    const trim=BABYLON.MeshBuilder.CreateBox("poster-gilding",{width:w,height:h,depth:.16},scene);
+    trim.position.set(x,y,-.44);trim.material=gold;trim.parent=welcomeSignRoot;
+  }
+  const cap=BABYLON.MeshBuilder.CreateSphere("poster-finial",{diameter:.84,segments:10},scene);
+  cap.position.set(side*14.8,14.03,0);cap.material=gold;cap.parent=welcomeSignRoot;
+}
+   resortBackdrop(scene);
    buildGardens(scene,shadows,hubIron,hubBronze,dark,hubBorder);
   }
   }catch(error){console.error("Arrival Hub scenery section:",error);}
@@ -932,9 +959,9 @@ const welcomeMat=new BABYLON.StandardMaterial("esplanade-welcome-material",scene
     }
   }
   // Detailed stylised-realistic player model.
-  const player=new BABYLON.TransformNode("player",scene);player.position.set(0,0,132);player.rotation.y=Math.PI;
+  const player=new BABYLON.TransformNode("player",scene);player.position.set(0,0,127);player.rotation.y=Math.PI;
   const avatarParts=createDetailedAvatar(scene,player);
-  const camera=new BABYLON.ArcRotateCamera("third-person-camera",-Math.PI/2,1.15,13,new BABYLON.Vector3(0,1.5,132),scene);camera.attachControl(canvas,true);camera.lowerRadiusLimit=7;camera.upperRadiusLimit=20;camera.lowerBetaLimit=.55;camera.upperBetaLimit=1.48;camera.wheelPrecision=45;camera.panningSensibility=0;camera.inertia=.82;scene.activeCamera=camera;
+  const camera=new BABYLON.ArcRotateCamera("third-person-camera",-Math.PI/2,1.445,13,new BABYLON.Vector3(0,1.5,127),scene);camera.attachControl(canvas,true);camera.lowerRadiusLimit=7;camera.upperRadiusLimit=20;camera.lowerBetaLimit=.55;camera.upperBetaLimit=1.48;camera.wheelPrecision=45;camera.panningSensibility=0;camera.inertia=.82;camera.fov=1.04;scene.activeCamera=camera;
   const castleMarker=BABYLON.MeshBuilder.CreateTorus("castle-discovery-ring",{diameter:5,thickness:.12,tessellation:32},scene);castleMarker.position.set(0,.16,-11);castleMarker.rotation.x=Math.PI/2;castleMarker.material=gold;
   const shopMarker=BABYLON.MeshBuilder.CreateTorus("emporium-discovery-ring",{diameter:4,thickness:.12,tessellation:32},scene);shopMarker.position.set(-17,.16,11);shopMarker.rotation.x=Math.PI/2;shopMarker.material=gold;
   // Receive soft contact shadows across the main walkable surfaces.
@@ -1010,7 +1037,7 @@ function makeRecoveryScene(){
   const water=BABYLON.MeshBuilder.CreateCylinder("fountain-water",{height:.3,diameter:10,tessellation:32},scene);water.position.set(0,1,112);water.material=mat(scene,"recovery-water","#6eabc0");
   const fountainJet=BABYLON.MeshBuilder.CreateCylinder("fountain-jet",{height:2,diameter:.18,tessellation:12},scene);fountainJet.position.set(0,2.5,112);fountainJet.material=mat(scene,"recovery-jet","#e8c77b");
   const fountainTop=BABYLON.MeshBuilder.CreateSphere("fountain-top",{diameter:.8,segments:12},scene);fountainTop.position.set(0,3.5,112);fountainTop.material=mat(scene,"recovery-top","#e8c77b");
-  const player=new BABYLON.TransformNode("player",scene);player.position.set(0,0,132);player.rotation.y=Math.PI;
+  const player=new BABYLON.TransformNode("player",scene);player.position.set(0,0,127);player.rotation.y=Math.PI;
   const avatarParts=createDetailedAvatar(scene,player);
   const camera=new BABYLON.ArcRotateCamera("recovery-third-person-camera",-Math.PI/2,1.15,13,new BABYLON.Vector3(0,1.5,132),scene);camera.attachControl(canvas,true);camera.lowerRadiusLimit=7;camera.upperRadiusLimit=20;camera.lowerBetaLimit=.55;camera.upperBetaLimit=1.48;camera.panningSensibility=0;camera.inertia=.82;
   const marker=BABYLON.MeshBuilder.CreateTorus("recovery-marker",{diameter:3,thickness:.25},scene);marker.position.set(0,.4,-18);marker.material=mat(scene,"recovery-marker-mat","#e8c77b");
@@ -1242,7 +1269,8 @@ function updateInteraction(dt){
   const step=a.instant?1:dt/(closing?.52:.75);
   a.t=Math.max(0,Math.min(1,a.t+(closing?-step:step)));
   const t=a.t*a.t*(3-2*a.t);
-  const radius=host?(portrait?4.35:3.86):Math.max(welcome?18:11,(welcome?15:5.8)/(Math.tan(view.fov/2)*aspect));
+  view.fov=c.fov+(.8-c.fov)*t;
+  const radius=host?(portrait?4.35:3.86):Math.max(welcome?22:11,(welcome?15:5.8)/(Math.tan(view.fov/2)*aspect));
   const short=(window.innerHeight||engine.getRenderHeight())<570;
   const eyeLine=portrait?1.91:short?1.95:2.11;
   const aim=host?new V(-22.4,eyeLine,portrait?113:113.22):

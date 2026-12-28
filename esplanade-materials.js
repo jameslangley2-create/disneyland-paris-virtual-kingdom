@@ -89,11 +89,11 @@ export function finishEsplanade(scene,shadows){
     m.specularPower=gloss>.15?68:26;
     return {m,span};
   }
-  const court=finish("court-limestone","pavers","#eadbc4",7.2,.07);
-  const walk=finish("promenade-sandstone","pavers","#f2dfc1",7.2,.09);
-  const brick=finish("rose-brick","brick","#d0927b",5,.045);
+  const court=finish("court-limestone","pavers","#f4b29e",7.2,.07);
+  const walk=finish("promenade-sandstone","pavers","#ffe1ae",7.2,.09);
+  const brick=finish("rose-brick","brick","#cf766a",5,.045);
   const oak=finish("varnished-oak","oak","#a46b43",4,.22);
-  const stucco=finish("rose-stucco","plaster","#ecada1",4,.04);
+  const stucco=finish("rose-stucco","plaster","#f6a9ad",4,.04);
   const trim=finish("ivory-trim","plaster","#fff2d9",3,.12);
   const surfaces=[
     [/^(arrival-hub(-inner-stone)?|esplanade-approach-court)$/,court],
