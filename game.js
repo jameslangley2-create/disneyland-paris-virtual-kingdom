@@ -168,12 +168,12 @@ try{const saved=JSON.parse(localStorage.getItem("vk-avatar")||"null");if(saved){
 applyAvatarAppearance();
 function setupCharacterCreator(){
   let hasSaved=false;
-  try{hasSaved=localStorage.getItem("vk-avatar")!==null;}catch(_){}
+  try{hasSaved=localStorage.getItem("vk-avatar-creator-v03")==="done";}catch(_){}
   const creator=document.getElementById("character-creator");
   const configs=[["creator-skin","skin",avatarPalettes.skin],["creator-hair","hair",avatarPalettes.hair],["creator-outfit","outfit",avatarPalettes.outfit],["creator-trousers","trousers",avatarPalettes.trousers],["creator-hair-style","hairStyle",hairStyles],["creator-outfit-style","outfitStyle",outfitStyles]];
   configs.forEach(([id,key,values])=>{const select=document.getElementById(id);select.innerHTML=values.map(v=>'<option value="'+v+'">'+(v.startsWith("#")?v.toUpperCase():v.charAt(0).toUpperCase()+v.slice(1))+'</option>').join("");select.value=state.avatar[key];select.addEventListener("change",()=>{state.avatar[key]=select.value;applyAvatarAppearance();});});
   document.getElementById("creator-name").value=state.avatar.name;
-  document.getElementById("create-character").addEventListener("click",()=>{state.avatar.name=document.getElementById("creator-name").value.trim().slice(0,18)||"Park Guest";saveAvatar();creator.classList.add("hidden");showToast("Welcome, "+state.avatar.name+"!");});
+  document.getElementById("create-character").addEventListener("click",()=>{state.avatar.name=document.getElementById("creator-name").value.trim().slice(0,18)||"Park Guest";saveAvatar();try{localStorage.setItem("vk-avatar-creator-v03","done");}catch(_){}creator.classList.add("hidden");showToast("Welcome, "+state.avatar.name+"!");});
   if(hasSaved)creator.classList.add("hidden");
 }
 setupCharacterCreator();
