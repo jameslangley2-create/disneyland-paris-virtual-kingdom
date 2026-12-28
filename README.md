@@ -128,3 +128,11 @@ The pin designs in this prototype are original fan-made interpretations and plac
 - Toolbar targets have clearer mobile sizing, touch behaviour and keyboard focus states.
 - Replaced emoji-centred pin placeholders with individually illustrated, original SVG enamel badge designs: castle, café cup, arcade entrance, gift box, bakery pastry, mouse-ear character icon, fireworks, Halloween castle and winter castle.
 - Artwork includes layered metal rims, enamel gradients, raised outlines, highlights and themed illustration details. These are original fan-project designs, not official Disney artwork.
+
+
+### Movement and control reliability pass
+- Mobile has a dedicated virtual joystick on the left and separate Run and Jump buttons on the right. The joystick and action buttons support independent simultaneous touch pointers.
+- Desktop movement uses W, A, S and D; Space triggers a jump. Shift remains an optional desktop run modifier.
+- Movement is calculated relative to the current camera direction, with diagonal input normalised to avoid faster diagonal travel.
+- Jump uses a simple gravity/grounded simulation. Controls reset on pointer cancellation, window blur and tab visibility changes to prevent stuck movement.
+- This remains a browser prototype; device testing is still required to validate touch behaviour across real phones and desktop browsers.
