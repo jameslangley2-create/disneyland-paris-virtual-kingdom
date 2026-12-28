@@ -2,6 +2,14 @@
 
 A browser-first 3D social exploration prototype inspired by the spirit of classic virtual theme-park worlds.
 
+## Virtual Kingdom 0.6 — Main Street visual overhaul (in progress)
+
+- Added procedural repeating surface maps for stone paving, limestone, brickwork, painted plaster, slate roofing and natural ground.
+- Applied more detailed materials to the castle, park surfaces and Main Street facades instead of relying on flat colour alone.
+- Added kerb stones to define the promenade and additional facade quoins and moulded architectural bands.
+- Kept the work browser-native and procedural so it can be delivered through GitHub Pages without a large asset download.
+- This is an important visual step, not photorealism yet: bespoke high-resolution PBR texture sets, authored 3D building assets, realistic glass and advanced lighting still need further work.
+
 ## Virtual Kingdom 0.3 — avatar customisation foundation
 
 - First-visit character creator with character name and appearance choices
@@ -63,9 +71,12 @@ This is a visual-quality foundation built from procedural geometry; imported bes
 ## Roadmap
 
 - **0.3 — Player avatars:** first-run character creator, appearance choices and local browser saves; detailed clothing and full character rigging remain planned
-- **0.4 — Visual transformation (in progress):** lighting, shadows, materials, architectural detail and a foundation for replacing procedural placeholders with bespoke assets
-- **0.5 — Park expansion:** more themed lands, shops and collectible pins
-- **0.6 — Activities:** ride-inspired mini-games and coin rewards
+- **0.6 — Main Street visual overhaul (in progress):** richer materials, facade detail, paving and realistic architectural assets
+- **0.7 — Castle and entrance visual overhaul**
+- **0.8 — Arrival hub visual overhaul**
+- **0.9 — Shop interiors and atmosphere**
+- **1.0 — Performance and visual polish**
+- **Later — Park expansion and ride-inspired mini-games:** new themed lands and coin-reward activities
 - **Later — Social world:** multiplayer and shared park experiences
 
 ## Notes
@@ -82,7 +93,7 @@ The current build adds contextual visits to four Main Street destinations: Café
 - Coins, purchased pins and the first-discovery rewards are saved in the browser's local storage on that device/browser.
 - This is local single-player progress for now; accounts and cloud synchronisation are not implemented.
 
-The next development focus is giving the shops more convincing 3D interiors and then opening another themed park area. The world is still built from procedural Babylon.js geometry; imported high-detail character and environment assets are a later visual upgrade.
+The development focus has changed: we are prioritising visual quality in the arrival hub, Main Street and castle before expanding the park. The current 0.6 pass introduces procedural surface maps and extra architectural detailing. Bespoke high-resolution PBR assets and detailed 3D models remain future work.
 
 
 ### Main Street interiors
