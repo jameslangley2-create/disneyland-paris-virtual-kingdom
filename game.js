@@ -78,6 +78,14 @@ function makeScene() {
     for(let i=0;i<Math.max(2,Math.floor(w/3));i++){
       const win=BABYLON.MeshBuilder.CreateBox("window",{width:1.25,height:1.8,depth:.18},scene); win.position.set(-w/2+1.6+i*(w-2.8)/Math.max(1,Math.floor(w/3)-1),7.8,d/2+.12); win.material=roof; win.parent=root;
     }
+    // Ground-floor shop windows, entrance door and facade trim.
+    const door=BABYLON.MeshBuilder.CreateBox("shop-door",{width:1.8,height:3.5,depth:.22},scene);door.position.set(0,1.8,d/2+.14);door.material=dark;door.parent=root;
+    const doorTop=BABYLON.MeshBuilder.CreateBox("door-transom",{width:2,height:.45,depth:.25},scene);doorTop.position.set(0,3.65,d/2+.15);doorTop.material=gold;doorTop.parent=root;
+    for(const wx of [-w*.29,w*.29]){
+      const lowerWin=BABYLON.MeshBuilder.CreateBox("shop-window-lower",{width:2.2,height:2.5,depth:.2},scene);lowerWin.position.set(wx,2.2,d/2+.14);lowerWin.material=roof;lowerWin.parent=root;
+      const sill=BABYLON.MeshBuilder.CreateBox("shop-window-sill",{width:2.5,height:.22,depth:.45},scene);sill.position.set(wx,.95,d/2+.22);sill.material=gold;sill.parent=root;
+    }
+    for(const px of [-w/2+.35,w/2-.35]){const pilaster=BABYLON.MeshBuilder.CreateBox("shop-pilaster",{width:.45,height:8.3,depth:.5},scene);pilaster.position.set(px,4.1,d/2+.2);pilaster.material=cream;pilaster.parent=root;}
     const signBoard=BABYLON.MeshBuilder.CreateBox("shop-sign",{width:w*.7,height:.85,depth:.25},scene); signBoard.position.set(0,5.2,d/2+.3); signBoard.material=gold; signBoard.parent=root;
     const label=BABYLON.MeshBuilder.CreatePlane("sign-text",{width:w*.66,height:.7},scene); label.position.set(0,5.2,d/2+.45); label.parent=root;
     const tex=new BABYLON.DynamicTexture("sign-texture",{width:512,height:128},scene,false); tex.hasAlpha=true; tex.drawText(sign, null, 88, "bold 58px Georgia", "#35271d", "transparent", true); const tm=new BABYLON.StandardMaterial("sign-mat",scene); tm.diffuseTexture=tex; tm.emissiveColor=new BABYLON.Color3(.5,.4,.25); tm.backFaceCulling=false; label.material=tm;
@@ -102,6 +110,15 @@ function makeScene() {
   const arch=BABYLON.MeshBuilder.CreateCylinder("gate-arch",{height:7,diameter:5,tessellation:24},scene); arch.rotation.z=Math.PI/2;arch.scaling.y=.5;arch.position.set(0,4,6.15);arch.material=gold;arch.parent=castle;
   tower(0,0,5,15,roofLight); tower(-8,-1,3.4,10); tower(8,-1,3.4,10); tower(-12,1,2.5,8,roofLight); tower(12,1,2.5,8,roofLight); tower(-5,-5,2.3,13); tower(5,-5,2.3,13);
   for(let x=-7;x<=7;x+=3.5){const win=BABYLON.MeshBuilder.CreateBox("castle-window",{width:.9,height:2.2,depth:.2},scene);win.position.set(x,9,6.12);win.material=roof;win.parent=castle;}
+  // Castle entrance, balcony, decorative buttresses and banners.
+  box("castle-great-door",3.2,5.2,.45,0,2.7,6.28,dark);
+  box("castle-door-frame",4.1,.45,.65,0,5.4,6.28,gold);
+  box("castle-balcony-floor",9,.45,2.1,0,13,6.8,stone);
+  box("castle-balcony-front",8.6,1.15,.28,0,13.75,7.75,gold);
+  for(let x=-3.8;x<=3.8;x+=1.25){const baluster=BABYLON.MeshBuilder.CreateCylinder("balcony-baluster",{height:1,diameter:.16,tessellation:8},scene);baluster.position.set(x,13.72,7.72);baluster.material=gold;baluster.parent=castle;}
+  for(const x of [-9.2,9.2]){const buttress=BABYLON.MeshBuilder.CreateBox("castle-buttress",{width:2.2,height:9,depth:2.2},scene);buttress.position.set(x,4.5,5.2);buttress.material=stone;buttress.parent=castle;}
+  for(const x of [-8,8]){const pole=BABYLON.MeshBuilder.CreateCylinder("castle-banner-pole",{height:5,diameter:.12},scene);pole.position.set(x,19,1);pole.material=gold;pole.parent=castle;const banner=BABYLON.MeshBuilder.CreatePlane("castle-banner",{width:1.8,height:2.6},scene);banner.position.set(x+.8,18.1,1);banner.material=red;banner.parent=castle;}
+
   // Trees and ornamental lamps
   const trunk=mat(scene,"tree-trunk","#604535"), leaves=mat(scene,"tree-leaves","#3d704d"), lampMat=mat(scene,"lamp-metal","#283342");
   for(let i=0;i<24;i++){
