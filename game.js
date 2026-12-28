@@ -43,6 +43,7 @@ function setupCharacterCreator(){
   if(saved)creator.classList.add("hidden");
   touchControls?.classList.toggle("hidden",!creator.classList.contains("hidden"));
 }
+try{const saved=JSON.parse(localStorage.getItem("vk-avatar")||"null");if(saved){for(const key of Object.keys(state.avatar)){if(key==="name"&&typeof saved[key]==="string")state.avatar[key]=saved[key].slice(0,18);else if(key==="hairStyle"&&hairStyles.includes(saved[key]))state.avatar[key]=saved[key];else if(key==="outfitStyle"&&outfitStyles.includes(saved[key]))state.avatar[key]=saved[key];else if(avatarPalettes[key]?.includes(saved[key]))state.avatar[key]=saved[key];}}}catch(_){}
 setupCharacterCreator();
 
 const pinCatalog={
@@ -535,7 +536,7 @@ function applyAvatarAppearance(){
   p.collar.setEnabled(state.avatar.outfitStyle==="royal");
   p.nameTagTexture.clear();p.nameTagTexture.drawText(state.avatar.name||"Park Guest",null,82,"bold 48px Arial","#fff5df","#182438",true);
 }
-try{const saved=JSON.parse(localStorage.getItem("vk-avatar")||"null");if(saved){for(const key of Object.keys(state.avatar)){if(key==="name"&&typeof saved[key]==="string")state.avatar[key]=saved[key].slice(0,18);else if(key==="hairStyle"&&hairStyles.includes(saved[key]))state.avatar[key]=saved[key];else if(key==="outfitStyle"&&outfitStyles.includes(saved[key]))state.avatar[key]=saved[key];else if(avatarPalettes[key]?.includes(saved[key]))state.avatar[key]=saved[key];}}}catch(_){}
+
 applyAvatarAppearance();
 try{const progress=JSON.parse(localStorage.getItem("vk-progress")||"null");if(progress){if(Number.isFinite(progress.coins))state.coins=Math.max(0,progress.coins);if(Array.isArray(progress.ownedItems))state.ownedItems=progress.ownedItems.filter(x=>typeof x==="string");if(Array.isArray(progress.discoveries))progress.discoveries.forEach(x=>{if(["castle","emporium"].includes(x))state.discoveries.add(x);});ui.coins.textContent=state.coins;updateQuest();}}catch(_){}
 try{const inv=JSON.parse(localStorage.getItem("vk-inventory")||"null");if(inv){if(Array.isArray(inv.pins))state.pins=inv.pins.filter(id=>!!pinById(id));if(Array.isArray(inv.displayedPins))state.displayedPins=inv.displayedPins.filter(id=>state.pins.includes(id)).slice(0,15);if(state.displayedPins.length===0&&state.pins.length)state.displayedPins=state.pins.slice(0,Math.min(3,state.pins.length));if(state.pins.includes(inv.activePin))state.activePin=inv.activePin;if(Array.isArray(inv.items))state.inventoryItems=inv.items;}}catch(_){}
