@@ -637,7 +637,7 @@ const welcomeMat=new BABYLON.StandardMaterial("esplanade-welcome-material",scene
   }
   // Detailed stylised-realistic player model.
   const player=new BABYLON.TransformNode("player",scene);player.position.set(0,0,132);
-  const avatarParts=createDetailedAvatar(scene,player);
+  let avatarParts;try{avatarParts=createDetailedAvatar(scene,player);}catch(error){console.error("Avatar model fallback:",error);avatarParts=createFallbackAvatar(scene,player);}
   const camera=new BABYLON.ArcRotateCamera("third-person-camera",-Math.PI/2,1.15,13,new BABYLON.Vector3(0,1.5,132),scene);camera.attachControl(canvas,true);camera.lowerRadiusLimit=7;camera.upperRadiusLimit=20;camera.lowerBetaLimit=.55;camera.upperBetaLimit=1.48;camera.wheelPrecision=45;camera.panningSensibility=0;camera.inertia=.82;scene.activeCamera=camera;
   const castleMarker=BABYLON.MeshBuilder.CreateTorus("castle-discovery-ring",{diameter:5,thickness:.12,tessellation:32},scene);castleMarker.position.set(0,.16,-11);castleMarker.rotation.x=Math.PI/2;castleMarker.material=gold;
   const shopMarker=BABYLON.MeshBuilder.CreateTorus("emporium-discovery-ring",{diameter:4,thickness:.12,tessellation:32},scene);shopMarker.position.set(-17,.16,11);shopMarker.rotation.x=Math.PI/2;shopMarker.material=gold;
@@ -669,6 +669,43 @@ const welcomeMat=new BABYLON.StandardMaterial("esplanade-welcome-material",scene
   }
   return {scene,player,camera,castleMarker,shopMarker,leftGatePivot,rightGatePivot,avatarParts};
 }
+
+function createFallbackAvatar(scene,player){
+ const mm=(n,c)=>mat(scene,"fallback-"+n,c);
+ const skin=mm("skin",state.avatar.skin),hair=mm("hair",state.avatar.hair),outfit=mm("outfit",state.avatar.outfit),trousers=mm("trousers",state.avatar.trousers),dark=mm("dark","#242a34"),gold=mm("gold","#d6ad58");
+ const sph=(n,x,y,z,sx,sy,sz,m,parent=player)=>{const o=BABYLON.MeshBuilder.CreateSphere(n,{diameter:1,segments:12},scene);o.position.set(x,y,z);o.scaling.set(sx,sy,sz);o.material=m;o.parent=parent;return o;};
+ const box=(n,x,y,z,w,h,d,m)=>{const o=BABYLON.MeshBuilder.CreateBox(n,{width:w,height:h,depth:d},scene);o.position.set(x,y,z);o.material=m;o.parent=player;return o;};
+ const body=sph("fallback-body",0,1.48,0,.9,1.12,.54,outfit),head=sph("fallback-head",0,2.55,.02,.78,.88,.72,skin),hairCap=sph("fallback-hair",0,2.91,-.03,.84,.42,.78,hair),neck=sph("fallback-neck",0,2.02,0,.3,.35,.3,skin);
+ sph("fallback-eye-left",-.16,2.59,.34,.09,.12,.05,dark);sph("fallback-eye-right",.16,2.59,.34,.09,.12,.05,dark);
+ const waist=sph("fallback-waist",0,1.02,0,.7,.35,.5,outfit),hips=sph("fallback-hips",0,.82,0,.75,.4,.54,trousers);
+ const legPivots=[],legs=[],armPivots=[],shoulderParts=[];
+ for(const side of [-1,1]){
+  const leg=new BABYLON.TransformNode("fallback-leg-pivot",scene);leg.position.set(side*.2,1.05,0);leg.parent=player;legPivots.push(leg);
+  legs.push(sph("fallback-leg",0,-.42,0,.3,.9,.34,trousers,leg),sph("fallback-shoe",0,-.9,.12,.38,.2,.55,dark,leg));
+  const arm=new BABYLON.TransformNode("fallback-arm-pivot",scene);arm.position.set(side*.52,1.85,0);arm.parent=player;armPivots.push(arm);
+  sph("fallback-arm",0,-.38,0,.3,.9,.32,outfit,arm);sph("fallback-hand",0,-.83,.04,.23,.24,.22,skin,arm);
+  shoulderParts.push(sph("fallback-shoulder",side*.5,1.85,0,.36,.36,.36,outfit));
+ }
+ const cape=box("fallback-cape",0,1.35,-.32,.9,1.2,.1,gold),capeHem=box("fallback-cape-hem",0,.73,-.32,.92,.08,.12,gold),sash=box("fallback-sash",.2,1.4,.28,.12,.9,.08,gold),collar=box("fallback-collar",0,2.02,.25,.4,.12,.1,gold),stripe=box("fallback-stripe",0,1.5,.28,.6,.12,.04,gold);
+ const nameTagTexture=new BABYLON.DynamicTexture("fallback-name-tag",{width:256,height:64},scene,false);
+ return {body,head,hair:hairCap,legs,arms:armPivots,hairBun:sph("fallback-bun",0,3.1,-.3,.25,.25,.25,hair),hairLocks:[],cape,capeHem,sash,collar,collarParts:[collar],nameTagTexture,skinParts:[neck],legPivots,armPivots,shoulderParts,waist,hips,hairStyleParts:{bun:[],long:[],curly:[],spiky:[]},alwaysHair:[hairCap],outfitDetails:[stripe]};
+}
+
+
+function makeEmergencyScene(){
+ const scene=new BABYLON.Scene(engine);scene.clearColor=new BABYLON.Color4(.58,.72,.82,1);
+ const light=new BABYLON.HemisphericLight("emergency-light",new BABYLON.Vector3(0,1,0),scene);light.intensity=1;
+ const floor=BABYLON.MeshBuilder.CreateGround("emergency-ground",{width:100,height:100},scene);floor.material=mat(scene,"emergency-floor","#8b9c86");
+ const player=new BABYLON.TransformNode("emergency-player",scene);player.position.set(0,0,10);const avatarParts=createFallbackAvatar(scene,player);
+ const camera=new BABYLON.ArcRotateCamera("emergency-camera",-Math.PI/2,1.15,10,new BABYLON.Vector3(0,1.5,10),scene);camera.attachControl(canvas,true);scene.activeCamera=camera;
+ const marker=BABYLON.MeshBuilder.CreateTorus("emergency-castle-marker",{diameter:2,thickness:.15},scene);marker.position.set(0,.2,-12);marker.material=mat(scene,"emergency-marker","#e8c77b");
+ const shopMarker=BABYLON.MeshBuilder.CreateTorus("emergency-shop-marker",{diameter:2,thickness:.15},scene);shopMarker.position.set(-8,.2,0);shopMarker.material=mat(scene,"emergency-shop","#e8c77b");
+ const leftGatePivot=new BABYLON.TransformNode("emergency-left-gate",scene),rightGatePivot=new BABYLON.TransformNode("emergency-right-gate",scene);
+ const jet=BABYLON.MeshBuilder.CreateCylinder("fountain-jet",{height:1,diameter:.1},scene);jet.position.y=2;
+ const top=BABYLON.MeshBuilder.CreateSphere("fountain-top",{diameter:.4},scene);top.position.y=2.7;
+ return {scene,player,camera,avatarParts,castleMarker:marker,shopMarker,leftGatePivot,rightGatePivot};
+}
+
 function makeRecoveryScene(){
   const scene=new BABYLON.Scene(engine);
   scene.clearColor=new BABYLON.Color4(.58,.72,.82,1);
@@ -680,7 +717,7 @@ function makeRecoveryScene(){
   const fountainJet=BABYLON.MeshBuilder.CreateCylinder("fountain-jet",{height:2,diameter:.18,tessellation:12},scene);fountainJet.position.set(0,2.5,112);fountainJet.material=mat(scene,"recovery-jet","#e8c77b");
   const fountainTop=BABYLON.MeshBuilder.CreateSphere("fountain-top",{diameter:.8,segments:12},scene);fountainTop.position.set(0,3.5,112);fountainTop.material=mat(scene,"recovery-top","#e8c77b");
   const player=new BABYLON.TransformNode("player",scene);player.position.set(0,0,132);
-  const avatarParts=createDetailedAvatar(scene,player);
+  let avatarParts;try{avatarParts=createDetailedAvatar(scene,player);}catch(error){console.error("Avatar model fallback:",error);avatarParts=createFallbackAvatar(scene,player);}
   const camera=new BABYLON.ArcRotateCamera("recovery-third-person-camera",-Math.PI/2,1.15,13,new BABYLON.Vector3(0,1.5,132),scene);camera.attachControl(canvas,true);camera.lowerRadiusLimit=7;camera.upperRadiusLimit=20;camera.lowerBetaLimit=.55;camera.upperBetaLimit=1.48;camera.panningSensibility=0;camera.inertia=.82;
   const marker=BABYLON.MeshBuilder.CreateTorus("recovery-marker",{diameter:3,thickness:.25},scene);marker.position.set(0,.4,-18);marker.material=mat(scene,"recovery-marker-mat","#e8c77b");
   const shopMarker=BABYLON.MeshBuilder.CreateTorus("recovery-shop-marker",{diameter:2,thickness:.2},scene);shopMarker.position.set(-17,.4,11);shopMarker.material=mat(scene,"recovery-shop-mat","#e8c77b");
@@ -689,7 +726,7 @@ function makeRecoveryScene(){
 }
 let sceneRecoveryError=null;
 let world;
-try{world=makeScene();}catch(error){sceneRecoveryError=error;console.error("Virtual Kingdom scene recovery:",error);world=makeRecoveryScene();}
+try{world=makeScene();}catch(error){sceneRecoveryError=error;console.error("Virtual Kingdom scene recovery:",error);try{world=makeRecoveryScene();}catch(recoveryError){console.error("Recovery scene failed:",recoveryError);world=makeEmergencyScene();}}
 
 
 function applyAvatarAppearance(){
@@ -951,4 +988,6 @@ engine.runRenderLoop(()=>{
   world.scene.render();
 });
 window.addEventListener("resize",()=>engine.resize());
-setTimeout(()=>document.getElementById("loading").classList.add("done"),850);
+setTimeout(()=>document.getElementById("loading")?.classList.add("done"),850);
+window.addEventListener("error",()=>document.getElementById("loading")?.classList.add("done"));
+window.addEventListener("unhandledrejection",()=>document.getElementById("loading")?.classList.add("done"));
