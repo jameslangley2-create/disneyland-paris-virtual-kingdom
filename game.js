@@ -11,7 +11,7 @@ const ui = {
   panelContent: document.getElementById("panel-content"),
   toast: document.getElementById("toast")
 };
-const state = { coins: 250, discoveries: new Set(), pins: [], purchased: false, near: null, toastTimer: 0, moveX: 0, moveZ: 0, running: false };
+const state = { coins: 250, discoveries: new Set(), pins: [], purchased: false, near: null, toastTimer: 0, moveX: 0, moveZ: 0, running: false, gateOpened: false };
 const keys = new Set();
 const mat = (scene, name, color, roughness = 0.8) => {
   const m = new BABYLON.StandardMaterial(name, scene);
@@ -31,9 +31,43 @@ function makeScene() {
   const sun = new BABYLON.DirectionalLight("sun", new BABYLON.Vector3(-0.45,-1,0.3), scene);
   sun.position = new BABYLON.Vector3(35,55,-25); sun.intensity = 1.15;
   const grass = mat(scene,"grass","#64866a"), paving = mat(scene,"paving","#c9c0ad"), stone = mat(scene,"castle-stone","#e8d9b8"), roof = mat(scene,"castle-roof","#3c527b"), roofLight = mat(scene,"roof-light","#536a91"), red = mat(scene,"shop-red","#9d5144"), cream = mat(scene,"shop-cream","#f0dfbd"), dark = mat(scene,"dark-wood","#503a32"), gold = mat(scene,"gold","#d6ad58"), skin = mat(scene,"avatar-skin","#d6a27e"), coat = mat(scene,"avatar-coat","#385b78");
-  const ground = BABYLON.MeshBuilder.CreateGround("park-ground",{width:180,height:180},scene); ground.material=grass;
+  const ground = BABYLON.MeshBuilder.CreateGround("park-ground",{width:220,height:220},scene); ground.material=grass;
   const plaza = BABYLON.MeshBuilder.CreateGround("plaza",{width:54,height:62},scene); plaza.position.y=.025; plaza.material=paving;
-  const path = BABYLON.MeshBuilder.CreateGround("main-street",{width:22,height:85},scene); path.position.set(0,.04,30); path.material=paving;
+  const path = BABYLON.MeshBuilder.CreateGround("main-street",{width:22,height:112},scene); path.position.set(0,.04,38); path.material=paving;
+  // Arrival hub: a calm welcome courtyard before the park entrance.
+  const hubFloor = BABYLON.MeshBuilder.CreateGround("arrival-hub",{width:42,height:30},scene); hubFloor.position.set(0,.035,64); hubFloor.material=paving;
+  const hubBorder = mat(scene,"hub-border","#b6a17c"), hubBlue = mat(scene,"hub-blue","#344d68");
+  const fountainBase = BABYLON.MeshBuilder.CreateCylinder("hub-fountain-base",{height:.7,diameter:8,tessellation:32},scene); fountainBase.position.set(0,.38,65); fountainBase.material=hubBorder;
+  const fountainBowl = BABYLON.MeshBuilder.CreateCylinder("hub-fountain-bowl",{height:.65,diameter:6.4,tessellation:32},scene); fountainBowl.position.set(0,.95,65); fountainBowl.material=hubBlue;
+  const fountainWater = mat(scene,"fountain-water","#6eabc0"); fountainWater.alpha=.8;
+  const water = BABYLON.MeshBuilder.CreateCylinder("fountain-water",{height:.08,diameter:5.7,tessellation:32},scene); water.position.set(0,1.3,65); water.material=fountainWater;
+  const fountainJet = BABYLON.MeshBuilder.CreateCylinder("fountain-jet",{height:2.1,diameter:.22,tessellation:12},scene); fountainJet.position.set(0,2.3,65); fountainJet.material=gold;
+  function hubKiosk(x,label,color){
+    const kiosk=BABYLON.MeshBuilder.CreateBox("hub-kiosk",{width:7,height:4.5,depth:5},scene);kiosk.position.set(x,2.25,70);kiosk.material=mat(scene,"hub-kiosk-"+x,color);
+    const canopy=BABYLON.MeshBuilder.CreateBox("hub-kiosk-canopy",{width:8,height:.45,depth:6},scene);canopy.position.set(x,4.7,70);canopy.material=red;
+    const sign=BABYLON.MeshBuilder.CreatePlane("hub-kiosk-sign",{width:5.5,height:1.1},scene);sign.position.set(x,3.4,67.43);
+    const tex=new BABYLON.DynamicTexture("hub-sign-"+x,{width:512,height:128},scene,false);tex.drawText(label,null,86,"bold 54px Georgia","#fff5df","transparent",true);
+    const sm=new BABYLON.StandardMaterial("hub-sign-material-"+x,scene);sm.diffuseTexture=tex;sm.emissiveColor=new BABYLON.Color3(.5,.5,.5);sm.backFaceCulling=false;sign.material=sm;
+  }
+  hubKiosk(-14,"WELCOME","#b58a62"); hubKiosk(14,"GUEST SERVICES","#8c6c55");
+  for(const x of [-18,18]){const planter=BABYLON.MeshBuilder.CreateBox("hub-planter",{width:3,height:.8,depth:3},scene);planter.position.set(x,.4,57);planter.material=hubBorder;const shrub=BABYLON.MeshBuilder.CreateSphere("hub-shrub",{diameter:2.4,segments:8},scene);shrub.position.set(x,1.8,57);shrub.material=leaves;}
+  // Grand entrance gates between the arrival hub and Main Street.
+  const gateStone=mat(scene,"entrance-stone","#e4d4b4"), gateMetal=mat(scene,"entrance-metal","#34485b");
+  for(const x of [-10,10]){
+    const pier=BABYLON.MeshBuilder.CreateBox("entrance-pier",{width:2.4,height:10,depth:2.4},scene);pier.position.set(x,5,47);pier.material=gateStone;
+    const cap=BABYLON.MeshBuilder.CreateBox("entrance-pier-cap",{width:3.2,height:.8,depth:3.2},scene);cap.position.set(x,10.4,47);cap.material=gold;
+    const finial=BABYLON.MeshBuilder.CreateSphere("entrance-finial",{diameter:1.1,segments:10},scene);finial.position.set(x,11.3,47);finial.material=gold;
+  }
+  const gateHeader=BABYLON.MeshBuilder.CreateBox("entrance-header",{width:18,height:1.8,depth:1.8},scene);gateHeader.position.set(0,10,47);gateHeader.material=gateStone;
+  const gateLabel=BABYLON.MeshBuilder.CreatePlane("entrance-title",{width:13,height:1.2},scene);gateLabel.position.set(0,10,46.05);
+  const gateTex=new BABYLON.DynamicTexture("entrance-title-texture",{width:1024,height:160},scene,false);gateTex.drawText("DISNEYLAND PARIS",null,106,"bold 76px Georgia","#59442a","transparent",true);
+  const gateTextMat=new BABYLON.StandardMaterial("entrance-title-material",scene);gateTextMat.diffuseTexture=gateTex;gateTextMat.emissiveColor=new BABYLON.Color3(.6,.5,.3);gateTextMat.backFaceCulling=false;gateLabel.material=gateTextMat;
+  const leftGatePivot=new BABYLON.TransformNode("left-gate-pivot",scene);leftGatePivot.position.set(-8.8,0,47);
+  const rightGatePivot=new BABYLON.TransformNode("right-gate-pivot",scene);rightGatePivot.position.set(8.8,0,47);
+  for(const [pivot,sign] of [[leftGatePivot,1],[rightGatePivot,-1]]){
+    const leaf=BABYLON.MeshBuilder.CreateBox("ornate-gate-leaf",{width:8.8,height:5.5,depth:.45},scene);leaf.position.set(sign*4.4,3.2,0);leaf.material=gateMetal;leaf.parent=pivot;
+    for(let y=1;y<=5;y++){const rail=BABYLON.MeshBuilder.CreateBox("gate-rail",{width:8.2,height:.16,depth:.65},scene);rail.position.set(sign*4.4,y,0);rail.material=gold;rail.parent=pivot;}
+  }
   // Main Street buildings
   function building(x,z,w,d,baseColor,accentColor,sign) {
     const root = new BABYLON.TransformNode("street-building",scene); root.position.set(x,0,z);
@@ -77,7 +111,7 @@ function makeScene() {
   }
   for(let z=-8;z<65;z+=12){for(const x of [-12,12]){const pole=BABYLON.MeshBuilder.CreateCylinder("lamp-post",{height:4,diameter:.22},scene);pole.position.set(x,2,z);pole.material=lampMat;const bulb=BABYLON.MeshBuilder.CreateSphere("lamp",{diameter:.8},scene);bulb.position.set(x,4.2,z);bulb.material=gold;}}
   // Player avatar
-  const player = new BABYLON.TransformNode("player",scene); player.position.set(0,0,17);
+  const player = new BABYLON.TransformNode("player",scene); player.position.set(0,0,62);
   const body=BABYLON.MeshBuilder.CreateCapsule("avatar-body",{height:2.1,radius:.48},scene);body.position.y=1.15;body.material=coat;body.parent=player;
   const head=BABYLON.MeshBuilder.CreateSphere("avatar-head",{diameter:1,segments:12},scene);head.position.y=2.55;head.material=skin;head.parent=player;
   const hair=BABYLON.MeshBuilder.CreateSphere("avatar-hair",{diameter:1.04,segments:10},scene);hair.position.set(0,2.82,-.06);hair.scaling.y=.48;hair.material=dark;hair.parent=player;
@@ -86,13 +120,20 @@ function makeScene() {
   const camera=new BABYLON.FollowCamera("follow-camera",new BABYLON.Vector3(0,7,27),scene);camera.lockedTarget=player;camera.radius=13;camera.heightOffset=5;camera.rotationOffset=180;camera.cameraAcceleration=.06;camera.maxCameraSpeed=12;camera.attachControl(canvas,true);camera.lowerRadiusLimit=7;camera.upperRadiusLimit=20;camera.lowerHeightOffsetLimit=2;camera.upperHeightOffsetLimit=10;scene.activeCamera=camera;
   const castleMarker=BABYLON.MeshBuilder.CreateTorus("castle-discovery-ring",{diameter:5,thickness:.12,tessellation:32},scene);castleMarker.position.set(0,.16,-11);castleMarker.rotation.x=Math.PI/2;castleMarker.material=gold;
   const shopMarker=BABYLON.MeshBuilder.CreateTorus("emporium-discovery-ring",{diameter:4,thickness:.12,tessellation:32},scene);shopMarker.position.set(-17,.16,11);shopMarker.rotation.x=Math.PI/2;shopMarker.material=gold;
-  return {scene,player,camera,castleMarker,shopMarker};
+  return {scene,player,camera,castleMarker,shopMarker,leftGatePivot,rightGatePivot};
 }
 const world=makeScene();
+const enterButton=document.getElementById("enter-park");
+enterButton.addEventListener("click",()=>{
+  if(state.gateOpened)return;
+  state.gateOpened=true;
+  showToast("The gates are opening. Welcome to Disneyland Paris!");
+  enterButton.classList.add("hidden");
+});
 function showToast(message){ui.toast.textContent=message;ui.toast.classList.remove("hidden");clearTimeout(state.toastTimer);state.toastTimer=setTimeout(()=>ui.toast.classList.add("hidden"),2300);}
 function updateQuest(){
   const count=state.discoveries.size;ui.progress.style.width=(count/2*100)+"%";ui.status.textContent=count+" / 2 discoveries";
-  if(count===0){ui.title.textContent="A Kingdom to Discover";ui.copy.textContent="Explore the plaza and discover Sleeping Beauty Castle.";}
+  if(count===0){ui.title.textContent="Welcome to the Kingdom";ui.copy.textContent="Explore the arrival hub, then head to the grand entrance when you are ready.";}
   else if(count===1){ui.title.textContent="The Adventure Continues";ui.copy.textContent="Wonderful! Find the Emporium on Main Street.";}
   else{ui.title.textContent="Welcome to the Kingdom!";ui.copy.textContent="You've discovered the castle and the Emporium. Your next adventure awaits.";}
 }
@@ -127,13 +168,29 @@ stick.addEventListener("pointerup",resetStick);stick.addEventListener("pointerca
 document.getElementById("run-button").addEventListener("pointerdown",()=>state.running=true);["pointerup","pointercancel","pointerleave"].forEach(ev=>document.getElementById("run-button").addEventListener(ev,()=>state.running=false));
 engine.runRenderLoop(()=>{
   const dt=Math.min(engine.getDeltaTime()/1000,.05), forward=(keys.has("w")||keys.has("arrowup")?1:0)-(keys.has("s")||keys.has("arrowdown")?1:0)+state.moveZ, side=(keys.has("d")||keys.has("arrowright")?1:0)-(keys.has("a")||keys.has("arrowleft")?1:0)+state.moveX;
-  const len=Math.hypot(forward,side);if(len>.05){const speed=(state.running||keys.has("shift")?10:6)*dt;const f=forward/len,s=side/len;world.player.position.x+=s*speed;world.player.position.z-=f*speed;world.player.position.x=BABYLON.Scalar.Clamp(world.player.position.x,-28,28);world.player.position.z=BABYLON.Scalar.Clamp(world.player.position.z,-53,65);world.player.rotation.y=Math.atan2(s,-f);world.player.getChildMeshes().forEach((m,i)=>{if(m.name==="avatar-leg")m.rotation.x=Math.sin(performance.now()*.012+i)*.35;});}
+  const len=Math.hypot(forward,side);if(len>.05){
+    const speed=(state.running||keys.has("shift")?10:6)*dt;const f=forward/len,s=side/len;
+    const nextX=BABYLON.Scalar.Clamp(world.player.position.x+s*speed,-32,32);
+    const nextZ=BABYLON.Scalar.Clamp(world.player.position.z-f*speed,-58,78);
+    world.player.position.x=nextX;
+    if(state.gateOpened||nextZ>=47.5)world.player.position.z=nextZ;
+    world.player.rotation.y=Math.atan2(s,-f);
+    world.player.getChildMeshes().forEach((m,i)=>{if(m.name==="avatar-leg")m.rotation.x=Math.sin(performance.now()*.012+i)*.35;});
+  }
+  const gateDistance=Math.hypot(world.player.position.x,world.player.position.z-49);
+  const canEnter=!state.gateOpened&&gateDistance<12;
+  enterButton.classList.toggle("hidden",!canEnter);
+  const gateOpenTarget=state.gateOpened?Math.PI/1.9:0;
+  const gateEase=Math.min(1,dt*2.8);
+  world.leftGatePivot.rotation.y+=((gateOpenTarget)-world.leftGatePivot.rotation.y)*gateEase;
+  world.rightGatePivot.rotation.y+=((-gateOpenTarget)-world.rightGatePivot.rotation.y)*gateEase;
   const p=world.player.position;
   if(Math.hypot(p.x,p.z+(-18))<12){discover("castle","Sleeping Beauty Castle");}
   if(Math.hypot(p.x+17,p.z-11)<10){discover("emporium","Main Street Emporium");}
   world.castleMarker.rotation.z+=dt*.5;world.shopMarker.rotation.z-=dt*.5;
+  world.scene.getMeshByName("fountain-jet").position.y=2.3+Math.sin(performance.now()*.003)*.12;
   const nearCastle=Math.hypot(p.x,p.z+18)<16,nearShop=Math.hypot(p.x+17,p.z-11)<13;
-  document.getElementById("hint").textContent=nearCastle?"✦ Sleeping Beauty Castle":nearShop?"✦ Main Street Emporium":"WASD / arrows to explore · Walk up to places to discover them";
+  document.getElementById("hint").textContent=canEnter?"✦ Welcome to the park entrance":p.z>49?"✦ Arrival Hub · Take your time before entering":nearCastle?"✦ Sleeping Beauty Castle":nearShop?"✦ Main Street Emporium":"WASD / arrows to explore · Walk up to places to discover them";
   world.scene.render();
 });
 window.addEventListener("resize",()=>engine.resize());
