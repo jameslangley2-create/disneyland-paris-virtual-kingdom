@@ -651,7 +651,7 @@ const welcomeMat=new BABYLON.StandardMaterial("esplanade-welcome-material",scene
       shadows.addShadowCaster(m);
     }
   });
-  player.getChildMeshes().forEach(m=>shadows.addShadowCaster(m));
+  player.getChildMeshes().filter(m=>/avatar-(tailored-jacket|head|hair-cap|upper-arm|forearm|thigh|calf|shoe-upper)$/.test(m.name)).forEach(m=>shadows.addShadowCaster(m));
   // Fine architectural trim makes the shopfronts read as built structures rather than plain blocks.
   scene.meshes.filter(m=>m.name==="shop-window-lower" || m.name==="window").forEach((m,i)=>{
     const frame=BABYLON.MeshBuilder.CreateBox("window-frame-detail",{width:m.getBoundingInfo().boundingBox.extendSize.x*2+.24,height:m.getBoundingInfo().boundingBox.extendSize.y*2+.24,depth:.12},scene);
