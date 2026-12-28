@@ -20,6 +20,44 @@ const mat = (scene, name, color, roughness = 0.8) => {
   m.roughness = roughness;
   return m;
 };
+
+// 0.6 — procedural surface maps add masonry, paving, slate and plaster detail.
+function surfaceMap(scene,name,base,kind,repeatU=2,repeatV=2){
+  const tex=new BABYLON.DynamicTexture(name,{width:512,height:512},scene,false);
+  const c=tex.getContext(); c.fillStyle=base; c.fillRect(0,0,512,512);
+  const seeded=(x,y)=>{const n=Math.sin(x*127.1+y*311.7)*43758.5453;return n-Math.floor(n);};
+  if(kind==="brick"||kind==="stone"){
+    const row=kind==="brick"?64:86,cell=kind==="brick"?128:104;
+    for(let y=0;y<512;y+=row)for(let x=-cell;x<512+cell;x+=cell){
+      const offset=(Math.floor(y/row)%2)*cell/2,n=seeded(x,y);
+      c.fillStyle="rgba(255,255,255,"+(.025+n*.035)+")";c.fillRect(x+offset+3,y+3,cell-6,row-6);
+      c.strokeStyle="rgba(45,35,28,.22)";c.lineWidth=4;c.strokeRect(x+offset+2,y+2,cell-4,row-4);
+    }
+  }else if(kind==="paving"){
+    for(let y=0;y<512;y+=64)for(let x=0;x<512;x+=96){
+      const n=seeded(x,y);c.fillStyle="rgba(255,255,255,"+(.025+n*.035)+")";
+      c.fillRect(x+3+(Math.floor(y/64)%2)*18,y+3,90,58);
+      c.strokeStyle="rgba(75,65,52,.2)";c.lineWidth=3;c.strokeRect(x+2+(Math.floor(y/64)%2)*18,y+2,92,60);
+    }
+  }else if(kind==="roof"){
+    for(let y=0;y<512;y+=42)for(let x=-40;x<560;x+=64){
+      const ox=(Math.floor(y/42)%2)*32,n=seeded(x,y);
+      c.fillStyle="rgba(255,255,255,"+(.04+n*.07)+")";c.beginPath();c.roundRect(x+ox+2,y+2,60,40,8);c.fill();
+      c.strokeStyle="rgba(12,22,40,.28)";c.lineWidth=3;c.stroke();
+    }
+  }else{
+    for(let i=0;i<1800;i++){
+      const x=seeded(i,7)*512,y=seeded(i,19)*512,a=.025+seeded(i,29)*.09;
+      c.fillStyle="rgba(255,255,255,"+a+")";c.fillRect(x,y,1+seeded(i,41)*3,1+seeded(i,53)*3);
+    }
+  }
+  tex.update();tex.wrapU=BABYLON.Texture.WRAP_ADDRESSMODE;tex.wrapV=BABYLON.Texture.WRAP_ADDRESSMODE;
+  tex.uScale=repeatU;tex.vScale=repeatV;return tex;
+}
+function applySurface(material,scene,name,base,kind,u=2,v=2){
+  material.diffuseTexture=surfaceMap(scene,name,base,kind,u,v);
+  material.specularColor=new BABYLON.Color3(.18,.17,.15);material.specularPower=48;return material;
+}
 function makeScene() {
   const scene = new BABYLON.Scene(engine);
   scene.clearColor = new BABYLON.Color4(0.67,0.79,0.87,1);
@@ -41,9 +79,22 @@ function makeScene() {
   scene.imageProcessingConfiguration.exposure = 1.05;
   scene.imageProcessingConfiguration.contrast = 1.12;
   const grass = mat(scene,"grass","#64866a"), paving = mat(scene,"paving","#c9c0ad"), stone = mat(scene,"castle-stone","#e8d9b8"), roof = mat(scene,"castle-roof","#3c527b"), roofLight = mat(scene,"roof-light","#536a91"), red = mat(scene,"shop-red","#9d5144"), cream = mat(scene,"shop-cream","#f0dfbd"), dark = mat(scene,"dark-wood","#503a32"), gold = mat(scene,"gold","#d6ad58"), skin = mat(scene,"avatar-skin","#d6a27e"), coat = mat(scene,"avatar-coat","#385b78");
+  applySurface(grass,scene,"surface-grass","#64866a","grain",9,9);
+  applySurface(paving,scene,"surface-mainstreet-stone","#c9c0ad","paving",5,9);
+  applySurface(stone,scene,"surface-castle-limestone","#e8d9b8","stone",3,3);
+  applySurface(roof,scene,"surface-blue-slate","#3c527b","roof",3,3);
+  applySurface(roofLight,scene,"surface-light-slate","#536a91","roof",3,3);
+  applySurface(red,scene,"surface-painted-red","#9d5144","grain",2,2);
+  applySurface(cream,scene,"surface-painted-cream","#f0dfbd","grain",2,2);
   const ground = BABYLON.MeshBuilder.CreateGround("park-ground",{width:220,height:220},scene); ground.material=grass;
   const plaza = BABYLON.MeshBuilder.CreateGround("plaza",{width:54,height:62},scene); plaza.position.y=.025; plaza.material=paving;
   const path = BABYLON.MeshBuilder.CreateGround("main-street",{width:22,height:112},scene); path.position.set(0,.04,38); path.material=paving;
+  // Stone kerbs define the edges of the Main Street promenade.
+  const kerbMat=applySurface(mat(scene,"street-kerb","#9c927f"),scene,"street-kerb-texture","#9c927f","stone",2,8);
+  for(const side of [-1,1]){
+    const kerb=BABYLON.MeshBuilder.CreateBox("main-street-kerb",{width:.55,height:.22,depth:108},scene);
+    kerb.position.set(side*11.25,.13,38);kerb.material=kerbMat;
+  }
   // Arrival hub: a calm welcome courtyard before the park entrance.
   const hubFloor = BABYLON.MeshBuilder.CreateGround("arrival-hub",{width:42,height:30},scene); hubFloor.position.set(0,.035,64); hubFloor.material=paving;
   const hubBorder = mat(scene,"hub-border","#b6a17c"), hubBlue = mat(scene,"hub-blue","#344d68"), hubLeaves = mat(scene,"hub-shrubs","#3d704d");
@@ -82,17 +133,17 @@ function makeScene() {
   function building(x,z,w,d,baseColor,accentColor,sign) {
     const root = new BABYLON.TransformNode("street-building",scene); root.position.set(x,0,z);
     // Ground floor is built as an open-front shop shell so its interior can be seen from Main Street.
-    const wallMat=mat(scene,"shop-interior-wall-"+x+"-"+z,"#e8d9c2");
+    const wallMat=applySurface(mat(scene,"shop-interior-wall-"+x+"-"+z,"#e8d9c2"),scene,"interior-plaster-"+x+"-"+z,"#e8d9c2","grain",2,2);
     const floorMat=mat(scene,"shop-interior-floor-"+x+"-"+z,"#9a8065");
     const floor=BABYLON.MeshBuilder.CreateBox("shop-interior-floor",{width:w-.5,height:.18,depth:d-.5},scene);floor.position.set(0,.12,0);floor.material=floorMat;floor.parent=root;
-    for(const side of [-1,1]){const wall=BABYLON.MeshBuilder.CreateBox("shop-side-wall",{width:.35,height:7.8,depth:d},scene);wall.position.set(side*(w/2-.15),3.9,0);wall.material=mat(scene,"shop-side-wall-mat-"+x+"-"+z+"-"+side,baseColor);wall.parent=root;}
+    for(const side of [-1,1]){const wall=BABYLON.MeshBuilder.CreateBox("shop-side-wall",{width:.35,height:7.8,depth:d},scene);wall.position.set(side*(w/2-.15),3.9,0);wall.material=applySurface(mat(scene,"shop-side-wall-mat-"+x+"-"+z+"-"+side,baseColor),scene,"facade-brick-"+x+"-"+z+"-"+side,baseColor,"brick",2,2);wall.parent=root;}
     const rearWall=BABYLON.MeshBuilder.CreateBox("shop-rear-wall",{width:w,height:7.8,depth:.35},scene);rearWall.position.set(0,3.9,-d/2+.15);rearWall.material=wallMat;rearWall.parent=root;
     const lintel=BABYLON.MeshBuilder.CreateBox("shop-front-lintel",{width:w,height:.65,depth:.55},scene);lintel.position.set(0,7.65,d/2-.1);lintel.material=mat(scene,"shop-lintel-"+x+"-"+z,baseColor);lintel.parent=root;
     const frontLeft=BABYLON.MeshBuilder.CreateBox("shop-front-pier",{width:1.05,height:7.6,depth:.6},scene);frontLeft.position.set(-w/2+.5,3.8,d/2-.1);frontLeft.material=cream;frontLeft.parent=root;
     const frontRight=BABYLON.MeshBuilder.CreateBox("shop-front-pier",{width:1.05,height:7.6,depth:.6},scene);frontRight.position.set(w/2-.5,3.8,d/2-.1);frontRight.material=cream;frontRight.parent=root;
-    const upper = BABYLON.MeshBuilder.CreateBox("upper-floor",{width:w*.94,height:3.3,depth:d*.92},scene); upper.position.y=9.2; upper.material=mat(scene,"upper-"+x+"-"+z,accentColor); upper.parent=root;
+    const upper = BABYLON.MeshBuilder.CreateBox("upper-floor",{width:w*.94,height:3.3,depth:d*.92},scene); upper.position.y=9.2; upper.material=applySurface(mat(scene,"upper-"+x+"-"+z,accentColor),scene,"upper-plaster-"+x+"-"+z,accentColor,"grain",3,2); upper.parent=root;
     const awning = BABYLON.MeshBuilder.CreateBox("awning",{width:w*.55,height:.35,depth:2.2},scene); awning.position.set(0,3.5,d/2+.8); awning.material=red; awning.parent=root;
-    const roofBox = BABYLON.MeshBuilder.CreateBox("roofline",{width:w+0.6,height:.6,depth:d+.5},scene); roofBox.position.y=11.1; roofBox.material=dark; roofBox.parent=root;
+    const roofBox = BABYLON.MeshBuilder.CreateBox("roofline",{width:w+0.6,height:.6,depth:d+.5},scene); roofBox.position.y=11.1; roofBox.material=applySurface(mat(scene,"roofline-material-"+x+"-"+z,"#503a32"),scene,"roofline-grain-"+x+"-"+z,"#503a32","grain",3,2); roofBox.parent=root;
     for(let i=0;i<Math.max(2,Math.floor(w/3));i++){
       const win=BABYLON.MeshBuilder.CreateBox("window",{width:1.25,height:1.8,depth:.18},scene); win.position.set(-w/2+1.6+i*(w-2.8)/Math.max(1,Math.floor(w/3)-1),7.8,d/2+.12); win.material=roof; win.parent=root;
     }
@@ -190,6 +241,17 @@ function makeScene() {
     for(let i=0;i<5;i++){
       const hedge=BABYLON.MeshBuilder.CreateSphere("formal-hedge",{diameter:2.1,segments:8},scene);
       hedge.scaling.set(1.25,.62,.8);hedge.position.set(side*(18.5+i*.15),.78,59-i*3.1);hedge.material=hubLeaves;
+    }
+  }
+  // Additional facade quoins and moulded horizontal bands.
+  for(const x of [-17,17])for(const z of [22,39]){
+    for(const side of [-1,1])for(let y=1.1;y<=10.4;y+=1.65){
+      const quoin=BABYLON.MeshBuilder.CreateBox("facade-stone-quoin",{width:.42,height:.72,depth:.34},scene);
+      quoin.position.set(x+side*5.75,y,z+6.72);quoin.material=cream;
+    }
+    for(const y of [4.05,7.95,10.95]){
+      const band=BABYLON.MeshBuilder.CreateBox("facade-moulding",{width:12.2,height:.14,depth:.28},scene);
+      band.position.set(x,y,z+6.78);band.material=gold;
     }
   }
   // Cornices and roof-edge details give the Main Street facades more depth.
