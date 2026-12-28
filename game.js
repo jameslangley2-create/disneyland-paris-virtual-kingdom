@@ -7,11 +7,11 @@ const ui = {
   panelContent: document.getElementById("panel-content"),
   toast: document.getElementById("toast")
 };
-const state = { mapZoom:0.7, coins: 250, discoveries: new Set(), pins: [], displayedPins: [], activePin: null, inventoryItems: [], purchased: false, ownedItems: [], activeShop: "emporium", nearStore: null, near: null, toastTimer: 0, moveX: 0, moveZ: 0, running: false, gateOpened: false, avatar: { name: "Park Guest", skin: "#d6a27e", hair: "#503a32", outfit: "#385b78", trousers: "#303b4a", hairStyle: "classic", outfitStyle: "adventurer" } };
+const state = { mapZoom:0.7, coins: 250, discoveries: new Set(), pins: [], displayedPins: [], activePin: null, inventoryItems: [], purchased: false, ownedItems: [], activeShop: "emporium", nearStore: null, near: null, toastTimer: 0, moveX: 0, moveZ: 0, running: false, gateOpened: false, avatar: { name: "Park Guest", gender:"male", skin: "#d6a27e", hair: "#503a32", outfit: "#385b78", trousers: "#303b4a", hairStyle: "classic", outfitStyle: "adventurer" } };
 
 // Initialise the character creator before constructing the 3D world.
 // This keeps the selectors usable even if a scenery/graphics component fails.
-const hairStyles=["classic","long","bun","spiky"];
+const hairStyles=["classic","long","bun","spiky","curly"];
 const outfitStyles=["adventurer","royal","classic"];
 const avatarPalettes={skin:["#f1c7a5","#d6a27e","#a96f4f","#70452f"],hair:["#241b18","#503a32","#a8753e","#d8c18a","#8b929c"],outfit:["#385b78","#7b3541","#3e704d","#6b548b","#d0a64c","#252b36"],trousers:["#303b4a","#51433a","#263d36","#343044"]};
 const avatarColourNames={
@@ -23,7 +23,7 @@ const avatarColourNames={
 function setupCharacterCreator(){
   const creator=document.getElementById("character-creator");
   const touchControls=document.getElementById("touch-controls");
-  const configs=[["creator-skin","skin",avatarPalettes.skin],["creator-hair","hair",avatarPalettes.hair],["creator-outfit","outfit",avatarPalettes.outfit],["creator-trousers","trousers",avatarPalettes.trousers],["creator-hair-style","hairStyle",hairStyles],["creator-outfit-style","outfitStyle",outfitStyles]];
+  const configs=[["creator-gender","gender",["male","female"]],["creator-skin","skin",avatarPalettes.skin],["creator-hair","hair",avatarPalettes.hair],["creator-outfit","outfit",avatarPalettes.outfit],["creator-trousers","trousers",avatarPalettes.trousers],["creator-hair-style","hairStyle",hairStyles],["creator-outfit-style","outfitStyle",outfitStyles]];
   configs.forEach(([id,key,values])=>{
     const select=document.getElementById(id);
     if(!select)return;
@@ -50,7 +50,7 @@ function setupCharacterCreator(){
     creator.classList.remove("hidden");
   });
 }
-try{const saved=JSON.parse(localStorage.getItem("vk-avatar")||"null");if(saved){for(const key of Object.keys(state.avatar)){if(key==="name"&&typeof saved[key]==="string")state.avatar[key]=saved[key].slice(0,18);else if(key==="hairStyle"&&hairStyles.includes(saved[key]))state.avatar[key]=saved[key];else if(key==="outfitStyle"&&outfitStyles.includes(saved[key]))state.avatar[key]=saved[key];else if(avatarPalettes[key]?.includes(saved[key]))state.avatar[key]=saved[key];}}}catch(_){}
+try{const saved=JSON.parse(localStorage.getItem("vk-avatar")||"null");if(saved){for(const key of Object.keys(state.avatar)){if(key==="name"&&typeof saved[key]==="string")state.avatar[key]=saved[key].slice(0,18);else if(key==="gender"&&["male","female"].includes(saved[key]))state.avatar[key]=saved[key];else if(key==="hairStyle"&&hairStyles.includes(saved[key]))state.avatar[key]=saved[key];else if(key==="outfitStyle"&&outfitStyles.includes(saved[key]))state.avatar[key]=saved[key];else if(avatarPalettes[key]?.includes(saved[key]))state.avatar[key]=saved[key];}}}catch(_){}
 setupCharacterCreator();
 
 const pinCatalog={
@@ -153,6 +153,69 @@ function applySurface(material,scene,name,base,kind,u=2,v=2){
   material.diffuseTexture=surfaceMap(scene,name,base,kind,u,v);
   material.specularColor=new BABYLON.Color3(.18,.17,.15);material.specularPower=48;return material;
 }
+
+function createDetailedAvatar(scene,player){
+  const mm=(n,c)=>mat(scene,"avatar-"+n,c);
+  const skin=mm("skin","#d6a27e"),hair=mm("hair","#503a32"),outfit=mm("outfit","#385b78"),trousers=mm("trousers","#303b4a"),shoe=mm("shoe","#242a34"),sole=mm("sole","#171d27"),gold=mm("trim","#d6ad58"),shirt=mm("shirt","#f3e7d1"),white=mm("eye-white","#fffaf0"),iris=mm("iris","#6a8a91"),pupil=mm("pupil","#202b3b"),brow=mm("brow","#49352e"),lip=mm("mouth","#8e4f4b");
+  const sph=(n,x,y,z,sx,sy,sz,m,seg=20)=>{const o=BABYLON.MeshBuilder.CreateSphere("avatar-"+n,{diameter:1,segments:seg},scene);o.position.set(x,y,z);o.scaling.set(sx,sy,sz);o.material=m;o.parent=player;return o;};
+  const bx=(n,x,y,z,w,h,d,m)=>{const o=BABYLON.MeshBuilder.CreateBox("avatar-"+n,{width:w,height:h,depth:d},scene);o.position.set(x,y,z);o.material=m;o.parent=player;return o;};
+  const cap=(n,parent,x,y,z,h,r,m)=>{const o=BABYLON.MeshBuilder.CreateCapsule("avatar-"+n,{height:h,radius:r,tessellation:18},scene);o.position.set(x,y,z);o.material=m;o.parent=parent;return o;};
+  const body=cap("tailored-jacket",player,0,1.53,0,1.3,.39,outfit);body.scaling.x=.94;body.scaling.z=.84;
+  const waist=sph("waist",0,1.13,0,.68,.48,.58,outfit),hips=sph("hips",0,.91,0,.76,.48,.59,trousers);
+  const neck=cap("neck",player,0,2.23,0,.34,.17,skin);
+  const head=sph("head",0,2.72,.015,.78,.91,.72,skin,28);
+  const ears=[sph("ear-left",-.39,2.7,0,.2,.25,.13,skin),sph("ear-right",.39,2.7,0,.2,.25,.13,skin)];
+  sph("nose",0,2.57,.365,.13,.18,.12,skin,16);
+  for(const x of [-.16,.16]){
+    sph("eye-white",x,2.76,.337,.145,.19,.075,white);
+    sph("iris",x,2.755,.402,.083,.11,.035,iris,16);
+    sph("pupil",x,2.755,.43,.043,.065,.022,pupil,12);
+    sph("eye-glint",x-.018,2.79,.449,.025,.03,.012,white,10);
+    const b=bx("eyebrow",x,2.91,.365,.19,.045,.055,brow);b.rotation.z=x<0?-.12:.12;
+  }
+  const smile=BABYLON.MeshBuilder.CreateTube("avatar-smile",{path:[new BABYLON.Vector3(-.105,2.43,.342),new BABYLON.Vector3(0,2.405,.37),new BABYLON.Vector3(.105,2.43,.342)],radius:.018,tessellation:8},scene);smile.material=lip;smile.parent=player;
+  const hairCap=sph("hair-cap",0,3.03,-.015,.83,.46,.76,hair,24),fringe=sph("hair-fringe",0,2.91,.31,.48,.2,.22,hair);
+  const sides=[sph("hair-left",-.36,2.69,.08,.2,.47,.24,hair),sph("hair-right",.36,2.69,.08,.2,.47,.24,hair)];
+  const bun=sph("hair-bun",0,3.22,-.35,.24,.25,.24,hair);
+  const longHair=[sph("long-hair-left",-.37,2.37,-.08,.22,.65,.24,hair),sph("long-hair-right",.37,2.37,-.08,.22,.65,.24,hair)];
+  const curls=[];for(let r=0;r<2;r++)for(let c=0;c<5;c++)curls.push(sph("curl",(c-2)*.17,3.12-(r*.11),r? .18:-.13,.15,.16,.15,hair,12));
+  const spikes=[];for(let n=0;n<7;n++){const a=n/7*Math.PI*2,o=BABYLON.MeshBuilder.CreateCylinder("avatar-hair-spike",{height:.34,diameterTop:.015,diameterBottom:.19,tessellation:10},scene);o.position.set(Math.cos(a)*.28,3.28,Math.sin(a)*.23);o.rotation.z=Math.cos(a)*-.48;o.rotation.x=Math.sin(a)*.48;o.material=hair;o.parent=player;spikes.push(o);}
+  const armPivots=[],arms=[],skinParts=[neck,...ears];
+  for(const side of [-1,1]){
+    const pivot=new BABYLON.TransformNode("avatar-arm-pivot",scene);pivot.position.set(side*.5,1.96,0);pivot.parent=player;armPivots.push(pivot);
+    sph("shoulder",side*.52,1.94,0,.39,.4,.4,outfit);
+    cap("upper-arm",pivot,0,-.29,0,.66,.145,outfit);
+    sph("elbow",side*.5,1.37,0,.25,.25,.25,outfit);
+    cap("forearm",pivot,0,-.78,.015,.58,.12,outfit);
+    bx("cuff",0,-1.02,.015,.27,.1,.27,gold);
+    const hand=sph("hand",0,-1.18,.04,.25,.27,.2,skin,16);skinParts.push(hand);
+    for(let f=0;f<4;f++)cap("finger-"+f,pivot,(f-1.5)*.052,-1.31,.075,.16,.035,skin);
+    arms.push(pivot);
+  }
+  const legPivots=[],legs=[],shoes=[];
+  for(const side of [-1,1]){
+    const pivot=new BABYLON.TransformNode("avatar-leg-pivot",scene);pivot.position.set(side*.2,1.02,0);pivot.parent=player;legPivots.push(pivot);
+    legs.push(cap("thigh",pivot,0,-.32,0,.72,.17,trousers),cap("calf",pivot,0,-.79,.015,.64,.135,trousers),cap("ankle",pivot,0,-1.1,.035,.25,.12,trousers));
+    sph("knee",side*.2,.34,.015,.29,.28,.3,trousers);
+    shoes.push(sph("shoe-upper",side*.2,-.17,.15,.34,.2,.53,shoe,18));
+    bx("shoe-sole",side*.2,-.255,.16,.36,.075,.56,sole);
+    sph("shoe-toe",side*.2,-.17,.34,.29,.15,.22,shoe,16);
+  }
+  bx("shirt-front",0,1.58,.326,.28,.72,.035,shirt);bx("jacket-placket",0,1.57,.36,.055,.72,.035,gold);
+  for(const y of [1.78,1.57,1.36])sph("jacket-button",.055,y,.386,.045,.045,.025,gold,10);
+  bx("jacket-pocket",.23,1.47,.34,.2,.19,.045,outfit);bx("pocket-trim",.23,1.57,.37,.22,.035,.025,gold);
+  bx("belt",0,1.03,.3,.68,.12,.08,gold);bx("belt-buckle",0,1.03,.35,.13,.13,.045,shirt);
+  const collar=[bx("collar-left",-.13,2.08,.27,.24,.18,.1,shirt),bx("collar-right",.13,2.08,.27,.24,.18,.1,shirt)];
+  const cape=bx("royal-cape",0,1.38,-.43,.95,1.45,.13,mm("cape","#8b3545"));bx("cape-hem",0,.66,-.43,.96,.09,.15,gold);
+  const sash=bx("adventurer-sash",.23,1.46,.38,.16,1.05,.08,gold);sash.rotation.z=-.18;
+  const stripe=bx("classic-stripe",0,1.45,.37,.65,.13,.035,shirt);
+  const nameTagTexture=new BABYLON.DynamicTexture("avatar-name-tag-texture",{width:512,height:128},scene,false);nameTagTexture.uScale=-1;nameTagTexture.uOffset=1;nameTagTexture.drawText(state.avatar.name||"Park Guest",null,82,"bold 48px Arial","#fff5df","#182438",true);
+  const nameTag=BABYLON.MeshBuilder.CreatePlane("avatar-name-tag",{width:2.8,height:.55},scene);nameTag.position.y=3.8;nameTag.parent=player;nameTag.isVisible=false;
+  const nameTagMaterial=new BABYLON.StandardMaterial("avatar-name-tag-material",scene);nameTagMaterial.diffuseTexture=nameTagTexture;nameTagMaterial.emissiveColor=new BABYLON.Color3(.55,.55,.55);nameTagMaterial.backFaceCulling=false;nameTag.material=nameTagMaterial;
+  return {body,head,hair:hairCap,legs,arms,hairBun:bun,hairLocks:longHair,cape,sash,collar:collar[0],nameTagTexture,skinParts,legPivots,armPivots,
+    waist,hips,hairStyleParts:{bun:[bun],long:longHair,curly:curls,spiky:spikes},alwaysHair:[hairCap,fringe,...sides],outfitDetails:[stripe]};
+}
+
 function makeScene() {
   const scene = new BABYLON.Scene(engine);
   scene.clearColor = new BABYLON.Color4(0.67,0.79,0.87,1);
@@ -572,32 +635,9 @@ const welcomeMat=new BABYLON.StandardMaterial("esplanade-welcome-material",scene
       }
     }
   }
-  // Player avatar
-  const player = new BABYLON.TransformNode("player",scene); player.position.set(0,0,132);
-  const body=BABYLON.MeshBuilder.CreateCapsule("avatar-body",{height:2.1,radius:.48},scene);body.position.y=1.15;body.material=coat;body.parent=player;
-  const head=BABYLON.MeshBuilder.CreateSphere("avatar-head",{diameter:1,segments:12},scene);head.position.y=2.55;head.material=skin;head.parent=player;
-  const hair=BABYLON.MeshBuilder.CreateSphere("avatar-hair",{diameter:1.04,segments:10},scene);hair.position.set(0,2.82,-.06);hair.scaling.y=.48;hair.material=dark;hair.parent=player;
-  const nameTag=BABYLON.MeshBuilder.CreatePlane("avatar-name-tag",{width:2.8,height:.55},scene);nameTag.position.set(0,3.65,0);nameTag.parent=player;nameTag.isVisible=false;
-  const nameTagTexture=new BABYLON.DynamicTexture("avatar-name-tag-texture",{width:512,height:128},scene,false); nameTagTexture.uScale=-1; nameTagTexture.uOffset=1;nameTagTexture.drawText("Park Guest",null,82,"bold 48px Arial","#fff5df","#182438",true);
-  const nameTagMaterial=new BABYLON.StandardMaterial("avatar-name-tag-material",scene);nameTagMaterial.diffuseTexture=nameTagTexture;nameTagMaterial.emissiveColor=new BABYLON.Color3(.55,.55,.55);nameTagMaterial.backFaceCulling=false;nameTag.material=nameTagMaterial;
-  const hairBun=BABYLON.MeshBuilder.CreateSphere("avatar-hair-bun",{diameter:.42,segments:8},scene);hairBun.position.set(0,3.05,-.28);hairBun.material=dark;hairBun.parent=player;
-  const hairLocks=[];
-  for(const x of [-.42,.42]){const lock=BABYLON.MeshBuilder.CreateSphere("avatar-hair-lock",{diameter:.42,segments:8},scene);lock.position.set(x,2.55,-.02);lock.scaling.set(.7,1.35,.8);lock.material=dark;lock.parent=player;hairLocks.push(lock);}
-  for(const x of [-.19,.19]){const eye=BABYLON.MeshBuilder.CreateSphere("avatar-eye",{diameter:.1,segments:8},scene);eye.position.set(x,2.58,.445);eye.material=mat(scene,"avatar-eye-"+x,"#fffaf0");eye.parent=player;const pupil=BABYLON.MeshBuilder.CreateSphere("avatar-pupil",{diameter:.05,segments:8},scene);pupil.position.set(x,2.58,.49);pupil.material=mat(scene,"avatar-pupil-"+x,"#273344");pupil.parent=player;}
-  const cape=BABYLON.MeshBuilder.CreateBox("avatar-cape",{width:1.05,height:1.45,depth:.12},scene);cape.position.set(0,1.28,-.48);cape.material=mat(scene,"avatar-cape-material","#8b3545");cape.parent=player;
-  const sash=BABYLON.MeshBuilder.CreateBox("avatar-sash",{width:.2,height:1.45,depth:.08},scene);sash.position.set(.22,1.2,.45);sash.rotation.z=-.28;sash.material=mat(scene,"avatar-sash-material","#d6ad58");sash.parent=player;
-  const collar=BABYLON.MeshBuilder.CreateTorus("avatar-collar",{diameter:.9,thickness:.12,tessellation:16},scene);collar.position.y=2.05;collar.rotation.x=Math.PI/2;collar.material=mat(scene,"avatar-collar-material","#e8d7b7");collar.parent=player;
-  const legMat=mat(scene,"trousers","#303b4a");
-  const shoeMat=mat(scene,"avatar-shoes","#242a34");
-  const legs=[],arms=[];
-  for(const x of [-.22,.22]){
-    const leg=BABYLON.MeshBuilder.CreateCapsule("avatar-leg",{height:1.05,radius:.17},scene);leg.position.set(x,.52,0);leg.material=legMat;leg.parent=player;legs.push(leg);
-    const shoe=BABYLON.MeshBuilder.CreateBox("avatar-shoe",{width:.38,height:.2,depth:.58},scene);shoe.position.set(x,.12,.12);shoe.material=shoeMat;shoe.parent=player;
-  }
-  for(const x of [-.62,.62]){
-    const arm=BABYLON.MeshBuilder.CreateCapsule("avatar-arm",{height:1.05,radius:.17},scene);arm.position.set(x,1.45,0);arm.rotation.z=x<0?-.12:.12;arm.material=coat;arm.parent=player;arms.push(arm);
-    const hand=BABYLON.MeshBuilder.CreateSphere("avatar-hand",{diameter:.32,segments:8},scene);hand.position.set(x*1.13,.91,.02);hand.material=skin;hand.parent=player;
-  }
+  // Detailed stylised-realistic player model.
+  const player=new BABYLON.TransformNode("player",scene);player.position.set(0,0,132);
+  const avatarParts=createDetailedAvatar(scene,player);
   const camera=new BABYLON.ArcRotateCamera("third-person-camera",-Math.PI/2,1.15,13,new BABYLON.Vector3(0,1.5,132),scene);camera.attachControl(canvas,true);camera.lowerRadiusLimit=7;camera.upperRadiusLimit=20;camera.lowerBetaLimit=.55;camera.upperBetaLimit=1.48;camera.wheelPrecision=45;camera.panningSensibility=0;camera.inertia=.82;scene.activeCamera=camera;
   const castleMarker=BABYLON.MeshBuilder.CreateTorus("castle-discovery-ring",{diameter:5,thickness:.12,tessellation:32},scene);castleMarker.position.set(0,.16,-11);castleMarker.rotation.x=Math.PI/2;castleMarker.material=gold;
   const shopMarker=BABYLON.MeshBuilder.CreateTorus("emporium-discovery-ring",{diameter:4,thickness:.12,tessellation:32},scene);shopMarker.position.set(-17,.16,11);shopMarker.rotation.x=Math.PI/2;shopMarker.material=gold;
@@ -627,7 +667,7 @@ const welcomeMat=new BABYLON.StandardMaterial("esplanade-welcome-material",scene
     const joint=BABYLON.MeshBuilder.CreateBox("plaza-joint",{width:.035,height:.018,depth:50},scene);
     joint.position.set(x,.061,112); joint.material=jointMat;
   }
-  return {scene,player,camera,castleMarker,shopMarker,leftGatePivot,rightGatePivot,avatarParts:{body,head,hair,legs,arms,hairBun,hairLocks,cape,sash,collar,nameTagTexture}};
+  return {scene,player,camera,castleMarker,shopMarker,leftGatePivot,rightGatePivot,avatarParts};
 }
 function makeRecoveryScene(){
   const scene=new BABYLON.Scene(engine);
@@ -640,24 +680,12 @@ function makeRecoveryScene(){
   const fountainJet=BABYLON.MeshBuilder.CreateCylinder("fountain-jet",{height:2,diameter:.18,tessellation:12},scene);fountainJet.position.set(0,2.5,112);fountainJet.material=mat(scene,"recovery-jet","#e8c77b");
   const fountainTop=BABYLON.MeshBuilder.CreateSphere("fountain-top",{diameter:.8,segments:12},scene);fountainTop.position.set(0,3.5,112);fountainTop.material=mat(scene,"recovery-top","#e8c77b");
   const player=new BABYLON.TransformNode("player",scene);player.position.set(0,0,132);
-  const avatarMat=mat(scene,"recovery-avatar","#385b78"),skinMat=mat(scene,"recovery-skin","#d6a27e"),hairMat=mat(scene,"recovery-hair","#503a32");
-  const body=BABYLON.MeshBuilder.CreateBox("recovery-body",{width:1,height:1.3,depth:.55},scene);body.position.y=1.35;body.material=avatarMat;body.parent=player;
-  const head=BABYLON.MeshBuilder.CreateSphere("recovery-head",{diameter:.72,segments:12},scene);head.position.y=2.35;head.material=skinMat;head.parent=player;
-  const hair=BABYLON.MeshBuilder.CreateSphere("recovery-hair",{diameter:.78,segments:12},scene);hair.position.y=2.68;hair.material=hairMat;hair.parent=player;
-  const legs=[-1,1].map((side)=>{const leg=BABYLON.MeshBuilder.CreateBox("recovery-leg",{width:.32,height:.85,depth:.38},scene);leg.position.set(side*.23,.43,0);leg.material=avatarMat;leg.parent=player;return leg;});
-  const arms=[-1,1].map(side=>{const arm=BABYLON.MeshBuilder.CreateBox("recovery-arm",{width:.28,height:.95,depth:.32},scene);arm.position.set(side*.68,1.42,0);arm.material=skinMat;arm.parent=player;return arm;});
-  const invisible=mat(scene,"recovery-hidden","#385b78");invisible.alpha=0;
-  const hairBun=BABYLON.MeshBuilder.CreateSphere("recovery-bun",{diameter:.35},scene);hairBun.position.y=2.9;hairBun.material=hairMat;hairBun.parent=player;
-  const hairLocks=[0,1].map(i=>{const lock=BABYLON.MeshBuilder.CreateSphere("recovery-lock",{diameter:.25},scene);lock.position.set(i?-.32:.32,2.15,0);lock.material=hairMat;lock.parent=player;return lock;});
-  const cape=BABYLON.MeshBuilder.CreateBox("recovery-cape",{width:.95,height:1.3,depth:.12},scene);cape.position.set(0,1.35,-.36);cape.material=avatarMat;cape.parent=player;
-  const sash=BABYLON.MeshBuilder.CreateBox("recovery-sash",{width:.9,height:.12,depth:.6},scene);sash.position.y=1.55;sash.material=mat(scene,"recovery-sash-mat","#d0a64c");sash.parent=player;
-  const collar=BABYLON.MeshBuilder.CreateBox("recovery-collar",{width:.6,height:.18,depth:.58},scene);collar.position.y=1.95;collar.material=mat(scene,"recovery-collar-mat","#f2d18a");collar.parent=player;
-  const tagTex=new BABYLON.DynamicTexture("recovery-name-tag",{width:256,height:96},scene,false);
+  const avatarParts=createDetailedAvatar(scene,player);
   const camera=new BABYLON.ArcRotateCamera("recovery-third-person-camera",-Math.PI/2,1.15,13,new BABYLON.Vector3(0,1.5,132),scene);camera.attachControl(canvas,true);camera.lowerRadiusLimit=7;camera.upperRadiusLimit=20;camera.lowerBetaLimit=.55;camera.upperBetaLimit=1.48;camera.panningSensibility=0;camera.inertia=.82;
   const marker=BABYLON.MeshBuilder.CreateTorus("recovery-marker",{diameter:3,thickness:.25},scene);marker.position.set(0,.4,-18);marker.material=mat(scene,"recovery-marker-mat","#e8c77b");
   const shopMarker=BABYLON.MeshBuilder.CreateTorus("recovery-shop-marker",{diameter:2,thickness:.2},scene);shopMarker.position.set(-17,.4,11);shopMarker.material=mat(scene,"recovery-shop-mat","#e8c77b");
   const leftGatePivot=new BABYLON.TransformNode("recovery-left-gate",scene),rightGatePivot=new BABYLON.TransformNode("recovery-right-gate",scene);
-  return {scene,player,camera,castleMarker:marker,shopMarker,leftGatePivot,rightGatePivot,avatarParts:{body,head,hair,legs,arms,hairBun,hairLocks,cape,sash,collar,nameTagTexture:tagTex}};
+  return {scene,player,camera,castleMarker:marker,shopMarker,leftGatePivot,rightGatePivot,avatarParts};
 }
 let sceneRecoveryError=null;
 let world;
@@ -665,18 +693,17 @@ try{world=makeScene();}catch(error){sceneRecoveryError=error;console.error("Virt
 
 
 function applyAvatarAppearance(){
-  const p=world.avatarParts;
-  p.head.material.diffuseColor=BABYLON.Color3.FromHexString(state.avatar.skin);
-  p.hair.material.diffuseColor=BABYLON.Color3.FromHexString(state.avatar.hair);
-  p.body.material.diffuseColor=BABYLON.Color3.FromHexString(state.avatar.outfit);
-  p.legs.forEach(leg=>leg.material.diffuseColor=BABYLON.Color3.FromHexString(state.avatar.trousers));
-  p.hairBun.setEnabled(state.avatar.hairStyle==="bun");
-  p.hairLocks.forEach(lock=>lock.setEnabled(state.avatar.hairStyle==="long"));
-  p.hair.scaling.set(1.04,state.avatar.hairStyle==="spiky"?.72:.48,state.avatar.hairStyle==="spiky"?.82:1);
-  p.hair.position.y=state.avatar.hairStyle==="spiky"?2.91:2.82;
-  p.cape.setEnabled(state.avatar.outfitStyle==="royal");
-  p.sash.setEnabled(state.avatar.outfitStyle==="adventurer");
-  p.collar.setEnabled(state.avatar.outfitStyle==="royal");
+  const p=world.avatarParts,skin=BABYLON.Color3.FromHexString(state.avatar.skin),hair=BABYLON.Color3.FromHexString(state.avatar.hair),outfit=BABYLON.Color3.FromHexString(state.avatar.outfit),trousers=BABYLON.Color3.FromHexString(state.avatar.trousers);
+  p.head.material.diffuseColor=skin;p.skinParts.forEach(part=>part.material.diffuseColor=skin);
+  p.hair.material.diffuseColor=hair;p.alwaysHair.forEach(part=>part.material.diffuseColor=hair);
+  Object.values(p.hairStyleParts).flat().forEach(part=>{part.material.diffuseColor=hair;part.setEnabled(false);});
+  if(p.hairStyleParts[state.avatar.hairStyle])p.hairStyleParts[state.avatar.hairStyle].forEach(part=>part.setEnabled(true));
+  p.body.material.diffuseColor=outfit;p.legs.forEach(part=>part.material.diffuseColor=trousers);
+  p.armPivots.forEach(pivot=>pivot.getChildMeshes().forEach(part=>{if(part.material)part.material.diffuseColor=outfit;}));
+  p.waist.material.diffuseColor=outfit;p.hips.material.diffuseColor=trousers;
+  p.body.scaling.x=state.avatar.gender==="female"?.88:.94;p.waist.scaling.x=state.avatar.gender==="female"?.64:.68;p.hips.scaling.x=state.avatar.gender==="female"?.84:.76;
+  p.cape.setEnabled(state.avatar.outfitStyle==="royal");p.sash.setEnabled(state.avatar.outfitStyle==="adventurer");
+  p.collar.setEnabled(state.avatar.outfitStyle==="royal");p.outfitDetails[0].setEnabled(state.avatar.outfitStyle==="classic");
   p.nameTagTexture.clear();p.nameTagTexture.drawText(state.avatar.name||"Park Guest",null,82,"bold 48px Arial","#fff5df","#182438",true);
 }
 
@@ -767,10 +794,10 @@ function openPanel(type){
     ui.panelContent.querySelectorAll("[data-pin-wear]").forEach(btn=>btn.addEventListener("click",()=>{if(state.displayedPins.length>=15){showToast("Your lanyard is full. Remove a pin first.");return;}state.displayedPins.push(btn.dataset.pinWear);if(!state.activePin)state.activePin=btn.dataset.pinWear;saveInventory();openPanel("backpack");}));
   }else if(type==="avatar"){
     ui.panelTitle.textContent="My Avatar";
-    const fields=[["skin","Skin tone"],["hair","Hair colour"],["outfit","Outfit colour"],["trousers","Trousers"]];
-    ui.panelContent.innerHTML='<p class="empty-note">Update your character. Changes appear on the 3D avatar and save automatically.</p><label class="avatar-field"><span>Character name</span><input id="avatar-name" maxlength="18" value="'+state.avatar.name+'"></label>'+fields.map(([key,label])=>'<label class="avatar-field"><span>'+label+'</span><select data-avatar-choice="'+key+'">'+avatarPalettes[key].map(color=>'<option value="'+color+'" '+(state.avatar[key]===color?"selected":"")+'>'+(avatarColourNames[key]?.[color]||color.toUpperCase())+'</option>').join("")+'</select></label>').join("")+'<label class="avatar-field"><span>Hairstyle</span><select data-avatar-choice="hairStyle">'+hairStyles.map(v=>'<option value="'+v+'" '+(state.avatar.hairStyle===v?"selected":"")+'>'+v+'</option>').join("")+'</select></label><label class="avatar-field"><span>Outfit style</span><select data-avatar-choice="outfitStyle">'+outfitStyles.map(v=>'<option value="'+v+'" '+(state.avatar.outfitStyle===v?"selected":"")+'>'+v+'</option>').join("")+'</select></label><div class="avatar-preview-note">✦ Appearance updates instantly</div>';
+    const fields=[["gender","Character style"],["skin","Skin tone"],["hair","Hair colour"],["outfit","Outfit colour"],["trousers","Trousers"]];
+    ui.panelContent.innerHTML='<p class="empty-note">Update your character. Changes appear on the 3D avatar and save automatically.</p><label class="avatar-field"><span>Character name</span><input id="avatar-name" maxlength="18" value="'+state.avatar.name+'"></label>'+fields.map(([key,label])=>'<label class="avatar-field"><span>'+label+'</span><select data-avatar-choice="'+key+'">'+(key==="gender"?["male","female"].map(v=>'<option value="'+v+'" '+(state.avatar.gender===v?"selected":"")+'>'+(v==="male"?"Male":"Female")+'</option>').join(""):avatarPalettes[key].map(color=>'<option value="'+color+'" '+(state.avatar[key]===color?"selected":"")+'>'+(avatarColourNames[key]?.[color]||color.toUpperCase())+'</option>').join(""))+'</select></label>').join("")+'<label class="avatar-field"><span>Hairstyle</span><select data-avatar-choice="hairStyle">'+hairStyles.map(v=>'<option value="'+v+'" '+(state.avatar.hairStyle===v?"selected":"")+'>'+v+'</option>').join("")+'</select></label><label class="avatar-field"><span>Outfit style</span><select data-avatar-choice="outfitStyle">'+outfitStyles.map(v=>'<option value="'+v+'" '+(state.avatar.outfitStyle===v?"selected":"")+'>'+v+'</option>').join("")+'</select></label><div class="avatar-preview-note">✦ Appearance updates instantly</div>';
     document.getElementById("avatar-name").addEventListener("change",e=>{state.avatar.name=e.target.value.trim().slice(0,18)||"Park Guest";saveAvatar();});
-    ui.panelContent.querySelectorAll("[data-avatar-choice]").forEach(select=>select.addEventListener("change",()=>{const key=select.dataset.avatarChoice;const valid=key==="hairStyle"?hairStyles.includes(select.value):key==="outfitStyle"?outfitStyles.includes(select.value):avatarPalettes[key]?.includes(select.value);if(!valid)return;state.avatar[key]=select.value;applyAvatarAppearance();saveAvatar();showToast("Avatar updated!");}));
+    ui.panelContent.querySelectorAll("[data-avatar-choice]").forEach(select=>select.addEventListener("change",()=>{const key=select.dataset.avatarChoice;const valid=key==="gender"?["male","female"].includes(select.value):key==="hairStyle"?hairStyles.includes(select.value):key==="outfitStyle"?outfitStyles.includes(select.value):avatarPalettes[key]?.includes(select.value);if(!valid)return;state.avatar[key]=select.value;applyAvatarAppearance();saveAvatar();showToast("Avatar updated!");}));
   }else if(type==="guest-services"){
     ui.panelTitle.textContent="Guest Services";
     ui.panelContent.innerHTML='<p class="map-intro">Welcome to the Kingdom. The Guest Services pavilion is your starting point for help around the park.</p><article class="news-story"><span class="quest-journal-kicker">PARK INFORMATION</span><h3>Make the most of your visit</h3><p>Use the zone map to find your way around, visit the shops along Main Street and check the Quest Journal for your current objectives.</p></article><article class="news-story"><span class="quest-journal-kicker">GUEST SUPPORT</span><h3>Services coming soon</h3><p>Lost property, accessibility information, park help and player support will be available here as the world develops.</p></article><button class="gold-button" id="guest-map-button">OPEN PARK MAP</button>';
