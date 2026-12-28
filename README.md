@@ -156,12 +156,12 @@ The pin designs in this prototype are original fan-made interpretations and plac
 
 The world is organised into three connected stages:
 
-1. **Virtual Kingdom Esplanade:** the player's social home base and starting location, inspired by the original VMK Esplanade. It contains the central fountain plaza, Guest Services, park-news board, Quest Pavilion, pin-trading display, landscaped perimeter and a broad processional promenade.
+1. **Virtual Kingdom Esplanade:** the player's social home base and starting location, inspired by the original VMK Esplanade. It contains the central fountain plaza, Guest Services, park-news board, pin-trading stall, landscaped perimeter and a broad processional promenade.
 2. **Disneyland Park entrance gates:** a clear architectural threshold at the end of the Esplanade. The gates open when the player approaches and chooses to enter.
 3. **Disneyland Park recreation:** the playable park begins beyond the gates, with Main Street U.S.A. and Sleeping Beauty Castle as the first major landmarks. Future lands expand from this park area, not from the Esplanade.
 
 The previous Fantasia Gardens / Disneyland Hotel forecourt sequence has been removed from the hub-to-park route. The Esplanade is now the hub in its own right; the park gates lead directly into the park recreation. The zone map, contextual guidance and Quest Journal language follow this structure.
 
-The Esplanade includes clickable Quest and Pin Trading displays. The Quest Pavilion opens the Quest Journal; the Pin Trading board opens the player's lanyard. These are foundations for future live social trading and richer quest/event functionality. The park-news board and Guest Services remain interactive.
+The Esplanade includes a covered, interactive pin-trading stall with a counter and enamel pin display; tapping it opens the player's lanyard. Quests remain accessible through the Quest Journal toolbar button, not a physical quest billboard. A large welcome billboard with an original Virtual Kingdom crest sits on the rear perimeter wall. The plaza is enclosed by themed stone walls, with a wide central opening leading into the park-gate promenade. These are foundations for future live social trading and richer quest/event functionality. The park-news board and Guest Services remain interactive.
 
 The hub and promenade remain procedural Babylon.js geometry and materials. No new park lands have been added in this rebuild. Visual asset quality, runtime testing on mobile/desktop and future social/multiplayer systems remain separate development tasks.
