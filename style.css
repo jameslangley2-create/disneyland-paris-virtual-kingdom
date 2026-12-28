@@ -20,3 +20,7 @@
 .enter-park:hover{filter:brightness(1.08);transform:translate(-50%,-50%) scale(1.04)}
 @keyframes gate-pulse{50%{box-shadow:0 8px 34px #e8c77b66,0 0 0 7px #e8c77b1c}}
 @media(max-width:520px){.enter-park{top:55%;width:max-content;max-width:90%;font-size:11px}}
+
+/* Virtual Kingdom 0.3 — first avatar customisation tools */
+.avatar-field{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px 0;border-top:1px solid #ffffff1b;color:#f5ead4;font-size:13px}.avatar-field select{width:150px;max-width:55%;padding:10px 12px;border:1px solid #e8c77b77;border-radius:9px;background:#24334a;color:#fff5df;font:600 11px "DM Sans",sans-serif}.avatar-preview-note{margin-top:15px;padding:12px;border-radius:10px;background:#e8c77b18;color:#e8c77b;font-size:11px;text-align:center}
+@media(max-width:520px){.toolbar button{min-width:64px;padding:8px 5px}.toolbar button b{font-size:9px}}
