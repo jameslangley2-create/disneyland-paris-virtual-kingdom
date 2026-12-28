@@ -132,6 +132,9 @@ function makeScene() {
   const body=BABYLON.MeshBuilder.CreateCapsule("avatar-body",{height:2.1,radius:.48},scene);body.position.y=1.15;body.material=coat;body.parent=player;
   const head=BABYLON.MeshBuilder.CreateSphere("avatar-head",{diameter:1,segments:12},scene);head.position.y=2.55;head.material=skin;head.parent=player;
   const hair=BABYLON.MeshBuilder.CreateSphere("avatar-hair",{diameter:1.04,segments:10},scene);hair.position.set(0,2.82,-.06);hair.scaling.y=.48;hair.material=dark;hair.parent=player;
+  const nameTag=BABYLON.MeshBuilder.CreatePlane("avatar-name-tag",{width:2.8,height:.55},scene);nameTag.position.set(0,3.65,0);nameTag.parent=player;
+  const nameTagTexture=new BABYLON.DynamicTexture("avatar-name-tag-texture",{width:512,height:128},scene,false);nameTagTexture.drawText("Park Guest",null,82,"bold 48px Arial","#fff5df","#182438",true);
+  const nameTagMaterial=new BABYLON.StandardMaterial("avatar-name-tag-material",scene);nameTagMaterial.diffuseTexture=nameTagTexture;nameTagMaterial.emissiveColor=new BABYLON.Color3(.55,.55,.55);nameTagMaterial.backFaceCulling=false;nameTag.material=nameTagMaterial;
   const hairBun=BABYLON.MeshBuilder.CreateSphere("avatar-hair-bun",{diameter:.42,segments:8},scene);hairBun.position.set(0,3.05,-.28);hairBun.material=dark;hairBun.parent=player;
   const hairLocks=[];
   for(const x of [-.42,.42]){const lock=BABYLON.MeshBuilder.CreateSphere("avatar-hair-lock",{diameter:.42,segments:8},scene);lock.position.set(x,2.55,-.02);lock.scaling.set(.7,1.35,.8);lock.material=dark;lock.parent=player;hairLocks.push(lock);}
@@ -144,7 +147,7 @@ function makeScene() {
   const camera=new BABYLON.FollowCamera("follow-camera",new BABYLON.Vector3(0,7,27),scene);camera.lockedTarget=player;camera.radius=13;camera.heightOffset=5;camera.rotationOffset=180;camera.cameraAcceleration=.06;camera.maxCameraSpeed=12;camera.attachControl(canvas,true);camera.lowerRadiusLimit=7;camera.upperRadiusLimit=20;camera.lowerHeightOffsetLimit=2;camera.upperHeightOffsetLimit=10;scene.activeCamera=camera;
   const castleMarker=BABYLON.MeshBuilder.CreateTorus("castle-discovery-ring",{diameter:5,thickness:.12,tessellation:32},scene);castleMarker.position.set(0,.16,-11);castleMarker.rotation.x=Math.PI/2;castleMarker.material=gold;
   const shopMarker=BABYLON.MeshBuilder.CreateTorus("emporium-discovery-ring",{diameter:4,thickness:.12,tessellation:32},scene);shopMarker.position.set(-17,.16,11);shopMarker.rotation.x=Math.PI/2;shopMarker.material=gold;
-  return {scene,player,camera,castleMarker,shopMarker,leftGatePivot,rightGatePivot,avatarParts:{body,head,hair,legs:player.getChildMeshes().filter(m=>m.name==="avatar-leg"),hairBun,hairLocks,cape,sash,collar}};
+  return {scene,player,camera,castleMarker,shopMarker,leftGatePivot,rightGatePivot,avatarParts:{body,head,hair,legs:player.getChildMeshes().filter(m=>m.name==="avatar-leg"),hairBun,hairLocks,cape,sash,collar,nameTagTexture}};
 }
 const world=makeScene();
 const hairStyles=["classic","long","bun","spiky"];
@@ -163,6 +166,7 @@ function applyAvatarAppearance(){
   p.cape.setEnabled(state.avatar.outfitStyle==="royal");
   p.sash.setEnabled(state.avatar.outfitStyle==="adventurer");
   p.collar.setEnabled(state.avatar.outfitStyle==="royal");
+  p.nameTagTexture.clear();p.nameTagTexture.drawText(state.avatar.name||"Park Guest",null,82,"bold 48px Arial","#fff5df","#182438",true);
 }
 try{const saved=JSON.parse(localStorage.getItem("vk-avatar")||"null");if(saved){for(const key of Object.keys(state.avatar)){if(key==="name"&&typeof saved[key]==="string")state.avatar[key]=saved[key].slice(0,18);else if(key==="hairStyle"&&hairStyles.includes(saved[key]))state.avatar[key]=saved[key];else if(key==="outfitStyle"&&outfitStyles.includes(saved[key]))state.avatar[key]=saved[key];else if(avatarPalettes[key]?.includes(saved[key]))state.avatar[key]=saved[key];}}}catch(_){}
 applyAvatarAppearance();
