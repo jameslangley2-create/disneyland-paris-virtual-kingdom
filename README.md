@@ -143,3 +143,10 @@ The pin designs in this prototype are original fan-made interpretations and plac
 - The Map toolbar button opens a larger illustrated map of the current zone. A zoom slider lets players zoom in and out; the zoomed-out setting frames the whole zone.
 - Added a Quests toolbar entry and a starter Quest Journal that reflects the existing two discovery objectives. The journal is a foundation for future quest tracking, rewards and objectives.
 - Map art is currently a lightweight procedural 2D illustration over the existing 3D zone, not a surveyed park map or live navigation path.
+
+
+### Current-zone map detail pass
+- Reworked the Arrival Hub/Main Street map with a clear courtyard, fountain, named park gates, promenade paths, individual shop markers, castle gardens and Sleeping Beauty Castle landmark.
+- Added a north compass and a labelled future-expansion marker so the map can grow as new lands are built.
+- The live player marker remains visible while the map updates; the zoomed-out view frames the whole current zone.
+- This remains an illustrated schematic. The future expansion marker is a planning placeholder, not a playable area or a confirmed park layout.
