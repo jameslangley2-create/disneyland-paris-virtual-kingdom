@@ -1,6 +1,13 @@
 # Disneyland Paris Virtual Kingdom
 
-A browser-first 3D social exploration prototype inspired by the spirit of classic virtual theme-park worlds.
+A browser-first 3D social exploration prototype inspired by the spirit of classic virtual theme-park worlds. The current public build is **0.3**; later visual-development passes are iterative work within this pre-release build, not a claim that the game is approaching 1.0.
+
+## Current build — Virtual Kingdom 0.3
+
+- Added a title splash screen with Click to Play, creator credit and single-player / planned multiplayer status.
+- The start button leads into character creation before entering the Esplanade.
+- Character colour choices use readable names instead of hexadecimal colour codes.
+- This is an early work-in-progress build by WeezyJim. Multiplayer is planned but is not currently available.
 
 ## Virtual Kingdom 0.7 — Esplanade visual overhaul (in progress)
 
