@@ -1,3 +1,4 @@
+import {buildPerimeter,atBoundary} from "./perimeter.js?v=1";
 import { resortBackdrop } from "./resort.js?v=1";
 import { daylightSky, lanterns } from "./daylight.js?v=1";
 import { buildGardens } from "./gardens.js?v=1";
@@ -761,20 +762,7 @@ for(const piece of pinStall.getChildMeshes()){
    // Formal themed walls frame the courtyard but keep the southern approach open.
    const wallStone=applySurface(mat(scene,"hub-perimeter-stone","#fff3d9"),scene,"hub-perimeter-stonework","#e6b1a2","stone",3,2);
    const wallTrim=mat(scene,"hub-perimeter-trim","#e2af53"),wallIron=mat(scene,"hub-perimeter-iron","#18615e");
-   for(const side of [-1,1]){
-     const wall=BABYLON.MeshBuilder.CreateBox("hub-themed-side-wall",{width:.9,height:2.5,depth:88},scene);wall.position.set(side*40.8,1.25,99);wall.material=wallStone;
-     const cap=BABYLON.MeshBuilder.CreateBox("hub-side-wall-cap",{width:1.25,height:.22,depth:88.5},scene);cap.position.set(side*40.8,2.62,99);cap.material=wallTrim;
-     for(const z of [58,78,98,118,138]){
-       const pier=BABYLON.MeshBuilder.CreateBox("hub-wall-pier",{width:1.45,height:3.25,depth:1.45},scene);pier.position.set(side*40.8,1.62,z);pier.material=serviceCream;
-       const pierCap=BABYLON.MeshBuilder.CreateBox("hub-wall-pier-cap",{width:1.8,height:.28,depth:1.8},scene);pierCap.position.set(side*40.8,3.38,z);pierCap.material=wallTrim;
-       const finial=BABYLON.MeshBuilder.CreateSphere("hub-wall-finial",{diameter:.48,segments:10},scene);finial.position.set(side*40.8,3.72,z);finial.material=wallTrim;
-     }
-     const rail=BABYLON.MeshBuilder.CreateBox("hub-wall-rail",{width:.16,height:.12,depth:85},scene);rail.position.set(side*40.8,3.05,99);rail.material=wallIron;
-   }
-   for(const side of [-1,1]){const segment=BABYLON.MeshBuilder.CreateBox("hub-front-wall-segment",{width:27,height:2.5,depth:.9},scene);segment.position.set(side*26.5,1.25,84.5);segment.material=wallStone;const segmentCap=BABYLON.MeshBuilder.CreateBox("hub-front-wall-cap",{width:27.5,height:.22,depth:1.25},scene);segmentCap.position.set(side*26.5,2.62,84.5);segmentCap.material=wallTrim;}
-for(const x of [-13.5,13.5]){const entryPier=BABYLON.MeshBuilder.CreateBox("esplanade-entry-pier",{width:1.6,height:4.4,depth:1.6},scene);entryPier.position.set(x,2.2,84.5);entryPier.material=serviceCream;const entryCap=BABYLON.MeshBuilder.CreateBox("esplanade-entry-pier-cap",{width:2,height:.3,depth:2},scene);entryCap.position.set(x,4.55,84.5);entryCap.material=wallTrim;}
-const backWall=BABYLON.MeshBuilder.CreateBox("hub-themed-back-wall",{width:82,height:2.5,depth:.9},scene);backWall.position.set(0,1.25,143.5);backWall.material=wallStone;
-   const backCap=BABYLON.MeshBuilder.CreateBox("hub-back-wall-cap",{width:82.5,height:.22,depth:1.25},scene);backCap.position.set(0,2.62,143.5);backCap.material=wallTrim;
+   buildPerimeter(scene,shadows,wallStone,serviceCream,wallIron,wallTrim,dark,sconceGlass);
 const welcomeSignRoot=new BABYLON.TransformNode("esplanade-welcome-sign",scene);welcomeSignRoot.position.set(0,0,142.82);
 const welcomeBacking=BABYLON.MeshBuilder.CreateBox("esplanade-welcome-backing",{width:29,height:11.1,depth:.75},scene);welcomeBacking.position.y=8.2;welcomeBacking.material=hubBlue;welcomeBacking.parent=welcomeSignRoot;
 for(const x of [-14.8,14.8]){const support=BABYLON.MeshBuilder.CreateBox("esplanade-welcome-support",{width:.9,height:13.82,depth:1.1},scene);support.position.set(x,6.91,0);support.material=wallTrim;support.parent=welcomeSignRoot;}
@@ -1425,8 +1413,8 @@ engine.runRenderLoop(()=>{
     const speed=(state.running||keys.has("shift")?10:6)*dt;
     const nextX=BABYLON.Scalar.Clamp(world.player.position.x+moveX*speed,-40,40);
     const nextZ=BABYLON.Scalar.Clamp(world.player.position.z+moveZ*speed,-58,145);
-    if(!insidePavilion(nextX,startZ))world.player.position.x=nextX;
-    if((state.gateOpened||nextZ>=47.5)&&!insidePavilion(world.player.position.x,nextZ))world.player.position.z=nextZ;
+    if(!atBoundary(nextX,startZ)&&!insidePavilion(nextX,startZ))world.player.position.x=nextX;
+    if((state.gateOpened||nextZ>=47.5)&&!atBoundary(world.player.position.x,nextZ)&&!insidePavilion(world.player.position.x,nextZ))world.player.position.z=nextZ;
     world.player.rotation.y=Math.atan2(moveX,moveZ);
   }
   if(jumpQueued&&world.player.position.y<=.001){verticalVelocity=jumpImpulse;}
