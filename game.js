@@ -179,10 +179,11 @@ function makeScene() {
     const kerb=BABYLON.MeshBuilder.CreateBox("main-street-kerb",{width:.55,height:.22,depth:108},scene);
     kerb.position.set(side*11.25,.13,38);kerb.material=kerbMat;
   }
+  const hubLeaves=mat(scene,"hub-shrubs","#3d704d");
   try{
   {
   // Arrival Hub — a broad, welcoming courtyard and the start of the arrival sequence.
-  const hubIron=mat(scene,"hub-iron","#263d42"),hubBorder=mat(scene,"hub-border","#b6a17c"),hubBlue=mat(scene,"hub-blue","#344d68"),hubLeaves=mat(scene,"hub-shrubs","#3d704d");
+  const hubIron=mat(scene,"hub-iron","#263d42"),hubBorder=mat(scene,"hub-border","#b6a17c"),hubBlue=mat(scene,"hub-blue","#344d68");
   const hubOuter=BABYLON.MeshBuilder.CreateGround("arrival-hub-outer-court",{width:88,height:66},scene);hubOuter.position.set(0,.018,112);hubOuter.material=grass;
   const hubFloor=BABYLON.MeshBuilder.CreateGround("arrival-hub",{width:78,height:58},scene);hubFloor.position.set(0,.035,112);hubFloor.material=paving;
   const hubInset=BABYLON.MeshBuilder.CreateGround("arrival-hub-inner-stone",{width:72,height:52},scene);hubInset.position.set(0,.045,112);hubInset.material=paving;
