@@ -458,15 +458,13 @@ function makeScene() {
 
   // Guest Services pavilion on the player's left as they arrive.
   const serviceMat=mat(scene,"guest-services-pink","#c98e87");
-  const serviceCream=mat(scene,"guest-services-cream","#f2e2c9"),serviceRoof=mat(scene,"guest-services-roof","#754653");
+  const serviceCream=mat(scene,"guest-services-cream","#f2e2c9");
   const serviceRoot=new BABYLON.TransformNode("guest-services-pavilion",scene);serviceRoot.position.set(-27,0,113);serviceRoot.rotation.y=Math.PI/2;
   const serviceBody=BABYLON.MeshBuilder.CreateBox("guest-services-body",{width:15,height:6.5,depth:10},scene);serviceBody.position.y=3.25;serviceBody.material=serviceMat;serviceBody.parent=serviceRoot;
   const serviceBase=BABYLON.MeshBuilder.CreateBox("guest-services-plinth",{width:15.8,height:.7,depth:10.8},scene);serviceBase.position.y=.35;serviceBase.material=serviceCream;serviceBase.parent=serviceRoot;
-  const serviceRoofMesh=BABYLON.MeshBuilder.CreateBox("guest-services-roof",{width:16.2,height:.8,depth:11.2},scene);serviceRoofMesh.position.y=6.9;serviceRoofMesh.material=serviceRoof;serviceRoofMesh.parent=serviceRoot;
-  const serviceCanopy=BABYLON.MeshBuilder.CreateBox("guest-services-canopy",{width:11,height:.45,depth:2.3},scene);serviceCanopy.position.set(0,4.8,5.7);serviceCanopy.material=mat(scene,"service-teal","#2f7774");serviceCanopy.parent=serviceRoot;
   const serviceSign=BABYLON.MeshBuilder.CreatePlane("guest-services-sign",{width:9,height:1.8},scene);serviceSign.position.set(0,5.8,5.13);serviceSign.parent=serviceRoot;
-  const serviceTex=new BABYLON.DynamicTexture("guest-services-sign-texture",{width:768,height:160},scene,false); serviceTex.uScale=-1; serviceTex.uOffset=1;serviceTex.drawText("GUEST SERVICES",null,108,"bold 66px Georgia","#fff4df","transparent",true);
-  const serviceSignMat=new BABYLON.StandardMaterial("guest-services-sign-material",scene);serviceSignMat.diffuseTexture=serviceTex;serviceSignMat.emissiveColor=new BABYLON.Color3(.55,.48,.38);serviceSignMat.backFaceCulling=false;serviceSign.material=serviceSignMat;
+  const serviceTex=new BABYLON.DynamicTexture("guest-services-sign-texture",{width:768,height:160},scene,false); serviceTex.uScale=-1; serviceTex.uOffset=1;serviceTex.drawText("GUEST SERVICES",null,108,"bold 66px Georgia","#fff4df","#18454c",true);
+  const serviceSignMat=new BABYLON.StandardMaterial("guest-services-sign-material",scene);serviceSignMat.diffuseTexture=serviceTex;serviceSignMat.emissiveColor=new BABYLON.Color3(.12,.12,.10);serviceSignMat.backFaceCulling=false;serviceSign.material=serviceSignMat;
   serviceSign.isPickable=true;serviceSign.actionManager=new BABYLON.ActionManager(scene);serviceSign.actionManager.registerAction(new BABYLON.ExecuteCodeAction(BABYLON.ActionManager.OnPickTrigger,()=>openPanel("guest-services")));
   const glass=mat(scene,"service-glass","#355365");
   glass.specularColor=new BABYLON.Color3(.72,.84,.93);glass.specularPower=90;
@@ -489,23 +487,102 @@ function makeScene() {
   const serviceCounter=BABYLON.MeshBuilder.CreateBox("guest-services-counter",{width:7.8,height:1.1,depth:1.1},scene);serviceCounter.position.set(0,1.25,5.6);serviceCounter.material=dark;serviceCounter.parent=serviceRoot;
    const serviceCornice=BABYLON.MeshBuilder.CreateBox("guest-services-cornice",{width:16.5,height:.32,depth:11.5},scene);
    serviceCornice.position.y=6.48;serviceCornice.material=serviceCream;serviceCornice.parent=serviceRoot;
-   const serviceRoofRidge=BABYLON.MeshBuilder.CreateBox("guest-services-roof-ridge",{width:16.4,height:.22,depth:.32},scene);
-   serviceRoofRidge.position.set(0,7.38,0);serviceRoofRidge.material=gold;serviceRoofRidge.parent=serviceRoot;
-   for(const x of [-7,7]){
-     const pilaster=BABYLON.MeshBuilder.CreateBox("guest-services-facade-pilaster",{width:.55,height:5.6,depth:.38},scene);
-     pilaster.position.set(x,3.45,5.16);pilaster.material=serviceCream;pilaster.parent=serviceRoot;
-     const capital=BABYLON.MeshBuilder.CreateBox("guest-services-pilaster-capital",{width:.9,height:.24,depth:.5},scene);
-     capital.position.set(x,6.18,5.16);capital.material=gold;capital.parent=serviceRoot;
-   }
-   for(const x of [-1.4,1.4]){
-     const mullion=BABYLON.MeshBuilder.CreateBox("guest-services-window-mullion",{width:.12,height:2.45,depth:.24},scene);
-     mullion.position.set(x,2.8,5.24);mullion.material=serviceCream;mullion.parent=serviceRoot;
-   }
-   for(let n=0;n<7;n++){
-     const valance=BABYLON.MeshBuilder.CreateBox("guest-services-canopy-stripe",{width:1.55,height:.42,depth:.12},scene);
-     valance.position.set(-4.65+n*1.55,4.55,6.84);valance.material=n%2?serviceCream:mat(scene,"guest-services-awning-stripe-"+n,"#2f7774");valance.parent=serviceRoot;
-   }
-
+  // Model in pavilion-local space. Bake decorative pieces by finish before
+  // parenting the batches, leaving the interactive sign independent.
+  const slate=applySurface(mat(scene,"pavilion-slate","#fffafe"),scene,"slate-courses","#344560","roof",3,1);
+  const enamel=mat(scene,"pavilion-enamel","#18454c");
+  const lamp=mat(scene,"pavilion-opal","#ffe9bc");
+  lamp.emissiveColor=new BABYLON.Color3(.49,.31,.13);
+  const details=new Map();
+  function ornament(mesh,x,y,z,material){
+    mesh.position.set(x,y,z);mesh.material=material;
+    if(!details.has(material))details.set(material,[]);
+    details.get(material).push(mesh);
+    return mesh;
+  }
+  function trim(x,y,z,width,height,depth,material=serviceCream){
+    return ornament(BABYLON.MeshBuilder.CreateBox("trim",{width,height,depth},scene),x,y,z,material);
+  }
+  function turned(x,y,z,height,bottom,top,material,sides=24){
+    return ornament(BABYLON.MeshBuilder.CreateCylinder("turned",{height,diameterBottom:bottom,diameterTop:top,tessellation:sides},scene),x,y,z,material);
+  }
+  function hip(x,y,z,width,depth,height,taper){
+    const mesh=turned(x,y+height/2,z,height,Math.SQRT2,Math.SQRT2*taper,slate,4);
+    mesh.bakeTransformIntoVertices(BABYLON.Matrix.RotationY(Math.PI/4).multiply(BABYLON.Matrix.Scaling(width,1,depth)));
+  }
+  hip(0,6.64,0,16.35,11.35,2.95,.73);
+  trim(0,9.61,0,12.2,.18,8.52);
+  hip(0,9.7,0,12.1,8.4,.78,.32);
+  trim(0,10.48,0,4,.12,2.84,gold);
+  trim(0,6.21,0,15.75,.13,10.75,gold);
+  for(const side of [-1,1]){
+    for(let i=-7;i<=7;i++)trim(i,6.13,side*5.27,.21,.32,.44);
+    for(const x of [-5,5]){
+      const z=side*5.04;
+      trim(x,7.56,z,1.95,1.83,1.18);
+      trim(x,7.57,z+side*.61,1.54,1.48,.08,glass);
+      trim(x,7.57,z+side*.68,.09,1.51,.08);
+      trim(x,7.57,z+side*.68,1.56,.09,.08);
+      hip(x,8.46,z,2.4,1.9,1.22,.08);
+      turned(x,9.76,z,.32,.18,.02,gold);
+    }
+    // Side windows are visible along the approach from spawn.
+    for(const z of [-3,0,3]){
+      trim(side*7.53,3.14,z,.15,3.86,2.44);
+      trim(side*7.63,3.14,z,.08,3.42,2.04,glass);
+      trim(side*7.72,3.14,z,.13,3.43,.1);
+      for(const y of [2.55,3.75])trim(side*7.72,y,z,.13,.105,2.1);
+      trim(side*7.69,1.18,z,.52,.23,2.69);
+      trim(side*7.69,5.12,z,.52,.24,2.69);
+    }
+    const x=side*4.98;
+    turned(x,2.66,6.55,3.86,.34,.25,serviceCream);
+    for(const y of [.46,4.24]){
+      trim(x,y,6.55,.62,.49,.62);
+      turned(x,y+.25,6.55,.12,.64,.64,gold);
+    }
+    trim(x-side*.48,3.77,6.55,.16,1.46,.16).rotation.z=-side*.78;
+    trim(side*6.97,3.63,5.54,.12,.14,.75,hubBronze);
+    turned(side*6.97,3.94,5.86,.64,.33,.49,lamp,8);
+    turned(side*6.97,4.36,5.86,.24,.68,.06,hubBronze,8);
+  }
+  // Glazed reception bays and panelled timber counter.
+  trim(0,3.12,5.06,7.54,2.79,.1,enamel);
+  for(const x of [-2.44,0,2.44]){
+    trim(x,3.13,5.15,2.27,2.47,.08,glass);
+    trim(x,3.86,5.21,2.32,.1,.09,gold);
+    trim(x,4.15,5.21,.08,.52,.09,gold);
+    trim(x,1.26,6.18,2.29,.82,.08,hubBronze);
+    trim(x,1.26,6.24,2.08,.64,.06,enamel);
+  }
+  trim(0,1.85,5.72,8.03,.18,1.41);
+  trim(0,1.73,6.37,8,.06,.12,gold);
+  trim(0,5.65,5.17,9.68,1.18,.21,gold);
+  trim(0,5.65,5.29,9.48,1.05,.08,enamel);
+  serviceSign.position.set(0,5.65,5.35);
+  serviceSign.scaling.y=.63;
+  for(let i=0;i<13;i++){
+    const x=(i-6)*.842,cloth=i%2?serviceCream:enamel;
+    trim(x,4.69,5.99,.845,.12,2.21,cloth).rotation.x=.26;
+    trim(x,4.29,7.03,.845,.32,.1,cloth);
+  }
+  // Octagonal lantern with a two-stage spire.
+  turned(0,10.99,0,1.2,2.5,2.5,glass,8);
+  for(let i=0;i<8;i++){
+    const angle=i*Math.PI/4;
+    turned(1.24*Math.cos(angle),11,1.24*Math.sin(angle),1.24,.19,.17,serviceCream,8);
+  }
+  turned(0,11.61,0,.2,3,3,serviceCream,8);
+  turned(0,12.02,0,.65,3.25,1.63,slate,8);
+  turned(0,13.15,0,1.64,1.64,.09,slate,8);
+  turned(0,14.18,0,.68,.13,.04,gold);
+  ornament(BABYLON.MeshBuilder.CreateSphere("finial",{diameter:.34,segments:10},scene),0,14,0,gold);
+  for(const [finish,parts] of details){
+    const batch=BABYLON.Mesh.MergeMeshes(parts,true,true);
+    batch.name="pavilion-"+finish.name;batch.parent=serviceRoot;
+    batch.isPickable=false;batch.receiveShadows=true;
+    if(finish===slate||finish===serviceCream||finish===enamel)shadows.addShadowCaster(batch);
+  }
   // Interactive in-world news board opposite Guest Services.
   const newsRoot=new BABYLON.TransformNode("park-news-board",scene);newsRoot.position.set(27,0,113);newsRoot.rotation.y=-Math.PI/2;
   const newsPosts=mat(scene,"news-board-posts","#49372e"),newsFrame=mat(scene,"news-board-frame","#c59a55"),newsBack=mat(scene,"news-board-back","#23384d");
