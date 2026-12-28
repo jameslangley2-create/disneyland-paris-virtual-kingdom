@@ -479,26 +479,36 @@ toolbar.addEventListener("click",e=>{
 
 document.getElementById("close-panel").addEventListener("click",()=>ui.panel.classList.add("hidden"));
 ui.panel.addEventListener("click",e=>{if(e.target===ui.panel)ui.panel.classList.add("hidden");});
-window.addEventListener("keydown",e=>{keys.add(e.key.toLowerCase());if(["arrowup","arrowdown","arrowleft","arrowright"," "].includes(e.key.toLowerCase()))e.preventDefault();});
+// Unified keyboard + multi-touch controls. Movement is camera-relative on every device.
+let jumpQueued=false;
+const isTypingTarget=target=>target instanceof HTMLElement && (target.isContentEditable || /INPUT|TEXTAREA|SELECT|BUTTON/.test(target.tagName));
+window.addEventListener("keydown",e=>{
+  const key=e.key.toLowerCase();
+  if(isTypingTarget(e.target))return;
+  if(["w","a","s","d","arrowup","arrowdown","arrowleft","arrowright","shift"," "].includes(key))e.preventDefault();
+  if(key===" "&&!e.repeat)jumpQueued=true;
+  keys.add(key);
+});
 window.addEventListener("keyup",e=>keys.delete(e.key.toLowerCase()));
-window.addEventListener("blur",()=>keys.clear());
-const stick=document.getElementById("stick"), knob=document.getElementById("stick-knob"), runButton=document.getElementById("run-button");
-let stickPointer=null;
+const stick=document.getElementById("stick"),knob=document.getElementById("stick-knob");
+const runButton=document.getElementById("run-button"),jumpButton=document.getElementById("jump-button");
+let stickPointer=null,runPointer=null,jumpPointer=null;
 function moveStick(e){
   const r=stick.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;
   let dx=e.clientX-cx,dy=e.clientY-cy;
-  const max=Math.max(1,(Math.min(r.width,r.height)-knob.offsetWidth)/2-5);
+  const max=Math.max(1,(Math.min(r.width,r.height)-knob.offsetWidth)/2-4);
   const len=Math.hypot(dx,dy);
   if(len>max){dx=dx/len*max;dy=dy/len*max;}
   let x=dx/max,y=dy/max;
-  const magnitude=Math.hypot(x,y),deadZone=.12;
+  const magnitude=Math.hypot(x,y),deadZone=.1;
   if(magnitude<deadZone){x=0;y=0;}else{const scaled=(magnitude-deadZone)/(1-deadZone);x=x/magnitude*scaled;y=y/magnitude*scaled;}
   state.moveX=x;state.moveZ=-y;
-  knob.style.transform='translate('+dx+'px,'+dy+'px)';
+  knob.style.transform="translate("+dx+"px,"+dy+"px)";
 }
 function resetStick(){
-  if(stickPointer!==null && stick.hasPointerCapture?.(stickPointer))stick.releasePointerCapture(stickPointer);
-  stickPointer=null;state.moveX=0;state.moveZ=0;knob.style.transform='translate(0px,0px)';
+  const id=stickPointer;stickPointer=null;state.moveX=0;state.moveZ=0;
+  knob.style.transform="translate(0px,0px)";
+  if(id!==null&&stick.hasPointerCapture?.(id))stick.releasePointerCapture(id);
 }
 stick.addEventListener("pointerdown",e=>{
   if(stickPointer!==null)return;
@@ -507,27 +517,56 @@ stick.addEventListener("pointerdown",e=>{
   moveStick(e);
 });
 stick.addEventListener("pointermove",e=>{if(e.pointerId===stickPointer){e.preventDefault();moveStick(e);}});
-stick.addEventListener("pointerup",e=>{if(e.pointerId===stickPointer)resetStick();});
-stick.addEventListener("pointercancel",e=>{if(e.pointerId===stickPointer)resetStick();});
-stick.addEventListener("lostpointercapture",()=>{stickPointer=null;state.moveX=0;state.moveZ=0;knob.style.transform='translate(0px,0px)';});
-window.addEventListener("blur",()=>{keys.clear();resetStick();state.running=false;});
-runButton.addEventListener("pointerdown",e=>{e.preventDefault();state.running=true;try{runButton.setPointerCapture(e.pointerId);}catch(_){}});
-["pointerup","pointercancel","lostpointercapture"].forEach(ev=>runButton.addEventListener(ev,()=>state.running=false));
+["pointerup","pointercancel","lostpointercapture"].forEach(ev=>stick.addEventListener(ev,()=>{if(stickPointer!==null)resetStick();}));
+runButton.addEventListener("pointerdown",e=>{
+  if(runPointer!==null)return;e.preventDefault();runPointer=e.pointerId;state.running=true;
+  try{runButton.setPointerCapture(e.pointerId);}catch(_){}
+});
+["pointerup","pointercancel","lostpointercapture"].forEach(ev=>runButton.addEventListener(ev,()=>{runPointer=null;state.running=false;}));
+jumpButton.addEventListener("pointerdown",e=>{
+  if(jumpPointer!==null)return;e.preventDefault();jumpPointer=e.pointerId;jumpQueued=true;
+  try{jumpButton.setPointerCapture(e.pointerId);}catch(_){}
+});
+["pointerup","pointercancel","lostpointercapture"].forEach(ev=>jumpButton.addEventListener(ev,()=>{jumpPointer=null;}));
+function releaseAllControls(){
+  keys.clear();resetStick();runPointer=null;jumpPointer=null;state.running=false;
+}
+window.addEventListener("blur",releaseAllControls);
+document.addEventListener("visibilitychange",()=>{if(document.hidden)releaseAllControls();});
+let verticalVelocity=0;
+const gravity=-24,jumpImpulse=9;
 engine.runRenderLoop(()=>{
-  const dt=Math.min(engine.getDeltaTime()/1000,.05), forward=(keys.has("w")||keys.has("arrowup")?1:0)-(keys.has("s")||keys.has("arrowdown")?1:0)+state.moveZ, side=(keys.has("d")||keys.has("arrowright")?1:0)-(keys.has("a")||keys.has("arrowleft")?1:0)+state.moveX;
-  const len=Math.hypot(forward,side);if(len>.05){
-    const speed=(state.running||keys.has("shift")?10:6)*dt;const f=forward/len,s=side/len;
-    const nextX=BABYLON.Scalar.Clamp(world.player.position.x+s*speed,-32,32);
-    const nextZ=BABYLON.Scalar.Clamp(world.player.position.z-f*speed,-58,78);
+  const dt=Math.min(engine.getDeltaTime()/1000,.05);
+  const forwardInput=(keys.has("w")?1:0)-(keys.has("s")?1:0)+state.moveZ;
+  const sideInput=(keys.has("d")?1:0)-(keys.has("a")?1:0)+state.moveX;
+  const inputLength=Math.hypot(forwardInput,sideInput);
+  if(inputLength>.04){
+    const camera=world.camera;
+    const viewForward=camera.getDirection(BABYLON.Axis.Z);
+    viewForward.y=0;viewForward.normalize();
+    const viewRight=camera.getDirection(BABYLON.Axis.X);
+    viewRight.y=0;viewRight.normalize();
+    const moveX=(viewForward.x*forwardInput+viewRight.x*sideInput)/Math.max(1,inputLength);
+    const moveZ=(viewForward.z*forwardInput+viewRight.z*sideInput)/Math.max(1,inputLength);
+    const speed=(state.running||keys.has("shift")?10:6)*dt;
+    const nextX=BABYLON.Scalar.Clamp(world.player.position.x+moveX*speed,-32,32);
+    const nextZ=BABYLON.Scalar.Clamp(world.player.position.z+moveZ*speed,-58,78);
     world.player.position.x=nextX;
     if(state.gateOpened||nextZ>=47.5)world.player.position.z=nextZ;
-    world.player.rotation.y=Math.atan2(s,-f);
+    world.player.rotation.y=Math.atan2(moveX,moveZ);
     const gait=Math.sin(performance.now()*.012)*.48;
     world.avatarParts.legs.forEach((leg,i)=>{leg.rotation.x=gait*(i===0?1:-1);});
     world.avatarParts.arms.forEach((arm,i)=>{arm.rotation.x=-gait*(i===0?1:-1)*.72;});
   }else{
     world.avatarParts.legs.forEach(leg=>leg.rotation.x*=.78);
     world.avatarParts.arms.forEach(arm=>arm.rotation.x*=.78);
+  }
+  if(jumpQueued&&world.player.position.y<=.001){verticalVelocity=jumpImpulse;}
+  jumpQueued=false;
+  if(world.player.position.y>0||verticalVelocity>0){
+    verticalVelocity+=gravity*dt;
+    world.player.position.y=Math.max(0,world.player.position.y+verticalVelocity*dt);
+    if(world.player.position.y===0)verticalVelocity=0;
   }
   const gateDistance=Math.hypot(world.player.position.x,world.player.position.z-49);
   const canEnter=!state.gateOpened&&gateDistance<12;
