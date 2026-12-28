@@ -235,18 +235,30 @@ function makeScene() {
    const walkInset=BABYLON.MeshBuilder.CreateGround("esplanade-walk-inset",{width:20,height:34},scene);walkInset.position.set(0,.08,67);walkInset.material=paving;
    const forecourtFlowerPink=mat(scene,"floral-pink","#d77a9b"),forecourtFlowerGold=mat(scene,"floral-gold","#e7c66d"),forecourtFlowerWhite=mat(scene,"floral-white","#f4e9d6");
    for(const side of [-1,1]){for(const z of [56,68,80]){const bed=BABYLON.MeshBuilder.CreateBox("esplanade-avenue-planter",{width:5.5,height:.65,depth:4.2},scene);bed.position.set(side*29,.34,z);bed.material=hubBorder;const hedge=BABYLON.MeshBuilder.CreateSphere("esplanade-avenue-topiary",{diameter:3.4,segments:12},scene);hedge.position.set(side*29,1.95,z);hedge.scaling.y=.8;hedge.material=hubLeaves;}const lamp=BABYLON.MeshBuilder.CreateCylinder("esplanade-avenue-lamp",{height:6.5,diameter:.22,tessellation:10},scene);lamp.position.set(side*19,3.25,65);lamp.material=hubIron;const lampTop=BABYLON.MeshBuilder.CreateSphere("esplanade-avenue-lamp-globe",{diameter:1,segments:12},scene);lampTop.position.set(side*19,6.7,65);lampTop.material=hubGlow;const rail=BABYLON.MeshBuilder.CreateBox("esplanade-avenue-rail",{width:.18,height:1.05,depth:31},scene);rail.position.set(side*36,.55,67);rail.material=hubIron;}
-   function makeEsplanadeBoard(name,x,z,title,subtitle,action,colour){
-     const root=new BABYLON.TransformNode(name,scene);root.position.set(x,0,z);
-     for(const dx of [-5,5]){const post=BABYLON.MeshBuilder.CreateBox(name+"-post",{width:.5,height:5.6,depth:.55},scene);post.position.set(dx,2.8,0);post.material=dark;post.parent=root;}
-     const backing=BABYLON.MeshBuilder.CreateBox(name+"-backing",{width:11,height:4.6,depth:.5},scene);backing.position.y=3.4;backing.material=colour;backing.parent=root;
-     const face=BABYLON.MeshBuilder.CreatePlane(name+"-face",{width:10.5,height:4.1},scene);face.position.set(0,3.4,.27);face.parent=root;
-     const tex=new BABYLON.DynamicTexture(name+"-texture",{width:900,height:360},scene,false);tex.uScale=-1;tex.uOffset=1;const c=tex.getContext();c.fillStyle="#20384a";c.fillRect(0,0,900,360);c.fillStyle="#e8c77f";c.font="bold 62px Georgia";c.fillText(title,42,105);c.fillStyle="#fff2d9";c.font="32px Arial";c.fillText(subtitle,42,195);c.fillStyle="#d7e2e8";c.font="26px Arial";c.fillText("VIRTUAL KINGDOM",42,275);tex.update();
-     const material=new BABYLON.StandardMaterial(name+"-material",scene);material.diffuseTexture=tex;material.emissiveColor=new BABYLON.Color3(.5,.5,.5);material.backFaceCulling=false;face.material=material;face.isPickable=true;face.actionManager=new BABYLON.ActionManager(scene);face.actionManager.registerAction(new BABYLON.ExecuteCodeAction(BABYLON.ActionManager.OnPickTrigger,action));
-     const roof=BABYLON.MeshBuilder.CreateBox(name+"-roof",{width:12,height:.5,depth:1.5},scene);roof.position.set(0,6.1,.1);roof.material=gold;roof.parent=root;
-   }
-   makeEsplanadeBoard("esplanade-quest-pavilion",-27,91,"QUESTS","Adventures · Discoveries · Rewards",()=>openPanel("quest"),hubBlue);
-   makeEsplanadeBoard("esplanade-pin-trading",27,91,"PIN TRADING","Show your collection · Events soon",()=>openPanel("lanyard"),hubLeaves);
-   const directoryRoot=new BABYLON.TransformNode("park-directory-monument",scene);directoryRoot.position.set(0,0,61);
+   // Park-style pin trading kiosk with canopy, counter and enamel pin display.
+const pinStall=new BABYLON.TransformNode("esplanade-pin-trading-stall",scene);pinStall.position.set(27,0,91);
+const stallWood=applySurface(mat(scene,"pin-stall-wood","#704b32"),scene,"pin-stall-grain","#704b32","grain",2,2);
+const stallCream=mat(scene,"pin-stall-cream","#f3e3c8"),stallGold=mat(scene,"pin-stall-gold","#c79c55"),stallTeal=mat(scene,"pin-stall-teal","#2c6b70"),stallRed=mat(scene,"pin-stall-red","#9b4c4c");
+const stallBase=BABYLON.MeshBuilder.CreateBox("pin-stall-base",{width:11.5,height:.35,depth:9.2},scene);stallBase.position.y=.18;stallBase.material=stallCream;stallBase.parent=pinStall;
+const stallCounter=BABYLON.MeshBuilder.CreateBox("pin-stall-counter",{width:10.4,height:1.25,depth:1.55},scene);stallCounter.position.set(0,1.05,-2.85);stallCounter.material=stallWood;stallCounter.parent=pinStall;
+const stallCounterTop=BABYLON.MeshBuilder.CreateBox("pin-stall-countertop",{width:10.8,height:.18,depth:1.85},scene);stallCounterTop.position.set(0,1.76,-2.85);stallCounterTop.material=stallGold;stallCounterTop.parent=pinStall;
+const counterFront=BABYLON.MeshBuilder.CreateBox("pin-stall-counter-front",{width:9.5,height:.8,depth:.12},scene);counterFront.position.set(0,1.05,-3.64);counterFront.material=stallTeal;counterFront.parent=pinStall;
+const stallHeader=BABYLON.MeshBuilder.CreateBox("pin-stall-header",{width:9.7,height:1.05,depth:.45},scene);stallHeader.position.set(0,4.95,3.65);stallHeader.material=stallWood;stallHeader.parent=pinStall;
+const headerFace=BABYLON.MeshBuilder.CreatePlane("pin-stall-header-face",{width:9.2,height:.78},scene);headerFace.position.set(0,4.95,3.4);headerFace.rotation.y=Math.PI;headerFace.parent=pinStall;
+const headerTex=new BABYLON.DynamicTexture("pin-stall-header-texture",{width:900,height:120},scene,false);headerTex.uScale=-1;headerTex.uOffset=1;headerTex.drawText("PIN TRADING",null,83,"bold 64px Georgia","#fff0d4","transparent",true);
+const headerMat=new BABYLON.StandardMaterial("pin-stall-header-material",scene);headerMat.diffuseTexture=headerTex;headerMat.emissiveColor=new BABYLON.Color3(.55,.48,.38);headerMat.backFaceCulling=false;headerFace.material=headerMat;
+const stallDisplay=BABYLON.MeshBuilder.CreateBox("pin-stall-display-board",{width:9.6,height:3.6,depth:.42},scene);stallDisplay.position.set(0,3.25,3.45);stallDisplay.material=stallCream;stallDisplay.parent=pinStall;
+const displayInner=BABYLON.MeshBuilder.CreateBox("pin-stall-display-inner",{width:8.9,height:2.95,depth:.12},scene);displayInner.position.set(0,3.25,3.18);displayInner.material=stallTeal;displayInner.parent=pinStall;
+const pinDisplayColours=["#d9a83f","#b84e58","#4e8498","#8b6a9d","#5c986f","#d18b4e"];
+for(let i=0;i<6;i++){const badge=BABYLON.MeshBuilder.CreateCylinder("pin-stall-sample-pin",{diameter:1.05,height:.2,tessellation:24},scene);badge.position.set(-3.25+i*1.3,3.05,3.05);badge.rotation.x=Math.PI/2;badge.material=mat(scene,"pin-stall-sample-"+i,pinDisplayColours[i]);badge.parent=pinStall;}
+const roof=BABYLON.MeshBuilder.CreateBox("pin-stall-canopy-roof",{width:12.2,height:.55,depth:9.8},scene);roof.position.set(0,6.05,0);roof.material=stallRed;roof.parent=pinStall;
+for(const x of [-5.1,5.1])for(const z of [-3.9,3.9]){const post=BABYLON.MeshBuilder.CreateBox("pin-stall-canopy-post",{width:.38,height:5.8,depth:.38},scene);post.position.set(x,2.9,z);post.material=stallWood;post.parent=pinStall;}
+for(let i=0;i<6;i++){const stripe=BABYLON.MeshBuilder.CreateBox("pin-stall-canopy-valance",{width:2,height:.75,depth:.22},scene);stripe.position.set(-5+i*2,5.68,-4.9);stripe.material=i%2?stallCream:stallRed;stripe.parent=pinStall;}
+const stallCounterSign=BABYLON.MeshBuilder.CreatePlane("pin-stall-counter-sign",{width:5.8,height:.55},scene);stallCounterSign.position.set(0,1.05,-3.72);stallCounterSign.rotation.y=Math.PI;stallCounterSign.parent=pinStall;
+const counterTex=new BABYLON.DynamicTexture("pin-stall-counter-texture",{width:700,height:100},scene,false);counterTex.uScale=-1;counterTex.uOffset=1;counterTex.drawText("COLLECT · DISPLAY · TRADE",null,70,"bold 42px Arial","#fff2d9","transparent",true);
+const counterMat=new BABYLON.StandardMaterial("pin-stall-counter-material",scene);counterMat.diffuseTexture=counterTex;counterMat.emissiveColor=new BABYLON.Color3(.5,.5,.5);counterMat.backFaceCulling=false;stallCounterSign.material=counterMat;
+[stallDisplay,stallCounterTop,headerFace].forEach(mesh=>{mesh.isPickable=true;mesh.actionManager=new BABYLON.ActionManager(scene);mesh.actionManager.registerAction(new BABYLON.ExecuteCodeAction(BABYLON.ActionManager.OnPickTrigger,()=>openPanel("lanyard")));});
+const directoryRoot=new BABYLON.TransformNode("park-directory-monument",scene);directoryRoot.position.set(0,0,61);
    const directoryPanel=BABYLON.MeshBuilder.CreateBox("park-directory-panel",{width:12,height:4.6,depth:.55},scene);directoryPanel.position.y=3;directoryPanel.material=hubBlue;directoryPanel.parent=directoryRoot;
    const directoryFace=BABYLON.MeshBuilder.CreatePlane("park-directory-face",{width:11,height:4.1},scene);directoryFace.position.set(0,3,.3);directoryFace.parent=directoryRoot;
    const directoryTex=new BABYLON.DynamicTexture("park-directory-texture",{width:900,height:360},scene,false);directoryTex.uScale=-1;directoryTex.uOffset=1;const dctx=directoryTex.getContext();dctx.fillStyle="#263e50";dctx.fillRect(0,0,900,360);dctx.fillStyle="#e8c77f";dctx.font="bold 52px Georgia";dctx.fillText("WELCOME TO THE PARK",42,90);dctx.fillStyle="#fff2d9";dctx.font="32px Arial";dctx.fillText("Continue through the gates to explore",42,185);directoryTex.update();
@@ -264,8 +276,27 @@ function makeScene() {
      }
      const rail=BABYLON.MeshBuilder.CreateBox("hub-wall-rail",{width:.16,height:.12,depth:85},scene);rail.position.set(side*40.8,3.05,99);rail.material=wallIron;
    }
-   const backWall=BABYLON.MeshBuilder.CreateBox("hub-themed-back-wall",{width:82,height:2.5,depth:.9},scene);backWall.position.set(0,1.25,143.5);backWall.material=wallStone;
+   for(const side of [-1,1]){const segment=BABYLON.MeshBuilder.CreateBox("hub-front-wall-segment",{width:27,height:2.5,depth:.9},scene);segment.position.set(side*26.5,1.25,84.5);segment.material=wallStone;const segmentCap=BABYLON.MeshBuilder.CreateBox("hub-front-wall-cap",{width:27.5,height:.22,depth:1.25},scene);segmentCap.position.set(side*26.5,2.62,84.5);segmentCap.material=wallTrim;}
+for(const x of [-13.5,13.5]){const entryPier=BABYLON.MeshBuilder.CreateBox("esplanade-entry-pier",{width:1.6,height:4.4,depth:1.6},scene);entryPier.position.set(x,2.2,84.5);entryPier.material=serviceCream;const entryCap=BABYLON.MeshBuilder.CreateBox("esplanade-entry-pier-cap",{width:2,height:.3,depth:2},scene);entryCap.position.set(x,4.55,84.5);entryCap.material=wallTrim;}
+const entryHeader=BABYLON.MeshBuilder.CreateBox("esplanade-entry-header",{width:27.5,height:1.1,depth:1.5},scene);entryHeader.position.set(0,5.1,84.5);entryHeader.material=wallStone;
+const entryLabel=BABYLON.MeshBuilder.CreatePlane("esplanade-entry-label",{width:20,height:.7},scene);entryLabel.position.set(0,5.1,83.72);
+const entryTex=new BABYLON.DynamicTexture("esplanade-entry-texture",{width:1000,height:100},scene,false);entryTex.uScale=-1;entryTex.uOffset=1;entryTex.drawText("THE ESPLANADE",null,72,"bold 48px Georgia","#59442a","transparent",true);
+const entryMat=new BABYLON.StandardMaterial("esplanade-entry-material",scene);entryMat.diffuseTexture=entryTex;entryMat.emissiveColor=new BABYLON.Color3(.5,.45,.35);entryMat.backFaceCulling=false;entryLabel.material=entryMat;
+const backWall=BABYLON.MeshBuilder.CreateBox("hub-themed-back-wall",{width:82,height:2.5,depth:.9},scene);backWall.position.set(0,1.25,143.5);backWall.material=wallStone;
    const backCap=BABYLON.MeshBuilder.CreateBox("hub-back-wall-cap",{width:82.5,height:.22,depth:1.25},scene);backCap.position.set(0,2.62,143.5);backCap.material=wallTrim;
+const welcomeSignRoot=new BABYLON.TransformNode("esplanade-welcome-sign",scene);welcomeSignRoot.position.set(0,0,142.82);
+const welcomeBacking=BABYLON.MeshBuilder.CreateBox("esplanade-welcome-backing",{width:29,height:9.4,depth:.75},scene);welcomeBacking.position.y=8.2;welcomeBacking.material=hubBlue;welcomeBacking.parent=welcomeSignRoot;
+for(const x of [-15.1,15.1]){const support=BABYLON.MeshBuilder.CreateBox("esplanade-welcome-support",{width:.9,height:9.5,depth:1.1},scene);support.position.set(x,4.75,0);support.material=wallTrim;support.parent=welcomeSignRoot;}
+const welcomeFace=BABYLON.MeshBuilder.CreatePlane("esplanade-welcome-face",{width:28,height:8.7},scene);welcomeFace.position.set(0,8.2,-.42);welcomeFace.rotation.y=Math.PI;welcomeFace.parent=welcomeSignRoot;
+const welcomeTex=new BABYLON.DynamicTexture("esplanade-welcome-texture",{width:1400,height:440},scene,false);welcomeTex.uScale=-1;welcomeTex.uOffset=1;
+const wc=welcomeTex.getContext();wc.fillStyle="#20384c";wc.fillRect(0,0,1400,440);const grad=wc.createLinearGradient(0,0,1400,440);grad.addColorStop(0,"#294e64");grad.addColorStop(.5,"#172d42");grad.addColorStop(1,"#3d5262");wc.fillStyle=grad;wc.fillRect(0,0,1400,440);
+wc.strokeStyle="#d7b66d";wc.lineWidth=9;wc.strokeRect(18,18,1364,404);wc.strokeStyle="#8d754b";wc.lineWidth=2;wc.strokeRect(34,34,1332,372);
+wc.beginPath();wc.arc(700,126,76,0,Math.PI*2);wc.fillStyle="#e1c17b";wc.fill();wc.strokeStyle="#fff0cb";wc.lineWidth=7;wc.stroke();
+wc.fillStyle="#263e52";wc.beginPath();wc.moveTo(655,163);wc.lineTo(655,115);wc.lineTo(678,115);wc.lineTo(678,89);wc.lineTo(700,62);wc.lineTo(722,89);wc.lineTo(722,115);wc.lineTo(745,115);wc.lineTo(745,163);wc.closePath();wc.fill();
+wc.fillStyle="#fff0cb";wc.beginPath();wc.arc(700,126,9,0,Math.PI*2);wc.fill();
+wc.fillStyle="#f3dfb7";wc.textAlign="center";wc.font="bold 65px Georgia";wc.fillText("VIRTUAL KINGDOM",700,265);wc.fillStyle="#e6c77f";wc.font="bold 43px Georgia";wc.fillText("WELCOME TO THE GAME",700,328);wc.fillStyle="#e6e1d5";wc.font="27px Arial";wc.fillText("YOUR ADVENTURE STARTS HERE",700,378);welcomeTex.update();
+const welcomeMat=new BABYLON.StandardMaterial("esplanade-welcome-material",scene);welcomeMat.diffuseTexture=welcomeTex;welcomeMat.emissiveColor=new BABYLON.Color3(.45,.45,.45);welcomeMat.backFaceCulling=false;welcomeFace.material=welcomeMat;
+
    for(const x of [-34,-22,-10,10,22,34]){
      const planter=BABYLON.MeshBuilder.CreateBox("hub-perimeter-flower-planter",{width:7.5,height:.65,depth:2.8},scene);planter.position.set(x,.34,139.5);planter.material=hubBorder;
      for(let i=0;i<7;i++){
@@ -592,9 +623,10 @@ function drawZoneMap(canvas,zoom=1,mini=false){
   for(let i=0;i<50;i++){const x=-41+(i*17%83),z=-59+(i*29%205);dot(x,z,.3,"#3d6249","#3d6249");}
   // VMK-inspired Esplanade: social hub, services, quests, pins and central fountain.
    block(0,112,78,58,"#b6a98f","#e1d3b7");block(0,112,72,52,"#c7baa1","#e8dcc6");dot(0,112,6.2,"#5d9ab0","#e2c77f");dot(-27,113,2.1,"#c98e87");dot(27,113,2.1,"#c59a55");
-   label("VIRTUAL KINGDOM ESPLANADE",0,137,13);if(!mini){label("GUEST SERVICES",-27,103,9);label("PARK NEWS",27,103,9);label("QUESTS",-27,82,10);label("PIN TRADING",27,82,10);}
+   label("VIRTUAL KINGDOM ESPLANADE",0,137,13);if(!mini){label("GUEST SERVICES",-27,103,9);label("PARK NEWS",27,103,9);label("PIN TRADING STALL",27,82,9);label("WELCOME",0,143,8);}
    block(0,67,72,36,"#c7baa1","#e8dcc6");block(0,67,26,36,"#b6a17c","#e1d3b7");
    for(const side of [-1,1]){for(const z of [56,68,80])dot(side*29,z,1.8,"#3d704d","#d0bd91");line([[side*36,52],[side*36,82]],"#9a855e",1.5);}
+    line([[-40,84],[-13.5,84]],"#d4c19d",2);line([[13.5,84],[40,84]],"#d4c19d",2);line([[-40,84],[-40,143],[40,143],[40,84]],"#d4c19d",2);
    block(0,61,13,2,"#344d68","#d0ad69");label("PARK DIRECTORY",0,57,8);
    line([[-13,47],[-9,47],[0,47],[9,47],[13,47]],"#e4c77e",3.4);dot(-10,47,1.3,"#d8c59f");dot(10,47,1.3,"#d8c59f");label("DISNEYLAND PARK GATES",0,53,10,"#f5d88f");
    block(0,0,22,92,"#c4b69a","#e1d4bb");line([[-11,39],[-11,22],[-11,5]],"#dfd0b1",1.2);line([[11,39],[11,22],[11,5]],"#dfd0b1",1.2);label("MAIN STREET U.S.A.",0,4,13);
@@ -649,7 +681,7 @@ function openPanel(type){
   }else if(type==="map"){
     ui.panelTitle.textContent="Esplanade & Disneyland Park";
     ui.panel.classList.add("map-panel");
-    ui.panelContent.innerHTML='<p class="map-intro">Explore the VMK-inspired Esplanade, its fountain, Guest Services, quest pavilion and pin-trading board. Walk down the promenade, pass through the Disneyland Park gates and enter Main Street. Zoom out to see the whole route.</p><div class="zone-map-wrap"><canvas id="zone-map-canvas" width="760" height="650" aria-label="Full map of the Esplanade and Disneyland Park"></canvas></div><div class="map-zoom-row"><label for="map-zoom">MAP ZOOM</label><input id="map-zoom" type="range" min="0.55" max="2.2" step="0.05" value="0.7"><span id="map-zoom-value">70%</span></div><div class="map-legend"><span><i class="legend-player"></i>You</span><span><i class="legend-castle"></i>Castle</span><span><i class="legend-shop"></i>Shops</span><span><i class="legend-hub"></i>Esplanade</span><span><i class="legend-gate"></i>Park Gates</span><span><i class="legend-path"></i>Paths</span></div>';
+    ui.panelContent.innerHTML='<p class="map-intro">Explore the VMK-inspired Esplanade, its fountain, Guest Services, park-news board and pin-trading stall. Walk down the promenade, pass through the Disneyland Park gates and enter Main Street. Zoom out to see the whole route.</p><div class="zone-map-wrap"><canvas id="zone-map-canvas" width="760" height="650" aria-label="Full map of the Esplanade and Disneyland Park"></canvas></div><div class="map-zoom-row"><label for="map-zoom">MAP ZOOM</label><input id="map-zoom" type="range" min="0.55" max="2.2" step="0.05" value="0.7"><span id="map-zoom-value">70%</span></div><div class="map-legend"><span><i class="legend-player"></i>You</span><span><i class="legend-castle"></i>Castle</span><span><i class="legend-shop"></i>Shops</span><span><i class="legend-hub"></i>Esplanade</span><span><i class="legend-gate"></i>Park Gates</span><span><i class="legend-path"></i>Paths</span></div>';
     const zoom=document.getElementById("map-zoom");
     zoom.addEventListener("input",()=>{state.mapZoom=Number(zoom.value);document.getElementById("map-zoom-value").textContent=Math.round(state.mapZoom*100)+"%";drawZoneMap(document.getElementById("zone-map-canvas"),state.mapZoom,false);});
     requestAnimationFrame(()=>drawZoneMap(document.getElementById("zone-map-canvas"),state.mapZoom,false));
@@ -777,15 +809,14 @@ engine.runRenderLoop(()=>{
   world.scene.getMeshByName("fountain-top").position.y=4.45+Math.sin(performance.now()*.003)*.08;
   const nearCastle=Math.hypot(p.x,p.z+18)<16,nearShop=Math.hypot(p.x+17,p.z-11)<13;
   const nearNews=Math.hypot(p.x-27,p.z-113)<12;
-   const nearQuestBoard=Math.hypot(p.x+27,p.z-91)<11;
-   const nearPinBoard=Math.hypot(p.x-27,p.z-91)<11;
+   const nearPinStall=Math.hypot(p.x-27,p.z-91)<11;
    const nearServices=Math.hypot(p.x+27,p.z-113)<12;
    guestServicesButton.classList.toggle("hidden",!nearServices);
   readNewsButton.classList.toggle("hidden",!nearNews);
   const shops=[{id:"cafe",x:-17,z:22,name:"Café Belle"},{id:"arcade",x:17,z:22,name:"Discovery Arcade"},{id:"gifts",x:-17,z:39,name:"Castle Gifts"},{id:"bakery",x:17,z:39,name:"Market Street Bakery"}];
   const nearby=shops.find(shop=>Math.hypot(p.x-shop.x,p.z-(shop.z+8))<9);
   state.nearStore=nearby?nearby.id:null;visitShopButton.classList.toggle("hidden",!nearby);if(nearby)visitShopButton.innerHTML="VISIT "+nearby.name.toUpperCase()+" <span>✦</span>";
-  document.getElementById("hint").textContent=nearServices?"✦ Guest Services · Park information and help":canEnter?"✦ Disneyland Park entrance · Ready to enter?":nearNews?"✦ Park News · Read the latest Kingdom updates":nearQuestBoard?"✦ Quest Pavilion · Tap to open the Quest Journal":nearPinBoard?"✦ Pin Trading · Tap to view your lanyard":nearby?"✦ "+nearby.name+" · Visit to browse keepsakes":p.z>88?"✦ Esplanade · Fountain, Guest Services, quests and pin trading":p.z>49?"✦ Esplanade promenade · Continue towards the Disneyland Park gates":nearCastle?"✦ Sleeping Beauty Castle":nearShop?"✦ Main Street Emporium":"WASD / arrows to explore · Walk up to places to discover them";
+  document.getElementById("hint").textContent=nearServices?"✦ Guest Services · Park information and help":canEnter?"✦ Disneyland Park entrance · Ready to enter?":nearNews?"✦ Park News · Read the latest Kingdom updates":nearPinStall?"✦ Pin Trading Stall · Tap the display to view your lanyard":nearby?"✦ "+nearby.name+" · Visit to browse keepsakes":p.z>88?"✦ Esplanade · Fountain, Guest Services, quests and pin trading":p.z>49?"✦ Esplanade promenade · Continue towards the Disneyland Park gates":nearCastle?"✦ Sleeping Beauty Castle":nearShop?"✦ Main Street Emporium":"WASD / arrows to explore · Walk up to places to discover them";
   world.scene.render();
 });
 window.addEventListener("resize",()=>engine.resize());
