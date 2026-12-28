@@ -27,8 +27,45 @@ const pinCatalog={
 function pinById(id){return pinCatalog[id]||null;}
 function pinArtwork(pin,size=""){
  const c=pin.colors||["#f5d58c","#a34b50","#263c60"];
- const shape=pin.shape==="star"?"M50 3 L61 35 L96 36 L68 57 L78 91 L50 71 L22 91 L32 57 L4 36 L39 35 Z":pin.shape==="shield"?"M50 5 L88 18 L84 62 Q78 83 50 96 Q22 83 16 62 L12 18 Z":"M50 4 C75 4 94 23 94 50 C94 77 75 96 50 96 C25 96 6 77 6 50 C6 23 25 4 50 4 Z";
- return '<div class="pin-art '+size+'"><svg viewBox="0 0 100 100" role="img" aria-label="'+pin.name+' enamel pin"><defs><linearGradient id="metal-'+pin.id+'" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff2bd"/><stop offset=".35" stop-color="#b98237"/><stop offset=".68" stop-color="#fff0b1"/><stop offset="1" stop-color="#8e5c24"/></linearGradient><linearGradient id="enamel-'+pin.id+'" x1="0" y1="0" x2=".8" y2="1"><stop stop-color="'+c[0]+'"/><stop offset=".55" stop-color="'+c[1]+'"/><stop offset="1" stop-color="'+c[2]+'"/></linearGradient></defs><path d="'+shape+'" fill="#080e19" transform="translate(0 3)"/><path d="'+shape+'" fill="url(#metal-'+pin.id+')" stroke="#fff0b8" stroke-width="2"/><path d="'+shape+'" fill="url(#enamel-'+pin.id+')" stroke="#815c2d" stroke-width="2" transform="translate(0 0) scale(.83) translate(10 10)"/><path d="M24 24 Q43 8 67 20" fill="none" stroke="#fff" stroke-opacity=".38" stroke-width="5" stroke-linecap="round"/><text x="50" y="62" text-anchor="middle" font-size="29">'+pin.glyph+'</text><circle cx="50" cy="50" r="46" fill="none" stroke="#fff8d9" stroke-opacity=".45" stroke-width="1.5"/></svg></div>';
+ const id=pin.id;
+ const shapes={
+  star:"M50 3 L61 35 L96 36 L68 57 L78 94 L50 73 L22 94 L32 57 L4 36 L39 35 Z",
+  shield:"M50 4 L89 18 L85 62 Q78 84 50 97 Q22 84 15 62 L11 18 Z",
+  round:"M50 4 C76 4 96 24 96 50 C96 76 76 96 50 96 C24 96 4 76 4 50 C4 24 24 4 50 4 Z"
+ };
+ const silhouette=shapes[pin.shape]||shapes.round;
+ let art="";
+ switch(id){
+  case "castle-pin":
+   art='<path d="M25 69V49L33 49V34L41 34V48H46V25L50 14L55 25V48H60V34H68V49H76V69Z" fill="#f5e8c9" stroke="#8b5d35" stroke-width="2"/><path d="M22 70H79V78H22Z" fill="#d6b46b" stroke="#8b5d35" stroke-width="2"/><path d="M40 78V61Q50 47 60 61V78" fill="#355b87" stroke="#8b5d35" stroke-width="2"/><path d="M48 14V7H53V14M31 34V27H36V34M65 34V27H70V34" fill="#c94e59" stroke="#8b5d35" stroke-width="1.5"/><path d="M50 9L55 12L50 15Z" fill="#f7d98a"/>';
+   break;
+  case "cafe-pin":
+   art='<path d="M27 37H66V64Q64 75 48 75H43Q29 73 27 64Z" fill="#fff0d2" stroke="#8c503b" stroke-width="3"/><path d="M66 43H75Q84 45 79 57Q76 63 66 61" fill="none" stroke="#fff0d2" stroke-width="6"/><path d="M32 33Q38 25 44 33Q50 25 56 33Q62 25 68 33" fill="none" stroke="#fff0d2" stroke-width="3" stroke-linecap="round"/><path d="M39 48Q47 42 55 48M47 48V61" fill="none" stroke="#b66b50" stroke-width="2.5" stroke-linecap="round"/><path d="M24 79H76" stroke="#f6d98f" stroke-width="4" stroke-linecap="round"/>';
+   break;
+  case "arcade-pin":
+   art='<path d="M24 68V39Q50 10 76 39V68Z" fill="#f4d9a0" stroke="#80513d" stroke-width="3"/><path d="M31 67V42Q50 21 69 42V67Z" fill="#5c719e" stroke="#f9e7bd" stroke-width="2"/><path d="M38 67V46Q50 33 62 46V67Z" fill="#d9a85d" stroke="#f9e7bd" stroke-width="2"/><path d="M21 39H79M27 31L50 17L73 31" fill="none" stroke="#f8e6bd" stroke-width="4" stroke-linecap="round"/><circle cx="50" cy="52" r="5" fill="#fff0c5"/>';
+   break;
+  case "gifts-pin":
+   art='<path d="M25 43H75V76H25Z" fill="#b94d58" stroke="#f5d995" stroke-width="3"/><path d="M21 36H79V47H21Z" fill="#e7c16e" stroke="#80512f" stroke-width="2"/><path d="M46 36V76H54V36Z" fill="#f8e8bb"/><path d="M50 36Q28 33 34 22Q43 14 50 36Q57 14 66 22Q72 33 50 36Z" fill="#f5d78c" stroke="#8e5c35" stroke-width="2"/><path d="M30 80H70" stroke="#f5d78c" stroke-width="3" stroke-linecap="round"/>';
+   break;
+  case "bakery-pin":
+   art='<path d="M23 67Q18 54 31 48Q28 34 43 34Q51 23 61 35Q76 34 75 49Q86 57 75 68Q62 81 43 74Q29 78 23 67Z" fill="#e6a85c" stroke="#7d4c32" stroke-width="3"/><path d="M34 44Q42 48 40 61M48 36Q57 46 54 68M64 42Q70 51 65 64" fill="none" stroke="#fff0c9" stroke-width="4" stroke-linecap="round"/>';
+   break;
+  case "mouse-icon-pin":
+   art='<circle cx="35" cy="35" r="16" fill="#222b3e" stroke="#f6d88c" stroke-width="3"/><circle cx="65" cy="35" r="16" fill="#222b3e" stroke="#f6d88c" stroke-width="3"/><circle cx="50" cy="59" r="25" fill="#222b3e" stroke="#f6d88c" stroke-width="3"/><ellipse cx="50" cy="65" rx="14" ry="10" fill="#f7e8c8"/><circle cx="43" cy="54" r="2.5" fill="#fff"/><circle cx="57" cy="54" r="2.5" fill="#fff"/><ellipse cx="50" cy="62" rx="4" ry="3" fill="#d65a62"/><path d="M43 72Q50 78 57 72" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/>';
+   break;
+  case "fireworks-pin":
+   art='<circle cx="50" cy="61" r="12" fill="#f6d98b"/><path d="M50 16V38M50 84V94M16 50H38M62 50H84M26 26L41 41M59 59L74 74M74 26L59 41M41 59L26 74" stroke="#fff0bc" stroke-width="4" stroke-linecap="round"/><path d="M50 25L54 39L68 32L61 46L77 50L61 54L68 68L54 61L50 77L46 61L32 68L39 54L23 50L39 46L32 32L46 39Z" fill="#7fa5d9" stroke="#f3d68a" stroke-width="1.5"/><circle cx="50" cy="50" r="5" fill="#fff6d7"/>';
+   break;
+  case "halloween-pin":
+   art='<path d="M25 68V49L34 49V35L42 35V49H46V28L50 18L55 28V49H60V35H68V49H76V68Z" fill="#e7c9a0" stroke="#57345e" stroke-width="2"/><path d="M50 73C31 73 28 54 39 49Q50 42 61 49Q72 55 63 69Q58 75 50 73Z" fill="#ef9b45" stroke="#613a5b" stroke-width="2"/><path d="M50 45L54 39L58 45Z" fill="#547343"/><path d="M43 57L48 60L43 63ZM57 57L62 60L57 63Z" fill="#392a42"/>';
+   break;
+  case "winter-pin":
+   art='<path d="M25 69V50L34 50V36L42 36V50H46V28L50 17L55 28V50H60V36H68V50H76V69Z" fill="#f1f5f7" stroke="#527ca7" stroke-width="2"/><path d="M21 72H79" stroke="#d6ecfa" stroke-width="5" stroke-linecap="round"/><path d="M50 18V8M50 8L45 13M50 8L55 13M50 42V31M50 31L45 36M50 31L55 36" stroke="#8cc5e8" stroke-width="2.5" stroke-linecap="round"/><circle cx="30" cy="28" r="3" fill="#fff"/><circle cx="72" cy="25" r="3" fill="#fff"/>';
+   break;
+ }
+ const grad="pin-metal-"+id, enamel="pin-enamel-"+id;
+ return '<div class="pin-art '+size+'"><svg viewBox="0 0 100 100" role="img" aria-label="'+pin.name+' collectible enamel badge"><defs><linearGradient id="'+grad+'" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff9d9"/><stop offset=".22" stop-color="#c28a3d"/><stop offset=".42" stop-color="#fff0b0"/><stop offset=".72" stop-color="#9b642b"/><stop offset="1" stop-color="#f7d98b"/></linearGradient><linearGradient id="'+enamel+'" x1="0" y1="0" x2=".8" y2="1"><stop stop-color="'+c[0]+'"/><stop offset=".58" stop-color="'+c[1]+'"/><stop offset="1" stop-color="'+c[2]+'"/></linearGradient><clipPath id="clip-'+id+'"><path d="'+silhouette+'"/></clipPath></defs><path d="'+silhouette+'" fill="#050b14" transform="translate(0 3)"/><path d="'+silhouette+'" fill="url(#'+grad+')" stroke="#fff2c1" stroke-width="2.5"/><path d="'+silhouette+'" fill="url(#'+enamel+')" stroke="#80572d" stroke-width="1.5" transform="translate(0 0) scale(.86) translate(8 8)"/><g clip-path="url(#clip-'+id+')">'+art+'<path d="M10 20Q38 1 73 15" fill="none" stroke="#fff" stroke-opacity=".28" stroke-width="7" stroke-linecap="round"/></g><path d="'+silhouette+'" fill="none" stroke="#fff8d9" stroke-opacity=".7" stroke-width="1.2" transform="translate(0 0) scale(.94) translate(3 3)"/><circle cx="50" cy="50" r="2.2" fill="#fff1bd"/></svg></div>';
 }
 const keys = new Set();
 const mat = (scene, name, color, roughness = 0.8) => {
@@ -429,8 +466,17 @@ function openPanel(type){
     ui.panelContent.innerHTML='<div class="map-item"><div class="item-icon">🏰</div><div class="item-info"><strong>Sleeping Beauty Castle</strong><small>At the end of the central plaza</small></div></div><div class="map-item"><div class="item-icon">🏬</div><div class="item-info"><strong>Main Street Emporium</strong><small>On the left side of Main Street</small></div></div><p class="empty-note">This is the first district of the kingdom. More lands will open in future updates.</p>';
   }
 }
-document.querySelectorAll("[data-panel]:not(#avatar-button)").forEach(b=>b.addEventListener("click",e=>{e.preventDefault();openPanel(b.getAttribute("data-panel"));}));
-document.getElementById("avatar-button").addEventListener("click",e=>{e.preventDefault();e.stopPropagation();openPanel("avatar");});
+// Centralised toolbar routing: stop bubbling and map each button to its own panel.
+const toolbar=document.querySelector(".toolbar");
+toolbar.addEventListener("click",e=>{
+ const button=e.target.closest("button[data-panel]");
+ if(!button||!toolbar.contains(button))return;
+ e.preventDefault();e.stopPropagation();
+ const panel=button.dataset.panel;
+ if(panel==="shop")state.activeShop="emporium";
+ openPanel(panel);
+});
+
 document.getElementById("close-panel").addEventListener("click",()=>ui.panel.classList.add("hidden"));
 ui.panel.addEventListener("click",e=>{if(e.target===ui.panel)ui.panel.classList.add("hidden");});
 window.addEventListener("keydown",e=>{keys.add(e.key.toLowerCase());if(["arrowup","arrowdown","arrowleft","arrowright"," "].includes(e.key.toLowerCase()))e.preventDefault();});
