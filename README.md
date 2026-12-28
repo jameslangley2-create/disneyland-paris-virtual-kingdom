@@ -50,11 +50,22 @@ Then visit http://localhost:8000.
 - Start in the arrival hub; approach the entrance and choose **Enter the Park**
 - Walk to the castle and the Emporium to discover them
 
+## Virtual Kingdom 0.4 — visual transformation foundation
+
+- Directional daylight with a browser-sized shadow map and soft percentage-closer filtering
+- ACES tone mapping and adjusted exposure/contrast for a warmer, more cinematic presentation
+- Ground shadow reception for the arrival hub, plaza and Main Street
+- Additional architectural window framing and paving-joint detail to improve scale and definition
+- Performance-conscious shadow casters focused on the player, buildings, trees and castle silhouettes
+
+This is a visual-quality foundation built from procedural geometry; imported bespoke park models, high-resolution PBR texture sets and fully rigged character models remain future art-production work.
+
 ## Roadmap
 
-- **0.3 — Player avatars (in progress):** expand customisation with more hairstyles, face options, wearable clothing models and improved walking/running animations
-- **0.4 — Park expansion:** more themed lands, shops and collectible pins
-- **0.5 — Activities:** ride-inspired mini-games and coin rewards
+- **0.3 — Player avatars:** first-run character creator, appearance choices and local browser saves; detailed clothing and full character rigging remain planned
+- **0.4 — Visual transformation (in progress):** lighting, shadows, materials, architectural detail and a foundation for replacing procedural placeholders with bespoke assets
+- **0.5 — Park expansion:** more themed lands, shops and collectible pins
+- **0.6 — Activities:** ride-inspired mini-games and coin rewards
 - **Later — Social world:** multiplayer and shared park experiences
 
 ## Notes
