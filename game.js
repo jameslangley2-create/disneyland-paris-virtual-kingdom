@@ -453,7 +453,38 @@ function makeScene() {
   }
   return {scene,player,camera,castleMarker,shopMarker,leftGatePivot,rightGatePivot,avatarParts:{body,head,hair,legs,arms,hairBun,hairLocks,cape,sash,collar,nameTagTexture}};
 }
-const world=makeScene();
+function makeRecoveryScene(){
+  const scene=new BABYLON.Scene(engine);
+  scene.clearColor=new BABYLON.Color4(.58,.72,.82,1);
+  const light=new BABYLON.HemisphericLight("recovery-light",new BABYLON.Vector3(0,1,0),scene);light.intensity=1;
+  const ground=BABYLON.MeshBuilder.CreateGround("recovery-ground",{width:180,height:180},scene);ground.material=mat(scene,"recovery-grass","#64866a");
+  const plaza=BABYLON.MeshBuilder.CreateGround("recovery-plaza",{width:78,height:58},scene);plaza.position.set(0,.03,112);plaza.material=mat(scene,"recovery-paving","#c9c0ad");
+  const fountain=BABYLON.MeshBuilder.CreateCylinder("fountain-base",{height:1,diameter:12,tessellation:32},scene);fountain.position.set(0,.5,112);fountain.material=mat(scene,"recovery-stone","#b6a17c");
+  const water=BABYLON.MeshBuilder.CreateCylinder("fountain-water",{height:.3,diameter:10,tessellation:32},scene);water.position.set(0,1,112);water.material=mat(scene,"recovery-water","#6eabc0");
+  const player=new BABYLON.TransformNode("player",scene);player.position.set(0,0,132);
+  const avatarMat=mat(scene,"recovery-avatar","#385b78"),skinMat=mat(scene,"recovery-skin","#d6a27e"),hairMat=mat(scene,"recovery-hair","#503a32");
+  const body=BABYLON.MeshBuilder.CreateBox("recovery-body",{width:1,height:1.3,depth:.55},scene);body.position.y=1.35;body.material=avatarMat;body.parent=player;
+  const head=BABYLON.MeshBuilder.CreateSphere("recovery-head",{diameter:.72,segments:12},scene);head.position.y=2.35;head.material=skinMat;head.parent=player;
+  const hair=BABYLON.MeshBuilder.CreateSphere("recovery-hair",{diameter:.78,segments:12},scene);hair.position.y=2.68;hair.material=hairMat;hair.parent=player;
+  const legs=[-1,1].map((side)=>{const leg=BABYLON.MeshBuilder.CreateBox("recovery-leg",{width:.32,height:.85,depth:.38},scene);leg.position.set(side*.23,.43,0);leg.material=avatarMat;leg.parent=player;return leg;});
+  const arms=[-1,1].map(side=>{const arm=BABYLON.MeshBuilder.CreateBox("recovery-arm",{width:.28,height:.95,depth:.32},scene);arm.position.set(side*.68,1.42,0);arm.material=skinMat;arm.parent=player;return arm;});
+  const invisible=mat(scene,"recovery-hidden","#385b78");invisible.alpha=0;
+  const hairBun=BABYLON.MeshBuilder.CreateSphere("recovery-bun",{diameter:.35},scene);hairBun.position.y=2.9;hairBun.material=hairMat;hairBun.parent=player;
+  const hairLocks=[0,1].map(i=>{const lock=BABYLON.MeshBuilder.CreateSphere("recovery-lock",{diameter:.25},scene);lock.position.set(i?-.32:.32,2.15,0);lock.material=hairMat;lock.parent=player;return lock;});
+  const cape=BABYLON.MeshBuilder.CreateBox("recovery-cape",{width:.95,height:1.3,depth:.12},scene);cape.position.set(0,1.35,-.36);cape.material=avatarMat;cape.parent=player;
+  const sash=BABYLON.MeshBuilder.CreateBox("recovery-sash",{width:.9,height:.12,depth:.6},scene);sash.position.y=1.55;sash.material=mat(scene,"recovery-sash-mat","#d0a64c");sash.parent=player;
+  const collar=BABYLON.MeshBuilder.CreateBox("recovery-collar",{width:.6,height:.18,depth:.58},scene);collar.position.y=1.95;collar.material=mat(scene,"recovery-collar-mat","#f2d18a");collar.parent=player;
+  const tagTex=new BABYLON.DynamicTexture("recovery-name-tag",{width:256,height:96},scene,false);
+  const camera=new BABYLON.ArcRotateCamera("recovery-camera",-Math.PI/2,1.12,12,new BABYLON.Vector3(0,1.5,132),scene);camera.attachControl(canvas,true);camera.lowerRadiusLimit=7;camera.upperRadiusLimit=18;
+  const marker=BABYLON.MeshBuilder.CreateTorus("recovery-marker",{diameter:3,thickness:.25},scene);marker.position.set(0,.4,-18);marker.material=mat(scene,"recovery-marker-mat","#e8c77b");
+  const shopMarker=BABYLON.MeshBuilder.CreateTorus("recovery-shop-marker",{diameter:2,thickness:.2},scene);shopMarker.position.set(-17,.4,11);shopMarker.material=mat(scene,"recovery-shop-mat","#e8c77b");
+  const leftGatePivot=new BABYLON.TransformNode("recovery-left-gate",scene),rightGatePivot=new BABYLON.TransformNode("recovery-right-gate",scene);
+  return {scene,player,camera,castleMarker:marker,shopMarker,leftGatePivot,rightGatePivot,avatarParts:{body,head,hair,legs,arms,hairBun,hairLocks,cape,sash,collar,nameTagTexture:tagTex}};
+}
+let sceneRecoveryError=null;
+let world;
+try{world=makeScene();}catch(error){sceneRecoveryError=error;console.error("Virtual Kingdom scene recovery:",error);world=makeRecoveryScene();}
+
 const hairStyles=["classic","long","bun","spiky"];
 const outfitStyles=["adventurer","royal","classic"];
 const avatarPalettes={skin:["#f1c7a5","#d6a27e","#a96f4f","#70452f"],hair:["#241b18","#503a32","#a8753e","#d8c18a","#8b929c"],outfit:["#385b78","#7b3541","#3e704d","#6b548b","#d0a64c","#252b36"],trousers:["#303b4a","#51433a","#263d36","#343044"]};
@@ -501,6 +532,7 @@ enterButton.addEventListener("click",()=>{
   enterButton.classList.add("hidden");
 });
 function showToast(message){ui.toast.textContent=message;ui.toast.classList.remove("hidden");clearTimeout(state.toastTimer);state.toastTimer=setTimeout(()=>ui.toast.classList.add("hidden"),2300);}
+if(sceneRecoveryError)setTimeout(()=>showToast("A scenery component failed to load. Recovery mode is active."),1000);
 function updateQuest(){
   const count=state.discoveries.size;ui.progress.style.width=(count/2*100)+"%";ui.status.textContent=count+" / 2 discoveries";
   if(count===0){ui.title.textContent="Welcome to the Kingdom";ui.copy.textContent="Explore the arrival hub, then head to the grand entrance when you are ready.";}
