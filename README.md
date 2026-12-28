@@ -121,3 +121,10 @@ The old generic pin album is being replaced with a VMK-inspired collectible syst
 4. **Trading:** player-to-player offers, trade confirmation and safe server-side ownership transfer. This requires the future multiplayer/account backend; it is not simulated as live trading in this single-player prototype.
 
 The pin designs in this prototype are original fan-made interpretations and placeholders, not official Disney merchandise artwork.
+
+
+### Toolbar and collectible pin artwork polish
+- Bottom toolbar navigation now uses one central click handler with explicit routing for Emporium, Lanyard, Backpack, Map and My Avatar. The Emporium shortcut selects the Emporium shop directly; navigation clicks no longer bubble into other game controls.
+- Toolbar targets have clearer mobile sizing, touch behaviour and keyboard focus states.
+- Replaced emoji-centred pin placeholders with individually illustrated, original SVG enamel badge designs: castle, café cup, arcade entrance, gift box, bakery pastry, mouse-ear character icon, fireworks, Halloween castle and winter castle.
+- Artwork includes layered metal rims, enamel gradients, raised outlines, highlights and themed illustration details. These are original fan-project designs, not official Disney artwork.
