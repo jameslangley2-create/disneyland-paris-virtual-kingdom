@@ -1,5 +1,5 @@
 import { finishEsplanade } from "./esplanade-materials.js?v=01";
-import { createExplorer } from "./avatar.js?v=20261228-motion05";
+import { createExplorer } from "./avatar.js?v=20261228-host12";
 const canvas = document.getElementById("renderCanvas");
 const engine = new BABYLON.Engine(canvas, true, { preserveDrawingBuffer: true, stencil: true, adaptToDeviceRatio: false });
 // Preferences are deliberately independent of saved avatars and inventory.
@@ -460,12 +460,12 @@ function makeScene() {
   const serviceMat=mat(scene,"guest-services-pink","#c98e87");
   const serviceCream=mat(scene,"guest-services-cream","#f2e2c9");
   const serviceRoot=new BABYLON.TransformNode("guest-services-pavilion",scene);serviceRoot.position.set(-27,0,113);serviceRoot.rotation.y=Math.PI/2;
-  const serviceBody=BABYLON.MeshBuilder.CreateBox("guest-services-body",{width:15,height:6.5,depth:10},scene);serviceBody.position.y=3.25;serviceBody.material=serviceMat;serviceBody.parent=serviceRoot;
-  const serviceBase=BABYLON.MeshBuilder.CreateBox("guest-services-plinth",{width:15.8,height:.7,depth:10.8},scene);serviceBase.position.y=.35;serviceBase.material=serviceCream;serviceBase.parent=serviceRoot;
+  const serviceBody=BABYLON.MeshBuilder.CreateBox("guest-services-body",{width:15,height:6.5,depth:7},scene);serviceBody.position.set(0,3.25,-1.5);serviceBody.material=serviceMat;serviceBody.parent=serviceRoot;
+  const serviceBase=BABYLON.MeshBuilder.CreateBox("guest-services-plinth",{width:15.8,height:.7,depth:7.4},scene);serviceBase.position.set(0,.35,-1.7);serviceBase.material=serviceCream;serviceBase.parent=serviceRoot;
   const serviceSign=BABYLON.MeshBuilder.CreatePlane("guest-services-sign",{width:9,height:1.8},scene);serviceSign.position.set(0,5.8,5.13);serviceSign.parent=serviceRoot;
   const serviceTex=new BABYLON.DynamicTexture("guest-services-sign-texture",{width:768,height:160},scene,false); serviceTex.uScale=-1; serviceTex.uOffset=1;serviceTex.drawText("GUEST SERVICES",null,108,"bold 66px Georgia","#fff4df","#18454c",true);
   const serviceSignMat=new BABYLON.StandardMaterial("guest-services-sign-material",scene);serviceSignMat.diffuseTexture=serviceTex;serviceSignMat.emissiveColor=new BABYLON.Color3(.12,.12,.10);serviceSignMat.backFaceCulling=false;serviceSign.material=serviceSignMat;
-  serviceSign.isPickable=true;serviceSign.actionManager=new BABYLON.ActionManager(scene);serviceSign.actionManager.registerAction(new BABYLON.ExecuteCodeAction(BABYLON.ActionManager.OnPickTrigger,()=>openPanel("guest-services")));
+  serviceSign.isPickable=true;serviceSign.actionManager=new BABYLON.ActionManager(scene);serviceSign.actionManager.registerAction(new BABYLON.ExecuteCodeAction(BABYLON.ActionManager.OnPickTrigger,talkToHost));
   const glass=mat(scene,"service-glass","#355365");
   glass.specularColor=new BABYLON.Color3(.72,.84,.93);glass.specularPower=90;
   const sheen=new BABYLON.FresnelParameters();
@@ -484,7 +484,6 @@ function makeScene() {
     for(const y of [2.4,3.22])serviceDetail("sash",x,y,5.28,2.84,.075,.08,serviceCream);
     serviceDetail("sill",x,1.36,5.25,3.3,.19,.65,serviceCream);
   }
-  const serviceCounter=BABYLON.MeshBuilder.CreateBox("guest-services-counter",{width:7.8,height:1.1,depth:1.1},scene);serviceCounter.position.set(0,1.25,5.6);serviceCounter.material=dark;serviceCounter.parent=serviceRoot;
    const serviceCornice=BABYLON.MeshBuilder.CreateBox("guest-services-cornice",{width:16.5,height:.32,depth:11.5},scene);
    serviceCornice.position.y=6.48;serviceCornice.material=serviceCream;serviceCornice.parent=serviceRoot;
   // Model in pavilion-local space. Bake decorative pieces by finish before
@@ -546,17 +545,42 @@ function makeScene() {
     turned(side*6.97,3.94,5.86,.64,.33,.49,lamp,8);
     turned(side*6.97,4.36,5.86,.24,.68,.06,hubBronze,8);
   }
-  // Glazed reception bays and panelled timber counter.
-  trim(0,3.12,5.06,7.54,2.79,.1,enamel);
-  for(const x of [-2.44,0,2.44]){
-    trim(x,3.13,5.15,2.27,2.47,.08,glass);
-    trim(x,3.86,5.21,2.32,.1,.09,gold);
-    trim(x,4.15,5.21,.08,.52,.09,gold);
-    trim(x,1.26,6.18,2.29,.82,.08,hubBronze);
-    trim(x,1.26,6.24,2.08,.64,.06,enamel);
+  // The wall stops behind the attendant. Two returns leave an actual opening.
+  for(const side of [-1,1]){
+    serviceDetail("body",side*4.4,3.25,3.5,6.2,6.5,3,serviceMat);
+    serviceDetail("plinth",side*4.6,.35,3.7,6.6,.7,3.4,serviceCream);
+    trim(side*1.37,2.29,5.08,.18,4.38,.32);
+    trim(side*1.24,2.23,3.49,.09,4.2,2.92,enamel);
   }
-  trim(0,1.85,5.72,8.03,.18,1.41);
-  trim(0,1.73,6.37,8,.06,.12,gold);
+  serviceDetail("body",0,5.42,3.5,2.6,2.16,3,serviceMat);
+  trim(0,4.32,5,2.96,.18,.4);
+  trim(0,.22,3.55,2.6,.44,3.1,hubBronze);
+  trim(0,2.28,2.05,2.58,4.18,.15,enamel);
+  // Closed lower door, inset panel, brass rails and timber serving ledge.
+  trim(0,1,5.05,2.54,1.93,.17,enamel);
+  trim(0,1,5.15,2.17,1.39,.06,gold);
+  trim(0,1,5.19,2.08,1.3,.05,enamel);
+  trim(0,.21,5.16,2.4,.16,.05,hubBronze);
+  serviceDetail("counter",0,1.93,5.28,3.04,.16,.94,dark);
+  trim(0,1.895,5.76,3.04,.048,.04,gold);
+  // The upper leaf swings about its vertical hinge, clear of the counter.
+  const hinge=new BABYLON.TransformNode("service-upper-hinge",scene);
+  hinge.parent=serviceRoot;hinge.position.set(1.32,2.09,5.37);hinge.rotation.y=2.62;
+  function leaf(name,x,y,z,width,height,depth,finish){
+    const piece=BABYLON.MeshBuilder.CreateBox("hatch-"+name,{width,height,depth},scene);
+    piece.parent=hinge;piece.position.set(x,y,z);piece.material=finish;
+  }
+  leaf("upper-door",-1.26,1.05,0,2.52,2.1,.14,enamel);
+  leaf("beading",-1.26,1.05,-.08,2.19,1.81,.05,gold);
+  leaf("pane",-1.26,1.05,-.12,2.09,1.71,.05,glass);
+  leaf("mullion",-1.26,1.05,-.16,.08,1.72,.05,serviceCream);
+  leaf("rail",-1.26,1.05,-.16,2.1,.08,.05,serviceCream);
+  leaf("handle",-2.42,.58,-.14,.09,.36,.12,gold);
+  for(const y of [.33,1.76,2.28,3.94])turned(1.32,y,5.37,.25,.105,.105,gold);
+  trim(-2.58,3.12,5.07,2.13,2.28,.12,enamel);
+  trim(-2.58,3.12,5.16,1.91,2.06,.09,glass);
+  trim(-2.58,3.12,5.24,.08,2.1,.08);
+  trim(-2.58,3.12,5.24,1.96,.08,.08);
   trim(0,5.65,5.17,9.68,1.18,.21,gold);
   trim(0,5.65,5.29,9.48,1.05,.08,enamel);
   serviceSign.position.set(0,5.65,5.35);
@@ -583,6 +607,36 @@ function makeScene() {
     batch.isPickable=false;batch.receiveShadows=true;
     if(finish===slate||finish===serviceCream||finish===enamel)shadows.addShadowCaster(batch);
   }
+  const host=new BABYLON.TransformNode("guest-host-camille",scene);
+  host.parent=serviceRoot;host.position.set(0,.44,4.60);
+  const employee=createExplorer(scene,host,{
+    gender:"female",skin:"#a96f4f",hair:"#241b18",hairStyle:"bun",
+    outfit:"#166561",outfitStyle:"classic",trousers:"#273350",bottoms:"chinos",
+    hat:"none",glasses:"none",beard:"none",shoes:"boots"
+  },true);
+  employee.fill.direction=new BABYLON.Vector3(1,.45,0);
+  employee.fill.diffuse=new BABYLON.Color3(1,.89,.76);
+  employee.fill.intensity=.76;
+  employee.counterPose=true;
+  employee.updatePose();
+  const badge=BABYLON.MeshBuilder.CreateSphere("host-badge",{diameter:1,segments:10},scene);
+  badge.parent=employee.torsoRig;badge.position.set(-.22,2.04,.229);
+  badge.scaling.set(.18,.09,.03);badge.material=gold;
+  const talk=new BABYLON.ActionManager(scene);
+  talk.registerAction(new BABYLON.ExecuteCodeAction(BABYLON.ActionManager.OnPickTrigger,talkToHost));
+  for(const piece of [...employee.meshes,badge,scene.getMeshByName("guest-services-counter")]){
+    piece.isPickable=true;piece.actionManager=talk;
+  }
+  let guest;
+  scene.onBeforeRenderObservable.add(()=>{
+    guest??=scene.getTransformNodeByName("player");
+    if(!guest)return;
+    const p=guest.position;
+    if(Math.hypot(p.x+22,p.z-113)>32)return;
+    const dt=Math.min(.05,scene.getEngine().getDeltaTime()/1000);
+    employee.updatePose(dt);
+    if(atServiceHatch(p))employee.head.rotation.y=BABYLON.Scalar.Clamp(Math.atan2(113-p.z,p.x+22.4),-.58,.58);
+  });
   // Interactive in-world news board opposite Guest Services.
   const newsRoot=new BABYLON.TransformNode("park-news-board",scene);newsRoot.position.set(27,0,113);newsRoot.rotation.y=-Math.PI/2;
   const newsPosts=mat(scene,"news-board-posts","#49372e"),newsFrame=mat(scene,"news-board-frame","#c59a55"),newsBack=mat(scene,"news-board-back","#23384d");
@@ -979,7 +1033,24 @@ const enterButton=document.getElementById("enter-park");
 const visitShopButton=document.getElementById("visit-shop");
 const readNewsButton=document.getElementById("read-news");
 const guestServicesButton=document.getElementById("guest-services");
-guestServicesButton.addEventListener("click",()=>openPanel("guest-services"));
+function atServiceHatch(p){
+  return p.x>=-20.76 && Math.hypot(p.x+21.25,p.z-113)<5;
+}
+function talkToHost(){
+  if(!atServiceHatch(world.player.position)){
+    showToast("Come closer to the Guest Services counter.");
+    return;
+  }
+  releaseAllControls();
+  openPanel("guest-services");
+}
+function insidePavilion(x,z){
+  const across=Math.abs(z-113);
+  return (x>-32.9&&x<-21.05&&across<8.45) ||
+    (x>=-21.05&&x<-20.75&&across<2.05) ||
+    (x>=-21.05&&x<-19.8&&z>108.6&&z<111.8);
+}
+guestServicesButton.addEventListener("click",talkToHost);
 readNewsButton.addEventListener("click",()=>openPanel("news"));
 visitShopButton.addEventListener("click",()=>{if(state.nearStore){state.activeShop=state.nearStore;openPanel("shop");}});
 enterButton.addEventListener("click",()=>{
@@ -1067,7 +1138,8 @@ function openPanel(type){
     return;
   }else if(type==="guest-services"){
     ui.panelTitle.textContent="Guest Services";
-    ui.panelContent.innerHTML='<p class="map-intro">Welcome to the Kingdom. The Guest Services pavilion is your starting point for help around the park.</p><article class="news-story"><span class="quest-journal-kicker">PARK INFORMATION</span><h3>Make the most of your visit</h3><p>Use the zone map to find your way around, visit the shops along Main Street and check the Quest Journal for your current objectives.</p></article><article class="news-story"><span class="quest-journal-kicker">GUEST SUPPORT</span><h3>Services coming soon</h3><p>Lost property, accessibility information, park help and player support will be available here as the world develops.</p></article><button class="gold-button" id="guest-map-button">OPEN PARK MAP</button>';
+    ui.panelContent.innerHTML='<p class="map-intro">Bonjour! I’m Camille. How can I help you today?</p><article class="news-story"><span class="quest-journal-kicker">PARK INFORMATION</span><h3>Make the most of your visit</h3><p>Use the zone map to find your way around, visit the shops along Main Street and check the Quest Journal for your current objectives.</p></article><article class="news-story"><span class="quest-journal-kicker">GUEST SUPPORT</span><h3>Services coming soon</h3><p>Lost property, accessibility information, park help and player support will be available here as the world develops.</p></article><button class="gold-button" id="guest-map-button">OPEN PARK MAP</button><button class="gold-button" id="guest-quest-button">QUEST JOURNAL</button>';
+    document.getElementById("guest-quest-button").addEventListener("click",()=>openPanel("quest"));
     document.getElementById("guest-map-button").addEventListener("click",()=>openPanel("map"));
   }else if(type==="news"){
     ui.panelTitle.textContent="Virtual Kingdom News";
@@ -1105,6 +1177,7 @@ const isTypingTarget=target=>target instanceof HTMLElement && (target.isContentE
 window.addEventListener("keydown",e=>{
   const key=e.key.toLowerCase();
   if(settings.open||!document.getElementById("splash-screen").classList.contains("splash-dismissed")||previewEngine||isTypingTarget(e.target))return;
+  if(key==="e"&&!e.repeat&&ui.panel.classList.contains("hidden")&&atServiceHatch(world.player.position)){talkToHost();return;}
   if(["w","a","s","d","arrowup","arrowdown","arrowleft","arrowright","shift"," "].includes(key))e.preventDefault();
   if(key===" "&&!e.repeat)jumpQueued=true;
   keys.add(key);
@@ -1174,8 +1247,8 @@ engine.runRenderLoop(()=>{
     const speed=(state.running||keys.has("shift")?10:6)*dt;
     const nextX=BABYLON.Scalar.Clamp(world.player.position.x+moveX*speed,-40,40);
     const nextZ=BABYLON.Scalar.Clamp(world.player.position.z+moveZ*speed,-58,145);
-    world.player.position.x=nextX;
-    if(state.gateOpened||nextZ>=47.5)world.player.position.z=nextZ;
+    if(!insidePavilion(nextX,startZ))world.player.position.x=nextX;
+    if((state.gateOpened||nextZ>=47.5)&&!insidePavilion(world.player.position.x,nextZ))world.player.position.z=nextZ;
     world.player.rotation.y=Math.atan2(moveX,moveZ);
   }
   if(jumpQueued&&world.player.position.y<=.001){verticalVelocity=jumpImpulse;}
@@ -1204,7 +1277,7 @@ engine.runRenderLoop(()=>{
   const fountainJet=world.scene.getMeshByName("fountain-jet");if(fountainJet)fountainJet.position.y=3.65+Math.sin(performance.now()*.003)*.16;
   const fountainTop=world.scene.getMeshByName("fountain-top");if(fountainTop)fountainTop.position.y=4.45+Math.sin(performance.now()*.003)*.08;
   const nearNews=Math.hypot(p.x-27,p.z-113)<12;
-   const nearServices=Math.hypot(p.x+27,p.z-113)<12;
+   const nearServices=atServiceHatch(p)&&ui.panel.classList.contains("hidden");
    guestServicesButton.classList.toggle("hidden",!nearServices);
   readNewsButton.classList.toggle("hidden",!nearNews);
   const shops=[{id:"cafe",x:-17,z:22,name:"Café Belle"},{id:"arcade",x:17,z:22,name:"Discovery Arcade"},{id:"gifts",x:-17,z:39,name:"Castle Gifts"},{id:"bakery",x:17,z:39,name:"Market Street Bakery"}];

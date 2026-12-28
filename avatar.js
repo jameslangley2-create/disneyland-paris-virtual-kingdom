@@ -450,6 +450,12 @@ export function createExplorer(scene, player, appearance, simple = false) {
       }
     }
     root.position.y=airborne?0:-floor;
+    // Lock one arm in counter space while the head and chest idle independently.
+    if(result.counterPose){
+      root.position.y=0;
+      armPivots[0].rotation.x=0;
+      elbowPivots[0].rotation.x=-Math.PI/2+.144;
+    }
     for(const {bend,joint} of limbBones)bend.setRotation(new V(joint.rotation.x,0,0),B.Space.LOCAL);
   }
   const result={dress,root,updatePose,head:skinHead,torsoRig,torso,hips,armPivots,legPivots,elbowPivots,kneePivots,meshes,groups,outfits,materials:{skin,inner,hair,hairAccent,brow,coat,coatEdge,pants,pantsEdge,lip,mouth},fill};
