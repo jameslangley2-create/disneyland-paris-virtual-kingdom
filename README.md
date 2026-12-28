@@ -83,3 +83,8 @@ The current build adds contextual visits to four Main Street destinations: Café
 - This is local single-player progress for now; accounts and cloud synchronisation are not implemented.
 
 The next development focus is giving the shops more convincing 3D interiors and then opening another themed park area. The world is still built from procedural Babylon.js geometry; imported high-detail character and environment assets are a later visual upgrade.
+
+
+### Main Street interiors
+
+The four Main Street shop buildings now use open-front ground-floor shells with visible interiors. Each has a furnished counter, display shelves, merchandise props, a shop sign, and warm interior lighting. The shopfront glass is translucent so the interiors can be seen from the street. Players can walk into the open shop spaces and use the nearby visit prompt to browse the shop's pin. These interiors are procedural Babylon.js geometry rather than imported art assets.
