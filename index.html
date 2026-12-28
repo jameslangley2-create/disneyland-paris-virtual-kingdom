@@ -6,23 +6,22 @@
   <meta name="theme-color" content="#101827">
   <meta name="description" content="Explore Disneyland Paris Virtual Kingdom, a browser-based 3D park world.">
   <title>Disneyland Paris Virtual Kingdom</title>
-  <link rel="stylesheet" href="./style.css?v=20261228-settings08">
+  <link rel="preload" as="image" href="./twilight.webp">
+  <link rel="stylesheet" href="./style.css?v=twilight09">
   <script src="https://cdn.babylonjs.com/babylon.js"></script>
 </head>
 <body>
   <main id="game-shell">
     <canvas id="renderCanvas" aria-label="3D Virtual Kingdom game world"></canvas>
     <section class="splash-screen" id="splash-screen" aria-label="Virtual Kingdom title screen">
-      <div class="splash-skyline" aria-hidden="true"><span class="splash-castle">♜</span><span class="splash-star">✦</span><span class="splash-star splash-star-two">✧</span></div>
       <div class="splash-content">
-        <div class="splash-emblem" aria-hidden="true"><span>✦</span></div>
-        <div class="splash-kicker">A NEW PARK ADVENTURE</div>
-        <h1>DISNEYLAND PARIS<br><span>VIRTUAL KINGDOM</span></h1>
-        <div class="splash-rule"><i></i><span>✦</span><i></i></div>
-        <div class="splash-version">CURRENT BUILD <strong>0.3</strong></div>
-        <p class="splash-credit">WORK IN PROGRESS BY <strong>WEEZYJIM</strong></p>
-        <p class="splash-status">Currently single-player · Multiplayer coming soon</p>
-        <button id="click-to-play" class="click-to-play" type="button">CLICK TO PLAY <span>✦</span></button>
+        <div class="park-name">Disneyland Paris</div>
+        <h1>Virtual <span>Kingdom</span></h1>
+        <svg class="park-flourish" viewBox="0 0 300 30" aria-hidden="true" fill="currentColor">
+          <path d="M150 0Q151 14 164 15Q151 16 150 30Q149 16 136 15Q149 14 150 0M121 10l5 5-5 5-5-5zM179 10l5 5-5 5-5-5z"/>
+          <path fill="none" stroke="currentColor" d="M0 15h110m80 0h110M52 10q32 0 47 5t36 0m30 0q21 5 36 0t47-5"/>
+        </svg>
+        <button id="click-to-play" class="click-to-play" type="button"><span aria-hidden="true">✦</span>Enter Park<span aria-hidden="true">✦</span></button>
         <button type="button" id="open-settings" aria-haspopup="dialog"><span aria-hidden="true">⚙</span> Settings</button>
         <dialog id="settings" aria-labelledby="settings-title">
           <div class="settings-heading"><h2 id="settings-title">Settings</h2><button id="close-settings" aria-label="Cancel and close">×</button></div>
@@ -46,7 +45,7 @@
           </div>
           <div class="settings-actions"><button id="reset-settings">Restore defaults</button><button id="save-settings">Apply &amp; close</button></div>
         </dialog>
-        <small id="splash-note" class="splash-footnote">Your kingdom awaits</small>
+        <small id="splash-note" class="splash-footnote">Single-player preview · By WEEZYJIM</small>
       </div>
     </section>
     <span id="fps-label" class="hidden">FPS</span>
