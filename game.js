@@ -671,14 +671,12 @@ const stallBase=BABYLON.MeshBuilder.CreateBox("pin-stall-base",{width:11.5,heigh
 const stallCounter=BABYLON.MeshBuilder.CreateBox("pin-stall-counter",{width:10.4,height:1.25,depth:1.55},scene);stallCounter.position.set(0,1.05,-2.85);stallCounter.material=stallWood;stallCounter.parent=pinStall;
 const stallCounterTop=BABYLON.MeshBuilder.CreateBox("pin-stall-countertop",{width:10.8,height:.18,depth:1.85},scene);stallCounterTop.position.set(0,1.76,-2.85);stallCounterTop.material=stallGold;stallCounterTop.parent=pinStall;
 const counterFront=BABYLON.MeshBuilder.CreateBox("pin-stall-counter-front",{width:9.5,height:.8,depth:.12},scene);counterFront.position.set(0,1.05,-3.64);counterFront.material=stallTeal;counterFront.parent=pinStall;
-const stallHeader=BABYLON.MeshBuilder.CreateBox("pin-stall-header",{width:9.7,height:1.05,depth:.45},scene);stallHeader.position.set(0,4.95,3.65);stallHeader.material=stallWood;stallHeader.parent=pinStall;
-const headerFace=BABYLON.MeshBuilder.CreatePlane("pin-stall-header-face",{width:9.2,height:.78},scene);headerFace.position.set(0,4.95,3.4);headerFace.rotation.y=Math.PI;headerFace.parent=pinStall;
-const headerTex=new BABYLON.DynamicTexture("pin-stall-header-texture",{width:900,height:120},scene,false);headerTex.uScale=-1;headerTex.uOffset=1;headerTex.drawText("PIN TRADING",null,83,"bold 64px Georgia","#fff0d4","transparent",true);
-const headerMat=new BABYLON.StandardMaterial("pin-stall-header-material",scene);headerMat.diffuseTexture=headerTex;headerMat.emissiveColor=new BABYLON.Color3(.55,.48,.38);headerMat.backFaceCulling=false;headerFace.material=headerMat;
+const stallHeader=BABYLON.MeshBuilder.CreateBox("pin-stall-header",{width:9.7,height:1.05,depth:.45},scene);stallHeader.position.set(0,6.04,-5.1);stallHeader.material=stallWood;stallHeader.parent=pinStall;
+const headerFace=BABYLON.MeshBuilder.CreatePlane("pin-stall-header-face",{width:9.2,height:.78},scene);headerFace.position.set(0,6.04,-5.35);headerFace.parent=pinStall;
+const headerTex=new BABYLON.DynamicTexture("pin-stall-header-texture",{width:900,height:120},scene,false);headerTex.drawText("PIN TRADING",null,83,"bold 64px Georgia","#fff0d4","#692e39",true);
+const headerMat=new BABYLON.StandardMaterial("pin-stall-header-material",scene);headerMat.diffuseTexture=headerTex;headerMat.emissiveColor=new BABYLON.Color3(.12,.09,.07);headerMat.backFaceCulling=false;headerFace.material=headerMat;
 const stallDisplay=BABYLON.MeshBuilder.CreateBox("pin-stall-display-board",{width:9.6,height:3.6,depth:.42},scene);stallDisplay.position.set(0,3.25,3.45);stallDisplay.material=stallCream;stallDisplay.parent=pinStall;
 const displayInner=BABYLON.MeshBuilder.CreateBox("pin-stall-display-inner",{width:8.9,height:2.95,depth:.12},scene);displayInner.position.set(0,3.25,3.18);displayInner.material=stallTeal;displayInner.parent=pinStall;
-const pinDisplayColours=["#d9a83f","#b84e58","#4e8498","#8b6a9d","#5c986f","#d18b4e"];
-for(let i=0;i<6;i++){const badge=BABYLON.MeshBuilder.CreateCylinder("pin-stall-sample-pin",{diameter:1.05,height:.2,tessellation:24},scene);badge.position.set(-3.25+i*1.3,3.05,3.05);badge.rotation.x=Math.PI/2;badge.material=mat(scene,"pin-stall-sample-"+i,pinDisplayColours[i]);badge.parent=pinStall;}
 const roof=BABYLON.MeshBuilder.CreateBox("pin-stall-canopy-roof",{width:12.2,height:.55,depth:9.8},scene);roof.position.set(0,6.05,0);roof.material=stallRed;roof.parent=pinStall;
 for(const x of [-5.1,5.1])for(const z of [-3.9,3.9]){const post=BABYLON.MeshBuilder.CreateBox("pin-stall-canopy-post",{width:.38,height:5.8,depth:.38},scene);post.position.set(x,2.9,z);post.material=stallWood;post.parent=pinStall;}
 for(let i=0;i<6;i++){const stripe=BABYLON.MeshBuilder.CreateBox("pin-stall-canopy-valance",{width:2,height:.75,depth:.22},scene);stripe.position.set(-5+i*2,5.68,-4.9);stripe.material=i%2?stallCream:stallRed;stripe.parent=pinStall;}
@@ -688,11 +686,95 @@ for(let i=0;i<6;i++){const stripe=BABYLON.MeshBuilder.CreateBox("pin-stall-canop
    const postCapital=BABYLON.MeshBuilder.CreateBox("pin-stall-post-capital",{width:.72,height:.24,depth:.72},scene);postCapital.position.set(x,5.7,3.9);postCapital.material=stallGold;postCapital.parent=pinStall;
  }
 
-const stallCounterSign=BABYLON.MeshBuilder.CreatePlane("pin-stall-counter-sign",{width:5.8,height:.55},scene);stallCounterSign.position.set(0,1.05,-3.72);stallCounterSign.rotation.y=Math.PI;stallCounterSign.parent=pinStall;
-const counterTex=new BABYLON.DynamicTexture("pin-stall-counter-texture",{width:700,height:100},scene,false);counterTex.uScale=-1;counterTex.uOffset=1;counterTex.drawText("COLLECT · DISPLAY · TRADE",null,70,"bold 42px Arial","#fff2d9","transparent",true);
-const counterMat=new BABYLON.StandardMaterial("pin-stall-counter-material",scene);counterMat.diffuseTexture=counterTex;counterMat.emissiveColor=new BABYLON.Color3(.5,.5,.5);counterMat.backFaceCulling=false;stallCounterSign.material=counterMat;
-[stallDisplay,displayInner,stallCounterTop,headerFace,...scene.meshes.filter(mesh=>mesh.name==="pin-stall-sample-pin")].forEach(mesh=>{mesh.isPickable=true;mesh.actionManager=new BABYLON.ActionManager(scene);mesh.actionManager.registerAction(new BABYLON.ExecuteCodeAction(BABYLON.ActionManager.OnPickTrigger,()=>openPanel("lanyard")));});
-// Removed the redundant Welcome to the Park directory sign near the gates.
+const stallCounterSign=BABYLON.MeshBuilder.CreatePlane("pin-stall-counter-sign",{width:5.8,height:.55},scene);stallCounterSign.position.set(0,1.05,-3.72);stallCounterSign.parent=pinStall;
+const counterTex=new BABYLON.DynamicTexture("pin-stall-counter-texture",{width:700,height:100},scene,false);counterTex.drawText("COLLECT · DISPLAY · TRADE",null,70,"bold 42px Arial","#fff2d9","#174749",true);
+const counterMat=new BABYLON.StandardMaterial("pin-stall-counter-material",scene);counterMat.diffuseTexture=counterTex;counterMat.emissiveColor=new BABYLON.Color3(.12,.12,.1);counterMat.backFaceCulling=false;stallCounterSign.material=counterMat;
+// The open side faces west, toward the main courtyard.
+pinStall.rotation.y=Math.PI/2;
+const kioskParts=new Map();
+function kioskPiece(mesh,x,y,z,finish){
+  mesh.position.set(x,y,z);mesh.material=finish;
+  if(!kioskParts.has(finish))kioskParts.set(finish,[]);
+  kioskParts.get(finish).push(mesh);
+  return mesh;
+}
+function rail(x,y,z,width,height,depth,finish){
+  return kioskPiece(BABYLON.MeshBuilder.CreateBox("kiosk-trim",{width,height,depth},scene),x,y,z,finish);
+}
+function medallion(x,y,z,r,finish,sides=24){
+  const disk=BABYLON.MeshBuilder.CreateCylinder("enamel",{height:.056,diameter:r*2,tessellation:sides},scene);
+  disk.rotation.x=Math.PI/2;
+  return kioskPiece(disk,x,y,z,finish);
+}
+// Steep four-sided roof, gilded coping, finials and scalloped canvas.
+const canopy=BABYLON.MeshBuilder.CreateCylinder("kiosk-mansard",{diameterBottom:Math.SQRT2,diameterTop:.56,height:2.36,tessellation:4},scene);
+canopy.bakeTransformIntoVertices(BABYLON.Matrix.RotationY(Math.PI/4).multiply(BABYLON.Matrix.Scaling(12.32,1,9.92)));
+kioskPiece(canopy,0,7.44,0,stallTeal);
+rail(0,8.65,0,5.14,.17,4.12,stallGold);
+rail(0,8.84,0,4.87,.24,3.91,stallRed);
+for(const side of [-1,1]){
+  for(const end of [-1,1]){
+    const x=side*5.1,z=end*3.9;
+    rail(x,.68,z,.68,.68,.68,stallTeal);
+    for(const y of [1.04,5.22])rail(x,y,z,.64,.14,.64,stallGold);
+    rail(x-side*.52,4.79,z,.15,1.54,.18,stallCream).rotation.z=-side*.78;
+    kioskPiece(BABYLON.MeshBuilder.CreateSphere("finial",{diameter:.36,segments:10},scene),side*2.31,9.07,end*1.8,stallGold);
+  }
+  for(let j=0;j<9;j++){
+    const cloth=j%2?stallCream:stallRed;
+    rail(side*6,5.57,(j-4)*1.08,.13,.59,1.08,cloth);
+  }
+  // Two draped lanyards flank the service opening.
+  const x=side*4.21;
+  for(const arm of [-1,1]){
+    rail(x+arm*.30,4.12,-4.08,.15,2.45,.064,side<0?stallTeal:stallRed).rotation.z=-arm*.25;
+    for(let n=0;n<3;n++){
+      const y=3.44+n*.53,px=x+arm*(y-2.95)*.255;
+      medallion(px,y,-4.14,.145,stallGold,8);
+      medallion(px,y,-4.18,.103,n%2?stallCream:hubBlue,6);
+    }
+  }
+  medallion(x,2.9,-4.11,.23,stallGold);
+  medallion(x,2.9,-4.16,.166,hubBlue,6);
+  // Brass-edged, angled presentation trays.
+  rail(side*2.8,2.15,-2.92,3.04,.96,.18,stallGold).rotation.x=.52;
+  rail(side*2.8,2.2,-3.01,2.91,.86,.12,hubBlue).rotation.x=.52;
+  for(let j=0;j<5;j++){
+    const px=side*2.8+(j-2)*.54;
+    medallion(px,2.2,-3.14,.207,stallGold,j%2?8:24);
+    medallion(px,2.2,-3.18,.158,[stallCream,stallRed,stallTeal][j%3],j%2?6:16);
+  }
+}
+for(let i=0;i<12;i++){
+  const x=i-5.5,cloth=Math.floor(i/2)%2?stallCream:stallRed;
+  medallion(x,5.37,-4.98,.49,cloth);
+}
+// Alternate castle and compass motifs across the six display pins.
+for(let i=0;i<6;i++){
+  const x=-3.25+i*1.3;
+  medallion(x,3.05,2.91,.58,stallGold);
+  medallion(x,3.05,2.86,.5,i%2?hubBlue:stallRed);
+  if(i%2){
+    for(let j=-1;j<=1;j++){
+      const h=j===0?.54:.34;
+      rail(x+j*.174,2.82+h/2,2.81,.155,h,.07,stallCream);
+      medallion(x+j*.174,2.82+h,2.805,.11,stallGold,4);
+    }
+  }else{
+    for(let j=0;j<4;j++)rail(x,3.05,2.81,.085,j%2?.56:.77,.064,stallCream).rotation.z=j*Math.PI/4;
+    medallion(x,3.05,2.76,.145,stallGold);
+  }
+}
+for(const [finish,parts] of kioskParts){
+  const batch=BABYLON.Mesh.MergeMeshes(parts,true,true);
+  batch.name="kiosk-"+finish.name;batch.parent=pinStall;batch.receiveShadows=true;
+  if(finish===stallTeal)shadows.addShadowCaster(batch);
+}
+const browsePins=new BABYLON.ActionManager(scene);
+browsePins.registerAction(new BABYLON.ExecuteCodeAction(BABYLON.ActionManager.OnPickTrigger,()=>openPanel("lanyard")));
+for(const piece of pinStall.getChildMeshes()){
+  piece.isPickable=true;piece.actionManager=browsePins;
+}
    // Formal themed walls frame the courtyard but keep the southern approach open.
    const wallStone=applySurface(mat(scene,"hub-perimeter-stone","#d7c7a8"),scene,"hub-perimeter-stonework","#d7c7a8","stone",3,2);
    const wallTrim=mat(scene,"hub-perimeter-trim","#b8955b"),wallIron=mat(scene,"hub-perimeter-iron","#29444a");
@@ -708,10 +790,6 @@ const counterMat=new BABYLON.StandardMaterial("pin-stall-counter-material",scene
    }
    for(const side of [-1,1]){const segment=BABYLON.MeshBuilder.CreateBox("hub-front-wall-segment",{width:27,height:2.5,depth:.9},scene);segment.position.set(side*26.5,1.25,84.5);segment.material=wallStone;const segmentCap=BABYLON.MeshBuilder.CreateBox("hub-front-wall-cap",{width:27.5,height:.22,depth:1.25},scene);segmentCap.position.set(side*26.5,2.62,84.5);segmentCap.material=wallTrim;}
 for(const x of [-13.5,13.5]){const entryPier=BABYLON.MeshBuilder.CreateBox("esplanade-entry-pier",{width:1.6,height:4.4,depth:1.6},scene);entryPier.position.set(x,2.2,84.5);entryPier.material=serviceCream;const entryCap=BABYLON.MeshBuilder.CreateBox("esplanade-entry-pier-cap",{width:2,height:.3,depth:2},scene);entryCap.position.set(x,4.55,84.5);entryCap.material=wallTrim;}
-const entryHeader=BABYLON.MeshBuilder.CreateBox("esplanade-entry-header",{width:27.5,height:1.1,depth:1.5},scene);entryHeader.position.set(0,5.1,84.5);entryHeader.material=wallStone;
-const entryLabel=BABYLON.MeshBuilder.CreatePlane("esplanade-entry-label",{width:20,height:.7},scene);entryLabel.position.set(0,5.1,85.28);entryLabel.rotation.y=Math.PI;
-const entryTex=new BABYLON.DynamicTexture("esplanade-entry-texture",{width:1000,height:100},scene,false);entryTex.uScale=-1;entryTex.uOffset=1;entryTex.drawText("THE ESPLANADE",null,72,"bold 48px Georgia","#59442a","transparent",true);
-const entryMat=new BABYLON.StandardMaterial("esplanade-entry-material",scene);entryMat.diffuseTexture=entryTex;entryMat.emissiveColor=new BABYLON.Color3(.5,.45,.35);entryMat.backFaceCulling=false;entryLabel.material=entryMat;
 const backWall=BABYLON.MeshBuilder.CreateBox("hub-themed-back-wall",{width:82,height:2.5,depth:.9},scene);backWall.position.set(0,1.25,143.5);backWall.material=wallStone;
    const backCap=BABYLON.MeshBuilder.CreateBox("hub-back-wall-cap",{width:82.5,height:.22,depth:1.25},scene);backCap.position.set(0,2.62,143.5);backCap.material=wallTrim;
 const welcomeSignRoot=new BABYLON.TransformNode("esplanade-welcome-sign",scene);welcomeSignRoot.position.set(0,0,142.82);
