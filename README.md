@@ -99,3 +99,25 @@ The development focus has changed: we are prioritising visual quality in the arr
 ### Main Street interiors
 
 The four Main Street shop buildings now use open-front ground-floor shells with visible interiors. Each has a furnished counter, display shelves, merchandise props, a shop sign, and warm interior lighting. The shopfront glass is translucent so the interiors can be seen from the street. Players can walk into the open shop spaces and use the nearby visit prompt to browse the shop's pin. These interiors are procedural Babylon.js geometry rather than imported art assets.
+
+
+## Virtual Kingdom — pin collecting foundation
+
+The old generic pin album is being replaced with a VMK-inspired collectible system.
+
+- Pins are individual enamel-style badge designs with a metallic rim, coloured enamel face, themed artwork, collection name, rarity and release label.
+- The lanyard is a public display board with up to 15 visible pin slots, inspired by VMK's original 15-pin display.
+- Players can choose which owned pins to display, remove pins back into storage and select one displayed pin as their active pin.
+- The backpack stores collected pins that are not currently displayed and reserves a section for future park items and souvenirs.
+- The pin catalogue is data-driven and includes core park/location designs, character-themed designs and seasonal/event designs (for example Halloween and winter releases).
+- Existing locally saved pin purchases are migrated into the new pin inventory where possible.
+- Inventory is saved locally in the browser using the `vk-inventory` key. It is not yet connected to an online player account.
+
+### Pin system roadmap
+
+1. **Collecting and display:** enamel badge artwork, pin catalogue, lanyard and backpack.
+2. **Seasonal releases:** timed collections, event sets, limited editions and rarity.
+3. **Pin abilities:** equip an active magic pin and trigger a defined ability with a cooldown.
+4. **Trading:** player-to-player offers, trade confirmation and safe server-side ownership transfer. This requires the future multiplayer/account backend; it is not simulated as live trading in this single-player prototype.
+
+The pin designs in this prototype are original fan-made interpretations and placeholders, not official Disney merchandise artwork.
