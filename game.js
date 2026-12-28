@@ -607,7 +607,7 @@ function makeScene() {
     batch.isPickable=false;batch.receiveShadows=true;
     if(finish===slate||finish===serviceCream||finish===enamel)shadows.addShadowCaster(batch);
   }
-  const host=new BABYLON.TransformNode("guest-host-camille",scene);
+  const host=new BABYLON.TransformNode("guest-host-phoebe",scene);
   host.parent=serviceRoot;host.position.set(0,.44,4.60);
   const employee=createExplorer(scene,host,{
     gender:"female",skin:"#a96f4f",hair:"#241b18",hairStyle:"bun",
@@ -1138,7 +1138,7 @@ function openPanel(type){
     return;
   }else if(type==="guest-services"){
     ui.panelTitle.textContent="Guest Services";
-    ui.panelContent.innerHTML='<p class="map-intro">Bonjour! I’m Camille. How can I help you today?</p><article class="news-story"><span class="quest-journal-kicker">PARK INFORMATION</span><h3>Make the most of your visit</h3><p>Use the zone map to find your way around, visit the shops along Main Street and check the Quest Journal for your current objectives.</p></article><article class="news-story"><span class="quest-journal-kicker">GUEST SUPPORT</span><h3>Services coming soon</h3><p>Lost property, accessibility information, park help and player support will be available here as the world develops.</p></article><button class="gold-button" id="guest-map-button">OPEN PARK MAP</button><button class="gold-button" id="guest-quest-button">QUEST JOURNAL</button>';
+    ui.panelContent.innerHTML='<p class="map-intro">Bonjour! I’m Phoebe. How can I help you today?</p><article class="news-story"><span class="quest-journal-kicker">PARK INFORMATION</span><h3>Make the most of your visit</h3><p>Use the zone map to find your way around, visit the shops along Main Street and check the Quest Journal for your current objectives.</p></article><article class="news-story"><span class="quest-journal-kicker">GUEST SUPPORT</span><h3>Services coming soon</h3><p>Lost property, accessibility information, park help and player support will be available here as the world develops.</p></article><button class="gold-button" id="guest-map-button">OPEN PARK MAP</button><button class="gold-button" id="guest-quest-button">QUEST JOURNAL</button>';
     document.getElementById("guest-quest-button").addEventListener("click",()=>openPanel("quest"));
     document.getElementById("guest-map-button").addEventListener("click",()=>openPanel("map"));
   }else if(type==="news"){
