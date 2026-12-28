@@ -1,3 +1,4 @@
+import { daylightSky, lanterns } from "./daylight.js?v=1";
 import { buildGardens } from "./gardens.js?v=1";
 import { finishEsplanade } from "./esplanade-materials.js?v=01";
 import { createExplorer } from "./avatar.js?v=20261228-host12";
@@ -365,13 +366,20 @@ function makeScene() {
   scene.fogDensity = 0.0028;
   scene.fogColor = new BABYLON.Color3(0.67,0.79,0.87);
   const hemi = new BABYLON.HemisphericLight("sky-light", new BABYLON.Vector3(0,1,0), scene);
-  hemi.intensity = 0.85;
-  const sun = new BABYLON.DirectionalLight("sun", new BABYLON.Vector3(-0.45,-1,0.3), scene);
-  sun.position = new BABYLON.Vector3(35,55,-25); sun.intensity = 1.15;
-  // 0.4 visual pass: directional shadows and warmer, more dimensional daylight.
-  const shadows = new BABYLON.ShadowGenerator(1024, sun);
+  hemi.intensity=.74;
+  hemi.diffuse=new BABYLON.Color3(.83,.91,1);
+  hemi.groundColor=new BABYLON.Color3(.39,.32,.28);
+  const sun=new BABYLON.DirectionalLight("sun",new BABYLON.Vector3(-.67,-1,.42),scene);
+  sun.position.set(67,100,18);
+  sun.diffuse=new BABYLON.Color3(1,.905,.76);
+  sun.intensity=1.23;
+  const compact=window.matchMedia?.("(pointer: coarse)")?.matches||engine.getCaps().maxTextureSize<2048;
+  daylightSky(scene,sun,compact);
+  sun.shadowMinZ=1;sun.shadowMaxZ=240;
+  const shadows=new BABYLON.ShadowGenerator(compact?1024:2048,sun);
+  shadows.setDarkness(.19);
   shadows.usePercentageCloserFiltering = true;
-  shadows.filteringQuality = BABYLON.ShadowGenerator.QUALITY_MEDIUM;
+  shadows.filteringQuality = compact?BABYLON.ShadowGenerator.QUALITY_LOW:BABYLON.ShadowGenerator.QUALITY_MEDIUM;
   shadows.bias = 0.0005;
   shadows.normalBias = 0.025;
   scene.imageProcessingConfiguration.toneMappingEnabled = true;
@@ -613,12 +621,12 @@ function makeScene() {
   newsScreen.actionManager.registerAction(new BABYLON.ExecuteCodeAction(BABYLON.ActionManager.OnPickTrigger,()=>beginInteraction("news")));
   const newsCanopy=BABYLON.MeshBuilder.CreateBox("news-board-canopy",{width:11.2,height:.45,depth:1.2},scene);newsCanopy.position.set(0,8.8,0);newsCanopy.material=newsFrame;newsCanopy.parent=newsRoot;
   const hubLampMat=mat(scene,"hub-lamp-metal","#263d42"),hubGlow=mat(scene,"hub-lamp-glass","#f8e4ad");hubGlow.emissiveColor=new BABYLON.Color3(.8,.62,.3);
-  for(const x of [-34,34])for(const z of [91,108,132]){const pole=BABYLON.MeshBuilder.CreateCylinder("hub-lamp-post",{height:6,diameter:.22,tessellation:10},scene);pole.position.set(x,3,z);pole.material=hubLampMat;const globe=BABYLON.MeshBuilder.CreateSphere("hub-lamp-globe",{diameter:1.1,segments:12},scene);globe.position.set(x,6.3,z);globe.material=hubGlow;}
+  lanterns(scene,shadows,hubLampMat,hubBronze,hubGlow);
   // Esplanade promenade: a landscaped transition from the social plaza to the park gates.
    const esplanadeCourt=BABYLON.MeshBuilder.CreateGround("esplanade-approach-court",{width:72,height:36},scene);esplanadeCourt.position.set(0,.04,67);esplanadeCourt.material=paving;
    const esplanadeWalk=BABYLON.MeshBuilder.CreateGround("esplanade-processional-walk",{width:26,height:36},scene);esplanadeWalk.position.set(0,.065,67);esplanadeWalk.material=hubBorder;
    const walkInset=BABYLON.MeshBuilder.CreateGround("esplanade-walk-inset",{width:20,height:34},scene);walkInset.position.set(0,.08,67);walkInset.material=paving;
-   for(const side of [-1,1]){const lamp=BABYLON.MeshBuilder.CreateCylinder("esplanade-avenue-lamp",{height:6.5,diameter:.22,tessellation:10},scene);lamp.position.set(side*19,3.25,65);lamp.material=hubIron;const lampTop=BABYLON.MeshBuilder.CreateSphere("esplanade-avenue-lamp-globe",{diameter:1,segments:12},scene);lampTop.position.set(side*19,6.7,65);lampTop.material=hubGlow;const rail=BABYLON.MeshBuilder.CreateBox("esplanade-avenue-rail",{width:.18,height:1.05,depth:31},scene);rail.position.set(side*36,.55,67);rail.material=hubIron;}
+   for(const side of [-1,1]){const rail=BABYLON.MeshBuilder.CreateBox("esplanade-avenue-rail",{width:.18,height:1.05,depth:31},scene);rail.position.set(side*36,.55,67);rail.material=hubIron;}
    // Park-style pin trading kiosk with canopy, counter and enamel pin display.
 const pinStall=new BABYLON.TransformNode("esplanade-pin-trading-stall",scene);pinStall.position.set(27,0,91);
 const stallWood=dark;
