@@ -40,6 +40,24 @@
         <div id="panel-content"></div>
       </section>
     </div>
+    <div class="character-creator" id="character-creator">
+      <section class="creator-card">
+        <div class="eyebrow">YOUR ADVENTURE STARTS HERE</div>
+        <h1>Create your park avatar</h1>
+        <p>Choose your look before stepping into the Virtual Kingdom. You can change it again at any time.</p>
+        <label class="creator-name">Character name<input id="creator-name" maxlength="18" value="Park Guest" autocomplete="off"></label>
+        <div class="creator-grid">
+          <label>Skin tone<select id="creator-skin"></select></label>
+          <label>Hair colour<select id="creator-hair"></select></label>
+          <label>Hairstyle<select id="creator-hair-style"></select></label>
+          <label>Outfit colour<select id="creator-outfit"></select></label>
+          <label>Outfit style<select id="creator-outfit-style"></select></label>
+          <label>Trousers<select id="creator-trousers"></select></label>
+        </div>
+        <button id="create-character" class="create-character">SAVE CHARACTER & CONTINUE ✦</button>
+        <small>Your character is saved in this browser.</small>
+      </section>
+    </div>
     <div class="toast hidden" id="toast" role="status"></div>
     <div class="loading" id="loading"><div class="loading-star">✦</div><strong>Welcome to Virtual Kingdom</strong><small>Your arrival hub is waiting</small></div>
   </main>
