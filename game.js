@@ -586,7 +586,7 @@ enterButton.addEventListener("click",()=>{
   enterButton.classList.add("hidden");
 });
 function showToast(message){ui.toast.textContent=message;ui.toast.classList.remove("hidden");clearTimeout(state.toastTimer);state.toastTimer=setTimeout(()=>ui.toast.classList.add("hidden"),2300);}
-if(sceneRecoveryError)setTimeout(()=>showToast("A scenery component failed to load. Check the browser console for details."),1000);
+if(sceneRecoveryError)setTimeout(()=>showToast("Scenery recovery: "+String(sceneRecoveryError.message||sceneRecoveryError).slice(0,90)),1000);
 function updateQuest(){
   // Quest progress lives in the Quest Journal, never as a permanent HUD card.
   if(!ui.panel.classList.contains("hidden")&&ui.panelTitle.textContent==="Quest Journal")openPanel("quest");
