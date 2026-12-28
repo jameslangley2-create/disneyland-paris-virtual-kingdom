@@ -136,3 +136,10 @@ The pin designs in this prototype are original fan-made interpretations and plac
 - Movement is calculated relative to the current camera direction, with diagonal input normalised to avoid faster diagonal travel.
 - Jump uses a simple gravity/grounded simulation. Controls reset on pointer cancellation, window blur and tab visibility changes to prevent stuck movement.
 - This remains a browser prototype; device testing is still required to validate touch behaviour across real phones and desktop browsers.
+
+
+### Zone map and quest journal foundation
+- Added a persistent top-right mini-map for the current Arrival Hub and Main Street zone, with a live player marker and clickable shortcut to the full map.
+- The Map toolbar button opens a larger illustrated map of the current zone. A zoom slider lets players zoom in and out; the zoomed-out setting frames the whole zone.
+- Added a Quests toolbar entry and a starter Quest Journal that reflects the existing two discovery objectives. The journal is a foundation for future quest tracking, rewards and objectives.
+- Map art is currently a lightweight procedural 2D illustration over the existing 3D zone, not a surveyed park map or live navigation path.
