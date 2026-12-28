@@ -186,7 +186,7 @@ function makeScene() {
   const hubIron=mat(scene,"hub-iron","#263d42"),hubBorder=mat(scene,"hub-border","#b6a17c"),hubBlue=mat(scene,"hub-blue","#344d68");
   const hubOuter=BABYLON.MeshBuilder.CreateGround("arrival-hub-outer-court",{width:88,height:66},scene);hubOuter.position.set(0,.018,112);hubOuter.material=grass;
   const arrivalHubSurface=BABYLON.MeshBuilder.CreateGround("arrival-hub",{width:78,height:58},scene);arrivalHubSurface.position.set(0,.035,112);arrivalHubSurface.material=paving;
-  const hubInset=BABYLON.MeshBuilder.CreateGround("arrival-hub-inner-stone",{width:72,height:52},scene);hubInset.position.set(0,.045,112);hubInset.material=paving;
+  const hubInset=BABYLON.MeshBuilder.CreateGround("arrival-hub-inner-stone",{width:72,height:52},scene);hubInset.position.set(0,.045,112);hubInset.material=applySurface(mat(scene,"esplanade-cut-stone","#c9c0ad"),scene,"esplanade-cut-stone-joints","#c9c0ad","paving",11,8);
   // A large, tiered central fountain anchors the hub.
   const fountainBase=BABYLON.MeshBuilder.CreateCylinder("hub-fountain-base",{height:1,diameter:14,tessellation:48},scene);fountainBase.position.set(0,.52,112);fountainBase.material=hubBorder;
   const fountainRim=BABYLON.MeshBuilder.CreateCylinder("hub-fountain-rim",{height:.55,diameter:12.2,tessellation:48},scene);fountainRim.position.set(0,1.25,112);fountainRim.material=gold;
@@ -196,6 +196,78 @@ function makeScene() {
   const fountainStem=BABYLON.MeshBuilder.CreateCylinder("fountain-stem",{height:2.3,diameter:.48,tessellation:16},scene);fountainStem.position.set(0,3.02,112);fountainStem.material=hubBorder;
   const fountainJet=BABYLON.MeshBuilder.CreateCylinder("fountain-jet",{height:2.4,diameter:.2,tessellation:12},scene);fountainJet.position.set(0,3.65,112);fountainJet.material=gold;
   const fountainTop=BABYLON.MeshBuilder.CreateSphere("fountain-top",{diameter:1.25,segments:16},scene);fountainTop.position.set(0,4.45,112);fountainTop.material=gold;
+   // 0.7 Esplanade art pass: richer stonework, ornamental planting and architectural lighting.
+   const hubFoliageLight=mat(scene,"esplanade-foliage-light","#527c50");
+   const hubFoliageDark=mat(scene,"esplanade-foliage-dark","#294f3c");
+   const hubFlowerPink=mat(scene,"esplanade-flower-pink","#d66f91");
+   const hubFlowerCream=mat(scene,"esplanade-flower-cream","#f4e6c7");
+   const hubFlowerGold=mat(scene,"esplanade-flower-gold","#e6bd61");
+   const hubFlowerCentre=mat(scene,"esplanade-flower-centre","#9a6737");
+   const hubBronze=mat(scene,"esplanade-bronze","#80603a");
+   const hubWaterHighlight=mat(scene,"esplanade-water-highlight","#b9e4e9");
+   hubWaterHighlight.alpha=.68;
+   function hubFlower(x,z,scale=1,colour=hubFlowerPink){
+     const stem=BABYLON.MeshBuilder.CreateCylinder("esplanade-flower-stem",{height:.72*scale,diameter:.055*scale,tessellation:6},scene);
+     stem.position.set(x,.52*scale,z);stem.material=hubFoliageDark;
+     const leaf=BABYLON.MeshBuilder.CreateSphere("esplanade-flower-leaf",{diameter:.42*scale,segments:7},scene);
+     leaf.position.set(x+.18*scale,.48*scale,z);leaf.scaling.set(1.5,.28,.55);leaf.rotation.z=-.28;leaf.material=hubFoliageLight;
+     for(let p=0;p<5;p++){
+       const a=p*Math.PI*2/5;
+       const petal=BABYLON.MeshBuilder.CreateSphere("esplanade-flower-petal",{diameter:.3*scale,segments:7},scene);
+       petal.position.set(x+Math.cos(a)*.19*scale,.91*scale,z+Math.sin(a)*.19*scale);
+       petal.scaling.set(1,.55,.72);petal.material=colour;
+     }
+     const centre=BABYLON.MeshBuilder.CreateSphere("esplanade-flower-centre",{diameter:.16*scale,segments:7},scene);
+     centre.position.set(x,.94*scale,z);centre.material=hubFlowerCentre;
+   }
+   function hubTopiary(x,z,scale=1){
+     const shapes=[[0,.85,1.8],[0,2.05,1.45],[0,3.05,1.05]];
+     shapes.forEach(([ox,y,d],n)=>{
+       const crown=BABYLON.MeshBuilder.CreateIcoSphere("esplanade-clipped-topiary",{radius:d*.5, subdivisions:2},scene);
+       crown.position.set(x+ox,y*scale,z);crown.scaling.y=1.08;crown.material=n===1?hubFoliageLight:hubLeaves;
+     });
+     const trunk=BABYLON.MeshBuilder.CreateCylinder("esplanade-topiary-trunk",{height:1.05*scale,diameter:.38*scale,tessellation:8},scene);
+     trunk.position.set(x,.52*scale,z);trunk.material=dark;
+   }
+   // Circular stone and brass inlay gives the fountain a designed architectural setting.
+   for(const radius of [8.2,8.55,9.35,9.62]){
+     const ring=BABYLON.MeshBuilder.CreateTorus("fountain-plaza-inlay",{diameter:radius*2,thickness:radius===8.55||radius===9.62?.12:.075,tessellation:72},scene);
+     ring.position.set(0,.105,112);ring.rotation.x=Math.PI/2;ring.material=radius===8.55||radius===9.62?hubBronze:hubBorder;
+   }
+   for(let n=0;n<20;n++){
+     const a=n*Math.PI*2/20;
+     const tile=BABYLON.MeshBuilder.CreateBox("fountain-radial-paving-detail",{width:.16,height:.025,depth:.62},scene);
+     tile.position.set(Math.sin(a)*10.45,.105,112+Math.cos(a)*10.45);tile.rotation.y=a;tile.material=hubBorder;
+   }
+   // Fine water highlights and a more ornate fountain crown.
+   const fountainCrown=BABYLON.MeshBuilder.CreateTorus("fountain-crown-ring",{diameter:2.15,thickness:.16,tessellation:32},scene);
+   fountainCrown.position.set(0,4.18,112);fountainCrown.material=hubBronze;
+   for(let n=0;n<8;n++){
+     const a=n*Math.PI/4;
+     const spout=BABYLON.MeshBuilder.CreateSphere("fountain-spout",{diameter:.24,segments:8},scene);
+     spout.position.set(Math.sin(a)*4.9,1.96,112+Math.cos(a)*4.9);spout.material=hubWaterHighlight;
+   }
+   // Formal flower borders and clipped topiary replace the impression of bare, empty planters.
+   for(const side of [-1,1]){
+     for(const z of [94,130])hubTopiary(side*34,z,.9);
+     for(const z of [58,68,78])hubTopiary(side*29,z,.82);
+   }
+   for(let n=0;n<18;n++){
+     const a=n*Math.PI*2/18;
+     hubFlower(Math.sin(a)*8.8,112+Math.cos(a)*8.8,.8,n%3===0?hubFlowerCream:n%2?hubFlowerPink:hubFlowerGold);
+   }
+   // Brass lanterns, stone plinth details and wall sconces add scale to the enclosed Esplanade.
+   const sconceGlass=mat(scene,"esplanade-sconce-glass","#f5d99b");
+   sconceGlass.emissiveColor=new BABYLON.Color3(.42,.29,.12);
+   for(const side of [-1,1])for(const z of [68,91,114,137]){
+     const bracket=BABYLON.MeshBuilder.CreateBox("esplanade-wall-lantern-bracket",{width:.9,height:.16,depth:.8},scene);
+     bracket.position.set(side*40.05,3.45,z);bracket.material=hubBronze;
+     const lantern=BABYLON.MeshBuilder.CreateBox("esplanade-wall-lantern",{width:.62,height:1.05,depth:.62},scene);
+     lantern.position.set(side*39.65,4.05,z);lantern.material=sconceGlass;
+     const cap=BABYLON.MeshBuilder.CreateCylinder("esplanade-wall-lantern-cap",{height:.18,diameter:.9,tessellation:8},scene);
+     cap.position.set(side*39.65,4.68,z);cap.material=hubBronze;
+   }
+
   // Guest Services pavilion on the player's left as they arrive.
   const serviceMat=applySurface(mat(scene,"guest-services-pink","#c98e87"),scene,"guest-services-plaster","#c98e87","grain",2,2);
   const serviceCream=mat(scene,"guest-services-cream","#f2e2c9"),serviceRoof=mat(scene,"guest-services-roof","#754653");
@@ -210,6 +282,25 @@ function makeScene() {
   serviceSign.isPickable=true;serviceSign.actionManager=new BABYLON.ActionManager(scene);serviceSign.actionManager.registerAction(new BABYLON.ExecuteCodeAction(BABYLON.ActionManager.OnPickTrigger,()=>openPanel("guest-services")));
   for(const x of [-5.2,5.2]){const win=BABYLON.MeshBuilder.CreateBox("guest-services-window",{width:2.8,height:2.5,depth:.18},scene);win.position.set(x,2.8,5.12);win.material=mat(scene,"guest-services-glass-"+x,"#91b9c3");win.material.alpha=.45;win.parent=serviceRoot;const frame=BABYLON.MeshBuilder.CreateBox("guest-services-window-frame",{width:3.1,height:2.8,depth:.22},scene);frame.position.copyFrom(win.position);frame.position.z+=.08;frame.material=gold;frame.parent=serviceRoot;}
   const serviceCounter=BABYLON.MeshBuilder.CreateBox("guest-services-counter",{width:7.8,height:1.1,depth:1.1},scene);serviceCounter.position.set(0,1.25,5.6);serviceCounter.material=dark;serviceCounter.parent=serviceRoot;
+   const serviceCornice=BABYLON.MeshBuilder.CreateBox("guest-services-cornice",{width:16.5,height:.32,depth:11.5},scene);
+   serviceCornice.position.y=6.48;serviceCornice.material=serviceCream;serviceCornice.parent=serviceRoot;
+   const serviceRoofRidge=BABYLON.MeshBuilder.CreateBox("guest-services-roof-ridge",{width:16.4,height:.22,depth:.32},scene);
+   serviceRoofRidge.position.set(0,7.38,0);serviceRoofRidge.material=gold;serviceRoofRidge.parent=serviceRoot;
+   for(const x of [-7,7]){
+     const pilaster=BABYLON.MeshBuilder.CreateBox("guest-services-facade-pilaster",{width:.55,height:5.6,depth:.38},scene);
+     pilaster.position.set(x,3.45,5.16);pilaster.material=serviceCream;pilaster.parent=serviceRoot;
+     const capital=BABYLON.MeshBuilder.CreateBox("guest-services-pilaster-capital",{width:.9,height:.24,depth:.5},scene);
+     capital.position.set(x,6.18,5.16);capital.material=gold;capital.parent=serviceRoot;
+   }
+   for(const x of [-1.4,1.4]){
+     const mullion=BABYLON.MeshBuilder.CreateBox("guest-services-window-mullion",{width:.12,height:2.45,depth:.24},scene);
+     mullion.position.set(x,2.8,5.24);mullion.material=serviceCream;mullion.parent=serviceRoot;
+   }
+   for(let n=0;n<7;n++){
+     const valance=BABYLON.MeshBuilder.CreateBox("guest-services-canopy-stripe",{width:1.55,height:.42,depth:.12},scene);
+     valance.position.set(-4.65+n*1.55,4.55,6.84);valance.material=n%2?serviceCream:mat(scene,"guest-services-awning-stripe-"+n,"#2f7774");valance.parent=serviceRoot;
+   }
+
   // Interactive in-world news board opposite Guest Services.
   const newsRoot=new BABYLON.TransformNode("park-news-board",scene);newsRoot.position.set(27,0,113);newsRoot.rotation.y=-Math.PI/2;
   const newsPosts=mat(scene,"news-board-posts","#49372e"),newsFrame=mat(scene,"news-board-frame","#c59a55"),newsBack=mat(scene,"news-board-back","#23384d");
@@ -254,6 +345,12 @@ for(let i=0;i<6;i++){const badge=BABYLON.MeshBuilder.CreateCylinder("pin-stall-s
 const roof=BABYLON.MeshBuilder.CreateBox("pin-stall-canopy-roof",{width:12.2,height:.55,depth:9.8},scene);roof.position.set(0,6.05,0);roof.material=stallRed;roof.parent=pinStall;
 for(const x of [-5.1,5.1])for(const z of [-3.9,3.9]){const post=BABYLON.MeshBuilder.CreateBox("pin-stall-canopy-post",{width:.38,height:5.8,depth:.38},scene);post.position.set(x,2.9,z);post.material=stallWood;post.parent=pinStall;}
 for(let i=0;i<6;i++){const stripe=BABYLON.MeshBuilder.CreateBox("pin-stall-canopy-valance",{width:2,height:.75,depth:.22},scene);stripe.position.set(-5+i*2,5.68,-4.9);stripe.material=i%2?stallCream:stallRed;stripe.parent=pinStall;}
+ const stallRoofEdge=BABYLON.MeshBuilder.CreateBox("pin-stall-roof-edge",{width:12.5,height:.24,depth:10.05},scene);stallRoofEdge.position.set(0,5.72,0);stallRoofEdge.material=stallGold;stallRoofEdge.parent=pinStall;
+ for(const x of [-5.1,5.1]){
+   const postFoot=BABYLON.MeshBuilder.CreateCylinder("pin-stall-post-foot",{height:.35,diameter:.72,tessellation:12},scene);postFoot.position.set(x,.2,3.9);postFoot.material=stallGold;postFoot.parent=pinStall;
+   const postCapital=BABYLON.MeshBuilder.CreateBox("pin-stall-post-capital",{width:.72,height:.24,depth:.72},scene);postCapital.position.set(x,5.7,3.9);postCapital.material=stallGold;postCapital.parent=pinStall;
+ }
+
 const stallCounterSign=BABYLON.MeshBuilder.CreatePlane("pin-stall-counter-sign",{width:5.8,height:.55},scene);stallCounterSign.position.set(0,1.05,-3.72);stallCounterSign.rotation.y=Math.PI;stallCounterSign.parent=pinStall;
 const counterTex=new BABYLON.DynamicTexture("pin-stall-counter-texture",{width:700,height:100},scene,false);counterTex.uScale=-1;counterTex.uOffset=1;counterTex.drawText("COLLECT · DISPLAY · TRADE",null,70,"bold 42px Arial","#fff2d9","transparent",true);
 const counterMat=new BABYLON.StandardMaterial("pin-stall-counter-material",scene);counterMat.diffuseTexture=counterTex;counterMat.emissiveColor=new BABYLON.Color3(.5,.5,.5);counterMat.backFaceCulling=false;stallCounterSign.material=counterMat;
