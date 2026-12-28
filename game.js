@@ -13,6 +13,38 @@ const ui = {
 };
 const state = { mapZoom:0.7, coins: 250, discoveries: new Set(), pins: [], displayedPins: [], activePin: null, inventoryItems: [], purchased: false, ownedItems: [], activeShop: "emporium", nearStore: null, near: null, toastTimer: 0, moveX: 0, moveZ: 0, running: false, gateOpened: false, avatar: { name: "Park Guest", skin: "#d6a27e", hair: "#503a32", outfit: "#385b78", trousers: "#303b4a", hairStyle: "classic", outfitStyle: "adventurer" } };
 
+// Initialise the character creator before constructing the 3D world.
+// This keeps the selectors usable even if a scenery/graphics component fails.
+const hairStyles=["classic","long","bun","spiky"];
+const outfitStyles=["adventurer","royal","classic"];
+const avatarPalettes={skin:["#f1c7a5","#d6a27e","#a96f4f","#70452f"],hair:["#241b18","#503a32","#a8753e","#d8c18a","#8b929c"],outfit:["#385b78","#7b3541","#3e704d","#6b548b","#d0a64c","#252b36"],trousers:["#303b4a","#51433a","#263d36","#343044"]};
+function setupCharacterCreator(){
+  const creator=document.getElementById("character-creator");
+  const touchControls=document.getElementById("touch-controls");
+  const configs=[["creator-skin","skin",avatarPalettes.skin],["creator-hair","hair",avatarPalettes.hair],["creator-outfit","outfit",avatarPalettes.outfit],["creator-trousers","trousers",avatarPalettes.trousers],["creator-hair-style","hairStyle",hairStyles],["creator-outfit-style","outfitStyle",outfitStyles]];
+  configs.forEach(([id,key,values])=>{
+    const select=document.getElementById(id);
+    if(!select)return;
+    select.innerHTML=values.map(v=>'<option value="'+v+'">'+(v.startsWith("#")?v.toUpperCase():v.charAt(0).toUpperCase()+v.slice(1))+'</option>').join("");
+    select.value=state.avatar[key];
+    select.addEventListener("change",()=>{state.avatar[key]=select.value;applyAvatarAppearance();});
+  });
+  document.getElementById("creator-name").value=state.avatar.name;
+  const saved=(()=>{try{return localStorage.getItem("vk-avatar-creator-v03")==="done";}catch(_){return false;}})();
+  const continueButton=document.getElementById("create-character");
+  continueButton.addEventListener("click",()=>{
+    state.avatar.name=document.getElementById("creator-name").value.trim().slice(0,18)||"Park Guest";
+    saveAvatar();
+    try{localStorage.setItem("vk-avatar-creator-v03","done");}catch(_){}
+    creator.classList.add("hidden");
+    touchControls?.classList.remove("hidden");
+    showToast("Welcome, "+state.avatar.name+"!");
+  });
+  if(saved)creator.classList.add("hidden");
+  touchControls?.classList.toggle("hidden",!creator.classList.contains("hidden"));
+}
+setupCharacterCreator();
+
 const pinCatalog={
  "castle-pin":{id:"castle-pin",name:"Sleeping Beauty Castle",subtitle:"Disneyland Paris · Park Icon",series:"Park Icons",rarity:"Open Edition",glyph:"🏰",shape:"shield",colors:["#f8dc91","#b67b35","#3e6a9d"],tradeable:true,release:"Core Collection"},
  "cafe-pin":{id:"cafe-pin",name:"Café Belle",subtitle:"Main Street · Dining",series:"Main Street Memories",rarity:"Open Edition",glyph:"☕",shape:"round",colors:["#f4d28b","#a95b43","#f8e8c7"],tradeable:true,release:"Core Collection"},
@@ -487,9 +519,7 @@ let sceneRecoveryError=null;
 let world;
 try{world=makeScene();}catch(error){sceneRecoveryError=error;console.error("Virtual Kingdom scene recovery:",error);world=makeRecoveryScene();}
 
-const hairStyles=["classic","long","bun","spiky"];
-const outfitStyles=["adventurer","royal","classic"];
-const avatarPalettes={skin:["#f1c7a5","#d6a27e","#a96f4f","#70452f"],hair:["#241b18","#503a32","#a8753e","#d8c18a","#8b929c"],outfit:["#385b78","#7b3541","#3e704d","#6b548b","#d0a64c","#252b36"],trousers:["#303b4a","#51433a","#263d36","#343044"]};
+
 function applyAvatarAppearance(){
   const p=world.avatarParts;
   p.head.material.diffuseColor=BABYLON.Color3.FromHexString(state.avatar.skin);
@@ -511,17 +541,7 @@ try{const progress=JSON.parse(localStorage.getItem("vk-progress")||"null");if(pr
 try{const inv=JSON.parse(localStorage.getItem("vk-inventory")||"null");if(inv){if(Array.isArray(inv.pins))state.pins=inv.pins.filter(id=>!!pinById(id));if(Array.isArray(inv.displayedPins))state.displayedPins=inv.displayedPins.filter(id=>state.pins.includes(id)).slice(0,15);if(state.displayedPins.length===0&&state.pins.length)state.displayedPins=state.pins.slice(0,Math.min(3,state.pins.length));if(state.pins.includes(inv.activePin))state.activePin=inv.activePin;if(Array.isArray(inv.items))state.inventoryItems=inv.items;}}catch(_){}
 if(!state.pins.length){const legacy={"Castle Discovery Pin":"castle-pin","Café Belle Pin":"cafe-pin","Discovery Arcade Pin":"arcade-pin","Castle Gifts Pin":"gifts-pin","Bakery Treat Pin":"bakery-pin"};try{const old=JSON.parse(localStorage.getItem("vk-progress")||"null");if(Array.isArray(old?.pins)){state.pins=old.pins.map(x=>legacy[x]).filter(Boolean);state.displayedPins=state.pins.slice(0,Math.min(3,state.pins.length));}}catch(_){}}
 if(!state.activePin&&state.displayedPins.length)state.activePin=state.displayedPins[0];
-function setupCharacterCreator(){
-  let hasSaved=false;
-  try{hasSaved=localStorage.getItem("vk-avatar-creator-v03")==="done";}catch(_){}
-  const creator=document.getElementById("character-creator");
-  const configs=[["creator-skin","skin",avatarPalettes.skin],["creator-hair","hair",avatarPalettes.hair],["creator-outfit","outfit",avatarPalettes.outfit],["creator-trousers","trousers",avatarPalettes.trousers],["creator-hair-style","hairStyle",hairStyles],["creator-outfit-style","outfitStyle",outfitStyles]];
-  configs.forEach(([id,key,values])=>{const select=document.getElementById(id);select.innerHTML=values.map(v=>'<option value="'+v+'">'+(v.startsWith("#")?v.toUpperCase():v.charAt(0).toUpperCase()+v.slice(1))+'</option>').join("");select.value=state.avatar[key];select.addEventListener("change",()=>{state.avatar[key]=select.value;applyAvatarAppearance();});});
-  document.getElementById("creator-name").value=state.avatar.name;
-  document.getElementById("create-character").addEventListener("click",()=>{state.avatar.name=document.getElementById("creator-name").value.trim().slice(0,18)||"Park Guest";saveAvatar();try{localStorage.setItem("vk-avatar-creator-v03","done");}catch(_){}creator.classList.add("hidden");showToast("Welcome, "+state.avatar.name+"!");});
-  if(hasSaved)creator.classList.add("hidden");
-}
-setupCharacterCreator();
+
 const enterButton=document.getElementById("enter-park");
 const visitShopButton=document.getElementById("visit-shop");
 const readNewsButton=document.getElementById("read-news");
