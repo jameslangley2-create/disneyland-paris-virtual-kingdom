@@ -166,3 +166,13 @@ The current development focus is now the complete arrival sequence, not park exp
 The real-world references used for this layout are the Fantasia Gardens forecourt (central pond, floral display, paths, water features, themed planting, gazebos and poster displays) and the Disneyland Hotel entrance (Victorian pink facade, clock tower, teal awnings and park entry beneath the hotel). This is a fan-made, procedural interpretation rather than a one-to-one architectural replica. See the project research notes in the development conversation.
 
 This is still procedural Babylon.js geometry and materials. It is a larger, more recognisable layout foundation; higher-detail custom models, PBR materials, animated water and performance testing remain later polish tasks.
+
+
+## Arrival Hub restoration and enclosure pass
+
+- Isolated the Arrival Hub scenery block so a hub-only graphics error cannot blank the Main Street and castle buildings.
+- Added a formal low stone perimeter with capped walls, decorative piers, metal detailing and an open approach toward Fantasia Gardens.
+- Added layered flower beds, clipped shrubs and seasonal-colour blooms around the inside edges of the walls.
+- Guest Services is accessible by selecting its pavilion sign and through a contextual prompt when standing nearby. Its panel introduces park information and planned guest support utilities, with a shortcut to the zone map.
+- The park-news billboard remains clickable and the READ PARK NEWS prompt remains available when nearby.
+- The hub remains the current development focus; no new lands are being added until its visual layout is approved.
