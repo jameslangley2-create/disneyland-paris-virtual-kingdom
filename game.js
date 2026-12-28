@@ -196,7 +196,7 @@ function createDetailedAvatar(scene,player){
   for(const side of [-1,1]){
     const pivot=new BABYLON.TransformNode("avatar-leg-pivot",scene);pivot.position.set(side*.2,1.22,0);pivot.parent=player;legPivots.push(pivot);
     legs.push(cap("thigh",pivot,0,-.32,0,.72,.17,trousers),cap("calf",pivot,0,-.79,.015,.64,.135,trousers),cap("ankle",pivot,0,-1.1,.035,.25,.12,trousers));
-    sph("knee",side*.2,.56,.015,.29,.28,.3,trousers);
+    legs.push(sph("knee",side*.2,.56,.015,.29,.28,.3,trousers));
     shoes.push(sph("shoe-upper",0,-1.11,.15,.34,.2,.53,shoe,18,pivot));
     bx("shoe-sole",0,-1.205,.16,.36,.075,.56,sole,pivot);
     sph("shoe-toe",0,-1.11,.34,.29,.15,.22,shoe,16,pivot);
@@ -212,7 +212,7 @@ function createDetailedAvatar(scene,player){
   const nameTagTexture=new BABYLON.DynamicTexture("avatar-name-tag-texture",{width:512,height:128},scene,false);nameTagTexture.uScale=-1;nameTagTexture.uOffset=1;nameTagTexture.drawText(state.avatar.name||"Park Guest",null,82,"bold 48px Arial","#fff5df","#182438",true);
   const nameTag=BABYLON.MeshBuilder.CreatePlane("avatar-name-tag",{width:2.8,height:.55},scene);nameTag.position.y=3.8;nameTag.parent=player;nameTag.isVisible=false;
   const nameTagMaterial=new BABYLON.StandardMaterial("avatar-name-tag-material",scene);nameTagMaterial.diffuseTexture=nameTagTexture;nameTagMaterial.emissiveColor=new BABYLON.Color3(.55,.55,.55);nameTagMaterial.backFaceCulling=false;nameTag.material=nameTagMaterial;
-  return {body,head,hair:hairCap,legs,arms:armPivots,hairBun:bun,hairLocks:longHair,cape,capeHem,sash,collar:collar[0],nameTagTexture,skinParts:[...skinParts,nose],legPivots,armPivots,shoulderParts,
+  return {body,head,hair:hairCap,legs,arms:armPivots,hairBun:bun,hairLocks:longHair,cape,capeHem,sash,collar:collar[0],collarParts:collar,nameTagTexture,skinParts:[...skinParts,nose],legPivots,armPivots,shoulderParts,
     waist,hips,hairStyleParts:{bun:[bun],long:longHair,curly:curls,spiky:spikes},alwaysHair:[hairCap,fringe,...sides],outfitDetails:[stripe]};
 }
 
@@ -703,7 +703,7 @@ function applyAvatarAppearance(){
   p.waist.material.diffuseColor=outfit;p.hips.material.diffuseColor=trousers;
   p.body.scaling.x=state.avatar.gender==="female"?.88:.94;p.waist.scaling.x=state.avatar.gender==="female"?.64:.68;p.hips.scaling.x=state.avatar.gender==="female"?.84:.76;
   p.cape.setEnabled(state.avatar.outfitStyle==="royal");p.capeHem.setEnabled(state.avatar.outfitStyle==="royal");p.sash.setEnabled(state.avatar.outfitStyle==="adventurer");
-  p.collar.setEnabled(state.avatar.outfitStyle==="royal");p.outfitDetails[0].setEnabled(state.avatar.outfitStyle==="classic");
+  p.collarParts.forEach(part=>part.setEnabled(state.avatar.outfitStyle==="royal"));p.outfitDetails[0].setEnabled(state.avatar.outfitStyle==="classic");
   p.nameTagTexture.clear();p.nameTagTexture.drawText(state.avatar.name||"Park Guest",null,82,"bold 48px Arial","#fff5df","#182438",true);
 }
 
