@@ -14,6 +14,12 @@ const state = { mapZoom:0.7, coins: 250, discoveries: new Set(), pins: [], displ
 const hairStyles=["classic","long","bun","spiky"];
 const outfitStyles=["adventurer","royal","classic"];
 const avatarPalettes={skin:["#f1c7a5","#d6a27e","#a96f4f","#70452f"],hair:["#241b18","#503a32","#a8753e","#d8c18a","#8b929c"],outfit:["#385b78","#7b3541","#3e704d","#6b548b","#d0a64c","#252b36"],trousers:["#303b4a","#51433a","#263d36","#343044"]};
+const avatarColourNames={
+ skin:{"#f1c7a5":"Porcelain","#d6a27e":"Warm Beige","#a96f4f":"Golden Tan","#70452f":"Deep Brown"},
+ hair:{"#241b18":"Midnight Black","#503a32":"Espresso Brown","#a8753e":"Chestnut","#d8c18a":"Honey Blonde","#8b929c":"Silver Grey"},
+ outfit:{"#385b78":"Royal Blue","#7b3541":"Burgundy","#3e704d":"Forest Green","#6b548b":"Amethyst","#d0a64c":"Golden Yellow","#252b36":"Midnight Navy"},
+ trousers:{"#303b4a":"Charcoal","#51433a":"Cocoa Brown","#263d36":"Forest Green","#343044":"Plum"}
+};
 function setupCharacterCreator(){
   const creator=document.getElementById("character-creator");
   const touchControls=document.getElementById("touch-controls");
@@ -21,12 +27,11 @@ function setupCharacterCreator(){
   configs.forEach(([id,key,values])=>{
     const select=document.getElementById(id);
     if(!select)return;
-    select.innerHTML=values.map(v=>'<option value="'+v+'">'+(v.startsWith("#")?v.toUpperCase():v.charAt(0).toUpperCase()+v.slice(1))+'</option>').join("");
+    select.innerHTML=values.map(v=>'<option value="'+v+'">'+(v.startsWith("#")?(avatarColourNames[key]?.[v]||v.toUpperCase()):v.charAt(0).toUpperCase()+v.slice(1))+'</option>').join("");
     select.value=state.avatar[key];
     select.addEventListener("change",()=>{state.avatar[key]=select.value;applyAvatarAppearance();});
   });
   document.getElementById("creator-name").value=state.avatar.name;
-  const saved=(()=>{try{return localStorage.getItem("vk-avatar-creator-v03")==="done";}catch(_){return false;}})();
   const continueButton=document.getElementById("create-character");
   continueButton.addEventListener("click",()=>{
     state.avatar.name=document.getElementById("creator-name").value.trim().slice(0,18)||"Park Guest";
@@ -36,8 +41,14 @@ function setupCharacterCreator(){
     touchControls?.classList.remove("hidden");
     showToast("Welcome, "+state.avatar.name+"!");
   });
-  if(saved)creator.classList.add("hidden");
-  touchControls?.classList.toggle("hidden",!creator.classList.contains("hidden"));
+  creator.classList.add("hidden");
+  touchControls?.classList.add("hidden");
+  const splash=document.getElementById("splash-screen");
+  document.getElementById("click-to-play")?.addEventListener("click",()=>{
+    splash?.classList.add("splash-dismissed");
+    window.setTimeout(()=>splash?.classList.add("hidden"),650);
+    creator.classList.remove("hidden");
+  });
 }
 try{const saved=JSON.parse(localStorage.getItem("vk-avatar")||"null");if(saved){for(const key of Object.keys(state.avatar)){if(key==="name"&&typeof saved[key]==="string")state.avatar[key]=saved[key].slice(0,18);else if(key==="hairStyle"&&hairStyles.includes(saved[key]))state.avatar[key]=saved[key];else if(key==="outfitStyle"&&outfitStyles.includes(saved[key]))state.avatar[key]=saved[key];else if(avatarPalettes[key]?.includes(saved[key]))state.avatar[key]=saved[key];}}}catch(_){}
 setupCharacterCreator();
