@@ -2,6 +2,15 @@
 
 A browser-first 3D social exploration prototype inspired by the spirit of classic virtual theme-park worlds.
 
+## Virtual Kingdom 0.7 — Esplanade visual overhaul (in progress)
+
+- Reworked the Esplanade inner-courtyard paving with a denser cut-stone joint pattern.
+- Added a radial stone-and-brass paving medallion around the central fountain, including fine radial inlays.
+- Added layered fountain crown details and water highlights.
+- Added clipped multi-tier topiary, individual multi-petal flower geometry and formal planting around the fountain and promenade.
+- Added wall lanterns, brass fittings, and architectural cornice, pilaster, mullion and striped-canopy details to Guest Services and the pin-trading stall.
+- Kept the upgrade in Babylon.js and procedural geometry so the current browser deployment remains intact. These are a visual-quality step, not a claim of photorealism; imported high-detail models and authored PBR texture sets remain the next major art-production step.
+
 ## Virtual Kingdom 0.6 — Main Street visual overhaul (in progress)
 
 - Added procedural repeating surface maps for stone paving, limestone, brickwork, painted plaster, slate roofing and natural ground.
@@ -72,8 +81,7 @@ This is a visual-quality foundation built from procedural geometry; imported bes
 
 - **0.3 — Player avatars:** first-run character creator, appearance choices and local browser saves; detailed clothing and full character rigging remain planned
 - **0.6 — Main Street visual overhaul (in progress):** richer materials, facade detail, paving and realistic architectural assets
-- **0.7 — Castle and entrance visual overhaul**
-- **0.8 — Arrival hub visual overhaul**
+- **0.8 — Castle and entrance visual overhaul**
 - **0.9 — Shop interiors and atmosphere**
 - **1.0 — Performance and visual polish**
 - **Later — Park expansion and ride-inspired mini-games:** new themed lands and coin-reward activities
@@ -164,4 +172,4 @@ The previous Fantasia Gardens / Disneyland Hotel forecourt sequence has been rem
 
 The Esplanade includes a covered, interactive pin-trading stall with a counter and enamel pin display; tapping it opens the player's lanyard. Quests remain accessible through the Quest Journal toolbar button, not a physical quest billboard. A large welcome billboard with an original Virtual Kingdom crest sits on the rear perimeter wall. The plaza is enclosed by themed stone walls, with a wide central opening leading into the park-gate promenade. These are foundations for future live social trading and richer quest/event functionality. The park-news board and Guest Services remain interactive.
 
-The hub and promenade remain procedural Babylon.js geometry and materials. No new park lands have been added in this rebuild. Visual asset quality, runtime testing on mobile/desktop and future social/multiplayer systems remain separate development tasks.
+The hub and promenade remain procedural Babylon.js geometry and materials. The 0.7 Esplanade art pass adds denser paving, fountain inlays, more detailed planting, wall lanterns and pavilion/stall architectural trim. No new park lands have been added in this rebuild. Visual asset quality, runtime testing on mobile/desktop and future social/multiplayer systems remain separate development tasks.
