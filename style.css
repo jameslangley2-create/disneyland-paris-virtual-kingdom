@@ -44,3 +44,28 @@
 .visit-shop span{margin-left:7px}
 .visit-shop:hover{filter:brightness(1.08)}
 @media(max-width:520px){.visit-shop{top:62%;max-width:90%;white-space:nowrap}}
+
+/* Enamel pin collection, wearable lanyard and backpack */
+.toolbar{gap:4px}.toolbar button{min-width:76px}
+.pin-collection-intro{font-size:12px;line-height:1.5;color:#c9d1dc;margin:-8px 0 16px}
+.lanyard-board{position:relative;padding:18px 14px 20px;margin:10px 0 18px;border:1px solid #e4c47d66;border-radius:18px;background:linear-gradient(145deg,#273950,#111c2c);box-shadow:inset 0 1px #ffffff18,0 10px 25px #0003}
+.lanyard-strap{width:34px;height:18px;margin:-18px auto 12px;border:4px solid #c6a45e;border-bottom:0;border-radius:18px 18px 0 0}
+.lanyard-grid{position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;z-index:1}
+.lanyard-slot{min-width:0;min-height:88px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;border:1px dashed #e8c77b55;border-radius:12px;background:#0b1422aa;padding:6px 3px}
+.lanyard-slot.empty{color:#8190a3;font-size:10px;text-align:center}
+.pin-art{position:relative;width:64px;height:64px;flex:0 0 64px;display:grid;place-items:center;filter:drop-shadow(0 5px 4px #0008)}
+.pin-art svg{width:100%;height:100%;overflow:visible}.pin-art.small{width:52px;height:52px;flex-basis:52px}
+.pin-label{font-size:9px;line-height:1.2;text-align:center;color:#f6e8c9;max-width:100%;overflow-wrap:anywhere}
+.pin-slot-active{outline:1px solid #f4d88d;box-shadow:0 0 0 2px #e8c77b33}
+.pin-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.pin-card{min-width:0;display:flex;flex-direction:column;align-items:center;gap:7px;padding:12px 8px;border:1px solid #ffffff20;border-radius:13px;background:linear-gradient(145deg,#25364c,#142237);text-align:center}
+.pin-card strong{font-size:11px;line-height:1.3;color:#fff1d4}.pin-card small{font-size:9px;color:#b9c4d2;line-height:1.35}
+.pin-rarity{font-size:8px;letter-spacing:1px;text-transform:uppercase;color:#e8c77b}
+.pin-card-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:5px;width:100%}
+.pin-action{border:1px solid #e8c77b77;border-radius:20px;padding:6px 9px;background:#e8c77b;color:#172033;font:700 9px 'DM Sans',sans-serif;cursor:pointer}
+.pin-action.secondary{background:transparent;color:#f4dfae}.pin-action:disabled{opacity:.4;cursor:not-allowed}
+.pin-detail{display:flex;align-items:center;gap:14px;padding:14px;margin:12px 0;border-radius:14px;background:#e8c77b12;border:1px solid #e8c77b33}
+.pin-detail-copy{flex:1;min-width:0}.pin-detail-copy strong{display:block;font-size:13px}.pin-detail-copy small{display:block;color:#bac5d3;font-size:10px;line-height:1.45;margin-top:4px}
+.backpack-section{padding:12px 0;border-top:1px solid #ffffff20}.backpack-section h3{font:600 13px Cinzel,serif;color:#f1d79d;margin:0 0 10px}
+.pin-trade-note{margin-top:12px;padding:11px;border-radius:10px;background:#ffffff09;color:#bac5d3;font-size:10px;line-height:1.5}
+@media(max-width:520px){.toolbar{gap:1px;padding:5px}.toolbar button{min-width:56px;padding:7px 4px}.toolbar button b{font-size:8px}.toolbar button span{font-size:18px}.lanyard-grid{gap:6px}.lanyard-slot{min-height:80px}.pin-grid{gap:7px}}
