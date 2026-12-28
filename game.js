@@ -466,7 +466,7 @@ function makeScene() {
   const body=BABYLON.MeshBuilder.CreateCapsule("avatar-body",{height:2.1,radius:.48},scene);body.position.y=1.15;body.material=coat;body.parent=player;
   const head=BABYLON.MeshBuilder.CreateSphere("avatar-head",{diameter:1,segments:12},scene);head.position.y=2.55;head.material=skin;head.parent=player;
   const hair=BABYLON.MeshBuilder.CreateSphere("avatar-hair",{diameter:1.04,segments:10},scene);hair.position.set(0,2.82,-.06);hair.scaling.y=.48;hair.material=dark;hair.parent=player;
-  const nameTag=BABYLON.MeshBuilder.CreatePlane("avatar-name-tag",{width:2.8,height:.55},scene);nameTag.position.set(0,3.65,0);nameTag.parent=player;
+  const nameTag=BABYLON.MeshBuilder.CreatePlane("avatar-name-tag",{width:2.8,height:.55},scene);nameTag.position.set(0,3.65,0);nameTag.parent=player;nameTag.isVisible=false;
   const nameTagTexture=new BABYLON.DynamicTexture("avatar-name-tag-texture",{width:512,height:128},scene,false); nameTagTexture.uScale=-1; nameTagTexture.uOffset=1;nameTagTexture.drawText("Park Guest",null,82,"bold 48px Arial","#fff5df","#182438",true);
   const nameTagMaterial=new BABYLON.StandardMaterial("avatar-name-tag-material",scene);nameTagMaterial.diffuseTexture=nameTagTexture;nameTagMaterial.emissiveColor=new BABYLON.Color3(.55,.55,.55);nameTagMaterial.backFaceCulling=false;nameTag.material=nameTagMaterial;
   const hairBun=BABYLON.MeshBuilder.CreateSphere("avatar-hair-bun",{diameter:.42,segments:8},scene);hairBun.position.set(0,3.05,-.28);hairBun.material=dark;hairBun.parent=player;
