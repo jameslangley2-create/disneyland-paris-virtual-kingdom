@@ -101,3 +101,126 @@
 /* No social rail over character fitting or a full character profile. */
 #game-shell.profile-open .vk-social,#game-shell:has(#character-creator:not(.hidden)) .vk-social{display:none}
 #game-shell.social-open #touch-controls{visibility:hidden}
+
+/* Social MMO dock: seven direct targets in one persistent park menu.
+   The five existing menu routes and IDs remain unchanged in guest mode. */
+.toolbar{width:min(458px,calc(100% - 18px));max-width:none;gap:2px;align-items:stretch;padding:5px;border:1.5px solid #d7b46a;border-radius:16px;background:linear-gradient(145deg,#25374ceb,#0d192bf5 56%,#101e31f8);box-shadow:0 7px 22px #0008,inset 0 0 0 2px #bf975a27;bottom:calc(13px + env(safe-area-inset-bottom))}
+.toolbar.vk-social-enabled{width:min(630px,calc(100% - 18px))}
+.toolbar .vk-social-dock{display:contents;position:static;transform:none}
+.toolbar .vk-social-dock[hidden]{display:none!important}
+.toolbar :is(button[data-panel],.vk-social-launch){display:flex;flex:1 1 0;min-width:0;min-height:53px;align-items:center;justify-content:center;flex-direction:column;gap:4px;padding:5px 2px;border:1px solid transparent;border-radius:10px;background:transparent;box-shadow:none;color:#fff1d3;font:700 11px/1.05 system-ui,sans-serif;white-space:nowrap;touch-action:manipulation}
+.toolbar :is(button[data-panel],.vk-social-launch):hover,.toolbar .vk-social-launch[aria-expanded=true]{border-color:#e8c77b99;background:radial-gradient(ellipse at 50% 30%,#b98a4052,#1d3149a3 76%);color:#fff6d9}
+.toolbar :is(button[data-panel],.vk-social-launch) svg{width:25px;height:25px;flex:none;color:#f3cb7d;filter:drop-shadow(0 2px 2px #0005)}
+.toolbar button b,.toolbar .vk-social-launch-label{display:block;margin:0;font:700 10px/1.05 system-ui,sans-serif;color:#fff1d6;letter-spacing:0}
+.toolbar .vk-social-launch-label{font-size:10px!important}
+.toolbar .vk-social-launch .vk-social-badge{position:absolute;top:1px;right:3px;display:grid;place-items:center;margin:0;min-width:18px;height:18px;padding:0 4px;font-size:10px;line-height:1;color:#102239;background:#ffe0a0;border:1px solid #fff1c1;border-radius:12px;box-shadow:0 2px 5px #0008}
+.toolbar .vk-social-launch .vk-social-badge[hidden]{display:none!important}
+.toolbar .vk-social-launch:first-child{border-left:1px solid #d7b46a55}
+.vk-social-preview{position:absolute;bottom:calc(85px + env(safe-area-inset-bottom));left:max(18px,env(safe-area-inset-left));display:flex;align-items:center;gap:8px;width:min(335px,calc(100% - 32px));height:38px;padding:6px 9px;border:1px solid #cda65d75;border-radius:11px;background:linear-gradient(135deg,#273b51e8,#101d2ff2);color:#f7e7c7;text-align:left;box-shadow:0 3px 12px #0007;cursor:pointer;pointer-events:auto;touch-action:manipulation}
+.vk-social-preview svg{width:19px;height:19px;color:#f2d48e;flex:none}
+.vk-social-preview-text{font-size:12px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+.vk-social-preview-status{font-size:10px;font-weight:700;white-space:nowrap;color:#d8b97b}
+.vk-social.is-open .vk-social-preview{display:none}
+.vk-social-panel{bottom:calc(85px + env(safe-area-inset-bottom));width:min(435px,calc(100% - 36px));height:min(580px,calc(100% - 160px));border:1.5px solid #e4be72;border-radius:18px;box-shadow:0 14px 45px #000a,inset 0 0 0 2px #b68a4529;background:linear-gradient(145deg,#1a2e46fb,#0d1929fc);backdrop-filter:blur(12px)}
+.vk-social-header{padding:11px 14px}
+.vk-social-heading h2{font:700 23px/1.15 Georgia,serif;letter-spacing:.025em}
+.vk-social-mode-tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:5px 12px;background:#122237;border-bottom:1px solid #e8c77b42;flex:none}
+.vk-social-mode-tab{display:flex;justify-content:center;align-items:center;gap:7px;border:1px solid #61748b66;border-radius:8px;padding:6px;min-height:38px;background:#172a40;color:#c9d7e5;font:700 12px system-ui;cursor:pointer;touch-action:manipulation}
+.vk-social-mode-tab svg{width:17px;height:17px;color:#e2ba6e}
+.vk-social-mode-tab[aria-current=page]{color:#ffebbd;background:#34435a;border-color:#e6bf74;box-shadow:inset 0 0 9px #d8ad572b}
+.vk-social-context{padding:7px 14px;font-size:12px}
+.vk-social-context small{font-size:11px;color:#b9c9d9}
+.vk-social-log{padding:7px 10px;min-height:54px}
+.vk-social-message{padding:7px 9px 4px;margin-bottom:5px;border-radius:8px}
+.vk-social-message-meta strong{font-size:12px}
+.vk-social-message p{font-size:14px;margin:3px 0 4px;line-height:1.35}
+.vk-social-message-actions{margin:0;gap:7px}
+.vk-social-text-button{font-size:11px;min-height:29px;text-decoration:none;color:#bacada}
+.vk-social-text-button:hover{color:#fff0c4;text-decoration:underline}
+.vk-social-compose{padding:8px 11px 9px}
+.vk-social-quick-chips{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:7px}
+.vk-social-chip{border:1px solid #92774e;border-radius:20px;padding:7px 9px;background:#203449;color:#f1d6a0;font:700 11px system-ui;min-height:32px;cursor:pointer;touch-action:manipulation}
+.vk-social-chip[aria-pressed=true]{color:#162235;background:#e8c77b;border-color:#ffe5ad}
+.vk-social-help{font-size:11px;line-height:1.28;margin-top:5px}
+.vk-social-label{font-size:11px}
+.vk-social-friend-summary{display:flex;align-items:center;gap:8px;padding:9px 14px 3px;color:#d2deeb;font-size:11px;flex:none}
+.vk-social-friend-summary strong{color:#9ee1b6;font-size:12px}
+.vk-social-friend-summary span{border-left:1px solid #e8c77b48;padding-left:8px}
+.vk-social-tabs{margin-top:6px;flex:none}
+.vk-social-tab{font-size:11px}
+.vk-social-player-info strong{font-size:13px}
+.vk-social-empty strong{font-size:14px}
+.vk-social-empty small{font-size:12px}
+.vk-social-codes{padding:8px 12px}
+.vk-social-code-summary{font:700 12px/1.3 system-ui;color:#ffdfa3;cursor:pointer;padding:6px 0;touch-action:manipulation}
+.vk-social-codes[open] .vk-social-code-summary{margin-bottom:8px}
+.vk-social-code-label{font-size:11px}
+.vk-social-friend-list{min-height:55px}
+#game-shell:is(.snow-white-riding,.profile-open,.interacting,.panel-open)>.vk-social,#game-shell:has(#character-creator:not(.hidden))>.vk-social,#game-shell:has(#splash-screen:not(.splash-dismissed))>.vk-social{display:none!important}
+#game-shell:is(.snow-white-riding,.profile-open,.interacting,.panel-open)>.toolbar,#game-shell:has(#character-creator:not(.hidden))>.toolbar,#game-shell:has(#splash-screen:not(.splash-dismissed))>.toolbar{display:none!important}
+#game-shell.social-open > :is(.hotel-lobby-action,.park-guide-action,.bench-action,.visit-shop,.guest-services,.enter-park,.read-news,.emporium-view,.music-toggle){visibility:hidden!important}
+#game-shell.social-open #touch-controls{visibility:hidden}
+@media(max-width:960px),(pointer:coarse){
+ .vk-social-preview{left:50%;transform:translateX(-50%);bottom:calc(81px + env(safe-area-inset-bottom));width:min(420px,calc(100% - 22px));height:34px}
+ .vk-social-panel{left:50%;transform:translateX(-50%);bottom:calc(82px + env(safe-area-inset-bottom));width:min(440px,calc(100% - 20px));height:min(580px,calc(100% - 160px))}
+ #game-shell:has(.toolbar.vk-social-enabled) .stick{bottom:calc(127px + env(safe-area-inset-bottom))}
+ #game-shell:has(.toolbar.vk-social-enabled) .action-controls{bottom:calc(131px + env(safe-area-inset-bottom))}
+}
+@media(max-width:520px){
+ .toolbar,.toolbar.vk-social-enabled{width:calc(100% - 8px);max-width:none;padding:3px;gap:0;border-radius:13px;bottom:calc(8px + env(safe-area-inset-bottom))}
+ .toolbar :is(button[data-panel],.vk-social-launch){width:auto;height:54px;min-height:54px;min-width:0;padding:4px 1px;gap:4px}
+ .toolbar :is(button[data-panel],.vk-social-launch) svg{width:23px;height:23px}
+ .toolbar button b,.toolbar .vk-social-launch-label{font-size:9px!important;letter-spacing:-.2px}
+ .toolbar .vk-social-launch .vk-social-badge{min-width:15px;height:15px;font-size:9px;right:1px;top:0}
+ .vk-social-preview{bottom:calc(76px + env(safe-area-inset-bottom));height:34px;width:calc(100% - 12px)}
+ .vk-social-panel{bottom:calc(76px + env(safe-area-inset-bottom));height:min(610px,calc(100% - 157px));width:calc(100% - 12px)}
+ .vk-social-header{padding:8px 12px}
+ .vk-social-mode-tab{min-height:40px}
+ .vk-social-chip{min-height:36px;padding:7px 8px}
+ .vk-social-text-button{min-height:35px;padding:6px 4px}
+ .vk-social-label{font-size:11px}
+ .vk-social-input,.vk-social-select{min-height:43px;font-size:16px}
+ .vk-social-code{font-size:11px}
+}
+@media(max-width:350px){
+ .toolbar button b,.toolbar .vk-social-launch-label{font-size:8px!important;letter-spacing:-.45px}
+ .toolbar :is(button[data-panel],.vk-social-launch) svg{width:21px;height:21px}
+ .vk-social-chip{font-size:10px;padding:6px 7px}
+}
+@media(orientation:landscape) and (max-height:520px){
+ .vk-social-preview{display:none}
+ .toolbar,.toolbar.vk-social-enabled{width:min(560px,calc(100% - 20px));bottom:calc(5px + env(safe-area-inset-bottom));padding:3px}
+ .toolbar :is(button[data-panel],.vk-social-launch){min-height:43px;height:43px;gap:2px}
+ .toolbar :is(button[data-panel],.vk-social-launch) svg{width:21px;height:21px}
+ .vk-social-panel{left:max(9px,env(safe-area-inset-left));transform:none;bottom:calc(63px + env(safe-area-inset-bottom));height:calc(100% - 76px);width:min(430px,calc(100% - 20px))}
+ .vk-social-header{padding:4px 12px}
+ .vk-social-heading h2{font-size:17px}
+ .vk-social-mode-tabs{padding:3px 10px}
+ .vk-social-mode-tab{min-height:30px;padding:4px}
+ .vk-social-context{padding:4px 12px}
+ .vk-social-compose{padding:5px 9px}
+ .vk-social-quick-chips{margin-bottom:3px}
+ .vk-social-chip{min-height:27px;padding:4px 7px}
+ .vk-social-label{font-size:9px}
+ .vk-social-select,.vk-social-input{min-height:34px;font-size:12px;padding:6px}
+ .vk-social-compose-row{margin-top:4px}
+ .vk-social-help{font-size:10px;margin-top:3px}
+ .vk-social-codes{padding:5px 9px}
+ .vk-social-friend-summary{padding:4px 12px 1px}
+ .vk-social-tabs{margin-top:3px}
+ .vk-social-tab{min-height:28px;padding:5px 3px}
+ #game-shell:has(.toolbar.vk-social-enabled) .stick{bottom:calc(85px + env(safe-area-inset-bottom))}
+ #game-shell:has(.toolbar.vk-social-enabled) .action-controls{bottom:calc(85px + env(safe-area-inset-bottom))}
+}
+/* A low-height landscape handset uses the MMO-style side-by-side log and
+   composer so messages don't collapse to a sliver under the controls. */
+@media(orientation:landscape) and (max-height:520px) and (min-width:600px){
+ .vk-social-panel{width:min(675px,calc(100% - 22px));left:50%;transform:translateX(-50%)}
+ .vk-social-chat{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.92fr);grid-template-rows:auto minmax(0,1fr)}
+ .vk-social-context{grid-column:1/-1;grid-row:1}
+ .vk-social-log{grid-column:1;grid-row:2;min-height:0;padding:5px 8px}
+ .vk-social-compose{grid-column:2;grid-row:2;min-height:0;overflow:auto;overscroll-behavior:contain;border-top:0;border-left:1px solid #e8c77b39}
+ .vk-social-compose-row{gap:5px}
+ .vk-social-quick-chips{gap:4px}
+ .vk-social-codes[open]{max-height:53%;overflow:auto;overscroll-behavior:contain}
+}
