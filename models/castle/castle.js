@@ -1,8 +1,8 @@
 // Original procedural interpretation of Le Chateau de la Belle au Bois
 // Dormant, Paris. Architecture, stone/slate textures and stained glass are
-// authored directly; no copied photographs, meshes or media. Closed exterior.
+// authored directly; no copied photographs, meshes or media.
 export const castleExteriorLayout=Object.freeze({x:0,z:-77,halfW:16,zMin:-91,zMax:-69.5,frontZ:-69.5,portal:Object.freeze({x:0,z:-69.5}),height:43.3});
-export function buildParisCastle(scene,shadows){
+export function buildParisCastle(scene,shadows,{tourReady=false}={}){
  const B=BABYLON,V=B.Vector3,Q=B.Quaternion,root=new B.TransformNode('paris-sleeping-beauty-castle',scene),compact=!!globalThis.window?.matchMedia?.('(pointer: coarse)')?.matches;
  const groups=new Map(),mats={},cc=new Map(),cyls=new Map(),unit=B.VertexData.CreateBox({size:1}),sphere=B.VertexData.CreateSphere({diameter:1,segments:compact?5:8}),zero=Q.Identity(),Y=B.Axis.Y;
  const cream='#ead8b5',ivory='#f2e4c7',gold='#c9a056',pink='#d9a09f',lightPink='#e6b8ad',deepPink='#be8580',gray='#a9a59b',darkGray='#888d8a',slate='#345e72',blue='#376a83',royal='#315773',shade='#655b52';
@@ -155,12 +155,29 @@ export function buildParisCastle(scene,shadows){
  }
  box('stone','#a69f91',0,8.79,front-2.85,6.25,.55,5.63);
  box('stone','#9b968b',0,.12,front-1.43,6.18,.20,2.9);
+ // The portal always has an exterior collision boundary. When the gallery
+ // is available, recessed doors are folded back to frame a warmly lit
+ // passage; its actual playable continuation is the explicit room portal.
+ if(tourReady){
+  polygon('plain','#292729',archOutline(0,.25,5.95,3.25,3.45,12),front-2.70);
+  for(const side of [-1,1]){
+   box('wood','#493a30',side*2.73,1.96,front-1.52,1.96,3.42,.14,side*Math.PI/2);
+   for(let z=front-2.35;z<front-.65;z+=.29)box('wood','#694b3c',side*2.65,1.97,z,.065,3.32,.22);
+   for(const y of [1.03,2.66])box('metal','#46382d',side*2.61,y,front-1.52,.06,.12,1.88);
+   box('trim','#bbaa92',side*2.50,2.36,front-2.42,.24,2.7,.22);
+   box('metal','#504339',side*2.25,2.61,front-2.26,.29,.08,.29);
+   box('lamp','#f2ca83',side*2.25,2.82,front-2.26,.20,.30,.20);
+   box('metal','#695341',side*2.25,3.01,front-2.26,.28,.085,.28);
+  }
+  box('trim','#bfb7a4',0,.21,front-2.40,4.6,.10,.44);
+ }else{
  // Solid closed gate on existing collider, set back under arch. Rich wood
  // planks, wrought rails and small gold hinges reveal future route without
  // allowing players to enter unfinished rooms.
  polygon('wood','#493a30',archOutline(0,.25,5.95,3.25,3.45,12),front-2.70);
  for(let x=-2.78;x<=2.8;x+=.37){const h=3.05+2.85*Math.sqrt(Math.max(0,1-(x/3.1)**2));box('wood','#574236',x,.25+h/2,front-2.66,.29,h,.064);}
  box('metal','#352f2b',0,2.20,front-2.60,.082,3.82,.061);for(const s of [-1,1]){for(const y of [1.03,2.65])box('metal','#473b30',s*1.46,y,front-2.58,2.67,.15,.045);ball('gold','#a88b52',s*.25,1.35,front-2.51,.075,.10,.042);}
+ }
  // Portcullis grille in upper tunnel, not a collision prop.
  for(let x=-2.85;x<=2.86;x+=.34){const top=3.45+3.0*Math.sqrt(Math.max(0,1-(x/3.02)**2));rod('metal','#6b5b44',[x,top-1.15,front-.32],[x,top-.04,front-.32],.035,5);}
  for(let y=4.62;y<=6.12;y+=.38){const w=5.6*Math.sqrt(Math.max(.05,1-((y-3.45)/3.33)**2));box('metal','#725f45',0,y,front-.33,w,.051,.055);}
@@ -321,5 +338,5 @@ export function buildParisCastle(scene,shadows){
  }
  let vertices=0,triangles=0,minX=Infinity,maxX=-Infinity,minZ=Infinity,maxZ=-Infinity,maxY=-Infinity;
  for(const [key,b] of groups){const vd=new B.VertexData();vd.positions=b.p;vd.normals=b.n;vd.uvs=b.uv;vd.colors=b.c;vd.indices=b.i;const m=new B.Mesh('paris-castle-'+key+'-batch',scene);vd.applyToMesh(m);m.material=mats[key];m.parent=root;m.isPickable=false;m.receiveShadows=true;vertices+=m.getTotalVertices();triangles+=m.getTotalIndices()/3;for(let i=0;i<b.p.length;i+=3){minX=Math.min(minX,b.p[i]);maxX=Math.max(maxX,b.p[i]);maxY=Math.max(maxY,b.p[i+1]);minZ=Math.min(minZ,b.p[i+2]);maxZ=Math.max(maxZ,b.p[i+2]);}if(shadows&&['stone','pink','roof','roofPattern','rock'].includes(key))shadows.addShadowCaster(m);}
- root.metadata={authored:true,detailPass:1,closedInterior:true,roseWindow:true,asymmetric:true,highTower:43.3,staticBatches:groups.size,vertices,triangles,bounds:{minX,maxX,minZ,maxZ,maxY},frontZ:castleExteriorLayout.frontZ};return root;
+ root.metadata={authored:true,detailPass:tourReady?2:1,closedInterior:!tourReady,tourPortal:tourReady,roseWindow:true,asymmetric:true,highTower:43.3,staticBatches:groups.size,vertices,triangles,bounds:{minX,maxX,minZ,maxZ,maxY},frontZ:castleExteriorLayout.frontZ};return root;
 }

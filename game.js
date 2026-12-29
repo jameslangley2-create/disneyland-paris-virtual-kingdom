@@ -1,10 +1,14 @@
-import {parkMapBounds,parkMapProjection,mapZoneName,mapHeadingVector} from "./models/park-map.js?v=2";
+import {buildCastleGallery,buildDragonCavern} from "./models/castle/interior.js?v=1";
+import {castleGalleryRoom,castleGallerySpawn,castleGalleryReturnFromCavern,dragonCavernRoom,dragonCavernSpawn,castleGalleryBlocks,dragonCavernBlocks,castleGalleryCameraRadius,dragonCavernCameraRadius,drawCastleGalleryMap,drawDragonCavernMap} from "./models/castle/interior-layout.js?v=1";
+import {nearbyCastleStory} from "./models/castle/gallery-stories.js?v=1";
+import {castleExteriorReturn,castleTourAction} from "./models/castle/tour-navigation.js?v=1";
+import {parkMapBounds,parkMapProjection,mapZoneName,mapHeadingVector} from "./models/park-map.js?v=castle-tour1";
 import {grantCharacterMaster,characterMasterJournal} from "./models/character-master/quest.js?v=1";
 import {clothing,kits,owned,equip,buyClothing,slots} from "./wardrobe.js?v=character-master1";
 import {parkBoundaryBlocks,buildParkBoundaryFences} from "./models/main-street/park-boundary.js?v=3";
-import {buildParisCastle} from "./models/castle/castle.js?v=1";
+import {buildParisCastle} from "./models/castle/castle.js?v=2";
 import {buildCastlePlaza} from "./models/castle/plaza.js?v=1";
-import {castleApproachBlocks,castlePlazaBeds,castlePlazaBenches,castleBridge} from "./models/castle/plaza-layout.js?v=1";
+import {castleApproachBlocks,castlePlazaBeds,castlePlazaBenches,castleBridge} from "./models/castle/plaza-layout.js?v=2";
 import {buildPerimeter,atBoundary} from "./perimeter.js?v=2";
 import {buildDisneyVillage} from "./models/disney-village/village.js?v=1";
 import {buildVillageRoute} from "./models/disney-village/route.js?v=1";
@@ -1001,7 +1005,7 @@ for(const side of [-1,1]){
   }
   // Paris focal point: original detailed castle and formal plaza/bridge.
   if(mainStreet)try{
-    parisCastle=buildParisCastle(scene,shadows);
+    parisCastle=buildParisCastle(scene,shadows,{tourReady:true});
     if(!parisCastle)throw Error("Castle mesh unavailable");
     castlePlaza=buildCastlePlaza(scene,shadows);
     if(!castlePlaza)throw Error("Castle approach unavailable");
@@ -1130,6 +1134,10 @@ for(const side of [-1,1]){
   // location. Avoid constructing three full temporary rigs before Enter.
   const caseys=mainStreet?{root:null,inside:false,cameraBackup:null,build:()=>buildCaseysRoom(scene,shadows)}:null;
   const storybook=mainStreet&&streetscape?{root:null,inside:false,cameraBackup:null,build:()=>buildStorybookRoom(scene)}:null;
+  // Both attractions are lazy, isolated rooms. Keep the external bridge
+  // boundary intact and reuse the same avatar, wallet, controls and camera.
+  const castleTour=parisCastle&&castlePlaza?{active:null,gallery:null,cavern:null,cameraBackup:null,lightBackup:null,
+    buildGallery:()=>buildCastleGallery(scene,shadows),buildCavern:()=>buildDragonCavern(scene,shadows)}:null;
   const parkGuides=[],pendingParkGuides=[...guideLayout,...(lobby?[hotelReceptionist]:[]),...(caseys?[caseysAttendant]:[]),...(storybook?[storyBookseller]:[]),...(town&&mainStreet?meetHandlers:[])];
   const camera=new BABYLON.ArcRotateCamera("third-person-camera",Math.PI/2,1.358,13,new BABYLON.Vector3(0,1.5,123),scene);camera.attachControl(canvas,true);camera.lowerRadiusLimit=7;camera.upperRadiusLimit=20;camera.lowerBetaLimit=.55;camera.upperBetaLimit=1.48;camera.wheelPrecision=45;camera.panningSensibility=0;camera.inertia=.82;camera.fov=1.04;scene.activeCamera=camera;
   const castleMarker=BABYLON.MeshBuilder.CreateTorus("castle-discovery-ring",{diameter:5,thickness:.12,tessellation:32},scene);castleMarker.position.set(0,.16,mainStreet?street.castleZ+12:-11);castleMarker.rotation.x=Math.PI/2;castleMarker.material=gold;if(castlePlaza)castleMarker.setEnabled(false); // discovery is automatic; keep the landmark view clear
@@ -1156,7 +1164,7 @@ for(const side of [-1,1]){
     const joint=BABYLON.MeshBuilder.CreateBox("paving-joint",{width:21.7,height:.018,depth:.035},scene);
     joint.position.set(0,.065,z); joint.material=jointMat;
   }
-  return {scene,player,camera,castleMarker,shopMarker,leftGatePivot,rightGatePivot,avatarParts,benches,hasGardens,hasFantasia,hasHotel,village,parisCastle,castlePlaza,admission,town,streetscape,lobby,caseys,storybook,parkGuides,pendingParkGuides,mainStreet,arcades};
+  return {scene,player,camera,castleMarker,shopMarker,leftGatePivot,rightGatePivot,avatarParts,benches,hasGardens,hasFantasia,hasHotel,village,parisCastle,castlePlaza,admission,town,streetscape,lobby,caseys,storybook,castleTour,parkGuides,pendingParkGuides,mainStreet,arcades};
 }
 
 function createFallbackAvatar(scene,player){
@@ -1436,6 +1444,10 @@ const enterButton=document.getElementById("enter-park");
 const lobbyButton=document.getElementById("hotel-lobby-action");
 const caseysButton=document.getElementById("caseys-action");
 const storyButton=document.getElementById("storybook-action");
+const castlePortalButton=document.getElementById("castle-portal-action");
+const castleExitButton=document.getElementById("castle-exit-action");
+const castleStoryButton=document.getElementById("castle-story-action");
+let castleStoryCard=null;
 const visitShopButton=document.getElementById("visit-shop");
 const readNewsButton=document.getElementById("read-news");
 const guestServicesButton=document.getElementById("guest-services");
@@ -1452,8 +1464,8 @@ function talkToHost(){
   }
   beginInteraction("host");
 }
-function indoorRoom(){return world.lobby?.inside?lobbyRoom:world.caseys?.inside?caseysRoom:world.storybook?.inside?storyRoom:null;}
-function guideInCurrentRoom(g){return !!g.lobby===!!world.lobby?.inside&&!!g.caseys===!!world.caseys?.inside&&!!g.storybook===!!world.storybook?.inside;}
+function indoorRoom(){return world.castleTour?.active==="gallery"?castleGalleryRoom:world.castleTour?.active==="cavern"?dragonCavernRoom:world.lobby?.inside?lobbyRoom:world.caseys?.inside?caseysRoom:world.storybook?.inside?storyRoom:null;}
+function guideInCurrentRoom(g){return !world.castleTour?.active&&!!g.lobby===!!world.lobby?.inside&&!!g.caseys===!!world.caseys?.inside&&!!g.storybook===!!world.storybook?.inside;}
 function nearbyParkGuide(){
   return nearestGuide((world.parkGuides||[]).filter(guideInCurrentRoom),world.player.position,state.gateOpened);
 }
@@ -1498,6 +1510,8 @@ function insideHubObstacle(x,z){
     (x>=-21.05&&x<-19.8&&z>108.6&&z<111.8);
 }
 function blocksWalking(x,z){
+  if(world.castleTour?.active==="gallery")return castleGalleryBlocks(x,z);
+  if(world.castleTour?.active==="cavern")return dragonCavernBlocks(x,z);
   if(world.lobby?.inside)return lobbyBlocks(x,z)||guideBlocks((world.parkGuides||[]).filter(g=>g.lobby),x,z);
   if(world.caseys?.inside)return caseysBlocks(x,z)||guideBlocks((world.parkGuides||[]).filter(g=>g.caseys),x,z);
   if(world.storybook?.inside)return storyBlocks(x,z)||guideBlocks((world.parkGuides||[]).filter(g=>g.storybook),x,z);
@@ -1532,7 +1546,7 @@ function toggleBench(){
 benchButton.addEventListener("click",toggleBench);
 function toggleHotelLobby(){
   const lobby=world.lobby,p=world.player.position,c=world.camera;
-  if(!lobby||world.caseys?.inside||world.storybook?.inside||!worldControlsAvailable()||(!lobby.inside&&!nearLobbyEntry(p.x,p.z)))return;
+  if(!lobby||world.castleTour?.active||world.caseys?.inside||world.storybook?.inside||!worldControlsAvailable()||(!lobby.inside&&!nearLobbyEntry(p.x,p.z)))return;
   // A single rig and saved appearance are preserved; input state is reset
   // before the transition so a held joystick never moves the player on entry.
   if(seated&&!standUp())return;
@@ -1557,7 +1571,7 @@ function toggleHotelLobby(){
 lobbyButton?.addEventListener("click",toggleHotelLobby);
 function toggleCaseys(){
   const room=world.caseys,p=world.player.position,c=world.camera;
-  if(!room||world.lobby?.inside||world.storybook?.inside||!state.gateOpened||!worldControlsAvailable()||(!room.inside&&!nearCaseysEntry(p.x,p.z)))return;
+  if(!room||world.castleTour?.active||world.lobby?.inside||world.storybook?.inside||!state.gateOpened||!worldControlsAvailable()||(!room.inside&&!nearCaseysEntry(p.x,p.z)))return;
   if(seated&&!standUp())return;
   releaseAllControls();jumpQueued=false;heading=null;verticalVelocity=0;seated=null;
   if(!room.inside){
@@ -1587,7 +1601,7 @@ function toggleCaseys(){
 caseysButton?.addEventListener("click",toggleCaseys);
 function toggleStorybook(){
   const room=world.storybook,p=world.player.position,c=world.camera;
-  if(!room||world.lobby?.inside||world.caseys?.inside||!state.gateOpened||!worldControlsAvailable()||(!room.inside&&!nearStoryEntry(p.x,p.z)))return;
+  if(!room||world.castleTour?.active||world.lobby?.inside||world.caseys?.inside||!state.gateOpened||!worldControlsAvailable()||(!room.inside&&!nearStoryEntry(p.x,p.z)))return;
   if(seated&&!standUp())return;
   releaseAllControls();jumpQueued=false;heading=null;verticalVelocity=0;seated=null;
   if(!room.inside){
@@ -1614,6 +1628,80 @@ function toggleStorybook(){
   storyButton.classList.add("hidden");canvas.focus({preventScroll:true});
 }
 storyButton?.addEventListener("click",toggleStorybook);
+function currentCastlePortal(){
+  const tour=world.castleTour;
+  return castleTourAction({active:tour?.active,available:!!tour,gateOpened:state.gateOpened,position:world.player.position,
+    otherIndoor:!!(world.lobby?.inside||world.caseys?.inside||world.storybook?.inside)});
+}
+function castleRoomCamera(tour){
+  return tour.active==="gallery"?castleGalleryCameraRadius:dragonCavernCameraRadius;
+}
+function castleTourLighting(tour,destination){
+  const scene=world.scene;
+  if(destination==="outdoor"){
+    const b=tour.lightBackup;if(!b)return;
+    for(const {light,intensity} of b.lights)light.intensity=intensity;
+    if(b.sky)b.sky.setEnabled(b.skyEnabled);
+    if(b.clear)scene.clearColor=b.clear;
+    tour.lightBackup=null;return;
+  }
+  if(!tour.lightBackup){
+    const lights=["sky-light","sun"].map(name=>scene.getLightByName?.(name)).filter(Boolean).map(light=>({light,intensity:light.intensity}));
+    const sky=scene.getMeshByName?.("park-sky");
+    tour.lightBackup={lights,sky,skyEnabled:sky?.isEnabled(),clear:scene.clearColor?.clone()};
+  }
+  for(const {light,intensity} of tour.lightBackup.lights)light.intensity=intensity*(light.name==="sun"?(destination==="cavern"?.12:.57):(destination==="cavern"?.34:.73));
+  if(tour.lightBackup.sky)tour.lightBackup.sky.setEnabled(false);
+  if(tour.lightBackup.clear)scene.clearColor=destination==="cavern"?new BABYLON.Color4(.055,.075,.072,1):new BABYLON.Color4(.16,.13,.16,1);
+}
+function visitCastleRoom(destination){
+  const tour=world.castleTour,p=world.player.position,c=world.camera;
+  if(!tour||!state.gateOpened||!worldControlsAvailable()||world.lobby?.inside||world.caseys?.inside||world.storybook?.inside||!["gallery","cavern","outdoor"].includes(destination))return false;
+  const previous=tour.active;
+  if(destination===previous||(!previous&&destination!=="gallery")||(destination!=="outdoor"&&currentCastlePortal()!==destination))return false;
+  // Build before disabling the current room or changing camera/player state.
+  if(destination!=="outdoor"&&!tour[destination]){
+    try{
+      const room=destination==="gallery"?tour.buildGallery():tour.buildCavern();
+      if(!room?.root)throw Error("No castle interior");
+      room.root.setEnabled(false);tour[destination]=room;
+    }catch(error){console.warn("Castle attraction temporarily unavailable",error);showToast("This castle attraction is temporarily unavailable.");return false;}
+  }
+  if(seated&&!standUp())return false;
+  releaseAllControls();jumpQueued=false;heading=null;verticalVelocity=0;seated=null;
+  if(!previous){
+    if(coveredCamera){c.lowerRadiusLimit=coveredCamera.lower;c.upperRadiusLimit=coveredCamera.upper;c.lowerBetaLimit=coveredCamera.lowerBeta;c.radius=coveredCamera.radius;c.beta=coveredCamera.beta;coveredCamera=null;}
+    tour.cameraBackup={radius:c.radius,alpha:c.alpha,beta:c.beta,lower:c.lowerRadiusLimit,upper:c.upperRadiusLimit,lowerBeta:c.lowerBetaLimit,upperBeta:c.upperBetaLimit,fogMode:world.scene.fogMode,rotation:world.player.rotation.y};
+  }else{tour[previous].inside=false;tour[previous].root.setEnabled(false);}
+  castleVistaLift=0;castleVistaActive=false;castleTourLighting(tour,destination);
+  if(destination==="outdoor"){
+    const b=tour.cameraBackup;tour.active=null;tour.cameraBackup=null;
+    p.set(castleExteriorReturn.x,0,castleExteriorReturn.z);
+    if(b){c.lowerRadiusLimit=b.lower;c.upperRadiusLimit=b.upper;c.lowerBetaLimit=b.lowerBeta;c.upperBetaLimit=b.upperBeta;c.alpha=b.alpha;c.beta=b.beta;c.radius=b.radius;world.scene.fogMode=b.fogMode;world.player.rotation.y=b.rotation;}
+    // Face down the bridge after leaving, not into the closed world boundary.
+    world.player.rotation.y=0;c.alpha=-Math.PI/2;
+    showToast("Back on the bridge to Central Plaza.");
+  }else{
+    const room=tour[destination];tour.active=destination;room.inside=true;room.root.setEnabled(true);world.scene.fogMode=BABYLON.Scene.FOGMODE_NONE;
+    const spawn=destination==="cavern"?dragonCavernSpawn:previous==="cavern"?castleGalleryReturnFromCavern:castleGallerySpawn;
+    p.set(spawn.x,0,spawn.z);world.player.rotation.y=previous==="cavern"?-Math.PI/2:Math.PI;
+    c.lowerRadiusLimit=1.2;c.upperRadiusLimit=8;c.lowerBetaLimit=.86;c.upperBetaLimit=1.78;c.alpha=previous==="cavern"?0:Math.PI/2;c.beta=1.35;
+    room.desiredRadius=6.2;c.radius=castleRoomCamera(tour)(p.x,p.z,c.alpha,room.desiredRadius);room.lastCameraRadius=c.radius;
+    showToast(destination==="gallery"?"La Galerie de la Belle au Bois Dormant":"La Tanière du Dragon · Watch from behind the rail");
+  }
+  c.target.set(p.x,p.y+(tour.active?1.94:1.5),p.z);c.inertialAlphaOffset=0;c.inertialBetaOffset=0;c.inertialRadiusOffset=0;c.getViewMatrix(true);
+  castlePortalButton?.classList.add("hidden");castleExitButton?.classList.add("hidden");canvas.focus({preventScroll:true});return true;
+}
+castlePortalButton?.addEventListener("click",()=>{const destination=currentCastlePortal();if(destination)visitCastleRoom(destination);});
+castleExitButton?.addEventListener("click",()=>{if(world.castleTour?.active)visitCastleRoom("outdoor");});
+function readCastleStory(){
+  if(world.castleTour?.active!=="gallery"||!worldControlsAvailable())return;
+  const p=world.player.position,chapter=nearbyCastleStory(p.x,p.z);
+  if(!chapter)return;castleStoryCard=chapter;openPanel("castle-story");
+}
+castleStoryButton?.addEventListener("click",readCastleStory);
+
+
 
 
 guestServicesButton.addEventListener("click",talkToHost);
@@ -1659,6 +1747,8 @@ function drawZoneMap(canvas,zoom=1,mini=false){
     const width=Math.round(canvas.clientWidth),height=Math.round(canvas.clientHeight);
     if(width>0&&height>0&&(canvas.width!==width||canvas.height!==height)){canvas.width=width;canvas.height=height;}
   }
+  if(world.castleTour?.active==="gallery"){drawCastleGalleryMap(canvas,world.player.position,zoom,mini);return;}
+  if(world.castleTour?.active==="cavern"){drawDragonCavernMap(canvas,world.player.position,zoom,mini);return;}
   if(world.lobby?.inside){drawLobbyMap(canvas,world.player.position,zoom,mini);return;}
   if(world.caseys?.inside){drawCaseysMap(canvas,world.player.position,zoom,mini);return;}
   if(world.storybook?.inside){drawStoryMap(canvas,world.player.position,zoom,mini);return;}
@@ -1715,6 +1805,7 @@ function drawZoneMap(canvas,zoom=1,mini=false){
    block(0,castleMapZ,31,21,"#c9959e","#f2dfb8");dot(0,castleMapZ,6.5,"#547aa3","#f2dfb8");
    for(const [x,z,r] of [[-10,-73,2.3],[10,-74,2.5],[-6,-86,2.2],[8,-84,2.4]])dot(x,world.parisCastle?z:castleMapZ,r,"#547aa3");
    label(mini?"CASTLE":"SLEEPING BEAUTY CASTLE",0,castleMapZ,12,"#fff1d5",5);
+   if(world.castleTour){dot(0,-68.4,.7,"#e6c575");if(!mini&&scale>1.8)label("GALLERY / DRAGON",0,-66,9,"#fff1d5",3);}
    if(!world.mainStreet&&!mini)label("FUTURE PARK EXPANSION",0,-49,9,"#d7e2e9");
    if(meetGreets)for(const g of meetGreets.locations){dot(g.x,g.z,.9,"#b44863");const q=meetQueues.find(q=>q.id===g.id);if(q){line([[q.x,q.z0],[q.x,q.z1]],"#b78c61",1.1);dot(q.handler.x,q.handler.z,.47,"#e3c479");}if(scale>1.6)label(g.name.split(" ")[0].toUpperCase(),g.x,g.z+2.0,9,"#ffe5ad");}
    // Prefer legible major landmarks and don't paint labels over the avatar or
@@ -1789,11 +1880,17 @@ function openPanel(type){
     ui.panelTitle.textContent="Quest Journal";
     const count=state.discoveries.size;
     ui.panelContent.innerHTML='<div class="quest-journal-card"><span class="quest-journal-kicker">CURRENT STORY · ESPLANADE</span><h3>Welcome to the Kingdom</h3><p>Explore the Esplanade, then pass through the Disneyland Park gates and discover Main Street and Sleeping Beauty Castle.</p><div class="quest-journal-progress"><span style="width:'+Math.min(100,count/2*100)+'%"></span></div><strong>'+count+' / 2 discoveries</strong><ul><li class="'+(state.discoveries.has("castle")?'complete':'')+'">Discover Sleeping Beauty Castle</li><li class="'+(state.discoveries.has("emporium")?'complete':'')+'">Discover the Main Street Emporium</li></ul></div><p class="empty-note">Reward · Esplanade hoodie '+(count===2?'unlocked in Character':'for both discoveries')+'.</p>'+characterMasterJournal(state);
+  }else if(type==="castle-story"){
+    const chapter=castleStoryCard;
+    ui.panelTitle.textContent="The Sleeping Beauty Gallery";
+    ui.panelContent.innerHTML=chapter?'<article class="castle-story-card"><span>CHAPTER '+chapter.number+' OF 4</span><h3>'+chapter.title+'</h3><p>'+chapter.text+'</p><small>✦ '+chapter.motif+' ✦</small></article>':'<p class="empty-note">Approach a lectern to read its chapter of the story.</p>';
   }else if(type==="map"){
-    ui.panelTitle.textContent=world.lobby?.inside?"Disneyland Hotel · Lobby":world.caseys?.inside?"Casey’s Corner":world.storybook?.inside?"The Storybook Store":"Esplanade & Disneyland Park";
+    ui.panelTitle.textContent=world.castleTour?.active==="gallery"?"Sleeping Beauty Castle · Gallery":world.castleTour?.active==="cavern"?"Dragon’s Lair":world.lobby?.inside?"Disneyland Hotel · Lobby":world.caseys?.inside?"Casey’s Corner":world.storybook?.inside?"The Storybook Store":"Esplanade & Disneyland Park";
     ui.panel.classList.add("map-panel");
     state.mapZoom=1;state.mapPan=null;
     ui.panelContent.innerHTML='<p class="map-intro">Castle at the top, Esplanade below. Zoom in and drag to explore the park, including Disney Village, Fantasia Gardens, both arcades and the stone bridge.</p><div class="zone-map-wrap"><canvas id="zone-map-canvas" width="760" height="650" aria-label="Park-facing map showing your location"></canvas></div><div class="map-zoom-row"><label for="map-zoom">ZOOM</label><input id="map-zoom" type="range" min="1" max="3.5" step="0.05" value="1"><span id="map-zoom-value">100%</span><button type="button" id="map-fit" class="map-fit">FIT</button></div><div class="map-legend"><span><i class="legend-player"></i>You / heading</span><span><i class="legend-castle"></i>Castle</span><span><i class="legend-shop"></i>Shops</span><span><i class="legend-gate"></i>Gates</span><span><i class="legend-path"></i>Paths</span><span><i class="legend-meet"></i>Characters</span></div>';
+    if(world.castleTour?.active==="gallery")ui.panelContent.querySelector(".map-intro").textContent="Explore the stained-glass gallery and read the four story lecterns. The side passage takes you down to the Dragon’s Lair. You can return to Central Plaza at any time.";
+    if(world.castleTour?.active==="cavern")ui.panelContent.querySelector(".map-intro").textContent="View the dragon from the safe viewing path. Return through the entrance to the gallery, or use Exit Castle to return to Central Plaza.";
     if(world.lobby?.inside)ui.panelContent.querySelector(".map-intro").textContent="Explore the royal library, reception and chandelier. Use Return to Gardens at any moment to exit the hotel. The park admission gates are outside.";
     if(world.caseys?.inside)ui.panelContent.querySelector(".map-intro").textContent="Visit the ballpark counter and enjoy the dining room. Use Return to Main Street at any time.";
     if(world.storybook?.inside)ui.panelContent.querySelector(".map-intro").textContent="Explore the Victorian bookshelves, gallery and counter. Return to Town Square at any time.";
@@ -2093,6 +2190,8 @@ window.addEventListener("keydown",e=>{
   if(!worldControlsAvailable()||isTypingTarget(e.target))return;
   if(key==="g"&&!e.repeat){waveToPark();return;}
   if(key==="e"&&!e.repeat){
+    const castleDestination=currentCastlePortal();if(castleDestination){e.preventDefault();visitCastleRoom(castleDestination);return;}
+    if(world.castleTour?.active){if(world.castleTour.active==="gallery"&&nearbyCastleStory(world.player.position.x,world.player.position.z)){e.preventDefault();readCastleStory();}return;}
     if(indoorRoom()&&nearbyParkGuide()){e.preventDefault();talkToParkGuide();return;}
     if(world.storybook&&state.gateOpened&&(world.storybook.inside||nearStoryEntry(world.player.position.x,world.player.position.z))){e.preventDefault();toggleStorybook();return;}
     if(world.caseys&&state.gateOpened&&(world.caseys.inside||nearCaseysEntry(world.player.position.x,world.player.position.z))){e.preventDefault();toggleCaseys();return;}
@@ -2247,24 +2346,40 @@ engine.runRenderLoop(()=>{
   const canEnter=!indoorRoom()&&!state.gateOpened&&(world.hasHotel?atAdmission(world.player.position.x,world.player.position.z):gateDistance<12);
   enterButton.classList.toggle("hidden",!canEnter);
   if(lobbyButton){
-    const inLobby=!!world.lobby?.inside,canLobby=!!world.lobby&&!world.caseys?.inside&&!world.storybook?.inside&&canMove&&(inLobby||nearLobbyEntry(world.player.position.x,world.player.position.z));
+    const inLobby=!!world.lobby?.inside,canLobby=!!world.lobby&&!world.castleTour?.active&&!world.caseys?.inside&&!world.storybook?.inside&&canMove&&(inLobby||nearLobbyEntry(world.player.position.x,world.player.position.z));
     lobbyButton.classList.toggle("hidden",!canLobby);lobbyButton.classList.toggle("inside-lobby",inLobby);
     const lobbyKey=nearbyParkGuide()?"":" · E";
     const label=inLobby?(nearLobbyExit(world.player.position.x,world.player.position.z)?"EXIT TO GARDENS"+lobbyKey:"RETURN TO GARDENS"+lobbyKey):"ENTER HOTEL LOBBY · E";
     if(lobbyButton.textContent!==label)lobbyButton.textContent=label;
   }
   if(caseysButton){
-    const inside=!!world.caseys?.inside,canCaseys=!!world.caseys&&!world.lobby?.inside&&!world.storybook?.inside&&state.gateOpened&&canMove&&(inside||nearCaseysEntry(world.player.position.x,world.player.position.z));
+    const inside=!!world.caseys?.inside,canCaseys=!!world.caseys&&!world.castleTour?.active&&!world.lobby?.inside&&!world.storybook?.inside&&state.gateOpened&&canMove&&(inside||nearCaseysEntry(world.player.position.x,world.player.position.z));
     caseysButton.classList.toggle("hidden",!canCaseys);caseysButton.classList.toggle("inside-lobby",inside);
     const key=nearbyParkGuide()?"":" · E";
     const label=inside?(nearCaseysExit(world.player.position.x,world.player.position.z)?"EXIT TO MAIN STREET":"RETURN TO MAIN STREET")+key:"ENTER CASEY'S CORNER · E";
     if(caseysButton.textContent!==label)caseysButton.textContent=label;
   }
   if(storyButton){
-    const inside=!!world.storybook?.inside,canStory=!!world.storybook&&!world.lobby?.inside&&!world.caseys?.inside&&state.gateOpened&&canMove&&(inside||nearStoryEntry(world.player.position.x,world.player.position.z));
+    const inside=!!world.storybook?.inside,canStory=!!world.storybook&&!world.castleTour?.active&&!world.lobby?.inside&&!world.caseys?.inside&&state.gateOpened&&canMove&&(inside||nearStoryEntry(world.player.position.x,world.player.position.z));
     storyButton.classList.toggle("hidden",!canStory);storyButton.classList.toggle("inside-lobby",inside);
     const label=inside?"RETURN TO TOWN SQUARE"+(nearbyParkGuide()?"":" · E"):"ENTER THE STORYBOOK STORE · E";
     if(storyButton.textContent!==label)storyButton.textContent=label;
+  }
+  if(castlePortalButton&&castleExitButton){
+    const tour=world.castleTour,destination=canMove&&!seated?currentCastlePortal():null;
+    castlePortalButton.classList.toggle("hidden",!destination);
+    castleExitButton.classList.toggle("hidden",!tour?.active||!canMove);
+    if(destination){
+      const label=destination==="cavern"?"DESCEND TO DRAGON’S LAIR":destination==="outdoor"?"EXIT TO CENTRAL PLAZA":tour.active==="cavern"?"RETURN TO CASTLE GALLERY":"ENTER CASTLE GALLERY";
+      const key=window.matchMedia?.("(pointer: coarse)")?.matches?"":" · E";
+      if(castlePortalButton.textContent!==label+key)castlePortalButton.textContent=label+key;
+    }
+    if(castleStoryButton){
+      const story=canMove&&tour?.active==="gallery"&&!destination?nearbyCastleStory(world.player.position.x,world.player.position.z):null;
+      castleStoryButton.classList.toggle("hidden",!story);
+      if(story){const key=window.matchMedia?.("(pointer: coarse)")?.matches?"":" · E";const label="READ CHAPTER "+story.number+key;if(castleStoryButton.textContent!==label)castleStoryButton.textContent=label;}
+    }
+    if(tour?.active==="cavern")tour.cavern.update?.(dt,!!prefs.motion||!!window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches);
   }
   const gateOpenTarget=state.gateOpened?Math.PI/1.9:0;
   const gateEase=Math.min(1,dt*2.8);
@@ -2282,9 +2397,12 @@ engine.runRenderLoop(()=>{
     // user's previous zoom and pitch immediately upon leaving this zone.
     const c=world.camera,arcade=world.arcades&&!indoorRoom()?arcadeAt(p.x,p.z):null,gardenCamera=world.hasFantasia&&!indoorRoom()&&p.z>56.6&&p.z<85,villageCamera=world.village&&!indoorRoom()&&p.x>39.45,covered=!indoorRoom()&&(villageCamera||gardenCamera||arcade||(world.admission&&Math.abs(p.x)<10.8&&p.z>=28&&p.z<=56.6));
     if(indoorRoom()){
-      const l=world.storybook?.inside?world.storybook:world.caseys?.inside?world.caseys:world.lobby,roomCamera=world.storybook?.inside?storyCameraRadius:world.caseys?.inside?caseysCameraRadius:indoorCameraRadius;
-      if(Math.abs(c.radius-l.lastCameraRadius)>.08)l.desiredRadius=Math.max(1.2,Math.min(4.6,c.radius));
-      c.upperRadiusLimit=roomCamera(p.x,p.z,c.alpha,4.6);c.lowerRadiusLimit=Math.min(1.2,c.upperRadiusLimit);c.lowerBetaLimit=1.12;c.upperBetaLimit=1.78;
+      const tour=world.castleTour,castleInside=!!tour?.active;
+      const l=castleInside?tour[tour.active]:world.storybook?.inside?world.storybook:world.caseys?.inside?world.caseys:world.lobby;
+      const roomCamera=castleInside?castleRoomCamera(tour):world.storybook?.inside?storyCameraRadius:world.caseys?.inside?caseysCameraRadius:indoorCameraRadius;
+      const max=castleInside?8:4.6;
+      if(Math.abs(c.radius-l.lastCameraRadius)>.08)l.desiredRadius=Math.max(1.2,Math.min(max,c.radius));
+      c.upperRadiusLimit=roomCamera(p.x,p.z,c.alpha,max);c.lowerRadiusLimit=Math.min(1.2,c.upperRadiusLimit);c.lowerBetaLimit=castleInside?.86:1.12;c.upperBetaLimit=1.78;
       c.radius=Math.min(l.desiredRadius,c.upperRadiusLimit);l.lastCameraRadius=c.radius;
     }else if(covered){
       if(!coveredCamera)coveredCamera={radius:c.radius,beta:c.beta,lower:c.lowerRadiusLimit,upper:c.upperRadiusLimit,lowerBeta:c.lowerBetaLimit};

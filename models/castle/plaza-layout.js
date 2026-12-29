@@ -1,4 +1,4 @@
-// Compressed Paris Central Plaza and bridge, with a closed castle portal.
+// Compressed Paris Central Plaza and bridge, with an explicit transition boundary at the castle portal.
 // Preserve arcade exits, Donald's meet-and-greet, and a central parade path.
 import {boxBlocks,circleBlocks} from '../../park-collision.js?v=2';
 export const castleBridge={x:0,z0:-63.6,z1:-69.48,halfW:4.40,moatEdge:-66.15};
