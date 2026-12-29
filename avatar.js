@@ -5,7 +5,7 @@ async function loadExplorer(){
   const controller=new AbortController();
   const timer=setTimeout(()=>controller.abort(),3000);
   try{
-    const response=await fetch(new URL("./models/explorer.glb?v=2",import.meta.url),{signal:controller.signal});
+    const response=await fetch(new URL("./models/explorer.glb?v=3",import.meta.url),{signal:controller.signal});
     if(!response.ok)throw Error(response.status);
     const bytes=await response.arrayBuffer(),view=new DataView(bytes);
     if(view.getUint32(0,true)!==0x46546c67)throw Error("Missing GLB header");
@@ -48,8 +48,8 @@ export function createExplorer(scene, player, appearance, simple = false) {
     pants=m("trousers",appearance.trousers,.035), pantsEdge=m("trouser-seam",appearance.trousers,.03),
     boot=m("boot-leather","#513c31",.14,48), sole=m("boot-sole","#27262a",.045),
     leather=m("leather","#79543d",.10), gold=m("brass","#d6ae69",.32,95),
-    shirt=m("linen","#f3e7d6",.035), eye=m("eye-ivory","#fff9ee",.16,75),
-    iris=m("eye-iris","#477982",.24,92), pupil=m("eye-pupil","#182b33",.2),
+    shirt=m("linen","#f3e7d6",.035), eye=m("eye-ivory","#d9d6d0",.06,70),
+    iris=m("eye-iris","#477982",.24,92), pupil=m("eye-pupil","#161718",.12),
     brow=m("brow",appearance.hair,.022), mouth=m("mouth","#90594f",.025),
     lip=m("lip","#c88c77",.045), capeMat=m("cape","#833b4a",.05);
   const meshes=[], limbBones=[];
@@ -195,9 +195,9 @@ export function createExplorer(scene, player, appearance, simple = false) {
   const head=loft("head",headProfile,skin,skinHead,(x,y,z)=>{
     if(z>0){
       const front=Math.pow(clamp(z/.27,0,1),2);
-      const nose=.074*gauss(x,y+.019,.082,.098)+.037*gauss(x,y-.08,.045,.105);
+      const nose=.061*gauss(x,y+.019,.072,.098)+.031*gauss(x,y-.08,.045,.105);
       const cheek=.026*gauss(Math.abs(x)-.205,y+.065,.095,.088);
-      const socket=-.027*gauss(Math.abs(x)-.159,y-.106,.099,.065);
+      const socket=-.015*gauss(Math.abs(x)-.159,y-.106,.099,.065);
       const muzzle=.015*gauss(x,y+.176,.14,.065);
       z+=front*(nose+cheek+socket+muzzle);
     } return [x,y,z];
@@ -222,9 +222,9 @@ export function createExplorer(scene, player, appearance, simple = false) {
       const cheeks=gauss(u-.208,y+.021,.102,.081);
       const flush=cheeks+.76*gauss(x,y+.025,.068,.05);
       const shadow=.15*gauss(u-.142,y-.126,.094,.061)+.078*gauss(x,y+.207,.097,.029)+.114*gauss(u,y-.326,.35,.062);
-      const freckles=(noise()<.033*cheeks?28:0);
-      const l=246-229*shadow+(noise()-.5)*11-freckles;
-      texels.set([Math.min(255,l+7*flush),l-21*flush,l-16*flush,255],4*(j*size+i));
+      const freckles=(noise()<.016*cheeks?12:0);
+      const l=247-150*shadow+(noise()-.5)*6-freckles;
+      texels.set([Math.min(255,l+4*flush),l-12*flush,l-10*flush,255],4*(j*size+i));
     }
     complexionMaps.set(size,texels);
   }
@@ -247,11 +247,23 @@ export function createExplorer(scene, player, appearance, simple = false) {
   // Sample the front triangles once at build time to seat the eyelids and
   // lips on either the Blender sculpt or the offline head.
   const triangles=head.getIndices();
+  const faceCell=.04,faceBuckets=new Map();
+  const cellKey=(x,y)=>x+":"+y;
+  for(let i=0;i<triangles.length;i+=3){
+    const a=3*triangles[i],b=3*triangles[i+1],c=3*triangles[i+2],p=facePositions;
+    if(Math.max(p[a+2],p[b+2],p[c+2])<=0)continue;
+    const x0=Math.floor(Math.min(p[a],p[b],p[c])/faceCell),x1=Math.floor(Math.max(p[a],p[b],p[c])/faceCell);
+    const y0=Math.floor(Math.min(p[a+1],p[b+1],p[c+1])/faceCell),y1=Math.floor(Math.max(p[a+1],p[b+1],p[c+1])/faceCell);
+    for(let x=x0;x<=x1;x++)for(let y=y0;y<=y1;y++){
+      const k=cellKey(x,y);if(!faceBuckets.has(k))faceBuckets.set(k,[]);
+      faceBuckets.get(k).push(a,b,c);
+    }
+  }
   function faceZ(x,y){
     let front=0;
-    for(let i=0;i<triangles.length;i+=3){
-      const a=3*triangles[i],b=3*triangles[i+1],c=3*triangles[i+2],p=facePositions;
-      if(p[a+2]<0||Math.abs(y-p[a+1])>.08||Math.abs(x-p[a])>.11)continue;
+    const ids=faceBuckets.get(cellKey(Math.floor(x/faceCell),Math.floor(y/faceCell)))||[];
+    for(let i=0;i<ids.length;i+=3){
+      const a=ids[i],b=ids[i+1],c=ids[i+2],p=facePositions;
       const u=p[b]-p[a],v=p[c]-p[a],r=p[b+1]-p[a+1],s=p[c+1]-p[a+1];
       const det=u*s-v*r;
       if(Math.abs(det)<1e-10)continue;
@@ -294,60 +306,93 @@ export function createExplorer(scene, player, appearance, simple = false) {
     vd.applyToMesh(beardMesh);
   }
   for(const side of [-1,1]){
-    const ear=ball("ear",side*.348,-.035,-.018,.153,.226,.135,skin,skinHead,24);ear.rotation.z=-side*.12;
-    const earInside=ball("ear-inner",side*.391,-.033,.01,.067,.125,.045,inner,skinHead,18);earInside.rotation.z=-side*.12;
-    const eyeX=side*.139;
-    const lid=node("blink",skinHead,eyeX,.094,0);
+    const ear=ball("ear",side*.342,-.035,-.029,.124,.192,.113,skin,skinHead,24);ear.rotation.z=-side*.12;
+    const earInside=ball("ear-inner",side*.377,-.033,-.008,.045,.099,.029,inner,skinHead,18);earInside.rotation.z=-side*.12;
+    // Seat a shallow curved eye opening in the orbital sculpt, rather than
+    // floating a white panel and several spherical discs over the face.
+    const eyeX=side*.141,eyeY=.095,half=.071;
+    const lid=node("blink",skinHead,eyeX,eyeY,0);
     lids.push(lid);
     const eyeStart=meshes.length;
-    const arc=Array.from({length:21},(_,i)=>{
-      const t=i/10-1,x=eyeX+t*.073,curve=1-t*t;
-      const y=.094+.005*side*t;
-      return [x,y+.032*curve,y-.024*curve,faceZ(x,y)+.008+.038*curve];
+    const arc=Array.from({length:25},(_,i)=>{
+      const t=i/12-1,x=eyeX+t*half,curve=Math.max(0,1-t*t);
+      const y=eyeY+.004*side*t;
+      const top=y+.030*curve**.62,bottom=y-.022*curve**.62;
+      return [x,top,bottom,faceZ(x,top)+.0040,faceZ(x,bottom)+.0040,faceZ(x,y)+.003+.024*curve];
     });
-    const white=surface("eye-white",8,20,(u,v)=>{
-      const [x,top,bottom,z]=arc[Math.round(v*20)];
-      return [x,mix(bottom,top,u),z-.007*(2*u-1)**2];
-    },eye,skinHead,false,true);
+    function eyeSurface(t,u){
+      const j=clamp((t+1)*12,0,24),a=arc[Math.min(23,Math.floor(j))],b=arc[Math.min(24,Math.floor(j)+1)],f=j-Math.min(23,Math.floor(j));
+      const p=a.map((v,k)=>mix(v,b[k],f)),[x,top,bottom,zt,zb,zc]=p;
+      const y=mix(bottom,top,u),z=faceZ(x,y)+.0040+.020*Math.max(0,1-t*t)*Math.sin(Math.PI*u);
+      return [x,y,z];
+    }
+    const white=surface("eye-white",12,24,(u,v)=>eyeSurface(2*v-1,u),eye,skinHead,false,true);
     white.material.backFaceCulling=false;
-    const center=arc[10][3];
-    for(const [name,d,w,h,material] of [["iris",.001,.061,.056,iris],["pupil",.008,.031,.033,pupil]]){
-      const disk=ball(name,eyeX,.098,center+d,w,h,.014,material,skinHead,20);
-      disk.rotation.y=side*.35;
-      if(name==="iris"){
-        const pos=disk.getVerticesData(B.VertexBuffer.PositionKind),rgba=[];
-        for(let k=0;k<pos.length;k+=3){
-          const r=2*Math.hypot(pos[k],pos[k+1]),angle=Math.atan2(pos[k+1],pos[k]);
-          const fiber=.9+.09*Math.sin(28*angle+5*r);
-          const l=fiber*(1-.66*clamp((r-.76)*5,0,1))*(1-.45*Math.max(0,pos[k+1]*2));
-          rgba.push(l,l,l,1);
-        }
-        disk.setVerticesData(B.VertexBuffer.ColorKind,rgba);
-      }
+    // Both iris and pupil follow the same eye curvature. Clip the lower
+    // rim inside the almond-shaped aperture so no decal floats off the sclera.
+    function eyeDisk(name,radius,height,material,offset){
+      const mesh=surface(name,12,48,(r,v)=>{
+        const ang=v*Math.PI*2,t=(radius*r*Math.cos(ang))/half;
+        const u=clamp(.54+height*r*Math.sin(ang),.027,.974);
+        const [x,y,z]=eyeSurface(t,u);
+        return [x,y,z+offset];
+      },material,skinHead,true,true);
+      mesh.material.backFaceCulling=false;
+      return mesh;
     }
-    ball("catchlight",eyeX-.009,.108,center+.019,.011,.011,.007,eye,skinHead,10);
-    cord("upper-lid",arc.map(([x,y,,z])=>[x,y+.006,Math.max(z-.008,faceZ(x,y)+.003)]),.005,skin,skinHead);
-    cord("lash-line",arc.map(([x,y,,z])=>[x,y,z-.002]),.004,brow,skinHead);
-    cord("lower-lid",arc.map(([x,,y,z])=>[x,y-.004,Math.max(z-.009,faceZ(x,y))]),.005,skin,skinHead);
+    const irisMesh=eyeDisk("iris",.0255,.49,iris,.0012);
+    const colors=[];
+    for(let j=0;j<=12;j++)for(let k=0;k<48;k++){
+      const r=j/12,ang=k*Math.PI*2/48;
+      const grain=.91+.065*Math.sin(29*ang+6*r)+.04*Math.sin(41*ang-9*r);
+      const edge=1-.45*clamp((r-.79)*5,0,1);
+      const ray=1-.17*Math.max(0,Math.sin(ang))*r;
+      const l=grain*edge*ray;colors.push(l,l,l,1);
+    }
+    irisMesh.setVerticesData(B.VertexBuffer.ColorKind,colors);
+    eyeDisk("pupil",.0108,.215,pupil,.0024);
+    const [cx,cy,cz]=eyeSurface(-.13,.70);
+    ball("catchlight",cx,cy,cz+.0035,.005,.006,.003,eye,skinHead,10);
+    // Tapered flesh-toned lids and a fine upper lash shadow, not a black
+    // outline around the entire eye. The lid geometry is seated in skin.
+    sweep("upper-lid",arc.map(([x,top,,zt],i)=>[x,top,zt-.001,.001+.0026*Math.sin(Math.PI*i/24)]),skin,skinHead,10,.6);
+    sweep("lash-line",arc.map(([x,top,,zt],i)=>[x,top-.001,zt+.0006,.0005+.0015*Math.sin(Math.PI*i/24)]),brow,skinHead,8,.6);
+    sweep("lower-lid",arc.map(([x,,bottom,,zb],i)=>[x,bottom,zb-.001,.0007+.0021*Math.sin(Math.PI*i/24)]),skin,skinHead,10,.65);
+    sweep("lid-crease",arc.slice(2,-2).map(([x,top],i)=>[x,top+.007,faceZ(x,top+.007)+.0011,.001+.0005*Math.sin(Math.PI*i/20)]),lip,skinHead,8,.55);
     for(const piece of meshes.slice(eyeStart)){
-      piece.parent=lid;piece.position.x-=eyeX;piece.position.y-=.094;
+      piece.parent=lid;piece.position.x-=eyeX;piece.position.y-=eyeY;
     }
-    sweep("eyebrow",Array.from({length:13},(_,i)=>{
-      const t=i/12,x=side*(.055+t*.186),y=.163+.023*Math.sin(t*2.95)-.012*t;
-      return [x,y,faceZ(x,y)+.006,.003+.015*(1-t**2)*Math.min(1,.48+5*t)];
-    }),brow,skinHead,12,.7);
+    const eyebrow=surface("eyebrow",10,28,(u,v)=>{
+      const t=v,x=side*(.063+t*.173),y=.151+.023*Math.sin(t*2.95)-.010*t;
+      const h=.014*Math.sin(Math.PI*t)**.65;
+      const yy=y+(u-.5)*h;
+      return [x,yy,faceZ(x,yy)+.0015+.0018*Math.sin(Math.PI*u)*Math.sin(Math.PI*t)];
+    },brow,skinHead,false,side<0);
+    eyebrow.material.backFaceCulling=false;
   }
   for(const side of [-1,1]){
-    const x=side*.045,y=-.059;
-    ball("nostril",x,y,faceZ(x,y),.024,.011,.012,mouth,skinHead,12);
+    const x=side*.043,y=-.057;
+    ball("nostril",x,y,faceZ(x,y)-.001,.015,.008,.006,mouth,skinHead,12);
   }
-  for(const [name,offset,r,material] of [["upper-lip",.009,.011,lip],["lower-lip",-.011,.014,lip],["smile-line",0,.005,mouth]]){
-    sweep(name,Array.from({length:21},(_,i)=>{
-      const t=i/10-1,x=t*.116,curve=1-t*t;
-      const y=-.16+.014*t*t+offset*curve+(offset>0?.005*Math.sin(6*t)**2:0);
-      return [x,y,faceZ(x,y)+(offset===0?.012:.005)*curve+.002,.001+r*curve];
-    }),material,skinHead,10,.75);
+  // Continuous thin lip patches follow the sculpt, with a quiet resting
+  // mouth line. They share the skin surface instead of three raised tubes.
+  const mouthWidth=.105;
+  function lipBounds(t){
+    const curve=Math.max(0,1-t*t),line=-.164+.006*t*t-.002*Math.cos(t*2*Math.PI)*curve;
+    return [line,line+(.012+.004*Math.cos(t*2*Math.PI))*curve,line-.016*curve];
   }
+  for(const [name,upperLip] of [["upper-lip",true],["lower-lip",false]]){
+    const mesh=surface(name,7,32,(u,v)=>{
+      const t=2*v-1,x=t*mouthWidth,[line,top,bottom]=lipBounds(t);
+      const y=mix(line,upperLip?top:bottom,u);
+      return [x,y,faceZ(x,y)+.0038+.004*Math.sin(Math.PI*u)*Math.max(0,1-t*t)];
+    },lip,skinHead,false,upperLip);
+    mesh.material.backFaceCulling=false;
+  }
+  sweep("smile-line",Array.from({length:31},(_,i)=>{
+    const t=i/15-1,x=t*mouthWidth,y=lipBounds(t)[0];
+    return [x,y,faceZ(x,y)+.0045,.00045+.0017*(1-t*t)];
+  }),mouth,skinHead,8,.7);
 
   // A sculpted cap follows the head and the actual front/side/back hairline.
   const hairProfile=[[-.23,.301,.279,0,.012],[-.12,.369,.330,0,-.004],[.015,.404,.366,0,-.010],[.16,.390,.370,0,-.014],[.28,.35,.335,0,-.018],[.37,.29,.284,0,-.023],[.43,.19,.195,0,-.023],[.465,.07,.077,0,-.025],[.475,.003,.003,0,-.025]];
@@ -358,9 +403,9 @@ export function createExplorer(scene, player, appearance, simple = false) {
     const [rx,rz,,cz]=sample(hairProfile,y);
     // A side-swept crest and fine, continuous striations are sculpted into the scalp itself.
     const wave=.010*Math.cos(a*15+y*21+2.6*Math.sin(y*6+a*2))*Math.sin(Math.PI*u)**.8;
-    const sweepLift=.057*Math.max(0,front)**2*Math.sin(Math.PI*u)**1.1;
+    const sweepLift=.025*Math.max(0,front)**2*Math.sin(Math.PI*u)**1.1;
     const fit=1-.172*Math.exp(-u*34);
-    return [(rx+wave)*fit*Math.cos(a)-.038*sweepLift/.057,y+sweepLift,cz+(rz+wave)*fit*Math.sin(a)];
+    return [(rx+wave)*fit*Math.cos(a)-.023*sweepLift/.025,y+sweepLift,cz+(rz+wave)*fit*Math.sin(a)];
   },hair,skinHead);
   // Hair ribbons use a transported frame so a strand can turn past the
   // shoulder without twisting its highlights. Batch each style into one mesh.
@@ -400,9 +445,9 @@ export function createExplorer(scene, player, appearance, simple = false) {
   const strands=(n,fn)=>Array.from({length:n},(_,i)=>fn(i,i/(n-1)));
   const sidesOf=fn=>[-1,1].flatMap(fn);
   const classicLocks=[locks("swept-lock",strands(10,(i,t)=>[
-    [-.31,.21+.06*t,.144,.006],[-.238,.307+.12*t,.24-.1*t,.051],
-    [-.083,.322+.196*t,.348-.19*t,.057],[.093,.29+.218*t,.364-.21*t,.056],
-    [.22,.235+.203*t,.308-.19*t,.042],[.319,.148+.159*t,.141,.003]
+    [-.31,.21+.06*t,.144,.006],[-.238,.294+.080*t,.24-.1*t,.035],
+    [-.083,.310+.132*t,.334-.17*t,.036],[.093,.286+.138*t,.348-.19*t,.038],
+    [.22,.235+.126*t,.294-.17*t,.027],[.319,.148+.159*t,.141,.003]
   ]))];
   const part=locks("part",sidesOf(s=>strands(6,(i,t)=>[
     [.05,.32+.11*t,.305-.14*t,.015],[s*.118,.362+.088*t,.325-.142*t,.047],
@@ -812,7 +857,7 @@ export function applyExplorerAppearance(p,a) {
   m.nails.diffuseColor=tint(s,1.075,1.012,1.01);
   m.skin.diffuseColor=s.scale(.90);m.skin.emissiveColor=s.scale(.13);m.inner.diffuseColor=tint(s,.73,.58,.57);
   m.complexion.diffuseColor=s.scale(.88);m.complexion.emissiveColor=s.scale(.181);
-  m.lip.diffuseColor=tint(s,.83,.57,.56);m.mouth.diffuseColor=tint(s,.42,.25,.24);
+  m.lip.diffuseColor=tint(s,.89,.715,.69);m.mouth.diffuseColor=tint(s,.49,.36,.34);
   m.hair.diffuseColor=h;m.brow.diffuseColor=tint(h,.78,.78,.78);
   m.coat.diffuseColor=o;m.coatEdge.diffuseColor=tint(o,.81,.85,.90);
   m.pants.diffuseColor=t;m.pantsEdge.diffuseColor=tint(t,.77,.8,.84);

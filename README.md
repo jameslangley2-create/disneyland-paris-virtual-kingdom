@@ -190,3 +190,9 @@ The previous Fantasia Gardens / Disneyland Hotel forecourt sequence has been rem
 The Esplanade includes a covered, interactive pin-trading stall with a counter and enamel pin display; tapping it opens the player's lanyard. Quests remain accessible through the Quest Journal toolbar button, not a physical quest billboard. A large welcome billboard with an original Virtual Kingdom crest sits on the rear perimeter wall. The plaza is enclosed by themed stone walls, with a wide central opening leading into the park-gate promenade. These are foundations for future live social trading and richer quest/event functionality. The park-news board and Guest Services remain interactive.
 
 The hub and promenade remain procedural Babylon.js geometry and materials. The 0.7 Esplanade art pass adds denser paving, fountain inlays, more detailed planting, wall lanterns and pavilion/stall architectural trim. No new park lands have been added in this rebuild. Visual asset quality, runtime testing on mobile/desktop and future social/multiplayer systems remain separate development tasks.
+
+### Avatar facial polish (development branch)
+- Eye openings now follow the face mesh, with curved iris/pupil patches, finer lids and less prominent catchlights.
+- Sculpted nose and orbital hollows are softened; the lip surface is seated on the head rather than made from separate raised tubes.
+- Classic hair silhouette and ear proportions are reduced. The same appearance, wardrobe and movement APIs remain in place.
+- Compare face and three-quarter view across skin tones, eye colours, both body types and each starter kit. Regression checks should include a fresh character creation, returning wardrobe, walk/run/jump and the offline mesh fallback.
