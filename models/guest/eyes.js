@@ -102,8 +102,8 @@ export function makeEyes({B,scene,skinHead,add,material}){
         const t=2*i/columns-1,q=Math.max(0,1-t*t),arcH=q**.79;
         const x=side*(centre+t*width);
         const base=cy+(lift+(feminine?.005:0))*t;
-        const top=base+(feminine?.052:.041)*arcH*(1-.16*t)*scale*openness;
-        const bottom=base-(feminine?.034:.027)*arcH*(1-.07*t)*scale*openness;
+        const top=base+(feminine?.047:.038)*arcH*(1-.16*t)*scale*openness;
+        const bottom=base-(feminine?.031:.025)*arcH*(1-.07*t)*scale*openness;
         const zt=depth(x,top)+.002+.004*arcH,zb=depth(x,bottom)+.002+.0035*arcH;
         const outerTop=top+.033*arcH,outerBottom=bottom-.021*arcH;
         upper.edgeNormals[i]=normalAt(x,outerTop);
@@ -111,15 +111,15 @@ export function makeEyes({B,scene,skinHead,add,material}){
         const size=.249*scale*(feminine?1.097:1);
         arc[i]={x,top,bottom,zt,zb,arcH,q,outerTop,outerBottom,
           zTop:depth(x,outerTop)-.001,zBottom:depth(x,outerBottom)-.001,
-          line:(feminine?.015:.011)*arcH*(1+t*.49),
+          line:(feminine?.010:.007)*arcH*(1+t*.49),
           u:.5+(x-side*(centre-.006))/size,cy,size};
         // Broad inner brow, a higher arch on one side, then a tapered tail.
         const v=.5-.5*Math.cos(i/columns*Math.PI),bx=side*(.048+.213*v);
         const arch=(feminine?.034:.026)+(side===1?.009:0)+(a.brows==="arched"?.012:0);
         const by=.126+arch*Math.sin(v**1.38*3.49)-.014*v+.006*side+(feminine?.008:0);
-        const w=(feminine?.032:.043)*thick*(1-v**1.8)*Math.min(1,(v*8)**.5);
+        const w=(feminine?.024:.031)*thick*(1-v**1.8)*Math.min(1,(v*8)**.5);
         for(let j=0;j<=brow.rows;j++){
-          const h=j/brow.rows,yy=by+w*(h-.5),shade=.72+.25*Math.sin(Math.PI*h)+.04*Math.sin(i*6+h*3);
+          const h=j/brow.rows,yy=by+w*(h-.5),shade=.73+.21*Math.sin(Math.PI*h)+.06*Math.sin(i*6+h*3);
           brow.vertex(i,j,bx,yy,depth(bx,yy)+.001+.009*Math.sin(Math.PI*h)*Math.sin(Math.PI*v)**.4,shade);
         }
       }
@@ -142,13 +142,13 @@ export function makeEyes({B,scene,skinHead,add,material}){
         const up=mix(bottom,top,hi),down=mix(bottom,top,lo);
         for(let j=0;j<=upper.rows;j++){
           const h=j/upper.rows,bulge=Math.sin(Math.PI*h)*arcH;
-          const tone=.73+.24*h-.017*bulge;
+          const tone=.81+.16*h-.012*bulge;
           upper.vertex(i,j,x,mix(up,outerTop,h),mix(depth(hi),zTop,h)+.002*bulge,
             tone,tone*(.9+.10*h),tone*(.91+.09*h));
         }
         for(let j=0;j<=lower.rows;j++){
           const h=j/lower.rows,bulge=Math.sin(Math.PI*h)*arcH;
-          const tone=.74+.26*Math.min(1,h*3);
+          const tone=.82+.18*Math.min(1,h*3);
           lower.vertex(i,j,x,mix(down,outerBottom,h),mix(depth(lo),zBottom,h)+.001*bulge,
             tone,tone*(.86+.14*h),tone*(.88+.12*h));
         }
@@ -191,7 +191,7 @@ export function makeEyes({B,scene,skinHead,add,material}){
     const base=B.Color3.FromHexString(a.skin);
     lid.diffuseColor=base.scale(.812);lid.emissiveColor=base.scale(.174);
     mat.diffuseColor.set(.934,.934,.934);mat.emissiveColor.set(.013,.011,.010);
-    brows.diffuseColor=B.Color3.FromHexString(a.hair).scale(.58);
+    brows.diffuseColor=B.Color3.FromHexString(a.hair).scale(.69);
     const fitKey=[key,a.eyeSize,a.eyeShape,a.brows].join('/');
     if(fitKey!==lastFit){for(const e of pair)e.fit(a,depth);lastFit=fitKey;}
   }

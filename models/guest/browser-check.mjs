@@ -68,10 +68,12 @@ try{
   if(returning)assert.equal(await page.inputValue("#creator-skin"),old.skin);
   if(!classic&&!fallback){
     if(!returning){
+      assert.equal(await page.inputValue("#creator-skin"),"#f1c7a5");
+      assert.equal(await page.inputValue("#creator-earrings"),"none");
       if(mobile){
         await select("creator-gender","female");
         assert.equal(await page.inputValue("#creator-hair-style"),"high curls");
-        assert.equal(await page.inputValue("#creator-earrings"),"hoops");
+        assert.equal(await page.inputValue("#creator-earrings"),"none");
       }
       await click('[aria-label="Skin tone Chestnut"]');
       assert.equal(await page.inputValue("#creator-skin"),"#865238");

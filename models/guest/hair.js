@@ -3,12 +3,12 @@
 export function curls(locks){
   const paths=[];
   for(let ring=0;ring<3;ring++){
-    const count=[7,12,16][ring];
+    const count=[11,18,24][ring];
     for(let i=0;i<count;i++){
       const a=(i+.31*ring)*Math.PI*2/count,phase=i*5.427+ring;
       const front=Math.max(0,Math.cos(a)),r=[.081,.218,.315][ring];
-      const h=[.463,.395,.257][ring]+.017*Math.sin(phase)+.024*front;
-      const size=[.069,.076,.059][ring]+.009*Math.sin(phase+.8);
+      const h=[.456,.391,.257][ring]+.017*Math.sin(phase)+.024*front;
+      const size=[.052,.061,.048][ring]+.007*Math.sin(phase+.8);
       const dir=Math.sin(phase)>.42?-1:1;
       const path=[];
       for(let j=0;j<=8;j++){
@@ -23,9 +23,9 @@ export function curls(locks){
     }
   }
   // An off-centre S curl over the forehead breaks the regular silhouette.
-  paths.push([[-.17,.363,.208,.026],[-.142,.405,.292,.061],[-.081,.393,.353,.069],
-    [-.042,.33,.38,.065],[.02,.293,.379,.055],[.055,.235,.375,.042],
-    [.031,.203,.364,.029],[-.004,.209,.357,.018],[-.009,.235,.358,.002]]);
+  paths.push([[-.17,.363,.208,.021],[-.142,.405,.292,.043],[-.081,.393,.353,.047],
+    [-.042,.33,.38,.044],[.02,.293,.379,.036],[.055,.253,.375,.029],
+    [.037,.239,.364,.019],[.012,.245,.357,.012],[-.009,.260,.358,.002]]);
   return locks("soft-curl",paths);
 }
 
