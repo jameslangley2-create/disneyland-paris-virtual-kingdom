@@ -1,7 +1,15 @@
 // Shared visual/navigation layout. The Esplanade gateway remains at z=84.5.
 // Guests split around the pond and Floral Mickey, then converge at admission.
-export const pond={x:0,z:74,rx:8.2,rz:4.25};
-export const floral={x:0,z:61.5,rx:6.25,rz:3.40};
+// The real approach has a central reflection pool, a separate near-round
+// floral portrait, then a generous paved forecourt before the hotel canopy.
+// Keep the entrance/station/original multiplayer world coordinates fixed.
+export const pond={x:0,z:76.2,rx:8.65,rz:3.45};
+export const floral={x:0,z:66.75,rx:5.25,rz:3.85};
+export const hotelApron={x:0,z0:56.85,z1:floral.z-floral.rz-.38,halfW:11.1};
+export const gardenApproachPaths=[-1,1].map(s=>[
+  [s*2.9,84],[s*7.8,81.65],[s*12.45,77.2],[s*12.45,73.5],
+  [s*10.30,69.1],[s*9.5,65.0],[s*8.0,61.5],[s*5.3,58.7],[s*3.4,55.4]
+]);
 export const sideBeds=[];
 for(const s of [-1,1]){
   sideBeds.push({x:s*21.4,z:75.8,rx:3.95,rz:3.10});

@@ -1,6 +1,6 @@
 // Original, material-batched Victorian garden fittings and foaming fountains.
 // Direct vertex-buffer assembly avoids hundreds of temporary Mesh objects.
-import {pond,floral,entryBeds,streamGardens,viewGazebos} from './layout.js?v=5';
+import {pond,floral,entryBeds,streamGardens,viewGazebos} from './layout.js?v=6';
 export function buildGardenDetails(scene,root,shadows,compact,reducedMotion=()=>false){
  const B=BABYLON,V=B.Vector3,Q=B.Quaternion,M=B.MeshBuilder;
  const palette={iron:'#244c42',ironDark:'#193a34',gold:'#b49a62',cream:'#f6e6ca',stone:'#d6c3a5',sand:'#bca78a',moss:'#66824e',rock:'#8f9584',rockLight:'#b0ae95',green:'#356644',lightLeaf:'#789952',pink:'#cc718c',yellow:'#debf63',white:'#f0e1c3',globe:'#f5dfb2',roof:'#a66058',roofDark:'#7e514a',water:'#589ca0',foam:'#d3f3e9',jet:'#a9e5e7'};
@@ -47,7 +47,7 @@ export function buildGardenDetails(scene,root,shadows,compact,reducedMotion=()=>
  }
  // Four triple opal-globe lamps within the established flower/pond footprint,
  // not external path obstacles. Hanging floral baskets on curving brackets.
- const lanterns=[{x:-7.98,z:73.95,y:.39},{x:7.98,z:73.95,y:.39},{x:-6.02,z:61.5,y:.63},{x:6.02,z:61.5,y:.63}];
+ const lanterns=[-1,1].flatMap(s=>[{x:s*(pond.rx-.24),z:pond.z-.05,y:.39},{x:s*(floral.rx-.25),z:floral.z,y:.63}]);
  for(const p of lanterns){const x=p.x,z=p.z,y=p.y;
   cyl('stone',x,y+.14,z,.23,.28,12);cyl('ironDark',x,y+.57,z,.13,.68,12,.65);cyl('iron',x,y+1.67,z,.063,1.98,12,.72);cyl('gold',x,y+2.56,z,.115,.10,8);ball('globe',x,y+2.89,z,.18,.225,.18);
   for(const d of [-1,1]){const s=Math.sign(x),dx=d*.31;
@@ -63,7 +63,7 @@ export function buildGardenDetails(scene,root,shadows,compact,reducedMotion=()=>
   let last=a;const n=label==='pool-jet-fall'?6:compact?8:10;for(let j=1;j<=n;j++){const t=j/n,p=[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t+4*h*t*(1-t),a[2]+(b[2]-a[2])*t];rod('jet',last,p,r*(1-.40*t),5,label);last=p;}
  }
  for(let j=0;j<11;j++){
-  const x=(j-5)*.685,z=pond.z+2.05+.43*Math.cos((j-5)*.25),h=.80+.52*Math.cos((j-5)*.27);
+  const x=(j-5)*.685,z=pond.z+pond.rz*.49+pond.rz*.10*Math.cos((j-5)*.25),h=.80+.52*Math.cos((j-5)*.27);
   cyl('gold',x,.37,z,.043,.075,8);rod('jet',[x,.39,z],[x,.38+h,z],.026,6,'pool-jet-vertical');
   for(let k=0;k<3;k++){const a=k*Math.PI*2/3+j*.8;waterLine([x,.39+h*.82,z],[x+.24*Math.cos(a),.38,z+.24*Math.sin(a)],.075,.010,'pool-jet-fall');}
   ring(x,.395,z,.18+.06*rand());ring(x,.397,z,.34);

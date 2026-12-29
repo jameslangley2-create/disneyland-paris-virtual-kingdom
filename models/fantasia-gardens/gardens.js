@@ -1,5 +1,5 @@
-import {pond,floral,sideBeds,entryBeds,parterres,streamGardens,viewGazebos} from './layout.js?v=5';
-import {buildGardenDetails} from './detail.js?v=2';
+import {pond,floral,sideBeds,entryBeds,parterres,streamGardens,viewGazebos,hotelApron,gardenApproachPaths} from './layout.js?v=6';
+import {buildGardenDetails} from './detail.js?v=3';
 // Deterministic, material-batched garden geometry; no external textures.
 export function buildFantasiaGardens(scene,shadows,reducedMotion=()=>false){
   const B=BABYLON,M=B.MeshBuilder,root=new B.TransformNode('fantasia-gardens',scene);
@@ -30,11 +30,23 @@ export function buildFantasiaGardens(scene,shadows,reducedMotion=()=>false){
   }
   const project=(x,z)=>[W*(x+36)/72,H*(z-49)/36];
   function strokePath(points,width,colour){c.beginPath();for(let i=0;i<points.length;i++){const p=project(...points[i]);i?c.lineTo(...p):c.moveTo(...p);}c.strokeStyle=colour;c.lineWidth=width*W/72;c.lineJoin='round';c.lineCap='round';c.stroke();}
-  // A pale double ribbon follows the circulation loop, not a straight highway.
-  for(const s of [-1,1]){
-    strokePath([[s*2.7,84],[s*7.7,81],[s*11.1,76.1],[s*11.7,70.8],[s*10.0,66.5],[s*10.2,60.8],[s*6.1,56.9],[s*4.0,54.2]],7.1,'rgba(239,217,179,.65)');
-    // A translucent lighter stone wash leaves fine sett joints visible.
-    strokePath([[s*2.7,84],[s*7.7,81],[s*11.1,76.1],[s*11.7,70.8],[s*10.0,66.5],[s*10.2,60.8],[s*6.1,56.9],[s*4.0,54.2]],6.55,'rgba(185,151,129,.50)');
+  // The broad, unobstructed hotel apron is distinct from the two curved
+  // promenade ribbons, with Victorian fan paving and open photo space.
+  const apronTop=project(-hotelApron.halfW,hotelApron.z0),apronEnd=project(hotelApron.halfW,hotelApron.z1);
+  const aw=apronEnd[0]-apronTop[0],ah=apronEnd[1]-apronTop[1];
+  c.save();c.beginPath();c.rect(apronTop[0],apronTop[1],aw,ah);c.clip();
+  c.fillStyle='rgba(231,200,173,.32)';c.fillRect(apronTop[0],apronTop[1],aw,ah);
+  const [ax,az]=project(0,hotelApron.z0-.35);
+  for(let n=1;n<=7;n++){
+    c.beginPath();c.ellipse(ax,az,n*.91*W/72,n*.91*H/36,0,0,Math.PI);
+    c.strokeStyle=n===7?'rgba(145,105,84,.43)':'rgba(117,90,76,.15)';c.lineWidth=(n===7?1.8:.7)*scale;c.stroke();
+  }
+  for(let j=-4;j<=4;j++){const a=(Math.PI/2)+j*Math.PI/14;c.beginPath();c.moveTo(ax,az);c.lineTo(ax+Math.cos(a)*8*W/72,az+Math.sin(a)*8*H/36);c.lineWidth=.75*scale;c.strokeStyle='rgba(117,90,76,.17)';c.stroke();}
+  c.restore();
+  // Shared path coordinates keep the map and visible routes consistent.
+  for(const [i,s] of [-1,1].entries()){
+    strokePath(gardenApproachPaths[i],7.65,'rgba(239,217,179,.65)');
+    strokePath(gardenApproachPaths[i],7.05,'rgba(185,151,129,.50)');
     // Side lawns behind the principal walkways.
     for(const b of [{x:s*25.4,z:68.6,rx:9,rz:7.6},{x:s*25.8,z:80.2,rx:9,rz:3.7}]){
       c.beginPath();const [x,z]=project(b.x,b.z);c.ellipse(x,z,b.rx*W/72,b.rz*H/36,0,0,2*Math.PI);c.fillStyle='#66824e';c.fill();c.strokeStyle='#ddc2a1';c.lineWidth=2*scale;c.stroke();
@@ -153,5 +165,5 @@ export function buildFantasiaGardens(scene,shadows,reducedMotion=()=>false){
     // Merge world-aligned parts while preserving final material and transform.
     const batch=B.Mesh.MergeMeshes(parts,true,true);if(!batch)continue;batch.name=name+'-batch';batch.isPickable=false;batch.receiveShadows=name!==water.name;batch.parent=root;
   }
-  root.metadata={authored:true,walkablePaths:true,detailPass:4,entryBeds:entryBeds.length,parterres:parterres.length,pond:pond,floral:floral,...details};return root;
+  root.metadata={authored:true,walkablePaths:true,detailPass:5,hotelApron,entryBeds:entryBeds.length,parterres:parterres.length,pond:pond,floral:floral,...details};return root;
 }

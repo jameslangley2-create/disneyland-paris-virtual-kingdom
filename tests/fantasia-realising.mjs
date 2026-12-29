@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {pond,floral,sideBeds,entryBeds,parterres,streamGardens,viewGazebos,gardenBlocks,admissionBlocks,ellipseBlocks,gardenCameraRadius} from '../models/fantasia-gardens/layout.js';
+import {pond,floral,hotel,hotelApron,gardenApproachPaths,sideBeds,entryBeds,parterres,streamGardens,viewGazebos,gardenBlocks,admissionBlocks,ellipseBlocks,gardenCameraRadius} from '../models/fantasia-gardens/layout.js';
 import {gardenFootprints,gardenFixtures,promenadeBoxes,promenadeCircles,boxBlocks,circleBlocks} from '../park-collision.js';
 const blocked=(x,z)=>gardenBlocks(x,z)||admissionBlocks(x,z)||[...gardenFootprints,...promenadeBoxes].some(b=>boxBlocks(b,x,z))||[...gardenFixtures,...promenadeCircles].some(b=>circleBlocks(b,x,z));
 for(const b of [pond,floral,...sideBeds,...entryBeds,...parterres,...streamGardens,...viewGazebos])assert(gardenBlocks(b.x,b.z),'solid garden fixture');
@@ -16,8 +16,19 @@ for(const [x,z] of [[-10.7,81.7],[-4,82],[4.4,55.9],[-6.1,30.2]])assert(!gardenB
 for(let z=55.75;z<=65;z+=.15)assert(!blocked(-33.2,z),'hotel-side path '+z);
 console.log('PASS new garden footprints, both main walking loops, admission convergence, guide locations and hotel approach');
 
-const nearPond=gardenCameraRadius(0,78.85,-Math.PI/2,1.32,8.5);
+const nearPond=gardenCameraRadius(0,pond.z+pond.rz+.8,-Math.PI/2,1.32,8.5);
 assert(nearPond===4.25,"camera shortens before pond without entering the avatar");
 assert(gardenCameraRadius(11,76,Math.PI/2,1.32,8.5)<=8.5);
 assert(gardenCameraRadius(11,76,Math.PI/2,1.32,8.5 ,(x,z)=>z>77.5)===4.25);
 console.log("PASS constrained garden camera");
+
+// The floral portrait no longer practically touches the hotel canopy.
+assert(floral.z-floral.rz-hotel.canopyFrontZ>6,"clear distance from floral bed to canopy");
+assert(pond.z-pond.rz-(floral.z+floral.rz)>2,"distinct paths between pond and flower bed");
+for(let x=-8;x<=8;x+=.25)for(let z=hotelApron.z0+.25;z<=hotelApron.z1-.25;z+=.25)
+  assert(!blocked(x,z),"unobstructed admission apron "+x+","+z);
+for(const path of gardenApproachPaths)for(let i=0;i<path.length-1;i++){
+ const [x,z]=path[i],[X,Z]=path[i+1];
+ for(let t=0;t<=1;t+=.05)assert(!blocked(x+(X-x)*t,z+(Z-z)*t),"shared garden route remains walkable");
+}
+console.log("PASS separate pool/portrait, broad photo apron, and shared walking paths");
