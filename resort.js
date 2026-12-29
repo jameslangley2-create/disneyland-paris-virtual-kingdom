@@ -1,7 +1,12 @@
+import {buildLandmarks} from "./models/resort-landmarks/landmarks.js?v=1";
 // Scenic silhouettes beyond the walkable courtyard. No portals or map markers.
 export function resortBackdrop(scene){
   const B=BABYLON,M=B.MeshBuilder,V=B.Vector3;
-  const batches=new Map();
+  const batches=new Map(),fallbackSigns=[];
+  function flush(label){
+    const out=[];for(const [finish,parts] of batches){const batch=B.Mesh.MergeMeshes(parts,true,true);batch.name=finish.name+"-"+label;batch.isPickable=false;out.push(batch);}
+    batches.clear();return out;
+  }
   function paint(name,hex){
     const m=new B.StandardMaterial("resort-"+name,scene);
     m.diffuseColor=B.Color3.FromHexString(hex);m.specularColor.set(.08,.08,.08);
@@ -37,7 +42,7 @@ export function resortBackdrop(scene){
     const face=M.CreatePlane(name,{width,height},scene);
     face.position.set(x,y,z);face.rotation.y=angle;face.isPickable=false;
     const sign=new B.StandardMaterial(name+"-enamel",scene);
-    sign.disableLighting=true;sign.emissiveTexture=tex;face.material=sign;
+    sign.disableLighting=true;sign.emissiveTexture=tex;face.material=sign;fallbackSigns.push(face);
   }
   // A continuous horizon, with near groups kept low in front of the signs.
   block(lime,0,-.32,116,245,.5,172);
@@ -58,6 +63,8 @@ export function resortBackdrop(scene){
     oval(i%2?lime:pine,i*4.1,1.7,151+Math.cos(i)*2,9,6+Math.cos(i*1.35)*3,9);
     if(Math.abs(i)<4||Math.abs(i)>9)tower(pine,i*4,6,158,13+Math.sin(i)*4,6,.1);
   }
+  flush("landscape");
+  // Lightweight fallback façades remain while the authored geometry loads.
   // Disney Adventure World: a stepped cinema entrance and a cross-braced studio tank.
   const sx=-34;
   block(rose,sx,5,164,26,10,8);
@@ -100,6 +107,7 @@ export function resortBackdrop(scene){
   tower(gold,33,19.8,171,2.3,.22,.12);
   block(rose,34,10.05,160,20,3,1.5);
   marquee("disney-village","DISNEY VILLAGE",34,10.06,159.2,19.5,2.53,0);
+  const fallback=flush("fallback-landmark");
   const bx=46,bz=184;
   const globe=add(M.CreateSphere("aerostat",{diameter:12,segments:24},scene),ivory,bx,23,bz);
   globe.scaling.y=1.06;
@@ -117,8 +125,10 @@ export function resortBackdrop(scene){
   tower(blue,bx,14.45,bz,1,3.8,3.8,16);
   tower(gold,bx,14.99,bz,.18,4,4,16);
   line(ink,[bx,14,bz],[bx,0,bz],.075);
-  for(const [finish,parts] of batches){
-    const batch=B.Mesh.MergeMeshes(parts,true,true);
-    batch.name=finish.name+"-skyline";batch.isPickable=false;
-  }
+  flush("balloon");
+  buildLandmarks(scene).then(root=>{
+    if(!root||scene.isDisposed)return;
+    for(const mesh of fallback)mesh.dispose(false,false);
+    for(const sign of fallbackSigns)sign.dispose(false,true);
+  });
 }

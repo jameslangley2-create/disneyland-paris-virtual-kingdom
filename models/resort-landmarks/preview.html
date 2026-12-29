@@ -1,0 +1,18 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Virtual Kingdom · Resort skyline</title>
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#9eb9c4;font-family:Arial,sans-serif}canvas{width:100%;height:100%;display:block;touch-action:none}nav{position:absolute;top:14px;left:50%;transform:translateX(-50%);display:flex;gap:6px;max-width:95vw}button{border-radius:18px;padding:9px 13px;background:#1b2c36;color:#f9e2b0;border:1px solid #cba96b;cursor:pointer;font-size:11px;white-space:nowrap}</style><script src="https://cdn.babylonjs.com/babylon.js"></script>
+</head><body><canvas id="canvas"></canvas><nav><button id="daw">Adventure World</button><button id="village">Disney Village</button><button id="both">Both</button></nav>
+<script type=module>
+import {buildLandmarks} from './landmarks.js?v=1';
+const B=BABYLON,canvas=document.querySelector('canvas'),engine=new B.Engine(canvas,true,{preserveDrawingBuffer:true});
+const scene=new B.Scene(engine);scene.clearColor=new B.Color4(.62,.73,.79,1);scene.imageProcessingConfiguration.toneMappingEnabled=true;scene.imageProcessingConfiguration.toneMappingType=B.ImageProcessingConfiguration.TONEMAPPING_ACES;scene.imageProcessingConfiguration.exposure=1.08;
+const camera=new B.ArcRotateCamera('camera',-Math.PI/2,1.39,56,new B.Vector3(-26,11,0),scene);camera.lowerRadiusLimit=20;camera.upperRadiusLimit=160;camera.fov=.82;camera.attachControl(canvas,true);
+const sky=new B.HemisphericLight('sky',new B.Vector3(0,1,0),scene);sky.intensity=.70;sky.groundColor.set(.39,.36,.31);
+const sun=new B.DirectionalLight('sun',new B.Vector3(.4,-.72,.8),scene);sun.position.set(-28,40,-45);sun.intensity=.83;
+const ground=B.MeshBuilder.CreateGround('site',{width:150,height:100},scene),stone=new B.StandardMaterial('paving',scene);stone.diffuseColor=B.Color3.FromHexString('#b8ae9d');stone.specularColor.set(.02,.02,.02);ground.material=stone;
+const building=await buildLandmarks(scene,{daw:{x:-26,z:0,yaw:0},village:{x:26,z:0,yaw:0}});
+function view(key){const portrait=innerWidth<innerHeight;const factor=portrait?1.5:1;
+ camera.alpha=-Math.PI/2+(key==='village'?.16:key==='daw'?-.10:0);camera.beta=1.4;camera.fov=portrait?1.0:.80;
+ camera.setTarget(new B.Vector3(key==='daw'?-26:key==='village'?26:0,key==='daw'?13:key==='village'?10:13,key==='daw'?3:0));camera.radius=(key==='daw'?54:key==='village'?49:111)*factor;}
+for(const key of ['daw','village','both'])document.getElementById(key).onclick=()=>view(key);view('daw');
+window.preview={scene,engine,camera,building,view};engine.runRenderLoop(()=>scene.render());window.addEventListener('resize',()=>engine.resize());
+</script></body></html>
