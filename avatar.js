@@ -53,6 +53,11 @@ export function createExplorer(scene, player, appearance, simple = false) {
     brow=m("brow",appearance.hair,.022), mouth=m("mouth","#90594f",.025),
     lip=m("lip","#c88c77",.045), capeMat=m("cape","#833b4a",.05);
   const meshes=[], limbBones=[];
+  const footwearParts={trainers:[],"high tops":[],boots:[]};
+  const canvasWhite=m("trainer-canvas","#d9dad6",.035),rubber=m("rubber-toecap","#d1cec4",.055),
+    trainerPanel=m("trainer-panel","#aeb6b9",.055),highCanvas=m("high-top-canvas","#a82d3b",.035),
+    bootPanel=m("boot-panel","#47352d",.09),eyeletMat=m("shoe-eyelet","#514d45",.18,64),
+    laceMat=m("lace-cotton","#e7e0cc",.025),bootLace=m("boot-lace-color","#c3a17e",.035);
   const add=(mesh, material,parent=root)=>{
     mesh.material=material; mesh.parent=parent; mesh.isPickable=false;
     meshes.push(mesh); return mesh;
@@ -579,12 +584,11 @@ export function createExplorer(scene, player, appearance, simple = false) {
     const leg=loft("thigh",[[-1.07,.086,.091,side*.035,-.005],[-1.0,.105,.109,side*.033,-.008],[-.81,.117,.13,side*.032,-.016],[-.63,.13,.13,side*.028,0],[-.50,.143,.137,side*.026,0],[-.32,.16,.149,side*.012,0],[-.12,.172,.165,0,0],[.02,.166,.166,0,0],[.12,.080,.074,0,0],[.16,.005,.005,0,0]],pants,l,null,42,50);
     bindLimb(leg,k,-.548);
     cord("trouser-crease",[[side*.006,-.04,.139],[side*.008,-.23,.126],[side*.009,-.42,.108]],.006,pantsEdge,k);
-    // Shaped lace-up ankle boots with a rounded toe and a continuous outsole.
+    // All footwear uses the same sole contact envelope, so changing from
+    // trainers to high-tops or boots cannot change the grounded gait solver.
     const ankle=node("ankle-pivot",k,0,-.54,0);
     ankles.push(ankle);
     const foot=node("shoe",ankle,0,.54,0);
-    const bootProfile=[[-.743,.012,.015,0,.098],[-.735,.13,.218,0,.103],[-.703,.153,.251,0,.105],[-.665,.15,.249,0,.102],[-.628,.137,.22,0,.085],[-.57,.108,.142,0,.012],[-.5,.096,.104,0,-.005],[-.426,.092,.092,0,-.006],[-.415,.012,.012,0,-.006]];
-    loft("shoe-upper",bootProfile,boot,foot,null,40,38);
     const outsole=loft("shoe-sole",[[-.744,.01,.01,0,.103],[-.738,.127,.213,0,.103],[-.722,.16,.26,0,.104],[-.693,.157,.256,0,.104],[-.68,.142,.24,0,.105]],sole,foot,null,40,14);
     if(!soleRings.length){
       const vertices=outsole.getVerticesData(B.VertexBuffer.PositionKind);
@@ -593,12 +597,94 @@ export function createExplorer(scene, player, appearance, simple = false) {
         soleRings.push([-.54-vertices[j+1],vertices[j+width/4+2],vertices[j+3*width/4+2]]);
       }
     }
-    for(let j=0;j<3;j++)cord("boot-lace",[[-.045,-.51-j*.030,.104+j*.038],[0,-.518-j*.030,.122+j*.038],[.045,-.51-j*.030,.104+j*.038]],.008,shirt,foot);
-    cord("toe-stitch",[[-.104,-.621,.255],[-.068,-.618,.29],[0,-.618,.307],[.068,-.618,.29],[.104,-.621,.255]],.004,leather,foot);
+    function shoeVariant(style,material,profile,laceColor){
+      if(simple&&style!==(Object.hasOwn(footwearParts,appearance.shoes)?appearance.shoes:"trainers"))return;
+      const start=meshes.length;
+      const upper=loft("shoe-upper-"+style,profile,material,foot,null,40,38);
+      const zAt=frontSampler(upper);
+      const laceTop=style==="trainers"?-.524:style==="high tops"?-.449:-.440;
+      const laceBottom=-.590, eyeletX=style==="boots"?.056:.052;
+      // Each lace follows the actual curved front, clipped to stay attached.
+      const z=(x,y,offset=.004)=>zAt(x,y)+offset;
+      const n=style==="trainers"?4:5;
+      for(let j=0;j<n;j++){
+        const y=mix(laceBottom,laceTop,j/(n-1));
+        const x=eyeletX*(1-.30*j/(n-1));
+        if(zAt(x,y)>0.01){
+          for(const s of [-1,1])ball("lace-eyelet",s*x,y,z(s*x,y,.003),.016,.016,.006,eyeletMat,foot,10);
+          cord("lace-cross",[[ -x,y,z(-x,y,.007)],[0,y+.006,z(0,y+.006,.010)],[x,y+.012,z(x,y+.012,.007)]],.0045,laceColor,foot);
+        }
+      }
+      const capPanel=surface("toe-panel",16,24,(u,v)=>{
+        const y=mix(-.679,-.635,u),[rx,rz,,cz]=sample(profile,y);
+        const a=mix(.31,Math.PI-.31,v);
+        const x=rx*Math.cos(a);return [x,y,Math.max(cz+rz*Math.sin(a),zAt(x,y))+.004];
+      },style==="boots"?bootPanel:rubber,foot,false,false);
+      capPanel.material.backFaceCulling=false;
+      const seamY=-.635,[sr,sd,,sc]=sample(profile,seamY);
+      cord("toe-cap-stitch",Array.from({length:17},(_,i)=>{
+        const a=mix(.31,Math.PI-.31,i/16);
+        return [(sr+.004)*Math.cos(a),seamY,sc+(sd+.004)*Math.sin(a)];
+      }),.0025,style==="boots"?bootLace:style==="high tops"?rubber:trainerPanel,foot);
+      const collarY=style==="trainers"?-.484:style==="high tops"?-.402:-.388;
+      const [cr,cd,,cc]=sample(profile,collarY);
+      loft("shoe-collar",[[collarY-.009,cr+.006,cd+.006,0,cc],[collarY,cr+.008,cd+.008,0,cc],[collarY+.008,cr+.004,cd+.004,0,cc]],style==="boots"?bootPanel:style==="high tops"?highCanvas:trainerPanel,foot,null,36,8);
+      // Thin side panels follow the shoe profile rather than floating in air.
+      for(const sign of [-1,1]){
+        const panel=surface("shoe-side-panel",12,16,(u,v)=>{
+          const y=mix(-.663,style==="trainers"?-.51:-.445,u),[rx,rz,,cz]=sample(profile,y);
+          const a=sign>0?mix(-.48,.56,v):mix(Math.PI-.56,Math.PI+.48,v);
+          return [(rx+.003)*Math.cos(a),y,cz+(rz+.003)*Math.sin(a)];
+        },style==="boots"?bootPanel:style==="high tops"?highCanvas:trainerPanel,foot,false,false);
+        panel.material.backFaceCulling=false;
+      }
+      if(style==="boots"){
+        // Dark molded tread detail remains above the existing contact plane.
+        for(const ss of [-1,1])for(let j=0;j<6;j++){
+          const zz=-.07+j*.058;
+          box("boot-tread",ss*.124,-.707,zz,.021,.013,.018,bootPanel,foot);
+        }
+      }else{
+        // Continuous rubber foxing seam, consistent with a classic canvas shoe.
+        loft("rubber-foxing",[[ -.693,.159,.258,0,.104],[-.686,.156,.250,0,.105]],rubber,foot,null,40,6);
+        if(style==="high tops"){
+          const [rx,rz,,cz]=sample(profile,-.476);
+          const patch=ball("high-top-ankle-patch",side*(rx+.005),-.476,cz,.012,.051,.051,rubber,foot,16);
+          patch.rotation.x=.08;
+        }else{
+          const [rx,rz,,cz]=sample(profile,-.501);
+          box("trainer-heel-tab",0,-.505,cz-rz-.002,.065,.037,.007,trainerPanel,foot);
+        }
+      }
+      // Shoe pieces all share this ankle-local rigid transform. Batch by
+      // material so the extra visual detail does not multiply mobile draw calls.
+      const pieces=meshes.splice(start),byMaterial=new Map();
+      for(const piece of pieces){
+        if(!byMaterial.has(piece.material))byMaterial.set(piece.material,[]);
+        byMaterial.get(piece.material).push(piece);
+      }
+      for(const [material,group] of byMaterial){
+        if(group.length===1){meshes.push(group[0]);footwearParts[style].push(group[0]);continue;}
+        for(const mesh of group){mesh.parent=null;mesh.computeWorldMatrix(true);}
+        const merged=B.Mesh.MergeMeshes(group,true,true);
+        if(merged){
+          merged.name="avatar-shoe-"+style+"-"+material.name;
+          merged.parent=foot;merged.isPickable=false;
+          meshes.push(merged);footwearParts[style].push(merged);
+        }else{
+          for(const mesh of group){mesh.parent=foot;meshes.push(mesh);footwearParts[style].push(mesh);}
+        }
+      }
+    }
+    const footBase=[[-.737,.013,.018,0,.102],[-.726,.132,.220,0,.104],[-.695,.150,.249,0,.104],[-.666,.148,.244,0,.102],[-.628,.132,.224,0,.079]];
+    shoeVariant("trainers",canvasWhite,[...footBase,[-.592,.115,.165,0,.038],[-.55,.109,.132,0,.004],[-.506,.109,.112,0,-.008],[-.476,.109,.109,0,-.009]],laceMat);
+    shoeVariant("high tops",highCanvas,[...footBase,[-.585,.112,.158,0,.020],[-.539,.112,.132,0,-.003],[-.480,.119,.123,0,-.006],[-.420,.125,.124,0,-.007],[-.393,.126,.124,0,-.007]],laceMat);
+    shoeVariant("boots",boot,[...footBase,[-.578,.117,.160,0,.019],[-.525,.119,.134,0,-.005],[-.46,.121,.128,0,-.008],[-.402,.126,.131,0,-.007],[-.379,.128,.130,0,-.006]],bootLace);
+
   }
 
   // Independently equipped slots share the existing head, torso and leg rigs.
-  const ink=m("ebony","#191927"),cap=m("canvas","#213964"),shoe=m("footwear","#ede9de");
+  const ink=m("ebony","#191927"),cap=m("canvas","#213964");
   const slots=[];
   function variant(key,values,build){
     const start=meshes.length;
@@ -715,7 +801,7 @@ export function createExplorer(scene, player, appearance, simple = false) {
       box("cargo-pocket",s*.144,-.29,0,.063,.219,.208,pantsEdge,legPivots[s<0?0:1]);
       box("cargo-flap",s*.154,-.221,0,.066,.075,.22,pants,legPivots[s<0?0:1]);
     });
-    variant("shoes",["high tops","boots"],()=>loft("ankle",[[-.592,.112,.14,0,0],[-.47,.12,.127,0,0],[-.337,.125,.14,0,0]],shoe,kneePivots[s<0?0:1],null,24,10));
+
     variant("outfitStyle",["hoodie"],()=>cord("drawstring",[[s*.093,2.245,.155],[s*.1,2.146,frontAt(.1,2.146,.02)],[s*.08,1.963,frontAt(.08,1.963,.02)]],.009,shirt,torsoRig));
   }
   variant("outfitStyle",["hoodie"],()=>ball("hood",0,2.177,-.147,.646,.337,.409,coatEdge,torsoRig));
@@ -781,7 +867,8 @@ export function createExplorer(scene, player, appearance, simple = false) {
     for(const slot of slots)for(const part of slot.parts)part.setEnabled(slot.values.includes(a[slot.key]));
     iris.diffuseColor=color(({blue:"#457cb1",green:"#437449",brown:"#603823",grey:"#758391"})[a.eyes]||"#876338");
     cap.diffuseColor=color({"backwards cap":"#225193","red cap":"#b33042","green cap":"#216358"}[a.hat]||"#213964");
-    shoe.diffuseColor=color({"high tops":"#af3041",boots:"#573928"}[a.shoes]||"#faf4e5");
+    const footwear=Object.hasOwn(footwearParts,a.shoes)?a.shoes:"trainers";
+    for(const [name,parts] of Object.entries(footwearParts))for(const part of parts)part.setEnabled(name===footwear);
     sole.diffuseColor=color(a.shoes==="boots"?"#211c1b":"#d9d5c9");
     const casual=["letter","varsity","hoodie","breton","sweater"].includes(a.outfitStyle);
     for(const mesh of meshes){
@@ -789,7 +876,6 @@ export function createExplorer(scene, player, appearance, simple = false) {
       if(mesh.name==="avatar-upper-arm"){mesh.setEnabled(a.outfitStyle!=="letter");mesh.material=a.outfitStyle==="varsity"?shirt:coat;}
       if(/^avatar-(cuff|jacket-hem)/.test(mesh.name))mesh.setEnabled(a.outfitStyle!=="letter");
       if(mesh.name==="avatar-cuff-button")mesh.setEnabled(!["letter","varsity","hoodie","breton","sweater"].includes(a.outfitStyle));
-      if(mesh.name==="avatar-shoe-upper")mesh.material=shoe;
       if(mesh.name==="avatar-thigh")mesh.material=["shorts","skirt"].includes(a.bottoms)?skin:pants;
       if(mesh.name==="avatar-trouser-crease")mesh.setEnabled(a.bottoms==="chinos");
       if((a.hat?.endsWith("cap")||a.hat==="safari")&&/^avatar-(swept-quiff|swept-lock|part|soft-curl|textured-tousle|double-bun|hair-bun|bun-wrap)/.test(mesh.name))mesh.setEnabled(false);

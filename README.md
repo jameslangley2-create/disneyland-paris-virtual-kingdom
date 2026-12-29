@@ -198,3 +198,4 @@ The hub and promenade remain procedural Babylon.js geometry and materials. The 0
 - Compare face and three-quarter view across skin tones, eye colours, both body types and each starter kit. Regression checks should include a fresh character creation, returning wardrobe, walk/run/jump and the offline mesh fallback.
 - VMK Classic's looping D is now a flat cloth print conformed to the actual torso mesh; short sleeves are slimmer and retain the original ringer trim.
 - Park Varsity has a finer zipper and pull, collar, pocket welts and smaller stitched crest; Explorer pockets and jacket trims sit against the actual curved garment. Low-contrast fabric grain removes distracting shoulder banding.
+- Each starter kit now has a distinct shoe model: white trainers, red canvas high-tops and brown walking boots, with fitted collars, eyelets, lacing and toe details. They share the tested sole contact geometry so locomotion and saves remain compatible.
