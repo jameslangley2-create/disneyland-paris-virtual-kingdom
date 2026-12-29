@@ -1139,8 +1139,20 @@ window.addEventListener("resize",()=>{
   if(studio&&!framingFace)focusPreview(false);
 });
 try{const progress=JSON.parse(readSave("vk-progress")||"null");if(progress){if(Number.isFinite(progress.coins))state.coins=Math.max(0,progress.coins);if(Array.isArray(progress.ownedItems))state.ownedItems=progress.ownedItems.filter(x=>typeof x==="string");if(Array.isArray(progress.discoveries))progress.discoveries.forEach(x=>{if(["castle","emporium"].includes(x))state.discoveries.add(x);});ui.coins.textContent=state.coins;updateQuest();}}catch(_){}
-try{const inv=JSON.parse(readSave("vk-inventory")||"null");if(inv){if(Array.isArray(inv.pins))state.pins=inv.pins.filter(id=>!!pinById(id));if(Array.isArray(inv.displayedPins))state.displayedPins=inv.displayedPins.filter(id=>state.pins.includes(id)).slice(0,15);if(state.displayedPins.length===0&&state.pins.length)state.displayedPins=state.pins.slice(0,Math.min(3,state.pins.length));if(state.pins.includes(inv.activePin))state.activePin=inv.activePin;if(Array.isArray(inv.items))state.inventoryItems=inv.items;}}catch(_){}
-if(!state.pins.length){const legacy={"Castle Discovery Pin":"castle-pin","Café Belle Pin":"cafe-pin","Discovery Arcade Pin":"arcade-pin","Castle Gifts Pin":"gifts-pin","Bakery Treat Pin":"bakery-pin"};try{const old=JSON.parse(readSave("vk-progress")||"null");if(Array.isArray(old?.pins)){state.pins=old.pins.map(x=>legacy[x]).filter(Boolean);state.displayedPins=state.pins.slice(0,Math.min(3,state.pins.length));}}catch(_){}}
+// An explicitly empty lanyard is a valid saved choice, not an old save.
+let hasSavedPins=false;
+try{
+  const inv=JSON.parse(readSave("vk-inventory")||"null");
+  if(inv){
+    if(Array.isArray(inv.pins)){hasSavedPins=true;state.pins=[...new Set(inv.pins.filter(id=>!!pinById(id)))];}
+    state.displayedPins=Array.isArray(inv.displayedPins)
+      ? [...new Set(inv.displayedPins.filter(id=>state.pins.includes(id)))].slice(0,15)
+      : state.pins.slice(0,3);
+    if(state.displayedPins.includes(inv.activePin))state.activePin=inv.activePin;
+    if(Array.isArray(inv.items))state.inventoryItems=inv.items;
+  }
+}catch(_){}
+if(!hasSavedPins){const legacy={"Castle Discovery Pin":"castle-pin","Café Belle Pin":"cafe-pin","Discovery Arcade Pin":"arcade-pin","Castle Gifts Pin":"gifts-pin","Bakery Treat Pin":"bakery-pin"};try{const old=JSON.parse(readSave("vk-progress")||"null");if(Array.isArray(old?.pins)){state.pins=old.pins.map(x=>legacy[x]).filter(Boolean);state.displayedPins=state.pins.slice(0,Math.min(3,state.pins.length));}}catch(_){}}
 if(!state.activePin&&state.displayedPins.length)state.activePin=state.displayedPins[0];
 
 applySavedLook();setupCharacterCreator();applyAvatarAppearance();
@@ -1176,6 +1188,7 @@ enterButton.addEventListener("click",()=>{
   state.gateOpened=true;
   showToast("The gates are opening. Welcome to Disneyland Paris!");
   enterButton.classList.add("hidden");
+  canvas.focus({preventScroll:true});
 });
 function showToast(message){ui.toast.textContent=message;ui.toast.classList.remove("hidden");clearTimeout(state.toastTimer);state.toastTimer=setTimeout(()=>ui.toast.classList.add("hidden"),2300);}
 if(sceneRecoveryError)setTimeout(()=>showToast("Scenery recovery: "+String(sceneRecoveryError.message||sceneRecoveryError).slice(0,90)),1000);
@@ -1218,7 +1231,11 @@ function drawZoneMap(canvas,zoom=1,mini=false){
    const px=sx(world.player.position.x),py=sy(world.player.position.z);ctx.beginPath();ctx.arc(px,py,mini?6:9,0,Math.PI*2);ctx.fillStyle="#f8df91";ctx.fill();ctx.strokeStyle="#fff";ctx.lineWidth=mini?2:3;ctx.stroke();ctx.beginPath();ctx.arc(px,py,mini?2:3,0,Math.PI*2);ctx.fillStyle="#fff";ctx.fill();
 }
 function openPanel(type){
+  if(type==="avatar"){hidePanel();openCreator();return;}
+  releaseAllControls();
+  const wasHidden=ui.panel.classList.contains("hidden");
   ui.panel.classList.remove("hidden");
+  el("game-shell").classList.add("panel-open");
   ui.panel.classList.remove("map-panel");
   if(type==="shop"){
     const stores={
@@ -1251,15 +1268,13 @@ function openPanel(type){
     const slots=Array.from({length:15},(_,i)=>{const id=state.displayedPins[i],pin=pinById(id);return pin?'<div class="lanyard-slot '+(state.activePin===id?"pin-slot-active":"")+'">'+pinArtwork(pin,"small")+'<span class="pin-label">'+pin.name+'</span></div>':'<div class="lanyard-slot empty">+<br>Empty slot</div>';}).join("");
     const cards=state.pins.map(id=>{const pin=pinById(id);if(!pin)return "";const worn=state.displayedPins.includes(id);return '<article class="pin-card">'+pinArtwork(pin)+'<strong>'+pin.name+'</strong><small>'+pin.subtitle+'</small><span class="pin-rarity">'+pin.rarity+'</span><div class="pin-card-actions"><button class="pin-action" data-pin-active="'+id+'" '+(!worn?"disabled":"")+'>'+(state.activePin===id?"ACTIVE":"Set active")+'</button><button class="pin-action secondary" data-pin-toggle="'+id+'">'+(worn?"Remove":"Display")+'</button></div></article>';}).join("");
     ui.panelContent.innerHTML='<p class="pin-collection-intro">Your lanyard is your public collection. Display up to 15 pins and select one active pin for future abilities.</p><div class="lanyard-board"><div class="lanyard-strap"></div><div class="lanyard-grid">'+slots+'</div></div><div class="pin-detail">'+(state.activePin&&pinById(state.activePin)?pinArtwork(pinById(state.activePin),"small"):"")+'<div class="pin-detail-copy"><strong>Active pin</strong><small>'+(state.activePin&&pinById(state.activePin)?pinById(state.activePin).name:"Choose a displayed pin")+' · Special abilities are planned for a later phase.</small></div></div>'+(cards?'<div class="pin-grid">'+cards+'</div>':'<p class="empty-note">Your lanyard is waiting for its first enamel pin. Visit the Emporium to start collecting.</p>')+'<div class="pin-trade-note">VMK-inspired display: up to 15 visible pins. Player-to-player trading and pin powers will be added as dedicated systems.</div>';
-    ui.panelContent.querySelectorAll("[data-pin-toggle]").forEach(btn=>btn.addEventListener("click",()=>{const id=btn.dataset.pinToggle;if(state.displayedPins.includes(id)){state.displayedPins=state.displayedPins.filter(x=>x!==id);if(state.activePin===id)state.activePin=state.displayedPins[0]||null;}else if(state.displayedPins.length<15)state.displayedPins.push(id);else showToast("Your lanyard is full. Remove a pin first.");saveInventory();openPanel("lanyard");}));
+    ui.panelContent.querySelectorAll("[data-pin-toggle]").forEach(btn=>btn.addEventListener("click",()=>{const id=btn.dataset.pinToggle;if(state.displayedPins.includes(id)){state.displayedPins=state.displayedPins.filter(x=>x!==id);if(state.activePin===id)state.activePin=state.displayedPins[0]||null;}else if(state.displayedPins.length<15){state.displayedPins.push(id);if(!state.activePin)state.activePin=id;}else showToast("Your lanyard is full. Remove a pin first.");saveInventory();openPanel("lanyard");}));
     ui.panelContent.querySelectorAll("[data-pin-active]").forEach(btn=>btn.addEventListener("click",()=>{if(!state.displayedPins.includes(btn.dataset.pinActive))return;state.activePin=btn.dataset.pinActive;saveInventory();openPanel("lanyard");}));
   }else if(type==="backpack"){
     ui.panelTitle.textContent="My Backpack";const stored=state.pins.filter(id=>!state.displayedPins.includes(id));
     const cards=stored.map(id=>{const pin=pinById(id);return '<article class="pin-card">'+pinArtwork(pin)+'<strong>'+pin.name+'</strong><small>'+pin.subtitle+'</small><span class="pin-rarity">'+pin.rarity+'</span><div class="pin-card-actions"><button class="pin-action" data-pin-wear="'+id+'">Add to lanyard</button></div></article>';}).join("");
     ui.panelContent.innerHTML='<p class="pin-collection-intro">Your backpack stores collected pins that are not currently displayed. General items and souvenirs will live here too.</p><div class="backpack-section"><h3>Pin storage · '+stored.length+' stored</h3>'+(cards?'<div class="pin-grid">'+cards+'</div>':'<p class="empty-note">No stored pins. Remove a pin from your lanyard to store it here.</p>')+'</div><div class="backpack-section"><h3>Items</h3><p class="empty-note">Park items, souvenirs and useful objects will be added in a future update.</p></div>';
     ui.panelContent.querySelectorAll("[data-pin-wear]").forEach(btn=>btn.addEventListener("click",()=>{if(state.displayedPins.length>=15){showToast("Your lanyard is full. Remove a pin first.");return;}state.displayedPins.push(btn.dataset.pinWear);if(!state.activePin)state.activePin=btn.dataset.pinWear;saveInventory();openPanel("backpack");}));
-  }else if(type==="avatar"){
-    ui.panel.classList.add("hidden");openCreator();return;
   }else if(type==="quest"){
     ui.panelTitle.textContent="Quest Journal";
     const count=state.discoveries.size;
@@ -1272,6 +1287,8 @@ function openPanel(type){
     zoom.addEventListener("input",()=>{state.mapZoom=Number(zoom.value);document.getElementById("map-zoom-value").textContent=Math.round(state.mapZoom*100)+"%";drawZoneMap(document.getElementById("zone-map-canvas"),state.mapZoom,false);});
     requestAnimationFrame(()=>drawZoneMap(document.getElementById("zone-map-canvas"),state.mapZoom,false));
   }
+  if(wasHidden)ui.panel.querySelector(".panel").scrollTop=0;
+  if(wasHidden||!ui.panel.contains(document.activeElement))el("close-panel").focus({preventScroll:true});
 }
 // Centralised toolbar routing: stop bubbling and map each button to its own panel.
 const toolbar=document.querySelector(".toolbar");
@@ -1319,11 +1336,17 @@ function leaveInteraction(){
   if(!interaction)return;
   interaction.closing=true;
   conversation.classList.add("hidden");reader.classList.add("hidden");
+  hidePanel();
+}
+function hidePanel(){
   ui.panel.classList.add("hidden");
+  el("game-shell").classList.remove("panel-open");
+  releaseAllControls();
 }
 function closePanel(){
-  ui.panel.classList.add("hidden");
+  hidePanel();
   if(interaction?.kind==="host"&&!interaction.closing)showReplies(interaction.back);
+  else if(!interaction)canvas.focus({preventScroll:true});
 }
 function updateInteraction(dt){
   const a=interaction;
@@ -1418,11 +1441,23 @@ function waveToPark(){
   if(!interaction&&!previewEngine&&ui.panel.classList.contains("hidden"))world.avatarParts.wave?.();
 }
 let jumpQueued=false;
+const worldControlsAvailable=()=>!interaction&&!previewEngine&&!settings.open&&
+  el("splash-screen").classList.contains("splash-dismissed")&&
+  creator.classList.contains("hidden")&&ui.panel.classList.contains("hidden");
 const isTypingTarget=target=>target instanceof HTMLElement && (target.isContentEditable || /INPUT|TEXTAREA|SELECT|BUTTON/.test(target.tagName));
 window.addEventListener("keydown",e=>{
   if(interaction){interactionKeys(e);return;}
   const key=e.key.toLowerCase();
-  if(settings.open||!document.getElementById("splash-screen").classList.contains("splash-dismissed")||!creator.classList.contains("hidden")||isTypingTarget(e.target))return;
+  if(!ui.panel.classList.contains("hidden")){
+    if(e.key==="Escape"){e.preventDefault();closePanel();}
+    else if(e.key==="Tab"){
+      const controls=[...ui.panel.querySelectorAll("button:not(:disabled),input:not(:disabled),select:not(:disabled)")];
+      const index=controls.indexOf(document.activeElement);
+      if(controls.length){e.preventDefault();controls[(index<0?(e.shiftKey?controls.length-1:0):(index+(e.shiftKey?-1:1)+controls.length)%controls.length)].focus();}
+    }
+    return;
+  }
+  if(!worldControlsAvailable()||isTypingTarget(e.target))return;
   if(key==="g"&&!e.repeat){waveToPark();return;}
   if(key==="e"&&!e.repeat&&ui.panel.classList.contains("hidden")&&atServiceHatch(world.player.position)){talkToHost();return;}
   if(["w","a","s","d","arrowup","arrowdown","arrowleft","arrowright","shift"," "].includes(key))e.preventDefault();
@@ -1451,7 +1486,7 @@ function resetStick(){
   if(id!==null&&stick.hasPointerCapture?.(id))stick.releasePointerCapture(id);
 }
 stick.addEventListener("pointerdown",e=>{
-  if(stickPointer!==null)return;
+  if(!worldControlsAvailable()||stickPointer!==null)return;
   e.preventDefault();stickPointer=e.pointerId;
   try{stick.setPointerCapture(e.pointerId);}catch(_){}
   moveStick(e);
@@ -1459,17 +1494,21 @@ stick.addEventListener("pointerdown",e=>{
 stick.addEventListener("pointermove",e=>{if(e.pointerId===stickPointer){e.preventDefault();moveStick(e);}});
 ["pointerup","pointercancel","lostpointercapture"].forEach(ev=>stick.addEventListener(ev,()=>{if(stickPointer!==null)resetStick();}));
 runButton.addEventListener("pointerdown",e=>{
-  if(runPointer!==null)return;e.preventDefault();runPointer=e.pointerId;state.running=true;
+  if(!worldControlsAvailable()||runPointer!==null)return;e.preventDefault();runPointer=e.pointerId;state.running=true;
   try{runButton.setPointerCapture(e.pointerId);}catch(_){}
 });
 ["pointerup","pointercancel","lostpointercapture"].forEach(ev=>runButton.addEventListener(ev,()=>{runPointer=null;state.running=false;}));
 jumpButton.addEventListener("pointerdown",e=>{
-  if(jumpPointer!==null)return;e.preventDefault();jumpPointer=e.pointerId;jumpQueued=true;
+  if(!worldControlsAvailable()||jumpPointer!==null)return;e.preventDefault();jumpPointer=e.pointerId;jumpQueued=true;
   try{jumpButton.setPointerCapture(e.pointerId);}catch(_){}
 });
 ["pointerup","pointercancel","lostpointercapture"].forEach(ev=>jumpButton.addEventListener(ev,()=>{jumpPointer=null;}));
 function releaseAllControls(){
-  keys.clear();resetStick();runPointer=null;jumpPointer=null;state.running=false;
+  keys.clear();resetStick();jumpQueued=false;
+  const runId=runPointer,jumpId=jumpPointer;
+  runPointer=null;jumpPointer=null;state.running=false;
+  if(runId!==null&&runButton.hasPointerCapture?.(runId))runButton.releasePointerCapture(runId);
+  if(jumpId!==null&&jumpButton.hasPointerCapture?.(jumpId))jumpButton.releasePointerCapture(jumpId);
 }
 window.addEventListener("blur",releaseAllControls);
 document.addEventListener("visibilitychange",()=>{if(document.hidden)releaseAllControls();});
@@ -1483,7 +1522,8 @@ engine.runRenderLoop(()=>{
   const sideInput=(keys.has("d")?1:0)-(keys.has("a")?1:0)+state.moveX;
   const inputLength=Math.hypot(forwardInput,sideInput);
   const startX=world.player.position.x,startZ=world.player.position.z;
-  if(!interaction&&inputLength>.04){
+  const canMove=worldControlsAvailable();
+  if(canMove&&inputLength>.04){
     const camera=world.camera;
     const viewForward=camera.getDirection(BABYLON.Axis.Z);
     viewForward.y=0;viewForward.normalize();
@@ -1499,7 +1539,7 @@ engine.runRenderLoop(()=>{
     heading=Math.atan2(moveX,moveZ);
   }
   let turn=0;
-  if(heading!==null&&!interaction){
+  if(heading!==null&&canMove){
     // Turn along the shorter arc. Movement and collisions still use the
     // input direction immediately, including a quick joystick reversal.
     const delta=heading-world.player.rotation.y;
@@ -1513,7 +1553,7 @@ engine.runRenderLoop(()=>{
       turn=Math.max(-1,Math.min(1,angle));
     }
   }
-  if(jumpQueued&&world.player.position.y<=.001){verticalVelocity=jumpImpulse;}
+  if(canMove&&jumpQueued&&world.player.position.y<=.001){verticalVelocity=jumpImpulse;}
   jumpQueued=false;
   if(world.player.position.y>0||verticalVelocity>0){
     verticalVelocity+=gravity*dt;
