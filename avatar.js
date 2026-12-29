@@ -987,7 +987,7 @@ export function createExplorer(scene, player, appearance, simple = false, studio
     if(waveTime>=2.25)waveTime=0;
   }
   let previousY=0,airTime=0,landTime=1,impact=0,lean=0;
-  function updatePose(dt=0,speed=0,running=false,airborne=false,turn=0){
+  function updatePose(dt=0,speed=0,running=false,airborne=false,turn=0,seatHeight=null){
     clock+=dt;
     waveTime=Math.min(2.25,waveTime+dt);
     const ease=1-Math.exp(-dt*15);
@@ -1115,12 +1115,29 @@ export function createExplorer(scene, player, appearance, simple = false, studio
     spine.rotation.y-=.075*lift;
     skinHead.rotation.z=-.097*lift+(studio?skinHead.rotation.z:0);
     skinHead.rotation.x+=.094*Math.sin(Math.PI*2*waveTime)*lift;
+    // The player stays on the ground plane; the articulated rig lowers its
+    // hips onto the seat surface. The thigh/knee joints bend, not the mesh.
+    if(Number.isFinite(seatHeight)){
+      root.position.set(0,seatHeight+.135-hipHeight*legScale*root.scaling.y,0);
+      spine.rotation.set(.035,0,.006*breath);
+      hips.rotation.y=0;
+      for(let i=0;i<2;i++){
+        const side=i?1:-1;
+        legPivots[i].rotation.set(-Math.PI/2+.055,0,side*.055);
+        kneePivots[i].rotation.x=1.56;
+        ankles[i].rotation.x=-.025;
+        armPivots[i].rotation.set(-.52,0,side*.065);
+        elbowPivots[i].rotation.x=-.56;
+        wrists[i].rotation.set(.10,side*.1,0);
+        grips[i].rotation.z=-side*.05;
+      }
+    }
     for(const {bend,joint,waist} of limbBones){
       bend.setRotation(new V(joint.rotation.x,0,0),B.Space.LOCAL);
       if(waist)waist.setRotation(new V(-joint.parent.rotation.x,0,0),B.Space.LOCAL);
     }
   }
-  const result={wave,simple,neck,ankles,wrists,grips,dress,root,updatePose,head:skinHead,torsoRig,torso,hips,armPivots,legPivots,elbowPivots,kneePivots,meshes,groups,outfits,materials:{nails,skin,complexion,inner,hair,brow,coat,coatEdge,pants,pantsEdge,lip,mouth},fill};
+  const result={wave,canSit:true,simple,neck,ankles,wrists,grips,dress,root,updatePose,head:skinHead,torsoRig,torso,hips,armPivots,legPivots,elbowPivots,kneePivots,meshes,groups,outfits,materials:{nails,skin,complexion,inner,hair,brow,coat,coatEdge,pants,pantsEdge,lip,mouth},fill};
   result.apply=avatar=>{
     applyExplorerAppearance(result,avatar);
     if(studio)studio.fitBody(result,avatar);

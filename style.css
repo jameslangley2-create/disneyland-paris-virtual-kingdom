@@ -407,3 +407,8 @@
 #game-shell.panel-open #renderCanvas{pointer-events:none}
 .panel h2{padding-right:28px}
 .close{min-width:44px;min-height:44px;right:8px;top:5px;line-height:1;z-index:1}
+
+/* Contextual bench interaction works with mouse, touch and E on keyboard. */
+.bench-action{position:absolute;left:50%;top:51%;transform:translate(-50%,-50%);z-index:3;min-height:44px;padding:10px 21px;border:1px solid #f0d89e;border-radius:26px;background:#162337ed;color:#f9e5b5;font:700 11px 'DM Sans',sans-serif;letter-spacing:1px;box-shadow:0 6px 22px #0006;cursor:pointer}
+#game-shell:is(.panel-open,.interacting) > .bench-action{display:none!important}
+@media(pointer:coarse){.bench-action{top:51%}}

@@ -1,4 +1,5 @@
 import {beds,blossom} from "./models/esplanade/court.js";
+import {hubBenches,gardenBoxes} from "./park-collision.js?v=1";
 
 // Local, seeded planting. Batch by garden section so off-screen beds can be culled.
 export function buildGardens(scene,shadows,iron,brass,wood,stone){
@@ -106,14 +107,7 @@ export function buildGardens(scene,shadows,iron,brass,wood,stone){
     flush("border-"+x+"-"+z);
     if(withTree)tree(x,z);
   }
-  for(const s of [-1,1]){
-    for(const z of [57,68,78])bed(s*27,z,5.4,4.3,true);
-    for(const z of [96,128])bed(s*33.9,z,4.6,4.6,true);
-    for(const z of [64,83,111,136])bed(s*37.6,z,3.1,7.1);
-    for(const x of [9,20,30])bed(s*x,139,7.5,2.8);
-    bed(s*21,132,5,2.5);
-    if(s<0)bed(-21,91,5,2.5);
-  }
+  for(const b of gardenBoxes)bed(b.x,b.z,b.w,b.d,!!b.tree);
   // Low curved walls, tightly planted edges and a clipped bay at each end.
   const rim=new B.StandardMaterial("parterre-stone",scene);
   rim.diffuseColor=B.Color3.FromHexString("#f7dbb5");
@@ -169,13 +163,13 @@ export function buildGardens(scene,shadows,iron,brass,wood,stone){
   }
   flush("window-boxes");
   // Inward-facing slatted benches with iron end frames and brass scrolls.
-  for(const x of [-15,15])for(const z of [91,132]){
-    const facing=Math.atan2(-x,112-z),c=Math.cos(facing),s=Math.sin(facing);
+  for(const {x,z,yaw:facing,height} of hubBenches){
+    const c=Math.cos(facing),s=Math.sin(facing);
     function benchPiece(name,m,u,y,v,w,h,d){
       const part=box(name,m,x+u*c+v*s,y,z-u*s+v*c,w,h,d);
       part.rotation.y=facing;return part;
     }
-    for(let i=0;i<5;i++)benchPiece("hub-bench-seat",wood,0,.91,(i-2)*.25,5,.13,.207);
+    for(let i=0;i<5;i++)benchPiece("hub-bench-seat",wood,0,height-.065,(i-2)*.25,5,.13,.207);
     for(let i=0;i<4;i++)benchPiece("hub-bench-back",wood,0,1.22+i*.29,-.58-i*.055,5,.24,.12);
     for(const side of [-1,1]){
       const u=side*2.12;

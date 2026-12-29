@@ -2,13 +2,14 @@ import {clothing,kits,owned,equip,buyClothing,slots} from "./wardrobe.js?v=1";
 import {buildPerimeter,atBoundary} from "./perimeter.js?v=1";
 import { resortBackdrop } from "./resort.js?v=1";
 import { daylightSky, lanterns } from "./daylight.js?v=2";
-import { buildGardens } from "./gardens.js?v=2";
+import { buildGardens } from "./gardens.js?v=seats1";
+import {hubBenches,promenadeBenches,gardenFootprints,gardenFixtures,promenadeBoxes,promenadeCircles,boxBlocks,circleBlocks,nearestSeat,seatPosition,standPosition,worldPoint} from "./park-collision.js?v=1";
 import { finishEsplanade } from "./esplanade-materials.js?v=03";
-import {createExplorer,prepareClassic} from "./avatar.js?v=etoile1";
+import {createExplorer,prepareClassic} from "./avatar.js?v=seats1";
 import {pavilionClock,newsPoster,standards} from "./models/esplanade/details.js";
 import {amongFlowers} from "./models/esplanade/court.js";
-import {buildFountain,fountainRadius} from "./models/esplanade/fontaine.js?v=1";
-import {buildPinCart,cart} from "./models/pin-cart/cart.js?v=1";
+import {buildFountain,fountainRadius} from "./models/esplanade/fontaine.js?v=seats1";
+import {buildPinCart,cart} from "./models/pin-cart/cart.js?v=seats1";
 
 const avatarLab=new URLSearchParams(location.search).get("avatarLab");
 const studioRequested=avatarLab==="studio";
@@ -19,7 +20,7 @@ if(useGuest||avatarLab==="1"){
   let timer;
   try{
     const mod=await Promise.race([
-      useGuest?import("./models/guest/stylised.js")
+      useGuest?import("./models/guest/stylised.js?v=seats1")
               :import("./experiments/anatomical-avatar/anatomical.js"),
       new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error("Avatar loading timed out")),6000);})
     ]);
@@ -498,6 +499,7 @@ function compassMosaic(scene){
 }
 
 function makeScene() {
+  const benches=[];let hasGardens=false;
   const scene = new BABYLON.Scene(engine);
   scene.clearColor = new BABYLON.Color4(0.67,0.79,0.87,1);
   scene.fogMode = BABYLON.Scene.FOGMODE_EXP2;
@@ -801,6 +803,7 @@ for(const side of [-1,1]){
 }
    resortBackdrop(scene);
    buildGardens(scene,shadows,hubIron,hubBronze,dark,hubBorder);
+   benches.push(...hubBenches);hasGardens=true;
    standards(scene,shadows,hubIron,gold);
   }
   }catch(error){console.error("Arrival Hub scenery section:",error);}
@@ -913,13 +916,14 @@ for(const side of [-1,1]){
   for(let z=-8;z<65;z+=12){for(const x of [-12,12]){const pole=BABYLON.MeshBuilder.CreateCylinder("lamp-post",{height:4,diameter:.22},scene);pole.position.set(x,2,z);pole.material=lampMat;const bulb=BABYLON.MeshBuilder.CreateSphere("lamp",{diameter:.8,segments:9},scene);bulb.position.set(x,4.2,z);bulb.material=gold;}}
   // 0.4 world dressing: benches, formal flower beds and richer park edges.
   const benchWood=mat(scene,"bench-wood","#76513b"), benchMetal=mat(scene,"bench-metal","#263746"), planterStone=mat(scene,"garden-planter-stone","#b7a88e"), flowerPink=mat(scene,"flower-pink","#d77d91"), flowerGold=mat(scene,"flower-gold","#e6bd61"), flowerWhite=mat(scene,"flower-white","#f3ead5");
-  function parkBench(x,z,rotation=0){
+  function parkBench(b){
+    const {x,z,yaw:rotation,height}=b;
     const root=new BABYLON.TransformNode("park-bench",scene);root.position.set(x,0,z);root.rotation.y=rotation;
-    const seat=BABYLON.MeshBuilder.CreateBox("bench-seat",{width:3.2,height:.18,depth:.72},scene);seat.position.set(0,.75,0);seat.material=benchWood;seat.parent=root;
+    const seat=BABYLON.MeshBuilder.CreateBox("bench-seat",{width:3.2,height:.18,depth:.72},scene);seat.position.set(0,height-.09,0);seat.material=benchWood;seat.parent=root;
     const back=BABYLON.MeshBuilder.CreateBox("bench-back",{width:3.2,height:.85,depth:.16},scene);back.position.set(0,1.22,-.28);back.material=benchWood;back.parent=root;
     for(const lx of [-1.25,1.25]){const support=BABYLON.MeshBuilder.CreateBox("bench-support",{width:.16,height:.72,depth:.58},scene);support.position.set(lx,.38,0);support.material=benchMetal;support.parent=root;}
   }
-  parkBench(-9,60,Math.PI/2);parkBench(9,60,-Math.PI/2);parkBench(-8,31,Math.PI/2);parkBench(8,31,-Math.PI/2);
+  for(const b of promenadeBenches){parkBench(b);benches.push(b);}
   function flowerBed(x,z,width,depth){
     const bed=BABYLON.MeshBuilder.CreateBox("flower-bed",{width:width,height:.42,depth:depth},scene);bed.position.set(x,.21,z);bed.material=planterStone;
     const soil=mat(scene,"flower-soil-"+x+"-"+z,"#594638");const top=BABYLON.MeshBuilder.CreateBox("flower-bed-soil",{width:width-.22,height:.12,depth:depth-.22},scene);top.position.set(x,.45,z);top.material=soil;
@@ -1013,7 +1017,7 @@ for(const side of [-1,1]){
     const joint=BABYLON.MeshBuilder.CreateBox("paving-joint",{width:21.7,height:.018,depth:.035},scene);
     joint.position.set(0,.065,z); joint.material=jointMat;
   }
-  return {scene,player,camera,castleMarker,shopMarker,leftGatePivot,rightGatePivot,avatarParts};
+  return {scene,player,camera,castleMarker,shopMarker,leftGatePivot,rightGatePivot,avatarParts,benches,hasGardens};
 }
 
 function createFallbackAvatar(scene,player){
@@ -1160,6 +1164,8 @@ const enterButton=document.getElementById("enter-park");
 const visitShopButton=document.getElementById("visit-shop");
 const readNewsButton=document.getElementById("read-news");
 const guestServicesButton=document.getElementById("guest-services");
+const benchButton=document.getElementById("bench-action");
+let seated=null;
 function atServiceHatch(p){
   return p.x>=-20.76 && Math.hypot(p.x+21.25,p.z-113)<5;
 }
@@ -1173,13 +1179,54 @@ function talkToHost(){
 function insideHubObstacle(x,z){
   // The outer stone basin is seven units in radius. Leave a small body margin.
   if(Math.hypot(x,z-112)<fountainRadius+.35||amongFlowers(x,z))return true;
-  if(Math.abs(x-cart.x)<cart.halfX&&Math.abs(z-cart.z)<cart.halfZ)return true;
+  if(boxBlocks({x:cart.x,z:cart.z,halfW:cart.halfX,halfD:cart.halfZ},x,z))return true;
   if(Math.abs(x-27)<.73&&Math.abs(z-113)<5.58)return true;
+  // Ground footprints for solid scenery omitted from the original checks.
+  if(world.benches?.some(b=>boxBlocks(b,x,z)))return true;
+  if(world.hasGardens&&(gardenFootprints.some(b=>boxBlocks(b,x,z))||gardenFixtures.some(b=>circleBlocks(b,x,z))))return true;
+  if(world.benches?.length&&(promenadeBoxes.some(b=>boxBlocks(b,x,z))||promenadeCircles.some(b=>circleBlocks(b,x,z))))return true;
+  if(world.benches?.length){
+    // The moving gate leaves follow their current visual rotation.
+    for(const [pivot,sign] of [[world.leftGatePivot,1],[world.rightGatePivot,-1]]){
+      const leaf={x:pivot.position.x,z:pivot.position.z,yaw:pivot.rotation.y};
+      const center=worldPoint(leaf,sign*4.4,0);
+      if(boxBlocks({...center,yaw:leaf.yaw,halfW:4.4,halfD:.325},x,z))return true;
+    }
+  }
   const across=Math.abs(z-113);
   return (x>-32.9&&x<-21.05&&across<8.45) ||
     (x>=-21.05&&x<-20.75&&across<2.05) ||
     (x>=-21.05&&x<-19.8&&z>108.6&&z<111.8);
 }
+function blocksWalking(x,z){
+  return (!state.gateOpened&&z<47.5)||atBoundary(x,z)||insideHubObstacle(x,z);
+}
+function nearbySeat(){
+  if(!world.avatarParts.canSit||!world.benches?.length||world.player.position.y>.001)return null;
+  const p=world.player.position;
+  return nearestSeat(world.benches,p.x,p.z,blocksWalking);
+}
+function standUp(){
+  if(!seated)return false;
+  const {bench,slot}=seated;
+  const options=[standPosition(bench,slot),...bench.slots.map(u=>standPosition(bench,u))];
+  const exit=options.find(p=>!blocksWalking(p.x,p.z));
+  if(!exit)return false;
+  seated=null;world.player.position.set(exit.x,0,exit.z);heading=null;verticalVelocity=0;
+  return true;
+}
+function toggleBench(){
+  if(!worldControlsAvailable())return;
+  if(seated){standUp();canvas.focus({preventScroll:true});return;}
+  const choice=nearbySeat();
+  if(!choice)return;
+  releaseAllControls();heading=null;verticalVelocity=0;
+  seated=choice;
+  const p=seatPosition(choice.bench,choice.slot);
+  world.player.position.set(p.x,0,p.z);world.player.rotation.y=choice.bench.yaw;
+  canvas.focus({preventScroll:true});
+}
+benchButton.addEventListener("click",toggleBench);
 guestServicesButton.addEventListener("click",talkToHost);
 readNewsButton.addEventListener("click",()=>beginInteraction("news"));
 visitShopButton.addEventListener("click",()=>{if(state.nearStore){state.activeShop=state.nearStore;openPanel("shop");}});
@@ -1312,7 +1359,7 @@ function showReplies(index=0){
   replies[index].focus({preventScroll:true});
 }
 function beginInteraction(kind){
-  if(interaction||previewEngine||!ui.panel.classList.contains("hidden"))return;
+  if(seated||interaction||previewEngine||!ui.panel.classList.contains("hidden"))return;
   releaseAllControls();jumpQueued=false;
   const B=BABYLON,c=world.camera;
   const view=new B.ArcRotateCamera("interaction",c.alpha,c.beta,c.radius,c.target.clone(),world.scene);
@@ -1459,7 +1506,10 @@ window.addEventListener("keydown",e=>{
   }
   if(!worldControlsAvailable()||isTypingTarget(e.target))return;
   if(key==="g"&&!e.repeat){waveToPark();return;}
-  if(key==="e"&&!e.repeat&&ui.panel.classList.contains("hidden")&&atServiceHatch(world.player.position)){talkToHost();return;}
+  if(key==="e"&&!e.repeat){
+    if(seated||nearbySeat()){toggleBench();return;}
+    if(atServiceHatch(world.player.position)){talkToHost();return;}
+  }
   if(["w","a","s","d","arrowup","arrowdown","arrowleft","arrowright","shift"," "].includes(key))e.preventDefault();
   if(key===" "&&!e.repeat)jumpQueued=true;
   keys.add(key);
@@ -1521,9 +1571,10 @@ engine.runRenderLoop(()=>{
   const forwardInput=(keys.has("w")?1:0)-(keys.has("s")?1:0)+state.moveZ;
   const sideInput=(keys.has("d")?1:0)-(keys.has("a")?1:0)+state.moveX;
   const inputLength=Math.hypot(forwardInput,sideInput);
-  const startX=world.player.position.x,startZ=world.player.position.z;
   const canMove=worldControlsAvailable();
-  if(canMove&&inputLength>.04){
+  if(canMove&&seated&&(inputLength>.04||jumpQueued))standUp();
+  const startX=world.player.position.x,startZ=world.player.position.z;
+  if(canMove&&!seated&&inputLength>.04){
     const camera=world.camera;
     const viewForward=camera.getDirection(BABYLON.Axis.Z);
     viewForward.y=0;viewForward.normalize();
@@ -1534,12 +1585,12 @@ engine.runRenderLoop(()=>{
     const speed=(state.running||keys.has("shift")?10:6)*dt;
     const nextX=BABYLON.Scalar.Clamp(world.player.position.x+moveX*speed,-40,40);
     const nextZ=BABYLON.Scalar.Clamp(world.player.position.z+moveZ*speed,-58,145);
-    if(!atBoundary(nextX,startZ)&&!insideHubObstacle(nextX,startZ))world.player.position.x=nextX;
-    if((state.gateOpened||nextZ>=47.5)&&!atBoundary(world.player.position.x,nextZ)&&!insideHubObstacle(world.player.position.x,nextZ))world.player.position.z=nextZ;
+    if(!blocksWalking(nextX,startZ))world.player.position.x=nextX;
+    if(!blocksWalking(world.player.position.x,nextZ))world.player.position.z=nextZ;
     heading=Math.atan2(moveX,moveZ);
   }
   let turn=0;
-  if(heading!==null&&canMove){
+  if(heading!==null&&canMove&&!seated){
     // Turn along the shorter arc. Movement and collisions still use the
     // input direction immediately, including a quick joystick reversal.
     const delta=heading-world.player.rotation.y;
@@ -1553,7 +1604,7 @@ engine.runRenderLoop(()=>{
       turn=Math.max(-1,Math.min(1,angle));
     }
   }
-  if(canMove&&jumpQueued&&world.player.position.y<=.001){verticalVelocity=jumpImpulse;}
+  if(canMove&&!seated&&jumpQueued&&world.player.position.y<=.001){verticalVelocity=jumpImpulse;}
   jumpQueued=false;
   if(world.player.position.y>0||verticalVelocity>0){
     verticalVelocity+=gravity*dt;
@@ -1571,7 +1622,7 @@ engine.runRenderLoop(()=>{
   // Keep the third-person camera target locked to the avatar every frame.
   // Follow the translation without recalculating yaw or zoom from the
   // previous camera position. Drag and wheel input stay in control.
-  if(!interaction)world.camera.target.set(p.x,p.y+1.5,p.z);
+  if(!interaction)world.camera.target.set(p.x,p.y+(seated?1.22:1.5),p.z);
   if(Math.hypot(p.x,p.z+(-18))<12){discover("castle","Sleeping Beauty Castle");}
   if(Math.hypot(p.x+17,p.z-11)<10){discover("emporium","Main Street Emporium");}
   world.castleMarker.rotation.z+=dt*.5;world.shopMarker.rotation.z-=dt*.5;
@@ -1580,16 +1631,20 @@ engine.runRenderLoop(()=>{
   const fullMap=document.getElementById("zone-map-canvas");if(fullMap&&!ui.panel.classList.contains("hidden"))drawZoneMap(fullMap,state.mapZoom,false);
   const fountainJet=world.scene.getMeshByName("fountain-jet");if(fountainJet)fountainJet.position.y=3.65+Math.sin(performance.now()*.003)*.16;
   const fountainTop=world.scene.getMeshByName("fountain-top");if(fountainTop)fountainTop.position.y=4.45+Math.sin(performance.now()*.003)*.08;
-  const nearNews=Math.hypot(p.x-27,p.z-113)<12;
-   const nearServices=atServiceHatch(p)&&ui.panel.classList.contains("hidden");
+  const seat=canMove&&(seated||nearbySeat());
+  benchButton.classList.toggle("hidden",!seat);
+  const benchLabel=seated?"STAND UP · E":"SIT ON BENCH · E";
+  if(benchButton.textContent!==benchLabel)benchButton.textContent=benchLabel;
+  const nearNews=!seated&&Math.hypot(p.x-27,p.z-113)<12;
+   const nearServices=!seated&&atServiceHatch(p)&&ui.panel.classList.contains("hidden");
    guestServicesButton.classList.toggle("hidden",!nearServices);
   readNewsButton.classList.toggle("hidden",!nearNews);
   const shops=[{id:"cafe",x:-17,z:22,name:"Café Belle"},{id:"arcade",x:17,z:22,name:"Discovery Arcade"},{id:"gifts",x:-17,z:39,name:"Castle Gifts"},{id:"bakery",x:17,z:39,name:"Market Street Bakery"}];
   const nearby=Math.hypot(p.x-(cart.x-2.9),p.z-cart.z)<5?{id:"pin-stall",name:"Pin Shop"}:shops.find(shop=>Math.hypot(p.x-shop.x,p.z-(shop.z+8))<9);
-  state.nearStore=nearby?nearby.id:null;visitShopButton.classList.toggle("hidden",!nearby);if(nearby)visitShopButton.innerHTML="VISIT "+nearby.name.toUpperCase()+" <span>✦</span>";
+  state.nearStore=nearby&&!seated?nearby.id:null;visitShopButton.classList.toggle("hidden",!state.nearStore);if(nearby)visitShopButton.innerHTML="VISIT "+nearby.name.toUpperCase()+" <span>✦</span>";
   const actualSpeed=Math.hypot(p.x-startX,p.z-startZ)/Math.max(.001,dt);
   const parts=world.avatarParts;
-  if(parts.updatePose)parts.updatePose(dt,actualSpeed,state.running||keys.has("shift"),p.y>.001,turn);
+  if(parts.updatePose)parts.updatePose(dt,seated?0:actualSpeed,!seated&&(state.running||keys.has("shift")),p.y>.001,turn,seated?.bench.height??null);
   else {
     parts.phase=(parts.phase||0)+actualSpeed*dt*1.5;
     const step=Math.sin(parts.phase)*Math.min(.55,actualSpeed*.07);

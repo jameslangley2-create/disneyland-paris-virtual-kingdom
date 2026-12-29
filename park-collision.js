@@ -1,0 +1,67 @@
+// Reusable ground-plane footprints and bench transforms. The visual builders
+// and navigation use the same positions; no invisible coarse world boxes.
+export const playerRadius=.34;
+export const hubBenches=[];
+export const promenadeBenches=[];
+export const gardenBoxes=[];
+for(const side of [-1,1]){
+  for(const z of [91,132]){
+    const x=side*15;
+    hubBenches.push({id:'hub-'+side+'-'+z,x,z,yaw:Math.atan2(-x,112-z),halfW:2.5,halfD:.86,height:.975,slots:[-.85,.85]});
+  }
+  for(const [x,z] of [[9,60],[8,31]])promenadeBenches.push({id:'park-'+side+'-'+z,x:side*x,z,yaw:-side*Math.PI/2,halfW:1.6,halfD:.36,height:.84,slots:[-.6,.6]});
+  for(const z of [57,68,78])gardenBoxes.push({x:side*27,z,w:5.4,d:4.3,tree:true});
+  for(const z of [96,128])gardenBoxes.push({x:side*33.9,z,w:4.6,d:4.6,tree:true});
+  for(const z of [64,83,111,136])gardenBoxes.push({x:side*37.6,z,w:3.1,d:7.1});
+  for(const x of [9,20,30])gardenBoxes.push({x:side*x,z:139,w:7.5,d:2.8});
+  gardenBoxes.push({x:side*21,z:132,w:5,d:2.5});
+  if(side<0)gardenBoxes.push({x:-21,z:91,w:5,d:2.5});
+}
+export function worldPoint(b,u,v){
+  const c=Math.cos(b.yaw||0),s=Math.sin(b.yaw||0);
+  return {x:b.x+u*c+v*s,z:b.z-u*s+v*c};
+}
+export function localPoint(b,x,z){
+  const dx=x-b.x,dz=z-b.z,c=Math.cos(b.yaw||0),s=Math.sin(b.yaw||0);
+  return {u:dx*c-dz*s,v:dx*s+dz*c};
+}
+export function boxBlocks(b,x,z,pad=playerRadius){
+  const {u,v}=localPoint(b,x,z);
+  return Math.hypot(Math.max(Math.abs(u)-b.halfW,0),Math.max(Math.abs(v)-b.halfD,0))<pad;
+}
+export function circleBlocks(b,x,z,pad=playerRadius){return Math.hypot(x-b.x,z-b.z)<b.r+pad;}
+export const gardenFootprints=gardenBoxes.map(b=>({...b,halfW:b.w/2+.07,halfD:b.d/2+.07}));
+export const gardenFixtures=[];
+for(const side of [-1,1]){
+  for(const z of [92,108,132])gardenFixtures.push({x:side*34,z,r:.505});
+  for(const z of [61,77])gardenFixtures.push({x:side*17,z,r:.505});
+  gardenFixtures.push({x:side*18,z:126,r:.505});
+  gardenFixtures.push({x:side*11.52,z:102.02,r:.235});
+}
+export const promenadeBoxes=[];
+export const promenadeCircles=[];
+for(const side of [-1,1]){
+  promenadeBoxes.push({x:side*36,z:67,halfW:.09,halfD:15.5});
+  for(const z of [66,52])promenadeBoxes.push({x:side*18,z,halfW:2.25,halfD:1.5});
+  promenadeBoxes.push({x:side*10,z:12,halfW:1.75,halfD:1.25});
+  promenadeBoxes.push({x:side*10,z:47,halfW:1.2,halfD:1.2});
+  for(let z=-8;z<65;z+=12)promenadeCircles.push({x:side*12,z,r:.11});
+  for(let i=0;i<5;i++)promenadeBoxes.push({x:side*(18.5+i*.15),z:59-i*3.1,halfW:1.3125,halfD:.84});
+}
+for(let i=0;i<24;i++)promenadeCircles.push({x:(i%2===0?-1:1)*(19+Math.sin(i)*2),z:-45+Math.floor(i/2)*7.5,r:.275});
+
+export function seatPosition(b,slot){return worldPoint(b,slot,0);}
+export function standPosition(b,slot){return worldPoint(b,slot,b.halfD+playerRadius+.9);}
+export function nearestSeat(benches,x,z,blocked){
+  let best=null;
+  for(const b of benches){
+    const {u,v}=localPoint(b,x,z);
+    if(v<.12||v>3.3||Math.abs(u)>b.halfW+.7)continue;
+    for(const slot of b.slots){
+      const stand=standPosition(b,slot),distance=Math.hypot(x-stand.x,z-stand.z);
+      if(distance>2.15||blocked(stand.x,stand.z))continue;
+      if(!best||distance<best.distance)best={bench:b,slot,distance};
+    }
+  }
+  return best;
+}
