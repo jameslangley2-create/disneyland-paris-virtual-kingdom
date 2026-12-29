@@ -28,7 +28,10 @@ export async function loadExplorer(asset){
   }
   finally{clearTimeout(timer);}
 }
-const model=await loadExplorer();
+// Normal play only needs the guest GLB. Load the earlier sculpt on demand
+// for the compatibility view. The procedural shapes also work without it.
+let model={};
+export async function prepareClassic(){model=await loadExplorer();}
 const complexionMaps=new Map();
 export function createExplorer(scene, player, appearance, simple = false, studio = null) {
   const shapes=studio?.model ?? model;
@@ -164,7 +167,8 @@ export function createExplorer(scene, player, appearance, simple = false, studio
     return surface(name,simple?12:rings,simple||studio?8:radial,(u,v)=>{
       const [x,y,z,r]=sample(samples,u),a=sample(samples,clamp(u-.003,0,1)),b=sample(samples,clamp(u+.003,0,1));
       const tangent=new V(b[0]-a[0],b[1]-a[1],b[2]-a[2]).normalize();
-      const reference=Math.abs(tangent.y)>.94?new V(1,0,0):new V(0,1,0);
+      const reference=studio&&Math.abs(tangent.z)<.85?new V(0,0,1):
+        Math.abs(tangent.y)>.94?new V(1,0,0):new V(0,1,0);
       const axis=V.Cross(reference,tangent).normalize(),other=V.Cross(tangent,axis).normalize();
       const angle=v*Math.PI*2, rr=Math.max(.001,r);
       return [x+rr*(axis.x*Math.cos(angle)+other.x*Math.sin(angle)*squash),y+rr*(axis.y*Math.cos(angle)+other.y*Math.sin(angle)*squash),z+rr*(axis.z*Math.cos(angle)+other.z*Math.sin(angle)*squash)];
@@ -211,13 +215,13 @@ export function createExplorer(scene, player, appearance, simple = false, studio
     [[1.15,.061,.024,0,0],[1.171,.195,.101,0,0],[1.208,.28,.148,0,0],[1.25,.321,.173,0,0],[1.35,.313,.166,0,0],[1.405,.2,.121,0,0]]:
     [[1.095,.015,.015,0,0],[1.145,.236,.126,0,0],[1.21,.300,.163,0,0],[1.29,.327,.181,0,0],[1.39,.312,.19,0,0],[1.46,.025,.025,0,0]],pants,legs);
   const neck=loft("neck",[[2.19,.125,.108,0,.006],[2.27,.15,.124,0,.006],[2.43,.131,.12,0,.006],[2.50,.038,.042,0,.006]],skin,torsoRig, null,32,20);
-  function frontSampler(mesh){
+  function frontSampler(mesh,sign=1){
     const triangles=mesh.getIndices(),positions=mesh.getVerticesData(B.VertexBuffer.PositionKind);
     const faceCell=.04,faceBuckets=new Map();
     const cellKey=(x,y)=>x+":"+y;
     for(let i=0;i<triangles.length;i+=3){
       const a=3*triangles[i],b=3*triangles[i+1],c=3*triangles[i+2],p=positions;
-      if(Math.max(p[a+2],p[b+2],p[c+2])<=0)continue;
+      if(Math.max(sign*p[a+2],sign*p[b+2],sign*p[c+2])<=0)continue;
       const x0=Math.floor(Math.min(p[a],p[b],p[c])/faceCell),x1=Math.floor(Math.max(p[a],p[b],p[c])/faceCell);
       const y0=Math.floor(Math.min(p[a+1],p[b+1],p[c+1])/faceCell),y1=Math.floor(Math.max(p[a+1],p[b+1],p[c+1])/faceCell);
       for(let x=x0;x<=x1;x++)for(let y=y0;y<=y1;y++){
@@ -234,7 +238,7 @@ export function createExplorer(scene, player, appearance, simple = false, studio
         const det=u*s-v*r;
         if(Math.abs(det)<1e-10)continue;
         const l=((x-p[a])*s-(y-p[a+1])*v)/det,h=((y-p[a+1])*u-(x-p[a])*r)/det;
-        if(l>=-.0001&&h>=-.0001&&l+h<=1.0001)front=Math.max(front,p[a+2]*(1-l-h)+p[b+2]*l+p[c+2]*h);
+        if(l>=-.0001&&h>=-.0001&&l+h<=1.0001)front=Math.max(front,sign*(p[a+2]*(1-l-h)+p[b+2]*l+p[c+2]*h));
       }
       return front;
     };
@@ -482,9 +486,9 @@ export function createExplorer(scene, player, appearance, simple = false, studio
   // shoulder without twisting its highlights. Batch each style into one mesh.
   function locks(name,paths){
     const vd=new B.VertexData(),pos=[],indices=[],colors=[],uv=[];
-    const cols=simple?7:studio?12:14;
+    const cols=simple?7:studio?10:14;
     paths.forEach((path,k)=>{
-      const start=pos.length/3,rows=path.length*(simple?2:studio?3:4);
+      const start=pos.length/3,rows=path.length*(simple||(studio&&path.length>8)?2:studio?3:4);
       const knots=path.map((point,i)=>[i/(path.length-1),...point]);
       let normal=new V(0,0,1);
       for(let j=0;j<=rows;j++){
@@ -564,7 +568,8 @@ export function createExplorer(scene, player, appearance, simple = false, studio
     });
   }));
   groups.curly.push(curls);
-  if(studio)groups["high curls"]=[temples,part,studio.puff(locks)];
+  const puff=studio?.puff(locks);
+  if(puff)groups["high curls"]=[temples,...puff.parts];
   // Shirt insert hugs the front surface; jacket edges and actual seam geometry.
   const jacketFront=surface("shirt-inset",30,18,(u,v)=>{
     const y=mix(1.49,2.282,u),w=mix(.028,.123,u**.7);
@@ -795,7 +800,10 @@ export function createExplorer(scene, player, appearance, simple = false, studio
       const arm=armPivots[s<0?0:1];
       const bare=loft("bare-arm",[[-.884,.052,.049,s*.13,.016],[-.808,.065,.062,s*.123,.014],[-.624,.093,.086,s*.109,.007],[-.551,.1,.094,s*.101,0],[-.455,.091,.09,s*.095,0],[-.385,.109,.106,s*.086,0],[-.285,.117,.114,s*.065,0]],skin,arm,null,32,32);
       bindLimb(bare,elbowPivots[s<0?0:1],-.453);
-      loft("tee-sleeve",[[-.34,.136,.133,s*.076,0],[-.16,.151,.148,s*.043,0],[.012,.148,.141,0,0],[.088,.083,.093,0,0],[.117,.004,.004,0,0]],coat,arm);
+      loft("tee-sleeve",studio?[
+        [-.345,.134,.132,s*.076,0],[-.242,.145,.139,s*.055,0],[-.118,.152,.148,s*.031,0],
+        [-.012,.16,.154,0,0],[.06,.15,.137,-s*.035,0],[.11,.114,.098,-s*.061,0],[.137,.043,.045,-s*.126,0]
+      ]:[[-.34,.136,.133,s*.076,0],[-.16,.151,.148,s*.043,0],[.012,.148,.141,0,0],[.088,.083,.093,0,0],[.117,.004,.004,0,0]],coat,arm);
       loft("tee-trim",[[-.35,.137,.134,s*.076,0],[-.332,.140,.137,s*.075,0],[-.30,.142,.140,s*.069,0]],shirt,arm);
     }
     // Printed monogram: a thin conforming ribbon with the original paths,
@@ -841,6 +849,19 @@ export function createExplorer(scene, player, appearance, simple = false, studio
   });
   for(const style of ["round","square","sunglasses"])variant("glasses",[style],()=>{
     const frame=style==="round"?gold:ink;
+    if(studio){
+      cord("bridge",[[-.041,.048,.356],[0,.068,.358],[.041,.048,.356]],.008,frame,skinHead);
+      for(const s of sides){
+        const curve=x=>style==="square"?Math.sign(x)*Math.sqrt(Math.abs(x)):x;
+        cord("rim",Array.from({length:41},(_,i)=>{
+          const a=i*Math.PI/20,v=curve(Math.cos(a));
+          return [s*(.146+.111*v),.043+.091*curve(Math.sin(a)),.333-.022*v];
+        }),.009,frame,skinHead);
+        cord("temple-arm",[[s*.257,.053,.312],[s*.32,.052,.244],[s*.373,.04,.109],[s*.388,.01,-.023]],.008,frame,skinHead);
+        if(style==="sunglasses")ball("lens",s*.146,.043,.333,.227,.185,.021,ink,skinHead).rotation.y=s*.196;
+      }
+      return;
+    }
     cord("bridge",[[-.045,.115,.388],[0,.132,.395],[.045,.115,.388]],.009,frame,skinHead);
     for(const s of sides){
       const curve=x=>style==="square"?Math.sign(x)*Math.sqrt(Math.abs(x)):x;
@@ -874,7 +895,10 @@ export function createExplorer(scene, player, appearance, simple = false, studio
   }
   variant("outfitStyle",["hoodie"],()=>ball("hood",0,2.177,-.147,.646,.337,.409,coatEdge,torsoRig));
   variant("outfitStyle",["varsity"],()=>{
-    if(studio)studio.varsityDetail({loft,ball,surface,torsoRig,elbowPivots,frontAt,shirt,gold,coatEdge});
+    if(studio){
+      studio.varsityDetail({loft,ball,surface,torsoRig,elbowPivots,frontAt,shirt,gold,coatEdge});
+      studio.backCrest({B,scene,add,material:m,torso,torsoRig,frontSampler});
+    }
     const zipper=m("zipper","#c7c8c0",.21,75),crest=m("crest","#e8c67d",.02,35);
     const collar=loft("varsity-collar",[[2.260,.270,.182,0,0],[2.281,.219,.164,0,0],[2.304,.174,.148,0,0],[2.333,.158,.138,0,.006],[2.339,.153,.133,0,.006]],coatEdge,torsoRig,null,40,12);
     collar.material.backFaceCulling=false;
@@ -940,7 +964,7 @@ export function createExplorer(scene, player, appearance, simple = false, studio
       if(mesh.name==="avatar-cuff-button")mesh.setEnabled(!["letter","varsity","hoodie","breton","sweater"].includes(a.outfitStyle));
       if(mesh.name==="avatar-thigh")mesh.material=["shorts","skirt"].includes(a.bottoms)?skin:pants;
       if(mesh.name==="avatar-trouser-crease")mesh.setEnabled(a.bottoms==="chinos");
-      if((a.hat?.endsWith("cap")||a.hat==="safari")&&/^avatar-(swept-quiff|swept-lock|part|soft-curl|high-curls|textured-tousle|double-bun|hair-bun|bun-wrap)/.test(mesh.name))mesh.setEnabled(false);
+      if((a.hat?.endsWith("cap")||a.hat==="safari")&&/^avatar-(swept-quiff|swept-lock|part|soft-curl|high-curls|swept-coil|textured-tousle|double-bun|hair-bun|bun-wrap)/.test(mesh.name))mesh.setEnabled(false);
     }
   }
   // Character-specific soft daylight fill keeps the facial features readable outdoors.
@@ -958,9 +982,23 @@ export function createExplorer(scene, player, appearance, simple = false, studio
     return depth;
   };
   let clock=0,stride=0,travel=0,sprint=0,flight=0;
-  function updatePose(dt=0,speed=0,running=false,airborne=false){
+  let previousY=0,airTime=0,landTime=1,impact=0,lean=0;
+  function updatePose(dt=0,speed=0,running=false,airborne=false,turn=0){
     clock+=dt;
     const ease=1-Math.exp(-dt*15);
+    // Compress the knees on landing and return to the standing height.
+    // Only actual airborne time feeds the compression, independent of FPS.
+    if(airborne){
+      airTime+=dt;
+      landTime=1;
+    }else{
+      if(airTime>0){landTime=0;impact=Math.min(1,airTime/.29);airTime=0;}
+      landTime+=dt;
+    }
+    const settle=studio&&landTime<.29?impact*Math.sin(landTime/.29*Math.PI)**2:0;
+    lean+=(turn-lean)*(1-Math.exp(-dt*16));
+    const descending=airborne&&player.position.y<previousY;
+    previousY=player.position.y;
     const moving=Math.min(1,speed/2);
     travel+= (moving-travel)*ease;
     sprint+=((running?1:0)-sprint)*ease;
@@ -980,14 +1018,19 @@ export function createExplorer(scene, player, appearance, simple = false, studio
     skinHead.rotation.x=.012*breath-.77*spine.rotation.x;
     if(studio){
       face.pose(clock,walk,flight,breath);
+      puff.pose(clock,twist,walk,sprint,flight);
       const shift=(1-travel)*(1-flight)*Math.sin(clock*1.19);
-      spine.rotation.z+=.031*shift;
+      spine.rotation.z+=.031*shift-.056*lean;
+      spine.rotation.x+=.129*settle;
+      spine.rotation.y+=.1*lean;
+      skinHead.rotation.y+=.14*lean;
+      skinHead.rotation.x-=.09*settle;
       spine.rotation.y+=.063*shift;
       skinHead.rotation.z-=.019*shift;
       skinHead.rotation.y-=.046*shift;
     }
     const dip=Math.sin(tau*stride)**2;
-    const height=mix(1.289,mix(1.243-.087*dip,1.15+.108*dip,sprint),walk);
+    const height=mix(1.289,mix(1.243-.087*dip,1.15+.108*dip,sprint),walk)-.104*settle;
     root.position.y=(height-hipHeight)*legScale*root.scaling.y;
     let lowest=Infinity;
     root.position.x=-.027*walk*Math.cos(tau*stride);
@@ -1019,10 +1062,11 @@ export function createExplorer(scene, player, appearance, simple = false, studio
       const knee=Math.acos(clamp((length*length-thigh*thigh-calf*calf)/(2*calf*thigh),-1,1));
       const hip=-Math.atan2(targetZ,down)-Math.atan2(calf*Math.sin(knee),thigh+calf*Math.cos(knee));
       const l=legPivots[i],k=kneePivots[i],arm=armPivots[i],elbow=elbowPivots[i];
-      l.rotation.x=mix(hip,i?.18:-.91,flight);
+      const extend=studio&&descending?smooth(1-player.position.y/.85):0;
+      l.rotation.x=mix(hip,mix(i?.18:-.91,-.14,extend),flight);
       l.rotation.z=side*(.052-.048*travel);
-      k.rotation.x=mix(knee,i?.91:.77,flight);
-      ankles[i].rotation.x=mix(pitch-hip-knee,-.27,flight);
+      k.rotation.x=mix(knee,mix(i?.91:.77,.29,extend),flight);
+      ankles[i].rotation.x=mix(pitch-hip-knee,-.27+.12*extend,flight);
       const ankleDrop=thigh*Math.cos(l.rotation.x)+calf*Math.cos(l.rotation.x+k.rotation.x);
       lowest=Math.min(lowest,height-ankleDrop-depth);
       // Opposite shoulder leads the advancing leg. Elbows stay soft.
@@ -1032,7 +1076,7 @@ export function createExplorer(scene, player, appearance, simple = false, studio
       if(studio){
         const rest=(1-walk)*(1-flight);
         const gesture=Math.sin(clock*1.19+side*.67);
-        arm.rotation.x+=rest*(side*.043+.025*gesture);
+        arm.rotation.x+=rest*(side*.043+.025*gesture)-.29*settle;
         arm.rotation.z+=side*rest*(.019+.019*gesture);
         elbow.rotation.x-=rest*(.05+side*.041);
       }

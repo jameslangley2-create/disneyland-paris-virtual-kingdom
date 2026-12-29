@@ -4,28 +4,35 @@ import { resortBackdrop } from "./resort.js?v=1";
 import { daylightSky, lanterns } from "./daylight.js?v=1";
 import { buildGardens } from "./gardens.js?v=1";
 import { finishEsplanade } from "./esplanade-materials.js?v=02";
-import { createExplorer } from "./avatar.js?v=studio1";
-// Both preview modes are opt-in. Avoid any extra requests in normal play.
+import {createExplorer,prepareClassic} from "./avatar.js?v=guest2";
+
 const avatarLab=new URLSearchParams(location.search).get("avatarLab");
 const studioRequested=avatarLab==="studio";
+const useGuest=avatarLab!=="1"&&avatarLab!=="classic";
 let anatomicalFactory=null,studio=null;
-if(avatarLab==="1"||studioRequested){
+if(!useGuest)await prepareClassic();
+if(useGuest||avatarLab==="1"){
   let timer;
   try{
     const mod=await Promise.race([
-      studioRequested?import("./experiments/stylised-avatar/stylised.js")
-                     :import("./experiments/anatomical-avatar/anatomical.js"),
-      new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error("Avatar preview timed out")),6000);})
+      useGuest?import("./models/guest/stylised.js")
+              :import("./experiments/anatomical-avatar/anatomical.js"),
+      new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error("Avatar loading timed out")),6000);})
     ]);
-    if(studioRequested)studio=mod;else anatomicalFactory=mod.attachGameAnatomy;
-    document.documentElement.dataset.avatarLab=studio?"studio":"active";
+    if(useGuest){
+      studio=mod;
+      document.documentElement.dataset.guestModel="ready";
+      if(studioRequested)document.documentElement.dataset.avatarLab="studio";
+    }else{
+      anatomicalFactory=mod.attachGameAnatomy;
+      document.documentElement.dataset.avatarLab="active";
+    }
   }catch(error){
-    console.warn("Avatar preview unavailable. Using normal avatar.",error);
+    console.warn("Using the built-in character",error);
     document.documentElement.dataset.avatarLab="fallback";
   }finally{clearTimeout(timer);}
 }
-// Seed the fitting room from existing saves, but isolate all progress writes,
-// even if the optional model could not load.
+// Only the optional fitting-room link writes to a separate set of saves.
 const saveKey=key=>studioRequested?key+"-studio":key;
 const readSave=key=>localStorage.getItem(saveKey(key))??(studioRequested?localStorage.getItem(key):null);
 const canvas = document.getElementById("renderCanvas");
@@ -109,15 +116,25 @@ if(studio){
 const shadeNames={skin:["Porcelain","Ivory","Warm beige","Caramel","Golden tan","Chestnut","Deep brown","Espresso"],hair:["Black","Brown","Auburn","Blonde","Silver"]};
 const el=id=>document.getElementById(id);
 const creator=el("character-creator");
-let picked=null,step=0,editing=false;
+let picked=null,step=0,editing=false,room=null;
+let framingFace=false,turning=false;
+const originalDetails={};
 function focusPreview(close){
+  framingFace=close;
+  if(studio){
+    el("zoom-face").setAttribute("aria-pressed",String(close));
+    el("zoom-body").setAttribute("aria-pressed",String(!close));
+  }
   const camera=previewScene?.activeCamera;
   if(!camera)return;
   if(studio){
     if(close&&previewMotion)previewMotion.value="Idle";
     const aspect=previewEngine.getAspectRatio(camera);
     camera.setTarget(new BABYLON.Vector3(0,close?2.674:previewMotion?.value==="Jump"?1.89:1.56,0));
-    camera.radius=close?Math.min(3,Math.max(1.56,1.19/aspect)):previewMotion?.value==="Jump"?6.6:5.52;
+    const hair=state.avatar.hairStyle==="high curls";
+    const closeRadius=hair?1.91:1.69;
+    const jump=previewMotion?.value==="Jump";
+    camera.radius=close?Math.max(closeRadius,1.48/aspect):Math.max(jump?6.64:hair?5.77:5.56,2.7/aspect);
     camera.beta=close?1.536:1.438;
     return;
   }
@@ -129,6 +146,14 @@ function applySavedLook(){
   try{
     const a=JSON.parse(readSave("vk-avatar"));
     if(!a)return;
+    // A network fallback must not wipe settings which its simpler editor
+    // cannot represent, including the saved high-curl hairstyle.
+    if(!studio){
+      for(const key of ["build","eyeShape","eyeSize","brows","nose","earrings","freckles"]){
+        if(typeof a[key]==="string")originalDetails[key]=a[key];
+      }
+      if(a.hairStyle==="high curls"&&!hairStyles.includes(a.hairStyle))hairStyles.push(a.hairStyle);
+    }
     if(typeof a.name==="string")state.avatar.name=a.name.slice(0,18);
     for(const [k,values] of Object.entries(appearance))if(values.includes(a[k]))state.avatar[k]=a[k];
     const kit=kits.find(k=>k.id===a.starter);
@@ -177,7 +202,11 @@ function page(n){
   el("create-character").textContent=editing?"Save changes":n===2?"Begin your adventure":"Continue";
   el("confirmation").textContent=editing?"":picked?"You’ll keep "+picked.name+". Confirm your choice once, then mix and match your pieces in Character.":"";
   creator.querySelector(".fitting-scroll").scrollTop=0;
-  focusPreview(false);
+  if(room){
+    room.show(n===0,editing);
+    if(previewMotion)previewMotion.value="Idle";
+  }
+  focusPreview(!!studio&&n===0);
 }
 function openCreator(){
   editing=!!state.avatar.starter;
@@ -186,14 +215,22 @@ function openCreator(){
   creator.classList.remove("hidden");
   el("creator-name").value=state.avatar.name;
   if(editing)refreshCloset();
-  page(0);requestAnimationFrame(initAvatarPreview);
+  setTurn(false);page(0);requestAnimationFrame(initAvatarPreview);
 }
 function enterWorld(){
-  creator.classList.add("hidden");disposeAvatarPreview();
+  setTurn(false);creator.classList.add("hidden");disposeAvatarPreview();
   el("touch-controls").classList.remove("hidden");
   canvas.focus({preventScroll:true});
 }
 let previewMotion=null;
+function setTurn(on){
+  turning=on;
+  const btn=el("turn-preview");
+  if(btn){
+    btn.textContent=on?"Stop":"Turn";
+    btn.setAttribute("aria-pressed",String(on));
+  }
+}
 function setupCharacterCreator(){
   if(studio){
     const grid=el("looks").querySelector(".creator-grid");
@@ -204,34 +241,51 @@ function setupCharacterCreator(){
       grid.append(label);
     }
     el("creator-gender").parentElement.after(el("creator-build").parentElement);
-    const note=document.createElement("small");
-    note.className="studio-note";
-    note.textContent="Avatar preview · Changes save separately from your regular character.";
-    el("looks").prepend(note);
+    if(studioRequested){
+      const note=document.createElement("small");
+      note.className="studio-note";
+      note.textContent="Preview only · Saves separately from your regular character.";
+      el("looks").prepend(note);
+    }
+    const rotate=document.createElement("button");
+    rotate.id="turn-preview";
+    rotate.onclick=()=>setTurn(!turning);
+    el("zoom-body").after(rotate);
+    setTurn(false);
+    el("creator-preview-canvas").addEventListener("pointerdown",()=>setTurn(false));
     previewMotion=document.createElement("select");
     previewMotion.id="studio-motion";
     previewMotion.setAttribute("aria-label","Preview movement");
     for(const name of ["Idle","Walk","Run","Jump"])previewMotion.add(new Option(name,name));
     previewMotion.onchange=()=>focusPreview(false);
-    el("zoom-body").after(previewMotion);
+    rotate.after(previewMotion);
   }
-  if(studioRequested&&!studio)el("splash-note").textContent="Avatar preview unavailable. Using the standard model with a separate save.";
+  if(useGuest&&!studio)el("splash-note").textContent=studioRequested?
+    "Using the built-in character with a separate preview save.":"Using the built-in character. Refresh to retry the full model.";
   el("zoom-face").onclick=()=>focusPreview(true);
   el("zoom-body").onclick=()=>focusPreview(false);
+  const touched=new Set();
   for(const [key,values] of Object.entries(appearance)){
     const select=el("creator-"+(key==="hairStyle"?"hair-style":key));
     select.innerHTML=values.map((v,i)=>'<option value="'+v+'">'+(shadeNames[key]?.[i]||v[0].toUpperCase()+v.slice(1))+'</option>').join("");
     select.value=state.avatar[key];
     select.onchange=()=>{
       state.avatar[key]=select.value;
-      if(studio&&key==="gender"&&["curly","high curls"].includes(state.avatar.hairStyle)){
+      touched.add(key);
+      if(studio&&key==="gender"&&!editing&&!touched.has("earrings")){
+        state.avatar.earrings=select.value==="female"?"hoops":"studs";
+        el("creator-earrings").value=state.avatar.earrings;
+      }
+      if(studio&&key==="gender"&&!editing&&!touched.has("hairStyle")&&["curly","high curls"].includes(state.avatar.hairStyle)){
         state.avatar.hairStyle=select.value==="female"?"high curls":"curly";
         el("creator-hair-style").value=state.avatar.hairStyle;
       }
+      room?.sync();
       applyAvatarAppearance();
-      focusPreview(key!=="gender"&&key!=="build");
+      focusPreview(key!=="build");
     };
   }
+  if(studio)room=studio.fittingRoom(el,focusPreview);
   const list=el("kit-list");
   list.innerHTML=kits.map(k=>'<button aria-pressed="false"><span class="kit-art"></span>'+k.name+'</button>').join("");
   [...list.children].forEach((button,i)=>button.onclick=()=>pickKit(i));
@@ -251,9 +305,10 @@ function setupCharacterCreator(){
     const splash=el("splash-screen");
     splash.classList.add("splash-dismissed");
     window.setTimeout(()=>splash.classList.add("hidden"),650);
-    if(state.avatar.starter&&!studio)enterWorld();else openCreator();
+    if(state.avatar.starter&&!studioRequested)enterWorld();else openCreator();
   };
-  if(document.documentElement.dataset.avatarLab){el("click-to-play").disabled=false;el("click-to-play").textContent="Enter Park";}
+  el("click-to-play").disabled=false;
+  el("click-to-play").textContent="Enter Park";
 }
 const pinCatalog={
  "castle-pin":{id:"castle-pin",name:"Sleeping Beauty Castle",subtitle:"Disneyland Paris · Park Icon",series:"Park Icons",rarity:"Open Edition",glyph:"🏰",shape:"shield",colors:["#f8dc91","#b67b35","#3e6a9d"],tradeable:true,release:"Core Collection"},
@@ -374,15 +429,21 @@ function createDetailedAvatar(scene,player){
   }catch(error){
     discard();
     if(anatomicalFactory||studio){
-      console.warn("Experimental avatar construction failed; restoring normal avatar:",error);
+      console.warn("Avatar construction failed. Restoring built-in character.",error);
       document.documentElement.dataset.avatarLab="fallback";
       // The world is created before the menus. Remove controls for a model
       // which failed construction so every remaining field has a select.
       if(studio&&!previewMotion){
-        for(const key of Object.keys(studio.options))delete appearance[key];
+        for(const key of Object.keys(studio.options)){
+          delete appearance[key];
+          delete state.avatar[key];
+        }
         hairStyles.splice(hairStyles.indexOf("high curls"),1);
       }
-      if(!previewMotion)anatomicalFactory=studio=null;
+      if(!previewMotion){
+        delete document.documentElement.dataset.guestModel;
+        anatomicalFactory=studio=null;
+      }
       try{return createExplorer(scene,player,state.avatar);}
       catch(normalError){discard();console.error("Normal avatar restoration failed:",normalError);}
     }
@@ -1093,6 +1154,7 @@ for(const side of [-1,1]){
   // Detailed stylised-realistic player model.
   const player=new BABYLON.TransformNode("player",scene);player.position.set(0,0,123);player.rotation.y=Math.PI;
   const avatarParts=createDetailedAvatar(scene,player);
+  if(studio)studio.contactShadow(scene,player,avatarParts);
   const camera=new BABYLON.ArcRotateCamera("third-person-camera",Math.PI/2,1.445,13,new BABYLON.Vector3(0,1.5,123),scene);camera.attachControl(canvas,true);camera.lowerRadiusLimit=7;camera.upperRadiusLimit=20;camera.lowerBetaLimit=.55;camera.upperBetaLimit=1.48;camera.wheelPrecision=45;camera.panningSensibility=0;camera.inertia=.82;camera.fov=1.04;scene.activeCamera=camera;
   const castleMarker=BABYLON.MeshBuilder.CreateTorus("castle-discovery-ring",{diameter:5,thickness:.12,tessellation:32},scene);castleMarker.position.set(0,.16,-11);castleMarker.rotation.x=Math.PI/2;castleMarker.material=gold;
   const shopMarker=BABYLON.MeshBuilder.CreateTorus("emporium-discovery-ring",{diameter:4,thickness:.12,tessellation:32},scene);shopMarker.position.set(-17,.16,11);shopMarker.rotation.x=Math.PI/2;shopMarker.material=gold;
@@ -1106,7 +1168,7 @@ for(const side of [-1,1]){
       shadows.addShadowCaster(m);
     }
   });
-  player.getChildMeshes().filter(m=>/avatar-(tailored-jacket|head|hair-cap|swept-quiff|forearm|upper-arm|thigh|calf|shoe-upper|shoe-sole|long-lock|royal-cloak|hair-bun|textured-tousle|soft-curl)|^anatomical-(face|hair-short02|hair-bob02|hair-long01|fitted-crop)$/.test(m.name)).forEach(m=>shadows.addShadowCaster(m));
+  player.getChildMeshes().filter(m=>/avatar-(tailored-jacket|head|hair-cap|swept-quiff|forearm|upper-arm|thigh|calf|shoe-upper|shoe-sole|long-lock|royal-cloak|hair-bun|textured-tousle|soft-curl|high-curls|round-ear|tee-sleeve|bare-arm|shorts)|^anatomical-(face|hair-short02|hair-bob02|hair-long01|fitted-crop)$/.test(m.name)).forEach(m=>shadows.addShadowCaster(m));
   // Fine architectural trim makes the shopfronts read as built structures rather than plain blocks.
   scene.meshes.filter(m=>m.name==="shop-window-lower" || m.name==="window").forEach((m,i)=>{
     const frame=BABYLON.MeshBuilder.CreateBox("window-frame-detail",{width:m.getBoundingInfo().boundingBox.extendSize.x*2+.24,height:m.getBoundingInfo().boundingBox.extendSize.y*2+.24,depth:.12},scene);
@@ -1197,29 +1259,32 @@ function initAvatarPreview(){
     previewEngine=new BABYLON.Engine(canvas,true,{preserveDrawingBuffer:false,stencil:true});
     previewEngine.setHardwareScalingLevel(1/renderScale());
     previewScene=new BABYLON.Scene(previewEngine);previewScene.shadowsEnabled=prefs.shadows;
-    previewScene.clearColor=studio?new BABYLON.Color4(.26,.34,.435,1):new BABYLON.Color4(.13,.19,.27,1);
+    previewScene.clearColor=studio?new BABYLON.Color4(0,0,0,0):new BABYLON.Color4(.13,.19,.27,1);
     const hemi=new BABYLON.HemisphericLight("preview-hemi",new BABYLON.Vector3(0,1,0),previewScene);hemi.intensity=.61;hemi.groundColor=new BABYLON.Color3(.30,.27,.25);
     const key=new BABYLON.DirectionalLight("preview-key",new BABYLON.Vector3(-.45,-.8,-.7),previewScene);key.position.set(3,5,6);key.intensity=.58;
     const rim=new BABYLON.DirectionalLight("preview-rim",new BABYLON.Vector3(.4,-.5,.8),previewScene);rim.intensity=.36;rim.diffuse=new BABYLON.Color3(.78,.87,1);
     const floor=BABYLON.MeshBuilder.CreateGround("preview-floor",{width:30,height:30},previewScene);floor.material=mat(previewScene,"preview-floor-mat","#34495d");floor.position.y=-.01;floor.receiveShadows=true;
+    if(studio)studio.lightRoom(previewScene,hemi,key,rim,floor);
     const root=new BABYLON.TransformNode("preview-avatar-root",previewScene);
     previewParts=createDetailedAvatar(previewScene,root);
-    const camera=new BABYLON.ArcRotateCamera("preview-camera",Math.PI/2+.21,1.46,5.9,new BABYLON.Vector3(0,1.53,0),previewScene);
-    camera.fov=.65;camera.lowerRadiusLimit=1.6;camera.upperRadiusLimit=8;camera.lowerBetaLimit=.8;camera.upperBetaLimit=1.75;camera.wheelPrecision=70;camera.panningSensibility=0;camera.attachControl(canvas,true);previewScene.activeCamera=camera;focusPreview(false);
+    const camera=new BABYLON.ArcRotateCamera("preview-camera",Math.PI/2+(studio?.32:.21),1.46,5.9,new BABYLON.Vector3(0,1.53,0),previewScene);
+    camera.fov=.65;camera.lowerRadiusLimit=studio?1.12:1.6;camera.upperRadiusLimit=8;camera.lowerBetaLimit=.8;camera.upperBetaLimit=1.75;camera.wheelPrecision=70;camera.panningSensibility=0;camera.attachControl(canvas,true);previewScene.activeCamera=camera;
     if(prefs.shadows){
       const shadows=new BABYLON.ShadowGenerator(512,key);shadows.useBlurExponentialShadowMap=true;shadows.blurKernel=12;
       root.getChildMeshes().filter(m=>m.getTotalVertices()>100).forEach(m=>shadows.addShadowCaster(m));
     }
-    previewEngine.resize();
+    previewEngine.resize();focusPreview(framingFace);
     let jumpClock=0;
     previewEngine.runRenderLoop(()=>{
       if(!previewScene||creator.classList.contains("hidden"))return;
       const dt=Math.min(.05,previewEngine.getDeltaTime()/1000);
+      if(turning)camera.alpha+=dt*.83;
       const move=previewMotion?.value;
       const run=move==="Run",speed=run?10:move==="Walk"?6:0;
       jumpClock=move==="Jump"?(jumpClock+dt)%1.75:0;
       const t=Math.min(1,jumpClock/.79);
       root.position.y=.67*4*t*(1-t);
+      if(studio)floor.visibility=.93-.8*root.position.y;
       previewParts?.updatePose?.(dt,speed,run,root.position.y>.001);
       previewScene.render();
     });
@@ -1237,7 +1302,12 @@ function disposeAvatarPreview(){
   try{engineToClose.dispose();}
   catch(error){console.warn("Preview engine cleanup failed",error);}
 }
-window.addEventListener("resize",()=>{if(previewEngine)previewEngine.setHardwareScalingLevel(1/renderScale());});
+window.addEventListener("resize",()=>{
+  if(!previewEngine)return;
+  previewEngine.setHardwareScalingLevel(1/renderScale());
+  previewEngine.resize();
+  if(studio&&!framingFace)focusPreview(false);
+});
 try{const progress=JSON.parse(readSave("vk-progress")||"null");if(progress){if(Number.isFinite(progress.coins))state.coins=Math.max(0,progress.coins);if(Array.isArray(progress.ownedItems))state.ownedItems=progress.ownedItems.filter(x=>typeof x==="string");if(Array.isArray(progress.discoveries))progress.discoveries.forEach(x=>{if(["castle","emporium"].includes(x))state.discoveries.add(x);});ui.coins.textContent=state.coins;updateQuest();}}catch(_){}
 try{const inv=JSON.parse(readSave("vk-inventory")||"null");if(inv){if(Array.isArray(inv.pins))state.pins=inv.pins.filter(id=>!!pinById(id));if(Array.isArray(inv.displayedPins))state.displayedPins=inv.displayedPins.filter(id=>state.pins.includes(id)).slice(0,15);if(state.displayedPins.length===0&&state.pins.length)state.displayedPins=state.pins.slice(0,Math.min(3,state.pins.length));if(state.pins.includes(inv.activePin))state.activePin=inv.activePin;if(Array.isArray(inv.items))state.inventoryItems=inv.items;}}catch(_){}
 if(!state.pins.length){const legacy={"Castle Discovery Pin":"castle-pin","Café Belle Pin":"cafe-pin","Discovery Arcade Pin":"arcade-pin","Castle Gifts Pin":"gifts-pin","Bakery Treat Pin":"bakery-pin"};try{const old=JSON.parse(readSave("vk-progress")||"null");if(Array.isArray(old?.pins)){state.pins=old.pins.map(x=>legacy[x]).filter(Boolean);state.displayedPins=state.pins.slice(0,Math.min(3,state.pins.length));}}catch(_){}}
@@ -1282,7 +1352,7 @@ function updateQuest(){
   if(!ui.panel.classList.contains("hidden")&&ui.panelTitle.textContent==="Quest Journal")openPanel("quest");
 }
 function discover(id,label){if(state.discoveries.has(id))return;state.discoveries.add(id);updateQuest();showToast("Discovery unlocked: "+label+" · +50 coins"+(state.discoveries.size===2?" · Esplanade hoodie unlocked":""));state.coins+=50;ui.coins.textContent=state.coins;saveProgress();}
-function saveAvatar(){try{localStorage.setItem(saveKey("vk-avatar"),JSON.stringify(state.avatar));return true;}catch(_){return false;}}
+function saveAvatar(){try{localStorage.setItem(saveKey("vk-avatar"),JSON.stringify({...originalDetails,...state.avatar}));return true;}catch(_){return false;}}
 function saveProgress(){try{localStorage.setItem(saveKey("vk-progress"),JSON.stringify({coins:state.coins,ownedItems:state.ownedItems,discoveries:[...state.discoveries]}));}catch(_){}saveInventory();}
 function saveInventory(){try{localStorage.setItem(saveKey("vk-inventory"),JSON.stringify({pins:state.pins,displayedPins:state.displayedPins,activePin:state.activePin,items:state.inventoryItems}));}catch(_){}}
 
@@ -1566,7 +1636,7 @@ function releaseAllControls(){
 }
 window.addEventListener("blur",releaseAllControls);
 document.addEventListener("visibilitychange",()=>{if(document.hidden)releaseAllControls();});
-let verticalVelocity=0;
+let verticalVelocity=0,heading=null;
 
 const gravity=-24,jumpImpulse=9;
 engine.runRenderLoop(()=>{
@@ -1589,7 +1659,22 @@ engine.runRenderLoop(()=>{
     const nextZ=BABYLON.Scalar.Clamp(world.player.position.z+moveZ*speed,-58,145);
     if(!atBoundary(nextX,startZ)&&!insideHubObstacle(nextX,startZ))world.player.position.x=nextX;
     if((state.gateOpened||nextZ>=47.5)&&!atBoundary(world.player.position.x,nextZ)&&!insideHubObstacle(world.player.position.x,nextZ))world.player.position.z=nextZ;
-    world.player.rotation.y=Math.atan2(moveX,moveZ);
+    heading=Math.atan2(moveX,moveZ);
+  }
+  let turn=0;
+  if(heading!==null&&!interaction){
+    // Turn along the shorter arc. Movement and collisions still use the
+    // input direction immediately, including a quick joystick reversal.
+    const delta=heading-world.player.rotation.y;
+    const angle=Math.atan2(Math.sin(delta),Math.cos(delta));
+    if(!studio||Math.abs(angle)<.002){
+      world.player.rotation.y=heading;
+      heading=null;
+    }else{
+      const step=Math.min(dt*17,Math.abs(angle)*(1-Math.exp(-dt*22)));
+      world.player.rotation.y+=Math.sign(angle)*step;
+      turn=Math.max(-1,Math.min(1,angle));
+    }
   }
   if(jumpQueued&&world.player.position.y<=.001){verticalVelocity=jumpImpulse;}
   jumpQueued=false;
@@ -1625,7 +1710,7 @@ engine.runRenderLoop(()=>{
   state.nearStore=nearby?nearby.id:null;visitShopButton.classList.toggle("hidden",!nearby);if(nearby)visitShopButton.innerHTML="VISIT "+nearby.name.toUpperCase()+" <span>✦</span>";
   const actualSpeed=Math.hypot(p.x-startX,p.z-startZ)/Math.max(.001,dt);
   const parts=world.avatarParts;
-  if(parts.updatePose)parts.updatePose(dt,actualSpeed,state.running||keys.has("shift"),p.y>.001);
+  if(parts.updatePose)parts.updatePose(dt,actualSpeed,state.running||keys.has("shift"),p.y>.001,turn);
   else {
     parts.phase=(parts.phase||0)+actualSpeed*dt*1.5;
     const step=Math.sin(parts.phase)*Math.min(.55,actualSpeed*.07);

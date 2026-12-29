@@ -1,0 +1,107 @@
+// Keep the native selects as the source of truth. Each colour sample
+// dispatches the same change as the keyboard-accessible named option.
+export function fittingRoom(el,focus){
+  const looks=el("looks"),scroll=looks.closest(".fitting-scroll");
+  const appearance=looks.querySelector(".creator-grid"),features=document.createElement("div");
+  features.className="creator-grid";
+  features.id="guest-details";
+  looks.append(features);
+  const tabs=document.createElement("nav");
+  tabs.className="fitting-tabs";
+  tabs.setAttribute("aria-label","Character options");
+  scroll.prepend(tabs);
+  const sections=["Appearance","Features","Wardrobe"];
+  const buttons=sections.map((name,i)=>{
+    const b=document.createElement("button");
+    b.type="button";b.textContent=name;
+    b.onclick=()=>choose(i);
+    tabs.append(b);
+    return b;
+  });
+  const get=id=>el("creator-"+id);
+  for(const id of ["face","nose","eyeShape","eyeSize","brows","eyes","beard","freckles","earrings"]){
+    features.append(get(id).parentElement);
+  }
+  const sets=[];
+  for(const id of ["skin","hair"]){
+    const select=get(id),label=select.parentElement;
+    const palette=document.createElement("div");
+    palette.className="guest-colours";
+    const swatches=document.createElement("div");
+    swatches.className="guest-swatches";
+    label.before(palette);
+    palette.append(label,swatches);
+    const samples=[...select.options].map(opt=>{
+      const b=document.createElement("button");
+      b.type="button";b.title=opt.text;
+      b.setAttribute("aria-label",(id==="skin"?"Skin tone ":"Hair colour ")+opt.text);
+      b.style.setProperty("--swatch",opt.value);
+      b.onclick=()=>{
+        select.value=opt.value;
+        select.dispatchEvent(new Event("change",{bubbles:true}));
+      };
+      swatches.append(b);
+      return b;
+    });
+    sets.push(()=>samples.forEach((button,i)=>button.setAttribute("aria-pressed",String(i===select.selectedIndex))));
+  }
+  const hair=get("hair-style").parentElement;
+  hair.classList.add("guest-hairstyle");
+  hair.after(get("earrings").parentElement);
+  const sync=()=>sets.forEach(update=>update());
+  function choose(n){
+    for(let i=0;i<buttons.length;i++)buttons[i].setAttribute("aria-pressed",String(i===n));
+    appearance.hidden=n!==0;features.hidden=n!==1;
+    el("closet").hidden=n!==2;
+    el("identity").hidden=n!==2;
+    looks.hidden=n===2;
+    scroll.scrollTop=0;
+    focus(n!==2);
+  }
+  function show(active,editing){
+    tabs.hidden=!active;
+    buttons[2].hidden=!editing;
+    sync();
+    if(active)choose(0);
+  }
+  return {sync,show};
+}
+
+// Soft contact on the studio floor. The surrounding gradient stays fixed
+// when the visitor rotates the model or changes the viewing angle.
+export function lightRoom(scene,hemi,key,rim,floor){
+  hemi.intensity=.60;
+  hemi.groundColor.set(.34,.30,.26);
+  key.intensity=.63;key.diffuse.set(1,.957,.91);
+  rim.intensity=.65;rim.diffuse.set(.79,.89,1);
+  softShadow(scene,floor);
+}
+
+export function contactShadow(scene,player,parts){
+  const B=BABYLON;
+  const ground=B.MeshBuilder.CreateGround("guest-contact",{width:30,height:30},scene);
+  ground.material=new B.StandardMaterial("guest-shadow",scene);
+  softShadow(scene,ground);
+  scene.onBeforeRenderObservable.add(()=>{
+    const {x,y,z}=player.position;
+    ground.position.set(x,.103,z);
+    ground.visibility=(scene.shadowsEnabled?.62:.92)*parts.torso.visibility/(1+2.6*y);
+  });
+}
+
+function softShadow(scene,floor){
+  const B=BABYLON;
+  const tex=new B.DynamicTexture("footfall",{width:256,height:256},scene,false);
+  const ctx=tex.getContext(),gradient=ctx.createRadialGradient(128,128,2,128,128,127);
+  gradient.addColorStop(0,"#213833bd");
+  gradient.addColorStop(.45,"#263f3963");
+  gradient.addColorStop(1,"#263f3900");
+  ctx.fillStyle=gradient;ctx.fillRect(0,0,256,256);tex.hasAlpha=true;tex.update();
+  floor.scaling.set(.078,1,.060);
+  floor.receiveShadows=false;
+  const shadow=floor.material;
+  shadow.disableLighting=true;
+  shadow.emissiveTexture=tex;
+  shadow.opacityTexture=tex;
+  floor.isPickable=false;
+}

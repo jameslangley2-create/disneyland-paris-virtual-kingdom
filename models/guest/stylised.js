@@ -1,4 +1,7 @@
-import {loadExplorer} from "../../avatar.js?v=studio1";
+import {loadExplorer} from "../../avatar.js?v=guest2";
+export {fittingRoom,lightRoom,contactShadow} from "./fitting.js";
+export {backCrest} from "./tailoring.js";
+import {tailor} from "./tailoring.js";
 export {curls,puff} from "./hair.js";
 import {makeEyes} from "./eyes.js";
 
@@ -14,12 +17,12 @@ const mouthLine=x=>{
   return -.18+.024*t*t+.002*Math.sin(5*t)**2-.009*x/.129*t;
 };
 
-// Extra controls are opt-in. Legacy characters have valid defaults for all of them.
+// Additional fields have defaults for saves created before this model shipped.
 export const options={
   build:["average","slim","athletic","muscular"],
   eyeShape:["almond","soft","lifted"],eyeSize:["medium","small","large"],
   brows:["natural","bold","arched","fine"],nose:["classic","button","broad"],
-  earrings:["studs","none"],freckles:["light","none"]
+  earrings:["studs","hoops","none"],freckles:["light","none"]
 };
 export const labels={build:"Build",eyeShape:"Eye shape",eyeSize:"Eye size",brows:"Eyebrows",nose:"Nose",earrings:"Earrings",freckles:"Freckles"};
 export const defaults={build:"athletic",skin:"#a96f4f",hair:"#241b18",hairStyle:"curly",eyes:"brown"};
@@ -29,32 +32,50 @@ export const defaults={build:"athletic",skin:"#a96f4f",hair:"#241b18",hairStyle:
 export function fitBody(p,a){
   const female=a.gender==="female";
   const [chest,limb,hips]=({slim:[.89,.90,.92],athletic:[1.04,1.045,.97],muscular:[1.135,1.14,1.045]})[a.build]||[1,1,1];
-  const width=Math.max(hips*(female?1.01:.995),chest*(female?.92:1));
+  tailor(p,female);
+  const width=Math.max(hips*.994,chest*(female?.949:1));
   p.torsoRig.scaling.set(width,1,.97+(chest-1)*.64);
-  p.hips.scaling.set(hips*.971,1,.97);
+  p.hips.scaling.set(hips*(female?1.036:.971),1,female?1.046:.97);
   p.hips.position.y=.019;
-  p.neck.scaling.set(.83/chest,1.026,.84);
+  p.neck.scaling.set((female?.737:.826)/width,female?1.048:1.026,female?.755:.84);
   p.neck.position.y=-.028;
   p.head.scaling.set((female?.719:.735)*(a.face==="round"?1.04:a.face==="angular"?.97:1),female?.675:.678,.699);
   p.armPivots.forEach((arm,i)=>{
-    arm.position.set((i?1:-1)*.386*width,2.123,0);
-    arm.scaling.set(limb*(female?.91:1),1,limb*(female?.94:1));
+    arm.position.set((i?1:-1)*(female?.344:.386)*width,2.123,0);
+    arm.scaling.set(limb*(female?.854:1),1,limb*(female?.898:1));
   });
   p.legPivots.forEach((leg,i)=>{
     leg.position.x=(i?1:-1)*.151*hips*(female?1.025:1);
-    leg.scaling.x=hips;
-    p.ankles[i].scaling.x=1/hips;
+    leg.scaling.x=hips*(female?1.04:1);
+    p.ankles[i].scaling.x=(female?.931:1)/leg.scaling.x;
   });
   for(const mesh of p.meshes){
-    if(mesh.name==="avatar-rim"||mesh.name==="avatar-bridge")mesh.position.y=-.055;
-    if(mesh.name==="avatar-lens")mesh.position.y=.037;
-    if(mesh.name==="avatar-temple-arm")mesh.position.y=-.042;
     if(mesh.name==="avatar-headband")mesh.scaling.set(.937,.94,1);
     if(mesh.name==="avatar-ear-stud")mesh.setEnabled(a.earrings!=="none");
-    if(mesh.name==="avatar-skirt")mesh.scaling.x=hips;
+    if(mesh.name==="avatar-hoop")mesh.setEnabled(a.earrings==="hoops");
+    if(mesh.name==="avatar-skirt")mesh.scaling.x=hips*(female?1.07:1);
+    if(mesh.name==="avatar-round-ear")mesh.position.y=a.hairStyle==="high curls"?.492:.459;
+    if(mesh.name==="avatar-bow-knot"||mesh.name==="avatar-bow-wing"){
+      mesh.position.z=a.hairStyle==="curly"?.327:.206;
+      mesh.position.y=a.hairStyle==="curly"?.54:.51;
+    }
   }
   p.root.metadata={stylised:true};
-  p.fill.intensity=.29;
+  const outdoors=p.root.getScene().imageProcessingConfiguration.toneMappingEnabled;
+  p.fill.intensity=outdoors?.82:.29;
+  if(outdoors){
+    // The park uses ACES while the fitting room is display-referred.
+    // Keep enough bounced light on the darker fabrics in the shade.
+    p.fill.groundColor.set(.44,.40,.42);
+    p.fill.direction.set(-.25,.47,1);
+    const {coat,coatEdge,pants,pantsEdge,hair,skin,complexion}=p.materials;
+    for(const m of [coat,coatEdge,pants,pantsEdge,hair,skin,complexion]){
+      const c=m.diffuseColor;
+      const gain=.06+.76*Math.max(0,1-Math.max(c.r,c.g,c.b));
+      m.emissiveColor.set(Math.min(.198,c.r*gain),Math.min(.19,c.g*gain),Math.min(.18,c.b*gain));
+    }
+    p.fill.renderPriority=1;
+  }
 }
 
 export function createFace(api){
@@ -89,6 +110,7 @@ export function createFace(api){
   }
   const inner=material("ear-cavity","#8c402c",.02);
   const accent=material("ear-stud","#e6a84c",.6,100);
+  const hoops=[];
   for(const s of [-1,1]){
     const ear=ball("ear",s*.349,-.040,-.026,.131,.192,.099,skin,skinHead,18);
     ear.rotation.z=-s*.27;
@@ -97,19 +119,42 @@ export function createFace(api){
     sweep("ear-fold",[[.35,-.07,.022,.009],[.364,-.043,.028,.014],[.383,-.014,.024,.009],
       [.373,.005,.026,.007],[.355,.002,.025,.002]].map(([x,y,z,r])=>[s*x,y,z,r]),skin,skinHead,8);
     ball("ear-stud",s*.349,-.111,.019,.029,.031,.026,accent,skinHead,12);
+    const hoop=api.add(B.MeshBuilder.CreateTorus("avatar-hoop",{
+      diameter:.124,thickness:.012,tessellation:24
+    },api.scene),accent,skinHead);
+    hoop.rotation.x=Math.PI*.5;
+    const pivot=new B.TransformNode("earring-pivot",api.scene);
+    pivot.parent=skinHead;pivot.position.set(s*.352,-.114,.021);
+    hoop.parent=pivot;hoop.position.y=-.062;
+    hoops.push([s,pivot]);
   }
   let last="",lastTone="",depth;
+  // A second, topology-compatible sculpt. Keep the skull above the brows
+  // and ear roots fixed so every hair and accessory still fits both heads.
+  const alternate=base.slice();
+  for(let i=0;i<base.length;i+=3){
+    const x=base[i],y=base[i+1],z=base[i+2],u=Math.abs(x);
+    const front=clamp(z/.17),jaw=g(u-.199,y+.23,.17,.134);
+    const chin=g(x,y+.332,.22,.097),cheek=g(u-.197,y+.061,.129,.079);
+    const muzzle=g(x,y+.171,.119,.061),lip=g(x,y+.19,.106,.023);
+    const nose=g(x,y+.058,.068,.059),bridge=g(x,y-.023,.044,.093);
+    const socket=g(u-.142,y-.047,.103,.066);
+    alternate[i]=x*(1-.113*jaw-.081*chin+.053*cheek+.047*muzzle-.115*nose*front);
+    alternate[i+1]=y+.033*chin+.010*jaw+.008*muzzle*front+.007*nose*front;
+    alternate[i+2]=z+front*(.012*cheek-.008*socket-.012*chin+.009*muzzle+.008*lip
+      -.009*bridge-.006*nose-.006*g(u-.176,y-.126,.11,.05));
+  }
   function sculpt(a){
-    const feminine=a.gender==="female";
+    const shape=a.gender==="female"?alternate:base;
     for(let i=0;i<base.length;i+=3){
-      const x=base[i],y=base[i+1],z=base[i+2],u=Math.abs(x);
+      const x=shape[i],y=shape[i+1],z=shape[i+2],u=Math.abs(x);
       const jaw=g(u-.202,y+.231,.16,.107),cheek=g(u-.207,y+.078,.109,.091);
       const nose=g(x,y+.057,.077,.070)*clamp(z/.22);
-      const shape=a.face==="round"?.088*jaw+.063*cheek:a.face==="angular"?.051*jaw-.022*cheek:0;
-      positions[i]=x*(1+shape+(feminine?-.129*jaw+.052*cheek:.020*jaw)
+      const width=a.face==="round"?.083*jaw+.052*cheek:a.face==="angular"?.049*jaw-.034*cheek:0;
+      positions[i]=x*(1+width+(a.gender==="male"?.045*jaw:0)
         +(a.nose==="broad"?.29:a.nose==="button"?-.14:0)*nose);
       positions[i+1]=y+nose*(a.nose==="button"?.013:0);
-      positions[i+2]=z+nose*((a.nose==="button"?-.014:a.nose==="broad"?.008:0)-(feminine?.006:0));
+      positions[i+2]=z+nose*(a.nose==="button"?-.014:a.nose==="broad"?.008:0);
     }
     B.VertexData.ComputeNormals(positions,head.getIndices(),normals);
     head.updateVerticesData(P,positions,true);head.updateVerticesData(N,normals);
@@ -145,9 +190,9 @@ export function createFace(api){
       }
       const tone=ao*(1-.74*slit-.82*pit)*(1+.17*g(x,y+.085,.080,.027)*front);
       const j=i/3*4;
-      const pigment=lip*(mouth>0?1:.78);
-      colours[j]=tone*(1+.05*flush-.155*pigment)*(1-fuzz)+hairTone[0]*fuzz;
-      colours[j+1]=tone*(1-.078*flush-.11*socket-.304*pigment)*(1-fuzz)+hairTone[1]*fuzz;
+      const pigment=lip*(mouth>0?1:.78)*(a.gender==="female"?1.36:1);
+      colours[j]=tone*(1+.069*flush-.096*pigment)*(1-fuzz)+hairTone[0]*fuzz;
+      colours[j+1]=tone*(1-.088*flush-.11*socket-.344*pigment)*(1-fuzz)+hairTone[1]*fuzz;
       colours[j+2]=tone*(1-.052*flush-.094*socket-.213*pigment)*(1-fuzz)+hairTone[2]*fuzz;
       colours[j+3]=1;
     }
@@ -161,11 +206,11 @@ export function createFace(api){
     skin.diffuseColor=tint.scale(.842);skin.emissiveColor=tint.scale(.152);
     skin.specularColor.set(.041,.029,.022);
     inner.diffuseColor.set(tint.r*.83,tint.g*.59,tint.b*.54);
-    hair.specularColor.set(.255,.223,.206);hair.specularPower=30;
+    hair.specularColor.set(.222,.199,.178);hair.specularPower=43;
     hair.diffuseColor.scaleInPlace(.91);
     const key=[a.face,a.gender,a.nose].join("/");
     if(last!==key){sculpt(a);last=key;}
-    const tone=[a.beard,a.hair,a.skin].join("/");
+    const tone=[a.beard,a.hair,a.skin,a.gender].join("/");
     if(lastTone!==tone){paint(a,tint);lastTone=tone;}
     eyes.apply(a,depth,key);
   }
@@ -175,6 +220,10 @@ export function createFace(api){
     skinHead.rotation.z=.021*Math.sin(time*.91)*(1-walk);
     skinHead.rotation.y+=.029*Math.tanh(3*Math.sin(time*1.42-.46))*(1-walk);
     skinHead.rotation.x+=.002;
+    for(const [s,pivot] of hoops){
+      pivot.rotation.set(-.046+.087*Math.sin(3*time+s)+walk*.21+.17*flight,s*.87,
+        s*.137-skinHead.rotation.z+.046*Math.sin(time*2.7));
+    }
     smile.influence=.02+.74*(.5-.5*Math.cos(1.345*time))*(1-walk)+.17*walk+.16*flight;
   }
   return {apply,pose};

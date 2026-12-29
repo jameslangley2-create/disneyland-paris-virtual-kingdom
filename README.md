@@ -191,7 +191,14 @@ The Esplanade includes a covered, interactive pin-trading stall with a counter a
 
 The hub and promenade remain procedural Babylon.js geometry and materials. The 0.7 Esplanade art pass adds denser paving, fountain inlays, more detailed planting, wall lanterns and pavilion/stall architectural trim. No new park lands have been added in this rebuild. Visual asset quality, runtime testing on mobile/desktop and future social/multiplayer systems remain separate development tasks.
 
-### Avatar facial polish (development branch)
+### Current player avatars
+
+Players can choose a body and build, change skin tone, hair, facial features and accessories, and see the result in motion before entering the Esplanade. Returning guests can edit their look in **Character**. The wardrobe keeps the starter kit and earned clothing. The new rig supports blinking, smiles, idle motion, walking, running, turning and jump landings.
+
+See the [guest avatar guide](models/guest/README.md) for the 3D source, compatibility links and tests.
+
+### Earlier explorer model
+
 - Eye openings now follow the face mesh, with curved iris/pupil patches, finer lids and less prominent catchlights.
 - Sculpted nose and orbital hollows are softened; the lip surface is seated on the head rather than made from separate raised tubes.
 - Classic hair silhouette and ear proportions are reduced. The same appearance, wardrobe and movement APIs remain in place.

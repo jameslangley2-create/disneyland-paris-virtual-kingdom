@@ -81,11 +81,15 @@ export function makeEyes({B,scene,skinHead,add,material}){
     const cornea=patch("eye",12,mat,side),upper=patch("upper-lid",6,lid,side);
     const lower=patch("lower-lid",5,lid,side,true),lash=patch("lash",2,liner,side);
     const brow=patch("brow",6,brows,side),arc=[];
+    const wing=patch("wing",2,liner,side);
+    let flourish=false;
     let lastBlink=-1;
     function fit(a,depth){
       const feminine=a.gender==="female";
+      flourish=feminine;
+      wing.mesh.setEnabled(flourish);
       const scale=({small:.91,large:1.10})[a.eyeSize]||1;
-      const width=(feminine?.098:.095)*scale;
+      const width=(feminine?.102:.095)*scale;
       const lift=({soft:.004,lifted:.017})[a.eyeShape]??.010;
       const openness=({soft:1.11,lifted:.91})[a.eyeShape]||1;
       const thick=({fine:.63,bold:1.22})[a.brows]||1;
@@ -97,14 +101,14 @@ export function makeEyes({B,scene,skinHead,add,material}){
       for(let i=0;i<=columns;i++){
         const t=2*i/columns-1,q=Math.max(0,1-t*t),arcH=q**.79;
         const x=side*(centre+t*width);
-        const base=cy+lift*t;
-        const top=base+(feminine?.048:.038)*arcH*(1-.16*t)*scale*openness;
-        const bottom=base-(feminine?.032:.026)*arcH*(1-.07*t)*scale*openness;
+        const base=cy+(lift+(feminine?.005:0))*t;
+        const top=base+(feminine?.052:.041)*arcH*(1-.16*t)*scale*openness;
+        const bottom=base-(feminine?.034:.027)*arcH*(1-.07*t)*scale*openness;
         const zt=depth(x,top)+.002+.004*arcH,zb=depth(x,bottom)+.002+.0035*arcH;
         const outerTop=top+.033*arcH,outerBottom=bottom-.021*arcH;
         upper.edgeNormals[i]=normalAt(x,outerTop);
         lower.edgeNormals[i]=normalAt(x,outerBottom);
-        const size=.247*scale*(feminine?1.06:1);
+        const size=.249*scale*(feminine?1.097:1);
         arc[i]={x,top,bottom,zt,zb,arcH,q,outerTop,outerBottom,
           zTop:depth(x,outerTop)-.001,zBottom:depth(x,outerBottom)-.001,
           line:(feminine?.015:.011)*arcH*(1+t*.49),
@@ -112,7 +116,7 @@ export function makeEyes({B,scene,skinHead,add,material}){
         // Broad inner brow, a higher arch on one side, then a tapered tail.
         const v=.5-.5*Math.cos(i/columns*Math.PI),bx=side*(.048+.213*v);
         const arch=(feminine?.034:.026)+(side===1?.009:0)+(a.brows==="arched"?.012:0);
-        const by=.126+arch*Math.sin(v**1.38*3.49)-.014*v+.006*side;
+        const by=.126+arch*Math.sin(v**1.38*3.49)-.014*v+.006*side+(feminine?.008:0);
         const w=(feminine?.032:.043)*thick*(1-v**1.8)*Math.min(1,(v*8)**.5);
         for(let j=0;j<=brow.rows;j++){
           const h=j/brow.rows,yy=by+w*(h-.5),shade=.72+.25*Math.sin(Math.PI*h)+.04*Math.sin(i*6+h*3);
@@ -152,6 +156,27 @@ export function makeEyes({B,scene,skinHead,add,material}){
           const h=j/lash.rows;
           lash.vertex(i,j,x,up+(h-.46)*line,depth(hi)+arcH*(.004+.003*Math.sin(h*Math.PI)));
         }
+      }
+      if(flourish){
+        // Fan the liner from the outer third of the lid and carry it
+        // through each blink, keeping the tip clear of the cheek.
+        for(let i=0;i<=columns;i++){
+          const t=i/columns;
+          const index=columns-6+Math.min(6,t*10),k=Math.floor(index);
+          const pt=arc[k],end=arc[Math.min(k+1,columns)];
+          const h=1-.76*b;
+          const up=mix(mix(pt.bottom,pt.top,h),mix(end.bottom,end.top,h),index-k);
+          const z=mix(mix(pt.zb,pt.zt,h),mix(end.zb,end.zt,h),index-k)+
+            .011*mix(pt.q,end.q,index-k)*4*h*(1-h);
+          const offset=Math.max(0,t-.6)*2.5;
+          const x=mix(pt.x,end.x,index-k)+side*.032*offset;
+          const y=up+.017*offset;
+          for(let j=0;j<=2;j++){
+            const yy=y+(j/2-.24)*(.007+.006*Math.sin(4*t))*(1-offset);
+            wing.vertex(i,j,x,yy,z+.004-.023*offset);
+          }
+        }
+        wing.upload();
       }
       // A closed eye is a seam between the two lids.
       cornea.mesh.setEnabled(b<.998);

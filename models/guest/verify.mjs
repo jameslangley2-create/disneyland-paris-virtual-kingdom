@@ -14,8 +14,9 @@ globalThis.fetch=async url=>{
   assert.equal(url.protocol,"file:");
   return new Response(await readFile(url));
 };
-const {createExplorer}=await import("../../avatar.js?v=studio1");
+const {createExplorer,prepareClassic}=await import("../../avatar.js?v=guest2");
 const studio=await import("./stylised.js");
+await prepareClassic();
 globalThis.fetch=network;
 
 const engine=new B.NullEngine(),scene=new B.Scene(engine);
@@ -31,10 +32,21 @@ const head=find("avatar-head")[0],eyes=find("stylised-eye");
 assert.equal(find("avatar-head").length,1);
 assert.equal(eyes.length,2);
 assert.equal(find("avatar-ear-stud").length,2);
+assert.equal(find("avatar-hoop").length,2);
+assert.equal(find("avatar-jacket-embroidery").length,1);
 const position=B.VertexBuffer.PositionKind;
 const weights=B.VertexBuffer.MatricesWeightsKind;
 const vertices=m=>m.getVerticesData(position);
 const initial=vertices(head).slice();
+const cut=vertices(p.torso).slice();
+const print=vertices(find("avatar-jacket-embroidery")[0]).slice();
+p.apply({...a,gender:"female"});
+assert.notDeepEqual(vertices(head),initial);
+assert.notDeepEqual(vertices(p.torso),cut);
+assert.notDeepEqual(vertices(find("avatar-jacket-embroidery")[0]),print);
+p.apply(a);
+assert.deepEqual(vertices(p.torso),cut);
+assert.deepEqual(vertices(find("avatar-jacket-embroidery")[0]),print);
 const counts=()=>[scene.meshes.length,scene.skeletons.length,scene.textures.length,scene.materials.length];
 const before=counts();
 const bodyParts=["avatar-thigh","avatar-shorts","avatar-bare-arm","avatar-upper-arm"];
@@ -72,7 +84,10 @@ for(const face of ["oval","angular","round"])for(const kit of kits)for(const ski
   p.apply(a);
   p.updatePose(1/60,take([0,6,10,10],n),n%4>=2,n%4===3);
   assert(head.isEnabled()&&head.metadata.model==="stylised");
-  assert(find("avatar-ear-stud").every(m=>m.isEnabled()===(a.earrings==="studs")));
+  assert(find("avatar-ear-stud").every(m=>m.isEnabled()===(a.earrings!=="none")));
+  assert(find("avatar-hoop").every(m=>m.isEnabled()===(a.earrings==="hoops")));
+  assert.equal(find("avatar-jacket-embroidery")[0].isEnabled(),kit.id==="park");
+  assert.equal(find("avatar-high-curls")[0].isEnabled(),a.hairStyle==="high curls"&&kit.id==="park");
   assert.equal(Boolean(head.material.diffuseTexture),a.freckles==="light");
   assert.equal(head.material.diffuseColor.toHexString(),B.Color3.FromHexString(skin).scale(.828).toHexString());
   assert(vertices(head).every(Number.isFinite));
@@ -89,6 +104,8 @@ for(const face of ["oval","angular","round"])for(const kit of kits)for(const ski
 }
 p.apply({...a,gender:"male",face:"oval",nose:"classic"});
 assert.deepEqual(vertices(head),initial);
+assert.deepEqual(vertices(p.torso),cut);
+assert.deepEqual(vertices(find("avatar-jacket-embroidery")[0]),print);
 assert.deepEqual(counts(),before,"appearance changes must reuse meshes and materials");
 console.log(n,"looks, both rigs, weight sums, eyelids, morphs, kits and resource counts passed");
 engine.dispose();

@@ -7,7 +7,7 @@
   <meta name="description" content="Explore Disneyland Paris Virtual Kingdom, a browser-based 3D park world.">
   <title>Disneyland Paris Virtual Kingdom</title>
   <link rel="preload" as="image" href="./park-title.webp">
-  <link rel="stylesheet" href="./style.css?v=studio1">
+  <link rel="stylesheet" href="./style.css?v=guest2">
   <script src="https://cdn.babylonjs.com/babylon.js"></script>
 </head>
 <body>
@@ -15,7 +15,7 @@
     <canvas id="renderCanvas" tabindex="-1" aria-label="3D Virtual Kingdom game world"></canvas>
     <section class="splash-screen" id="splash-screen" aria-label="Virtual Kingdom title screen">
       <div class="splash-content">
-        <button id="click-to-play" class="title-action" type="button">Enter Park</button>
+        <button id="click-to-play" class="title-action" type="button" disabled>Loading…</button>
         <button type="button" class="title-action" id="open-settings" aria-haspopup="dialog">Settings</button>
         <small class="park-credit">By WEEZYJIM</small>
         <dialog id="settings" aria-labelledby="settings-title">
@@ -123,13 +123,6 @@
     <div class="toast hidden" id="toast" role="status"></div>
     <div class="loading" id="loading"><div class="loading-star">✦</div><strong>Welcome to Virtual Kingdom</strong><small>The Esplanade is waiting</small></div>
   </main>
-  <script>
-    // Explicit test mode waits for its optional assets before Enter can fire.
-    if (["1","studio"].includes(new URLSearchParams(location.search).get("avatarLab"))) {
-      const enter=document.getElementById("click-to-play");
-      enter.disabled=true;enter.textContent="Preparing avatar preview…";
-    }
-  </script>
-  <script type="module" src="./game.js?v=studio1"></script>
+  <script type="module" src="./game.js?v=guest2"></script>
 </body>
 </html>
