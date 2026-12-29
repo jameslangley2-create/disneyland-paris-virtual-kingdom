@@ -8,7 +8,7 @@ import {clothing,kits,owned,equip,buyClothing,slots} from "./wardrobe.js?v=chara
 import {parkBoundaryBlocks,buildParkBoundaryFences} from "./models/main-street/park-boundary.js?v=fantasy1";
 import {buildParisCastle} from "./models/castle/castle.js?v=fantasy1";
 import {buildFantasylandForecourt} from "./models/fantasyland/forecourt.js?v=1";
-import {fantasylandBounds,snowWhiteBuilding,snowWhiteEntrance,snowWhiteReturn,nearSnowWhiteEntrance,fantasylandBlocks,castlePassageCameraRadius,fantasylandBuildings,fantasylandBeds} from "./models/fantasyland/layout.js?v=1";
+import {fantasylandBounds,snowWhiteBuilding,snowWhiteEntrance,snowWhiteReturn,nearSnowWhiteEntrance,fantasylandBlocks,fantasylandCameraRadius,castlePassageCameraRadius,fantasylandBuildings,fantasylandBeds} from "./models/fantasyland/layout.js?v=2";
 import {createSnowWhiteRide} from "./models/snow-white/ride.js?v=1";
 import {buildCastlePlaza} from "./models/castle/plaza.js?v=2";
 import {castleApproachBlocks,castlePlazaBeds,castlePlazaBenches,castleBridge} from "./models/castle/plaza-layout.js?v=fantasy1";
@@ -1493,8 +1493,8 @@ function paintSnowWhite(p){
 }
 function restoreSnowWhite(s){
  const sc=world.scene,b=s.backup,c=world.camera;
- if(b){sc.activeCamera=c;s.camera?.dispose();c.attachControl(canvas,true);sc.fogMode=b.fog;sc.clearColor=b.clear;for(const [l,i] of b.lights)l.intensity=i;if(b.sky)b.sky.setEnabled(b.skyEnabled);
-  world.player.setEnabled(true);world.player.position.set(snowWhiteReturn.x,0,snowWhiteReturn.z);world.player.rotation.y= -Math.PI/2;c.alpha=0;c.target.set(snowWhiteReturn.x,1.5,snowWhiteReturn.z);c.inertialAlphaOffset=c.inertialBetaOffset=c.inertialRadiusOffset=0;c.getViewMatrix(true);
+ if(b){if(coveredCamera){c.lowerRadiusLimit=coveredCamera.lower;c.upperRadiusLimit=coveredCamera.upper;c.lowerBetaLimit=coveredCamera.lowerBeta;coveredCamera=null;}sc.activeCamera=c;s.camera?.dispose();c.attachControl(canvas,true);sc.fogMode=b.fog;sc.clearColor=b.clear;for(const [l,i] of b.lights)l.intensity=i;if(b.sky)b.sky.setEnabled(b.skyEnabled);
+  world.player.setEnabled(true);world.player.position.set(snowWhiteReturn.x,0,snowWhiteReturn.z);world.player.rotation.y=0;c.alpha=-Math.PI/2;c.beta=1.32;c.radius=7;c.target.set(snowWhiteReturn.x,1.5,snowWhiteReturn.z);c.inertialAlphaOffset=c.inertialBetaOffset=c.inertialRadiusOffset=0;c.getViewMatrix(true);
  }
  el("game-shell").classList.remove("snow-white-riding");snowWhiteHUD.classList.add("hidden");snowWhiteExit.disabled=false;snowWhiteButton.disabled=false;releaseAllControls();jumpQueued=false;heading=null;verticalVelocity=0;canvas.focus({preventScroll:true});
 }
@@ -1515,7 +1515,7 @@ async function startSnowWhite(){
   const sky=sc.getMeshByName("park-sky"),lights=["sky-light","sun"].map(n=>sc.getLightByName(n)).filter(Boolean).map(l=>[l,l.intensity]);
   s.backup={fog:sc.fogMode,clear:sc.clearColor.clone(),sky,skyEnabled:sky?.isEnabled(),lights};
   for(const [l,i] of lights)l.intensity=i*(l.name==="sun"?.04:.18);if(sky)sky.setEnabled(false);sc.fogMode=BABYLON.Scene.FOGMODE_NONE;sc.clearColor=new BABYLON.Color4(.012,.012,.027,1);
-  const pose=snowWhiteRide.pose();s.camera=new BABYLON.FreeCamera("snow-white-ride-camera",pose.cameraPosition.clone(),sc);s.camera.minZ=.05;s.camera.maxZ=120;s.camera.fov=1.1;s.camera.setTarget(pose.cameraTarget);
+  const pose=snowWhiteRide.pose();s.camera=new BABYLON.FreeCamera("snow-white-ride-camera",pose.cameraPosition.clone(),sc);s.camera.minZ=.05;s.camera.maxZ=120;s.camera.fov=1.1;s.camera.fovMode=engine.getAspectRatio(s.camera)<1?BABYLON.Camera.FOVMODE_HORIZONTAL_FIXED:BABYLON.Camera.FOVMODE_VERTICAL_FIXED;s.camera.setTarget(pose.cameraTarget);
   world.camera.detachControl(canvas);sc.activeCamera=s.camera;world.player.setEnabled(false);multiplayer?.update({visible:false});
   snowWhiteButton.classList.add("hidden");el("game-shell").classList.add("snow-white-riding");snowWhiteHUD.classList.remove("hidden");snowWhiteExit.disabled=false;s.phase="riding";paintSnowWhite(pose);snowWhiteExit.focus({preventScroll:true});
  }catch(error){
@@ -1527,7 +1527,7 @@ async function startSnowWhite(){
 function updateSnowWhite(dt){
  const s=snowWhiteSession;if(s?.phase!=="riding")return;
  snowWhiteRide.update(dt);if(snowWhiteSession!==s||s.phase!=="riding")return;
- const p=snowWhiteRide.pose();s.camera.position.copyFrom(p.cameraPosition);s.camera.setTarget(p.cameraTarget);paintSnowWhite(p);
+ const p=snowWhiteRide.pose();s.camera.fovMode=engine.getAspectRatio(s.camera)<1?BABYLON.Camera.FOVMODE_HORIZONTAL_FIXED:BABYLON.Camera.FOVMODE_VERTICAL_FIXED;s.camera.position.copyFrom(p.cameraPosition);s.camera.setTarget(p.cameraTarget);paintSnowWhite(p);
 }
 function abortSnowWhite(){
  const s=snowWhiteSession;if(s?.phase!=="riding")return;s.phase="aborting";snowWhiteRide.abort();restoreSnowWhite(s);snowWhiteSession=null;
@@ -2028,6 +2028,7 @@ function drawZoneMap(canvas,zoom=1,mini=false){
 }
 function characterProfileData(){return {avatar:{...state.avatar},coins:state.coins,displayedPins:[...state.displayedPins],activePin:state.activePin,items:owned(state)};}
 function openCharacterProfile(){
+  if(snowWhiteSession)return;
   if(!state.avatar.starter||!worldEntered)return openCreator();
   socialUI?.close();hidePanel();releaseAllControls();jumpQueued=false;
   multiplayer?.update({visible:false});el("game-shell").classList.add("profile-open");el("touch-controls").classList.add("hidden");
@@ -2072,6 +2073,7 @@ async function buyEmporiumItem(item){
  }finally{emporiumPurchasePending=false;if(activePanelType==="shop"&&state.activeShop==="emporium"&&!ui.panel.classList.contains("hidden"))showEmporiumCatalogue();}
 }
 function openPanel(type){
+  if(snowWhiteSession)return;
   socialUI?.close();characterProfile?.close();
   activePanelType=type;
   if(type==="avatar"){hidePanel();openCharacterProfile();return;}
@@ -2280,7 +2282,7 @@ async function readEsmeraldaFortune(){
  finally{fortunePending=false;if(interaction===a&&!a.closing)replies[1].disabled=false;}
 }
 function beginInteraction(kind,guide=null){
-  if(seated||interaction||meetGreets?.active||previewEngine||!ui.panel.classList.contains("hidden"))return;
+  if(snowWhiteSession||seated||interaction||meetGreets?.active||previewEngine||!ui.panel.classList.contains("hidden"))return;
   releaseAllControls();jumpQueued=false;
   const B=BABYLON,c=world.camera;
   const view=new B.ArcRotateCamera("interaction",c.alpha,c.beta,c.radius,c.target.clone(),world.scene);
@@ -2677,7 +2679,7 @@ engine.runRenderLoop(()=>{
     // A short third-person camera under both roofed structures prevents the
     // ordinary 13m camera from climbing through a ceiling. Restore the
     // user's previous zoom and pitch immediately upon leaving this zone.
-    const c=world.camera,passageCamera=world.fantasyland&&!indoorRoom()&&Math.abs(p.x)<3&&p.z<=-68.45&&p.z>=-92,arcade=world.arcades&&!indoorRoom()?arcadeAt(p.x,p.z):null,gardenCamera=world.hasFantasia&&!indoorRoom()&&p.z>56.6&&p.z<85,villageCamera=world.village&&!indoorRoom()&&p.x>39.45,covered=!indoorRoom()&&(passageCamera||villageCamera||gardenCamera||arcade||(world.admission&&Math.abs(p.x)<10.8&&p.z>=28&&p.z<=56.6));
+    const c=world.camera,passageCamera=world.fantasyland&&!indoorRoom()&&Math.abs(p.x)<3&&p.z<=-68.45&&p.z>=-92,forecourtCamera=world.fantasyland&&!indoorRoom()&&p.z< -91,arcade=world.arcades&&!indoorRoom()?arcadeAt(p.x,p.z):null,gardenCamera=world.hasFantasia&&!indoorRoom()&&p.z>56.6&&p.z<85,villageCamera=world.village&&!indoorRoom()&&p.x>39.45,covered=!indoorRoom()&&(passageCamera||forecourtCamera||villageCamera||gardenCamera||arcade||(world.admission&&Math.abs(p.x)<10.8&&p.z>=28&&p.z<=56.6));
     if(indoorRoom()){
       const tour=world.castleTour,castleInside=!!tour?.active;
       const l=castleInside?tour[tour.active]:world.emporium?.inside?world.emporium:world.storybook?.inside?world.storybook:world.caseys?.inside?world.caseys:world.lobby;
@@ -2693,6 +2695,11 @@ engine.runRenderLoop(()=>{
         else if(coveredCamera.passageLast!==undefined&&Math.abs(c.radius-coveredCamera.passageLast)>.08)coveredCamera.passageDesired=Math.max(1,Math.min(4.4,c.radius));
         const upper=castlePassageCameraRadius(p.x,p.z,c.alpha,c.beta,4.4);
         c.lowerRadiusLimit=Math.min(1.1,upper);c.upperRadiusLimit=upper;c.lowerBetaLimit=1.2;c.beta=Math.max(c.beta,1.2);c.radius=Math.min(coveredCamera.passageDesired,upper);coveredCamera.passageLast=c.radius;
+      }else if(forecourtCamera){
+        if(coveredCamera.forecourtDesired===undefined)coveredCamera.forecourtDesired=Math.min(10,coveredCamera.radius);
+        else if(coveredCamera.forecourtLast!==undefined&&Math.abs(c.radius-coveredCamera.forecourtLast)>.08)coveredCamera.forecourtDesired=Math.max(.9,Math.min(10,c.radius));
+        const upper=fantasylandCameraRadius(p.x,p.z,c.alpha,c.beta,10);
+        c.lowerRadiusLimit=Math.min(1.1,upper);c.upperRadiusLimit=upper;c.lowerBetaLimit=.85;c.radius=Math.min(coveredCamera.forecourtDesired,upper);coveredCamera.forecourtLast=c.radius;
       }else if(villageCamera){
         if(coveredCamera.villageDesired===undefined)coveredCamera.villageDesired=Math.min(9,coveredCamera.radius);
         else if(coveredCamera.villageLast!==undefined&&Math.abs(c.radius-coveredCamera.villageLast)>.08)coveredCamera.villageDesired=Math.max(3.3,Math.min(9,c.radius));

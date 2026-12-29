@@ -5,7 +5,7 @@ export const fantasylandBounds=Object.freeze({minX:-31,maxX:31,minZ:-120,maxZ:-9
 export const castlePassage=Object.freeze({halfW:2.55,startZ:-69.45,endZ:-91.0,spring:3.45,crown:6.15});
 export const snowWhiteBuilding=Object.freeze({x:19.75,z:-104.5,halfW:9.75,halfD:9,frontX:10});
 export const snowWhiteEntrance=Object.freeze({x:8.1,z:-103.8});
-export const snowWhiteReturn=Object.freeze({x:8,z:-102});
+export const snowWhiteReturn=Object.freeze({x:6,z:-102});
 export const nearSnowWhiteEntrance=(x,z)=>Math.abs(x-snowWhiteEntrance.x)<1.6&&Math.abs(z-snowWhiteEntrance.z)<1.85;
 export const fantasylandBuildings=[
  snowWhiteBuilding,
@@ -37,4 +37,16 @@ export function castlePassageCameraRadius(x,z,alpha,beta,desired){
  if(Math.abs(dx)>.001)limit=Math.min(limit,((dx>0?castlePassage.halfW-margin:-castlePassage.halfW+margin)-x)/dx);
  if(dy>.001)limit=Math.min(limit,(castlePassage.crown-2.2-margin)/dy);
  return Math.max(1.0,limit);
+}
+
+// Avoid placing the follow camera inside tall façades or the rear castle wall.
+export function fantasylandCameraRadius(x,z,alpha,beta,desired){
+ const dx=Math.cos(alpha)*Math.sin(beta),dz=Math.sin(alpha)*Math.sin(beta);
+ for(let r=.5;r<=desired;r+=.20){
+  const px=x+dx*r,pz=z+dz*r;
+  if(px<fantasylandBounds.minX+.25||px>fantasylandBounds.maxX-.25||pz<fantasylandBounds.minZ+.25||
+    (pz>=castlePassage.endZ+.15&&Math.abs(px)>castlePassage.halfW-.25)||
+    fantasylandBuildings.some(b=>boxBlocks(b,px,pz,.27)))return Math.max(.9,r-.35);
+ }
+ return desired;
 }
