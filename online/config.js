@@ -3,8 +3,9 @@
 // Never use an sb_secret_ key, a service_role JWT, or DB credentials here.
 // Do not read project URL/key from user-supplied query parameters.
 export const onlineConfig=Object.freeze({
-  url:'',
-  publicKey:''
+  url:'https://sqbziaeyyuswdrqxfmpd.supabase.co',
+  publicKey:'sb_publishable_IovQnOaFU6CbgRyiKkOpRA_5N7SCgBw',
+  multiplayerEnabled:false
 });
 export function validateOnlineConfig(config=onlineConfig){
   if(!config?.url&&!config?.publicKey)return false;

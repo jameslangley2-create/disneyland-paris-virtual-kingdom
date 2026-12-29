@@ -28,7 +28,8 @@ import {hotelPin,hotelReceptionist,purchaseHotelPin} from "./models/hotel-lobby/
 import {buildCaseysRoom} from "./models/caseys/room.js?v=1";
 import {caseysRoom,caseysSpawn,caseysReturn,nearCaseysEntry,nearCaseysExit,caseysBlocks,caseysCameraRadius,drawCaseysMap} from "./models/caseys/layout.js?v=1";
 import {caseysPin,caseysAttendant,purchaseCaseysPin,caseysPinArt} from "./models/caseys/attendant.js?v=1";
-import {createAccountController} from "./online/account.js?v=2";
+import {onlineConfig} from "./online/config.js?v=2";
+import {createAccountController} from "./online/account.js?v=3";
 import {createMultiplayer} from "./online/multiplayer.js?v=1";
 import {normalizeProfile,applyAccountEconomy,createOperationQueue} from "./online/progress.js?v=1";
 import {createMeetGreets,greetingIds} from "./models/meet-greets/meet-greets.js?v=online1";
@@ -1275,7 +1276,7 @@ function startGameMode(wantsOnline){
   if(el("splash-screen").classList.contains("splash-dismissed"))return;
   if(wantsOnline&&(accountSuspended||!account?.session||!onlineProfile||candidateUserId!==account.session.user.id||studioRequested)){showToast("Sign in before entering the online park.");return;}
   onlineMode=!!wantsOnline;
-  if(onlineMode){onlineUserId=account.session.user.id;state.gateOpened=false;acceptProfile(onlineProfile,{avatar:true});accountStatus="Connecting…";}
+  if(onlineMode){onlineUserId=account.session.user.id;state.gateOpened=false;acceptProfile(onlineProfile,{avatar:true});accountStatus=onlineConfig.multiplayerEnabled?"Connecting…":"Cloud account · multiplayer pending";}
   else{onlineUserId=null;accountStatus="Guest";}
   account?.close();account?.setLocked(true);
   const splash=el("splash-screen");splash.classList.add("splash-dismissed");
@@ -1287,7 +1288,7 @@ function stopOnlineWorld(){
   multiplayer?.destroy();multiplayer=null;
 }
 function startOnlineWorld(){
-  if(accountSuspended||!onlineMode||!worldEntered||multiplayer||!account?.client||account.session?.user?.id!==onlineUserId)return;
+  if(!onlineConfig.multiplayerEnabled||accountSuspended||!onlineMode||!worldEntered||multiplayer||!account?.client||account.session?.user?.id!==onlineUserId)return;
   try{
     multiplayer=createMultiplayer({client:account.client,user:account.session.user,world,
       onStatus:status=>{accountStatus=typeof status==="string"?status:status?.state==="online"?"Online · "+(status.peers+1)+" in zone":status?.state==="connecting"||status?.state==="reconnecting"?"Connecting…":"Online · offline zone";displayAccountStatus();},

@@ -1,4 +1,4 @@
-import {onlineConfig,validateOnlineConfig} from './config.js';
+import {onlineConfig,validateOnlineConfig} from './config.js?v=2';
 const SDK='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/+esm';
 const $=id=>document.getElementById(id);
 const put=(tag,value,cls)=>{const el=document.createElement(tag);el.textContent=String(value??'');if(cls)el.className=cls;return el;};

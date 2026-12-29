@@ -1,6 +1,6 @@
 // Account UI and authenticated API adapter. This module never reads or writes
 // the guest profile, invents currency, or imports local guest progress.
-import {onlineConfig,validateOnlineConfig} from './config.js';
+import {onlineConfig,validateOnlineConfig} from './config.js?v=2';
 const SDK='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/+esm';
 const KINDS=new Set(['buy_pin','buy_clothing','claim']);
 const EMAIL_NOTICE='If the address can receive account email, check your inbox and spam folder for the link.';
@@ -65,7 +65,7 @@ function makeDialog(mount,actions){
    text('Signing out does not delete your online or guest progress.');
   }else{
    content.append(el('span',mode==='register'?'NEW ACCOUNT':mode==='reset'?'PASSWORD HELP':'ONLINE ACCOUNT','vk-account-badge'));
-   text(mode==='register'?'Create a separate account for cloud progress. Confirm your email before signing in. Guest items and coins do not transfer.':mode==='reset'?'Enter your account email to request a secure password reset link.':'Sign in to your cloud profile. Your local guest progress stays separate.');
+   text(mode==='register'?'Create a separate account for cloud progress. Confirm your email before signing in. Guest items and coins do not transfer. The initial account pilot has limited email delivery.':mode==='reset'?'Enter your account email to request a secure password reset link.':'Sign in to your cloud profile. Your local guest progress stays separate. Shared multiplayer is pending activation.');
    content.append(form(mode));
    const links=el('div','','vk-account-links');
    if(mode!=='login')links.append(button('Back to sign in',()=>actions.mode('login'),'vk-account-link'));

@@ -33,3 +33,5 @@ Tests: `node tests/online-account.mjs`; all real hosted auth and email flows req
 
 ## Park Administration
 Owner-only UI: `online/admin.html`. It intentionally stays locked until configured and the authenticated account is explicitly granted server-side membership. See the [database setup](../supabase/README.md#owner-administration-second-migration). No real player is created or changed by previewing the page.
+
+The hosted account pilot is configured with the approved public publishable key. The client and database multiplayer gates remain off until hosted private channel checks pass. Guest mode remains available and online account progress is isolated.
