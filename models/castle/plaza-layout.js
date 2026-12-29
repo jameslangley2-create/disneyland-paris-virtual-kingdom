@@ -1,6 +1,7 @@
 // Compressed Paris Central Plaza and bridge, with an explicit transition boundary at the castle portal.
 // Preserve arcade exits, Donald's meet-and-greet, and a central parade path.
 import {boxBlocks,circleBlocks} from '../../park-collision.js?v=2';
+import {castlePassage,fantasylandBlocks} from '../fantasyland/layout.js?v=1';
 export const castleBridge={x:0,z0:-63.6,z1:-69.48,halfW:4.40,moatEdge:-66.15};
 export const castleGate={x:0,z:-69.48,halfW:4.5};
 export const castlePlazaBeds=[
@@ -12,9 +13,10 @@ export const castlePlazaLamps=[
  {x:-5.35,z:-63.9,r:.24},{x:5.35,z:-63.9,r:.24},{x:-13.6,z:-57.5,r:.25},{x:13.6,z:-57.5,r:.25},
  {x:-26.0,z:-60.9,r:.24},{x:26.0,z:-60.9,r:.24}
 ];
-export function castleApproachBlocks(x,z,pad=.34){
+export function castleApproachBlocks(x,z,pad=.34,fantasylandOpen=false){
  if(z<castleBridge.moatEdge){
-   if(z<=castleGate.z+pad||Math.abs(x)>castleBridge.halfW-pad)return true;
+   if(fantasylandOpen&&z<=castlePassage.startZ)return fantasylandBlocks(x,z,pad);
+   if((!fantasylandOpen&&z<=castleGate.z+pad)||Math.abs(x)>castleBridge.halfW-pad)return true;
  }
  if(castlePlazaBeds.some(b=>((x-b.x)/(b.rx+pad))**2+((z-b.z)/(b.rz+pad))**2<=1))return true;
  return castlePlazaBenches.some(b=>boxBlocks(b,x,z,pad))||castlePlazaLamps.some(b=>circleBlocks(b,x,z,pad));

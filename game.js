@@ -2,13 +2,16 @@ import {buildCastleGallery,buildDragonCavern} from "./models/castle/interior.js?
 import {castleGalleryRoom,castleGallerySpawn,castleGalleryReturnFromCavern,dragonCavernRoom,dragonCavernSpawn,castleGalleryBlocks,dragonCavernBlocks,castleGalleryCameraRadius,dragonCavernCameraRadius,drawCastleGalleryMap,drawDragonCavernMap} from "./models/castle/interior-layout.js?v=1";
 import {nearbyCastleStory} from "./models/castle/gallery-stories.js?v=1";
 import {castleExteriorReturn,castleTourAction} from "./models/castle/tour-navigation.js?v=1";
-import {parkMapBounds,parkMapProjection,mapZoneName,mapHeadingVector} from "./models/park-map.js?v=emporium1";
+import {parkMapBounds,parkMapProjection,mapZoneName,mapHeadingVector} from "./models/park-map.js?v=fantasy1";
 import {grantCharacterMaster,characterMasterJournal} from "./models/character-master/quest.js?v=1";
 import {clothing,kits,owned,equip,buyClothing,slots} from "./wardrobe.js?v=character-master1";
-import {parkBoundaryBlocks,buildParkBoundaryFences} from "./models/main-street/park-boundary.js?v=3";
-import {buildParisCastle} from "./models/castle/castle.js?v=2";
+import {parkBoundaryBlocks,buildParkBoundaryFences} from "./models/main-street/park-boundary.js?v=fantasy1";
+import {buildParisCastle} from "./models/castle/castle.js?v=fantasy1";
+import {buildFantasylandForecourt} from "./models/fantasyland/forecourt.js?v=1";
+import {fantasylandBounds,snowWhiteBuilding,snowWhiteEntrance,snowWhiteReturn,nearSnowWhiteEntrance,fantasylandBlocks,castlePassageCameraRadius,fantasylandBuildings,fantasylandBeds} from "./models/fantasyland/layout.js?v=1";
+import {createSnowWhiteRide} from "./models/snow-white/ride.js?v=1";
 import {buildCastlePlaza} from "./models/castle/plaza.js?v=2";
-import {castleApproachBlocks,castlePlazaBeds,castlePlazaBenches,castleBridge} from "./models/castle/plaza-layout.js?v=2";
+import {castleApproachBlocks,castlePlazaBeds,castlePlazaBenches,castleBridge} from "./models/castle/plaza-layout.js?v=fantasy1";
 import {buildPerimeter,atBoundary} from "./perimeter.js?v=2";
 import {buildDisneyVillage} from "./models/disney-village/village.js?v=1";
 import {buildVillageRoute} from "./models/disney-village/route.js?v=1";
@@ -53,8 +56,8 @@ import {caseysRoom,caseysSpawn,caseysReturn,nearCaseysEntry,nearCaseysExit,casey
 import {caseysPin,caseysAttendant,purchaseCaseysPin,caseysPinArt} from "./models/caseys/attendant.js?v=1";
 import {createWorldMusic,inMusicArea} from "./audio/room-music.js?v=1";
 import {onlineConfig} from "./online/config.js?v=social-profile1";
-import {createAccountController} from "./online/account.js?v=emporium1";
-import {createSocialPresence} from "./online/social-presence.js?v=social-profile1";
+import {createAccountController} from "./online/account.js?v=fantasy1";
+import {createSocialPresence} from "./online/social-presence.js?v=fantasy1";
 import {createSocialUI} from "./online/social-ui.js?v=social-profile1";
 import {createCharacterProfile} from "./ui/character-profile.js?v=social-profile1";
 import {renderEmporiumShop} from "./ui/emporium-shop.js?v=1";
@@ -590,7 +593,7 @@ function compassMosaic(scene){
 }
 
 function makeScene() {
-  const benches=[];let hasGardens=false,hasFantasia=false,hasHotel=false,village=null,parisCastle=null,castlePlaza=null;
+  const benches=[];let hasGardens=false,hasFantasia=false,hasHotel=false,village=null,parisCastle=null,castlePlaza=null,fantasyland=null;
   const scene = new BABYLON.Scene(engine);
   scene.clearColor = new BABYLON.Color4(0.67,0.79,0.87,1);
   scene.fogMode = BABYLON.Scene.FOGMODE_EXP2;
@@ -1017,12 +1020,14 @@ for(const side of [-1,1]){
   }
   // Paris focal point: original detailed castle and formal plaza/bridge.
   if(mainStreet)try{
-    parisCastle=buildParisCastle(scene,shadows,{tourReady:true});
+    parisCastle=buildParisCastle(scene,shadows,{tourReady:true,walkThrough:true});
     if(!parisCastle)throw Error("Castle mesh unavailable");
     castlePlaza=buildCastlePlaza(scene,shadows);
     if(!castlePlaza)throw Error("Castle approach unavailable");
     for(const name of ["ms-central-plaza","ms-castle-approach"])scene.getMeshByName(name)?.dispose(false,false);
     benches.push(...castlePlazaBenches);
+    try{fantasyland=buildFantasylandForecourt(scene,shadows);if(!fantasyland)throw Error("Fantasyland unavailable");}
+    catch(error){fantasyland?.dispose(false,true);scene.getTransformNodeByName("paris-fantasyland-forecourt")?.dispose(false,true);fantasyland=null;parisCastle.dispose(false,true);parisCastle=buildParisCastle(scene,shadows,{tourReady:true});console.warn("Fantasyland temporarily closed",error);}
   }catch(error){parisCastle?.dispose(false,true);castlePlaza?.dispose(false,true);scene.getTransformNodeByName("paris-sleeping-beauty-castle")?.dispose(false,true);scene.getTransformNodeByName("paris-central-plaza")?.dispose(false,true);parisCastle=null;castlePlaza=null;console.warn("Paris castle fallback",error);}
   if(mainStreet)try{buildParkBoundaryFences(scene,shadows,!!castlePlaza);}catch(error){console.warn("Park perimeter detail fallback",error);}
   // Retain the former small castle only as a fallback.
@@ -1177,7 +1182,7 @@ for(const side of [-1,1]){
     const joint=BABYLON.MeshBuilder.CreateBox("paving-joint",{width:21.7,height:.018,depth:.035},scene);
     joint.position.set(0,.065,z); joint.material=jointMat;
   }
-  return {scene,player,camera,castleMarker,shopMarker,leftGatePivot,rightGatePivot,avatarParts,benches,hasGardens,hasFantasia,hasHotel,village,parisCastle,castlePlaza,admission,town,streetscape,lobby,caseys,storybook,emporium,castleTour,parkGuides,pendingParkGuides,mainStreet,arcades};
+  return {scene,player,camera,castleMarker,shopMarker,leftGatePivot,rightGatePivot,avatarParts,benches,hasGardens,hasFantasia,hasHotel,village,parisCastle,castlePlaza,fantasyland,admission,town,streetscape,lobby,caseys,storybook,emporium,castleTour,parkGuides,pendingParkGuides,mainStreet,arcades};
 }
 
 function createFallbackAvatar(scene,player){
@@ -1234,6 +1239,7 @@ function makeRecoveryScene(){
 }
 let sceneRecoveryError=null;
 let world,meetGreets=null;
+let snowWhiteSession=null,snowWhiteRide=null;
 try{world=makeScene();}catch(error){sceneRecoveryError=error;console.error("Virtual Kingdom scene recovery:",error);try{world=makeRecoveryScene();}catch(recoveryError){console.error("Recovery scene failed:",recoveryError);world=makeEmergencyScene();}}
 
 
@@ -1382,7 +1388,7 @@ function startOnlineWorld(){
       friendAction:(id,action)=>multiplayer?.friendAction(id,action)??Promise.resolve({status:"unavailable"}),
       reportMessage:id=>multiplayer?.reportMessage(id)??Promise.resolve({status:"unavailable"}),
       toast:showToast,
-      onOpen:()=>{if(characterProfile?.isOpen()||!creator.classList.contains("hidden")||interaction||meetGreets?.active){return false;}hidePanel();releaseAllControls();jumpQueued=false;el("game-shell").classList.add("social-open");},
+      onOpen:()=>{if(snowWhiteSession||characterProfile?.isOpen()||!creator.classList.contains("hidden")||interaction||meetGreets?.active){return false;}hidePanel();releaseAllControls();jumpQueued=false;el("game-shell").classList.add("social-open");},
       onClose:()=>{el("game-shell").classList.remove("social-open");releaseAllControls();jumpQueued=false;if(!characterProfile?.isOpen()&&creator.classList.contains("hidden"))canvas.focus({preventScroll:true});}
     });
     multiplayer=createSocialPresence({client:account.client,user:account.session.user,world,
@@ -1472,6 +1478,83 @@ const caseysButton=document.getElementById("caseys-action");
 const storyButton=document.getElementById("storybook-action");
 const emporiumButton=document.getElementById("emporium-action");
 const emporiumViewButton=document.getElementById("emporium-view");
+const snowWhiteButton=document.getElementById("snow-white-action");
+const snowWhiteHUD=document.getElementById("snow-white-ride-hud");
+const snowWhiteExit=document.getElementById("snow-white-exit");
+function canBoardSnowWhite(){
+ const p=world.player.position;return !!world.fantasyland&&state.gateOpened&&!indoorRoom()&&!seated&&worldControlsAvailable()&&nearSnowWhiteEntrance(p.x,p.z);
+}
+function rideClock(seconds){const n=Math.max(0,Math.ceil(seconds));return Math.floor(n/60)+":"+String(n%60).padStart(2,"0");}
+function paintSnowWhite(p){
+ const title=el("snow-white-scene"),clock=el("snow-white-clock");
+ if(title.textContent!==p.sceneTitle)title.textContent=p.sceneTitle;
+ const t=rideClock(p.duration-p.elapsed);if(clock.textContent!==t)clock.textContent=t;
+ el("snow-white-progress").value=p.progress;
+}
+function restoreSnowWhite(s){
+ const sc=world.scene,b=s.backup,c=world.camera;
+ if(b){sc.activeCamera=c;s.camera?.dispose();c.attachControl(canvas,true);sc.fogMode=b.fog;sc.clearColor=b.clear;for(const [l,i] of b.lights)l.intensity=i;if(b.sky)b.sky.setEnabled(b.skyEnabled);
+  world.player.setEnabled(true);world.player.position.set(snowWhiteReturn.x,0,snowWhiteReturn.z);world.player.rotation.y= -Math.PI/2;c.alpha=0;c.target.set(snowWhiteReturn.x,1.5,snowWhiteReturn.z);c.inertialAlphaOffset=c.inertialBetaOffset=c.inertialRadiusOffset=0;c.getViewMatrix(true);
+ }
+ el("game-shell").classList.remove("snow-white-riding");snowWhiteHUD.classList.add("hidden");snowWhiteExit.disabled=false;snowWhiteButton.disabled=false;releaseAllControls();jumpQueued=false;heading=null;verticalVelocity=0;canvas.focus({preventScroll:true});
+}
+async function startSnowWhite(){
+ if(!canBoardSnowWhite())return;
+ const s={phase:"starting",online:onlineMode,userId:onlineUserId,token:null},sc=world.scene;
+ snowWhiteSession=s;snowWhiteButton.disabled=true;releaseAllControls();jumpQueued=false;
+ try{
+  if(!snowWhiteRide)snowWhiteRide=createSnowWhiteRide(sc,{onComplete:()=>finishSnowWhite(),onAbort:()=>{}});
+  if(s.online){
+   let a=await onlineCall(()=>account.rideStart());if(a.status==="cooldown"){showToast("Next ride available in "+a.remainingSeconds+" seconds.");snowWhiteSession=null;snowWhiteButton.disabled=false;return;}
+   if(!["started","active"].includes(a.status))throw Error("ride unavailable");
+   if(snowWhiteSession!==s||onlineUserId!==s.userId)throw Error("account changed");
+   s.token=a.token;
+   if(Date.parse(a.expiresAt)-Date.parse(a.serverNow)<165000){await onlineCall(()=>account.rideAbort(s.token));showToast("Previous ride expired soon. Please try again in 10 seconds.");snowWhiteSession=null;snowWhiteButton.disabled=false;return;}
+  }
+  if(!snowWhiteRide.start({reduceMotion:!!prefs.motion||!!window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches}))throw Error("ride already active");
+  const sky=sc.getMeshByName("park-sky"),lights=["sky-light","sun"].map(n=>sc.getLightByName(n)).filter(Boolean).map(l=>[l,l.intensity]);
+  s.backup={fog:sc.fogMode,clear:sc.clearColor.clone(),sky,skyEnabled:sky?.isEnabled(),lights};
+  for(const [l,i] of lights)l.intensity=i*(l.name==="sun"?.04:.18);if(sky)sky.setEnabled(false);sc.fogMode=BABYLON.Scene.FOGMODE_NONE;sc.clearColor=new BABYLON.Color4(.012,.012,.027,1);
+  const pose=snowWhiteRide.pose();s.camera=new BABYLON.FreeCamera("snow-white-ride-camera",pose.cameraPosition.clone(),sc);s.camera.minZ=.05;s.camera.maxZ=120;s.camera.fov=1.1;s.camera.setTarget(pose.cameraTarget);
+  world.camera.detachControl(canvas);sc.activeCamera=s.camera;world.player.setEnabled(false);multiplayer?.update({visible:false});
+  snowWhiteButton.classList.add("hidden");el("game-shell").classList.add("snow-white-riding");snowWhiteHUD.classList.remove("hidden");snowWhiteExit.disabled=false;s.phase="riding";paintSnowWhite(pose);snowWhiteExit.focus({preventScroll:true});
+ }catch(error){
+  console.warn("Snow White could not start",error);snowWhiteRide?.abort();restoreSnowWhite(s);
+  if(s.online&&s.token)onlineCall(()=>account.rideAbort(s.token)).catch(()=>{});
+  if(snowWhiteSession===s)snowWhiteSession=null;showToast("Ride unavailable. Please try again.");
+ }
+}
+function updateSnowWhite(dt){
+ const s=snowWhiteSession;if(s?.phase!=="riding")return;
+ snowWhiteRide.update(dt);if(snowWhiteSession!==s||s.phase!=="riding")return;
+ const p=snowWhiteRide.pose();s.camera.position.copyFrom(p.cameraPosition);s.camera.setTarget(p.cameraTarget);paintSnowWhite(p);
+}
+function abortSnowWhite(){
+ const s=snowWhiteSession;if(s?.phase!=="riding")return;s.phase="aborting";snowWhiteRide.abort();restoreSnowWhite(s);snowWhiteSession=null;
+ if(s.online&&s.token)onlineCall(()=>account.rideAbort(s.token)).catch(()=>{});
+ showToast("Ride exited. Complete the full adventure to earn 50 coins.");
+}
+async function finishSnowWhite(){
+ const s=snowWhiteSession;if(s?.phase!=="riding")return;s.phase="finishing";restoreSnowWhite(s);
+ let success=false;
+ try{
+  if(!s.online&&!onlineMode){state.coins+=50;ui.coins.textContent=state.coins;saveProgress();success=true;}
+  else if(s.online&&s.userId===onlineUserId&&s.token){
+   for(let attempt=0;attempt<3;attempt++){
+    try{
+     const result=await onlineCall(()=>account.rideComplete(s.token));
+     if(result.profile)acceptProfile(result.profile);
+     if(["completed","already_completed"].includes(result.status)){success=true;break;}
+     if(result.status==="too_early"&&result.remainingSeconds<=15){await new Promise(res=>setTimeout(res,(result.remainingSeconds+.2)*1000));continue;}
+     break;
+    }catch(error){if(attempt===2)throw error;await new Promise(res=>setTimeout(res,1000*(attempt+1)));}
+   }
+  }
+ }catch(error){console.warn("Snow White reward not confirmed",error);}
+ finally{if(snowWhiteSession===s)snowWhiteSession=null;}
+ showToast(success?"Snow White adventure complete! +50 COINS":"Ride complete, but the online reward could not be confirmed.");
+}
+snowWhiteButton.addEventListener("click",startSnowWhite);snowWhiteExit.addEventListener("click",abortSnowWhite);
 const castlePortalButton=document.getElementById("castle-portal-action");
 const castleExitButton=document.getElementById("castle-exit-action");
 const castleStoryButton=document.getElementById("castle-story-action");
@@ -1517,7 +1600,8 @@ function insideHubObstacle(x,z){
   if(world.streetscape&&townSquareStreetscapeBlocks(x,z))return true;
   if(world.mainStreet&&(mainStreetFacadeBlocks(x,z)||streetGroundBlocks(x,z)))return true;
   if(world.arcades&&arcadeBlocks(x,z))return true;
-  if(world.castlePlaza&&castleApproachBlocks(x,z))return true;
+  if(world.castlePlaza&&castleApproachBlocks(x,z,.34,!!world.fantasyland))return true;
+  if(world.fantasyland&&fantasylandBlocks(x,z))return true;
   if(world.mainStreet&&!world.castlePlaza&&boxBlocks({x:0,z:street.castleZ,halfW:14,halfD:7},x,z))return true;
   if(world.parkGuides&&guideBlocks(world.parkGuides,x,z))return true;
   if(world.admission&&(stationBlocks(x,z)||admissionLanes.some((lane,i)=>gateLeafBlocks(lane,x,z,world.admission.gates[i].rotation.y))))return true;
@@ -1544,7 +1628,7 @@ function blocksWalking(x,z){
   if(world.caseys?.inside)return caseysBlocks(x,z)||guideBlocks((world.parkGuides||[]).filter(g=>g.caseys),x,z);
   if(world.storybook?.inside)return storyBlocks(x,z)||guideBlocks((world.parkGuides||[]).filter(g=>g.storybook),x,z);
   if(world.emporium?.inside)return emporiumBlocks(x,z)||guideBlocks((world.parkGuides||[]).filter(g=>g.emporium),x,z);
-  return (!state.gateOpened&&z<47.5)||atBoundary(x,z,!!world.village)||(world.mainStreet&&parkBoundaryBlocks(x,z))||insideHubObstacle(x,z);
+  return (!state.gateOpened&&z<47.5)||atBoundary(x,z,!!world.village)||(world.mainStreet&&parkBoundaryBlocks(x,z,.34,!!world.fantasyland))||insideHubObstacle(x,z);
 }
 function nearbySeat(){
   if(indoorRoom())return null;
@@ -1862,7 +1946,7 @@ function drawZoneMap(canvas,zoom=1,mini=false){
   if(world.emporium?.inside){drawEmporiumMap(canvas,world.player.position,zoom,mini);return;}
   const ctx=canvas.getContext("2d");if(!ctx)return;
   const w=canvas.width,h=canvas.height;ctx.clearRect(0,0,w,h);
-  const bounds=parkMapBounds({village:!!world.village,mainStreet:!!world.mainStreet});
+  const bounds=parkMapBounds({village:!!world.village,mainStreet:!!world.mainStreet,fantasyland:!!world.fantasyland});
   const {scale,sx,sy}=parkMapProjection(w,h,bounds,world.player.position,zoom,mini,state.mapPan);
   const labels=[];
   const line=(pts,color,width)=>{ctx.beginPath();pts.forEach(([x,z],i)=>i?ctx.lineTo(sx(x),sy(z)):ctx.moveTo(sx(x),sy(z)));ctx.strokeStyle=color;ctx.lineWidth=Math.max(.7,scale*width);ctx.lineCap="round";ctx.lineJoin="round";ctx.stroke();};
@@ -1913,6 +1997,14 @@ function drawZoneMap(canvas,zoom=1,mini=false){
    block(0,castleMapZ,31,21,"#c9959e","#f2dfb8");dot(0,castleMapZ,6.5,"#547aa3","#f2dfb8");
    for(const [x,z,r] of [[-10,-73,2.3],[10,-74,2.5],[-6,-86,2.2],[8,-84,2.4]])dot(x,world.parisCastle?z:castleMapZ,r,"#547aa3");
    label(mini?"CASTLE":"SLEEPING BEAUTY CASTLE",0,castleMapZ,12,"#fff1d5",5);
+   if(world.fantasyland){
+     block(0,-105.5,62,29,"#b3a18a","#ead6b1");
+     for(const b of fantasylandBuildings)block(b.x,b.z,b.halfW*2,b.halfD*2,b===snowWhiteBuilding?"#5d806f":"#b98663");
+     for(const b of fantasylandBeds)dot(b.x,b.z,b.r,"#6d9965");
+     line([[0,-69],[0,-91],[0,-102],[snowWhiteEntrance.x,-102]],"#f8db9b",3.4);
+     dot(snowWhiteEntrance.x,snowWhiteEntrance.z,1,"#b85c6a");
+     label("FANTASYLAND",0,-111,12,"#fff1d5",5);label("SNOW WHITE",snowWhiteBuilding.x,snowWhiteBuilding.z,9,"#fff1d5",5);
+   }
    if(world.castleTour){dot(0,-68.4,.7,"#e6c575");if(!mini&&scale>1.8)label("GALLERY / DRAGON",0,-66,9,"#fff1d5",3);}
    if(!world.mainStreet&&!mini)label("FUTURE PARK EXPANSION",0,-49,9,"#d7e2e9");
    if(meetGreets)for(const g of meetGreets.locations){dot(g.x,g.z,.9,"#b44863");const q=meetQueues.find(q=>q.id===g.id);if(q){line([[q.x,q.z0],[q.x,q.z1]],"#b78c61",1.1);dot(q.handler.x,q.handler.z,.47,"#e3c479");}if(scale>1.6)label(g.name.split(" ")[0].toUpperCase(),g.x,g.z+2.0,9,"#ffe5ad");}
@@ -2059,7 +2151,7 @@ function openPanel(type){
     canvas.addEventListener("pointerdown",e=>{if(indoorRoom()||state.mapZoom<=1||e.button!==0)return;drag={id:e.pointerId,x:e.clientX,y:e.clientY};canvas.setPointerCapture(e.pointerId);});
     canvas.addEventListener("pointermove",e=>{
       if(!drag||drag.id!==e.pointerId)return;
-      const bounds=parkMapBounds({village:!!world.village,mainStreet:!!world.mainStreet}),p=parkMapProjection(canvas.width,canvas.height,bounds,world.player.position,state.mapZoom,false,state.mapPan);
+      const bounds=parkMapBounds({village:!!world.village,mainStreet:!!world.mainStreet,fantasyland:!!world.fantasyland}),p=parkMapProjection(canvas.width,canvas.height,bounds,world.player.position,state.mapZoom,false,state.mapPan);
       state.mapPan={x:Math.max(bounds.minX,Math.min(bounds.maxX,p.cx+(e.clientX-drag.x)/p.scale)),z:Math.max(bounds.minZ,Math.min(bounds.maxZ,p.cz-(e.clientY-drag.y)/p.scale))};
       drag={id:e.pointerId,x:e.clientX,y:e.clientY};repaint();
     });
@@ -2348,11 +2440,12 @@ function waveToPark(){
   if(!interaction&&!meetGreets?.active&&!previewEngine&&ui.panel.classList.contains("hidden")){world.avatarParts.wave?.();if(!indoorRoom())multiplayer?.wave?.();}
 }
 let jumpQueued=false;
-const worldControlsAvailable=()=>!interaction&&!meetGreets?.active&&!previewEngine&&!settings.open&&!socialUI?.isOpen()&&!characterProfile?.isOpen()&&
+const worldControlsAvailable=()=>!snowWhiteSession&&!interaction&&!meetGreets?.active&&!previewEngine&&!settings.open&&!socialUI?.isOpen()&&!characterProfile?.isOpen()&&
   el("splash-screen").classList.contains("splash-dismissed")&&
   creator.classList.contains("hidden")&&ui.panel.classList.contains("hidden");
 const isTypingTarget=target=>target instanceof HTMLElement && (target.isContentEditable || /INPUT|TEXTAREA|SELECT|BUTTON/.test(target.tagName));
 window.addEventListener("keydown",e=>{
+  if(snowWhiteSession){if(e.key==="Escape"&&snowWhiteSession.phase==="riding"){e.preventDefault();abortSnowWhite();}return;}
   if(socialUI?.isOpen()||characterProfile?.isOpen())return;
   if(interaction){interactionKeys(e);return;}
   const key=e.key.toLowerCase();
@@ -2368,6 +2461,7 @@ window.addEventListener("keydown",e=>{
   if(!worldControlsAvailable()||isTypingTarget(e.target))return;
   if(key==="g"&&!e.repeat){waveToPark();return;}
   if(key==="e"&&!e.repeat){
+    if(canBoardSnowWhite()){e.preventDefault();startSnowWhite();return;}
     const castleDestination=currentCastlePortal();if(castleDestination){e.preventDefault();visitCastleRoom(castleDestination);return;}
     if(world.castleTour?.active){if(world.castleTour.active==="gallery"&&nearbyCastleStory(world.player.position.x,world.player.position.z)){e.preventDefault();readCastleStory();}return;}
     if(indoorRoom()&&nearbyParkGuide()){e.preventDefault();talkToParkGuide();return;}
@@ -2450,7 +2544,7 @@ if(world.mainStreet&&world.town){
 }
 
 function entranceMusicState(){
-  const p=world.player.position;return {entered:worldEntered&&!studioRequested,creating:!creator.classList.contains("hidden"),indoors:!!indoorRoom(),hidden:document.hidden,room:world.emporium?.inside?"emporium":null,x:p.x,z:p.z,village:!!world.village,cutoffZ:world.admission?station.z-station.halfD+.75:47.5};
+  const p=world.player.position;return {entered:worldEntered&&!studioRequested,creating:!creator.classList.contains("hidden"),indoors:!!indoorRoom()||snowWhiteSession?.phase==="riding",hidden:document.hidden,room:world.emporium?.inside?"emporium":null,x:p.x,z:p.z,village:!!world.village,cutoffZ:world.admission?station.z-station.halfD+.75:47.5};
 }
 function updateEntranceMusic(dt){
  const zone=entranceMusicState();
@@ -2477,6 +2571,7 @@ engine.runRenderLoop(()=>{
   const audioDt=Math.min(engine.getDeltaTime()/1000,.25);
   if(previewEngine||!el("splash-screen").classList.contains("splash-dismissed")){updateEntranceMusic(audioDt);return;}
   const dt=Math.min(engine.getDeltaTime()/1000,.05);
+  if(snowWhiteSession?.phase==="riding"){if(!document.hidden){updateSnowWhite(Math.min(engine.getDeltaTime()/1000,.10));world.scene.render();}updateEntranceMusic(audioDt);return;}
   const forwardInput=(keys.has("w")?1:0)-(keys.has("s")?1:0)+state.moveZ;
   const sideInput=(keys.has("d")?1:0)-(keys.has("a")?1:0)+state.moveX;
   const inputLength=Math.hypot(forwardInput,sideInput);
@@ -2494,7 +2589,7 @@ engine.runRenderLoop(()=>{
     const speed=(state.running||keys.has("shift")?10:6)*dt;
     const indoor=indoorRoom();
     const nextX=BABYLON.Scalar.Clamp(world.player.position.x+moveX*speed,indoor?indoor.x-indoor.halfW:-40,indoor?indoor.x+indoor.halfW:world.village?villageStreet.maxX:40);
-    const nextZ=BABYLON.Scalar.Clamp(world.player.position.z+moveZ*speed,indoor?indoor.z-indoor.halfD:world.mainStreet?street.worldMinZ:-58,indoor?indoor.z+indoor.halfD:145);
+    const nextZ=BABYLON.Scalar.Clamp(world.player.position.z+moveZ*speed,indoor?indoor.z-indoor.halfD:world.fantasyland?-119.5:world.mainStreet?street.worldMinZ:-58,indoor?indoor.z+indoor.halfD:145);
     if(!blocksWalking(nextX,startZ))world.player.position.x=nextX;
     if(!blocksWalking(world.player.position.x,nextZ))world.player.position.z=nextZ;
     heading=Math.atan2(moveX,moveZ);
@@ -2566,6 +2661,7 @@ engine.runRenderLoop(()=>{
     }
     if(tour?.active==="cavern")tour.cavern.update?.(dt,!!prefs.motion||!!window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches);
   }
+  snowWhiteButton.classList.toggle("hidden",!canBoardSnowWhite());
   const gateOpenTarget=state.gateOpened?Math.PI/1.9:0;
   const gateEase=Math.min(1,dt*2.8);
   world.leftGatePivot.rotation.y+=((gateOpenTarget)-world.leftGatePivot.rotation.y)*gateEase;
@@ -2581,7 +2677,7 @@ engine.runRenderLoop(()=>{
     // A short third-person camera under both roofed structures prevents the
     // ordinary 13m camera from climbing through a ceiling. Restore the
     // user's previous zoom and pitch immediately upon leaving this zone.
-    const c=world.camera,arcade=world.arcades&&!indoorRoom()?arcadeAt(p.x,p.z):null,gardenCamera=world.hasFantasia&&!indoorRoom()&&p.z>56.6&&p.z<85,villageCamera=world.village&&!indoorRoom()&&p.x>39.45,covered=!indoorRoom()&&(villageCamera||gardenCamera||arcade||(world.admission&&Math.abs(p.x)<10.8&&p.z>=28&&p.z<=56.6));
+    const c=world.camera,passageCamera=world.fantasyland&&!indoorRoom()&&Math.abs(p.x)<3&&p.z<=-68.45&&p.z>=-92,arcade=world.arcades&&!indoorRoom()?arcadeAt(p.x,p.z):null,gardenCamera=world.hasFantasia&&!indoorRoom()&&p.z>56.6&&p.z<85,villageCamera=world.village&&!indoorRoom()&&p.x>39.45,covered=!indoorRoom()&&(passageCamera||villageCamera||gardenCamera||arcade||(world.admission&&Math.abs(p.x)<10.8&&p.z>=28&&p.z<=56.6));
     if(indoorRoom()){
       const tour=world.castleTour,castleInside=!!tour?.active;
       const l=castleInside?tour[tour.active]:world.emporium?.inside?world.emporium:world.storybook?.inside?world.storybook:world.caseys?.inside?world.caseys:world.lobby;
@@ -2592,7 +2688,12 @@ engine.runRenderLoop(()=>{
       c.radius=Math.min(l.desiredRadius,c.upperRadiusLimit);l.lastCameraRadius=c.radius;
     }else if(covered){
       if(!coveredCamera)coveredCamera={radius:c.radius,beta:c.beta,lower:c.lowerRadiusLimit,upper:c.upperRadiusLimit,lowerBeta:c.lowerBetaLimit};
-      if(villageCamera){
+      if(passageCamera){
+        if(coveredCamera.passageDesired===undefined)coveredCamera.passageDesired=Math.min(4.4,coveredCamera.radius);
+        else if(coveredCamera.passageLast!==undefined&&Math.abs(c.radius-coveredCamera.passageLast)>.08)coveredCamera.passageDesired=Math.max(1,Math.min(4.4,c.radius));
+        const upper=castlePassageCameraRadius(p.x,p.z,c.alpha,c.beta,4.4);
+        c.lowerRadiusLimit=Math.min(1.1,upper);c.upperRadiusLimit=upper;c.lowerBetaLimit=1.2;c.beta=Math.max(c.beta,1.2);c.radius=Math.min(coveredCamera.passageDesired,upper);coveredCamera.passageLast=c.radius;
+      }else if(villageCamera){
         if(coveredCamera.villageDesired===undefined)coveredCamera.villageDesired=Math.min(9,coveredCamera.radius);
         else if(coveredCamera.villageLast!==undefined&&Math.abs(c.radius-coveredCamera.villageLast)>.08)coveredCamera.villageDesired=Math.max(3.3,Math.min(9,c.radius));
         const upper=villageCameraRadius(p.x,p.z,c.alpha,c.beta,9);

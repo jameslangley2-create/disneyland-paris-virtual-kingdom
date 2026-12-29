@@ -195,7 +195,7 @@ export function createAccountController({
     if(!current())throw Error('account_changed');
     if(e)throw e;
     const result=extract(data),next=result.profile||result;
-    if(!profile||next.version>=profile.version){profile=next;report(onProfile,structuredClone(profile),{userId:owner,operation:name});notify();}
+    if(Number.isSafeInteger(next.version)&&(!profile||next.version>=profile.version)){profile=next;report(onProfile,structuredClone(profile),{userId:owner,operation:name});notify();}
     // Never return the superseded account's profile.
     return structuredClone(result);
    }catch(e){if(current()){error(e);}throw Error(current()?'online_request_failed':'account_changed');}
@@ -225,11 +225,38 @@ export function createAccountController({
    return {status:a.status,nextAt:a.nextAt,profile:checkedProfile(a.profile)};
   });
  }
+ const validToken=t=>typeof t==="string"&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(t);
+ const unwrapRide=data=>Array.isArray(data)&&data.length===1?data[0]:data;
+ function rideStart(){
+  if(!profile)return Promise.reject(Error("profile_required"));
+  return rpc("vk_ride_start",{p_ride_id:"snow-white"},data=>{
+   const a=unwrapRide(data);if(!a||!["started","active","cooldown","invalid"].includes(a.status))throw Error("invalid_ride_result");
+   if(a.status==="started"||a.status==="active"){
+    if(!validToken(a.token)||a.minDurationSeconds!==150||![a.startedAt,a.expiresAt,a.serverNow].every(v=>typeof v==="string"&&Number.isFinite(Date.parse(v))))throw Error("invalid_ride_start");
+    return {status:a.status,token:a.token,startedAt:a.startedAt,expiresAt:a.expiresAt,serverNow:a.serverNow,minDurationSeconds:150};
+   }
+   return {status:a.status,remainingSeconds:Number.isSafeInteger(a.remainingSeconds)?a.remainingSeconds:0};
+  });
+ }
+ function rideComplete(token){
+  if(!profile||!validToken(token))return Promise.reject(Error("invalid_ride_token"));
+  return rpc("vk_ride_complete",{p_ride_id:"snow-white",p_token:token},data=>{
+   const a=unwrapRide(data);if(!a||!["completed","already_completed","too_early","expired","aborted","invalid"].includes(a.status))throw Error("invalid_ride_result");
+   return {status:a.status,profile:checkedProfile(a.profile),remainingSeconds:Number.isSafeInteger(a.remainingSeconds)?a.remainingSeconds:0};
+  });
+ }
+ function rideAbort(token){
+  if(!profile||!validToken(token))return Promise.reject(Error("invalid_ride_token"));
+  return rpc("vk_ride_abort",{p_ride_id:"snow-white",p_token:token},data=>{
+   const a=unwrapRide(data);if(!a||!["aborted","already_completed","expired","invalid"].includes(a.status))throw Error("invalid_ride_result");
+   return {status:a.status};
+  });
+ }
  function setLocked(value){locked=!!value;if(locked){dialog?.close();}notify();}
  const openLogin=()=>open('login'),openRegister=()=>open('register');
  function dispose(){disposed=true;resetState();subscription?.unsubscribe();dialog?.element.remove();trigger?.removeEventListener('click',openLogin);registerTrigger?.removeEventListener('click',openRegister);}
  trigger?.addEventListener('click',openLogin);registerTrigger?.addEventListener('click',openRegister);
- return {bootstrap,open,openLogin,openRegister,close,signOut,loadProfile,saveProfile,economy,visitFortune,setLocked,dispose,
+ return {bootstrap,open,openLogin,openRegister,close,signOut,loadProfile,saveProfile,economy,visitFortune,rideStart,rideComplete,rideAbort,setLocked,dispose,
   // For UI-less tests and custom embedding; same validation and restrictions.
   login:(email,password)=>submit('login',{email,password}),register:(email,password)=>submit('register',{email,password}),requestReset:email=>submit('reset',{email}),updatePassword:password=>submit('recovery',{password}),
   get client(){return client;},get session(){return recovery?null:session;},get profile(){return profile&&structuredClone(profile);},get configured(){return configured;},get status(){return status();}};

@@ -27,3 +27,5 @@ t+=3000;b.update(frame(2,0));await flush();a.update(frame());await flush();asser
 a.update({visible:false});await flush();assert(!players.has(A));assert.equal(views[A].messages.length,0);
 assert.equal(normalizeSocialData({self:me(A),peers:[{...me(B),position:{x:0,y:0,z:-99},yaw:0}]},'esplanade').peers.length,0);
 a.destroy();b.destroy();console.log('PASS two-client presence, safe normalized packets, quick chat, friends, reporting, zone isolation, indoor leave and proxy disposal');
+assert.equal(socialZone({x:8,y:0,z:-119.5},true),'park');
+assert.equal(socialZone({x:8,y:0,z:-119.51},true),null);

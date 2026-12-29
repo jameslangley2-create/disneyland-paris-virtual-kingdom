@@ -12,14 +12,14 @@ export function socialZone(position,gateOpened,visible=true){
  if(!visible||!position||![position.x,position.y,position.z].every(finite))return null;
  const {x,y,z}=position;if(y<-.1||y>3.1)return null;
  if(x>40&&x<=124&&z>=113&&z<=129)return 'village';
- if(x< -40||x>40||z< -96||z>145)return null;
+ if(x< -40||x>40||z< -119.5||z>145)return null;
  return z>54?'esplanade':gateOpened?'park':null;
 }
 function packetPosition(position,zone){
  if(!position||![position.x,position.y,position.z].every(finite)||position.y<0||position.y>3.1)return null;
  if(zone==='village')return position.x>40&&position.x<=124&&position.z>=113&&position.z<=129?position:null;
  if(position.x< -40||position.x>40)return null;
- return zone==='esplanade'&&position.z>54&&position.z<=145||zone==='park'&&position.z>=-96&&position.z<=54?position:null;
+ return zone==='esplanade'&&position.z>54&&position.z<=145||zone==='park'&&position.z>=-119.5&&position.z<=54?position:null;
 }
 const shortPosition=p=>({x:Math.round(p.x*100)/100,y:Math.round(clamp(p.y,0,3.1)*100)/100,z:Math.round(p.z*100)/100});
 function profile(p){return idOK(p?.id)?{id:p.id.toLowerCase(),nickname:publicNickname(p.nickname)}:null;}

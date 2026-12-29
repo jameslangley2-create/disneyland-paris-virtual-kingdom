@@ -1,7 +1,7 @@
 // A park-facing plan: -Z leads to the castle and +X is visitor-left.
 // Both axes rotate together so west/east are never accidentally mirrored.
-export function parkMapBounds({village=false,mainStreet=true}={}){
-  return {minX:-44,maxX:village?128:44,minZ:mainStreet?-101:-64,maxZ:150};
+export function parkMapBounds({village=false,mainStreet=true,fantasyland=false}={}){
+  return {minX:-44,maxX:village?128:44,minZ:fantasyland?-125:mainStreet?-101:-64,maxZ:150};
 }
 export function parkMapProjection(w,h,bounds,player,zoom=1,mini=false,pan=null){
   const fit=Math.min((w-18)/(bounds.maxX-bounds.minX),(h-18)/(bounds.maxZ-bounds.minZ));
@@ -27,6 +27,8 @@ export function mapZoneName(world){
   if(z>=12)return "TOWN SQUARE";
   if(z>=-49)return "MAIN STREET";
   if(z>=-64)return "CENTRAL PLAZA";
+  if(world.fantasyland&&z< -91)return "FANTASYLAND";
+  if(world.fantasyland&&z< -69.45)return "CASTLE PASSAGE";
   return "CASTLE BRIDGE";
 }
 export function mapHeadingVector(yaw){return {x:-Math.sin(yaw),y:Math.cos(yaw)};}

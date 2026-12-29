@@ -7,8 +7,9 @@ import {street} from './street-ground.js?v=2';
 import {arcadeLimits} from './arcade-layout.js?v=1';
 import {station,hotel} from '../fantasia-gardens/layout.js?v=5';
 import {cityHall} from '../town-square/layout.js?v=1';
+import {castlePassage,fantasylandBlocks} from '../fantasyland/layout.js?v=1';
 const BODY=.34;
-export function parkBoundaryBlocks(x,z,pad=BODY){
+export function parkBoundaryBlocks(x,z,pad=BODY,fantasylandOpen=false){
  if(!Number.isFinite(x)||!Number.isFinite(z))return true;
  const u=Math.abs(x);
  // Forecourt + admission building: current hotel collision already spans its
@@ -24,6 +25,7 @@ export function parkBoundaryBlocks(x,z,pad=BODY){
  // Only the paved castle approach extends beyond the plaza. The castle's
  // own footprint stops entry into its facade; no future land can be reached
  // by walking around the sides or behind the placeholder.
+ if(fantasylandOpen){if(z<=castlePassage.startZ)return fantasylandBlocks(x,z,pad);return u>10-pad;}
  return u>10-pad||z<street.castleZ+3+pad;
 }
 
