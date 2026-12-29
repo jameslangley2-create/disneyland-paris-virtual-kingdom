@@ -158,11 +158,15 @@ export function createMeetGreets({world,state,canvas,engine,canStart,releaseCont
  panel.innerHTML='<div class="meet-photo-kicker">CHARACTER MEET &amp; GREET · PHOTO SPOT</div><h2 id="meet-photo-title"></h2><p id="meet-photo-line" aria-live="polite"></p><div id="meet-photo-reward" aria-live="polite"></div><div class="meet-photo-buttons"><button type="button" id="meet-photo-take">📷 Take photo</button><a id="meet-photo-save" class="hidden" download>Save photo</a><button type="button" id="meet-photo-exit">Back to park</button></div><p class="meet-photo-hint">Your photo captures your own avatar and the character together.</p>';
  shell.append(panel);
  const title=panel.querySelector("#meet-photo-title"),line=panel.querySelector("#meet-photo-line"),reward=panel.querySelector("#meet-photo-reward"),take=panel.querySelector("#meet-photo-take"),save=panel.querySelector("#meet-photo-save"),exit=panel.querySelector("#meet-photo-exit");
- let session=null,photoURL=null,photoSerial=0;
+ let session=null,photoURL=null,photoSerial=0,captureObserver=null,captureTimer=null;
  const actors=buildMeetGreets(world.scene,g=>start(g)),byId=new Map(actors.map(a=>[a.id,a]));
  const eligible=()=>!session&&canStart()&&(world.player.position.y||0)<.15;
  const nearby=()=>eligible()?byId.get(nearestMeet(world.player.position)?.id)||null:null;
- function releasePhoto(){photoSerial++;if(photoURL){URL.revokeObjectURL(photoURL);photoURL=null;}save.removeAttribute("href");save.classList.add("hidden");}
+ function clearCaptureWait(){
+  if(captureObserver){world.scene.onAfterRenderObservable.remove(captureObserver);captureObserver=null;}
+  if(captureTimer!==null){clearTimeout(captureTimer);captureTimer=null;}
+ }
+ function releasePhoto(){photoSerial++;clearCaptureWait();if(photoURL){URL.revokeObjectURL(photoURL);photoURL=null;}save.removeAttribute("href");save.classList.add("hidden");}
  function frame(){
   if(!session)return;
   const g=session.g,c=session.view,aspect=Math.max(.32,engine.getRenderWidth()/Math.max(1,engine.getRenderHeight()));
@@ -201,17 +205,30 @@ export function createMeetGreets({world,state,canvas,engine,canStart,releaseCont
   if(!session||take.disabled)return;
   releasePhoto();const id=++photoSerial,g=session.g;
   take.disabled=true;line.textContent="Hold that smile…";
-  // Screenshot the actual Babylon canvas without UI: the game engine preserves its drawing buffer.
-  // The explicit Save link provides a user gesture for mobile download managers.
-  try{
-   canvas.toBlob(blob=>{
-    if(!session||photoSerial!==id)return;
-    take.disabled=false;
-    if(!blob||!blob.size){line.textContent="The camera couldn't capture that frame. Try again.";return;}
-    photoURL=URL.createObjectURL(blob);save.href=photoURL;save.download="virtual-kingdom-"+g.id+"-"+Date.now()+".png";
-    save.classList.remove("hidden");take.textContent="📷 Retake";line.textContent="Picture taken! Save your souvenir or take another.";
-   },"image/png");
-  }catch(_){take.disabled=false;line.textContent="The camera couldn't capture that frame. Try again.";}
+  // A camera change is synchronous, drawing the new view is not. Wait for
+  // the photo camera's next completed scene render before reading the actual
+  // drawing buffer, even on slower mobile GPUs. This prevents a quick tap
+  // from saving the previous third-person view instead of the pose.
+  const failed=()=>{
+   if(!session||photoSerial!==id)return;
+   clearCaptureWait();take.disabled=false;line.textContent="The camera couldn't capture that frame. Try again.";
+  };
+  const readFrame=()=>{
+   if(!session||photoSerial!==id||world.scene.activeCamera!==session.view)return;
+   clearCaptureWait();
+   try{
+    canvas.toBlob(blob=>{
+     if(!session||photoSerial!==id)return;
+     take.disabled=false;
+     if(!blob||!blob.size){failed();return;}
+     photoURL=URL.createObjectURL(blob);save.href=photoURL;save.download="virtual-kingdom-"+g.id+"-"+Date.now()+".png";
+     save.classList.remove("hidden");take.textContent="📷 Retake";line.textContent="Picture taken! Save your souvenir or take another.";
+    },"image/png");
+   }catch(_){failed();}
+  };
+  frame();
+  captureObserver=world.scene.onAfterRenderObservable.add(readFrame);
+  captureTimer=setTimeout(failed,30000);
  }
  prompt.addEventListener("click",tryNearby);take.addEventListener("click",capture);exit.addEventListener("click",close);
  // Modal keyboard handling: Escape exits and Tab remains with the camera controls.
