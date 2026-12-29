@@ -63,6 +63,6 @@ engine.runRenderLoop(()=>{
  const dt=Math.min(.045,engine.getDeltaTime()/1000),pose=get("pose").value;
  const parts=avatars[get("model").value];
  parts.updatePose(dt,pose==="walk"?4:pose==="run"?8:0,pose==="run",pose==="jump");
- if(parts===avatars.anatomical)anatomical.deformNeck();
+ if(parts===avatars.anatomical)anatomical.animateFace(dt,get("facemotion").value==="natural");
  scene.render();
 });

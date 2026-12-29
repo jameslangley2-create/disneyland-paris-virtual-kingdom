@@ -9,6 +9,9 @@ const morph=await morphResponse.json();
 const scalpResponse=await fetch(new URL("./scalp.json",import.meta.url));
 if(!scalpResponse.ok)throw new Error("Experimental scalp fit unavailable");
 const scalp=await scalpResponse.json();
+const blinkResponse=await fetch(new URL("./blink.json",import.meta.url));
+if(!blinkResponse.ok)throw new Error("Experimental blink morph unavailable");
+const blinkData=await blinkResponse.json();
 const base=new Float32Array(data.positions),tri=data.indices;
 const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
 const g=(x,y,w,h)=>Math.exp(-((x/w)**2+(y/h)**2));
@@ -79,6 +82,7 @@ export function attachAnatomicalHead(scene,parts){
    return mesh(name,p,idx,mat,name==="iris"?colors:null);
   }
   const eyeRig=new B.TransformNode("anatomical-eye-rig",scene);eyeRig.parent=parts.head;
+  eyeRig.setPivotPoint(new B.Vector3(x,y,z),B.Space.LOCAL);
   for(const e of [eye,cap("iris",.022,.0012,iris),cap("pupil",.010,.002,pupil)])e.parent=eyeRig;
   eyeRigs.push(eyeRig);
  }
@@ -130,21 +134,53 @@ export function attachAnatomicalHead(scene,parts){
  const croppedHair=mesh("fitted-crop",new Float32Array(scalp.samples.length*3),scalp.indices,parts.materials.hair,scalp.colors);
  croppedHair.setVerticesData(B.VertexBuffer.UVKind,scalp.uvs);
  const oldCap=parts.meshes.find(m=>m.name==="avatar-hair-cap");
- let rest=anatomical.slice(),lastPose="";
- function deformNeck(){
-  const joint=parts.head,poseKey=[...joint.position.asArray(),...joint.rotation.asArray(),...joint.scaling.asArray()].join("/");
+ let rest=anatomical.slice(),lastPose="",lastBrowBlink=-1,blink=0,eyeOffsets=[];
+ let faceClock=0,nextBlink=3.2,blinkCount=0;
+ function fitBrows(positions){
+  for(const {m,idx,samples} of browRigs){
+   const p=[],norm=[];
+   for(const [a,b,c,wa,wb,wc] of samples){
+    for(let j=0;j<3;j++)p.push(positions[a+j]*wa+positions[b+j]*wb+positions[c+j]*wc+(j===2?.0023+.003*blink:0));
+   }
+   B.VertexData.ComputeNormals(p,idx,norm);m.setVerticesData(B.VertexBuffer.PositionKind,p,true);m.setVerticesData(B.VertexBuffer.NormalKind,norm,true);m.refreshBoundingInfo();
+  }
+ }
+ function deformNeck(closure=blink){
+  blink=clamp(closure);
+  const joint=parts.head,poseKey=[...joint.position.asArray(),...joint.rotation.asArray(),...joint.scaling.asArray(),blink].join("/");
   if(poseKey===lastPose)return;lastPose=poseKey;
   const current=B.Matrix.Compose(joint.scaling,B.Quaternion.FromEulerAngles(joint.rotation.x,joint.rotation.y,joint.rotation.z),joint.position);
   const bind=B.Matrix.Compose(joint.scaling,B.Quaternion.Identity(),new B.Vector3(0,parts.simple?2.556:2.521,0));
   const correction=bind.multiply(current.invert());
   const p=rest.slice(),normals=[],v=new B.Vector3(),corrected=new B.Vector3();
+  if(blink){for(const [i,x,y,z] of blinkData.deltas){p[i*3]+=x*blink;p[i*3+1]+=y*blink;p[i*3+2]+=z*blink}}
+  for(let i=0;i<eyeRigs.length;i++){if(eyeOffsets[i])eyeRigs[i].position.set(eyeOffsets[i][0],eyeOffsets[i][1],eyeOffsets[i][2]-.027*blink)}
   for(let i=0;i<neckWeights.length;i++){const w=neckWeights[i];if(!w)continue;
    v.set(rest[i*3],rest[i*3+1],rest[i*3+2]);
    B.Vector3.TransformCoordinatesToRef(v,correction,corrected);
    p[i*3]=v.x+(corrected.x-v.x)*w;p[i*3+1]=v.y+(corrected.y-v.y)*w;p[i*3+2]=v.z+(corrected.z-v.z)*w;
   }
+  if(lastBrowBlink!==blink){fitBrows(p);lastBrowBlink=blink}
   B.VertexData.ComputeNormals(p,tri,normals);
   h.updateVerticesData(B.VertexBuffer.PositionKind,p);h.updateVerticesData(B.VertexBuffer.NormalKind,normals);
+ }
+ // A short, asymmetric blink and modest, coordinated eye gaze at rest.
+ // Body pose and face morph remain independent and no player state is saved.
+ function animateFace(dt,enabled=true){
+  faceClock+=Math.max(0,Math.min(dt,.05));
+  if(!enabled){for(const eye of eyeRigs)eye.rotation.set(0,0,0);deformNeck(0);return;}
+  let closure=0;
+  const t=faceClock-nextBlink;
+  if(t>=0&&t<.16){
+   const v=t<.067?t/.067:1-(t-.067)/.093;
+   closure=.5-.5*Math.cos(Math.PI*clamp(v));
+  }else if(t>=.16){
+   blinkCount++;nextBlink=faceClock+3.2+1.9*(.5+.5*Math.sin(blinkCount*2.73));
+  }
+  const yaw=.10*Math.sin(faceClock*.86)+.031*Math.sin(faceClock*2.19);
+  const pitch=.027*Math.sin(faceClock*1.17);
+  for(const eye of eyeRigs)eye.rotation.set(pitch,yaw,0);
+  deformNeck(closure);
  }
  function apply(a){
   parts.apply(a);
@@ -159,7 +195,8 @@ export function attachAnatomicalHead(scene,parts){
   iris.diffuseColor=color(({blue:"#457cb1",green:"#437449",brown:"#603823",grey:"#758391"})[a.eyes]||"#876338");
   const positions=anatomical.slice(),colors=[];
   const sex=a.gender==="female"?.42:-.42;
-  for(let i=0;i<eyeRigs.length;i++)eyeRigs[i].position.set(...morph.eyes[i].map(x=>x*sex));
+  eyeOffsets=morph.eyes.map(d=>d.map(x=>x*sex));
+  for(let i=0;i<eyeRigs.length;i++)eyeRigs[i].position.set(...eyeOffsets[i]);
   for(let i=0;i<positions.length;i+=3){
    const x=anatomical[i],y=anatomical[i+1],z=anatomical[i+2],u=Math.abs(x);
    const jaw=g(0,y+.245,1,.09),cheek=g(0,y+.09,1,.09);
@@ -185,16 +222,9 @@ export function attachAnatomicalHead(scene,parts){
    }
    B.VertexData.ComputeNormals(p,scalp.indices,norm);croppedHair.updateVerticesData(B.VertexBuffer.PositionKind,p,true);croppedHair.updateVerticesData(B.VertexBuffer.NormalKind,norm);
   }
-  for(const {m,idx,samples} of browRigs){
-   const p=[],norm=[];
-   for(const [a,b,c,wa,wb,wc] of samples){
-    for(let j=0;j<3;j++)p.push(positions[a+j]*wa+positions[b+j]*wb+positions[c+j]*wc+(j===2?.0016:0));
-   }
-   B.VertexData.ComputeNormals(p,idx,norm);m.updateVerticesData(B.VertexBuffer.PositionKind,p,true);m.updateVerticesData(B.VertexBuffer.NormalKind,norm);
-  }
-  rest=positions;lastPose="";deformNeck();
+  rest=positions;lastPose="";lastBrowBlink=-1;deformNeck();
   h.setVerticesData(B.VertexBuffer.ColorKind,colors,true);
  }
  parts.fill.includedOnlyMeshes=[...parts.fill.includedOnlyMeshes,...meshes];
- return {apply,meshes,head:h,deformNeck};
+ return {apply,meshes,head:h,deformNeck,animateFace};
 }
