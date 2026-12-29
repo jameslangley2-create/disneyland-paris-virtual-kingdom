@@ -57,7 +57,8 @@ import {caseysPin,caseysAttendant,purchaseCaseysPin,caseysPinArt} from "./models
 import {createWorldMusic,inMusicArea} from "./audio/room-music.js?v=1";
 import {onlineConfig} from "./online/config.js?v=social-profile1";
 import {createAccountController} from "./online/account.js?v=fantasy1";
-import {createSocialPresence} from "./online/social-presence.js?v=fantasy1";
+import {createSocialPresence} from "./online/social-presence.js?v=peer-avatar1";
+import {createPeerAvatar} from "./online/peer-avatar.js?v=1";
 import {createSocialUI} from "./online/social-ui.js?v=social-profile1";
 import {createCharacterProfile} from "./ui/character-profile.js?v=social-profile1";
 import {renderEmporiumShop} from "./ui/emporium-shop.js?v=1";
@@ -1392,6 +1393,7 @@ function startOnlineWorld(){
       onClose:()=>{el("game-shell").classList.remove("social-open");releaseAllControls();jumpQueued=false;if(!characterProfile?.isOpen()&&creator.classList.contains("hidden"))canvas.focus({preventScroll:true});}
     });
     multiplayer=createSocialPresence({client:account.client,user:account.session.user,world,
+      rigFactory:(scene,look,onPick,detail)=>createPeerAvatar(scene,look,onPick,{...detail,studio}),
       onStatus:status=>{const st=status?.state;accountStatus=st==="online"?"Online · "+(status.peers+1)+" nearby":st==="indoors"?"Online · indoors":st==="unavailable"?"Social features unavailable":st==="offline"?"Online · disconnected":"Connecting…";if(st==="unavailable"||st==="offline")socialUI?.setEnabled(false);displayAccountStatus();},
       onData:data=>{socialUI?.setEnabled(true);socialUI?.setData(data);},
       onPeer:peer=>{if(worldControlsAvailable())socialUI?.showPeer(peer);}

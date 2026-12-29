@@ -1,7 +1,8 @@
 // Secure account-only polling transport. The legacy Realtime rollout stays
 // disabled; the database RPC binds every write to auth.uid() and returns only
 // canonical public profiles within the caller's active zone.
-import {buildOnlineRig,publicLook,publicNickname} from './multiplayer.js?v=character-master1';
+import {publicNickname} from './multiplayer.js?v=character-master1';
+import {normalizePeerAppearance,createPeerAvatar} from "./peer-avatar.js?v=1";
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const idOK=v=>typeof v==='string'&&UUID.test(v);
 const finite=n=>typeof n==='number'&&Number.isFinite(n);
@@ -29,7 +30,7 @@ export function normalizeSocialData(input,zone){
  for(const raw of Array.isArray(input.peers)?input.peers.slice(0,24):[]){
   const p=profile(raw),position=packetPosition(raw?.position,zone);
   if(!zone||!p||p.id===self.id||seen.has(p.id)||!position||!finite(raw?.yaw))continue;
-  seen.add(p.id);peers.push({...p,look:publicLook(raw.look),position:{x:position.x,y:position.y,z:position.z},yaw:angle(raw.yaw),wave:raw.wave===true});
+  seen.add(p.id);peers.push({...p,look:normalizePeerAppearance(raw.look),position:{x:position.x,y:position.y,z:position.z},yaw:angle(raw.yaw),wave:raw.wave===true});
  }
  const messages=[];
  for(const m of Array.isArray(input.messages)?input.messages.slice(-30):[]){
@@ -40,7 +41,7 @@ export function normalizeSocialData(input,zone){
  for(const f of Array.isArray(input.friends)?input.friends.slice(0,128):[]){const p=profile(f);if(!p||p.id===self.id||!['accepted','incoming','outgoing','blocked'].includes(f.status))continue;friends.push({...p,status:f.status,online:f.status==='accepted'&&f.online===true});}
  return {self,peers,messages,friends};
 }
-export function createSocialPresence({client,user,world,onStatus=()=>{},onPeer=()=>{},onData=()=>{},now=()=>performance.now(),rigFactory=buildOnlineRig,compact=!!globalThis.window?.matchMedia?.('(pointer: coarse)')?.matches}={}){
+export function createSocialPresence({client,user,world,onStatus=()=>{},onPeer=()=>{},onData=()=>{},now=()=>performance.now(),rigFactory=createPeerAvatar,compact=!!globalThis.window?.matchMedia?.('(pointer: coarse)')?.matches}={}){
  const authorized=!!(client?.rpc&&user?.id);
  const peers=new Map();let latest=null,desired=null,generation=0,pending=false,destroyed=false,nextAt=-Infinity,lastStatus='',lastData=null,lastSent=null,pendingWave=false,lastWave=-Infinity,lastSuccess=-Infinity,initialized=false;
  function emit(state){const status={state,zone:desired,peers:peers.size};const s=JSON.stringify(status);if(s!==lastStatus){lastStatus=s;try{onStatus(status);}catch(_){}}}
@@ -52,7 +53,7 @@ export function createSocialPresence({client,user,world,onStatus=()=>{},onPeer=(
   const seen=new Set();
   for(const raw of data.peers){seen.add(raw.id);let p=peers.get(raw.id);if(!p){p={id:raw.id,nickname:raw.nickname,look:raw.look,position:{...raw.position},target:raw.position,yaw:raw.yaw,targetYaw:raw.yaw,rig:null,lastSeen:t,waveUntil:raw.wave?t+1650:0};peers.set(p.id,p);}else{
    p.nickname=raw.nickname;p.target={...raw.position};p.targetYaw=raw.yaw;p.lastSeen=t;
-   if(JSON.stringify(p.look)!==JSON.stringify(raw.look)){p.look=raw.look;p.rig?.applyLook(raw.look);}
+   if(JSON.stringify(p.look)!==JSON.stringify(raw.look)){p.look=raw.look;if(p.rig)try{p.rig.applyLook(raw.look);}catch(error){disposePeer(p);p.retryAt=t+RETRY;}}
    if(raw.wave)p.waveUntil=t+1650;
   }}
   for(const [id,p] of peers)if(!seen.has(id)){disposePeer(p);peers.delete(id);}
@@ -80,10 +81,13 @@ export function createSocialPresence({client,user,world,onStatus=()=>{},onPeer=(
   if(!desired||!frame?.position)return;
   const near=[];
   for(const [id,p] of peers){if(t-p.lastSeen>TTL){disposePeer(p);peers.delete(id);continue;}near.push([p,Math.hypot(p.target.x-frame.position.x,p.target.z-frame.position.z)]);}
-  near.sort((a,b)=>a[1]-b[1]);const visible=new Set(near.filter(x=>x[1]<56).slice(0,compact?10:16).map(x=>x[0]));
+  near.sort((a,b)=>a[1]-b[1]);const selected=near.filter(x=>x[1]<56).slice(0,compact?8:12),visible=new Set(selected.map(x=>x[0]));
+  const high=new Set(selected.filter(([p,d],i)=>i<(compact?3:5)&&d<(p.rig?.highDetail?19:14)).map(x=>x[0]));
+  let built=false;
   for(const p of peers.values()){
    if(!visible.has(p)){disposePeer(p);continue;}
-   if(!p.rig){if(p.retryAt>t)continue;try{p.position={...p.target};p.yaw=p.targetYaw;p.rig=rigFactory(world.scene,p.look,()=>{if(!destroyed&&peers.has(p.id)&&latest?.position&&Math.hypot(latest.position.x-p.position.x,latest.position.z-p.position.z)<6)onPeer({id:p.id,nickname:p.nickname});});}catch(_){p.retryAt=t+RETRY;continue;}}
+   if(p.rig&&typeof p.rig.highDetail==="boolean"&&p.rig.highDetail!==high.has(p)&&!built)disposePeer(p);
+   if(!p.rig){if(p.retryAt>t||built)continue;built=true;try{p.position={...p.target};p.yaw=p.targetYaw;p.rig=rigFactory(world.scene,p.look,()=>{if(!destroyed&&peers.has(p.id)&&latest?.position&&Math.hypot(latest.position.x-p.position.x,latest.position.z-p.position.z)<6)onPeer({id:p.id,nickname:p.nickname});},{highDetail:high.has(p)});}catch(error){console.warn("Peer avatar temporarily unavailable",error);p.retryAt=t+RETRY;continue;}}
    const dt=clamp(finite(frame.dt)?frame.dt:1/60,0,.1),factor=1-Math.exp(-dt*5.5),d=Math.hypot(p.target.x-p.position.x,p.target.y-p.position.y,p.target.z-p.position.z);
    if(d>12)p.position={...p.target};else for(const k of ['x','y','z'])p.position[k]+=(p.target[k]-p.position[k])*factor;
    p.yaw+=angle(p.targetYaw-p.yaw)*factor;p.rig.root.position.set(p.position.x,p.position.y,p.position.z);p.rig.root.rotation.y=p.yaw;p.rig.step(dt,d>.07,t<p.waveUntil);

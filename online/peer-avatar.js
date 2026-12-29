@@ -1,0 +1,70 @@
+// Only cosmetic, allowlisted fields leave the authenticated profile.
+// No private identifiers, external assets, mesh URLs, or account data enter a rig.
+import {createExplorer} from "../avatar.js?v=guest5";
+import {clothing} from "../wardrobe.js?v=character-master1";
+const options={
+ gender:["male","female"],face:["oval","angular","round"],
+ skin:["#f1c7a5","#ffdbbf","#d6a27e","#ba7959","#a96f4f","#865238","#70452f","#472b24"],
+ eyes:["brown","hazel","blue","green","grey"],hair:["#503a32","#241b18","#a8753e","#d8c18a","#8b929c"],
+ hairStyle:["taper fade","classic","long","bun","spiky","curly","crop","bob","ponytail","side part","twin buns","curly bob","long curls","high curls","textured crop","slick back","layered waves","buzz cut","bald"],
+ beard:["none","stubble","moustache","goatee","full beard","heavy stubble","short boxed beard","circle beard","van dyke","handlebar moustache"],
+ build:["athletic","average","slim","muscular"],eyeShape:["almond","soft","lifted"],eyeSize:["medium","small","large"],brows:["natural","bold","arched","fine"],nose:["classic","button","broad"],earrings:["none","studs","hoops"],freckles:["none","light"]
+};
+const catalog=Object.values(clothing),styles=slot=>catalog.filter(c=>c[0]===slot);
+function choose(value,choices,fallback=choices[0]){return typeof value==="string"&&choices.includes(value)?value:fallback;}
+function garment(slot,requested,color,fallback){
+ const rows=styles(slot);return rows.find(c=>c[1]===requested)||rows.find(c=>c[4]&&c[4]===color)||rows.find(c=>c[1]===fallback);
+}
+export function normalizePeerAppearance(a={}){
+ const result={};
+ for(const [key,choices] of Object.entries(options))result[key]=choose(a?.[key],choices);
+ const top=garment("outfitStyle",a?.outfitStyle,a?.outfit,"varsity"),bottom=garment("bottoms",a?.bottoms,a?.trousers,"jeans");
+ result.outfitStyle=top[1];result.outfit=top[4];result.bottoms=bottom[1];result.trousers=bottom[4];
+ result.shoes=choose(a?.shoes,styles("shoes").map(c=>c[1]),result.bottoms==="shorts"?"high tops":result.bottoms==="cargo trousers"?"boots":"trainers");
+ result.hat=choose(a?.hat,["none",...styles("hat").map(c=>c[1])],"none");
+ result.glasses=choose(a?.glasses,["none",...styles("glasses").map(c=>c[1])],"none");
+ return result;
+}
+// A nearby peer shares the same articulated mesh/wardrobe as the local guest.
+// Farther guests use the same authored model with the existing simpler detail
+// level. Never instantiate an exaggerated primitive/capsule proxy.
+export function createPeerAvatar(scene,appearance,onPick,{studio=null,highDetail=true}={}){
+ const B=BABYLON,root=new B.TransformNode("online-guest-detailed",scene);
+ root.metadata={remoteAvatar:true,highDetail};
+ let look=normalizePeerAppearance(appearance),parts=null,owned=null,action=null,disposed=false,previous=null;
+ const groups=["materials","textures","skeletons","lights"];
+ function clear(){
+  if(parts?.root)parts.root.dispose(false,false);parts=null;
+  action?.dispose();action=null;
+  if(owned){for(const name of ["lights","skeletons","materials","textures"])for(const resource of owned[name])try{resource.dispose(false,false);}catch{}owned=null;}
+ }
+ function build(){
+  const before=Object.fromEntries(groups.map(k=>[k,new Set(scene[k])]));
+  try{
+   parts=createExplorer(scene,root,look,!highDetail,studio);
+   owned=Object.fromEntries(groups.map(k=>[k,scene[k].filter(r=>!before[k].has(r))]));
+   if(onPick){action=new B.ActionManager(scene);action.registerAction(new B.ExecuteCodeAction(B.ActionManager.OnPickTrigger,onPick));for(const m of root.getChildMeshes()){m.isPickable=true;m.actionManager=action;}}
+  }catch(e){
+   for(const node of root.getChildren())node.dispose(false,false);
+   owned=Object.fromEntries(groups.map(k=>[k,scene[k].filter(r=>!before[k].has(r))]));clear();throw e;
+  }
+ }
+ try{build();}catch(e){root.dispose(false,false);throw e;}
+ function applyLook(next){
+  if(disposed)return;
+  const normalized=normalizePeerAppearance(next);
+  if(JSON.stringify(normalized)===JSON.stringify(look))return;
+  const footwearChanged=look.shoes!==normalized.shoes;look=normalized;
+  if(!highDetail&&footwearChanged){clear();build();}else parts.apply(look);
+ }
+ function step(dt,moving,waving){
+  if(disposed)return;
+  const p=root.position,delta=previous?Math.hypot(p.x-previous.x,p.z-previous.z):0;
+  previous={x:p.x,z:p.z};
+  const speed=moving?Math.min(10,Math.max(2,delta/Math.max(.016,dt))):0;
+  if(waving)parts.wave();
+  parts.updatePose(dt,speed,speed>7.25,p.y>.05);
+ }
+ function dispose(){if(disposed)return;disposed=true;clear();root.dispose(false,false);}
+ return {root,applyLook,step,dispose,highDetail};
+}

@@ -20,7 +20,7 @@ await db.exec(`
  grant usage on schema realtime to authenticated,anon;
  create role service_role;
 `);
-for(const filename of ['20261229160000_virtual_kingdom_online.sql','20261229164000_virtual_kingdom_admin.sql','20261229184830_virtual_kingdom_multiplayer_rollout_gate.sql','20261229220426_private_social_pilot.sql']){
+for(const filename of ['20261229160000_virtual_kingdom_online.sql','20261229164000_virtual_kingdom_admin.sql','20261229184830_virtual_kingdom_multiplayer_rollout_gate.sql','20261229220426_private_social_pilot.sql','20261229225737_social_avatar_appearance.sql']){
  await db.exec(await readFile(new URL('../supabase/migrations/'+filename,import.meta.url),'utf8'));
 }
 const first=async(sql,args=[])=> (await db.query(sql,args)).rows[0];
@@ -43,11 +43,16 @@ try{
  await impersonate(C);await assert.rejects(sync(),/unavailable/i);
  await impersonate(A);await assert.rejects(db.exec('select * from vk_private.social_players'),/permission denied/i);
  for(const [z,p] of [['park',{x:0,y:0,z:110}],['esplanade',{x:41,y:0,z:110}],['village',{x:125,y:0,z:120}],['park',{x:0,y:9,z:0}],['esplanade',{x:'0',y:0,z:110}],['bad',{x:0,y:0,z:110}]])await assert.rejects(sync(z,p),/invalid social position/i);
+ await db.exec('reset role');
+ const cosmetic=(await first("select vk_private.social_look($1::jsonb) as look",[JSON.stringify({name:'Private',email:'private@example.com',gender:'female',hairStyle:'layered waves',outfitStyle:'varsity',hat:'stitch ears',beard:'short boxed beard',skin:'https://bad.example/texture',meshUrl:'https://bad.example/mesh',coins:100})])).look;
+ assert.deepEqual(cosmetic,{gender:'female',hairStyle:'layered waves',outfitStyle:'varsity',hat:'stitch ears',beard:'short boxed beard'});
+ assert.equal((await first("select has_function_privilege('authenticated','vk_private.social_look(jsonb)','execute') as allowed")).allowed,false);
+ await impersonate(A);
  const a=(await sync()).self;assert.notEqual(a.id,A);assert.equal(a.nickname,'James');
  assert.equal((await sync()).peers.length,0);
  await impersonate(B);await save('Bobby');const bsync=await sync('esplanade',{x:2,y:0,z:110});const b=bsync.self;
  assert.notEqual(b.id,B);assert.notEqual(b.id,a.id);assert.equal(bsync.peers[0].id,a.id);
- assert.deepEqual(Object.keys(bsync.peers[0]).sort(),['id','look','nickname','position','wave','yaw']);
+ assert.deepEqual(Object.keys(bsync.peers[0]).sort(),['id','look','nickname','position','wave','yaw']);assert.equal(bsync.peers[0].look.outfitStyle,'varsity');assert.equal(bsync.peers[0].look.bottoms,'jeans');assert.equal(bsync.peers[0].look.shoes,'trainers');assert.equal(bsync.peers[0].look.hairStyle,'taper fade');
  assert(!JSON.stringify(bsync).includes(A));assert(!JSON.stringify(bsync).includes('example.com'));assert(!JSON.stringify(bsync).includes('coins'));
  assert.equal((await chat('hi!')).status,'sent');assert.equal((await chat('Hello!')).status,'rate_limited');assert.equal((await chat('contact me elsewhere')).status,'invalid');
  await impersonate(A);let view=await sync();assert.equal(view.messages[0].text,'Hi!');assert.equal(view.messages[0].senderId,b.id);
