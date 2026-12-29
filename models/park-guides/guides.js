@@ -135,10 +135,10 @@ export function buildParkGuides(scene,makeAvatar,onTalk,{withHotelLobby=false,pl
 // Render only actors within the surrounding arrival zone. A subtle turn
 // towards a nearby visitor makes the hosts attentive without full animation
 // rigs ticking all over the park.
-export function updateParkGuides(guides,p,dt,{gateOpened=false,reduceMotion=false,talking=null,inLobby=false,inCaseys=false,inStorybook=false,inEmporium=false,inBoutique=false}={}){
+export function updateParkGuides(guides,p,dt,{gateOpened=false,reduceMotion=false,talking=null,inLobby=false,inCaseys=false,inStorybook=false,inEmporium=false,inBoutique=false,inDisneyCo=false,inCandy=false}={}){
   for(const g of guides){
     const dx=p.x-g.x,dz=p.z-g.z,d=Math.hypot(dx,dz);
-    const visible=!!g.lobby===inLobby&&!!g.caseys===inCaseys&&!!g.storybook===inStorybook&&!!g.emporium===inEmporium&&!!g.boutique===inBoutique&&(!g.inside||gateOpened)&&d<54;
+    const visible=!!g.lobby===inLobby&&!!g.caseys===inCaseys&&!!g.storybook===inStorybook&&!!g.emporium===inEmporium&&!!g.boutique===inBoutique&&!!g.disneyCo===inDisneyCo&&!!g.candy===inCandy&&(!g.inside||gateOpened)&&d<54;
     if(g.root.isEnabled()!==visible)g.root.setEnabled(visible);
     if(!visible)continue;
     const angle=Math.atan2(dx,dz)-g.yaw;

@@ -1050,6 +1050,12 @@ export function createExplorer(scene, player, appearance, simple = false, studio
     if(waveTime>=2.25)waveTime=0;
   }
   let previousY=0,airTime=0,landTime=1,impact=0,lean=0;
+  function syncPoseJoints(){
+    for(const {bend,joint,waist} of limbBones){
+      bend.setRotation(new V(joint.rotation.x,0,0),B.Space.LOCAL);
+      if(waist)waist.setRotation(new V(-joint.parent.rotation.x,0,0),B.Space.LOCAL);
+    }
+  }
   function updatePose(dt=0,speed=0,running=false,airborne=false,turn=0,seatHeight=null){
     clock+=dt;
     waveTime=Math.min(2.25,waveTime+dt);
@@ -1195,12 +1201,9 @@ export function createExplorer(scene, player, appearance, simple = false, studio
         grips[i].rotation.z=-side*.05;
       }
     }
-    for(const {bend,joint,waist} of limbBones){
-      bend.setRotation(new V(joint.rotation.x,0,0),B.Space.LOCAL);
-      if(waist)waist.setRotation(new V(-joint.parent.rotation.x,0,0),B.Space.LOCAL);
-    }
+    syncPoseJoints();
   }
-  const result={wave,canSit:true,simple,neck,ankles,wrists,grips,dress,root,updatePose,head:skinHead,torsoRig,torso,hips,armPivots,legPivots,elbowPivots,kneePivots,meshes,groups,outfits,materials:{nails,skin,complexion,inner,hair,brow,coat,coatEdge,pants,pantsEdge,lip,mouth},fill};
+  const result={wave,syncPoseJoints,canSit:true,simple,neck,ankles,wrists,grips,dress,root,updatePose,head:skinHead,torsoRig,torso,hips,armPivots,legPivots,elbowPivots,kneePivots,meshes,groups,outfits,materials:{nails,skin,complexion,inner,hair,brow,coat,coatEdge,pants,pantsEdge,lip,mouth},fill};
   result.apply=avatar=>{
     applyExplorerAppearance(result,avatar);
     if(studio)studio.fitBody(result,avatar);

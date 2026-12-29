@@ -39,6 +39,30 @@ export function buildGardens(scene,shadows,iron,brass,wood,stone){
       indices.push(top,j,next,bottom,next,j);
     }
   }
+  // Rounded, irregular leaf masses with three latitude rings. Mature plane
+  // trees have overlapping rounded crowns rather than pointed solid blocks.
+  // Vertices are shared, so computed normals smooth the light across each lobe.
+  function canopy(x,y,z,r,h,d,tone){
+    const n=compact?8:10,base=positions.length/3,top=vertex(x,y+h,z,tone,1.07);
+    const profiles=[[.59,.72,1.03],[1,0,.91],[.68,-.64,.74]];
+    for(let j=0;j<profiles.length;j++){
+      const [radius,height,light]=profiles[j];
+      for(let i=0;i<n;i++){
+        const a=tau*i/n+j*.12,variation=.88+.24*random();
+        vertex(x+r*radius*Math.cos(a)*variation,y+h*(height+.13*(random()-.5)),z+d*radius*Math.sin(a)*variation,tone,light*(.92+.16*random()));
+      }
+    }
+    const bottom=vertex(x,y-h,z,tone,.64);
+    for(let i=0;i<n;i++){
+      const j=(i+1)%n;
+      indices.push(top,base+1+i,base+1+j);
+      for(let k=0;k<2;k++){
+        const a=base+1+k*n+i,b=base+1+k*n+j,c=base+1+(k+1)*n+i,e=base+1+(k+1)*n+j;
+        indices.push(a,c,b,b,c,e);
+      }
+      indices.push(bottom,base+1+2*n+j,base+1+2*n+i);
+    }
+  }
   // A folded leaf catches the light with two triangles per outer spray.
   function spray(x,y,z,tone,angle){
     const c=Math.cos(angle),s=Math.sin(angle);
@@ -82,7 +106,7 @@ export function buildGardens(scene,shadows,iron,brass,wood,stone){
       for(let j=0;j<6;j++){
         const theta=j*tau/6;
         const cx=tip.x+.78*Math.cos(theta),cz=tip.z+.78*Math.sin(theta),cy=tip.y+random()*.96;
-        tuft(cx,cy,cz,1.21,1.13,1.18,blossom?i<3?13:14:i<3?1:2);
+        canopy(cx,cy,cz,1.18,1.03,1.15,blossom?i<3?13:14:i<3?1:2);
         for(let k=0;k<(compact?8:17);k++){
           const t=random()*tau,v=random()*2-1,w=Math.sqrt(1-v*v);
           spray(cx+w*Math.cos(t),cy+v,cz+w*Math.sin(t),blossom?v<0?13:14+Math.floor(random()*2):v<0?1:2+Math.floor(random()*3),t);

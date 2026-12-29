@@ -20,7 +20,7 @@ await db.exec(`
  grant usage on schema realtime to authenticated,anon;
  create role service_role;
 `);
-for(const filename of ['20261229160000_virtual_kingdom_online.sql','20261229164000_virtual_kingdom_admin.sql','20261229184830_virtual_kingdom_multiplayer_rollout_gate.sql','20261229201937_storybook_store_pin.sql','20261229203902_character_master_rewards.sql','20261229220426_private_social_pilot.sql','20261229222149_esmeralda_fortunes.sql','20261229224251_snow_white_ride_rewards.sql','20261229224318_social_fantasyland_bounds.sql','20261229225737_social_avatar_appearance.sql','20261229232106_castle_fireworks.sql']){
+for(const filename of ['20261229160000_virtual_kingdom_online.sql','20261229164000_virtual_kingdom_admin.sql','20261229184830_virtual_kingdom_multiplayer_rollout_gate.sql','20261229201937_storybook_store_pin.sql','20261229203902_character_master_rewards.sql','20261229220426_private_social_pilot.sql','20261229222149_esmeralda_fortunes.sql','20261229224251_snow_white_ride_rewards.sql','20261229224318_social_fantasyland_bounds.sql','20261229225737_social_avatar_appearance.sql','20261229232106_castle_fireworks.sql','20261229233242_main_street_shop_pins.sql']){
  await db.exec(await readFile(new URL('../supabase/migrations/'+filename,import.meta.url),'utf8'));
 }
 const first=async(sql,args=[])=> (await db.query(sql,args)).rows[0];
@@ -91,6 +91,7 @@ try{
  await impersonate(A);assert.equal((await leaderboard()).length,1);await impersonate(B);assert.equal((await leaderboard()).length,1);
  await db.exec('reset role');await db.query('delete from vk_private.social_blocks where blocker=$1 and blocked=$2',[A,B]);await db.query('update vk_private.profiles set suspended_at=clock_timestamp() where user_id=$1',[B]);
  await impersonate(A);assert.equal((await leaderboard()).length,1);await impersonate(B);await assert.rejects(leaderboard(),/suspended/i);await assert.rejects(start(),/suspended/i);
+ await impersonate(C);await save('Shop QA');let toy=await buy('disney-co-toy-pin');assert.equal(toy.status,'purchased');assert.equal(toy.profile.coins,165);assert(toy.profile.pins.includes('disney-co-toy-pin'));let candy=await buy('candy-palace-pin');assert.equal(candy.status,'purchased');assert.equal(candy.profile.coins,85);assert(candy.profile.pins.includes('candy-palace-pin'));assert.equal((await buy('candy-palace-pin')).status,'owned');assert.equal((await profile()).coins,85);
  await db.exec('reset role');await db.exec('update vk_private.online_settings set fireworks_enabled=false');await impersonate(A);await assert.rejects(start(),/unavailable/i);
- console.log('PASS Fireworks 75s gate, deterministic schedule and scoring parity, malformed log rejection, all four tiers, repeat/abort/expiry/cooldown, unique first-play pin and full lanyard, boutique 125 price, canonical best scores and private blocked/suspended leaderboard.');
+ console.log('PASS Fireworks 75s gate, deterministic schedule and scoring parity, malformed log rejection, all four tiers, repeat/abort/expiry/cooldown, unique first-play pin and full lanyard, three shop pin prices and duplicates, canonical best scores and private blocked/suspended leaderboard.');
 }finally{await db.close();}

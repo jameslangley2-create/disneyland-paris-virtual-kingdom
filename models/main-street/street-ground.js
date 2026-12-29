@@ -1,3 +1,4 @@
+import {streetTrees,buildStreetGreenery} from "./street-greenery.js?v=1";
 import {makeDetailTextures,buildStreetContactShading,buildLampContactShading} from "./surface-detail.js?v=1";
 // Shared compressed Main Street coordinates, Paris-oriented. The park guest
 // walks towards -Z, so west/visitor-left is +X. Dimensions are game scale,
@@ -5,13 +6,15 @@ import {makeDetailTextures,buildStreetContactShading,buildLampContactShading} fr
 export const street={startZ:12,endZ:-49,streetHalf:13,castleZ:-75,plazaZ:-58,plazaHalfW:32,plazaHalfD:9,worldMinZ:-96};
 export const streetCross={minZ:-20,maxZ:-14};
 export const streetLamps=[-1,1].flatMap(side=>[-24,-34,-44].map(z=>({x:side*9.9,z,r:.30})));
-export const streetGroundBlocks=(x,z,pad=.34)=>streetLamps.some(b=>Math.hypot(x-b.x,z-b.z)<b.r+pad);
+const streetSolid=[...streetLamps,...streetTrees];
+export const streetGroundBlocks=(x,z,pad=.34)=>streetSolid.some(b=>Math.hypot(x-b.x,z-b.z)<b.r+pad);
 export function buildMainStreetGround(scene,paving){
  const B=BABYLON,root=new B.TransformNode('paris-main-street-ground',scene),mats={};
  function color(name,hex){const m=new B.StandardMaterial('ms-ground-'+name,scene);m.diffuseColor=B.Color3.FromHexString(hex);m.specularColor.set(.05,.05,.05);return m;}
  mats.iron=color('iron','#2d524e');mats.brass=color('brass','#b79a58');mats.lamp=color('lamp','#ffdc91');mats.lamp.emissiveColor.set(.48,.31,.11);mats.road=color('road','#ae9990');mats.kerb=color('kerb','#b8a38c');mats.rail=color('rail','#655753');mats.sleeper=color('sleeper','#806c61');mats.drain=color('drain','#55534a');mats.limestone=color('limestone','#c7b49a');mats.inlay=color('inlay','#8d7362');mats.cover=color('cover','#766d5c');
  const compact=!!globalThis.window?.matchMedia?.('(pointer: coarse)')?.matches||scene.getEngine().getCaps().maxTextureSize<2048;
  const roadDetail=makeDetailTextures(scene,'road',{compact,repeatU:4,repeatV:11});mats.road.diffuseColor.set(1,1,1);mats.road.diffuseTexture=roadDetail.diffuse;mats.road.specularColor.set(.055,.047,.040);if(roadDetail.bump){mats.road.bumpTexture=roadDetail.bump;mats.road.bumpTexture.level=.62;}
+ mats.trackBed=color('track-bed','#ffffff');mats.trackBed.diffuseColor.set(.91,.78,.73);mats.trackBed.diffuseTexture=roadDetail.diffuse;
  const sidewalkDetail=makeDetailTextures(scene,'sidewalk',{compact,repeatU:1,repeatV:14});mats.sidewalk=color('sidewalk','#ffffff');mats.sidewalk.diffuseTexture=sidewalkDetail.diffuse;mats.sidewalk.specularColor.set(.08,.075,.065);if(sidewalkDetail.bump){mats.sidewalk.bumpTexture=sidewalkDetail.bump;mats.sidewalk.bumpTexture.level=.43;}
  function ground(name,x,z,w,l,m,y=.09){const o=B.MeshBuilder.CreateGround(name,{width:w,height:l},scene);o.position.set(x,y,z);o.material=m;o.parent=root;o.receiveShadows=true;o.isPickable=false;return o;}
  function box(name,x,y,z,w,h,l,m){const o=B.MeshBuilder.CreateBox(name,{width:w,height:h,depth:l},scene);o.position.set(x,y,z);o.material=m;o.parent=root;o.receiveShadows=true;o.isPickable=false;return o;}
@@ -61,12 +64,21 @@ export function buildMainStreetGround(scene,paving){
   }
  }
  for(const [m,group] of lampPieces){const mesh=B.Mesh.MergeMeshes(group,true,true);mesh.name='ms-lamp-batch-'+m.name;mesh.parent=root;mesh.isPickable=false;mesh.freezeWorldMatrix();}
+ // The real Paris street has a deeper brick-red band following tram rails.
+ // Match the road's physical UV scale, not a squeezed texture repeat.
+ for(const x of [-2.90,2.90]){
+  const track=ground('ms-tram-paver-band',x,-21,1.11,56,mats.trackBed,.113);
+  const uv=track.getVerticesData(B.VertexBuffer.UVKind);
+  for(let i=0;i<uv.length;i+=2){uv[i]=uv[i]*1.11/18+(x+9-.555)/18;uv[i+1]=uv[i+1]*56/l+5/l;}
+  track.setVerticesData(B.VertexBuffer.UVKind,uv);
+ }
  // Paris streetcar tracks continue the Town Square rails (flush; no barrier).
  // Four thin rails and grooves aligned with the previous two tracks at z=7.
  for(const x of [-3.37,-2.43,2.43,3.37]){box('ms-tram-rail-groove',x,.123,-21, .11,.013,56,mats.sleeper);box('ms-tram-rail',x,.14,-21,.045,.018,56,mats.rail);}
  ground('ms-central-plaza',0,street.plazaZ,street.plazaHalfW*2,street.plazaHalfD*2,paving,.10);
  ground('ms-castle-approach',0,-69,20,6,paving,.10);
- buildStreetContactShading(scene,root,street);buildLampContactShading(scene,root,streetLamps);
- root.metadata={detailPass:3,flushStreetDressing:true,streetLampCount:streetLamps.length,authoredPavers:true,contactShading:true};
+ buildStreetContactShading(scene,root,street);buildLampContactShading(scene,root,[...streetLamps,...streetTrees]);
+ const greenery=buildStreetGreenery(scene,root,streetLamps,compact);
+ root.metadata={detailPass:4,greenery,flushStreetDressing:true,streetLampCount:streetLamps.length,authoredPavers:true,contactShading:true};
  return root;
 }
