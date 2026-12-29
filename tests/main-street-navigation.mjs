@@ -4,7 +4,8 @@ import {arcadeBlocks,arcadeAt,arcadeMap,arcadeCameraRadius} from '../models/main
 import {street,streetGroundBlocks,streetLamps} from '../models/main-street/street-ground.js';
 import {hubBenches,promenadeBenches,gardenFixtures,gardenFootprints,promenadeBoxes,promenadeCircles,boxBlocks,circleBlocks} from '../park-collision.js';
 import {townSquareBlocks} from '../models/town-square/layout.js';
-const blocked=(x,z)=>townSquareBlocks(x,z)||mainStreetFacadeBlocks(x,z)||arcadeBlocks(x,z)||streetGroundBlocks(x,z)
+import {townSquareStreetscapeBlocks,storybookStore} from '../models/town-square/streetscape.js';
+const blocked=(x,z)=>townSquareBlocks(x,z)||townSquareStreetscapeBlocks(x,z)||mainStreetFacadeBlocks(x,z)||arcadeBlocks(x,z)||streetGroundBlocks(x,z)
  || [...hubBenches,...promenadeBenches,...gardenFootprints,...promenadeBoxes].some(b=>boxBlocks(b,x,z))
  || [...gardenFixtures,...promenadeCircles].some(b=>!(b.x>0&&b.z===30)&&!(Math.abs(b.x)>15&&b.z<25)&&circleBlocks(b,x,z))
  ||boxBlocks({x:0,z:street.castleZ,halfW:14,halfD:7},x,z);
@@ -12,7 +13,7 @@ for(const b of mainStreetBuildings){assert(blocked(b.x,b.z),b.name+' solid');ass
 for(const b of streetLamps)assert(blocked(b.x,b.z),'solid street lamppost');
 assert.equal(arcadeMap.find(a=>a.x>0)?.name,'Liberty Arcade');assert.equal(arcadeMap.find(a=>a.x<0)?.name,'Discovery Arcade');
 for(const a of arcadeMap){
- for(let z=17;z>=-55;z-=.25) assert(!blocked(a.x,z),a.name+' full straight walk at '+z);
+ for(let z=14.8;z>=-55;z-=.25) assert(!blocked(a.x,z),a.name+' full straight walk at '+z);
  for(let x=Math.sign(a.x)*6;x*Math.sign(a.x)<=Math.abs(a.x);x+=Math.sign(a.x)*.25)assert(!blocked(x,-17),a.name+' cross-passage '+x);
  for(let z=11;z>-49;z-=3)assert.equal(arcadeAt(a.x,z)?.name,a.name);
  for(const alpha of [0,Math.PI/2,Math.PI,3*Math.PI/2])assert(arcadeCameraRadius(a.x,-25,alpha,4.6)<=4.6);

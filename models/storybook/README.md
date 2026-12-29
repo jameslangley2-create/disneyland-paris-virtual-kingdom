@@ -1,0 +1,9 @@
+# The Storybook Store — first enterable pass
+
+The real [Storybook Store](https://www.disneylandparis.com/en-gb/shops/disneyland-park/the-storybook-store) is a quaint book and stationery boutique in Town Square next to City Hall. The original game model takes cues from the Victorian-library [design history](https://www.designingdisney.com/parks/disneyland-paris/disneyland-park/main-street-usa/designing-main-street-usa-town-square-storybook-store/) and [shop photographs and layout](https://julieears.com/us/shops/the-storybook-store/). It is deliberately compressed for the playable park and not a measured replica. No reference photographs or copied commercial book art are included.
+
+Approach the door beside City Hall and select **Enter The Storybook Store** (or press E). The shop builds on first visit only. Explore material-batched timber shelves with gilt-spined books, a mezzanine railing, parquet, original carpet and brass globe chandeliers. Clara wears a burgundy bookseller uniform with a cream cravat and brass buttons, directs guests and sells an original open-book enamel pin for 100 Park Coins. The interior map and return button preserve the third-person camera, avatar and guest/account wallet. The same server-authoritative account economy and guest inventory safeguards as Casey’s enforce the 100-coin price, duplicate protection and lanyard capacity. Real money is not used.
+
+The exterior streetscape module also adds the opposite, closed Main Street Transportation Co. carriage house. Its tram rails are scenery, not a transport service. Collision footprints and connected paths maintain both covered arcades.
+
+Run `node tests/storybook.mjs`, `node tests/main-street-navigation.mjs`, `node tests/park-boundary.mjs`, and `NODE_PATH=<Babylon installation> node tests/town-square-streetscape.mjs` for room, route and geometry checks.

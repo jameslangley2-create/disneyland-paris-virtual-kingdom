@@ -63,6 +63,13 @@ export function buildParkGuides(scene,makeAvatar,onTalk,{withHotelLobby=false,pl
         const readerBadge=B.MeshBuilder.CreateBox("park-staff-reader-label",{width:.077,height:.046,depth:.01},scene);
         readerBadge.parent=root;readerBadge.position.set(.285,1.675,.169);readerBadge.material=badgeMaterial;merged.push(readerBadge);
       }
+      if(placement.storybook){
+        // Bookshop costume: burgundy tailored jacket, cream collar & cravat.
+        const linen=new B.StandardMaterial("storybook-linen",scene);linen.diffuseColor=B.Color3.FromHexString("#f0e3c7");
+        const collar=B.MeshBuilder.CreateBox("storybook-cravat",{width:.12,height:.17,depth:.028},scene);
+        collar.parent=root;collar.position.set(0,2.13,.225);collar.rotation.z=Math.PI/4;collar.material=linen;merged.push(collar);
+        for(const y of [1.68,1.81,1.94]){const button=B.MeshBuilder.CreateSphere("storybook-brass-button",{diameter:.039,segments:6},scene);button.parent=root;button.position.set(0,y,.222);button.scaling.z=.4;button.material=badgeMaterial;merged.push(button);}
+      }
       if(placement.lobby){
         // Distinct formal hotel uniform: brass shoulder flashes and a
         // cream-gold cravat, not a real-world branded costume.
@@ -83,7 +90,7 @@ export function buildParkGuides(scene,makeAvatar,onTalk,{withHotelLobby=false,pl
       const guide={...placement,root,meshes:merged};
       // Don't advertise a door when the independently loaded lobby model is
       // unavailable (e.g. an older cached build or fallback recovery scene).
-      if(!withHotelLobby&&!guide.lobby&&!guide.caseys&&!guide.admissionStaff&&guide.id!=="station"){
+      if(!withHotelLobby&&!guide.lobby&&!guide.caseys&&!guide.storybook&&!guide.admissionStaff&&guide.id!=="station"){
         guide.moreLabel="Where should I go next?";
         guide.more="Follow the central approach beneath the hotel to the park entrance.";
       }
@@ -109,10 +116,10 @@ export function buildParkGuides(scene,makeAvatar,onTalk,{withHotelLobby=false,pl
 // Render only actors within the surrounding arrival zone. A subtle turn
 // towards a nearby visitor makes the hosts attentive without full animation
 // rigs ticking all over the park.
-export function updateParkGuides(guides,p,dt,{gateOpened=false,reduceMotion=false,talking=null,inLobby=false,inCaseys=false}={}){
+export function updateParkGuides(guides,p,dt,{gateOpened=false,reduceMotion=false,talking=null,inLobby=false,inCaseys=false,inStorybook=false}={}){
   for(const g of guides){
     const dx=p.x-g.x,dz=p.z-g.z,d=Math.hypot(dx,dz);
-    const visible=!!g.lobby===inLobby&&!!g.caseys===inCaseys&&(!g.inside||gateOpened)&&d<54;
+    const visible=!!g.lobby===inLobby&&!!g.caseys===inCaseys&&!!g.storybook===inStorybook&&(!g.inside||gateOpened)&&d<54;
     if(g.root.isEnabled()!==visible)g.root.setEnabled(visible);
     if(!visible)continue;
     const angle=Math.atan2(dx,dz)-g.yaw;

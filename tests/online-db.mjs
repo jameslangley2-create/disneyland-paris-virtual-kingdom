@@ -7,6 +7,7 @@ import {pathToFileURL} from 'node:url';
 import {clothing} from '../wardrobe.js';
 import {caseysPin} from '../models/caseys/attendant.js';
 import {hotelPin} from '../models/hotel-lobby/reception.js';
+import {storybookPin} from '../models/storybook/attendant.js';
 const {PGlite}=await import(process.env.PGLITE_MODULE?pathToFileURL(resolve(process.env.PGLITE_MODULE)).href:'@electric-sql/pglite');
 const db=new PGlite();
 const migration=await readFile(new URL('../supabase/migrations/20261229160000_virtual_kingdom_online.sql',import.meta.url),'utf8');
@@ -28,6 +29,7 @@ await db.exec(`
  grant usage on sequence realtime.messages_id_seq to authenticated,anon;
 `);
 await db.exec(migration);
+await db.exec(await readFile(new URL("../supabase/migrations/20261229201937_storybook_store_pin.sql",import.meta.url),"utf8"));
 const first=async(sql,args=[])=> (await db.query(sql,args)).rows[0];
 const rpc=async(fn,args=[])=> (await first('select public.'+fn+'('+args.map((_,i)=>'$'+(i+1)).join(',')+') as value',args)).value;
 const get=()=>rpc('vk_get_profile');
@@ -77,6 +79,7 @@ try {
  let b=await get();assert.equal(b.coins,250);assert.equal(b.avatar,null);assert.equal(b.pins.length,0);
  await save({starter:'classic',name:'B'});
  await action('claim','castle');
+ let story=await action('buy_pin',storybookPin.id);assert.equal(story.status,'purchased');assert.equal(story.profile.coins,200);assert(story.profile.pins.includes(storybookPin.id));assert.equal((await action('buy_pin',storybookPin.id)).status,'owned');assert.equal((await get()).coins,200);
  await impersonate(A);
  assert.equal((await get()).version,aVersion);assert.equal((await get()).coins,315);
  // Realtime authorization tests with simulated join-time topic and role.
@@ -99,7 +102,7 @@ try {
  }
  const game=await readFile(new URL('../game.js',import.meta.url),'utf8');
  const prices=new Map([...game.matchAll(/\{id:"([^"]+)",name:"[^"]+",detail:"[^"]+",price:(\d+)\}/g)].map(m=>[m[1],Number(m[2])]));
- prices.set(caseysPin.id,caseysPin.price);prices.set(hotelPin.id,hotelPin.price);
+ prices.set(caseysPin.id,caseysPin.price);prices.set(hotelPin.id,hotelPin.price);prices.set(storybookPin.id,storybookPin.price);
  assert.deepEqual(Object.fromEntries((await db.query('select * from vk_private.pin_catalog')).rows.map(x=>[x.id,x.price])),Object.fromEntries(prices));
  console.log('PASS real PostgreSQL migration, private accounts, authenticated-only RPC, all pin and clothing catalog prices, sanitization, immutable kit, idempotent purchases and reward claims, ownership and lanyard, Realtime topic/role isolation.');
 }finally{await db.close();}

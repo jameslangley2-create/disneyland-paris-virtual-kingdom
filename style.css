@@ -465,3 +465,6 @@
 .music-toggle:focus-visible{outline:3px solid #fff1c9;outline-offset:2px}
 #game-shell.interacting > .music-toggle,#game-shell.panel-open > .music-toggle{display:none!important}
 @media(max-width:520px){.music-toggle{left:10px;top:calc(78px + env(safe-area-inset-top));min-height:44px;min-width:72px}}
+
+#storybook-action{background:linear-gradient(135deg,#f6e6c6,#c0a06c);color:#4f3028}
+#game-shell.interacting > #storybook-action,#game-shell.panel-open > #storybook-action{display:none!important}
