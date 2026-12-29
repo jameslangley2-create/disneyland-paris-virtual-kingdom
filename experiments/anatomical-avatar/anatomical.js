@@ -15,6 +15,11 @@ const blinkData=await blinkResponse.json();
 const uvResponse=await fetch(new URL("./skin-uv.json",import.meta.url));
 if(!uvResponse.ok)throw new Error("Experimental skin UV mapping unavailable");
 const skinUV=await uvResponse.json();
+const hairAssets=Object.fromEntries(await Promise.all([["classic","short02"],["bob","bob02"],["long","long01"],["brow","eyebrow001"]].map(async([style,id])=>{
+ const r=await fetch(new URL("./hair-"+id+".json",import.meta.url));
+ if(!r.ok)throw new Error("Experimental hair unavailable: "+id);
+ return [style,await r.json()];
+})));
 const base=new Float32Array(data.positions),tri=data.indices;
 const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
 const g=(x,y,w,h)=>Math.exp(-((x/w)**2+(y/h)**2));
@@ -148,9 +153,34 @@ export function attachAnatomicalHead(scene,parts){
  const croppedHair=mesh("fitted-crop",new Float32Array(scalp.samples.length*3),scalp.indices,parts.materials.hair,scalp.colors);
  croppedHair.setVerticesData(B.VertexBuffer.UVKind,scalp.uvs);
  const oldCap=parts.meshes.find(m=>m.name==="avatar-hair-cap");
- let rest=anatomical.slice(),lastPose="",lastBrowBlink=-1,blink=0,eyeOffsets=[];
+ const earAccessory=parts.meshes.filter(m=>/^avatar-(headband|round-ear|bow-wing|bow-knot)$/.test(m.name)).map(m=>({m,position:m.position.clone(),scaling:m.scaling.clone()}));
+ const authoredHair={};
+ for(const [style,data] of Object.entries(hairAssets)){
+  const mat=material("hair-"+data.name,"#503a32",style==="brow"?.015:.07,76);
+  mat.diffuseTexture=new B.Texture(new URL("./hair-"+data.name+".webp",import.meta.url).href,scene,false,true);
+  mat.diffuseTexture.hasAlpha=true;mat.useAlphaFromDiffuseTexture=true;
+  mat.transparencyMode=style==="brow"?B.Material.MATERIAL_ALPHABLEND:B.Material.MATERIAL_ALPHATEST;mat.alphaCutOff=.40;mat.twoSidedLighting=true;if(style==="brow")mat.alpha=.83;
+  if(data.name==="short02"){mat.bumpTexture=new B.Texture(new URL("./hair-short02-normal.webp",import.meta.url).href,scene,false,true);mat.bumpTexture.gammaSpace=false;mat.bumpTexture.level=.35;}
+  const m=mesh("hair-"+data.name,data.positions,data.indices,mat);
+  m.setVerticesData(B.VertexBuffer.UVKind,data.uvs);m.setEnabled(false);
+  authoredHair[style]={m,mat,data};
+ }
+ let rest=anatomical.slice(),lastPose="",lastBrowBlink=-1,blink=0,eyeOffsets=[],useBrow=false;
+ function fitAnchored({m,data},positions,zOffset=0){
+  const p=data.positions.slice(),norm=[];
+  for(let i=0;i<data.anchors.length;i++){
+   const [a,b,c,wa,wb,wc]=data.anchors[i];
+   for(let j=0;j<3;j++){
+    for(const [k,w] of [[a,wa],[b,wb],[c,wc]])if(k>=0)p[i*3+j]+=w*(positions[k*3+j]-anatomical[k*3+j]);
+    if(j===2)p[i*3+j]+=zOffset;
+   }
+  }
+  B.VertexData.ComputeNormals(p,data.indices,norm);
+  m.setVerticesData(B.VertexBuffer.PositionKind,p,true);m.setVerticesData(B.VertexBuffer.NormalKind,norm,true);m.refreshBoundingInfo();
+ }
  let faceClock=0,nextBlink=3.2,blinkCount=0;
  function fitBrows(positions){
+  if(useBrow){fitAnchored(authoredHair.brow,positions,.002);return;}
   for(const {m,idx,samples} of browRigs){
    const p=[],norm=[];
    for(const [a,b,c,wa,wb,wc] of samples){
@@ -199,15 +229,27 @@ export function attachAnatomicalHead(scene,parts){
  function apply(a){
   parts.apply(a);
   const fitted=a.hairStyle==="crop";
+  const authored=a.hairModel!=="sculpt"&&["none","round ears","rose ears"].includes(a.hat)&&Object.hasOwn(authoredHair,a.hairStyle);
   croppedHair.setEnabled(fitted);
-  oldCap.setEnabled(!fitted);
-  if(fitted)for(const m of parts.groups.crop)m.setEnabled(false);
+  oldCap.setEnabled(!fitted&&!authored);
+  if(fitted||authored)for(const m of parts.groups[a.hairStyle])m.setEnabled(false);
+  useBrow=a.hairModel!=="sculpt";
+  for(const [style,{m}] of Object.entries(authoredHair))m.setEnabled(style==="brow"?useBrow:authored&&style===a.hairStyle);
+  for(const {m} of browRigs)m.setEnabled(!useBrow);
+  for(const {m,position,scaling} of earAccessory){
+   m.position.copyFrom(position);m.scaling.copyFrom(scaling);
+   if(authored&&a.hat.endsWith("ears")){
+    const narrow=a.hairStyle==="classic"?.88:.98;
+    if(m.name==="avatar-headband"){m.scaling.x*=narrow;m.scaling.y*=.80;m.position.y+=.065;}
+    else {m.position.x*=narrow;m.position.y-=.008;}
+   }
+  }
   for(const m of parts.meshes)if(feature.test(m.name))m.setEnabled(false);
   const s=color(a.skin),hc=color(a.hair);
   const textured=a.skinMaterial!=="sculpt";
   skin.diffuseTexture=textured?complexionTexture:null;skin.bumpTexture=textured?microNormal:null;
   skin.diffuseColor=s.scale(textured?.96:.90);skin.emissiveColor=s.scale(.13);
-  brow.diffuseColor=hc.scale(.72);
+  brow.diffuseColor=hc.scale(.72);authoredHair.brow.mat.diffuseColor=hc.scale(.85);authoredHair.brow.mat.emissiveColor=hc.scale(.055);
   iris.diffuseColor=color(({blue:"#457cb1",green:"#437449",brown:"#603823",grey:"#758391"})[a.eyes]||"#876338");
   const positions=anatomical.slice(),colors=[];
   const sex=a.gender==="female"?.42:-.42;
@@ -232,6 +274,10 @@ export function attachAnatomicalHead(scene,parts){
     grain*(1-tint*(.065*lip+.026*orbital))*(1-coverage)+hc.r*coverage,
     grain*(1-tint*(.25*lip+.055*flush+.024*nose+.035*orbital))*(1-coverage)+hc.g*coverage,
     grain*(1-tint*(.20*lip+.040*flush+.02*nose+.035*orbital))*(1-coverage)+hc.b*coverage,1);
+  }
+  if(authored){
+   const asset=authoredHair[a.hairStyle];fitAnchored(asset,positions);
+   asset.mat.diffuseColor=hc.scale(1.16);asset.mat.emissiveColor=hc.scale(.08);
   }
   if(fitted){
    const p=[],norm=[];for(const [a,b,c,wa,wb,wc,dx,dy,dz] of scalp.samples){

@@ -7,9 +7,9 @@ scene.clearColor=new B.Color4(.13,.19,.27,1);
 const hemi=new B.HemisphericLight("preview-hemi",new B.Vector3(0,1,0),scene);hemi.intensity=.61;hemi.groundColor=new B.Color3(.30,.27,.25);
 const key=new B.DirectionalLight("preview-key",new B.Vector3(-.45,-.8,-.7),scene);key.position.set(3,5,6);key.intensity=.58;
 const rim=new B.DirectionalLight("preview-rim",new B.Vector3(.4,-.5,.8),scene);rim.intensity=.36;rim.diffuse=new B.Color3(.78,.87,1);
-const look={face:"oval",eyes:"hazel",gender:"male",skinMaterial:"textured",skin:"#d6a27e",hair:"#503a32",outfit:"#385b78",trousers:"#303b4a",hairStyle:"classic",outfitStyle:"varsity",hat:"none",glasses:"none",beard:"none",bottoms:"jeans",shoes:"trainers"};
+const look={face:"oval",eyes:"hazel",gender:"male",skinMaterial:"textured",skin:"#d6a27e",hair:"#503a32",outfit:"#385b78",trousers:"#303b4a",hairStyle:"classic",hairModel:"authored",outfitStyle:"varsity",hat:"none",glasses:"none",beard:"none",bottoms:"jeans",shoes:"trainers"};
 const get=id=>document.getElementById(id), options={
- kit:kits.map(k=>[k.id,k.name]),skinMaterial:[["textured","Authored skin detail"],["sculpt","Sculpt tint only"]],gender:["male","female"],face:["oval","angular","round"],
+ kit:kits.map(k=>[k.id,k.name]),hairModel:[["authored","Authored when fitted"],["sculpt","Existing sculpt"]],skinMaterial:[["textured","Authored skin detail"],["sculpt","Sculpt tint only"]],gender:["male","female"],face:["oval","angular","round"],
  skin:["#ffdbbf","#f1c7a5","#d6a27e","#ba7959","#a96f4f","#865238","#70452f","#472b24"].map((x,i)=>[x,["Porcelain","Ivory","Warm beige","Caramel","Golden tan","Chestnut","Deep brown","Espresso"][i]]),
  hair:["#241b18","#503a32","#a8753e","#d8c18a","#8b929c"].map((x,i)=>[x,["Black","Brown","Auburn","Blonde","Silver"][i]]),
  eyes:["hazel","blue","green","brown","grey"],hairStyle:["classic","long","bun","spiky","curly","crop","bob","ponytail","side part","twin buns","curly bob","long curls"],
