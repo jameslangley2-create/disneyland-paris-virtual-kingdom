@@ -175,16 +175,38 @@ export function createExplorer(scene, player, appearance, simple = false, studio
     },material,parent, true, true);
   }
   const cord=(name,points,r,material,parent=root)=>sweep(name,points.map(p=>[...p,r]),material,parent,8);
-  // Repeating woven grain in garment UVs. One texture for all dyed fabric.
-  const pixels=new Uint8Array(64*64*4);
-  for(let y=0;y<64;y++)for(let x=0;x<64;x++){
-    const hash=((Math.imul(x+1,73856093)^Math.imul(y+1,19349663))>>>0);
-    const yarn=237+(hash%10)+((x+y)%2?2:0);
-    pixels.set([yarn,yarn,yarn,255],4*(64*y+x));
+  // Dye-neutral wool, denim twill and ribbing. Texture and height stay
+  // low resolution and mipmapped; staff on the simple rig use diffuse only.
+  function cloth(kind){
+    const n=128,rgba=new Uint8Array(n*n*4),height=new Float32Array(n*n),normal=new Uint8Array(n*n*4);
+    for(let y=0;y<n;y++)for(let x=0;x<n;x++){
+      const i=y*n+x,hash=((Math.imul(x+1,73856093)^Math.imul(y+1,19349663))>>>0);
+      const grain=(hash%251)/250-.5,u=x/n,v=y/n;
+      const warp=Math.sin(x*Math.PI/2),weft=Math.sin(y*Math.PI/2);
+      const thread=kind==="denim"?Math.sin((x+y)*Math.PI/2)*.72+.28*warp:
+        kind==="rib"?Math.cos(x*Math.PI/3)*.86+.14*weft:(warp*weft*.66+.34*Math.sin((x-y)*Math.PI/2));
+      const fleck=1.8*Math.sin(2*Math.PI*(u*3+v*2))*Math.sin(2*Math.PI*(v*4-u));
+      const level=Math.max(0,Math.min(255,239+thread*8+grain*7+fleck+(kind==="denim"?2:0)));
+      rgba.set([level,level,level,255],4*i);height[i]=thread*.027+grain*.006;
+    }
+    for(let y=0;y<n;y++)for(let x=0;x<n;x++){
+      const dx=height[y*n+(x+1)%n]-height[y*n+(x+n-1)%n],dy=height[((y+1)%n)*n+x]-height[((y+n-1)%n)*n+x],len=Math.sqrt(1+dx*dx+dy*dy);
+      normal.set([128-127*dx/len,128-127*dy/len,128+127/len,255],4*(y*n+x));
+    }
+    const diffuse=B.RawTexture.CreateRGBATexture(rgba,n,n,scene,true,false,B.Texture.TRILINEAR_SAMPLINGMODE);
+    diffuse.name="guest-"+kind+"-weave";diffuse.uScale=kind==="rib"?3:2;diffuse.vScale=kind==="rib"?1.6:2.4;diffuse.anisotropicFilteringLevel=4;
+    let bump=null;
+    if(studio&&!simple){bump=B.RawTexture.CreateRGBATexture(normal,n,n,scene,true,false,B.Texture.TRILINEAR_SAMPLINGMODE);bump.name="guest-"+kind+"-micro-normal";bump.gammaSpace=false;bump.level=.15;bump.uScale=diffuse.uScale;bump.vScale=diffuse.vScale;}
+    return {diffuse,bump};
   }
-  const weave=B.RawTexture.CreateRGBATexture(pixels,64,64,scene,true,false,B.Texture.TRILINEAR_SAMPLINGMODE);
-  weave.uScale=2;weave.vScale=2;
-  for(const material of [coat,coatEdge,pants,pantsEdge,shirt])material.diffuseTexture=weave;
+  const wool=cloth("wool"),denim=cloth("denim"),rib=cloth("rib"),weave=wool.diffuse;
+  function textile(mat,finish,shine=.022){
+    mat.diffuseTexture=finish.diffuse;mat.bumpTexture=finish.bump;
+    mat.specularColor.set(shine,shine,shine);mat.specularPower=27;
+  }
+  for(const material of [coat,shirt,capeMat,canvasWhite,highCanvas,trainerPanel])textile(material,wool);
+  for(const material of [coatEdge,pantsEdge])textile(material,rib,.025);
+  textile(pants,denim);
   const legScale=simple?1:1.105;
   const legs=node("lower-body",root,0,0,0);
   legs.scaling.set(1,legScale,1);
@@ -955,6 +977,8 @@ export function createExplorer(scene, player, appearance, simple = false, studio
   skinHead.position.y=2.59;
   function dress(a){
     face.apply(a);
+    textile(pants,a.bottoms==="jeans"?denim:wool);
+    textile(pantsEdge,a.bottoms==="jeans"?denim:rib,.023);
     if(studio){
       const buzz=a.hairStyle==="buzz cut",fade=a.hairStyle==="taper fade";
       hairCap.setEnabled(a.hairStyle!=="bald");

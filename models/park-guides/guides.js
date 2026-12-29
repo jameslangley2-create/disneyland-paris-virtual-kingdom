@@ -1,0 +1,106 @@
+import {guideLayout} from './layout.js?v=1';
+// Build guides from the same joint-local explorer rig used by guests. Only
+// the visible neutral-pose mesh is retained, batched by material, avoiding a
+// duplicate dressing room, animated limbs, inactive styles or shadow casters.
+export function buildParkGuides(scene,makeAvatar,onTalk,{withHotelLobby=false,placements=guideLayout}={}){
+  const B=BABYLON, guides=[];
+  for(const placement of placements){
+    const before={materials:new Set(scene.materials),textures:new Set(scene.textures),lights:new Set(scene.lights),
+      meshes:new Set(scene.meshes),nodes:new Set(scene.transformNodes),skeletons:new Set(scene.skeletons)};
+    const source=new B.TransformNode("park-guide-source",scene);
+    const root=new B.TransformNode("park-guide-"+placement.id,scene);
+    try{
+      const look={face:"oval",outfitStyle:"classic",trousers:"#26364b",bottoms:"chinos",
+        shoes:"boots",hat:"none",glasses:"none",beard:"none",earrings:"none",freckles:"none",build:"average",
+        eyeShape:"almond",eyeSize:"medium",brows:"natural",nose:"classic",...placement.look};
+      const parts=makeAvatar(scene,source,look);
+      parts.updatePose?.(0);
+      const active=parts.meshes.filter(m=>m.isEnabled()&&m.getTotalVertices()>0);
+      if(!active.length)throw Error("guide avatar has no visible geometry");
+      const groups=new Map();
+      for(const mesh of active){
+        // Baking at the scene origin keeps the world left/right orientation.
+        // Compact actors are never skeleton-driven.
+        mesh.computeWorldMatrix(true);
+        const m=mesh.material,key=m?.uniqueId+":"+mesh.getVerticesDataKinds().sort().join(",");
+        if(!groups.has(key))groups.set(key,{material:m,pieces:[]});
+        groups.get(key).pieces.push(mesh);
+      }
+      const merged=[];
+      for(const {material,pieces} of groups.values()){
+        // Babylon bakes each mesh's complete world transform into the batch.
+        const batch=B.Mesh.MergeMeshes(pieces,true,true);
+        if(!batch)throw Error("Guide material batch failed");
+        batch.name="park-guide-"+placement.id+"-"+(material?.name||"body");
+        batch.parent=root;batch.material=material;batch.isPickable=true;
+        merged.push(batch);
+      }
+      // The original avatar contains unused styles; dispose their geometry and
+      // dedicated lights/materials/textures, retaining only the merged look.
+      source.dispose(false,false);
+      for(const l of scene.lights.filter(l=>!before.lights.has(l)))l.dispose();
+      for(const s of scene.skeletons.filter(s=>!before.skeletons.has(s)))s.dispose();
+      const badgeMaterial=new B.StandardMaterial("park-guide-badge-"+placement.id,scene);
+      badgeMaterial.diffuseColor=B.Color3.FromHexString("#e9c681");badgeMaterial.specularPower=100;
+      const badge=B.MeshBuilder.CreateSphere("park-guide-name-badge-"+placement.id,{diameter:1,segments:10},scene);
+      badge.parent=root;badge.position.set(-.15,2.01,.23);badge.scaling.set(.13,.074,.025);badge.material=badgeMaterial;
+      merged.push(badge);
+      if(placement.lobby){
+        // Distinct formal hotel uniform: brass shoulder flashes and a
+        // cream-gold cravat, not a real-world branded costume.
+        const cream=new B.StandardMaterial("hotel-reception-cravat",scene);
+        cream.diffuseColor=B.Color3.FromHexString("#f3ead0");
+        const tie=B.MeshBuilder.CreateBox("hotel-reception-cravat",{width:.096,height:.15,depth:.037},scene);
+        tie.parent=root;tie.position.set(0,2.14,.219);tie.rotation.z=Math.PI/4;tie.material=cream;merged.push(tie);
+        for(const side of [-1,1]){
+          const trim=B.MeshBuilder.CreateBox("hotel-reception-epaulette",{width:.16,height:.032,depth:.112},scene);
+          trim.parent=root;trim.position.set(side*.25,2.08,.014);trim.rotation.z=side*-.1;trim.material=badgeMaterial;merged.push(trim);
+        }
+      }
+      const used=new Set(merged.map(m=>m.material));
+      for(const m of scene.materials.filter(m=>!before.materials.has(m)&&!used.has(m)))m.dispose(false,false);
+      const textures=new Set([...used].flatMap(m=>m?.getActiveTextures?.()||[]));
+      for(const t of scene.textures.filter(t=>!before.textures.has(t)&&!textures.has(t)))t.dispose();
+      root.position.set(placement.x,0,placement.z);root.rotation.y=placement.yaw;
+      const guide={...placement,root,meshes:merged};
+      // Don't advertise a door when the independently loaded lobby model is
+      // unavailable (e.g. an older cached build or fallback recovery scene).
+      if(!withHotelLobby&&!guide.lobby&&guide.id!=="station"){
+        guide.moreLabel="Where should I go next?";
+        guide.more="Follow the central approach beneath the hotel to the park entrance.";
+      }
+      const action=new B.ActionManager(scene);
+      action.registerAction(new B.ExecuteCodeAction(B.ActionManager.OnPickTrigger,()=>onTalk(guide)));
+      for(const m of merged){m.isPickable=true;m.actionManager=action;}
+      guides.push(guide);
+    }catch(error){
+      // If a browser loses graphics resources, no invisible helper collision
+      // is left behind and the rest of the park remains usable.
+      for(const n of scene.transformNodes.filter(n=>!before.nodes.has(n)))if(!n.isDisposed())n.dispose(false,false);
+      for(const m of scene.meshes.filter(m=>!before.meshes.has(m)))if(!m.isDisposed())m.dispose(false,false);
+      for(const l of scene.lights.filter(l=>!before.lights.has(l)))l.dispose();
+      for(const s of scene.skeletons.filter(s=>!before.skeletons.has(s)))s.dispose();
+      for(const m of scene.materials.filter(m=>!before.materials.has(m)))m.dispose(false,false);
+      for(const t of scene.textures.filter(t=>!before.textures.has(t)))t.dispose();
+      console.warn("Park guide unavailable:",placement.id,error);
+    }
+  }
+  return guides;
+}
+
+// Render only actors within the surrounding arrival zone. A subtle turn
+// towards a nearby visitor makes the hosts attentive without full animation
+// rigs ticking all over the park.
+export function updateParkGuides(guides,p,dt,{gateOpened=false,reduceMotion=false,talking=null,inLobby=false}={}){
+  for(const g of guides){
+    const dx=p.x-g.x,dz=p.z-g.z,d=Math.hypot(dx,dz);
+    const visible=!!g.lobby===inLobby&&(!g.inside||gateOpened)&&d<54;
+    if(g.root.isEnabled()!==visible)g.root.setEnabled(visible);
+    if(!visible)continue;
+    const angle=Math.atan2(dx,dz)-g.yaw;
+    const toward=Math.max(-.52,Math.min(.52,Math.atan2(Math.sin(angle),Math.cos(angle))));
+    const target=g.yaw+(d<6&&!reduceMotion&&talking!==g.id?toward:0);
+    if(talking===g.id||reduceMotion)g.root.rotation.y=target;
+    else g.root.rotation.y+=(target-g.root.rotation.y)*Math.min(1,dt*3.6);
+  }
+}

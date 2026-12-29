@@ -1,0 +1,41 @@
+import assert from "node:assert/strict";
+import {createRequire} from "node:module";
+import {resolve} from "node:path";
+import {readFileSync} from "node:fs";
+import {hotelPin,hotelReceptionist,purchaseHotelPin} from "../models/hotel-lobby/reception.js";
+import {lobbyBlocks,roomSpawn} from "../models/hotel-lobby/layout.js";
+import {guideInRange,guideBlocks,nearestGuide,guideLayout} from "../models/park-guides/layout.js";
+import {buildParkGuides,updateParkGuides} from "../models/park-guides/guides.js";
+import {createExplorer} from "../avatar.js";
+const make=coins=>({coins,pins:[],ownedItems:[],displayedPins:[],activePin:null});
+let s=make(250);assert.equal(hotelPin.price,200);assert.equal(hotelPin.rarity,"Limited Edition");
+assert.deepEqual(purchaseHotelPin(s),{status:"purchased",displayed:true});
+assert.equal(s.coins,50);assert.deepEqual(s.pins,[hotelPin.id]);assert.deepEqual(s.ownedItems,[hotelPin.id]);assert.equal(s.activePin,hotelPin.id);
+const saved=JSON.stringify(s);assert.deepEqual(purchaseHotelPin(s),{status:"owned"});assert.equal(JSON.stringify(s),saved);
+s=make(199);const before=JSON.stringify(s);assert.equal(purchaseHotelPin(s).status,"insufficient");assert.equal(JSON.stringify(s),before);
+s=make(200);s.displayedPins=Array.from({length:15},(_,i)=>"old"+i);s.activePin="old2";
+assert.deepEqual(purchaseHotelPin(s),{status:"purchased",displayed:false});assert.equal(s.coins,0);assert(s.pins.includes(hotelPin.id));assert.equal(s.displayedPins.length,15);assert.equal(s.activePin,"old2");
+assert(!lobbyBlocks(hotelReceptionist.x,hotelReceptionist.z));assert(guideBlocks([hotelReceptionist],hotelReceptionist.x,hotelReceptionist.z));
+const visit={x:hotelReceptionist.x,z:.6,y:0};
+assert(!lobbyBlocks(visit.x,visit.z)&&!guideBlocks([hotelReceptionist],visit.x,visit.z));assert(guideInRange(hotelReceptionist,visit,false));
+assert.equal(nearestGuide([hotelReceptionist],visit,false).id,hotelReceptionist.id);
+assert(!guideInRange(hotelReceptionist,roomSpawn,false));
+// Grid path from spawn to the public face of reception, preserving exit.
+const todo=[[roomSpawn.x,8]],seen=new Set([roomSpawn.x+",8"]);let reached=false;
+while(todo.length){const [x,z]=todo.shift();if(Math.abs(x-visit.x)<.75&&Math.abs(z-visit.z)<.75){reached=true;break;}
+ for(const [dx,dz] of [[.5,0],[-.5,0],[0,.5],[0,-.5]]){const a=x+dx,b=z+dz,k=a+","+b;
+  if(seen.has(k)||lobbyBlocks(a,b)||guideBlocks([hotelReceptionist],a,b))continue;seen.add(k);todo.push([a,b]);}}
+assert(reached,"public desk approach stays walkable");
+const req=createRequire(import.meta.url),B=globalThis.BABYLON=req(process.env.BABYLON_LOCAL_JS?resolve(process.env.BABYLON_LOCAL_JS):"babylonjs");
+const engine=new B.NullEngine(),scene=new B.Scene(engine);
+const guides=buildParkGuides(scene,(sc,node,look)=>createExplorer(sc,node,look,true),()=>{}, {withHotelLobby:true,placements:[hotelReceptionist]});
+assert.equal(guides.length,1);assert(guides[0].meshes.some(m=>m.name==="hotel-reception-cravat"));
+assert(guides[0].meshes.length<34&&guides[0].meshes.every(m=>m.getVerticesData(B.VertexBuffer.PositionKind).every(Number.isFinite)));
+updateParkGuides(guides,visit,.016,{inLobby:false});assert(!guides[0].root.isEnabled());
+updateParkGuides(guides,visit,.016,{inLobby:true});assert(guides[0].root.isEnabled());
+scene.dispose();engine.dispose();
+const source=readFileSync(new URL("../game.js",import.meta.url),"utf8");
+const art=source.slice(source.indexOf("const pinCatalog="),source.indexOf("const keys = new Set();"));
+const result=new Function("hotelPin",art+"return {pin:pinById(hotelPin.id),art:pinArtwork(hotelPin)};")(hotelPin);
+assert.equal(result.pin,hotelPin);assert.match(result.art,/Disneyland Hotel collectible enamel badge/);assert.match(result.art,/>HOTEL<\/text>/);
+console.log("PASS hotel pin art/catalog, purchase, duplicate, insufficient funds, full lanyard, lobby reception collision, approach, zone visibility and compact uniform");

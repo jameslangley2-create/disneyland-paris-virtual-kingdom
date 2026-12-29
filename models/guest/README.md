@@ -47,3 +47,6 @@ The rig checks exercise 576 combinations of body, build, face, skin tone and kit
 
 ## Grooming and face detail pass 3
 Six additional hairstyles: textured crop, taper fade (new short brown-haired default), slick back, layered waves, buzz cut and bald. Five additional facial-hair choices: heavy stubble, short boxed beard, circle beard, Van Dyke and handlebar moustache. Existing options remain. Individual tapered 3D facial hairs follow the shaped head with shared colour and a matching soft painted underlayer. Smaller iris and eye aperture, softer brow and cheek shading, and a more restrained expression reduce the doll-like look; this is still a stylised character rig, not a photorealistic scan. Saved colours, hair and accessories remain independent.
+
+## Character materials pass 4
+Subdued, more adult facial proportions, smaller ears with fitted jewellery, refined nose/cheek sculpt and quieter closed mouth. The 128px generated pore relief complements the existing skin tint; wool, denim twill and ribbing use original mipmapped weave and low-intensity normal maps for the player. Staff use the diffuse material variant to keep the rig lightweight. The default light-skinned, no-earring taper fade guest and all existing styles are retained.

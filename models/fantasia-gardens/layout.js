@@ -12,6 +12,10 @@ export const parterres=[-1,1].flatMap(s=>[
   {x:s*17.1,z:70.0,rx:2.0,rz:3.1},
   {x:s*31.8,z:70.0,rx:2.0,rz:3.1},
 ]);
+// Two quiet, rock-lined ornamental cascades and small scenic shelters on
+// the outer garden paths. This is compressed to the existing game site plan.
+export const streamGardens=[-1,1].map(s=>({x:s*26.8,z:73.2,rx:2.05,rz:1.90}));
+export const viewGazebos=[-1,1].map(s=>({x:s*32.4,z:79.2,rx:1.90,rz:1.90}));
 export const hotel={x:0,z:49.8,yaw:Math.PI,halfW:40,openingHalf:7.2,frontZ:54.95,backZ:45.4,admissionZ:47,canopyFrontZ:56.5};
 export const admissionPosts=[-6.55,-4.0,-1.50,1.50,4.0,6.55].map(x=>({x,z:47.0,r:.31}));
 export const ticketBooths=[-1,1].map(s=>({x:s*5.9,z:52.35,halfW:1.02,halfD:1.15}));
@@ -28,7 +32,7 @@ export function stationBlocks(x,z,pad=.34){return stationPiers.some(b=>Math.hypo
 
 export const canopyPosts=[-8.03,8.03].flatMap(x=>[{x,z:hotel.z+3.96,r:.29},{x,z:hotel.z+6.58,r:.29}]);
 export function ellipseBlocks(b,x,z,pad=.34){return ((x-b.x)/(b.rx+pad))**2+((z-b.z)/(b.rz+pad))**2<1;}
-export function gardenBlocks(x,z,pad=.34){return [pond,floral,...sideBeds,...parterres].some(b=>ellipseBlocks(b,x,z,pad));}
+export function gardenBlocks(x,z,pad=.34){return [pond,floral,...sideBeds,...parterres,...streamGardens,...viewGazebos].some(b=>ellipseBlocks(b,x,z,pad));}
 export function admissionBlocks(x,z,pad=.34){
   if(z>=hotel.backZ-pad&&z<=hotel.frontZ+pad&&Math.abs(x)>hotel.openingHalf)return true;
   return [...admissionPosts,...canopyPosts].some(b=>Math.hypot(x-b.x,z-b.z)<b.r+pad)||ticketBooths.some(b=>boxFootprint(b,x,z,pad));

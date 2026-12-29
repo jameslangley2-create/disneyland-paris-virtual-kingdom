@@ -1,5 +1,5 @@
-import {loadExplorer} from "../../avatar.js?v=guest3";
-export {fittingRoom,lightRoom,contactShadow} from "./fitting.js";
+import {loadExplorer} from "../../avatar.js?v=guest4";
+export {fittingRoom,lightRoom,contactShadow} from "./fitting.js?v=guest4";
 export {backCrest} from "./tailoring.js";
 import {tailor} from "./tailoring.js";
 export {curls,puff,hairChoices,groomedStyles} from "./hair.js?v=guest3";
@@ -38,11 +38,11 @@ export function fitBody(p,a){
   p.torsoRig.scaling.set(width,1,.97+(chest-1)*.64);
   p.hips.scaling.set(hips*(female?1.036:.971),1,female?1.046:.97);
   p.hips.position.y=.019;
-  p.neck.scaling.set((female?.715:.800)/width,female?1.048:1.026,female?.733:.814);
+  p.neck.scaling.set((female?.693:.767)/width,female?1.048:1.026,female?.706:.790);
   p.neck.position.y=-.028;
   // A smaller adult head-to-body ratio while preserving the joint-local
   // attachment spaces shared by hats, hair, eyes and glasses.
-  p.head.scaling.set((female?.678:.694)*(a.face==="round"?1.04:a.face==="angular"?.97:1),female?.635:.639,.659);
+  p.head.scaling.set((female?.652:.667)*(a.face==="round"?1.04:a.face==="angular"?.97:1),female?.626:.630,.642);
   p.armPivots.forEach((arm,i)=>{
     arm.position.set((i?1:-1)*(female?.344:.386)*width,2.123,0);
     arm.scaling.set(limb*(female?.854:1),1,limb*(female?.898:1));
@@ -74,7 +74,7 @@ export function fitBody(p,a){
     const {coat,coatEdge,pants,pantsEdge,hair,skin,complexion}=p.materials;
     for(const m of [coat,coatEdge,pants,pantsEdge,hair,skin,complexion]){
       const c=m.diffuseColor;
-      const gain=.06+.76*Math.max(0,1-Math.max(c.r,c.g,c.b));
+      const gain=.065+.66*Math.max(0,1-Math.max(c.r,c.g,c.b));
       m.emissiveColor.set(Math.min(.198,c.r*gain),Math.min(.19,c.g*gain),Math.min(.18,c.b*gain));
     }
     p.fill.renderPriority=1;
@@ -91,6 +91,7 @@ export function createFace(api){
   head.setVerticesData(B.VertexBuffer.UVKind,Array.from({length:base.length/3},(_,i)=>
     [.5+base[3*i],base[3*i+2]>.105?.5+base[3*i+1]:.018]).flat());
   const pores=skinTexture(B,api.scene,false),flecks=skinTexture(B,api.scene,true);
+  complexion.bumpTexture=skinRelief(B,api.scene);
   
   const eyes=makeEyes(api);
   const smile=new B.MorphTarget("smile",.5,api.scene);
@@ -116,19 +117,19 @@ export function createFace(api){
   const accent=material("ear-stud","#e6a84c",.6,100);
   const hoops=[];
   for(const s of [-1,1]){
-    const ear=ball("ear",s*.349,-.040,-.026,.131,.192,.099,skin,skinHead,18);
+    const ear=ball("ear",s*.336,-.041,-.028,.106,.172,.090,skin,skinHead,18);
     ear.rotation.z=-s*.27;
-    const well=ball("concha",s*.373,-.034,.011,.059,.102,.024,inner,skinHead,14);
+    const well=ball("concha",s*.357,-.035,.007,.043,.083,.016,inner,skinHead,14);
     well.rotation.z=-s*.24;
-    sweep("ear-fold",[[.35,-.07,.022,.009],[.364,-.043,.028,.014],[.383,-.014,.024,.009],
-      [.373,.005,.026,.007],[.355,.002,.025,.002]].map(([x,y,z,r])=>[s*x,y,z,r]),skin,skinHead,8);
-    ball("ear-stud",s*.349,-.111,.019,.029,.031,.026,accent,skinHead,12);
+    sweep("ear-fold",[[.339,-.068,.019,.007],[.350,-.043,.026,.010],[.365,-.018,.020,.007],
+      [.357,.002,.022,.006],[.341,.002,.021,.002]].map(([x,y,z,r])=>[s*x,y,z,r]),skin,skinHead,8);
+    ball("ear-stud",s*.337,-.104,.017,.024,.026,.022,accent,skinHead,12);
     const hoop=api.add(B.MeshBuilder.CreateTorus("avatar-hoop",{
       diameter:.124,thickness:.012,tessellation:24
     },api.scene),accent,skinHead);
     hoop.rotation.x=Math.PI*.5;
     const pivot=new B.TransformNode("earring-pivot",api.scene);
-    pivot.parent=skinHead;pivot.position.set(s*.352,-.114,.021);
+    pivot.parent=skinHead;pivot.position.set(s*.341,-.104,.018);
     hoop.parent=pivot;hoop.position.y=-.062;
     hoops.push([s,pivot]);
   }
@@ -210,8 +211,10 @@ export function createFace(api){
       const width=a.face==="round"?.083*jaw+.052*cheek:a.face==="angular"?.049*jaw-.034*cheek:0;
       positions[i]=x*(1+width+(a.gender==="male"?.045*jaw:0)
         +(a.nose==="broad"?.29:a.nose==="button"?-.14:0)*nose);
-      positions[i+1]=y+nose*(a.nose==="button"?.013:0)-.011*g(u-.119,y+.159,.049,.055)*clamp(z/.18);
-      positions[i+2]=z+nose*(a.nose==="button"?-.014:a.nose==="broad"?.008:0);
+      const forward=clamp(z/.18),chin=g(x,y+.305,.11,.075);
+      positions[i+1]=y+nose*(a.nose==="button"?.013:0)-.017*g(u-.119,y+.159,.049,.055)*forward-.009*chin*forward;
+      positions[i+2]=z+nose*(a.nose==="button"?-.014:a.nose==="broad"?.008:0)+
+        forward*(.008*g(x,y-.013,.045,.087)+.009*cheek-.005*g(u-.045,y+.087,.015,.009)-.004*g(x,y+.112,.020,.021));
     }
     B.VertexData.ComputeNormals(positions,head.getIndices(),normals);
     head.updateVerticesData(P,positions,true);head.updateVerticesData(N,normals);
@@ -229,7 +232,7 @@ export function createFace(api){
       const lipWidth=mouth>0?.026+.005*Math.sin(t*5)**2:.031;
       const lip=clamp((lipWidth*taper-Math.abs(mouth))/.006+.37)*clamp((.132-u)/.012)*front;
       const slit=g(0,mouth,1,.0027)*clamp((.133-u)/.012)*front;
-      const pit=g(u-.042,y+.086,.014,.006)*front;
+      const pit=g(u-.042,y+.086,.012,.005)*front;
       const cheeks=g(u-.19,y+.038,.115,.072)*front;
       const socket=g(u-.151,y-.081,.106,.065)*front;
       const flush=cheeks+.88*g(x,y+.059,.062,.050)*front;
@@ -240,7 +243,7 @@ export function createFace(api){
       const fuzz=beardMask*clamp((z+.06)/.085)*(1-lip)*
         (beard==="stubble"?.20:beard==="heavy stubble"?.43:beard==="full beard"?.86:beard==="short boxed beard"?.79:beard?.includes("moustache")?.85:.73)*
         (.92+.08*Math.sin(Math.sin(i*1245.64)*498));
-      const tone=ao*(1-.64*slit-.76*pit)*(1+.17*g(x,y+.085,.080,.027)*front);
+      const tone=ao*(1-.60*slit-.59*pit)*(1+.09*g(x,y+.085,.080,.027)*front);
       const j=i/3*4;
       const pigment=lip*(mouth>0?1:.78)*(a.gender==="female"?1.36:1);
       colours[j]=tone*(1+.039*flush-.078*pigment)*(1-fuzz)+hairTone[0]*fuzz;
@@ -253,11 +256,11 @@ export function createFace(api){
   function apply(a){
     const tint=B.Color3.FromHexString(a.skin);
     complexion.diffuseTexture=a.freckles==="light"?flecks:pores;
-    complexion.diffuseColor=tint.scale(.828);complexion.emissiveColor=tint.scale(.19);
+    complexion.diffuseColor=tint.scale(.828);complexion.emissiveColor=tint.scale(.145);
     complexion.specularColor.set(.029,.022,.019);complexion.specularPower=45;
-    skin.diffuseColor=tint.scale(.842);skin.emissiveColor=tint.scale(.152);
+    skin.diffuseColor=tint.scale(.842);skin.emissiveColor=tint.scale(.125);
     skin.specularColor.set(.041,.029,.022);
-    inner.diffuseColor.set(tint.r*.83,tint.g*.59,tint.b*.54);
+    inner.diffuseColor.set(tint.r*.75,tint.g*.63,tint.b*.58);
     hair.specularColor.set(.150,.132,.115);hair.specularPower=56;
     hair.diffuseColor.scaleInPlace(.91);
     const key=[a.face,a.gender,a.nose].join("/");
@@ -303,6 +306,25 @@ function skinTexture(B,scene,freckles){
   }
   const t=B.RawTexture.CreateRGBATexture(skinPixels.get(key),n,n,scene,true,false,B.Texture.TRILINEAR_SAMPLINGMODE);
   t.name="guest-skin-"+key;t.wrapU=t.wrapV=B.Texture.CLAMP_ADDRESSMODE;return t;
+}
+
+// Very fine original pore normal texture, neutral to all skin shades.
+// Lower contrast than the diffuse freckles; the pores remain present on
+// clean skin, while the main sculpt supplies the facial shape.
+let reliefPixels;
+function skinRelief(B,scene){
+  const n=128;
+  if(!reliefPixels){
+    const heights=new Float32Array(n*n),pixels=new Uint8Array(4*n*n);
+    let seed=17721;const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+    for(let i=0;i<heights.length;i++)heights[i]=(random()-.5)*.025-(random()<.075?random()*.035:0);
+    for(let y=0;y<n;y++)for(let x=0;x<n;x++){
+      const dx=heights[y*n+(x+1)%n]-heights[y*n+(x+n-1)%n],dy=heights[((y+1)%n)*n+x]-heights[((y+n-1)%n)*n+x],len=Math.sqrt(1+dx*dx+dy*dy);
+      pixels.set([128-127*dx/len,128-127*dy/len,128+127/len,255],4*(y*n+x));
+    }reliefPixels=pixels;
+  }
+  const t=B.RawTexture.CreateRGBATexture(reliefPixels,n,n,scene,true,false,B.Texture.TRILINEAR_SAMPLINGMODE);
+  t.name="guest-skin-pore-normal";t.gammaSpace=false;t.level=.27;t.uScale=3;t.vScale=3;return t;
 }
 
 // Snap fasteners, ribbed edges and an embroidered three-spire silhouette
