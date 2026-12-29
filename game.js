@@ -36,11 +36,11 @@ try{
 const settings=document.getElementById("settings");
 const fpsLabel=document.getElementById("fps-label");
 let fpsTime=0;
-function setResolution(){
+function renderScale(){
   const ratio=window.devicePixelRatio||1;
-  const scale=prefs.resolution==="auto"?Math.min(ratio,window.matchMedia?.("(pointer: coarse)")?.matches?1.5:2):ratio*Number(prefs.resolution);
-  engine.setHardwareScalingLevel(1/scale);
+  return prefs.resolution==="auto"?Math.min(ratio,window.matchMedia?.("(pointer: coarse)")?.matches?1.5:2):ratio*Number(prefs.resolution);
 }
+function setResolution(){engine.setHardwareScalingLevel(1/renderScale());}
 function applySettings(){
   setResolution();
   world.scene.shadowsEnabled=prefs.shadows;
@@ -1136,7 +1136,8 @@ function initAvatarPreview(){
   if(!canvas||previewEngine||!BABYLON.Engine.isSupported())return;
   try{
     previewEngine=new BABYLON.Engine(canvas,true,{preserveDrawingBuffer:false,stencil:true});
-    previewScene=new BABYLON.Scene(previewEngine);
+    previewEngine.setHardwareScalingLevel(1/renderScale());
+    previewScene=new BABYLON.Scene(previewEngine);previewScene.shadowsEnabled=prefs.shadows;
     previewScene.clearColor=new BABYLON.Color4(.13,.19,.27,1);
     const hemi=new BABYLON.HemisphericLight("preview-hemi",new BABYLON.Vector3(0,1,0),previewScene);hemi.intensity=.61;hemi.groundColor=new BABYLON.Color3(.30,.27,.25);
     const key=new BABYLON.DirectionalLight("preview-key",new BABYLON.Vector3(-.45,-.8,-.7),previewScene);key.position.set(3,5,6);key.intensity=.58;
@@ -1146,8 +1147,10 @@ function initAvatarPreview(){
     previewParts=createDetailedAvatar(previewScene,root);
     const camera=new BABYLON.ArcRotateCamera("preview-camera",Math.PI/2+.21,1.46,5.9,new BABYLON.Vector3(0,1.53,0),previewScene);
     camera.fov=.65;camera.lowerRadiusLimit=1.6;camera.upperRadiusLimit=8;camera.lowerBetaLimit=.8;camera.upperBetaLimit=1.75;camera.wheelPrecision=70;camera.panningSensibility=0;camera.attachControl(canvas,true);previewScene.activeCamera=camera;focusPreview(false);
-    const shadows=new BABYLON.ShadowGenerator(512,key);shadows.useBlurExponentialShadowMap=true;shadows.blurKernel=12;
-    root.getChildMeshes().filter(m=>m.getTotalVertices()>100).forEach(m=>shadows.addShadowCaster(m));
+    if(prefs.shadows){
+      const shadows=new BABYLON.ShadowGenerator(512,key);shadows.useBlurExponentialShadowMap=true;shadows.blurKernel=12;
+      root.getChildMeshes().filter(m=>m.getTotalVertices()>100).forEach(m=>shadows.addShadowCaster(m));
+    }
     previewEngine.resize();
     previewEngine.runRenderLoop(()=>{if(previewScene&&!document.getElementById("character-creator").classList.contains("hidden")){previewParts?.updatePose?.(Math.min(.05,previewEngine.getDeltaTime()/1000));previewScene.render();}});
   }catch(error){console.error("Character preview unavailable:",error);disposeAvatarPreview();}
@@ -1164,7 +1167,7 @@ function disposeAvatarPreview(){
   try{engineToClose.dispose();}
   catch(error){console.warn("Preview engine cleanup failed",error);}
 }
-window.addEventListener("resize",()=>previewEngine?.resize());
+window.addEventListener("resize",()=>{if(previewEngine)previewEngine.setHardwareScalingLevel(1/renderScale());});
 try{const progress=JSON.parse(localStorage.getItem("vk-progress")||"null");if(progress){if(Number.isFinite(progress.coins))state.coins=Math.max(0,progress.coins);if(Array.isArray(progress.ownedItems))state.ownedItems=progress.ownedItems.filter(x=>typeof x==="string");if(Array.isArray(progress.discoveries))progress.discoveries.forEach(x=>{if(["castle","emporium"].includes(x))state.discoveries.add(x);});ui.coins.textContent=state.coins;updateQuest();}}catch(_){}
 try{const inv=JSON.parse(localStorage.getItem("vk-inventory")||"null");if(inv){if(Array.isArray(inv.pins))state.pins=inv.pins.filter(id=>!!pinById(id));if(Array.isArray(inv.displayedPins))state.displayedPins=inv.displayedPins.filter(id=>state.pins.includes(id)).slice(0,15);if(state.displayedPins.length===0&&state.pins.length)state.displayedPins=state.pins.slice(0,Math.min(3,state.pins.length));if(state.pins.includes(inv.activePin))state.activePin=inv.activePin;if(Array.isArray(inv.items))state.inventoryItems=inv.items;}}catch(_){}
 if(!state.pins.length){const legacy={"Castle Discovery Pin":"castle-pin","Café Belle Pin":"cafe-pin","Discovery Arcade Pin":"arcade-pin","Castle Gifts Pin":"gifts-pin","Bakery Treat Pin":"bakery-pin"};try{const old=JSON.parse(localStorage.getItem("vk-progress")||"null");if(Array.isArray(old?.pins)){state.pins=old.pins.map(x=>legacy[x]).filter(Boolean);state.displayedPins=state.pins.slice(0,Math.min(3,state.pins.length));}}catch(_){}}
@@ -1185,7 +1188,9 @@ function talkToHost(){
   }
   beginInteraction("host");
 }
-function insidePavilion(x,z){
+function insideHubObstacle(x,z){
+  // The outer stone basin is seven units in radius. Leave a small body margin.
+  if(Math.hypot(x,z-112)<7.35)return true;
   const across=Math.abs(z-113);
   return (x>-32.9&&x<-21.05&&across<8.45) ||
     (x>=-21.05&&x<-20.75&&across<2.05) ||
@@ -1512,8 +1517,8 @@ engine.runRenderLoop(()=>{
     const speed=(state.running||keys.has("shift")?10:6)*dt;
     const nextX=BABYLON.Scalar.Clamp(world.player.position.x+moveX*speed,-40,40);
     const nextZ=BABYLON.Scalar.Clamp(world.player.position.z+moveZ*speed,-58,145);
-    if(!atBoundary(nextX,startZ)&&!insidePavilion(nextX,startZ))world.player.position.x=nextX;
-    if((state.gateOpened||nextZ>=47.5)&&!atBoundary(world.player.position.x,nextZ)&&!insidePavilion(world.player.position.x,nextZ))world.player.position.z=nextZ;
+    if(!atBoundary(nextX,startZ)&&!insideHubObstacle(nextX,startZ))world.player.position.x=nextX;
+    if((state.gateOpened||nextZ>=47.5)&&!atBoundary(world.player.position.x,nextZ)&&!insideHubObstacle(world.player.position.x,nextZ))world.player.position.z=nextZ;
     world.player.rotation.y=Math.atan2(moveX,moveZ);
   }
   if(jumpQueued&&world.player.position.y<=.001){verticalVelocity=jumpImpulse;}

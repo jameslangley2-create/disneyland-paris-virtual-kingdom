@@ -18,7 +18,7 @@ Supported in the preview: existing starter kits, skin and hair colours, eye colo
 
 Serve the repository root locally (e.g. `python -m http.server 8000`) and open `http://localhost:8000/?avatarLab=1` to test the anatomical avatar in the actual character creator and Esplanade. The normal address opens the existing procedural avatar; it does not request any experimental assets. The prototype imports only on explicit opt-in, times out safely, disables Enter while that import is pending, and falls back to the normal rig if an experiment cannot load or construct. NPCs stay unchanged. Standard character/wardrobe save fields are used without saving the test flag or experimental options. No production deployment has been made.
 
-The branch also repositions the arrival point and initial third-person view so the avatar can be seen in front of the fountain, rather than placing the camera in the fountain jet. This is only the arrival camera correction, not general camera occlusion handling.
+The branch also repositions the arrival point and initial third-person view so the avatar can be seen in front of the fountain, rather than placing the camera in the fountain jet. This is only the arrival camera correction, not general camera occlusion handling. A small radial collision margin prevents the player walking through the fountain basin. The creator now honours the selected resolution and dynamic-shadow preference rather than always rendering its shadow map.
 
 ## Reproducible developer checks
 
@@ -28,7 +28,7 @@ These optional scripts use Playwright; they are not dependencies of the shipped 
 - `node experiments/anatomical-avatar/verify.mjs --fallback` (same checks with GLB deliberately unavailable).
 - `node experiments/anatomical-avatar/verify-game.mjs opt` (actual character creation, Esplanade arrival, keyboard movement).
 - `node experiments/anatomical-avatar/verify-game.mjs mobile` (emulated mobile creation and touch jump).
-- `node experiments/anatomical-avatar/verify-game.mjs normal` (normal player, no prototype asset requests).
+- `node experiments/anatomical-avatar/verify-game.mjs normal` (normal player, no prototype asset requests, solid fountain basin).
 - `node experiments/anatomical-avatar/verify-game.mjs fail` (injected experimental asset failure falls back, game still loads).
 
 Use `BABYLON_LOCAL_JS` with a local copy of Babylon.js for an offline QA run, and optionally `CHROMIUM_EXECUTABLE` and `CHROMIUM_ARGS_JSON` for a custom browser. These are browser software/geometry checks, not a claim about FPS on a physical phone or real GPU. Real device performance, production integration, long hair deformation and accessory fit remain outstanding.

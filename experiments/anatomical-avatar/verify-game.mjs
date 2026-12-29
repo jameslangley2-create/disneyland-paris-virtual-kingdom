@@ -42,7 +42,9 @@ try{
   const old=root.getChildMeshes().filter(m=>m.name==='avatar-head'&&m.isEnabled());
   return {found:true,anatomical:face.length,normal:old.length,position:root.position.asArray(),meshCount:root.getChildMeshes().filter(m=>m.isEnabled()).length};
  },name);
- await page.waitForFunction(()=>BABYLON.EngineStore.Instances.flatMap(e=>e.scenes).some(s=>s.getTransformNodeByName('preview-avatar-root')?.getChildMeshes().length>0),{timeout:90000});const preview=await check('preview-avatar-root'),world=await check('player');console.log('preview',JSON.stringify(preview),'world',JSON.stringify(world));
+ await page.waitForFunction(()=>BABYLON.EngineStore.Instances.flatMap(e=>e.scenes).some(s=>s.getTransformNodeByName('preview-avatar-root')?.getChildMeshes().length>0),{timeout:90000});const preview=await check('preview-avatar-root'),world=await check('player');
+ const gfx=await page.evaluate(()=>{const s=BABYLON.EngineStore.Instances.flatMap(e=>e.scenes).find(s=>s.getTransformNodeByName('preview-avatar-root'));return {shadows:s.shadowsEnabled,scale:s.getEngine().getHardwareScalingLevel(),shadowGenerators:s.lights.filter(l=>!!l.getShadowGenerator()).length}});
+ if(gfx.shadows||Math.abs(gfx.scale-1/.6)>.01||gfx.shadowGenerators!==0)throw Error('Preview graphics preferences ignored');console.log('preview',JSON.stringify(preview),'world',JSON.stringify(world));
  const enabled=mode==='opt'||mode==='mobile';
  if(preview.anatomical!==(enabled?1:0)||world.anatomical!==(enabled?1:0)||preview.normal!==(enabled?0:1)||world.normal!==(enabled?0:1))throw Error('Wrong avatar implementation');
  if(process.env.QA_SCREENSHOTS&&!mobile)await page.screenshot({path:prefix+'-creator.png',timeout:90000});
@@ -62,6 +64,13 @@ try{
  await page.waitForTimeout(500);const after=await check('player');console.log('after movement',JSON.stringify(after));if(process.env.QA_SCREENSHOTS&&!mobile)await page.screenshot({path:prefix+'-movement.png',timeout:90000});
  if(mobile&&after.position[1]<=.001)throw Error('Touch jump not observed');
  if(!mobile&&Math.hypot(after.position[0]-before.position[0],after.position[2]-before.position[2])<.02)throw Error('Movement not observed');
+ if(mode==='normal'){
+  await page.locator('#renderCanvas').evaluate(e=>e.focus());await page.keyboard.down('w');
+  try{await page.waitForFunction(()=>{const s=BABYLON.EngineStore.Instances.flatMap(e=>e.scenes).find(s=>s.getTransformNodeByName('player'));return s.getTransformNodeByName('player').position.z<119.85},{timeout:90000});await page.waitForTimeout(2000);}
+  finally{await page.keyboard.up('w')}
+  const p=await check('player'),distance=Math.hypot(p.position[0],p.position[2]-112);console.log('fountain distance',distance);
+  if(distance<7.349||distance>7.9)throw Error('Fountain collision failed');
+ }
  if(mode==='normal'&&requests.length!==0)throw Error('Normal game loaded experimental assets');
  if(errors.length)throw Error(errors.join(';'));
 }catch(e){console.error(e);process.exitCode=1}finally{await browser?.close();server.close()}
