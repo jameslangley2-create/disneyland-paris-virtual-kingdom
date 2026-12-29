@@ -5,9 +5,10 @@ import { daylightSky, lanterns } from "./daylight.js?v=2";
 import { buildGardens } from "./gardens.js?v=2";
 import { finishEsplanade } from "./esplanade-materials.js?v=03";
 import {createExplorer,prepareClassic} from "./avatar.js?v=etoile1";
-import {pavilionClock,kioskCrest,newsPoster,standards} from "./models/esplanade/details.js";
+import {pavilionClock,newsPoster,standards} from "./models/esplanade/details.js";
 import {amongFlowers} from "./models/esplanade/court.js";
 import {buildFountain,fountainRadius} from "./models/esplanade/fontaine.js?v=1";
+import {buildPinCart,cart} from "./models/pin-cart/cart.js?v=1";
 
 const avatarLab=new URLSearchParams(location.search).get("avatarLab");
 const studioRequested=avatarLab==="studio";
@@ -769,119 +770,8 @@ function makeScene() {
    const esplanadeWalk=BABYLON.MeshBuilder.CreateGround("esplanade-processional-walk",{width:26,height:36},scene);esplanadeWalk.position.set(0,.065,67);esplanadeWalk.material=hubBorder;
    const walkInset=BABYLON.MeshBuilder.CreateGround("esplanade-walk-inset",{width:20,height:34},scene);walkInset.position.set(0,.08,67);walkInset.material=paving;
    for(const side of [-1,1]){const rail=BABYLON.MeshBuilder.CreateBox("esplanade-avenue-rail",{width:.18,height:1.05,depth:31},scene);rail.position.set(side*36,.55,67);rail.material=hubIron;}
-   // Park-style pin trading kiosk with canopy, counter and enamel pin display.
-const pinStall=new BABYLON.TransformNode("esplanade-pin-trading-stall",scene);pinStall.position.set(27,0,91);
-const stallWood=dark;
-const stallCream=mat(scene,"pin-stall-cream","#f3e3c8"),stallGold=mat(scene,"pin-stall-gold","#c79c55"),stallTeal=mat(scene,"pin-stall-teal","#2c6b70"),stallRed=mat(scene,"pin-stall-red","#9b4c4c");
-const stallBase=BABYLON.MeshBuilder.CreateBox("pin-stall-base",{width:11.5,height:.35,depth:9.2},scene);stallBase.position.y=.18;stallBase.material=stallCream;stallBase.parent=pinStall;
-const stallCounter=BABYLON.MeshBuilder.CreateBox("pin-stall-counter",{width:10.4,height:1.25,depth:1.55},scene);stallCounter.position.set(0,1.05,-2.85);stallCounter.material=stallWood;stallCounter.parent=pinStall;
-const stallCounterTop=BABYLON.MeshBuilder.CreateBox("pin-stall-countertop",{width:10.8,height:.18,depth:1.85},scene);stallCounterTop.position.set(0,1.76,-2.85);stallCounterTop.material=stallGold;stallCounterTop.parent=pinStall;
-const counterFront=BABYLON.MeshBuilder.CreateBox("pin-stall-counter-front",{width:9.5,height:.8,depth:.12},scene);counterFront.position.set(0,1.05,-3.64);counterFront.material=stallTeal;counterFront.parent=pinStall;
-const stallHeader=BABYLON.MeshBuilder.CreateBox("pin-stall-header",{width:9.7,height:1.05,depth:.45},scene);stallHeader.position.set(0,6.04,-5.1);stallHeader.material=stallWood;stallHeader.parent=pinStall;
-const headerFace=BABYLON.MeshBuilder.CreatePlane("pin-stall-header-face",{width:9.2,height:.78},scene);headerFace.position.set(0,6.04,-5.35);headerFace.parent=pinStall;
-const headerTex=new BABYLON.DynamicTexture("pin-stall-header-texture",{width:900,height:120},scene,false);headerTex.drawText("PIN TRADING",null,89,"bold 77px Georgia","#fff0d4","#692e39",true);
-const headerMat=new BABYLON.StandardMaterial("pin-stall-header-material",scene);headerMat.disableLighting=true;headerMat.emissiveTexture=headerTex;headerMat.backFaceCulling=false;headerFace.material=headerMat;
-const stallDisplay=BABYLON.MeshBuilder.CreateBox("pin-stall-display-board",{width:9.6,height:3.6,depth:.42},scene);stallDisplay.position.set(0,3.25,3.45);stallDisplay.material=stallCream;stallDisplay.parent=pinStall;
-const displayInner=BABYLON.MeshBuilder.CreateBox("pin-stall-display-inner",{width:8.9,height:2.95,depth:.12},scene);displayInner.position.set(0,3.25,3.18);displayInner.material=stallTeal;displayInner.parent=pinStall;
-const roof=BABYLON.MeshBuilder.CreateBox("pin-stall-canopy-roof",{width:12.2,height:.55,depth:9.8},scene);roof.position.set(0,6.05,0);roof.material=stallRed;roof.parent=pinStall;
-for(const x of [-5.1,5.1])for(const z of [-3.9,3.9]){const post=BABYLON.MeshBuilder.CreateBox("pin-stall-canopy-post",{width:.38,height:5.8,depth:.38},scene);post.position.set(x,2.9,z);post.material=stallWood;post.parent=pinStall;}
-for(let i=0;i<6;i++){const stripe=BABYLON.MeshBuilder.CreateBox("pin-stall-canopy-valance",{width:2,height:.75,depth:.22},scene);stripe.position.set(-5+i*2,5.68,-4.9);stripe.material=i%2?stallCream:stallRed;stripe.parent=pinStall;}
- const stallRoofEdge=BABYLON.MeshBuilder.CreateBox("pin-stall-roof-edge",{width:12.5,height:.24,depth:10.05},scene);stallRoofEdge.position.set(0,5.72,0);stallRoofEdge.material=stallGold;stallRoofEdge.parent=pinStall;
- for(const x of [-5.1,5.1]){
-   const postFoot=BABYLON.MeshBuilder.CreateCylinder("pin-stall-post-foot",{height:.35,diameter:.72,tessellation:12},scene);postFoot.position.set(x,.2,3.9);postFoot.material=stallGold;postFoot.parent=pinStall;
-   const postCapital=BABYLON.MeshBuilder.CreateBox("pin-stall-post-capital",{width:.72,height:.24,depth:.72},scene);postCapital.position.set(x,5.7,3.9);postCapital.material=stallGold;postCapital.parent=pinStall;
- }
-
-const stallCounterSign=BABYLON.MeshBuilder.CreatePlane("pin-stall-counter-sign",{width:5.8,height:.55},scene);stallCounterSign.position.set(0,1.05,-3.72);stallCounterSign.parent=pinStall;
-const counterTex=new BABYLON.DynamicTexture("pin-stall-counter-texture",{width:700,height:100},scene,false);counterTex.drawText("COLLECT · DISPLAY · TRADE",null,70,"bold 42px Arial","#fff2d9","#174749",true);
-const counterMat=new BABYLON.StandardMaterial("pin-stall-counter-material",scene);counterMat.disableLighting=true;counterMat.emissiveTexture=counterTex;counterMat.backFaceCulling=false;stallCounterSign.material=counterMat;
-// The open side faces west, toward the main courtyard.
-pinStall.rotation.y=Math.PI/2;
-const kioskParts=new Map();
-function kioskPiece(mesh,x,y,z,finish){
-  mesh.position.set(x,y,z);mesh.material=finish;
-  if(!kioskParts.has(finish))kioskParts.set(finish,[]);
-  kioskParts.get(finish).push(mesh);
-  return mesh;
-}
-function rail(x,y,z,width,height,depth,finish){
-  return kioskPiece(BABYLON.MeshBuilder.CreateBox("kiosk-trim",{width,height,depth},scene),x,y,z,finish);
-}
-function medallion(x,y,z,r,finish,sides=24){
-  const disk=BABYLON.MeshBuilder.CreateCylinder("enamel",{height:.056,diameter:r*2,tessellation:sides},scene);
-  disk.rotation.x=Math.PI/2;
-  return kioskPiece(disk,x,y,z,finish);
-}
-// Steep four-sided roof, gilded coping, finials and scalloped canvas.
-const canopy=BABYLON.MeshBuilder.CreateCylinder("kiosk-mansard",{diameterBottom:Math.SQRT2,diameterTop:.56,height:2.36,tessellation:4},scene);
-canopy.bakeTransformIntoVertices(BABYLON.Matrix.RotationY(Math.PI/4).multiply(BABYLON.Matrix.Scaling(12.32,1,9.92)));
-kioskPiece(canopy,0,7.44,0,stallTeal);
-rail(0,8.65,0,5.14,.17,4.12,stallGold);
-rail(0,8.84,0,4.87,.24,3.91,stallRed);
-for(const side of [-1,1]){
-  for(const end of [-1,1]){
-    const x=side*5.1,z=end*3.9;
-    rail(x,.68,z,.68,.68,.68,stallTeal);
-    for(const y of [1.04,5.22])rail(x,y,z,.64,.14,.64,stallGold);
-    rail(x-side*.52,4.79,z,.15,1.54,.18,stallCream).rotation.z=-side*.78;
-    kioskPiece(BABYLON.MeshBuilder.CreateSphere("finial",{diameter:.36,segments:10},scene),side*2.31,9.07,end*1.8,stallGold);
-  }
-  for(let j=0;j<9;j++){
-    const cloth=j%2?stallCream:stallRed;
-    rail(side*6,5.57,(j-4)*1.08,.13,.59,1.08,cloth);
-  }
-  // Two draped lanyards flank the service opening.
-  const x=side*4.21;
-  for(const arm of [-1,1]){
-    rail(x+arm*.30,4.12,-4.08,.15,2.45,.064,side<0?stallTeal:stallRed).rotation.z=-arm*.25;
-    for(let n=0;n<3;n++){
-      const y=3.44+n*.53,px=x+arm*(y-2.95)*.255;
-      medallion(px,y,-4.14,.145,stallGold,8);
-      medallion(px,y,-4.18,.103,n%2?stallCream:hubBlue,6);
-    }
-  }
-  medallion(x,2.9,-4.11,.23,stallGold);
-  medallion(x,2.9,-4.16,.166,hubBlue,6);
-  // Brass-edged, angled presentation trays.
-  rail(side*2.8,2.15,-2.92,3.04,.96,.18,stallGold).rotation.x=.52;
-  rail(side*2.8,2.2,-3.01,2.91,.86,.12,hubBlue).rotation.x=.52;
-  for(let j=0;j<5;j++){
-    const px=side*2.8+(j-2)*.54;
-    medallion(px,2.2,-3.14,.207,stallGold,j%2?8:24);
-    medallion(px,2.2,-3.18,.158,[stallCream,stallRed,stallTeal][j%3],j%2?6:16);
-  }
-}
-for(let i=0;i<12;i++){
-  const x=i-5.5,cloth=Math.floor(i/2)%2?stallCream:stallRed;
-  medallion(x,5.37,-4.98,.49,cloth);
-}
-// Alternate castle and compass motifs across the six display pins.
-for(let i=0;i<6;i++){
-  const x=-3.25+i*1.3;
-  medallion(x,3.05,2.91,.58,stallGold);
-  medallion(x,3.05,2.86,.5,i%2?hubBlue:stallRed);
-  if(i%2){
-    for(let j=-1;j<=1;j++){
-      const h=j===0?.54:.34;
-      rail(x+j*.174,2.82+h/2,2.81,.155,h,.07,stallCream);
-      medallion(x+j*.174,2.82+h,2.805,.11,stallGold,4);
-    }
-  }else{
-    for(let j=0;j<4;j++)rail(x,3.05,2.81,.085,j%2?.56:.77,.064,stallCream).rotation.z=j*Math.PI/4;
-    medallion(x,3.05,2.76,.145,stallGold);
-  }
-}
-kioskCrest(scene,pinStall,rail,medallion,stallGold,stallTeal,stallCream);
-for(const [finish,parts] of kioskParts){
-  const batch=BABYLON.Mesh.MergeMeshes(parts,true,true);
-  batch.name="kiosk-"+finish.name;batch.parent=pinStall;batch.receiveShadows=true;
-  if(finish===stallTeal)shadows.addShadowCaster(batch);
-}
-const browsePins=new BABYLON.ActionManager(scene);
-browsePins.registerAction(new BABYLON.ExecuteCodeAction(BABYLON.ActionManager.OnPickTrigger,()=>openPanel("lanyard")));
-for(const piece of pinStall.getChildMeshes()){
-  piece.isPickable=true;piece.actionManager=browsePins;
-}
+   // Compact enamel-pin retail wagon, facing the fountain and courtyard.
+   buildPinCart(scene,shadows,()=>{state.activeShop="pin-stall";openPanel("shop");});
    // Formal themed walls frame the courtyard but keep the southern approach open.
    const wallStone=applySurface(mat(scene,"hub-perimeter-stone","#fff3d9"),scene,"hub-perimeter-stonework","#e6b1a2","stone",3,2);
    const wallTrim=mat(scene,"hub-perimeter-trim","#e2af53"),wallIron=mat(scene,"hub-perimeter-iron","#18615e");
@@ -1271,7 +1161,7 @@ function talkToHost(){
 function insideHubObstacle(x,z){
   // The outer stone basin is seven units in radius. Leave a small body margin.
   if(Math.hypot(x,z-112)<fountainRadius+.35||amongFlowers(x,z))return true;
-  if(Math.abs(x-27)<4.94&&Math.abs(z-91)<6.03)return true;
+  if(Math.abs(x-cart.x)<cart.halfX&&Math.abs(z-cart.z)<cart.halfZ)return true;
   if(Math.abs(x-27)<.73&&Math.abs(z-113)<5.58)return true;
   const across=Math.abs(z-113);
   return (x>-32.9&&x<-21.05&&across<8.45) ||
@@ -1332,6 +1222,7 @@ function openPanel(type){
   ui.panel.classList.remove("map-panel");
   if(type==="shop"){
     const stores={
+      "pin-stall":{name:"Pin Shop",intro:"Browse collectible enamel pins at the Esplanade cart. Collect now; player-to-player trading arrives with multiplayer.",items:[{id:"castle-pin",name:"Sleeping Beauty Castle",detail:"A golden park icon pin.",price:100},{id:"mouse-icon-pin",name:"Classic Mouse Icon",detail:"A character collection pin.",price:125},{id:"fireworks-pin",name:"Castle Fireworks",detail:"A night-time spectacular pin.",price:110}]},
       emporium:{name:"The Emporium",intro:"Collect beautiful enamel-style keepsake pins for your lanyard.",items:[{id:"castle-pin",name:"Sleeping Beauty Castle",detail:"A golden park icon pin.",price:100},{id:"mouse-icon-pin",name:"Classic Mouse Icon",detail:"A character collection pin.",price:125},{id:"fireworks-pin",name:"Castle Fireworks",detail:"A night-time spectacular pin.",price:110}]},
       cafe:{name:"Café Belle",intro:"A little Main Street memory, finished in colourful enamel.",items:[{id:"cafe-pin",name:"Café Belle",detail:"A Main Street dining pin.",price:75}]},
       arcade:{name:"Discovery Arcade",intro:"A collectible from the charm of Main Street.",items:[{id:"arcade-pin",name:"Discovery Arcade",detail:"A limited launch celebration pin.",price:90}]},
@@ -1654,7 +1545,7 @@ engine.runRenderLoop(()=>{
    guestServicesButton.classList.toggle("hidden",!nearServices);
   readNewsButton.classList.toggle("hidden",!nearNews);
   const shops=[{id:"cafe",x:-17,z:22,name:"Café Belle"},{id:"arcade",x:17,z:22,name:"Discovery Arcade"},{id:"gifts",x:-17,z:39,name:"Castle Gifts"},{id:"bakery",x:17,z:39,name:"Market Street Bakery"}];
-  const nearby=shops.find(shop=>Math.hypot(p.x-shop.x,p.z-(shop.z+8))<9);
+  const nearby=Math.hypot(p.x-(cart.x-2.9),p.z-cart.z)<5?{id:"pin-stall",name:"Pin Shop"}:shops.find(shop=>Math.hypot(p.x-shop.x,p.z-(shop.z+8))<9);
   state.nearStore=nearby?nearby.id:null;visitShopButton.classList.toggle("hidden",!nearby);if(nearby)visitShopButton.innerHTML="VISIT "+nearby.name.toUpperCase()+" <span>✦</span>";
   const actualSpeed=Math.hypot(p.x-startX,p.z-startZ)/Math.max(.001,dt);
   const parts=world.avatarParts;

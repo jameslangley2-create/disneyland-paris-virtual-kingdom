@@ -1,9 +1,9 @@
 // Original Blender meshes, exported in joint-local coordinates by models/explorer.py.
 // Read only the tightly packed position/index streams used by this asset. Keep
 // the procedural rig available for slow connections and older cached builds.
-export async function loadExplorer(asset){
+export async function loadExplorer(asset,timeoutMs=3000){
   const controller=new AbortController();
-  const timer=setTimeout(()=>controller.abort(),3000);
+  const timer=setTimeout(()=>controller.abort(),timeoutMs);
   try{
     const response=await fetch(asset ?? new URL("./models/explorer.glb?v=3",import.meta.url),{signal:controller.signal});
     if(!response.ok)throw Error(response.status);
