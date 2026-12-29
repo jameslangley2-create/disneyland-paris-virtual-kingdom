@@ -9,7 +9,7 @@ for(const side of [-1,1]){
     const x=side*15;
     hubBenches.push({id:'hub-'+side+'-'+z,x,z,yaw:Math.atan2(-x,112-z),halfW:2.5,halfD:.86,height:.975,slots:[-.85,.85]});
   }
-  for(const [x,z] of [[9,60],[8,31]])promenadeBenches.push({id:'park-'+side+'-'+z,x:side*x,z,yaw:-side*Math.PI/2,halfW:1.6,halfD:.36,height:.84,slots:[-.6,.6]});
+  for(const [x,z] of [[12,60],[8,31]])promenadeBenches.push({id:'park-'+side+'-'+z,x:side*x,z,yaw:-side*Math.PI/2,halfW:1.6,halfD:.36,height:.84,slots:[-.6,.6]});
   for(const z of [57,68,78])gardenBoxes.push({x:side*27,z,w:5.4,d:4.3,tree:true});
   for(const z of [96,128])gardenBoxes.push({x:side*33.9,z,w:4.6,d:4.6,tree:true});
   for(const z of [64,83,111,136])gardenBoxes.push({x:side*37.6,z,w:3.1,d:7.1});
@@ -42,11 +42,10 @@ export const promenadeBoxes=[];
 export const promenadeCircles=[];
 for(const side of [-1,1]){
   promenadeBoxes.push({x:side*36,z:67,halfW:.09,halfD:15.5});
-  for(const z of [66,52])promenadeBoxes.push({x:side*18,z,halfW:2.25,halfD:1.5});
+  for(const z of [66,56.6])promenadeBoxes.push({x:side*18,z,halfW:2.25,halfD:1.5});
   promenadeBoxes.push({x:side*10,z:12,halfW:1.75,halfD:1.25});
-  promenadeBoxes.push({x:side*10,z:47,halfW:1.2,halfD:1.2});
-  for(let z=-8;z<65;z+=12)promenadeCircles.push({x:side*12,z,r:.11});
-  for(let i=0;i<5;i++)promenadeBoxes.push({x:side*(18.5+i*.15),z:59-i*3.1,halfW:1.3125,halfD:.84});
+  for(let z=-8;z<65;z+=12)if(z!==52)promenadeCircles.push({x:side*12,z,r:.11});
+  for(let i=0;i<2;i++)promenadeBoxes.push({x:side*(18.5+i*.15),z:59-i*3.1,halfW:1.3125,halfD:.84});
 }
 for(let i=0;i<24;i++)promenadeCircles.push({x:(i%2===0?-1:1)*(19+Math.sin(i)*2),z:-45+Math.floor(i/2)*7.5,r:.275});
 

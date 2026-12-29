@@ -1,0 +1,10 @@
+# Fantasia Gardens → Disneyland Hotel → park admission (first reconstruction phase)
+
+The first post-Esplanade area is inspired by the real Paris entrance sequence, not a generic theme park gate. References: [Fantasia Gardens design history](https://www.designingdisney.com/parks/disneyland-paris/other-dlp/designing-disneyland-paris-fantasia-gardens/), [Disneyland Paris official hotel exterior / history](https://news.disneylandparis.com/en/disneyland-paris-to-introduce-the-royally-reimagined-5-star-disneyland-hotel/), [hotel entrance and covered admission photographs](https://www.mousehacking.com/blog/disneyland-hotel-disneyland-paris-review). No reference photos, logos, or music embedded.
+
+- The previous temporary straight promenade is replaced with warm stone paths splitting around a central pond, fountains, a raised floral Mickey portrait, flowering borders and existing benches.
+- Original pink Victorian exterior has the central clock, red mansard/turret roofs, cream detailing, arched sash windows, balconies, green awnings and a covered iron/glass admission canopy. Ground level has a real open central through route, not a solid box with a sign.
+- Existing free park admission button now appears under the hotel; the existing gate state opens low green entrance barriers. Ticket readers are physical scenery; no real-money, hotel interior, room booking or new quest mechanics.
+- The Esplanade, scenic landmarks and Main Street placeholder are preserved. The garden uses current transition coordinates (compressed relative to the real resort); this is an architectural first phase, not a surveyed replica.
+- Shared layout in `../fantasia-gardens/layout.js` defines pond, planting, admission and hotel collision. On slow connections the hotel falls back to a lightweight open-passage shell.
+- Run preview with a local HTTP server at repository root and navigate to `/models/fantasia-hotel/preview.html`. Rebuild asset: `blender -b -t 2 --python-exit-code 1 -P models/fantasia-hotel/sculpt.py`. Verify: `node models/fantasia-hotel/verify.mjs` and `node tests/park-collision.mjs`.

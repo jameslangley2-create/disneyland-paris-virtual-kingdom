@@ -2,8 +2,9 @@ import assert from 'node:assert/strict';
 import {hubBenches,promenadeBenches,gardenFootprints,gardenFixtures,promenadeBoxes,promenadeCircles,boxBlocks,circleBlocks,nearestSeat,seatPosition,standPosition,localPoint,worldPoint} from '../park-collision.js';
 import {atBoundary} from '../perimeter.js';
 import {amongFlowers} from '../models/esplanade/court.js';
+import {pond,floral,sideBeds,hotel,fantasiaBlocks,atAdmission} from '../models/fantasia-gardens/layout.js';
 const benches=[...hubBenches,...promenadeBenches];
-const blocked=(x,z)=>atBoundary(x,z)||amongFlowers(x,z)||Math.hypot(x,z-112)<7+.35||
+const blocked=(x,z)=>atBoundary(x,z)||amongFlowers(x,z)||fantasiaBlocks(x,z)||Math.hypot(x,z-112)<7+.35||
   boxBlocks({x:27,z:91,halfW:1.94,halfD:3.28},x,z)||
   (Math.abs(x-27)<.73&&Math.abs(z-113)<5.58)||
   (x>-32.9&&x<-21.05&&Math.abs(z-113)<8.45)||
@@ -27,7 +28,18 @@ for(const b of benches){
 }
 for(const b of gardenFootprints)assert(blocked(b.x,b.z),'planter centre must collide');
 for(const b of gardenFixtures)assert(blocked(b.x,b.z),'lamp centre must collide');
-for(let z=49;z<103;z+=.25)assert(!blocked(0,z),'central path '+z);
+for(let z=80;z<103;z+=.25)assert(!blocked(0,z),'gateway path '+z);
+for(const b of [pond,floral,...sideBeds])assert(blocked(b.x,b.z),'garden feature solid');
+for(let x=8;x<=38;x+=1)assert(blocked(x,hotel.z),'hotel wing solid');
+assert(!blocked(0,hotel.admissionZ+1),'open central passage');
+assert(atAdmission(0,53)&&!atAdmission(12,53)&&!atAdmission(0,61.5),'admission prompt only beneath hotel');
+// Breadth-first grid check: each path reaches admission without clipping the
+// pond, floral mound, seating, flowers or hotel. No crossing into closed park.
+for(const side of [-1,1]){
+const todo=[[0,83]],seen=new Set(['0,83']);let found=false;
+while(todo.length){const [x,z]=todo.shift();if(Math.abs(x)<2&&z===49){found=true;break;}for(const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1]]){const a=x+dx,b=z+dz,key=a+','+b;if(a*side<0||Math.abs(a)>34||b<48||b>84||seen.has(key)||blocked(a,b))continue;seen.add(key);todo.push([a,b]);}}
+assert(found,'walkable '+side+' garden route to admission');}
+
 for(let z=121;z<137;z+=.25)assert(!blocked(0,z),'arrival path '+z);
 assert(!blocked(-19.5,113),'guest services counter');
 assert(!blocked(21.6,91),'pin shop prompt');

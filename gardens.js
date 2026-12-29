@@ -1,5 +1,5 @@
 import {beds,blossom} from "./models/esplanade/court.js";
-import {hubBenches,gardenBoxes} from "./park-collision.js?v=1";
+import {hubBenches,gardenBoxes} from "./park-collision.js?v=2";
 
 // Local, seeded planting. Batch by garden section so off-screen beds can be culled.
 export function buildGardens(scene,shadows,iron,brass,wood,stone){

@@ -1,0 +1,17 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Virtual Kingdom · Fantasia Gardens</title>
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#a1bfd1;color:#ffe4ad;font:13px Arial}canvas{width:100%;height:100%;display:block;touch-action:none}nav{position:absolute;top:16px;left:50%;transform:translateX(-50%);display:flex;gap:8px}button{border:1px solid #e4c483;border-radius:17px;background:#1a2a36df;color:#ffe4ad;padding:9px 14px;cursor:pointer;font-weight:bold}</style><script src="https://cdn.babylonjs.com/babylon.js"></script></head><body><canvas aria-label="3D Fantasia Gardens and Disneyland Hotel entrance"></canvas><nav><button id="overview">Garden overview</button><button id="arrival">Guest arrival</button><button id="admission">Admission</button></nav>
+<script type="module">
+import {buildHotel} from './hotel.js?v=1';import {buildFantasiaGardens} from '../fantasia-gardens/gardens.js?v=1';import {admissionPosts} from '../fantasia-gardens/layout.js';
+const B=BABYLON,canvas=document.querySelector('canvas'),engine=new B.Engine(canvas,true,{preserveDrawingBuffer:true});const scene=new B.Scene(engine);scene.clearColor=new B.Color4(.65,.77,.85,1);scene.imageProcessingConfiguration.toneMappingEnabled=true;scene.imageProcessingConfiguration.toneMappingType=B.ImageProcessingConfiguration.TONEMAPPING_ACES;
+const sky=new B.HemisphericLight('sky',new B.Vector3(0,1,0),scene);sky.intensity=.78;sky.groundColor.set(.38,.35,.31);
+const sun=new B.DirectionalLight('sun',new B.Vector3(.46,-.88,-.5),scene);sun.position.set(-30,48,112);sun.intensity=.9;
+const camera=new B.ArcRotateCamera('orbit',Math.PI/2,1.18,73,new B.Vector3(0,8.5,61),scene);camera.fov=.88;camera.lowerRadiusLimit=9;camera.upperRadiusLimit=125;camera.attachControl(canvas,true);
+const ground=B.MeshBuilder.CreateGround('site',{width:100,height:90},scene);ground.position.z=61;const gm=new B.StandardMaterial('court-base',scene);gm.diffuseColor=B.Color3.FromHexString('#bda58e');ground.material=gm;
+const garden=buildFantasiaGardens(scene,null),model=buildHotel(scene,null);
+const metal=new B.StandardMaterial('admission-metal',scene);metal.diffuseColor=B.Color3.FromHexString('#70868a');for(const post of admissionPosts){const m=B.MeshBuilder.CreateCylinder('reader',{height:1.5,diameter:.44},scene);m.position.set(post.x,.75,post.z);m.material=metal;}
+function view(key){const portrait=innerWidth<innerHeight;camera.fov=portrait?1.03:.88;
+ if(key==='overview'){camera.setTarget(new B.Vector3(0,8.6,60));camera.alpha=Math.PI/2+.10;camera.beta=1.18;camera.radius=portrait?108:72;}
+ if(key==='arrival'){camera.setTarget(new B.Vector3(0,6.0,61));camera.alpha=Math.PI/2;camera.beta=1.39;camera.radius=portrait?81:55;}
+ if(key==='admission'){camera.setTarget(new B.Vector3(0,3.6,50));camera.alpha=Math.PI/2;camera.beta=1.46;camera.radius=portrait?25:21;}}
+for(const key of ['overview','arrival','admission'])document.getElementById(key).onclick=()=>view(key);view('overview');window.preview={scene,engine,camera,model,garden,view};engine.runRenderLoop(()=>scene.render());window.addEventListener('resize',()=>engine.resize());
+</script></body></html>
