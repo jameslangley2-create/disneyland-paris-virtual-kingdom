@@ -1,0 +1,29 @@
+// A park-facing plan: -Z leads to the castle and +X is visitor-left.
+// Both axes rotate together so west/east are never accidentally mirrored.
+export function parkMapBounds({village=false,mainStreet=true}={}){
+  return {minX:-44,maxX:village?128:44,minZ:mainStreet?-101:-64,maxZ:150};
+}
+export function parkMapProjection(w,h,bounds,player,zoom=1,mini=false,pan=null){
+  const fit=Math.min((w-18)/(bounds.maxX-bounds.minX),(h-18)/(bounds.maxZ-bounds.minZ));
+  const scale=mini?Math.min(w,h)/64:Math.max(.01,fit)*Math.max(1,zoom);
+  const clamp=(x,lo,hi)=>Math.min(hi,Math.max(lo,x));
+  const middleX=(bounds.minX+bounds.maxX)/2,middleZ=(bounds.minZ+bounds.maxZ)/2;
+  const cx=mini?player.x:zoom<=1?middleX:clamp(pan?.x??player.x,bounds.minX,bounds.maxX);
+  const cz=mini?player.z:zoom<=1?middleZ:clamp(pan?.z??player.z,bounds.minZ,bounds.maxZ);
+  return {scale,cx,cz,sx:x=>w/2-(x-cx)*scale,sy:z=>h/2+(z-cz)*scale};
+}
+export function mapZoneName(world){
+  const {x,z}=world.player.position;
+  if(world.lobby?.inside)return "HOTEL LOBBY";
+  if(world.caseys?.inside)return "CASEY'S CORNER";
+  if(world.storybook?.inside)return "STORYBOOK STORE";
+  if(world.village&&x>39.45)return "DISNEY VILLAGE";
+  if(z>=84)return "ESPLANADE";
+  if(z>=56.5)return "FANTASIA GARDENS";
+  if(z>=37)return "PARK ENTRANCE";
+  if(z>=12)return "TOWN SQUARE";
+  if(z>=-49)return "MAIN STREET";
+  if(z>=-64)return "CENTRAL PLAZA";
+  return "CASTLE BRIDGE";
+}
+export function mapHeadingVector(yaw){return {x:-Math.sin(yaw),y:Math.cos(yaw)};}

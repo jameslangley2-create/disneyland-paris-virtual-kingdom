@@ -1,3 +1,4 @@
+import {parkMapBounds,parkMapProjection,mapZoneName,mapHeadingVector} from "./models/park-map.js?v=2";
 import {grantCharacterMaster,characterMasterJournal} from "./models/character-master/quest.js?v=1";
 import {clothing,kits,owned,equip,buyClothing,slots} from "./wardrobe.js?v=character-master1";
 import {parkBoundaryBlocks,buildParkBoundaryFences} from "./models/main-street/park-boundary.js?v=3";
@@ -19,13 +20,13 @@ import {buildRailwayDetail} from "./models/admission/railway-detail.js?v=1";
 import {buildTownSquare} from "./models/town-square/town-square.js?v=1";
 import {buildTownSquareStreetscape,townSquareStreetscapeBlocks,storybookStore,transportationCompany} from "./models/town-square/streetscape.js?v=1";
 import {buildStorybookRoom} from "./models/storybook/room.js?v=2";
-import {storyRoom,storySpawn,storyBookseller,storyBlocks,storyCameraRadius,drawStoryMap} from "./models/storybook/layout.js?v=2";
+import {storyRoom,storySpawn,storyBookseller,storyBlocks,storyCameraRadius,drawStoryMap} from "./models/storybook/layout.js?v=map2";
 import {storybookPin,storybookPinArt,purchaseStorybookPin} from "./models/storybook/attendant.js?v=1";
 const nearStoryEntry=(x,z)=>Math.abs(x-storybookStore.entry.x)<1.7&&Math.abs(z-storybookStore.entry.z)<1.9;
 import {townSquare,bandstand,flagGarden,cityHall,hallApproach,townSquareBlocks} from "./models/town-square/layout.js?v=1";
 import {buildHotel,prepareHotel} from "./models/fantasia-hotel/hotel.js?v=3";
 import {buildHotelLobby,buildLobbyEntrance} from "./models/hotel-lobby/lobby.js?v=1";
-import {room as lobbyRoom,roomSpawn,lobbyReturn,lobbyEntry,lobbyBlocks,lobbyEntryBlocks,nearLobbyEntry,nearLobbyExit,indoorCameraRadius,drawLobbyMap} from "./models/hotel-lobby/layout.js?v=1";
+import {room as lobbyRoom,roomSpawn,lobbyReturn,lobbyEntry,lobbyBlocks,lobbyEntryBlocks,nearLobbyEntry,nearLobbyExit,indoorCameraRadius,drawLobbyMap} from "./models/hotel-lobby/layout.js?v=map2";
 import { finishEsplanade } from "./esplanade-materials.js?v=03";
 import {createExplorer,prepareClassic} from "./avatar.js?v=character-master1";
 import {pavilionClock,newsPoster,standards} from "./models/esplanade/details.js";
@@ -40,7 +41,7 @@ import {buildMainStreetArcades} from "./models/main-street/arcades.js?v=2";
 import {arcadeBlocks,arcadeAt,arcadeMap,arcadeCameraRadius} from "./models/main-street/arcade-layout.js?v=2";
 import {hotelPin,hotelReceptionist,purchaseHotelPin} from "./models/hotel-lobby/reception.js?v=1";
 import {buildCaseysRoom} from "./models/caseys/room.js?v=1";
-import {caseysRoom,caseysSpawn,caseysReturn,nearCaseysEntry,nearCaseysExit,caseysBlocks,caseysCameraRadius,drawCaseysMap} from "./models/caseys/layout.js?v=1";
+import {caseysRoom,caseysSpawn,caseysReturn,nearCaseysEntry,nearCaseysExit,caseysBlocks,caseysCameraRadius,drawCaseysMap} from "./models/caseys/layout.js?v=map2";
 import {caseysPin,caseysAttendant,purchaseCaseysPin,caseysPinArt} from "./models/caseys/attendant.js?v=1";
 import {createAreaMusic,inEntranceMusicArea} from "./audio/area-music.js?v=1";
 import {onlineConfig} from "./online/config.js?v=2";
@@ -149,7 +150,7 @@ const ui = {
   panelContent: document.getElementById("panel-content"),
   toast: document.getElementById("toast")
 };
-const state = { mapZoom:0.7, coins: 250, discoveries: new Set(), meetGreetings: new Set(), pins: [], displayedPins: [], activePin: null, inventoryItems: [], purchased: false, ownedItems: [], activeShop: "emporium", nearStore: null, near: null, toastTimer: 0, moveX: 0, moveZ: 0, running: false, gateOpened: false, avatar: { face:"oval",eyes:"hazel",starter:null,name: "Park Guest", gender:"male", skin: "#f1c7a5", hair: "#503a32", outfit: "#385b78", trousers: "#303b4a", hairStyle: "classic", outfitStyle:"varsity", hat:"none", glasses:"none", beard:"none", bottoms:"jeans", shoes:"trainers" } };
+const state = { mapZoom:1,mapPan:null, coins: 250, discoveries: new Set(), meetGreetings: new Set(), pins: [], displayedPins: [], activePin: null, inventoryItems: [], purchased: false, ownedItems: [], activeShop: "emporium", nearStore: null, near: null, toastTimer: 0, moveX: 0, moveZ: 0, running: false, gateOpened: false, avatar: { face:"oval",eyes:"hazel",starter:null,name: "Park Guest", gender:"male", skin: "#f1c7a5", hair: "#503a32", outfit: "#385b78", trousers: "#303b4a", hairStyle: "classic", outfitStyle:"varsity", hat:"none", glasses:"none", beard:"none", bottoms:"jeans", shoes:"trainers" } };
 
 const hairStyles=["classic","long","bun","spiky","curly","crop","bob","ponytail","side part","twin buns","curly bob","long curls"];
 const appearance={
@@ -1649,68 +1650,90 @@ function saveAvatar(){if(onlineMode)return onlineSaveLook();try{localStorage.set
 function saveProgress(){if(onlineMode)return;try{localStorage.setItem(saveKey("vk-progress"),JSON.stringify({coins:state.coins,ownedItems:state.ownedItems,discoveries:[...state.discoveries],meetGreetings:[...state.meetGreetings]}));}catch(_){}saveInventory();}
 function saveInventory(){if(onlineMode){onlineSaveLanyard();return;}try{localStorage.setItem(saveKey("vk-inventory"),JSON.stringify({pins:state.pins,displayedPins:state.displayedPins,activePin:state.activePin,items:state.inventoryItems}));}catch(_){}}
 
-// Simple illustrated zone map shared by the mini-map and full-screen map.
+// Illustrated park-facing plan, with a moving local minimap and a fit/zoom/pan overview.
 function drawZoneMap(canvas,zoom=1,mini=false){
   if(!canvas||!world)return;
+  if(!mini){
+    // The full map canvas uses its visible aspect ratio, rather than stretching
+    // a fixed desktop canvas into a phone-sized square.
+    const width=Math.round(canvas.clientWidth),height=Math.round(canvas.clientHeight);
+    if(width>0&&height>0&&(canvas.width!==width||canvas.height!==height)){canvas.width=width;canvas.height=height;}
+  }
   if(world.lobby?.inside){drawLobbyMap(canvas,world.player.position,zoom,mini);return;}
   if(world.caseys?.inside){drawCaseysMap(canvas,world.player.position,zoom,mini);return;}
   if(world.storybook?.inside){drawStoryMap(canvas,world.player.position,zoom,mini);return;}
   const ctx=canvas.getContext("2d");if(!ctx)return;
   const w=canvas.width,h=canvas.height;ctx.clearRect(0,0,w,h);
-  const bounds={minX:-44,maxX:world.village?128:44,minZ:world.mainStreet?-100:-64,maxZ:150};
-  const base=Math.min(w/(bounds.maxX-bounds.minX),h/(bounds.maxZ-bounds.minZ)),scale=base*zoom;
-  const centerZ=zoom<=.72?(bounds.minZ+bounds.maxZ)/2:world.player.position.z;
-  const centerX=world.village?(zoom<=.72?(bounds.minX+bounds.maxX)/2:world.player.position.x):0;
-  const sx=x=>w/2+(x-centerX)*scale,sy=z=>h/2-(z-centerZ)*scale;
-  const line=(pts,color,width)=>{ctx.beginPath();pts.forEach(([x,z],i)=>i?ctx.lineTo(sx(x),sy(z)):ctx.moveTo(sx(x),sy(z)));ctx.strokeStyle=color;ctx.lineWidth=Math.max(width,scale*width);ctx.lineCap="round";ctx.lineJoin="round";ctx.stroke();};
-  const label=(t,x,z,size=11,color="#f4e7ca")=>{ctx.font="700 "+Math.max(mini?7:9,Math.min(size,scale*1.15))+"px sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";ctx.lineWidth=3;ctx.strokeStyle="#172a38";ctx.strokeText(t,sx(x),sy(z));ctx.fillStyle=color;ctx.fillText(t,sx(x),sy(z));};
-  const dot=(x,z,r,color,stroke="#fff2d5")=>{ctx.beginPath();ctx.arc(sx(x),sy(z),Math.max(mini?2.5:4,scale*r),0,Math.PI*2);ctx.fillStyle=color;ctx.fill();ctx.lineWidth=Math.max(1,scale*.12);ctx.strokeStyle=stroke;ctx.stroke();};
-  const block=(x,z,bw,bd,color,stroke="#e8d4ad")=>{ctx.fillStyle=color;ctx.strokeStyle=stroke;ctx.lineWidth=1.5;ctx.beginPath();ctx.roundRect(sx(x-bw/2),sy(z+bd/2),bw*scale,bd*scale,Math.max(3,scale*.6));ctx.fill();ctx.stroke();};
+  const bounds=parkMapBounds({village:!!world.village,mainStreet:!!world.mainStreet});
+  const {scale,sx,sy}=parkMapProjection(w,h,bounds,world.player.position,zoom,mini,state.mapPan);
+  const labels=[];
+  const line=(pts,color,width)=>{ctx.beginPath();pts.forEach(([x,z],i)=>i?ctx.lineTo(sx(x),sy(z)):ctx.moveTo(sx(x),sy(z)));ctx.strokeStyle=color;ctx.lineWidth=Math.max(.7,scale*width);ctx.lineCap="round";ctx.lineJoin="round";ctx.stroke();};
+  const label=(t,x,z,size=11,color="#f4e7ca",priority=1)=>{labels.push({t,x:sx(x),y:sy(z),size:mini?13:Math.max(9,Math.min(14,size)),color,priority});};
+  const dot=(x,z,r,color,stroke="#fff2d5")=>{ctx.beginPath();ctx.arc(sx(x),sy(z),Math.max(1.2,scale*r),0,Math.PI*2);ctx.fillStyle=color;ctx.fill();ctx.lineWidth=Math.max(.65,scale*.12);ctx.strokeStyle=stroke;ctx.stroke();};
+  const block=(x,z,bw,bd,color,stroke="#e8d4ad")=>{ctx.fillStyle=color;ctx.strokeStyle=stroke;ctx.lineWidth=Math.min(1.5,Math.max(.7,scale*.35));ctx.beginPath();ctx.roundRect(sx(x+bw/2),sy(z-bd/2),bw*scale,bd*scale,Math.min(3,Math.max(1,scale*.6)));ctx.fill();ctx.stroke();};
   ctx.fillStyle="#29483d";ctx.fillRect(0,0,w,h);
   for(let i=0;i<50;i++){const x=-41+(i*17%83),z=-59+(i*29%205);dot(x,z,.3,"#3d6249","#3d6249");}
   // VMK-inspired Esplanade: social hub, services, quests, pins and central fountain.
-   block(0,112,78,58,"#b6a98f","#e1d3b7");block(0,112,72,52,"#c7baa1","#e8dcc6");dot(0,112,6.2,"#5d9ab0","#e2c77f");dot(-27,113,2.1,"#c98e87");dot(27,113,2.1,"#c59a55");
-   label("VIRTUAL KINGDOM ESPLANADE",0,137,13);if(!mini){label("GUEST SERVICES",-27,103,9);label("PARK NEWS",27,103,9);label("PIN TRADING STALL",27,82,9);label("WELCOME",0,143,8);}
+   block(0,112,78,58,"#b6a98f","#e1d3b7");block(0,112,72,52,"#c7baa1","#e8dcc6");dot(0,112,6.2,"#5d9ab0","#e2c77f");block(-27,113,9,15,"#c98e87");block(27,113,2,10,"#c59a55");block(cart.x,cart.z,cart.halfX*2,cart.halfZ*2,"#c59a55");
+   if(!mini)label("ESPLANADE",0,137,13,"#fff1d5",4);label(mini?"SERVICES":"GUEST SERVICES",-27,103,9);label("NEWS",27,103,9);label(mini?"PINS":"PIN TRADING",cart.x,cart.z-5,9);if(world.village)label(mini?"VILLAGE":"TO DISNEY VILLAGE",43,122,9,"#fff1d5",2);
    block(0,67,72,36,"#c7baa1","#e8dcc6");
    for(const side of [-1,1])line([[side*3,83],[side*11,75],[side*10,62],[side*4,55]],"#b29c86",5);
    for(const [b,col] of [[pond,"#5d9da6"],[floral,"#bd8393"],...[...sideBeds,...parterres].map(b=>[b,"#68935d"]),...streamGardens.map(b=>[b,"#609ca0"]),...viewGazebos.map(b=>[b,"#aa7467"])]){ctx.beginPath();ctx.ellipse(sx(b.x),sy(b.z),b.rx*scale,b.rz*scale,0,0,Math.PI*2);ctx.fillStyle=col;ctx.fill();ctx.strokeStyle="#e8dcc6";ctx.lineWidth=1.5;ctx.stroke();}
-   label("FANTASIA GARDENS",0,78.7,10);
+   if(!mini)label("FANTASIA GARDENS",0,77,10,"#fff1d5",4);
    for(const side of [-1,1]){for(const z of [56,68,80])dot(side*29,z,1.8,"#3d704d","#d0bd91");line([[side*36,52],[side*36,82]],"#9a855e",1.5);}
     line([[-40,84],[-13.5,84]],"#d4c19d",2);line([[13.5,84],[40,84]],"#d4c19d",2);line([[-40,84],[-40,143],[40,143]],"#d4c19d",2);
     if(world.village){
       line([[40,143],[40,127.4]],"#d4c19d",2);line([[40,116.6],[40,84]],"#d4c19d",2);
-      block(43,122,10,9.7,"#c3b8a5");block(86,121,76,16,"#c3b8a5");
-      for(const b of villageBuildings){block(b.x,b.z,b.halfW*2,b.halfD*2,b.colour);if(!mini&&scale>1.6)label(b.name.toUpperCase(),b.x,b.z,8);}
-      label("DISNEY VILLAGE",86,122,12);if(!mini&&scale<=1.6)label("HARD ROCK CAFE",76,106,9);
+      block(44,122,8,9.8,"#c3b8a5");block(86,121,76,16,"#c3b8a5");
+      for(const b of villageBuildings){block(b.x,b.z,b.halfW*2,b.halfD*2,b.colour);if((mini&&b.id==="hard-rock-cafe")||(!mini&&scale>1.6))label(b.id==="hard-rock-cafe"?"HARD ROCK":b.name.toUpperCase(),b.x,b.z,9);}
+      if(!mini){label("DISNEY VILLAGE",86,122,12,"#fff1d5",4);if(scale<=1.6)label("HARD ROCK",76,106,9);}
     }else line([[40,143],[40,84]],"#d4c19d",2);
    block(-24,50,30,8,"#d29d9f","#f5e2c4");block(24,50,30,8,"#d29d9f","#f5e2c4");
-   line([[-8,47],[0,47],[8,47]],"#e4c77e",2);label("DISNEYLAND HOTEL",0,52,10,"#f5d88f");if(world.lobby){dot(lobbyEntry.x,lobbyEntry.z,1.2,"#e2b96b");if(!mini)label("HOTEL LOBBY",lobbyEntry.x,59.2,8,"#f5d88f");}if(!mini)label("PARK ADMISSION",0,46.5,8,"#f5d88f");
-   block(0,world.mainStreet?29:0,22,world.mainStreet?34:92,"#c4b69a","#e1d4bb");line([[-11,39],[-11,22],[-11,5]],"#dfd0b1",1.2);line([[11,39],[11,22],[11,5]],"#dfd0b1",1.2);if(!world.mainStreet)label("MAIN STREET U.S.A.",0,4,13);if(world.admission){block(0,station.z,21.5,5.5,"#b4b6af","#e0cb9e");if(!mini)label("MAIN STREET STATION",0,station.z,9);}
-   if(world.town){block(townSquare.x,townSquare.z,townSquare.halfW*2,townSquare.halfD*2,"#bd9079");block(hallApproach.x,hallApproach.z,hallApproach.halfW*2,hallApproach.halfD*2,"#bd9079");dot(bandstand.x,bandstand.z,bandstand.r,"#477b69");dot(flagGarden.x,flagGarden.z,flagGarden.rx,"#68935d");block(cityHall.x,cityHall.z,cityHall.halfW*2,cityHall.halfD*2,"#a85e55");if(!mini){label("TOWN SQUARE",0,27.7,10);label("CITY HALL",cityHall.x,cityHall.z,9);}}
-   if(world.streetscape){for(const [b,name] of [[storybookStore,"STORYBOOK STORE"],[transportationCompany,"TRANSPORTATION CO."]]){if(!b)continue;block(b.x,b.z,b.halfW*2,b.halfD*2,"#a65d50");if(!mini&&scale>2)label(name,b.x,b.z,8);}dot(storybookStore.entry.x,storybookStore.entry.z,.9,"#d4b069");}
+   line([[-8,47],[0,47],[8,47]],"#e4c77e",2);label(mini?"HOTEL":"DISNEYLAND HOTEL",0,52,10,"#f5d88f",4);if(world.lobby){dot(lobbyEntry.x,lobbyEntry.z,1.2,"#e2b96b");if(!mini)label("HOTEL LOBBY",lobbyEntry.x,59.2,8,"#f5d88f");}label(mini?"GATES":"PARK ADMISSION",0,45,8,"#f5d88f",3);
+   block(0,world.mainStreet?29:0,22,world.mainStreet?34:92,"#c4b69a","#e1d4bb");line([[-11,39],[-11,22],[-11,5]],"#dfd0b1",1.2);line([[11,39],[11,22],[11,5]],"#dfd0b1",1.2);if(!world.mainStreet)label("MAIN STREET U.S.A.",0,4,13);if(world.admission){block(0,station.z,21.5,5.5,"#b4b6af","#e0cb9e");label(mini?"STATION":"MAIN STREET STATION",0,station.z,9,"#fff1d5",3);}
+   if(world.town){block(townSquare.x,townSquare.z,townSquare.halfW*2,townSquare.halfD*2,"#bd9079");block(hallApproach.x,hallApproach.z,hallApproach.halfW*2,hallApproach.halfD*2,"#bd9079");dot(bandstand.x,bandstand.z,bandstand.r,"#477b69");dot(flagGarden.x,flagGarden.z,flagGarden.rx,"#68935d");block(cityHall.x,cityHall.z,cityHall.halfW*2,cityHall.halfD*2,"#a85e55");if(!mini)label("TOWN SQUARE",0,27.7,10,"#fff1d5",4);label("CITY HALL",cityHall.x,cityHall.z,9);}
+   if(world.streetscape){for(const [b,name] of [[storybookStore,"STORYBOOK STORE"],[transportationCompany,"TRANSPORTATION CO."]]){if(!b)continue;block(b.x,b.z,b.halfW*2,b.halfD*2,"#a65d50");if(!mini&&scale>2)label(name,b.x,b.z,8);else if(mini&&b===storybookStore)label("BOOKSHOP",b.x,b.z,9);}dot(storybookStore.entry.x,storybookStore.entry.z,.9,"#d4b069");}
    if(world.mainStreet){
      block(0,(street.startZ+street.endZ)/2,26,street.startZ-street.endZ,"#bd9079","#dfd3ba");
      block(0,street.plazaZ,street.plazaHalfW*2,street.plazaHalfD*2,"#b7a88f");
      for(const s of [-1,1]){block(s*23,17.5,21.5,11,"#b7a88f");block(s*21.5,-17,18,6,"#bd9079");}
-     for(const b of mainStreetBuildings){block(b.x,b.z,b.halfW*2,b.halfD*2,b.base||"#d7b987");if(!mini&&scale>3.4&&b.halfD>2){const short=b.name.split(" · ")[0].split(" – ")[0].replace("Fine China & Porcelains","");label(short.toUpperCase(),b.x,b.z,8,"#fff1d5");}}
+     for(const b of mainStreetBuildings){block(b.x,b.z,b.halfW*2,b.halfD*2,b.base||"#d7b987");if(mini&&b.id==="caseys")label("CASEY’S",b.x,b.z,10);if(!mini&&scale>3.4&&b.halfD>2){const short=b.name.split(" · ")[0].split(" – ")[0].replace("Fine China & Porcelains","");label(short.toUpperCase(),b.x,b.z,8,"#fff1d5");}}
      if(world.arcades) for(const a of arcadeMap){
        block(a.x,(a.zStart+a.zEnd)/2,a.halfW*2,a.zStart-a.zEnd,"#73948b","#d6c291");
-       if(!mini){ctx.save();ctx.translate(sx(a.x),sy((a.zStart+a.zEnd)/2));ctx.rotate(-Math.PI/2);ctx.font="700 "+(scale>2?10:8)+"px sans-serif";ctx.textAlign="center";ctx.fillStyle="#fff1d5";ctx.fillText(a.name.toUpperCase(),0,0);ctx.restore();}
+       {const middle=(a.zStart+a.zEnd)/2,z=mini?Math.max(a.zEnd+9,Math.min(a.zStart-9,world.player.position.z)):middle;ctx.save();ctx.translate(sx(a.x),sy(z));ctx.rotate(-Math.PI/2);ctx.font="700 "+(mini?11:scale>2?10:8)+"px sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillStyle="#fff1d5";ctx.fillText((!mini&&scale>1.6?a.name:a.name.split(" ")[0]).toUpperCase(),0,0);ctx.restore();}
      }
-     if(!mini){label("MAIN STREET U.S.A.",0,-4,12);label("CENTRAL PLAZA",0,street.plazaZ,12);if(scale>2.5){label("FLOWER ST",20,-17,9);label("MARKET ST",-20,-17,9);}}
+     if(!mini){label("MAIN STREET U.S.A.",0,-9,12,"#fff1d5",4);label("CENTRAL PLAZA",0,street.plazaZ,12,"#fff1d5",4);if(scale>2.5){label("FLOWER ST",20,-17,9);label("MARKET ST",-20,-17,9);}}
    }else{
      const buildings=[[-17,39,"CASTLE GIFTS"],[17,39,"MARKET BAKERY"],[-17,22,"CAFÉ BELLE"],[17,22,"DISCOVERY ARCADE"],[-17,11,"EMPORIUM"]];buildings.forEach(([x,z,name])=>{block(x,z,9.5,7.5,"#d7b987");dot(x,z,.95,"#f0d7a2");if(!mini&&scale>2.1)label(name,x,z-6,9,"#fff1d5");});
    }
    if(world.castlePlaza){
-     for(const b of castlePlazaBeds)dot(b.x,b.z,Math.min(b.rx,b.rz),"#6f9b64","#e9c5a0");
+     for(const b of castlePlazaBeds){ctx.beginPath();ctx.ellipse(sx(b.x),sy(b.z),b.rx*scale,b.rz*scale,0,0,Math.PI*2);ctx.fillStyle="#6f9b64";ctx.fill();ctx.strokeStyle="#e9c5a0";ctx.lineWidth=1;ctx.stroke();}
      block(-10.5,-68.75,11.6,5.25,"#548d9e");block(10.5,-68.75,11.6,5.25,"#548d9e");
      block(0,(castleBridge.z0+castleBridge.z1)/2,9.2,castleBridge.z0-castleBridge.z1,"#d3bd9b");dot(0,-57.2,2.9,"#e2c69e","#a58d6e");
    }
-   const castleMapZ=world.parisCastle?-77:world.mainStreet?street.castleZ:-18;
-   block(0,castleMapZ,28,22,"#52745a","#9cb08a");dot(0,castleMapZ,6.5,"#d9d1bd","#f2dfb8");ctx.fillStyle="#547aa3";ctx.beginPath();ctx.moveTo(sx(0),sy(castleMapZ)-scale*8);ctx.lineTo(sx(0)-scale*5,sy(castleMapZ)+scale*1.5);ctx.lineTo(sx(0)+scale*5,sy(castleMapZ)+scale*1.5);ctx.closePath();ctx.fill();
-   if(!mini){label("SLEEPING BEAUTY CASTLE",0,castleMapZ-9,12);if(!world.mainStreet){label("FUTURE PARK EXPANSION",0,-49,9,"#d7e2e9");}ctx.save();ctx.translate(w-35,34);ctx.fillStyle="#f4e5c6";ctx.font="bold 13px sans-serif";ctx.textAlign="center";ctx.fillText("N",0,-12);ctx.beginPath();ctx.moveTo(0,-7);ctx.lineTo(-5,4);ctx.lineTo(0,1);ctx.lineTo(5,4);ctx.closePath();ctx.fillStyle="#d9b86f";ctx.fill();ctx.restore();}
-   if(meetGreets)for(const g of meetGreets.locations){dot(g.x,g.z,.9,"#b44863");const q=meetQueues.find(q=>q.id===g.id);if(q){line([[q.x,q.z0],[q.x,q.z1]],"#b78c61",1.7);dot(q.handler.x,q.handler.z,.47,"#e3c479");}if(!mini&&scale>1.6)label("📷 "+g.name.split(" ")[0].toUpperCase(),g.x,g.z+2.0,9,"#ffe5ad");}
-   const px=sx(world.player.position.x),py=sy(world.player.position.z);ctx.beginPath();ctx.arc(px,py,mini?6:9,0,Math.PI*2);ctx.fillStyle="#f8df91";ctx.fill();ctx.strokeStyle="#fff";ctx.lineWidth=mini?2:3;ctx.stroke();ctx.beginPath();ctx.arc(px,py,mini?2:3,0,Math.PI*2);ctx.fillStyle="#fff";ctx.fill();
+   const castleMapZ=world.parisCastle?-79.8:world.mainStreet?street.castleZ:-18;
+   block(0,castleMapZ,31,21,"#c9959e","#f2dfb8");dot(0,castleMapZ,6.5,"#547aa3","#f2dfb8");
+   for(const [x,z,r] of [[-10,-73,2.3],[10,-74,2.5],[-6,-86,2.2],[8,-84,2.4]])dot(x,world.parisCastle?z:castleMapZ,r,"#547aa3");
+   label(mini?"CASTLE":"SLEEPING BEAUTY CASTLE",0,castleMapZ,12,"#fff1d5",5);
+   if(!world.mainStreet&&!mini)label("FUTURE PARK EXPANSION",0,-49,9,"#d7e2e9");
+   if(meetGreets)for(const g of meetGreets.locations){dot(g.x,g.z,.9,"#b44863");const q=meetQueues.find(q=>q.id===g.id);if(q){line([[q.x,q.z0],[q.x,q.z1]],"#b78c61",1.1);dot(q.handler.x,q.handler.z,.47,"#e3c479");}if(scale>1.6)label(g.name.split(" ")[0].toUpperCase(),g.x,g.z+2.0,9,"#ffe5ad");}
+   // Prefer legible major landmarks and don't paint labels over the avatar or
+   // one another. Mini-map labels are short, since the canvas is 94px on phones.
+   const px=sx(world.player.position.x),py=sy(world.player.position.z),occupied=[{x:px-11,y:py-11,w:22,h:22}];
+   ctx.textAlign="center";ctx.textBaseline="middle";ctx.lineJoin="round";
+   for(const l of labels.sort((a,b)=>b.priority-a.priority)){
+     ctx.font="700 "+l.size+"px sans-serif";const lw=ctx.measureText(l.t).width+5,lh=l.size+4;
+     const r={x:l.x-lw/2,y:l.y-lh/2,w:lw,h:lh};
+     if(r.x<2||r.y<2||r.x+r.w>w-2||r.y+r.h>h-2||occupied.some(o=>r.x<o.x+o.w&&r.x+r.w>o.x&&r.y<o.y+o.h&&r.y+r.h>o.y))continue;
+     occupied.push(r);ctx.lineWidth=mini?3:2.5;ctx.strokeStyle="#172a38";ctx.strokeText(l.t,l.x,l.y);ctx.fillStyle=l.color;ctx.fillText(l.t,l.x,l.y);
+   }
+   if(px>=0&&px<=w&&py>=0&&py<=h){
+     const heading=mapHeadingVector(world.player.rotation.y);const radius=mini?10:8;
+     ctx.save();ctx.translate(px,py);ctx.rotate(Math.atan2(heading.y,heading.x)+Math.PI/2);
+     ctx.beginPath();ctx.moveTo(0,-radius);ctx.lineTo(-radius*.68,radius*.72);ctx.lineTo(0,radius*.36);ctx.lineTo(radius*.68,radius*.72);ctx.closePath();
+     ctx.fillStyle="#ffe183";ctx.fill();ctx.strokeStyle="#142839";ctx.lineWidth=mini?1.5:2.2;ctx.stroke();ctx.restore();
+   }
+
 }
 function openPanel(type){
   activePanelType=type;
@@ -1769,13 +1792,27 @@ function openPanel(type){
   }else if(type==="map"){
     ui.panelTitle.textContent=world.lobby?.inside?"Disneyland Hotel · Lobby":world.caseys?.inside?"Casey’s Corner":world.storybook?.inside?"The Storybook Store":"Esplanade & Disneyland Park";
     ui.panel.classList.add("map-panel");
-    ui.panelContent.innerHTML='<p class="map-intro">Explore the VMK-inspired Esplanade, its fountain, Guest Services, park-news board and pin-trading stall. Follow the signed side path to Disney Village (closed shops), or follow Fantasia Gardens to the Disneyland Hotel and pass through admission beneath it, then beneath Main Street Station into Town Square. Follow either side of the Victorian bandstand towards Main Street; City Hall is on the left. Take Liberty Arcade on the left or Discovery Arcade on the right for covered routes to Central Plaza, then follow the stone bridge towards the castle. Zoom out to see the whole route.</p><div class="zone-map-wrap"><canvas id="zone-map-canvas" width="760" height="650" aria-label="Full map of the Esplanade and Disneyland Park"></canvas></div><div class="map-zoom-row"><label for="map-zoom">MAP ZOOM</label><input id="map-zoom" type="range" min="0.55" max="2.2" step="0.05" value="0.7"><span id="map-zoom-value">70%</span></div><div class="map-legend"><span><i class="legend-player"></i>You</span><span><i class="legend-castle"></i>Castle</span><span><i class="legend-shop"></i>Shops</span><span><i class="legend-hub"></i>Esplanade</span><span><i class="legend-gate"></i>Park Gates</span><span><i class="legend-path"></i>Paths</span></div>';
+    state.mapZoom=1;state.mapPan=null;
+    ui.panelContent.innerHTML='<p class="map-intro">Castle at the top, Esplanade below. Zoom in and drag to explore the park, including Disney Village, Fantasia Gardens, both arcades and the stone bridge.</p><div class="zone-map-wrap"><canvas id="zone-map-canvas" width="760" height="650" aria-label="Park-facing map showing your location"></canvas></div><div class="map-zoom-row"><label for="map-zoom">ZOOM</label><input id="map-zoom" type="range" min="1" max="3.5" step="0.05" value="1"><span id="map-zoom-value">100%</span><button type="button" id="map-fit" class="map-fit">FIT</button></div><div class="map-legend"><span><i class="legend-player"></i>You / heading</span><span><i class="legend-castle"></i>Castle</span><span><i class="legend-shop"></i>Shops</span><span><i class="legend-gate"></i>Gates</span><span><i class="legend-path"></i>Paths</span><span><i class="legend-meet"></i>Characters</span></div>';
     if(world.lobby?.inside)ui.panelContent.querySelector(".map-intro").textContent="Explore the royal library, reception and chandelier. Use Return to Gardens at any moment to exit the hotel. The park admission gates are outside.";
     if(world.caseys?.inside)ui.panelContent.querySelector(".map-intro").textContent="Visit the ballpark counter and enjoy the dining room. Use Return to Main Street at any time.";
     if(world.storybook?.inside)ui.panelContent.querySelector(".map-intro").textContent="Explore the Victorian bookshelves, gallery and counter. Return to Town Square at any time.";
-    const zoom=document.getElementById("map-zoom");
-    zoom.addEventListener("input",()=>{state.mapZoom=Number(zoom.value);document.getElementById("map-zoom-value").textContent=Math.round(state.mapZoom*100)+"%";drawZoneMap(document.getElementById("zone-map-canvas"),state.mapZoom,false);});
-    requestAnimationFrame(()=>drawZoneMap(document.getElementById("zone-map-canvas"),state.mapZoom,false));
+    const zoom=document.getElementById("map-zoom"),canvas=document.getElementById("zone-map-canvas"),fit=document.getElementById("map-fit");
+    if(indoorRoom()){zoom.max="1.4";fit.textContent="RESET";canvas.classList.add("indoor-map");ui.panelContent.querySelector(".map-legend").innerHTML='<span><i class="legend-player"></i>You</span>';}
+    const repaint=()=>{drawZoneMap(canvas,state.mapZoom,false);};
+    zoom.addEventListener("input",()=>{state.mapZoom=Number(zoom.value);if(state.mapZoom===1)state.mapPan=null;document.getElementById("map-zoom-value").textContent=Math.round(state.mapZoom*100)+"%";repaint();});
+    fit.addEventListener("click",()=>{state.mapZoom=1;state.mapPan=null;zoom.value="1";document.getElementById("map-zoom-value").textContent="100%";repaint();});
+    let drag=null;
+    canvas.addEventListener("pointerdown",e=>{if(indoorRoom()||state.mapZoom<=1||e.button!==0)return;drag={id:e.pointerId,x:e.clientX,y:e.clientY};canvas.setPointerCapture(e.pointerId);});
+    canvas.addEventListener("pointermove",e=>{
+      if(!drag||drag.id!==e.pointerId)return;
+      const bounds=parkMapBounds({village:!!world.village,mainStreet:!!world.mainStreet}),p=parkMapProjection(canvas.width,canvas.height,bounds,world.player.position,state.mapZoom,false,state.mapPan);
+      state.mapPan={x:Math.max(bounds.minX,Math.min(bounds.maxX,p.cx+(e.clientX-drag.x)/p.scale)),z:Math.max(bounds.minZ,Math.min(bounds.maxZ,p.cz-(e.clientY-drag.y)/p.scale))};
+      drag={id:e.pointerId,x:e.clientX,y:e.clientY};repaint();
+    });
+    for(const type of ["pointerup","pointercancel","lostpointercapture"])canvas.addEventListener(type,()=>{drag=null;});
+    requestAnimationFrame(repaint);
+
   }
   if(wasHidden)ui.panel.querySelector(".panel").scrollTop=0;
   if(wasHidden||!ui.panel.contains(document.activeElement))el("close-panel").focus({preventScroll:true});
@@ -2155,6 +2192,7 @@ document.addEventListener("visibilitychange",()=>{if(document.hidden)areaMusic.s
 updateMusicButton();
 
 const gravity=-24,jumpImpulse=9;
+let lastMapPaint=-Infinity;
 engine.runRenderLoop(()=>{
   // The illustrated title and account form fully cover the 3D scene. Do not
   // burn mobile GPU time rendering the hidden park while signing in.
@@ -2291,12 +2329,17 @@ engine.runRenderLoop(()=>{
   if(!indoorRoom()&&Math.hypot(p.x-(world.mainStreet?11:-17),p.z-(world.mainStreet?7:11))<10){discover("emporium","Main Street Emporium");}
   world.castleMarker.rotation.z+=dt*.5;world.shopMarker.rotation.z-=dt*.5;
   if(prefs.fps&&(fpsTime+=dt)>.5){fpsTime=0;fpsLabel.textContent=Math.round(engine.getFps())+" FPS";}
-  if(!interaction&&prefs.map){
-    const caption=document.querySelector(".mini-map-heading"),zone=world.village&&p.x>39.45?"DISNEY VILLAGE":p.z>54?"ESPLANADE":"DISNEYLAND PARK";
-    if(caption&&caption.textContent!==zone)caption.textContent=zone;
-    drawZoneMap(document.getElementById("mini-map-canvas"),.7,true);
+  const mapNow=performance.now();
+  if(mapNow-lastMapPaint>=100){
+    lastMapPaint=mapNow;
+    if(!interaction&&prefs.map&&ui.panel.classList.contains("hidden")){
+      const caption=document.querySelector(".mini-map-heading"),zone=mapZoneName(world);
+      if(caption&&caption.textContent!==zone)caption.textContent=zone;
+      drawZoneMap(document.getElementById("mini-map-canvas"),1,true);
+    }
+    const fullMap=document.getElementById("zone-map-canvas");
+    if(fullMap&&!ui.panel.classList.contains("hidden"))drawZoneMap(fullMap,state.mapZoom,false);
   }
-  const fullMap=document.getElementById("zone-map-canvas");if(fullMap&&!ui.panel.classList.contains("hidden"))drawZoneMap(fullMap,state.mapZoom,false);
   const fountainJet=world.scene.getMeshByName("fountain-jet");if(fountainJet)fountainJet.position.y=3.65+Math.sin(performance.now()*.003)*.16;
   const fountainTop=world.scene.getMeshByName("fountain-top");if(fountainTop)fountainTop.position.y=4.45+Math.sin(performance.now()*.003)*.08;
   const seat=canMove&&(seated||nearbySeat());

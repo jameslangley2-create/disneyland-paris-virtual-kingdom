@@ -29,9 +29,9 @@ export function drawStoryMap(canvas,p,zoom=1,mini=false){
  const sx=x=>w/2+x*s,sy=z=>h/2-z*s;
  const rect=(x,z,ww,dd,col)=>{c.fillStyle=col;c.fillRect(sx(x-ww/2),sy(z+dd/2),ww*s,dd*s);};
  const dot=(x,z,r,col)=>{c.fillStyle=col;c.beginPath();c.arc(sx(x),sy(z),Math.max(2,r*s),0,Math.PI*2);c.fill();};
- const label=(str,x,z)=>{c.font='bold '+(mini?7:12)+'px sans-serif';c.textAlign='center';c.fillStyle='#fff1cf';c.strokeStyle='#402b28';c.lineWidth=2;c.strokeText(str,sx(x),sy(z));c.fillText(str,sx(x),sy(z));};
+ const label=(str,x,z)=>{c.font='bold '+(mini?12:12)+'px sans-serif';c.textAlign='center';c.fillStyle='#fff1cf';c.strokeStyle='#402b28';c.lineWidth=2;c.strokeText(str,sx(x),sy(z));c.fillText(str,sx(x),sy(z));};
  c.fillStyle='#445748';c.fillRect(0,0,w,h);rect(0,0,17,17.2,'#d3b78c');rect(0,-5.5,16,5.5,'#b59a78');
  for(const b of storyBoxes)rect(b.x,b.z,2*b.halfW,2*b.halfD,'#684235');
  for(const t of storyTables)dot(t.x,t.z,t.r,'#855e43');
- label('STORYBOOK STORE',0,4.7);label('BOOKSELLER',0,-3.0);label('EXIT',0,7.5);dot(0,-4.6,.4,'#b78b60');dot(p.x-storyRoom.x,p.z-storyRoom.z,.4,'#245ea4');
+ label('STORYBOOK STORE',0,4.7);label('BOOKSELLER',0,-3.0);label('EXIT',0,7.5);dot(0,-4.6,.4,'#b78b60');dot(p.x-storyRoom.x,p.z-storyRoom.z,.4,'#ffe296');
 }

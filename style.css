@@ -468,3 +468,11 @@
 
 #storybook-action{background:linear-gradient(135deg,#f6e6c6,#c0a06c);color:#4f3028}
 #game-shell.interacting > #storybook-action,#game-shell.panel-open > #storybook-action{display:none!important}
+
+/* Local park-facing minimap and touch-friendly full map. */
+.mini-map-heading{max-width:100%;text-align:center;line-height:1.25;letter-spacing:.65px}
+#zone-map-canvas{touch-action:none;cursor:grab}
+#zone-map-canvas:active{cursor:grabbing}
+#zone-map-canvas.indoor-map{touch-action:auto;cursor:default}
+.map-fit{border:1px solid #e8c77b88;border-radius:7px;background:#243a4d;color:#ffefcc;font-size:10px;font-weight:700;padding:8px 10px;cursor:pointer}
+.legend-meet{background:#b44863}

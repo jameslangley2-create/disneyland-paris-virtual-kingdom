@@ -33,12 +33,12 @@ export function drawCaseysMap(canvas,p,zoom=1,mini=false){
  const sx=x=>w/2+x*scale,sy=z=>h/2-z*scale;
  const rect=(x,z,ww,dd,col)=>{c.fillStyle=col;c.strokeStyle='#7b3c31';c.lineWidth=1;c.fillRect(sx(x-ww/2),sy(z+dd/2),ww*scale,dd*scale);c.strokeRect(sx(x-ww/2),sy(z+dd/2),ww*scale,dd*scale);};
  const circ=(x,z,r,col)=>{c.fillStyle=col;c.beginPath();c.arc(sx(x),sy(z),Math.max(2,r*scale),0,Math.PI*2);c.fill();};
- const label=(s,x,z,size=12)=>{c.font='bold '+(mini?7:size)+'px sans-serif';c.textAlign='center';c.textBaseline='middle';c.strokeStyle='#401f1c';c.fillStyle='#fff4d3';c.lineWidth=2.5;c.strokeText(s,sx(x),sy(z));c.fillText(s,sx(x),sy(z));};
+ const label=(s,x,z,size=12)=>{c.font='bold '+(mini?12:size)+'px sans-serif';c.textAlign='center';c.textBaseline='middle';c.strokeStyle='#401f1c';c.fillStyle='#fff4d3';c.lineWidth=2.5;c.strokeText(s,sx(x),sy(z));c.fillText(s,sx(x),sy(z));};
  c.clearRect(0,0,w,h);c.fillStyle='#3d552e';c.fillRect(0,0,w,h);
  rect(0,0,2*caseysRoom.halfW,2*caseysRoom.halfD,'#e9d6a7');
  rect(0,-6.3,20.8,6.7,'#b48d6d');
  for(const b of caseysBoxes)rect(b.x,b.z,b.halfW*2,b.halfD*2,'#8b302d');
  for(const t of caseysTables)circ(t.x,t.z,t.r,'#8a583e');
  label('CASEY’S CORNER',0,3.9,14);label('COUNTER',0,-2,12);label('EXIT',0,9.2);circ(0,-4,.38,'#bf7b45');
- circ(p.x-caseysRoom.x,p.z-caseysRoom.z,.38,'#3c6dad');circ(p.x-caseysRoom.x,p.z-caseysRoom.z,.17,'#fff');
+ circ(p.x-caseysRoom.x,p.z-caseysRoom.z,.38,'#ffe296');circ(p.x-caseysRoom.x,p.z-caseysRoom.z,.17,'#fff');
 }
