@@ -1,28 +1,22 @@
 // Experimental face only. Never used by the normal game entry point.
 const B=BABYLON;
-const response=await fetch(new URL("./head.json",import.meta.url));
-if(!response.ok)throw new Error("Experimental head unavailable");
-const data=await response.json();
-const morphResponse=await fetch(new URL("./gender.json",import.meta.url));
-if(!morphResponse.ok)throw new Error("Experimental gender morph unavailable");
-const morph=await morphResponse.json();
-const scalpResponse=await fetch(new URL("./scalp.json",import.meta.url));
-if(!scalpResponse.ok)throw new Error("Experimental scalp fit unavailable");
-const scalp=await scalpResponse.json();
-const blinkResponse=await fetch(new URL("./blink.json",import.meta.url));
-if(!blinkResponse.ok)throw new Error("Experimental blink morph unavailable");
-const blinkData=await blinkResponse.json();
-const uvResponse=await fetch(new URL("./skin-uv.json",import.meta.url));
-if(!uvResponse.ok)throw new Error("Experimental skin UV mapping unavailable");
-const skinUV=await uvResponse.json();
-const mouthResponse=await fetch(new URL("./mouth.json",import.meta.url));
-if(!mouthResponse.ok)throw new Error("Experimental mouth morph unavailable");
-const mouthData=await mouthResponse.json();
-const hairAssets=Object.fromEntries(await Promise.all([["classic","short02"],["bob","bob02"],["long","long01"],["brow","eyebrow001"]].map(async([style,id])=>{
- const r=await fetch(new URL("./hair-"+id+".json",import.meta.url));
- if(!r.ok)throw new Error("Experimental hair unavailable: "+id);
- return [style,await r.json()];
-})));
+async function jsonAsset(name,label){
+ const response=await fetch(new URL("./"+name,import.meta.url));
+ if(!response.ok)throw new Error("Experimental "+label+" unavailable");
+ return response.json();
+}
+// Every geometry asset is independent; fetch them together so a browser
+// does not pay a round trip for each morph or hairstyle before Enter.
+const [data,morph,scalp,blinkData,skinUV,mouthData,hairEntries]=await Promise.all([
+ jsonAsset("head.json","head"),
+ jsonAsset("gender.json","gender morph"),
+ jsonAsset("scalp.json","scalp fit"),
+ jsonAsset("blink.json","blink morph"),
+ jsonAsset("skin-uv.json","skin UV mapping"),
+ jsonAsset("mouth.json","mouth morph"),
+ Promise.all([["classic","short02"],["bob","bob02"],["long","long01"],["brow","eyebrow001"]].map(async([style,id])=>[style,await jsonAsset("hair-"+id+".json","hair "+id)]))
+]);
+const hairAssets=Object.fromEntries(hairEntries);
 const base=new Float32Array(data.positions),tri=data.indices;
 const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
 const g=(x,y,w,h)=>Math.exp(-((x/w)**2+(y/h)**2));
