@@ -12,6 +12,9 @@ const scalp=await scalpResponse.json();
 const blinkResponse=await fetch(new URL("./blink.json",import.meta.url));
 if(!blinkResponse.ok)throw new Error("Experimental blink morph unavailable");
 const blinkData=await blinkResponse.json();
+const uvResponse=await fetch(new URL("./skin-uv.json",import.meta.url));
+if(!uvResponse.ok)throw new Error("Experimental skin UV mapping unavailable");
+const skinUV=await uvResponse.json();
 const base=new Float32Array(data.positions),tri=data.indices;
 const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
 const g=(x,y,w,h)=>Math.exp(-((x/w)**2+(y/h)**2));
@@ -36,7 +39,18 @@ export function attachAnatomicalHead(scene,parts){
  const skin=material("skin","#d6a27e"),white=material("white","#e0ddd4",.085),
   iris=material("iris","#796244",.12,85),pupil=material("pupil","#151519",.10),
   brow=material("brows","#503a32",.015);
- const h=mesh("face",base,tri,skin);
+ // Keep the logical topology for all fitted morphs. Split only the render
+ // vertices along authored UV seams, copying the smooth logical normals.
+ function expand(values,stride=3){
+  const out=new Float32Array(skinUV.sourceIndex.length*stride);
+  for(let i=0;i<skinUV.sourceIndex.length;i++)for(let j=0;j<stride;j++)out[i*stride+j]=values[skinUV.sourceIndex[i]*stride+j];
+  return out;
+ }
+ const h=mesh("face",expand(base),skinUV.indices,skin);
+ h.setVerticesData(B.VertexBuffer.UVKind,skinUV.uvs);
+ const complexionTexture=new B.Texture(new URL("./skin-detail.webp",import.meta.url).href,scene,false,true);
+ const microNormal=new B.Texture(new URL("./skin-normal.webp",import.meta.url).href,scene,false,true);
+ microNormal.gammaSpace=false;microNormal.level=.33;
  // The authored crop has one open neck loop. Find it from mesh topology
  // and extend that loop down into the existing collar, smoothing a short
  // transition along the neck rather than deforming the chin and jaw.
@@ -162,7 +176,7 @@ export function attachAnatomicalHead(scene,parts){
   }
   if(lastBrowBlink!==blink){fitBrows(p);lastBrowBlink=blink}
   B.VertexData.ComputeNormals(p,tri,normals);
-  h.updateVerticesData(B.VertexBuffer.PositionKind,p);h.updateVerticesData(B.VertexBuffer.NormalKind,normals);
+  h.updateVerticesData(B.VertexBuffer.PositionKind,expand(p));h.updateVerticesData(B.VertexBuffer.NormalKind,expand(normals));
  }
  // A short, asymmetric blink and modest, coordinated eye gaze at rest.
  // Body pose and face morph remain independent and no player state is saved.
@@ -190,7 +204,9 @@ export function attachAnatomicalHead(scene,parts){
   if(fitted)for(const m of parts.groups.crop)m.setEnabled(false);
   for(const m of parts.meshes)if(feature.test(m.name))m.setEnabled(false);
   const s=color(a.skin),hc=color(a.hair);
-  skin.diffuseColor=s.scale(.90);skin.emissiveColor=s.scale(.13);
+  const textured=a.skinMaterial!=="sculpt";
+  skin.diffuseTexture=textured?complexionTexture:null;skin.bumpTexture=textured?microNormal:null;
+  skin.diffuseColor=s.scale(textured?.96:.90);skin.emissiveColor=s.scale(.13);
   brow.diffuseColor=hc.scale(.72);
   iris.diffuseColor=color(({blue:"#457cb1",green:"#437449",brown:"#603823",grey:"#758391"})[a.eyes]||"#876338");
   const positions=anatomical.slice(),colors=[];
@@ -202,6 +218,7 @@ export function attachAnatomicalHead(scene,parts){
    const jaw=g(0,y+.245,1,.09),cheek=g(0,y+.09,1,.09);
    for(let c=0;c<3;c++)positions[i+c]+=sex*morph.positions[i+c]*(1-neckWeights[i/3]);
    positions[i]*=1+(a.face==="angular"?.035*jaw-.02*cheek:a.face==="round"?.037*jaw+.033*cheek:0);
+   const tint=textured?.33:1;
    const front=clamp(z/.22),flush=g(u-.17,y-.010,.105,.07)*front,
     lip=g(x,y+.155,.094,.025)*front,orbital=g(u-.13,y-.11,.065,.041)*front,
     nose=g(x,y+.015,.08,.055)*front,grain=.986+.014*Math.sin(i*17.123);
@@ -212,9 +229,9 @@ export function attachAnatomicalHead(scene,parts){
        ["stubble","full beard"].includes(a.beard)?jawMask+.6*stache:0;
    const coverage=clamp(beard)*(a.beard==="stubble"?.18:.47)*(.8+.2*Math.sin(i*41.2));
    colors.push(
-    grain*(1-.065*lip-.026*orbital)*(1-coverage)+hc.r*coverage,
-    grain*(1-.25*lip-.055*flush-.024*nose-.035*orbital)*(1-coverage)+hc.g*coverage,
-    grain*(1-.20*lip-.040*flush-.02*nose-.035*orbital)*(1-coverage)+hc.b*coverage,1);
+    grain*(1-tint*(.065*lip+.026*orbital))*(1-coverage)+hc.r*coverage,
+    grain*(1-tint*(.25*lip+.055*flush+.024*nose+.035*orbital))*(1-coverage)+hc.g*coverage,
+    grain*(1-tint*(.20*lip+.040*flush+.02*nose+.035*orbital))*(1-coverage)+hc.b*coverage,1);
   }
   if(fitted){
    const p=[],norm=[];for(const [a,b,c,wa,wb,wc,dx,dy,dz] of scalp.samples){
@@ -223,7 +240,7 @@ export function attachAnatomicalHead(scene,parts){
    B.VertexData.ComputeNormals(p,scalp.indices,norm);croppedHair.updateVerticesData(B.VertexBuffer.PositionKind,p,true);croppedHair.updateVerticesData(B.VertexBuffer.NormalKind,norm);
   }
   rest=positions;lastPose="";lastBrowBlink=-1;deformNeck();
-  h.setVerticesData(B.VertexBuffer.ColorKind,colors,true);
+  h.setVerticesData(B.VertexBuffer.ColorKind,expand(colors,4),true);
  }
  parts.fill.includedOnlyMeshes=[...parts.fill.includedOnlyMeshes,...meshes];
  return {apply,meshes,head:h,deformNeck,animateFace};
