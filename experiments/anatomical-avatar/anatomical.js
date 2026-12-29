@@ -1,0 +1,200 @@
+// Experimental face only. Never used by the normal game entry point.
+const B=BABYLON;
+const response=await fetch(new URL("./head.json",import.meta.url));
+if(!response.ok)throw new Error("Experimental head unavailable");
+const data=await response.json();
+const morphResponse=await fetch(new URL("./gender.json",import.meta.url));
+if(!morphResponse.ok)throw new Error("Experimental gender morph unavailable");
+const morph=await morphResponse.json();
+const scalpResponse=await fetch(new URL("./scalp.json",import.meta.url));
+if(!scalpResponse.ok)throw new Error("Experimental scalp fit unavailable");
+const scalp=await scalpResponse.json();
+const base=new Float32Array(data.positions),tri=data.indices;
+const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
+const g=(x,y,w,h)=>Math.exp(-((x/w)**2+(y/h)**2));
+const color=x=>B.Color3.FromHexString(x);
+const feature=/^avatar-(head$|neck$|ear$|ear-inner$|eye-white$|iris$|pupil$|catchlight$|upper-lid$|lower-lid$|lash-line$|lid-crease$|nostril$|upper-lip$|lower-lip$|smile-line$|eyebrow$|facial-hair$)/;
+const hairMesh=/^avatar-(hair-cap|swept-lock|part|temple|hair-bun|long-lock|textured-tousle|soft-curl|pony|bob|bob-wave|wave)$/;
+export function attachAnatomicalHead(scene,parts){
+ const meshes=[];
+ function material(name,hex,shine=.04,power=65){
+  const m=new B.StandardMaterial("anatomical-"+name,scene);
+  m.diffuseColor=color(hex);m.specularColor=new B.Color3(shine,shine,shine);m.specularPower=power;
+  m.backFaceCulling=false;
+  return m;
+ }
+ function mesh(name,pos,indices,mat,colors){
+  const m=new B.Mesh("anatomical-"+name,scene),vd=new B.VertexData();
+  vd.positions=pos;vd.indices=indices;vd.normals=[];
+  B.VertexData.ComputeNormals(pos,indices,vd.normals);
+  if(colors)vd.colors=colors;vd.applyToMesh(m,true);
+  m.material=mat;m.parent=parts.head;m.isPickable=false;meshes.push(m);return m;
+ }
+ const skin=material("skin","#d6a27e"),white=material("white","#e0ddd4",.085),
+  iris=material("iris","#796244",.12,85),pupil=material("pupil","#151519",.10),
+  brow=material("brows","#503a32",.015);
+ const h=mesh("face",base,tri,skin);
+ // The authored crop has one open neck loop. Find it from mesh topology
+ // and extend that loop down into the existing collar, smoothing a short
+ // transition along the neck rather than deforming the chin and jaw.
+ const neckWeights=new Float32Array(base.length/3);
+ const anatomical=new Float32Array(base),edges=new Map(),neighbors=Array.from({length:base.length/3},()=>new Set());
+ for(let i=0;i<tri.length;i+=3)for(let k=0;k<3;k++){
+  const a=tri[i+k],b=tri[i+(k+1)%3],key=Math.min(a,b)+":"+Math.max(a,b);
+  edges.set(key,(edges.get(key)||0)+1);neighbors[a].add(b);neighbors[b].add(a);
+ }
+ const border=new Set();
+ for(const [k,count] of edges)if(count===1){const [a,b]=k.split(":").map(Number);border.add(a);border.add(b)}
+ const near=new Float32Array(base.length/3);near.fill(Infinity);
+ const queue=Array.from(border);for(const i of queue)near[i]=0;
+ for(let q=0;q<queue.length;q++){const i=queue[q];if(near[i]>=7)continue;for(const j of neighbors[i])if(near[j]>near[i]+1){near[j]=near[i]+1;queue.push(j)}}
+ for(let i=0;i<near.length;i++){
+  const w=clamp(1-near[i]/7);if(!w)continue;
+  const n=w*w*(3-2*w),x=base[i*3],y=base[i*3+1],z=base[i*3+2];
+  neckWeights[i]=n;
+  const angle=Math.atan2((z+.124)/.16,x/.23);
+  anatomical[i*3]=x*(1-n)+.235*Math.cos(angle)*n;
+  anatomical[i*3+1]=y*(1-n)-.62*n;
+  anatomical[i*3+2]=z*(1-n)+(.018+.212*Math.sin(angle))*n;
+ }
+ if(morph.positions.length!==base.length)throw new Error("Morph topology mismatch");
+ const eyeRigs=[],browRigs=[];
+ for(const sign of [-1,1]){
+  const x=sign*.30775*.42,y=(7.28415-7.02)*.34,z=(1.24535-.65)*.34;
+  const rx=.13815*.42,ry=.13815*.34,rz=.14665*.34;
+  const eye=B.MeshBuilder.CreateSphere("anatomical-eye",{diameter:1,segments:24},scene);
+  eye.scaling.set(rx*2,ry*2,rz*2);eye.position.set(x,y,z);eye.material=white;eye.parent=parts.head;eye.isPickable=false;meshes.push(eye);
+  function cap(name,r,offset,mat){
+   const p=[],idx=[],colors=[],col=40,row=12;
+   for(let j=0;j<=row;j++)for(let i=0;i<col;i++){
+    const t=j/row,a=i*Math.PI*2/col,xx=r*t*Math.cos(a),yy=r*t*Math.sin(a);
+    p.push(x+xx,y+yy,z+rz*Math.sqrt(Math.max(0,1-(xx/rx)**2-(yy/ry)**2))+offset);
+    if(name==="iris"){
+     const striation=.88+.09*Math.sin(a*19+2.3*t)+.04*Math.cos(a*29-t*3.1);
+     const ring=1-.60*clamp((t-.77)/.23);
+     colors.push(striation*ring,striation*ring,striation*ring,1);
+    }
+    if(j){const a0=(j-1)*col+i,b0=(j-1)*col+(i+1)%col;idx.push(a0,a0+col,b0,b0,a0+col,b0+col)}
+   }
+   return mesh(name,p,idx,mat,name==="iris"?colors:null);
+  }
+  const eyeRig=new B.TransformNode("anatomical-eye-rig",scene);eyeRig.parent=parts.head;
+  for(const e of [eye,cap("iris",.022,.0012,iris),cap("pupil",.010,.002,pupil)])e.parent=eyeRig;
+  eyeRigs.push(eyeRig);
+ }
+ // Sample the outermost facial triangle at each brow coordinate. Keep the
+ // arch attached to the actual brow ridge rather than floating in space.
+ function frontZ(x,y){
+  let best=-Infinity,weights=null,p=anatomical;
+  for(let i=0;i<tri.length;i+=3){
+   const a=3*tri[i],b=3*tri[i+1],c=3*tri[i+2];
+   if(x<Math.min(p[a],p[b],p[c])||x>Math.max(p[a],p[b],p[c])||y<Math.min(p[a+1],p[b+1],p[c+1])||y>Math.max(p[a+1],p[b+1],p[c+1]))continue;
+   const u=p[b]-p[a],v=p[c]-p[a],r=p[b+1]-p[a+1],s=p[c+1]-p[a+1],det=u*s-v*r;
+   if(Math.abs(det)<1e-10)continue;
+   const l=((x-p[a])*s-(y-p[a+1])*v)/det,q=((y-p[a+1])*u-(x-p[a])*r)/det;
+   if(l>=0&&q>=0&&l+q<=1){
+    const z=p[a+2]*(1-l-q)+p[b+2]*l+p[c+2]*q;
+    if(z>best){best=z;weights=[a,b,c,1-l-q,l,q]}
+   }
+  }
+  return {z:best,weights};
+ }
+ for(const side of [-1,1]){
+  const p=[],idx=[],colors=[],samples=[],col=28,row=5;
+  for(let j=0;j<=row;j++)for(let i=0;i<=col;i++){
+   const t=i/col,x=side*(.057+t*.159),yy=.134+.017*Math.sin(t*Math.PI)-.004*t+(j/row-.5)*.010*Math.sin(t*Math.PI)**.62;
+   const {z,weights}=frontZ(x,yy);
+   if(!Number.isFinite(z))throw new Error("Invalid brow fit");
+   p.push(x,yy,z+.0016);samples.push(weights);
+   const tone=.73+.25*Math.sin(Math.PI*t)+.10*Math.sin(i*3.09)*Math.sin(Math.PI*j/row);
+   colors.push(tone,tone,tone,1);
+   if(i&&j){const a=(j-1)*(col+1)+i-1,b=a+1,c=a+col+1;idx.push(a,c,b,b,c,c+1)}
+  }
+  const m=mesh("brow",p,idx,brow,colors);browRigs.push({m,idx,samples});
+ }
+ const originalHair=parts.meshes.filter(m=>hairMesh.test(m.name)).map(m=>({m,p:m.getVerticesData(B.VertexBuffer.PositionKind).slice()}));
+ // Keep a close-fitting top and a slight overhang at the hairline. Preserve
+ // long hair below the head so the shoulder silhouette remains unchanged.
+ for(const {m,p} of originalHair){
+  const pos=p.slice(),norm=[];
+  for(let i=0;i<pos.length;i+=3){
+   const y=p[i+1],x=p[i],z=p[i+2];
+   const weight=clamp((y+.12)/.15)*clamp((.54-y)/.12);
+   pos[i]=x*(1-.08*weight);
+   pos[i+2]=z*(1-.055*weight*(z>0?1:.4));
+  }
+  B.VertexData.ComputeNormals(pos,m.getIndices(),norm);
+  m.setVerticesData(B.VertexBuffer.PositionKind,pos,true);
+  m.setVerticesData(B.VertexBuffer.NormalKind,norm,true);
+ }
+ const croppedHair=mesh("fitted-crop",new Float32Array(scalp.samples.length*3),scalp.indices,parts.materials.hair,scalp.colors);
+ croppedHair.setVerticesData(B.VertexBuffer.UVKind,scalp.uvs);
+ const oldCap=parts.meshes.find(m=>m.name==="avatar-hair-cap");
+ let rest=anatomical.slice(),lastPose="";
+ function deformNeck(){
+  const joint=parts.head,poseKey=[...joint.position.asArray(),...joint.rotation.asArray(),...joint.scaling.asArray()].join("/");
+  if(poseKey===lastPose)return;lastPose=poseKey;
+  const current=B.Matrix.Compose(joint.scaling,B.Quaternion.FromEulerAngles(joint.rotation.x,joint.rotation.y,joint.rotation.z),joint.position);
+  const bind=B.Matrix.Compose(joint.scaling,B.Quaternion.Identity(),new B.Vector3(0,parts.simple?2.556:2.521,0));
+  const correction=bind.multiply(current.invert());
+  const p=rest.slice(),normals=[],v=new B.Vector3(),corrected=new B.Vector3();
+  for(let i=0;i<neckWeights.length;i++){const w=neckWeights[i];if(!w)continue;
+   v.set(rest[i*3],rest[i*3+1],rest[i*3+2]);
+   B.Vector3.TransformCoordinatesToRef(v,correction,corrected);
+   p[i*3]=v.x+(corrected.x-v.x)*w;p[i*3+1]=v.y+(corrected.y-v.y)*w;p[i*3+2]=v.z+(corrected.z-v.z)*w;
+  }
+  B.VertexData.ComputeNormals(p,tri,normals);
+  h.updateVerticesData(B.VertexBuffer.PositionKind,p);h.updateVerticesData(B.VertexBuffer.NormalKind,normals);
+ }
+ function apply(a){
+  parts.apply(a);
+  const fitted=a.hairStyle==="crop";
+  croppedHair.setEnabled(fitted);
+  oldCap.setEnabled(!fitted);
+  if(fitted)for(const m of parts.groups.crop)m.setEnabled(false);
+  for(const m of parts.meshes)if(feature.test(m.name))m.setEnabled(false);
+  const s=color(a.skin),hc=color(a.hair);
+  skin.diffuseColor=s.scale(.90);skin.emissiveColor=s.scale(.13);
+  brow.diffuseColor=hc.scale(.72);
+  iris.diffuseColor=color(({blue:"#457cb1",green:"#437449",brown:"#603823",grey:"#758391"})[a.eyes]||"#876338");
+  const positions=anatomical.slice(),colors=[];
+  const sex=a.gender==="female"?.42:-.42;
+  for(let i=0;i<eyeRigs.length;i++)eyeRigs[i].position.set(...morph.eyes[i].map(x=>x*sex));
+  for(let i=0;i<positions.length;i+=3){
+   const x=anatomical[i],y=anatomical[i+1],z=anatomical[i+2],u=Math.abs(x);
+   const jaw=g(0,y+.245,1,.09),cheek=g(0,y+.09,1,.09);
+   for(let c=0;c<3;c++)positions[i+c]+=sex*morph.positions[i+c]*(1-neckWeights[i/3]);
+   positions[i]*=1+(a.face==="angular"?.035*jaw-.02*cheek:a.face==="round"?.037*jaw+.033*cheek:0);
+   const front=clamp(z/.22),flush=g(u-.17,y-.010,.105,.07)*front,
+    lip=g(x,y+.155,.094,.025)*front,orbital=g(u-.13,y-.11,.065,.041)*front,
+    nose=g(x,y+.015,.08,.055)*front,grain=.986+.014*Math.sin(i*17.123);
+   // Softly tinted lip and cheeks; beard preview uses tint, not finished strand geometry.
+   const stache=g(x,y+.109,.117,.027)*front;
+   const jawMask=clamp((-.185+.11*(u/.30)**2-y)/.055)*front*clamp((y+.34)/.04);
+   const beard=a.beard==="moustache"?stache:a.beard==="goatee"?jawMask*clamp((.13-u)/.04)+.7*stache:
+       ["stubble","full beard"].includes(a.beard)?jawMask+.6*stache:0;
+   const coverage=clamp(beard)*(a.beard==="stubble"?.18:.47)*(.8+.2*Math.sin(i*41.2));
+   colors.push(
+    grain*(1-.065*lip-.026*orbital)*(1-coverage)+hc.r*coverage,
+    grain*(1-.25*lip-.055*flush-.024*nose-.035*orbital)*(1-coverage)+hc.g*coverage,
+    grain*(1-.20*lip-.040*flush-.02*nose-.035*orbital)*(1-coverage)+hc.b*coverage,1);
+  }
+  if(fitted){
+   const p=[],norm=[];for(const [a,b,c,wa,wb,wc,dx,dy,dz] of scalp.samples){
+    for(let j=0;j<3;j++)p.push(positions[3*a+j]*wa+positions[3*b+j]*wb+positions[3*c+j]*wc+(j===0?dx:j===1?dy:dz));
+   }
+   B.VertexData.ComputeNormals(p,scalp.indices,norm);croppedHair.updateVerticesData(B.VertexBuffer.PositionKind,p,true);croppedHair.updateVerticesData(B.VertexBuffer.NormalKind,norm);
+  }
+  for(const {m,idx,samples} of browRigs){
+   const p=[],norm=[];
+   for(const [a,b,c,wa,wb,wc] of samples){
+    for(let j=0;j<3;j++)p.push(positions[a+j]*wa+positions[b+j]*wb+positions[c+j]*wc+(j===2?.0016:0));
+   }
+   B.VertexData.ComputeNormals(p,idx,norm);m.updateVerticesData(B.VertexBuffer.PositionKind,p,true);m.updateVerticesData(B.VertexBuffer.NormalKind,norm);
+  }
+  rest=positions;lastPose="";deformNeck();
+  h.setVerticesData(B.VertexBuffer.ColorKind,colors,true);
+ }
+ parts.fill.includedOnlyMeshes=[...parts.fill.includedOnlyMeshes,...meshes];
+ return {apply,meshes,head:h,deformNeck};
+}

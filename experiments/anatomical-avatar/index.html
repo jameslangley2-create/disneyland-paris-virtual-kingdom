@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Virtual Kingdom | Avatar anatomy lab</title>
+<script src="https://cdn.babylonjs.com/babylon.js"></script>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#172331;color:#f6f1e5;font:15px/1.4 system-ui,sans-serif}
+main{max-width:1300px;margin:auto;display:grid;grid-template-columns:minmax(230px,300px) minmax(0,1fr);gap:16px;padding:16px}
+header{grid-column:1/-1;display:flex;align-items:center;gap:15px;flex-wrap:wrap}h1{margin:0;font-size:clamp(21px,4vw,32px)}small{padding:5px 9px;background:#51462e;border-radius:5px;color:#ffe8a1}
+aside{padding:16px;background:#223345;border:1px solid #41566a;border-radius:12px;display:grid;grid-template-columns:1fr 1fr;gap:12px;align-content:start}aside p{grid-column:1/-1;margin:0;color:#bfccd3}
+label{display:grid;gap:4px;font-size:12px;color:#b9c9d7}select,button{background:#162436;color:white;border:1px solid #667d8e;border-radius:6px;min-height:36px;padding:5px;min-width:0}
+.full{grid-column:1/-1}section{height:min(75vh,780px);min-height:420px;border:1px solid #41566a;border-radius:12px;overflow:hidden;position:relative}canvas{width:100%;height:100%;display:block;touch-action:none}
+#status{position:absolute;top:14px;left:14px;background:#142332e0;padding:8px 12px;border-radius:8px;pointer-events:none}
+@media(max-width:760px){main{display:flex;flex-direction:column;padding:10px}section{order:1;height:56vh;min-height:320px}aside{order:2}header{gap:6px}}
+</style>
+</head>
+<body>
+<main><header><h1>Virtual Kingdom · Avatar anatomy lab</h1><small>Experimental • not the live game</small></header>
+<aside id="controls">
+<p>Compare the current model with an authored anatomical head, using the same avatar rig and clothing.</p>
+<label class="full">Model<select id="model"><option value="anatomical">Experimental anatomy</option><option value="current">Current polished avatar</option></select></label>
+<label>Starter kit<select id="kit"></select></label><label>Gender<select id="gender"></select></label>
+<label>Face<select id="face"></select></label><label>Skin<select id="skin"></select></label>
+<label>Hair colour<select id="hair"></select></label><label>Hair style<select id="hairStyle"></select></label>
+<label>Eyes<select id="eyes"></select></label><label>Facial hair<select id="beard"></select></label>
+<label>Hat<select id="hat"></select></label><label>Glasses<select id="glasses"></select></label>
+<label>Pose<select id="pose"><option>idle</option><option>walk</option><option>run</option><option>jump</option></select></label>
+<label>View<select id="view"><option>portrait</option><option>full body</option></select></label>
+<button id="reset" class="full">Reset camera</button>
+<p>Drag to rotate, pinch or scroll to zoom. Facial animation and accessory fitting are still experimental. No game progress is saved here.</p>
+</aside>
+<section><canvas id="render" aria-label="Rotatable 3D avatar"></canvas><div id="status" role="status">Loading avatar experiment…</div></section>
+</main>
+<script type="module">
+import("./preview.js").catch(error=>{console.error(error);document.getElementById("status").textContent="This experimental preview could not load. Refresh or try a WebGL-capable browser."});
+</script>
+</body></html>
