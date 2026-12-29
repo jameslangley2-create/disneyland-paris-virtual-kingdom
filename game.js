@@ -5,6 +5,21 @@ import { daylightSky, lanterns } from "./daylight.js?v=1";
 import { buildGardens } from "./gardens.js?v=1";
 import { finishEsplanade } from "./esplanade-materials.js?v=02";
 import { createExplorer } from "./avatar.js?v=hair29";
+// Branch-only opt-in. The normal game never downloads prototype assets.
+// An incomplete or slow experimental import cannot block the normal loader.
+let anatomicalFactory=null;
+if(new URLSearchParams(location.search).get("avatarLab")==="1"){
+ let timer;
+ try{
+  const mod=await Promise.race([import("./experiments/anatomical-avatar/anatomical.js"),
+   new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error("Anatomy preview import timed out")),6000);})]);
+  anatomicalFactory=mod.attachGameAnatomy;
+  document.documentElement.dataset.avatarLab="active";
+ }catch(error){
+  console.warn("Anatomical preview unavailable; using normal avatar",error);
+  document.documentElement.dataset.avatarLab="fallback";
+ }finally{clearTimeout(timer);}
+}
 const canvas = document.getElementById("renderCanvas");
 const engine = new BABYLON.Engine(canvas, true, { preserveDrawingBuffer: true, stencil: true, adaptToDeviceRatio: false });
 // Preferences are deliberately independent of saved avatars and inventory.
@@ -185,6 +200,7 @@ function setupCharacterCreator(){
     window.setTimeout(()=>splash.classList.add("hidden"),650);
     if(state.avatar.starter)enterWorld();else openCreator();
   };
+  if(document.documentElement.dataset.avatarLab){el("click-to-play").disabled=false;el("click-to-play").textContent="Enter Park";}
 }
 const pinCatalog={
  "castle-pin":{id:"castle-pin",name:"Sleeping Beauty Castle",subtitle:"Disneyland Paris · Park Icon",series:"Park Icons",rarity:"Open Edition",glyph:"🏰",shape:"shield",colors:["#f8dc91","#b67b35","#3e6a9d"],tradeable:true,release:"Core Collection"},
@@ -291,11 +307,26 @@ function applySurface(material,scene,name,base,kind,u=2,v=2){
 function createDetailedAvatar(scene,player){
   const children=new Set(player.getChildren());
   const materials=new Set(scene.materials),lights=new Set(scene.lights);
-  try{return createExplorer(scene,player,state.avatar);}
-  catch(error){
+  const textures=new Set(scene.textures),skeletons=new Set(scene.skeletons);
+  function discard(){
     player.getChildren().filter(n=>!children.has(n)).forEach(n=>n.dispose(false,true));
     scene.materials.filter(m=>!materials.has(m)).forEach(m=>m.dispose());
     scene.lights.filter(l=>!lights.has(l)).forEach(l=>l.dispose());
+    scene.textures.filter(t=>!textures.has(t)).forEach(t=>t.dispose());
+    scene.skeletons.filter(s=>!skeletons.has(s)).forEach(s=>s.dispose());
+  }
+  try{
+    const parts=createExplorer(scene,player,state.avatar);
+    return anatomicalFactory?anatomicalFactory(scene,parts,state.avatar):parts;
+  }catch(error){
+    discard();
+    if(anatomicalFactory){
+      console.warn("Experimental avatar construction failed; restoring normal avatar:",error);
+      document.documentElement.dataset.avatarLab="fallback";
+      anatomicalFactory=null;
+      try{return createExplorer(scene,player,state.avatar);}
+      catch(normalError){discard();console.error("Normal avatar restoration failed:",normalError);}
+    }
     console.error("Avatar construction failed; switching to a clean fallback:",error);
     return createFallbackAvatar(scene,player);
   }
@@ -1001,9 +1032,9 @@ for(const side of [-1,1]){
     }
   }
   // Detailed stylised-realistic player model.
-  const player=new BABYLON.TransformNode("player",scene);player.position.set(0,0,127);player.rotation.y=Math.PI;
+  const player=new BABYLON.TransformNode("player",scene);player.position.set(0,0,123);player.rotation.y=Math.PI;
   const avatarParts=createDetailedAvatar(scene,player);
-  const camera=new BABYLON.ArcRotateCamera("third-person-camera",-Math.PI/2,1.445,13,new BABYLON.Vector3(0,1.5,127),scene);camera.attachControl(canvas,true);camera.lowerRadiusLimit=7;camera.upperRadiusLimit=20;camera.lowerBetaLimit=.55;camera.upperBetaLimit=1.48;camera.wheelPrecision=45;camera.panningSensibility=0;camera.inertia=.82;camera.fov=1.04;scene.activeCamera=camera;
+  const camera=new BABYLON.ArcRotateCamera("third-person-camera",Math.PI/2,1.445,13,new BABYLON.Vector3(0,1.5,123),scene);camera.attachControl(canvas,true);camera.lowerRadiusLimit=7;camera.upperRadiusLimit=20;camera.lowerBetaLimit=.55;camera.upperBetaLimit=1.48;camera.wheelPrecision=45;camera.panningSensibility=0;camera.inertia=.82;camera.fov=1.04;scene.activeCamera=camera;
   const castleMarker=BABYLON.MeshBuilder.CreateTorus("castle-discovery-ring",{diameter:5,thickness:.12,tessellation:32},scene);castleMarker.position.set(0,.16,-11);castleMarker.rotation.x=Math.PI/2;castleMarker.material=gold;
   const shopMarker=BABYLON.MeshBuilder.CreateTorus("emporium-discovery-ring",{diameter:4,thickness:.12,tessellation:32},scene);shopMarker.position.set(-17,.16,11);shopMarker.rotation.x=Math.PI/2;shopMarker.material=gold;
   // Receive soft contact shadows across the main walkable surfaces.
@@ -1016,7 +1047,7 @@ for(const side of [-1,1]){
       shadows.addShadowCaster(m);
     }
   });
-  player.getChildMeshes().filter(m=>/avatar-(tailored-jacket|head|hair-cap|swept-quiff|forearm|upper-arm|thigh|calf|shoe-upper|shoe-sole|long-lock|royal-cloak|hair-bun|textured-tousle|soft-curl)/.test(m.name)).forEach(m=>shadows.addShadowCaster(m));
+  player.getChildMeshes().filter(m=>/avatar-(tailored-jacket|head|hair-cap|swept-quiff|forearm|upper-arm|thigh|calf|shoe-upper|shoe-sole|long-lock|royal-cloak|hair-bun|textured-tousle|soft-curl)|^anatomical-(face|hair-short02|hair-bob02|hair-long01|fitted-crop)$/.test(m.name)).forEach(m=>shadows.addShadowCaster(m));
   // Fine architectural trim makes the shopfronts read as built structures rather than plain blocks.
   scene.meshes.filter(m=>m.name==="shop-window-lower" || m.name==="window").forEach((m,i)=>{
     const frame=BABYLON.MeshBuilder.CreateBox("window-frame-detail",{width:m.getBoundingInfo().boundingBox.extendSize.x*2+.24,height:m.getBoundingInfo().boundingBox.extendSize.y*2+.24,depth:.12},scene);
@@ -1079,9 +1110,9 @@ function makeRecoveryScene(){
   const water=BABYLON.MeshBuilder.CreateCylinder("fountain-water",{height:.3,diameter:10,tessellation:32},scene);water.position.set(0,1,112);water.material=mat(scene,"recovery-water","#6eabc0");
   const fountainJet=BABYLON.MeshBuilder.CreateCylinder("fountain-jet",{height:2,diameter:.18,tessellation:12},scene);fountainJet.position.set(0,2.5,112);fountainJet.material=mat(scene,"recovery-jet","#e8c77b");
   const fountainTop=BABYLON.MeshBuilder.CreateSphere("fountain-top",{diameter:.8,segments:12},scene);fountainTop.position.set(0,3.5,112);fountainTop.material=mat(scene,"recovery-top","#e8c77b");
-  const player=new BABYLON.TransformNode("player",scene);player.position.set(0,0,127);player.rotation.y=Math.PI;
+  const player=new BABYLON.TransformNode("player",scene);player.position.set(0,0,123);player.rotation.y=Math.PI;
   const avatarParts=createDetailedAvatar(scene,player);
-  const camera=new BABYLON.ArcRotateCamera("recovery-third-person-camera",-Math.PI/2,1.15,13,new BABYLON.Vector3(0,1.5,132),scene);camera.attachControl(canvas,true);camera.lowerRadiusLimit=7;camera.upperRadiusLimit=20;camera.lowerBetaLimit=.55;camera.upperBetaLimit=1.48;camera.panningSensibility=0;camera.inertia=.82;
+  const camera=new BABYLON.ArcRotateCamera("recovery-third-person-camera",Math.PI/2,1.445,13,new BABYLON.Vector3(0,1.5,123),scene);camera.attachControl(canvas,true);camera.lowerRadiusLimit=7;camera.upperRadiusLimit=20;camera.lowerBetaLimit=.55;camera.upperBetaLimit=1.48;camera.panningSensibility=0;camera.inertia=.82;
   const marker=BABYLON.MeshBuilder.CreateTorus("recovery-marker",{diameter:3,thickness:.25},scene);marker.position.set(0,.4,-18);marker.material=mat(scene,"recovery-marker-mat","#e8c77b");
   const shopMarker=BABYLON.MeshBuilder.CreateTorus("recovery-shop-marker",{diameter:2,thickness:.2},scene);shopMarker.position.set(-17,.4,11);shopMarker.material=mat(scene,"recovery-shop-mat","#e8c77b");
   const leftGatePivot=new BABYLON.TransformNode("recovery-left-gate",scene),rightGatePivot=new BABYLON.TransformNode("recovery-right-gate",scene);

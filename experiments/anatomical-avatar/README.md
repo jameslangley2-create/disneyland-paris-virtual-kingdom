@@ -13,3 +13,22 @@ The optional paired iris/sclera textures are cropped from the CC0 MakeHuman syst
 The friendly/neutral expression choice is based on official CC0 [mouth morph targets](https://github.com/makehumancommunity/makehuman/tree/master/makehuman/data/targets/mouth), with a modest lip proportion adjustment and mouth corner lift. It is not a full expression system.
 
 Supported in the preview: existing starter kits, skin and hair colours, eye colours, face shape, all hair styles, hats and glasses, idle/walk/run/jump body poses. The cropped neck loop follows the torso with a tapered blend, the brows and close-cropped hair follow deformed face triangles, and the eye centers move with gender morphology. Facial hair is still a simple vertex tint rather than a finished groom. The experimental face also has coordinated eye gaze and a short lid-closure morph based on the official CC0 [eye-height targets](https://github.com/makehumancommunity/makehuman/tree/master/makehuman/data/targets/eyes); the neutral option disables it. Eyelid crease polish, facial expression morphs, more advanced skin shading, GPU skinning/performance, and fit of every accessory require further work before replacing the normal avatar. No new game dependencies or gameplay changes.
+
+## Opt-in playtest on this development branch
+
+Serve the repository root locally (e.g. `python -m http.server 8000`) and open `http://localhost:8000/?avatarLab=1` to test the anatomical avatar in the actual character creator and Esplanade. The normal address opens the existing procedural avatar; it does not request any experimental assets. The prototype imports only on explicit opt-in, times out safely, disables Enter while that import is pending, and falls back to the normal rig if an experiment cannot load or construct. NPCs stay unchanged. Standard character/wardrobe save fields are used without saving the test flag or experimental options. No production deployment has been made.
+
+The branch also repositions the arrival point and initial third-person view so the avatar can be seen in front of the fountain, rather than placing the camera in the fountain jet. This is only the arrival camera correction, not general camera occlusion handling.
+
+## Reproducible developer checks
+
+These optional scripts use Playwright; they are not dependencies of the shipped browser game. Install Playwright and its Chromium browser in a development checkout (e.g. `npm install --no-save playwright`, then `npx playwright install chromium`). Run from the checkout:
+
+- `node experiments/anatomical-avatar/verify.mjs` (216 mixed appearance configurations, poses, closed/open eyes, texture and selection checks).
+- `node experiments/anatomical-avatar/verify.mjs --fallback` (same checks with GLB deliberately unavailable).
+- `node experiments/anatomical-avatar/verify-game.mjs opt` (actual character creation, Esplanade arrival, keyboard movement).
+- `node experiments/anatomical-avatar/verify-game.mjs mobile` (emulated mobile creation and touch jump).
+- `node experiments/anatomical-avatar/verify-game.mjs normal` (normal player, no prototype asset requests).
+- `node experiments/anatomical-avatar/verify-game.mjs fail` (injected experimental asset failure falls back, game still loads).
+
+Use `BABYLON_LOCAL_JS` with a local copy of Babylon.js for an offline QA run, and optionally `CHROMIUM_EXECUTABLE` and `CHROMIUM_ARGS_JSON` for a custom browser. These are browser software/geometry checks, not a claim about FPS on a physical phone or real GPU. Real device performance, production integration, long hair deformation and accessory fit remain outstanding.

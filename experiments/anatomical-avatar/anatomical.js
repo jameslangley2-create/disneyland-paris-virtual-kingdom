@@ -30,7 +30,7 @@ const color=x=>B.Color3.FromHexString(x);
 const feature=/^avatar-(head$|neck$|ear$|ear-inner$|eye-white$|iris$|pupil$|catchlight$|upper-lid$|lower-lid$|lash-line$|lid-crease$|nostril$|upper-lip$|lower-lip$|smile-line$|eyebrow$|facial-hair$)/;
 const hairMesh=/^avatar-(hair-cap|swept-lock|part|temple|hair-bun|long-lock|textured-tousle|soft-curl|pony|bob|bob-wave|wave)$/;
 export function attachAnatomicalHead(scene,parts){
- const meshes=[];
+ const meshes=[];const applyOriginal=parts.apply.bind(parts);
  function material(name,hex,shine=.04,power=65){
   const m=new B.StandardMaterial("anatomical-"+name,scene);
   m.diffuseColor=color(hex);m.specularColor=new B.Color3(shine,shine,shine);m.specularPower=power;
@@ -244,7 +244,7 @@ export function attachAnatomicalHead(scene,parts){
   deformNeck(closure);
  }
  function apply(a){
-  parts.apply(a);
+  applyOriginal(a);
   const fitted=a.hairStyle==="crop";
   const authored=a.hairModel!=="sculpt"&&["none","round ears","rose ears"].includes(a.hat)&&Object.hasOwn(authoredHair,a.hairStyle);
   croppedHair.setEnabled(fitted);
@@ -316,4 +316,16 @@ export function attachAnatomicalHead(scene,parts){
  }
  parts.fill.includedOnlyMeshes=[...parts.fill.includedOnlyMeshes,...meshes];
  return {apply,meshes,head:h,deformNeck,animateFace};
+}
+
+// Explicit opt-in integration for the branch test. The same appearance and
+// pose interfaces are retained, and no experimental choice is saved.
+export function attachGameAnatomy(scene,parts,appearance){
+ const poseOriginal=parts.updatePose.bind(parts),lab=attachAnatomicalHead(scene,parts);
+ lab.apply(appearance);
+ parts.apply=a=>lab.apply(a);
+ parts.updatePose=(...args)=>{poseOriginal(...args);lab.animateFace(args[0]||0);};
+ parts.meshes.push(...lab.meshes);
+ parts.root.metadata={...(parts.root.metadata||{}),anatomicalPreview:true};
+ return parts;
 }
