@@ -180,6 +180,7 @@ export function createExplorer(scene, player, appearance, simple = false) {
     const fold=.0025*Math.cos(a*7+y*14)+.009*waist*Math.sin(47*y+3*Math.cos(a));
     return [x+fold*Math.cos(a),y,z+fold*Math.sin(a)];
   });
+  const garmentZ=frontSampler(torso);
   function frontAt(x,y,offset=.012){
     const [rx,rz,,cz]=sample(jacketProfile,clamp(y,1.29,2.30));
     return cz+rz*Math.sqrt(Math.max(.03,1-(x/rx)**2))+offset;
@@ -247,10 +248,13 @@ export function createExplorer(scene, player, appearance, simple = false) {
   // Sample the front triangles once at build time to seat the eyelids and
   // lips on either the Blender sculpt or the offline head.
   const triangles=head.getIndices();
+  const faceZ=frontSampler(head);
+  function frontSampler(mesh){
+  const triangles=mesh.getIndices(),positions=mesh.getVerticesData(B.VertexBuffer.PositionKind);
   const faceCell=.04,faceBuckets=new Map();
   const cellKey=(x,y)=>x+":"+y;
   for(let i=0;i<triangles.length;i+=3){
-    const a=3*triangles[i],b=3*triangles[i+1],c=3*triangles[i+2],p=facePositions;
+    const a=3*triangles[i],b=3*triangles[i+1],c=3*triangles[i+2],p=positions;
     if(Math.max(p[a+2],p[b+2],p[c+2])<=0)continue;
     const x0=Math.floor(Math.min(p[a],p[b],p[c])/faceCell),x1=Math.floor(Math.max(p[a],p[b],p[c])/faceCell);
     const y0=Math.floor(Math.min(p[a+1],p[b+1],p[c+1])/faceCell),y1=Math.floor(Math.max(p[a+1],p[b+1],p[c+1])/faceCell);
@@ -259,11 +263,11 @@ export function createExplorer(scene, player, appearance, simple = false) {
       faceBuckets.get(k).push(a,b,c);
     }
   }
-  function faceZ(x,y){
+  return function(x,y){
     let front=0;
     const ids=faceBuckets.get(cellKey(Math.floor(x/faceCell),Math.floor(y/faceCell)))||[];
     for(let i=0;i<ids.length;i+=3){
-      const a=ids[i],b=ids[i+1],c=ids[i+2],p=facePositions;
+      const a=ids[i],b=ids[i+1],c=ids[i+2],p=positions;
       const u=p[b]-p[a],v=p[c]-p[a],r=p[b+1]-p[a+1],s=p[c+1]-p[a+1];
       const det=u*s-v*r;
       if(Math.abs(det)<1e-10)continue;
@@ -271,6 +275,7 @@ export function createExplorer(scene, player, appearance, simple = false) {
       if(l>=-.0001&&h>=-.0001&&l+h<=1.0001)front=Math.max(front,p[a+2]*(1-l-h)+p[b+2]*l+p[c+2]*h);
     }
     return front;
+  };
   }
   // Derive the beard from the current jaw, retaining the original head's
   // topology. Vertex coverage feathers the edges into the cheeks.
@@ -631,11 +636,24 @@ export function createExplorer(scene, player, appearance, simple = false) {
       const arm=armPivots[s<0?0:1];
       const bare=loft("bare-arm",[[-.884,.052,.049,s*.13,.016],[-.808,.065,.062,s*.123,.014],[-.624,.093,.086,s*.109,.007],[-.551,.1,.094,s*.101,0],[-.455,.091,.09,s*.095,0],[-.385,.109,.106,s*.086,0],[-.285,.117,.114,s*.065,0]],skin,arm,null,32,32);
       bindLimb(bare,elbowPivots[s<0?0:1],-.453);
-      loft("tee-sleeve",[[-.34,.158,.157,s*.076,0],[-.16,.185,.17,s*.043,0],[.012,.172,.154,0,0],[.108,.099,.111,0,0],[.146,.004,.004,0,0]],coat,arm);
-      loft("tee-trim",[[-.35,.16,.159,s*.076,0],[-.332,.165,.163,s*.075,0],[-.30,.169,.166,s*.069,0]],shirt,arm);
+      loft("tee-sleeve",[[-.34,.136,.133,s*.076,0],[-.16,.151,.148,s*.043,0],[.012,.148,.141,0,0],[.088,.083,.093,0,0],[.117,.004,.004,0,0]],coat,arm);
+      loft("tee-trim",[[-.35,.137,.134,s*.076,0],[-.332,.140,.137,s*.075,0],[-.30,.142,.140,s*.069,0]],shirt,arm);
     }
-    // Original looping D follows the curved shirt front.
-    const stroke=(points,r)=>cord("monogram",points.map(([x,y])=>[-x,y,frontAt(x,y,.014)]),r,shirt,torsoRig);
+    // Printed monogram: a thin conforming ribbon with the original paths,
+    // sampled against the real garment mesh. No raised tubular strokes.
+    const print=m("letter-print","#f4eadc",.012,40);
+    print.backFaceCulling=false;print.emissiveColor=new B.Color3(.22,.21,.19);
+    print.diffuseTexture=weave;
+    const stroke=(points,r)=>{
+      const curve=points.map((p,i)=>[i/(points.length-1),-p[0],p[1]]);
+      return surface("monogram",Math.max(32,points.length*7),10,(u,v)=>{
+        const [x,y]=sample(curve,u),a=sample(curve,clamp(u-.003,0,1)),b=sample(curve,clamp(u+.003,0,1));
+        const len=Math.hypot(b[0]-a[0],b[1]-a[1])||1;
+        const taper=Math.max(.04,Math.min(1,u*30,(1-u)*30)),w=r*(2*v-1)*taper;
+        const xx=x-w*(b[1]-a[1])/len,yy=y+w*(b[0]-a[0])/len;
+        return [xx,yy,garmentZ(xx,yy)+.0035];
+      },print,torsoRig,false,true);
+    };
     stroke([[-.112,2.032],[-.136,1.91],[-.147,1.76],[-.15,1.67]],.027);
     stroke([[-.219,1.957],[-.23,2.019],[-.179,2.074],[-.069,2.091],[.045,2.058],[.147,1.991],[.202,1.907],[.211,1.826],[.167,1.753],[.075,1.711],[-.057,1.709],[-.176,1.751],[-.215,1.793],[-.18,1.832],[-.076,1.849],[.027,1.834],[.073,1.801],[.045,1.776]],.018);
   });
