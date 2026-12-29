@@ -141,17 +141,31 @@ export function createExplorer(scene, player, appearance, simple = false) {
   const head=loft("head",headProfile,skin,skinHead,(x,y,z)=>{
     if(z>0){
       const front=Math.pow(clamp(z/.27,0,1),2);
-      const nose=.101*gauss(x,y+.008,.073,.082)+.044*gauss(x,y-.08,.045,.105);
+      const nose=.074*gauss(x,y+.019,.082,.098)+.037*gauss(x,y-.08,.045,.105);
       const cheek=.026*gauss(Math.abs(x)-.205,y+.065,.095,.088);
       const socket=-.027*gauss(Math.abs(x)-.159,y-.106,.099,.065);
       const muzzle=.015*gauss(x,y+.176,.14,.065);
       z+=front*(nose+cheek+socket+muzzle);
     } return [x,y,z];
   },64,60);
+  const facePositions=head.getVerticesData(B.VertexBuffer.PositionKind);
+  head.markVerticesDataAsUpdatable(B.VertexBuffer.PositionKind,true);
+  head.markVerticesDataAsUpdatable(B.VertexBuffer.NormalKind,true);
+  function shapeFace(face){
+    const vertices=facePositions.slice(),normals=[];
+    for(let i=0;i<vertices.length;i+=3){
+      const y=vertices[i+1];
+      const jaw=gauss(0,y+.244,1,.084),cheek=gauss(0,y+.098,1,.105);
+      vertices[i]*=1+(face==="angular"?.124*jaw-.051*cheek:face==="round"?.051*jaw+.047*cheek:0);
+    }
+    B.VertexData.ComputeNormals(vertices,head.getIndices(),normals);
+    head.updateVerticesData(B.VertexBuffer.PositionKind,vertices);
+    head.updateVerticesData(B.VertexBuffer.NormalKind,normals);
+  }
   for(const side of [-1,1]){
     const ear=ball("ear",side*.348,-.035,-.018,.153,.226,.135,skin,skinHead,24);ear.rotation.z=-side*.12;
     const earInside=ball("ear-inner",side*.391,-.033,.01,.067,.125,.045,inner,skinHead,18);earInside.rotation.z=-side*.12;
-    const eyeX=side*.148;
+    const eyeX=side*.141;
     const lid=node("blink",skinHead,eyeX,.094,0);
     lids.push(lid);
     const eyeStart=meshes.length;
@@ -170,7 +184,7 @@ export function createExplorer(scene, player, appearance, simple = false) {
     sweep("eyebrow",[[eyeX-.094,.197,.301,.003],[eyeX-.062,.218,.312,.014],[eyeX,.213,.324,.018],[eyeX+.057,.216,.311,.011],[eyeX+.092,.201,.29,.002]],brow,skinHead,14,.55);
   }
   // A tiny alar crease and a softly curved, natural smile; nose is part of the head mesh.
-  for(const side of [-1,1])ball("nostril",side*.043,-.061,.397,.018,.010,.010,inner,skinHead,14);
+  for(const side of [-1,1])ball("nostril",side*.043,-.061,.384,.018,.010,.010,inner,skinHead,14);
   sweep("lower-lip",[[-.104,-.17,.270,.001],[-.054,-.183,.299,.012],[0,-.19,.314,.016],[.054,-.183,.299,.012],[.104,-.17,.270,.001]],lip,skinHead,14,.58);
   sweep("smile-line",[[-.121,-.139,.287,.002],[-.06,-.167,.304,.007],[0,-.172,.32,.008],[.06,-.167,.304,.007],[.121,-.139,.287,.002]],mouth,skinHead,12,.65);
 
@@ -250,7 +264,7 @@ export function createExplorer(scene, player, appearance, simple = false) {
     cord("jacket-side-seam",[[side*.30,1.35,.034],[side*.309,1.56,.045],[side*.333,1.78,.045],[side*.393,2.02,.025]],.008,coatEdge,torsoRig);
   }
   for(let j=0;j<4;j++)ball("brass-button",.044,1.45+j*.105,frontAt(.044,1.45+j*.105,.019),.033,.033,.017,gold,torsoRig,14);
-  const hem=loft("jacket-hem",[[1.275,.298,.183,0,-.012],[1.292,.324,.202,0,-.012],[1.326,.33,.204,0,-.012],[1.345,.315,.191,0,-.012]],coatEdge,torsoRig,null,48,12);
+  const hem=loft("jacket-hem",[[1.225,.308,.19,0,0],[1.246,.356,.216,0,0],[1.31,.355,.218,0,0],[1.385,.326,.206,0,-.01]],coatEdge,torsoRig,null,48,12);
   // Believable leather accessories scaled to the character, not a billboard sash.
   const satchel=loft("satchel",[[1.20,.03,.03,.337,.02],[1.235,.145,.109,.36,.02],[1.33,.164,.115,.37,.02],[1.48,.148,.104,.36,.02],[1.53,.025,.03,.345,.02]],leather,torsoRig,null,32,22);
   outfits.adventurer.push(satchel);
@@ -276,7 +290,7 @@ export function createExplorer(scene, player, appearance, simple = false) {
     // Arms have two jointed sections, overlapped by rounded cloth at the elbow.
     const e=node("elbow-pivot",a,side*.095,-.453,0);elbowPivots.push(e);
     const sleeve=loft("upper-arm",[[-.89,.07,.067,side*.13,.012],[-.83,.095,.091,side*.125,.012],[-.67,.109,.101,side*.11,.007],[-.48,.129,.124,side*.095,0],[-.28,.151,.145,side*.065,0],[-.10,.174,.153,side*.028,0],[.025,.157,.143,0,0],[.10,.085,.09,-side*.015,0],[.13,.008,.008,0,0]],coat,a,(x,y,z,angle)=>{
-      const crease=.009*Math.cos(59*y+2*Math.sin(angle))*Math.exp(-(((y+.52)/.19)**2));
+      const crease=.003*Math.cos(59*y+2*Math.sin(angle))*Math.exp(-(((y+.52)/.19)**2));
       return [x+crease*Math.cos(angle),y,z+crease*Math.sin(angle)];
     },40,60);
     bindLimb(sleeve,e,-.453);
@@ -312,6 +326,43 @@ export function createExplorer(scene, player, appearance, simple = false) {
     slots.push({key,values,parts:meshes.slice(start)});
   }
   const sides=[-1,1];
+  const straw=m("sand","#cba66b"),hatBand=m("band","#63402d");
+  variant("hat",["safari"],()=>{
+    loft("safari-brim",[[.225,.38,.38],[.235,.58,.56],[.249,.59,.57],[.263,.431,.422],[.48,.364,.35],[.54,.298,.29],[.55,.01,.01]].map(p=>[...p,0,0]),straw,skinHead,null,52,35);
+    loft("safari-band",[[.268,.436,.426,0,0],[.297,.431,.42,0,0],[.332,.419,.41,0,0]],hatBand,skinHead);
+    box("buckle",-.19,.301,.376,.092,.052,.022,gold,skinHead).rotation.y=-.48;
+  });
+  variant("hat",["backwards cap"],()=>{
+    loft("reverse-crown",[[.25,.423,.417,0,0],[.32,.423,.417,0,0],[.465,.354,.35,0,0],[.56,.211,.21,0,0],[.599,.01,.01,0,0]],cap,skinHead,null,44,25);
+    ball("rear-visor",0,.263,-.377,.73,.061,.56,cap,skinHead).rotation.x=-.15;
+    ball("top-stud",0,.592,0,.068,.043,.068,shirt,skinHead);
+    ball("opening",0,.316,.412,.244,.152,.024,hair,skinHead);
+    box("adjuster",0,.267,.42,.245,.046,.02,cap,skinHead);
+    for(const x of [-.08,-.04,0,.04,.08])ball("stud",x,.267,.434,.015,.015,.01,gold,skinHead);
+  });
+  variant("outfitStyle",["field"],()=>{
+    for(const s of sides){
+      const x=s*.227;
+      box("bellows",x,1.909,.211,.162,.179,.041,coatEdge,torsoRig).rotation.y=s*.33;
+      box("flap",x,1.974,.233,.176,.061,.028,coat,torsoRig).rotation.y=s*.33;
+      ball("snap",x,1.961,.251,.028,.028,.013,gold,torsoRig);
+    }
+  });
+  variant("outfitStyle",["letter"],()=>{
+    loft("shirt-tail",[[1.209,.295,.19,0,0],[1.229,.364,.222,0,0],[1.34,.35,.221,0,-.005],[1.457,.314,.19,0,-.006]],coat,torsoRig);
+    loft("ringer",[[2.239,.255,.197,0,0],[2.271,.237,.189,0,0],[2.309,.152,.151,0,0]],shirt,torsoRig);
+    for(const s of sides){
+      const arm=armPivots[s<0?0:1];
+      const bare=loft("bare-arm",[[-.884,.052,.049,s*.13,.016],[-.808,.065,.062,s*.123,.014],[-.624,.093,.086,s*.109,.007],[-.551,.1,.094,s*.101,0],[-.455,.091,.09,s*.095,0],[-.385,.109,.106,s*.086,0],[-.285,.117,.114,s*.065,0]],skin,arm,null,32,32);
+      bindLimb(bare,elbowPivots[s<0?0:1],-.453);
+      loft("tee-sleeve",[[-.34,.158,.157,s*.076,0],[-.16,.185,.17,s*.043,0],[.012,.172,.154,0,0],[.108,.099,.111,0,0],[.146,.004,.004,0,0]],coat,arm);
+      loft("tee-trim",[[-.35,.16,.159,s*.076,0],[-.332,.165,.163,s*.075,0],[-.30,.169,.166,s*.069,0]],shirt,arm);
+    }
+    // Original looping D follows the curved shirt front.
+    const stroke=(points,r)=>cord("monogram",points.map(([x,y])=>[-x,y,frontAt(x,y,.014)]),r,shirt,torsoRig);
+    stroke([[-.112,2.032],[-.136,1.91],[-.147,1.76],[-.15,1.67]],.027);
+    stroke([[-.219,1.957],[-.23,2.019],[-.179,2.074],[-.069,2.091],[.045,2.058],[.147,1.991],[.202,1.907],[.211,1.826],[.167,1.753],[.075,1.711],[-.057,1.709],[-.176,1.751],[-.215,1.793],[-.18,1.832],[-.076,1.849],[.027,1.834],[.073,1.801],[.045,1.776]],.018);
+  });
   variant("hat",["round ears","rose ears"],()=>{
     cord("headband",Array.from({length:21},(_,i)=>{
       const a=i*Math.PI/20;return [.414*Math.cos(a),.025+.472*Math.sin(a),-.045];
@@ -376,7 +427,11 @@ export function createExplorer(scene, player, appearance, simple = false) {
   variant("outfitStyle",["hoodie"],()=>ball("hood",0,2.177,-.147,.646,.337,.409,coatEdge,torsoRig));
   variant("outfitStyle",["varsity"],()=>{
     cord("zip",Array.from({length:16},(_,i)=>{const y=1.31+i*.062;return [0,y,frontAt(0,y,.012)]}),.01,shirt,torsoRig);
-    ball("chest-badge",-.182,2.02,frontAt(-.182,2.02,.012),.096,.11,.036,gold,torsoRig);
+    for(const i of [-1,0,1]){
+      const x=-.185+i*.039;
+      box("crest-tower",x,2.014,frontAt(x,2.014,.016),.035,i?.079:.126,.019,gold,torsoRig);
+    }
+    for(const s of sides)cord("trim",[[.144,1.48],[.205,1.55],[.263,1.627]].map(([x,y])=>[s*x,y,frontAt(x,y,.016)]),.011,shirt,torsoRig);
   });
   variant("outfitStyle",["breton"],()=>{
     for(let i=0;i<9;i++){
@@ -399,18 +454,21 @@ export function createExplorer(scene, player, appearance, simple = false) {
   root.scaling.set(.84,1,.93);
   skinHead.position.y=2.59;
   function dress(a){
+    shapeFace(a.face);
     for(const slot of slots)for(const part of slot.parts)part.setEnabled(slot.values.includes(a[slot.key]));
-    cap.diffuseColor=color({"red cap":"#b33042","green cap":"#216358"}[a.hat]||"#213964");
+    iris.diffuseColor=color(({blue:"#457cb1",green:"#437449",brown:"#603823",grey:"#758391"})[a.eyes]||"#876338");
+    cap.diffuseColor=color({"backwards cap":"#225193","red cap":"#b33042","green cap":"#216358"}[a.hat]||"#213964");
     shoe.diffuseColor=color({"high tops":"#af3041",boots:"#573928"}[a.shoes]||"#faf4e5");
     sole.diffuseColor=color(a.shoes==="boots"?"#211c1b":"#d9d5c9");
-    const casual=["varsity","hoodie","breton","sweater"].includes(a.outfitStyle);
+    const casual=["letter","varsity","hoodie","breton","sweater"].includes(a.outfitStyle);
     for(const mesh of meshes){
       if(/^avatar-(shirt-inset|linen-collar|folded-lapel|lapel-piping|brass-button|pocket-|jacket-side)/.test(mesh.name))mesh.setEnabled(!casual);
-      if(mesh.name==="avatar-upper-arm")mesh.material=a.outfitStyle==="varsity"?shirt:coat;
+      if(mesh.name==="avatar-upper-arm"){mesh.setEnabled(a.outfitStyle!=="letter");mesh.material=a.outfitStyle==="varsity"?shirt:coat;}
+      if(/^avatar-(cuff|jacket-hem)/.test(mesh.name))mesh.setEnabled(a.outfitStyle!=="letter");
       if(mesh.name==="avatar-shoe-upper")mesh.material=shoe;
       if(mesh.name==="avatar-thigh")mesh.material=["shorts","skirt"].includes(a.bottoms)?skin:pants;
       if(mesh.name==="avatar-trouser-crease")mesh.setEnabled(a.bottoms==="chinos");
-      if(a.hat?.endsWith("cap")&&/^avatar-(swept-quiff|swept-lock|part|soft-curl|textured-tousle|double-bun|hair-bun|bun-wrap)/.test(mesh.name))mesh.setEnabled(false);
+      if((a.hat?.endsWith("cap")||a.hat==="safari")&&/^avatar-(swept-quiff|swept-lock|part|soft-curl|textured-tousle|double-bun|hair-bun|bun-wrap)/.test(mesh.name))mesh.setEnabled(false);
     }
   }
   // Character-specific soft daylight fill keeps the facial features readable outdoors.
@@ -428,7 +486,7 @@ export function createExplorer(scene, player, appearance, simple = false) {
     for(const lid of lids)lid.scaling.y=1-.97*blink;
     torsoRig.scaling.y=1+.0035*breath;
     torsoRig.rotation.y=.061*Math.sin(stride)*travel;
-    skinHead.position.y=2.59+.008*breath;
+    skinHead.position.y=2.556+.008*breath;
     skinHead.rotation.y=.059*Math.sin(clock*1.25)*(1-travel);
     skinHead.rotation.x=.012*breath;
     let floor=Infinity;
@@ -479,9 +537,9 @@ export function applyExplorerAppearance(p,a) {
   new Set(Object.values(p.groups).flat()).forEach(mesh=>mesh.setEnabled(activeHair.has(mesh)));
   Object.entries(p.outfits).forEach(([key,parts])=>parts.forEach(mesh=>mesh.setEnabled(key===a.outfitStyle)));
   const feminine=a.gender==="female";
-  p.torsoRig.scaling.x=feminine?.90:1;
-  p.hips.scaling.x=feminine?1.07:1;
-  p.head.scaling.set(feminine?.68:.72,.70,.695);
+  p.torsoRig.scaling.x=feminine?.965:1;
+  p.hips.scaling.x=feminine?1.015:1;
+  p.head.scaling.set((feminine?.68:.72)*(a.face==="round"?1.09:a.face==="angular"?.96:1),a.face==="angular"?.74:a.face==="round"?.66:.70,.695);
   p.dress(a);
   p.armPivots.forEach((arm,i)=>arm.position.x=(i===0?-1:1)*(feminine?.378:.407));
 }

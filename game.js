@@ -1,9 +1,10 @@
+import {clothing,kits,owned,equip,buyClothing,slots} from "./wardrobe.js?v=1";
 import {buildPerimeter,atBoundary} from "./perimeter.js?v=1";
 import { resortBackdrop } from "./resort.js?v=1";
 import { daylightSky, lanterns } from "./daylight.js?v=1";
 import { buildGardens } from "./gardens.js?v=1";
 import { finishEsplanade } from "./esplanade-materials.js?v=02";
-import { createExplorer } from "./avatar.js?v=20261228-host12";
+import { createExplorer } from "./avatar.js?v=kits21";
 const canvas = document.getElementById("renderCanvas");
 const engine = new BABYLON.Engine(canvas, true, { preserveDrawingBuffer: true, stencil: true, adaptToDeviceRatio: false });
 // Preferences are deliberately independent of saved avatars and inventory.
@@ -65,28 +66,20 @@ const ui = {
   panelContent: document.getElementById("panel-content"),
   toast: document.getElementById("toast")
 };
-const state = { mapZoom:0.7, coins: 250, discoveries: new Set(), pins: [], displayedPins: [], activePin: null, inventoryItems: [], purchased: false, ownedItems: [], activeShop: "emporium", nearStore: null, near: null, toastTimer: 0, moveX: 0, moveZ: 0, running: false, gateOpened: false, avatar: { name: "Park Guest", gender:"male", skin: "#d6a27e", hair: "#503a32", outfit: "#385b78", trousers: "#303b4a", hairStyle: "classic", outfitStyle:"varsity", hat:"none", glasses:"none", beard:"none", bottoms:"jeans", shoes:"trainers" } };
+const state = { mapZoom:0.7, coins: 250, discoveries: new Set(), pins: [], displayedPins: [], activePin: null, inventoryItems: [], purchased: false, ownedItems: [], activeShop: "emporium", nearStore: null, near: null, toastTimer: 0, moveX: 0, moveZ: 0, running: false, gateOpened: false, avatar: { face:"oval",eyes:"hazel",starter:null,name: "Park Guest", gender:"male", skin: "#d6a27e", hair: "#503a32", outfit: "#385b78", trousers: "#303b4a", hairStyle: "classic", outfitStyle:"varsity", hat:"none", glasses:"none", beard:"none", bottoms:"jeans", shoes:"trainers" } };
 
-// Initialise the character creator before constructing the 3D world.
-// This keeps the selectors usable even if a scenery/graphics component fails.
 const hairStyles=["classic","long","bun","spiky","curly","crop","bob","ponytail","side part","twin buns","curly bob","long curls"];
-const outfitStyles=["varsity","breton","sweater","hoodie","adventurer","royal","classic"];
-const avatarPalettes={skin:["#f1c7a5","#d6a27e","#a96f4f","#70452f"],hair:["#241b18","#503a32","#a8753e","#d8c18a","#8b929c"],outfit:["#385b78","#7b3541","#3e704d","#6b548b","#d0a64c","#252b36"],trousers:["#303b4a","#51433a","#263d36","#343044"]};
-const avatarColourNames={
- skin:{"#f1c7a5":"Porcelain","#d6a27e":"Warm Beige","#a96f4f":"Golden Tan","#70452f":"Deep Brown"},
- hair:{"#241b18":"Midnight Black","#503a32":"Espresso Brown","#a8753e":"Chestnut","#d8c18a":"Honey Blonde","#8b929c":"Silver Grey"},
- outfit:{"#385b78":"Royal Blue","#7b3541":"Burgundy","#3e704d":"Forest Green","#6b548b":"Amethyst","#d0a64c":"Golden Yellow","#252b36":"Midnight Navy"},
- trousers:{"#303b4a":"Charcoal","#51433a":"Cocoa Brown","#263d36":"Forest Green","#343044":"Plum"}
+const appearance={
+ gender:["male","female"],face:["oval","angular","round"],
+ skin:["#ffdbbf","#f1c7a5","#d6a27e","#ba7959","#a96f4f","#865238","#70452f","#472b24"],
+ eyes:["hazel","blue","green","brown","grey"],hairStyle:hairStyles,
+ hair:["#241b18","#503a32","#a8753e","#d8c18a","#8b929c"],
+ beard:["none","stubble","moustache","goatee","full beard"]
 };
-Object.assign(avatarPalettes,{
-  hat:["none","round ears","rose ears","navy cap","red cap","green cap"],
-  glasses:["none","round","square","sunglasses"],
-  beard:["none","stubble","moustache","goatee","full beard"],
-  bottoms:["jeans","chinos","cargo trousers","shorts","skirt"],
-  shoes:["trainers","high tops","boots"]
-});
-avatarPalettes.skin.push("#ffdbbf","#ba7959","#865238","#472b24");
-Object.assign(avatarColourNames.skin,{"#ffdbbf":"Porcelain","#ba7959":"Caramel","#865238":"Chestnut","#472b24":"Deep brown"});
+const shadeNames={skin:["Porcelain","Ivory","Warm beige","Caramel","Golden tan","Chestnut","Deep brown","Espresso"],hair:["Black","Brown","Auburn","Blonde","Silver"]};
+const el=id=>document.getElementById(id);
+const creator=el("character-creator");
+let picked=null,step=0,editing=false;
 function focusPreview(close){
   const camera=previewScene?.activeCamera;
   if(!camera)return;
@@ -94,44 +87,105 @@ function focusPreview(close){
   camera.radius=close?2.05:5.55;
   camera.beta=close?1.53:1.46;
 }
-function setupCharacterCreator(){
-  document.getElementById("zoom-face").onclick=()=>focusPreview(true);
-  document.getElementById("zoom-body").onclick=()=>focusPreview(false);
-  const creator=document.getElementById("character-creator");
-  const touchControls=document.getElementById("touch-controls");
-  const configs=[["creator-gender","gender",["male","female"]],["creator-skin","skin",avatarPalettes.skin],["creator-hair","hair",avatarPalettes.hair],["creator-outfit","outfit",avatarPalettes.outfit],["creator-trousers","trousers",avatarPalettes.trousers],["creator-hair-style","hairStyle",hairStyles],["creator-outfit-style","outfitStyle",outfitStyles]];
-  for(const key of ["hat","glasses","beard","bottoms","shoes"])configs.push(["creator-"+key,key,avatarPalettes[key]]);
-  configs.forEach(([id,key,values])=>{
-    const select=document.getElementById(id);
-    if(!select)return;
-    select.innerHTML=values.map(v=>'<option value="'+v+'">'+(v.startsWith("#")?(avatarColourNames[key]?.[v]||v.toUpperCase()):v.charAt(0).toUpperCase()+v.slice(1))+'</option>').join("");
-    select.value=state.avatar[key];
-    select.addEventListener("change",()=>{state.avatar[key]=select.value;applyAvatarAppearance();focusPreview(["hair","skin","hairStyle","hat","glasses","beard"].includes(key));});
-  });
-  document.getElementById("creator-name").value=state.avatar.name;
-  const continueButton=document.getElementById("create-character");
-  continueButton.addEventListener("click",()=>{
-    state.avatar.name=document.getElementById("creator-name").value.trim().slice(0,18)||"Park Guest";
-    saveAvatar();
-    try{localStorage.setItem("vk-avatar-creator-v03","done");}catch(_){}
-    creator.classList.add("hidden");
-    disposeAvatarPreview();
-    touchControls?.classList.remove("hidden");
-    showToast("Welcome, "+state.avatar.name+"!");
-  });
-  creator.classList.add("hidden");
-  touchControls?.classList.add("hidden");
-  const splash=document.getElementById("splash-screen");
-  document.getElementById("click-to-play")?.addEventListener("click",()=>{
-    splash?.classList.add("splash-dismissed");
-    window.setTimeout(()=>splash?.classList.add("hidden"),650);
-    creator.classList.remove("hidden");
-    requestAnimationFrame(()=>initAvatarPreview());
-  });
+function applySavedLook(){
+  try{
+    const a=JSON.parse(localStorage.getItem("vk-avatar"));
+    if(!a)return;
+    if(typeof a.name==="string")state.avatar.name=a.name.slice(0,18);
+    for(const [k,values] of Object.entries(appearance))if(values.includes(a[k]))state.avatar[k]=a[k];
+    const kit=kits.find(k=>k.id===a.starter);
+    if(kit){
+      state.avatar.starter=kit.id;
+      equip(state.avatar,owned(state),a);
+    }
+  }catch{}
 }
-try{const saved=JSON.parse(localStorage.getItem("vk-avatar")||"null");if(saved){for(const key of Object.keys(state.avatar)){if(key==="name"&&typeof saved[key]==="string")state.avatar[key]=saved[key].slice(0,18);else if(key==="gender"&&["male","female"].includes(saved[key]))state.avatar[key]=saved[key];else if(key==="hairStyle"&&hairStyles.includes(saved[key]))state.avatar[key]=saved[key];else if(key==="outfitStyle"&&outfitStyles.includes(saved[key]))state.avatar[key]=saved[key];else if(avatarPalettes[key]?.includes(saved[key]))state.avatar[key]=saved[key];}}}catch(_){}
-setupCharacterCreator();
-
+function refreshCloset(){
+  const items=owned(state);
+  el("owned-slots").innerHTML=Object.entries(slots).map(([slot,name])=>{
+    const options=items.filter(id=>clothing[id][0]===slot).map(id=>'<option value="'+clothing[id][1]+'">'+clothing[id][2]+'</option>');
+    if(slot==="hat"||slot==="glasses")options.unshift('<option value="none">None</option>');
+    return '<label>'+name+'<select id="wear-'+slot+'">'+options.join("")+'</select></label>';
+  }).join("");
+  for(const slot of Object.keys(slots)){
+    const select=el("wear-"+slot);
+    select.value=state.avatar[slot];
+    select.onchange=()=>{
+      equip(state.avatar,items,{...state.avatar,[slot]:select.value});
+      applyAvatarAppearance();focusPreview(slot==="hat"||slot==="glasses");
+    };
+  }
+  el("closet-copy").textContent=items.length+" items owned · Visit Castle Gifts on Main Street for more.";
+}
+function pickKit(i){
+  el("kit-list").children[i].scrollIntoView({block:"nearest",inline:"nearest"});
+  picked=kits[i];equip(state.avatar,picked.items);
+  for(const [n,button] of [...el("kit-list").children].entries())button.setAttribute("aria-pressed",String(n===i));
+  el("kit-copy").textContent=picked.items.map(id=>clothing[id][2]).join(" · ");
+  el("create-character").disabled=false;
+  applyAvatarAppearance();focusPreview(false);
+}
+function page(n){
+  step=n;
+  const titles=["Create your character","Choose your starter kit","Meet your character"];
+  el("steps").textContent=editing?"CHARACTER   /   MY WARDROBE":["① Appearance   ·   2 Kit   ·   3 Identity","1 Appearance   ·   ② Starter kit   ·   3 Identity","1 Appearance   ·   2 Kit   ·   ③ Identity"][n];
+  el("fitting-title").textContent=editing?"My character":titles[n];
+  el("looks").hidden=!editing&&n!==0;
+  el("kit-page").hidden=editing||n!==1;
+  el("identity").hidden=!editing&&n!==2;
+  el("closet").hidden=!editing;
+  el("creator-back").hidden=editing||n===0;
+  el("create-character").disabled=!editing&&n===1&&!picked;
+  el("create-character").textContent=editing?"Save changes":n===2?"Begin your adventure":"Continue";
+  el("confirmation").textContent=editing?"":picked?"You’ll keep "+picked.name+". Confirm your choice once, then mix and match your pieces in Character.":"";
+  creator.querySelector(".fitting-scroll").scrollTop=0;
+  focusPreview(false);
+}
+function openCreator(){
+  editing=!!state.avatar.starter;
+  releaseAllControls();jumpQueued=false;
+  el("touch-controls").classList.add("hidden");
+  creator.classList.remove("hidden");
+  el("creator-name").value=state.avatar.name;
+  if(editing)refreshCloset();
+  page(0);requestAnimationFrame(initAvatarPreview);
+}
+function enterWorld(){
+  creator.classList.add("hidden");disposeAvatarPreview();
+  el("touch-controls").classList.remove("hidden");
+  canvas.focus({preventScroll:true});
+}
+function setupCharacterCreator(){
+  el("zoom-face").onclick=()=>focusPreview(true);
+  el("zoom-body").onclick=()=>focusPreview(false);
+  for(const [key,values] of Object.entries(appearance)){
+    const select=el("creator-"+(key==="hairStyle"?"hair-style":key));
+    select.innerHTML=values.map((v,i)=>'<option value="'+v+'">'+(shadeNames[key]?.[i]||v[0].toUpperCase()+v.slice(1))+'</option>').join("");
+    select.value=state.avatar[key];
+    select.onchange=()=>{state.avatar[key]=select.value;applyAvatarAppearance();focusPreview(key!=="gender");};
+  }
+  const list=el("kit-list");
+  list.innerHTML=kits.map(k=>'<button aria-pressed="false"><span class="kit-art"></span>'+k.name+'</button>').join("");
+  [...list.children].forEach((button,i)=>button.onclick=()=>pickKit(i));
+  el("kit-copy").textContent="Select an outfit to try it on.";
+  el("creator-back").onclick=()=>page(step-1);
+  el("create-character").onclick=()=>{
+    if(!editing&&step===1&&!picked)return;
+    if(!editing&&step<2){page(step+1);return;}
+    if(!editing)state.avatar.starter=picked.id;
+    state.avatar.name=el("creator-name").value.trim().slice(0,18)||"Park Guest";
+    const saved=saveAvatar();
+    enterWorld();
+    showToast(!saved?"Storage unavailable. This look is for this session only.":editing?"Character saved":"Welcome, "+state.avatar.name+"!");
+  };
+  el("touch-controls").classList.add("hidden");
+  el("click-to-play").onclick=()=>{
+    const splash=el("splash-screen");
+    splash.classList.add("splash-dismissed");
+    window.setTimeout(()=>splash.classList.add("hidden"),650);
+    if(state.avatar.starter)enterWorld();else openCreator();
+  };
+}
 const pinCatalog={
  "castle-pin":{id:"castle-pin",name:"Sleeping Beauty Castle",subtitle:"Disneyland Paris · Park Icon",series:"Park Icons",rarity:"Open Edition",glyph:"🏰",shape:"shield",colors:["#f8dc91","#b67b35","#3e6a9d"],tradeable:true,release:"Core Collection"},
  "cafe-pin":{id:"cafe-pin",name:"Café Belle",subtitle:"Main Street · Dining",series:"Main Street Memories",rarity:"Open Edition",glyph:"☕",shape:"round",colors:["#f4d28b","#a95b43","#f8e8c7"],tradeable:true,release:"Core Collection"},
@@ -1053,13 +1107,13 @@ function initAvatarPreview(){
     previewEngine=new BABYLON.Engine(canvas,true,{preserveDrawingBuffer:false,stencil:true});
     previewScene=new BABYLON.Scene(previewEngine);
     previewScene.clearColor=new BABYLON.Color4(.13,.19,.27,1);
-    const hemi=new BABYLON.HemisphericLight("preview-hemi",new BABYLON.Vector3(0,1,0),previewScene);hemi.intensity=.90;hemi.groundColor=new BABYLON.Color3(.30,.27,.25);
-    const key=new BABYLON.DirectionalLight("preview-key",new BABYLON.Vector3(-.45,-.8,-.7),previewScene);key.position.set(3,5,6);key.intensity=.85;
-    const rim=new BABYLON.DirectionalLight("preview-rim",new BABYLON.Vector3(.4,-.5,.8),previewScene);rim.intensity=.45;rim.diffuse=new BABYLON.Color3(.78,.87,1);
+    const hemi=new BABYLON.HemisphericLight("preview-hemi",new BABYLON.Vector3(0,1,0),previewScene);hemi.intensity=.61;hemi.groundColor=new BABYLON.Color3(.30,.27,.25);
+    const key=new BABYLON.DirectionalLight("preview-key",new BABYLON.Vector3(-.45,-.8,-.7),previewScene);key.position.set(3,5,6);key.intensity=.58;
+    const rim=new BABYLON.DirectionalLight("preview-rim",new BABYLON.Vector3(.4,-.5,.8),previewScene);rim.intensity=.36;rim.diffuse=new BABYLON.Color3(.78,.87,1);
     const floor=BABYLON.MeshBuilder.CreateGround("preview-floor",{width:30,height:30},previewScene);floor.material=mat(previewScene,"preview-floor-mat","#34495d");floor.position.y=-.01;floor.receiveShadows=true;
     const root=new BABYLON.TransformNode("preview-avatar-root",previewScene);
     previewParts=createDetailedAvatar(previewScene,root);
-    const camera=new BABYLON.ArcRotateCamera("preview-camera",Math.PI/2,1.46,5.9,new BABYLON.Vector3(0,1.53,0),previewScene);
+    const camera=new BABYLON.ArcRotateCamera("preview-camera",Math.PI/2+.21,1.46,5.9,new BABYLON.Vector3(0,1.53,0),previewScene);
     camera.fov=.65;camera.lowerRadiusLimit=1.6;camera.upperRadiusLimit=8;camera.lowerBetaLimit=.8;camera.upperBetaLimit=1.75;camera.wheelPrecision=70;camera.panningSensibility=0;camera.attachControl(canvas,true);previewScene.activeCamera=camera;focusPreview(false);
     const shadows=new BABYLON.ShadowGenerator(512,key);shadows.useBlurExponentialShadowMap=true;shadows.blurKernel=12;
     root.getChildMeshes().filter(m=>m.getTotalVertices()>100).forEach(m=>shadows.addShadowCaster(m));
@@ -1080,12 +1134,12 @@ function disposeAvatarPreview(){
   catch(error){console.warn("Preview engine cleanup failed",error);}
 }
 window.addEventListener("resize",()=>previewEngine?.resize());
-applyAvatarAppearance();
 try{const progress=JSON.parse(localStorage.getItem("vk-progress")||"null");if(progress){if(Number.isFinite(progress.coins))state.coins=Math.max(0,progress.coins);if(Array.isArray(progress.ownedItems))state.ownedItems=progress.ownedItems.filter(x=>typeof x==="string");if(Array.isArray(progress.discoveries))progress.discoveries.forEach(x=>{if(["castle","emporium"].includes(x))state.discoveries.add(x);});ui.coins.textContent=state.coins;updateQuest();}}catch(_){}
 try{const inv=JSON.parse(localStorage.getItem("vk-inventory")||"null");if(inv){if(Array.isArray(inv.pins))state.pins=inv.pins.filter(id=>!!pinById(id));if(Array.isArray(inv.displayedPins))state.displayedPins=inv.displayedPins.filter(id=>state.pins.includes(id)).slice(0,15);if(state.displayedPins.length===0&&state.pins.length)state.displayedPins=state.pins.slice(0,Math.min(3,state.pins.length));if(state.pins.includes(inv.activePin))state.activePin=inv.activePin;if(Array.isArray(inv.items))state.inventoryItems=inv.items;}}catch(_){}
 if(!state.pins.length){const legacy={"Castle Discovery Pin":"castle-pin","Café Belle Pin":"cafe-pin","Discovery Arcade Pin":"arcade-pin","Castle Gifts Pin":"gifts-pin","Bakery Treat Pin":"bakery-pin"};try{const old=JSON.parse(localStorage.getItem("vk-progress")||"null");if(Array.isArray(old?.pins)){state.pins=old.pins.map(x=>legacy[x]).filter(Boolean);state.displayedPins=state.pins.slice(0,Math.min(3,state.pins.length));}}catch(_){}}
 if(!state.activePin&&state.displayedPins.length)state.activePin=state.displayedPins[0];
 
+applySavedLook();setupCharacterCreator();applyAvatarAppearance();
 const enterButton=document.getElementById("enter-park");
 const visitShopButton=document.getElementById("visit-shop");
 const readNewsButton=document.getElementById("read-news");
@@ -1121,8 +1175,8 @@ function updateQuest(){
   // Quest progress lives in the Quest Journal, never as a permanent HUD card.
   if(!ui.panel.classList.contains("hidden")&&ui.panelTitle.textContent==="Quest Journal")openPanel("quest");
 }
-function discover(id,label){if(state.discoveries.has(id))return;state.discoveries.add(id);updateQuest();showToast("Discovery unlocked: "+label+" · +50 coins");state.coins+=50;ui.coins.textContent=state.coins;saveProgress();}
-function saveAvatar(){try{localStorage.setItem("vk-avatar",JSON.stringify(state.avatar));}catch(_){}}
+function discover(id,label){if(state.discoveries.has(id))return;state.discoveries.add(id);updateQuest();showToast("Discovery unlocked: "+label+" · +50 coins"+(state.discoveries.size===2?" · Esplanade hoodie unlocked":""));state.coins+=50;ui.coins.textContent=state.coins;saveProgress();}
+function saveAvatar(){try{localStorage.setItem("vk-avatar",JSON.stringify(state.avatar));return true;}catch(_){return false;}}
 function saveProgress(){try{localStorage.setItem("vk-progress",JSON.stringify({coins:state.coins,ownedItems:state.ownedItems,discoveries:[...state.discoveries]}));}catch(_){}saveInventory();}
 function saveInventory(){try{localStorage.setItem("vk-inventory",JSON.stringify({pins:state.pins,displayedPins:state.displayedPins,activePin:state.activePin,items:state.inventoryItems}));}catch(_){}}
 
@@ -1169,6 +1223,20 @@ function openPanel(type){
     const store=stores[state.activeShop]||stores.emporium;ui.panelTitle.textContent=store.name;
     ui.panelContent.innerHTML='<p class="empty-note">'+store.intro+'</p>'+store.items.map(item=>{const pin=pinById(item.id);return '<div class="shop-item">'+pinArtwork(pin,"small")+'<div class="item-info"><strong>'+item.name+'</strong><small>'+item.detail+' · '+item.price+' Park Coins</small></div><button class="gold-button" data-buy-item="'+item.id+'">'+(state.pins.includes(item.id)?"OWNED":item.price+' ✧')+'</button></div>';}).join('')+'<p class="empty-note">Your balance: <strong>'+state.coins+' Park Coins</strong></p>';
     store.items.forEach(item=>{const button=ui.panelContent.querySelector('[data-buy-item="'+item.id+'"]');button.disabled=state.pins.includes(item.id)||state.coins<item.price;button.addEventListener("click",()=>{if(state.pins.includes(item.id)||state.coins<item.price)return;state.coins-=item.price;state.ownedItems.push(item.id);state.pins.push(item.id);if(state.displayedPins.length<15)state.displayedPins.push(item.id);if(!state.activePin)state.activePin=item.id;ui.coins.textContent=state.coins;saveProgress();showToast(item.name+" added to your pin collection!");openPanel("lanyard");});});
+    if(state.activeShop==="gifts"){
+      const have=owned(state);
+      ui.panelContent.insertAdjacentHTML("beforeend","<h3>Clothing</h3>"+Object.entries(clothing).filter(([,item])=>item[3]).map(([id,[slot,,name,price]])=>
+        '<div class="shop-item"><div class="item-info"><strong>'+name+'</strong><small>'+slots[slot]+' · '+price+' Park Coins</small></div><button class="gold-button" data-wear="'+id+'" '+(have.includes(id)||state.coins<price?"disabled":"")+'>'+(have.includes(id)?"OWNED":price+" ✧")+'</button></div>'
+      ).join(""));
+      ui.panelContent.querySelectorAll("[data-wear]").forEach(button=>button.onclick=()=>{
+        const id=button.dataset.wear;
+        if(!buyClothing(state,id))return;
+        ui.coins.textContent=state.coins;saveProgress();
+        const panel=ui.panelContent.closest(".panel"),position=panel.scrollTop;
+        openPanel("shop");panel.scrollTop=position;
+        showToast(clothing[id][2]+" added to Character");
+      });
+    }
   }else if(type==="lanyard"){
     ui.panelTitle.textContent="My Pin Lanyard";
     const slots=Array.from({length:15},(_,i)=>{const id=state.displayedPins[i],pin=pinById(id);return pin?'<div class="lanyard-slot '+(state.activePin===id?"pin-slot-active":"")+'">'+pinArtwork(pin,"small")+'<span class="pin-label">'+pin.name+'</span></div>':'<div class="lanyard-slot empty">+<br>Empty slot</div>';}).join("");
@@ -1182,20 +1250,11 @@ function openPanel(type){
     ui.panelContent.innerHTML='<p class="pin-collection-intro">Your backpack stores collected pins that are not currently displayed. General items and souvenirs will live here too.</p><div class="backpack-section"><h3>Pin storage · '+stored.length+' stored</h3>'+(cards?'<div class="pin-grid">'+cards+'</div>':'<p class="empty-note">No stored pins. Remove a pin from your lanyard to store it here.</p>')+'</div><div class="backpack-section"><h3>Items</h3><p class="empty-note">Park items, souvenirs and useful objects will be added in a future update.</p></div>';
     ui.panelContent.querySelectorAll("[data-pin-wear]").forEach(btn=>btn.addEventListener("click",()=>{if(state.displayedPins.length>=15){showToast("Your lanyard is full. Remove a pin first.");return;}state.displayedPins.push(btn.dataset.pinWear);if(!state.activePin)state.activePin=btn.dataset.pinWear;saveInventory();openPanel("backpack");}));
   }else if(type==="avatar"){
-    ui.panel.classList.add("hidden");
-    keys.clear();
-    state.moveX=state.moveZ=0;
-    state.running=false;
-    document.getElementById("touch-controls")?.classList.add("hidden");
-    document.getElementById("character-creator").classList.remove("hidden");
-    document.getElementById("creator-name").value=state.avatar.name;
-    document.getElementById("create-character").textContent="Save changes";
-    requestAnimationFrame(initAvatarPreview);
-    return;
+    ui.panel.classList.add("hidden");openCreator();return;
   }else if(type==="quest"){
     ui.panelTitle.textContent="Quest Journal";
     const count=state.discoveries.size;
-    ui.panelContent.innerHTML='<div class="quest-journal-card"><span class="quest-journal-kicker">CURRENT STORY · ESPLANADE</span><h3>Welcome to the Kingdom</h3><p>Explore the Esplanade, then pass through the Disneyland Park gates and discover Main Street and Sleeping Beauty Castle.</p><div class="quest-journal-progress"><span style="width:'+Math.min(100,count/2*100)+'%"></span></div><strong>'+count+' / 2 discoveries</strong><ul><li class="'+(count>=1?'complete':'')+'">Discover Sleeping Beauty Castle</li><li class="'+(count>=2?'complete':'')+'">Discover the Main Street Emporium</li></ul></div><p class="empty-note">More quests, rewards, objectives and quest tracking will be added here in a future update.</p>';
+    ui.panelContent.innerHTML='<div class="quest-journal-card"><span class="quest-journal-kicker">CURRENT STORY · ESPLANADE</span><h3>Welcome to the Kingdom</h3><p>Explore the Esplanade, then pass through the Disneyland Park gates and discover Main Street and Sleeping Beauty Castle.</p><div class="quest-journal-progress"><span style="width:'+Math.min(100,count/2*100)+'%"></span></div><strong>'+count+' / 2 discoveries</strong><ul><li class="'+(state.discoveries.has("castle")?'complete':'')+'">Discover Sleeping Beauty Castle</li><li class="'+(state.discoveries.has("emporium")?'complete':'')+'">Discover the Main Street Emporium</li></ul></div><p class="empty-note">Reward · Esplanade hoodie '+(count===2?'unlocked in Character':'for both discoveries')+'.</p>';
   }else if(type==="map"){
     ui.panelTitle.textContent="Esplanade & Disneyland Park";
     ui.panel.classList.add("map-panel");
@@ -1351,7 +1410,7 @@ const isTypingTarget=target=>target instanceof HTMLElement && (target.isContentE
 window.addEventListener("keydown",e=>{
   if(interaction){interactionKeys(e);return;}
   const key=e.key.toLowerCase();
-  if(settings.open||!document.getElementById("splash-screen").classList.contains("splash-dismissed")||previewEngine||isTypingTarget(e.target))return;
+  if(settings.open||!document.getElementById("splash-screen").classList.contains("splash-dismissed")||!creator.classList.contains("hidden")||isTypingTarget(e.target))return;
   if(key==="e"&&!e.repeat&&ui.panel.classList.contains("hidden")&&atServiceHatch(world.player.position)){talkToHost();return;}
   if(["w","a","s","d","arrowup","arrowdown","arrowleft","arrowright","shift"," "].includes(key))e.preventDefault();
   if(key===" "&&!e.repeat)jumpQueued=true;

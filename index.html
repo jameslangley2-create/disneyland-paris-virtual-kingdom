@@ -7,7 +7,7 @@
   <meta name="description" content="Explore Disneyland Paris Virtual Kingdom, a browser-based 3D park world.">
   <title>Disneyland Paris Virtual Kingdom</title>
   <link rel="preload" as="image" href="./park-title.webp">
-  <link rel="stylesheet" href="./style.css?v=dialog14">
+  <link rel="stylesheet" href="./style.css?v=kits21">
   <script src="https://cdn.babylonjs.com/babylon.js"></script>
 </head>
 <body>
@@ -87,34 +87,42 @@
       </section>
     </div>
     <div class="character-creator hidden" id="character-creator">
-      <section class="creator-card">
-        <div class="eyebrow">YOUR ADVENTURE STARTS HERE</div>
-        <h1>Create your character</h1>
-        <div class="creator-preview"><canvas id="creator-preview-canvas" aria-label="Drag to rotate character"></canvas><div class="zoom"><button id="zoom-face">Face</button><button id="zoom-body">Full body</button></div></div>
-        <div class="wardrobe">
-        <label class="creator-name">Character name<input id="creator-name" maxlength="18" value="Park Guest" autocomplete="off"></label>
-        <div class="creator-grid">
-          <label>Gender<select id="creator-gender"></select></label>
-          <label>Skin tone<select id="creator-skin"></select></label>
-          <label>Hair colour<select id="creator-hair"></select></label>
-          <label>Hairstyle<select id="creator-hair-style"></select></label>
-          <label>Facial hair<select id="creator-beard"></select></label>
-          <label>Hats<select id="creator-hat"></select></label>
-          <label>Glasses<select id="creator-glasses"></select></label>
-          <label>Shoes<select id="creator-shoes"></select></label>
-          <label>Bottoms<select id="creator-bottoms"></select></label>
-          <label>Top colour<select id="creator-outfit"></select></label>
-          <label>Top<select id="creator-outfit-style"></select></label>
-          <label>Bottoms colour<select id="creator-trousers"></select></label>
+      <section class="fitting" aria-labelledby="fitting-title">
+        <header><div id="steps"></div><h1 id="fitting-title">Create your character</h1></header>
+        <div class="creator-preview"><canvas id="creator-preview-canvas" aria-label="Drag to rotate your character"></canvas>
+          <div class="zoom"><button id="zoom-face">Face</button><button id="zoom-body">Full body</button></div>
         </div>
+        <div class="fitting-scroll">
+          <section id="looks">
+            <div class="creator-grid">
+              <label>Gender<select id="creator-gender"></select></label>
+              <label>Face<select id="creator-face"></select></label>
+              <label>Skin tone<select id="creator-skin"></select></label>
+              <label>Eye colour<select id="creator-eyes"></select></label>
+              <label>Hairstyle<select id="creator-hair-style"></select></label>
+              <label>Hair colour<select id="creator-hair"></select></label>
+              <label>Facial hair<select id="creator-beard"></select></label>
+            </div>
+          </section>
+          <section id="kit-page" hidden>
+            <div id="kit-list" aria-label="Choose one free outfit"></div>
+            <p id="kit-copy" aria-live="polite"></p>
+            <p>Keep one kit free. Earn more clothing through quests or spend Park Coins at Castle Gifts.</p>
+          </section>
+          <section id="identity" hidden>
+            <label class="creator-name">Character name<input id="creator-name" maxlength="18" value="Park Guest" autocomplete="off"></label>
+            <p id="confirmation"></p>
+          </section>
+          <section id="closet" hidden><div class="creator-grid" id="owned-slots"></div>
+            <p id="closet-copy"></p>
+          </section>
         </div>
-        <button id="create-character" class="create-character">Enter Esplanade</button>
-        <small>Your character is saved in this browser.</small>
+        <footer><button id="creator-back">Back</button><button id="create-character">Continue</button></footer>
       </section>
     </div>
     <div class="toast hidden" id="toast" role="status"></div>
     <div class="loading" id="loading"><div class="loading-star">✦</div><strong>Welcome to Virtual Kingdom</strong><small>The Esplanade is waiting</small></div>
   </main>
-  <script type="module" src="./game.js?v=preview20"></script>
+  <script type="module" src="./game.js?v=kits21"></script>
 </body>
 </html>
