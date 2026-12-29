@@ -15,6 +15,9 @@ const blinkData=await blinkResponse.json();
 const uvResponse=await fetch(new URL("./skin-uv.json",import.meta.url));
 if(!uvResponse.ok)throw new Error("Experimental skin UV mapping unavailable");
 const skinUV=await uvResponse.json();
+const mouthResponse=await fetch(new URL("./mouth.json",import.meta.url));
+if(!mouthResponse.ok)throw new Error("Experimental mouth morph unavailable");
+const mouthData=await mouthResponse.json();
 const hairAssets=Object.fromEntries(await Promise.all([["classic","short02"],["bob","bob02"],["long","long01"],["brow","eyebrow001"]].map(async([style,id])=>{
  const r=await fetch(new URL("./hair-"+id+".json",import.meta.url));
  if(!r.ok)throw new Error("Experimental hair unavailable: "+id);
@@ -43,7 +46,9 @@ export function attachAnatomicalHead(scene,parts){
  }
  const skin=material("skin","#d6a27e"),white=material("white","#e0ddd4",.085),
   iris=material("iris","#796244",.12,85),pupil=material("pupil","#151519",.10),
-  brow=material("brows","#503a32",.015);
+  brow=material("brows","#503a32",.015),texturedEye=material("authored-eye","#ffffff",.12,100);
+ const eyeTextures=Object.fromEntries(["hazel","brown","blue","green","grey"].map(name=>[name,new B.Texture(new URL("./eye-"+name+".webp",import.meta.url).href,scene,false,true)]));
+ texturedEye.emissiveColor=new B.Color3(.05,.05,.05);
  // Keep the logical topology for all fitted morphs. Split only the render
  // vertices along authored UV seams, copying the smooth logical normals.
  function expand(values,stride=3){
@@ -80,7 +85,7 @@ export function attachAnatomicalHead(scene,parts){
   anatomical[i*3+2]=z*(1-n)+(.018+.212*Math.sin(angle))*n;
  }
  if(morph.positions.length!==base.length)throw new Error("Morph topology mismatch");
- const eyeRigs=[],browRigs=[];
+ const eyeRigs=[],authoredEyes=[],simpleEyes=[],browRigs=[];
  for(const sign of [-1,1]){
   const x=sign*.30775*.42,y=(7.28415-7.02)*.34,z=(1.24535-.65)*.34;
   const rx=.13815*.42,ry=.13815*.34,rz=.14665*.34;
@@ -100,9 +105,21 @@ export function attachAnatomicalHead(scene,parts){
    }
    return mesh(name,p,idx,mat,name==="iris"?colors:null);
   }
+  // Frontal globe texture includes both iris and sclera, mapped to the
+  // same eyeball radius and rotating with the actual eye pivot.
+  const p=[],idx=[],uvs=[],col=48,row=19;
+  for(let j=0;j<=row;j++)for(let i=0;i<col;i++){
+   const t=j/row,angle=i*Math.PI*2/col,xx=rx*t*Math.cos(angle),yy=ry*t*Math.sin(angle);
+   p.push(x+xx,y+yy,z+rz*Math.sqrt(Math.max(0,1-t*t))+.0014);
+   uvs.push((sign>0?.5:0)+(.5+.5*t*Math.cos(angle))*.5,.5+.5*t*Math.sin(angle));
+   if(j){const a=(j-1)*col+i,b=(j-1)*col+(i+1)%col;idx.push(a,a+col,b,b,a+col,b+col)}
+  }
+  const authored=mesh("authored-eye-surface",p,idx,texturedEye);authored.setVerticesData(B.VertexBuffer.UVKind,uvs);
   const eyeRig=new B.TransformNode("anatomical-eye-rig",scene);eyeRig.parent=parts.head;
   eyeRig.setPivotPoint(new B.Vector3(x,y,z),B.Space.LOCAL);
-  for(const e of [eye,cap("iris",.022,.0012,iris),cap("pupil",.010,.002,pupil)])e.parent=eyeRig;
+  const simple=[cap("iris",.022,.0012,iris),cap("pupil",.010,.002,pupil)];
+  for(const e of [eye,authored,...simple])e.parent=eyeRig;
+  authoredEyes.push(authored);simpleEyes.push(...simple);
   eyeRigs.push(eyeRig);
  }
  // Sample the outermost facial triangle at each brow coordinate. Keep the
@@ -250,6 +267,10 @@ export function attachAnatomicalHead(scene,parts){
   skin.diffuseTexture=textured?complexionTexture:null;skin.bumpTexture=textured?microNormal:null;
   skin.diffuseColor=s.scale(textured?.96:.90);skin.emissiveColor=s.scale(.13);
   brow.diffuseColor=hc.scale(.72);authoredHair.brow.mat.diffuseColor=hc.scale(.85);authoredHair.brow.mat.emissiveColor=hc.scale(.055);
+  const detailedEyes=a.eyeModel!=="simple";
+  texturedEye.diffuseTexture=eyeTextures[a.eyes]||eyeTextures.hazel;
+  for(const m of authoredEyes)m.setEnabled(detailedEyes);
+  for(const m of simpleEyes)m.setEnabled(!detailedEyes);
   iris.diffuseColor=color(({blue:"#457cb1",green:"#437449",brown:"#603823",grey:"#758391"})[a.eyes]||"#876338");
   const positions=anatomical.slice(),colors=[];
   const sex=a.gender==="female"?.42:-.42;
@@ -275,6 +296,11 @@ export function attachAnatomicalHead(scene,parts){
     grain*(1-tint*(.25*lip+.055*flush+.024*nose+.035*orbital))*(1-coverage)+hc.g*coverage,
     grain*(1-tint*(.20*lip+.040*flush+.02*nose+.035*orbital))*(1-coverage)+hc.b*coverage,1);
   }
+  // A small authored mouth proportion adjustment removes the exaggerated
+  // pout. Friendly raises the mouth corners without opening the mouth.
+  for(const [i,x,y,z] of mouthData.proportions){positions[i*3]+=x;positions[i*3+1]+=y;positions[i*3+2]+=z}
+  const smile=a.expression==="neutral"?0:.88;
+  for(const [i,x,y,z] of mouthData.friendly){positions[i*3]+=x*smile;positions[i*3+1]+=y*smile;positions[i*3+2]+=z*smile}
   if(authored){
    const asset=authoredHair[a.hairStyle];fitAnchored(asset,positions);
    asset.mat.diffuseColor=hc.scale(1.16);asset.mat.emissiveColor=hc.scale(.08);
