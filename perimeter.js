@@ -1,13 +1,17 @@
+import {villageGate,nearVillageGate,villageEnvelopeBlocks} from "./models/disney-village/layout.js?v=1";
 // Positions shared by scenery and player movement.
 const gateway=84.5, halfGap=13.5, palmX=16.5, palmZ=87.4;
-export function atBoundary(x,z){
+export function atBoundary(x,z,villageOpen=false){
+  if(villageOpen&&x>39.45&&(x>40||z>54)){
+    return villageEnvelopeBlocks(x,z)||(x<41.8&&!nearVillageGate(x,z));
+  }
   const lateral=Math.abs(x);
   return z>141.75 || (z>54&&lateral>39.45) ||
     (lateral>=halfGap-1.25&&Math.abs(z-gateway)<1.25) ||
     Math.hypot(lateral-palmX,z-palmZ)<1.82;
 }
 
-export function buildPerimeter(scene,shadows,stone,cream,iron,gold,bark,glass){
+export function buildPerimeter(scene,shadows,stone,cream,iron,gold,bark,glass,villageOpen=false){
   const B=BABYLON,V=B.Vector3;
   const batches=new Map(),unit=B.VertexData.CreateBox({size:1});
   // A narrow iron hoop needs fewer segments around its wire than its circumference.
@@ -73,7 +77,11 @@ export function buildPerimeter(scene,shadows,stone,cream,iron,gold,bark,glass){
     }else piece(gold,finial,x,top+.56,z,.55,.6,.55);
   }
   for(const side of [-1,1]){
-    run(side*40.8,99,88,true);
+    if(side===1&&villageOpen){
+      const lo=55,hi=143,gateLo=villageGate.z-villageGate.halfD,gateHi=villageGate.z+villageGate.halfD;
+      run(side*40.8,(lo+gateLo)/2,gateLo-lo,true);
+      run(side*40.8,(gateHi+hi)/2,hi-gateHi,true);
+    }else run(side*40.8,99,88,true);
     for(const z of [55,68,gateway,91,114,137,143.5])pillar(side*40.8,z);
     run(side*27.15,gateway,27.3,false);
     pillar(side*halfGap,gateway,true);pillar(side*27,gateway);

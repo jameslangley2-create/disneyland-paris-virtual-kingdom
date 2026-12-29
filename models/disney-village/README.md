@@ -1,0 +1,11 @@
+# Disney Village — connected first exterior pass
+
+A compressed pedestrian promenade connects directly to the Esplanade through a signed side gateway. It is outside the park gates, so no admission or account is required. Follow the same path back. The shared layout describes the construction envelope, all closed building footprints, plantings, benches, lamps and the future Lake Disney boundary. All shops and restaurants are currently closed and non-interactive.
+
+Original, reference-led contemporary façades represent World of Disney, Disney Style, Disney Glamour, Deco by Disney, Casa Giulia, LEGO Store and Disney Wonders. The existing authored Hard Rock Cafe teaser is relocated into the avenue as a closed fictional Virtual Kingdom venue. It is not an announcement of a real Hard Rock Cafe opening at Disneyland Paris. The former distant Disney Village backdrop is removed when the playable area is built. No reference images, brand logo images or copied media have been included.
+
+The [official Disney Village overview](https://www.disneylandparis.com/en-gb/destinations/disney-village), [transformation update](https://news.disneylandparis.com/en/the-next-phase-of-the-transformation-of-disney-village-takes-shape/), [retail redesign](https://news.disneylandparis.com/en/discover-the-future-boutique-experiences-at-disney-village-with-disney-style-disney-glamour-and-deco-by-disney/), [Casa Giulia announcement](https://news.disneylandparis.com/en/disney-village-casa-giulia-december-2026/) and [Disney Wonders opening](https://news.disneylandparis.com/en/the-new-immersive-boutique-at-disney-village-disney-wonders-will-open-its-doors-this-tuesday-september-22/) guide the first pass. The virtual layout is not a measured survey and more retail, dining, cinema and lake scenery will follow.
+
+Existing Esplanade music fades out when crossing to the Village; no new music has been added. Multiplayer remains disabled, with no new channel or online purchases. As each store is opened later, give it a themed uniformed cast member and appropriate apparel or an exclusive local enamel pin, following the Storybook Store example.
+
+Tests: `node tests/disney-village.mjs`, `node tests/park-boundary.mjs`, and with Babylon available, `node tests/disney-village-model.mjs`, `node tests/disney-village-route.mjs`.
