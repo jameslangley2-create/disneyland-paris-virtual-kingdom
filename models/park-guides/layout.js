@@ -17,7 +17,7 @@ export const guideLayout=Object.freeze([
   {id:"station",name:"Amélie",role:"Main Street Welcome",x:-6.1,z:30.2,yaw:0,r:.42,inside:true,
     look:{gender:"female",skin:"#f1c7a5",hair:"#a8753e",hairStyle:"ponytail",eyes:"blue",outfit:"#245666"},
     greeting:"Bienvenue dans le parc! Welcome to Town Square.",
-    directions:"Take either side of the gazebo, follow the tram tracks, and continue towards Main Street and Sleeping Beauty Castle.",
+    directions:"Take either side of the gazebo and follow the tram tracks towards the castle. For covered routes, take Liberty Arcade on your left or Discovery Arcade on your right. Both lead towards Central Plaza.",
     moreLabel:"Where is City Hall?",
     more:"Face the castle: City Hall is on your left, near the station. It's the building with the clock tower."}
 ]);

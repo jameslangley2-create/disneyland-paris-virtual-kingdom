@@ -2,6 +2,12 @@
 
 A browser-first 3D social exploration prototype inspired by the spirit of classic virtual theme-park worlds. The current public build is **0.3**; later visual-development passes are iterative work within this pre-release build, not a claim that the game is approaching 1.0.
 
+## Main Street U.S.A. — Paris façade and arcade pass
+
+Town Square leads past the real-park-inspired shop rows towards a newly spaced Central Plaza and the existing work-in-progress castle. Visitor-left is Liberty Arcade (world +X), visitor-right is Discovery Arcade (world -X). Both run continuously behind the shops, with open ends and side-street connections. In the initial architecture pass, the majority of storefronts are decorative; the existing souvenir and wardrobe panels remain available near the corresponding storefronts. The castle, Emporium systems and quest design remain work in progress.
+
+Sources for the overall layout: [Disneyland Paris Main Street U.S.A.](https://www.disneylandparis.com/en-gb/destinations/disneyland-park/main-street-usa), [official Disneyland Park overview](https://news.disneylandparis.com/en/disneyland-park-discovery/), and [official Walt’s history and Flower Street location](https://fans.disneylandparis.com/en/visit-of-walts-an-american-restaurant/). Architecture is original reference-inspired geometry at compressed game scale, not a measured replica or imported park photographs.
+
 ## Esplanade and guest update
 
 [Enter the park](https://jameslangley2-create.github.io/disneyland-paris-virtual-kingdom/). Tap your character or press **G** to wave. Try **Wave** in the Character movement preview. Talk to Phoebe at Guest Services for a greeting, directions, the map and quests. The clock above her window shows Paris time.

@@ -1,0 +1,14 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Virtual Kingdom · Covered Arcades</title>
+<style>html,body,canvas{width:100%;height:100%;margin:0;overflow:hidden;background:#273b49;display:block}#note{position:absolute;bottom:12px;left:12px;padding:8px 12px;background:#203248dd;color:#ffebc6;font:13px system-ui;border-radius:5px;pointer-events:none}</style>
+<script src="https://cdn.babylonjs.com/babylon.js"></script></head><body><canvas id="c"></canvas><div id="note">LIBERTY ARCADE · Actual game model</div>
+<script type="module">
+import {buildMainStreetArcades} from './arcades.js';
+const B=BABYLON,e=new B.Engine(document.querySelector('#c'),true,{preserveDrawingBuffer:true}),sc=new B.Scene(e);sc.clearColor=new B.Color4(.68,.79,.87,1);
+const hemi=new B.HemisphericLight('soft daylight',new B.Vector3(0,1,0),sc);hemi.intensity=.82;hemi.groundColor.set(.40,.31,.23);hemi.diffuse.set(1,.93,.82);
+const sun=new B.DirectionalLight('skylight',new B.Vector3(-.4,-.9,-.35),sc);sun.intensity=.52;sun.diffuse.set(1,.88,.73);
+sc.imageProcessingConfiguration.toneMappingEnabled=true;sc.imageProcessingConfiguration.toneMappingType=B.ImageProcessingConfiguration.TONEMAPPING_ACES;sc.imageProcessingConfiguration.exposure=1.09;
+const arcades=buildMainStreetArcades(sc),cam=new B.FreeCamera('preview',new B.Vector3(27.5,2.70,10.9),sc);cam.fov=1.12;cam.setTarget(new B.Vector3(27.5,3.2,-9));sc.activeCamera=cam;
+await sc.whenReadyAsync();sc.render();window.ready=true;
+window.viewArcade=(name)=>{const x=name==='discovery'?-27.5:27.5;cam.position.set(x,2.70,10.9);cam.setTarget(new B.Vector3(x,3.2,-9));document.getElementById('note').textContent=(name==='discovery'?'DISCOVERY':'LIBERTY')+' ARCADE · Actual game model';sc.render();};
+window.addEventListener('resize',()=>{e.resize();sc.render();});
+</script></body></html>
