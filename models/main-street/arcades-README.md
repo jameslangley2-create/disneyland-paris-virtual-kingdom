@@ -50,3 +50,7 @@ cross-passage and the camera containment helper. Run the actual preview via
 the existing local game HTTP server at
 `/models/main-street/arcades-preview.html`. The preview uses the same model
 builder and allows inspection from within each gallery, not a mockup.
+
+## Visual pass 2
+
+Original historic and invention plates are now individually drawn, each display case has a subtle translucent pane and fine metal frame, and both midpoints feature distinct period murals, overhead Flower Street/Market Street signs and flush mosaic inlays. Liberty Court is visually marked but its separate historic Tableau remains future work. The decorative center wall panels have matching collision footprints; the route remains completely walkable. Reference: [Liberty Arcade and Liberty Court](https://www.dlpguide.com/guidebook/disneyland-park/main-street-usa/liberty-arcade/) and [Discovery Arcade](https://www.dlpguide.com/guidebook/disneyland-park/main-street-usa/discovery-arcade/).

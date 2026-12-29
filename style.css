@@ -431,3 +431,6 @@
 .hotel-pin-offer strong{font-size:clamp(14px,1.6vw,19px);color:#fff1d2}
 .hotel-pin-offer small{font:600 11px/1.25 "DM Sans",sans-serif;color:#e4c993}
 @media(orientation:portrait){.hotel-pin-offer .pin-art{width:46px;height:46px;flex-basis:46px}.hotel-pin-offer{margin:6px 0 0;padding:4px 7px}}
+
+#caseys-action{background:linear-gradient(135deg,#fff1d1,#e6b56a);color:#6d2324}
+#game-shell.interacting > #caseys-action,#game-shell.panel-open > #caseys-action{display:none!important}

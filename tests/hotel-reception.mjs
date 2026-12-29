@@ -3,6 +3,7 @@ import {createRequire} from "node:module";
 import {resolve} from "node:path";
 import {readFileSync} from "node:fs";
 import {hotelPin,hotelReceptionist,purchaseHotelPin} from "../models/hotel-lobby/reception.js";
+import {caseysPin,caseysPinArt} from "../models/caseys/attendant.js";
 import {lobbyBlocks,roomSpawn} from "../models/hotel-lobby/layout.js";
 import {guideInRange,guideBlocks,nearestGuide,guideLayout} from "../models/park-guides/layout.js";
 import {buildParkGuides,updateParkGuides} from "../models/park-guides/guides.js";
@@ -36,6 +37,6 @@ updateParkGuides(guides,visit,.016,{inLobby:true});assert(guides[0].root.isEnabl
 scene.dispose();engine.dispose();
 const source=readFileSync(new URL("../game.js",import.meta.url),"utf8");
 const art=source.slice(source.indexOf("const pinCatalog="),source.indexOf("const keys = new Set();"));
-const result=new Function("hotelPin",art+"return {pin:pinById(hotelPin.id),art:pinArtwork(hotelPin)};")(hotelPin);
+const result=new Function("hotelPin","caseysPin","caseysPinArt",art+"return {pin:pinById(hotelPin.id),art:pinArtwork(hotelPin)};")(hotelPin,caseysPin,caseysPinArt);
 assert.equal(result.pin,hotelPin);assert.match(result.art,/Disneyland Hotel collectible enamel badge/);assert.match(result.art,/>HOTEL<\/text>/);
 console.log("PASS hotel pin art/catalog, purchase, duplicate, insufficient funds, full lanyard, lobby reception collision, approach, zone visibility and compact uniform");

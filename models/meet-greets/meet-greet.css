@@ -1,0 +1,19 @@
+.meet-greet-action{position:absolute;left:50%;top:64%;transform:translate(-50%,-50%);z-index:5;min-height:44px;padding:10px 19px;border:1px solid #f3d7a4;border-radius:27px;background:linear-gradient(145deg,#fff3ce,#d4ad67);color:#17313d;font:800 11px system-ui,sans-serif;letter-spacing:.06em;box-shadow:0 7px 22px #0006;white-space:nowrap;cursor:pointer;max-width:94vw}
+#game-shell:is(.panel-open,.interacting,.meet-posing)>.meet-greet-action{display:none!important}
+#game-shell.meet-posing>:is(.topbar,.toolbar,.mini-map-open,#touch-controls,.toast,#fps-label,#read-news,#guest-services,#enter-park,#visit-shop,#hotel-lobby-action,#caseys-action,#park-guide-action,#bench-action){display:none!important}
+#game-shell.meet-posing>#renderCanvas{pointer-events:none}
+.meet-photo-panel{position:absolute;z-index:15;left:50%;bottom:max(12px,env(safe-area-inset-bottom));transform:translateX(-50%);box-sizing:border-box;width:min(92vw,570px);padding:15px 19px 12px;border:1px solid #dcbb78;border-radius:18px;background:linear-gradient(140deg,#172b3aef,#10202eee);box-shadow:0 9px 32px #0009;color:#fff8df;text-align:center;font-family:system-ui,sans-serif}
+.meet-photo-kicker{font-weight:800;color:#d8ba80;font-size:10px;letter-spacing:.10em}
+.meet-photo-panel h2{font-size:clamp(19px,4vw,25px);margin:5px 0;font-family:Georgia,serif}
+.meet-photo-panel p{margin:5px 0;font-size:13px;line-height:1.3}
+#meet-photo-reward{display:inline-block;margin:4px 0 9px;padding:4px 10px;border-radius:12px;background:#213c47;color:#e9d7b0;font-size:12px;font-weight:700}
+#meet-photo-reward[data-earned=true]{background:#725328;color:#ffeeb5}
+.meet-photo-buttons{display:flex;gap:7px;justify-content:center;flex-wrap:wrap}
+.meet-photo-buttons :is(button,a){box-sizing:border-box;min-height:44px;border:1px solid #d7ba87;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;padding:8px 13px;font:700 12px system-ui,sans-serif;text-decoration:none;cursor:pointer;background:#213d50;color:#fff7df}
+#meet-photo-take,#meet-photo-save{background:#f0d497;color:#21313c}
+.meet-photo-buttons :is(button,a):focus-visible,.meet-greet-action:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.meet-photo-buttons button:disabled{opacity:.66;cursor:wait}
+.meet-photo-panel .meet-photo-hint{font-size:10px;color:#d5c9ae;margin-top:8px}
+.meet-photo-panel.hidden,.meet-photo-panel .hidden,.meet-greet-action.hidden{display:none!important}
+@media(max-width:520px){.meet-photo-panel{bottom:max(8px,env(safe-area-inset-bottom));padding:12px 10px 8px}.meet-photo-buttons :is(button,a){padding:6px 10px}.meet-greet-action{top:64%}}
+@media(max-height:550px) and (orientation:landscape){.meet-photo-panel{width:min(90vw,650px);padding:8px 12px}.meet-photo-hint,.meet-photo-kicker{display:none}.meet-photo-panel h2{font-size:17px}.meet-photo-panel p{font-size:11px}.meet-photo-panel h2,.meet-photo-panel p,#meet-photo-reward{margin:2px 0}.meet-photo-buttons :is(button,a){min-height:36px}}

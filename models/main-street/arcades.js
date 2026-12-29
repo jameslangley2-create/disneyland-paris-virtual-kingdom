@@ -1,13 +1,13 @@
 // Original Victorian covered passages inspired by Disneyland Paris' Liberty
 // and Discovery Arcades. All geometry, signs, floor and illustrations authored
 // locally. No downloaded photos, official assets or audio embedded.
-import {arcadeLimits as A,arcadeMap,arcadeWalls,arcadePiers,arcadeCases,arcadeBays} from './arcade-layout.js?v=1';
+import {arcadeLimits as A,arcadeMap,arcadeWalls,arcadePiers,arcadeCases,arcadeBays} from './arcade-layout.js?v=2';
 const palette={
  cream:['#e3cfaa',.09],ivory:['#f3dfbc',.09],stone:['#baa98e',.11],brick:['#a7694f',.07],brickDark:['#805341',.08],
  green:['#2d695e',.30],greenDark:['#204b48',.20],gold:['#bc9954',.43],bronze:['#97663c',.35],
  chestnut:['#6e3427',.17],wood:['#915638',.17],navy:['#36576a',.12],patina:['#498a75',.18],
  charcoal:['#344040',.12],red:['#9c4b43',.15],blue:['#7199b2',.19,.17],parchment:['#edddb9',.10],
- bulb:['#ffe2ad',.12,.82],glass:['#afced2',.26,.09],roof:['#d0b98a',.12,.40],skylight:['#b8d5db',.23,.55]
+ bulb:['#ffe2ad',.12,.82],glass:['#afced2',.26,.09],cabinetGlass:['#d6ebe7',.35,.05],roof:['#d0b98a',.12,.40],skylight:['#b8d5db',.23,.55]
 };
 function materialSet(scene,liberty,brickTexture){
  const B=BABYLON,mat={},variant=liberty?{
@@ -18,7 +18,8 @@ function materialSet(scene,liberty,brickTexture){
  for(const [name,[color,gloss,emissive]] of Object.entries({...palette,...variant})){
    const m=mat[name]=new B.StandardMaterial((liberty?'liberty-':'discovery-')+name,scene);m.diffuseColor=B.Color3.FromHexString(color);m.specularColor.set(gloss,gloss,gloss);m.specularPower=36;
    if(emissive)m.emissiveColor=m.diffuseColor.scale(emissive);
-   if(['roof','skylight','glass','bulb'].includes(name))m.backFaceCulling=false;
+   if(['roof','skylight','glass','bulb','cabinetGlass'].includes(name))m.backFaceCulling=false;
+   if(name==='cabinetGlass'){m.alpha=.13;m.disableDepthWrite=true;m.specularPower=64;}
    if(name==='brick')m.diffuseTexture=brickTexture;
  }
  return mat;
@@ -101,39 +102,100 @@ const titles={
  liberty:['L I B E R T Y   A R C A D E','THE ROYAL GIFT','BARTHOLDI','LIBERTY ENLIGHTENING','FRANCE & AMERICA','NEW YORK HARBOR','1886 · LIBERTY'],
  discovery:['D I S C O V E R Y   A R C A D E','THE GILDED AGE','WHEELS OF PROGRESS','ELECTRIC LIGHT','INVENTION & FLIGHT','STEAM & INDUSTRY','A NEW CENTURY']
 };
+function drawPlate(c,i,liberty){
+ const line=(p)=>{c.beginPath();p.forEach(([x,y],j)=>j?c.lineTo(x,y):c.moveTo(x,y));c.stroke();};
+ const circle=(x,y,r)=>{c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.stroke();};
+ const rect=(x,y,w,h)=>c.strokeRect(x,y,w,h);
+ const hatch=(x,y,w,h)=>{for(let a=0;a<w;a+=7)line([[x+a,y],[x+a-5,y+h]]);};
+ c.save();c.lineCap='round';c.lineJoin='round';c.strokeStyle='#526953';c.lineWidth=2;
+ if(liberty){
+  if(i===1||i===3){
+   // A detailed 19th-century-style Statue of Liberty study: crown, torch,
+   // drapery folds, tablet and stone pedestal. Original geometry/engraving.
+   line([[-61,66],[61,66],[56,58],[-56,58],[-61,66]]);rect(-37,25,74,33);rect(-24,25,48,25);hatch(-21,29,40,20);
+   line([[-21,25],[-24,-7],[-16,-30],[-9,-36],[-14,-54],[-8,-63],[7,-63],[14,-54],[8,-36],[18,-26],[24,-7],[26,25],[-21,25]]);
+   line([[-15,-31],[-38,-61],[-46,-93],[-40,-96],[-32,-65],[-5,-43]]);
+   line([[-46,-93],[-50,-103],[-46,-111],[-42,-102],[-40,-96]]);line([[18,-24],[36,-14],[31,3],[12,-1]]);
+   rect(13,-19,19,27);for(let j=-2;j<=2;j++){line([[j*4-1,-35],[j*7+4,21]]);}
+   for(let j=0;j<7;j++){const a=Math.PI+j*Math.PI/6;line([[13*Math.cos(a),-59+10*Math.sin(a)],[28*Math.cos(a),-59+24*Math.sin(a)]]);}
+   line([[-8,-53],[-3,-48],[2,-46],[7,-50]]);
+  }else if(i===2){
+   // Structural engineering drawing for the armature.
+   line([[-67,65],[-53,20],[-35,-50],[0,-79],[35,-50],[53,20],[67,65],[-67,65]]);
+   for(let j=0;j<6;j++){const y=65-j*24,w=67-j*8;line([[-w,y],[w,y]]);line([[-w,y],[w-8,y-24],[-w+8,y-24],[w,y]]);}
+   line([[0,65],[0,-79]]);line([[-78,65],[78,65]]);
+  }else if(i===4||i===5){
+   // Original engraved harbour and sailing ships, with skyline behind.
+   line([[-116,27],[116,27]]);for(let j=0;j<12;j++){let x=-112+j*19,h=15+(j*13%28);rect(x,27-h,13,h);}
+   for(const [x,y,sz] of [[-63,38,1],[29,43,.8],[75,50,.55]]){
+    c.save();c.translate(x,y);c.scale(sz,sz);line([[-29,0],[-18,11],[23,11],[34,0],[-29,0]]);line([[0,0],[0,-45],[25,-5],[0,-5]]);line([[0,-40],[-19,-7],[0,-7]]);c.restore();
+   }for(let j=0;j<5;j++)line([[-109,54+j*4],[-55,54+j*4],[-24,56+j*4],[108,56+j*4]]);
+  }else{
+   // The completed monument on its island, engraved star pedestal.
+   line([[-100,49],[-70,33],[-38,38],[-25,20],[26,20],[42,38],[78,34],[105,49],[-100,49]]);
+   rect(-23,-17,46,37);rect(-14,-40,28,22);line([[-7,-40],[-11,-66],[-9,-78],[-3,-81],[-3,-91],[3,-91],[3,-81],[10,-76],[9,-65],[8,-40],[-7,-40]]);
+   line([[-9,-77],[-23,-94],[-24,-108]]);
+  }
+ }else{
+  if(i===1||i===2){circle(0,0,55);circle(0,0,47);circle(0,0,9);for(let j=0;j<12;j++){let a=j*Math.PI/6,x=55*Math.cos(a),y=55*Math.sin(a);line([[0,0],[x,y]]);rect(x-7,y-2,14,8);}line([[-34,68],[0,0],[34,68]]);line([[-50,68],[50,68]]);}
+  else if(i===3||i===6){c.beginPath();c.ellipse(0,-28,40,47,0,0,Math.PI*2);c.stroke();rect(-18,18,36,17);for(let j=0;j<5;j++)line([[-18,19+j*3],[18,22+j*3]]);line([[-12,17],[-7,-38],[0,-46],[7,-38],[12,17]]);line([[-14,39],[14,39]]);for(let a=0;a<8;a++){let t=a*Math.PI/4;line([[57*Math.cos(t),-28+57*Math.sin(t)],[77*Math.cos(t),-28+77*Math.sin(t)]]);}}
+  else if(i===4){c.beginPath();c.ellipse(0,-22,80,35,0,0,Math.PI*2);c.stroke();for(let j=-3;j<=3;j++){c.beginPath();c.ellipse(j*16,-22,11,32,0,0,Math.PI*2);c.stroke();}line([[-37,8],[-15,41],[25,41],[45,7]]);rect(-15,41,40,14);}
+  else {rect(-65,12,121,23);circle(-40,39,18);circle(28,39,18);circle(58,39,12);for(let x of [-40,28,58]){circle(x,39,4);for(let j=0;j<6;j++){let a=j*Math.PI/3;line([[x,39],[x+13*Math.cos(a),39+13*Math.sin(a)]]);}}rect(-43,-27,76,39);rect(-62,-43,29,55);rect(34,-30,13,42);line([[31,-28],[49,-28]]);line([[-65,63],[76,63]]);}
+ }
+ c.restore();
+}
 function drawAtlas(c,w,h,liberty){
- const list=liberty?titles.liberty:titles.discovery;
- const W=w/2,H=h/4;
+ const list=liberty?titles.liberty:titles.discovery,W=w/2,H=h/4;
  for(let i=0;i<8;i++){
   const col=i%2,row=Math.floor(i/2),x=col*W,y=row*H;
   c.save();c.translate(x,y);
-  c.fillStyle=i===0?'#243f46':'#e7d6af';c.fillRect(0,0,W,H);
-  c.strokeStyle=i===0?'#dfbf7b':'#795838';c.lineWidth=5;c.strokeRect(7,7,W-14,H-14);c.lineWidth=1;c.strokeRect(13,13,W-26,H-26);
+  const isSign=i===0||i===7;
+  c.fillStyle=isSign?'#263e40':'#e9d7ad';c.fillRect(0,0,W,H);
+  c.strokeStyle=isSign?'#dfbf7b':'#806442';c.lineWidth=5;c.strokeRect(7,7,W-14,H-14);c.lineWidth=1;c.strokeRect(13,13,W-26,H-26);
   c.textAlign='center';c.textBaseline='middle';
-  if(i===0){
-   c.fillStyle='#f5dfa7';c.font='bold 34px Georgia';c.fillText(liberty?'LIBERTY ARCADE':'DISCOVERY ARCADE',W/2,H*.42,W-30);
-   c.font='21px Georgia';c.fillText(liberty?'Galerie de la Liberté':'Galerie des Inventions',W/2,H*.67,W-34);
-   for(const s of [-1,1]){const cx=W/2+s*W*.39;c.beginPath();c.arc(cx,H*.72,13,0,Math.PI*2);c.stroke();}
+  if(isSign){
+   c.fillStyle='#f5dfa7';c.font='bold 33px Georgia';
+   c.fillText(i===7?(liberty?'FLOWER STREET':'MARKET STREET'):(liberty?'LIBERTY ARCADE':'DISCOVERY ARCADE'),W/2,H*.39,W-28);
+   c.font='20px Georgia';c.fillText(i===7?(liberty?'Liberty Court • Main Street':'Main Street • Discovery Gallery'):(liberty?'Galerie de la Liberté':'Galerie des Inventions'),W/2,H*.67,W-24);
+   for(const q of [-1,1]){const cx=W/2+q*W*.39;c.beginPath();c.arc(cx,H*.73,12,0,Math.PI*2);c.stroke();}
   }else{
-   c.fillStyle='#5e4633';c.font='bold 19px Georgia';c.fillText(list[Math.min(i,list.length-1)],W/2,31,W-29);
-   // Hand-drawn engraving-like technical and historical imagery, not photos.
-   c.translate(W/2,H*.52);c.strokeStyle='#5f7464';c.lineWidth=2.5;c.beginPath();
-   if(liberty){
-    if(i%3===0){
-     // torch, crowned head and robe silhouette.
-     c.moveTo(-52,56);c.lineTo(47,56);c.lineTo(39,42);c.lineTo(16,40);c.lineTo(22,-8);c.lineTo(7,-20);c.lineTo(-4,-60);c.lineTo(-15,-58);c.lineTo(-9,-18);c.lineTo(-21,-9);c.lineTo(-20,43);c.lineTo(-45,48);c.lineTo(-52,56);
-     c.moveTo(-1,-18);c.lineTo(8,-34);c.lineTo(25,-37);c.lineTo(26,-20);c.lineTo(7,-17);
-     for(let a=0;a<7;a++){const t=Math.PI+a*Math.PI/6;c.moveTo(12+11*Math.cos(t),-35+11*Math.sin(t));c.lineTo(12+23*Math.cos(t),-35+23*Math.sin(t));}
-    }else{c.moveTo(-96,50);c.lineTo(96,50);for(let q=-4;q<=4;q++){const x=q*21;c.moveTo(x,50);c.lineTo(x,-34);c.lineTo(x+14,-34);c.lineTo(x+14,50);}c.moveTo(-110,-38);c.lineTo(108,-38);c.moveTo(-90,-38);c.lineTo(0,-65);c.lineTo(90,-38);}
-   }else{
-    if(i%3===0){c.arc(0,0,56,0,Math.PI*2);for(let j=0;j<12;j++){const a=j*Math.PI/6;c.moveTo(0,0);c.lineTo(56*Math.cos(a),56*Math.sin(a));}c.moveTo(-35,70);c.lineTo(0,0);c.lineTo(35,70);}
-    else if(i%3===1){c.moveTo(-20,44);c.lineTo(20,44);c.lineTo(20,29);c.bezierCurveTo(20,10,46,-1,46,-26);c.bezierCurveTo(46,-79,-46,-79,-46,-26);c.bezierCurveTo(-46,-1,-20,10,-20,29);c.closePath();c.moveTo(-12,43);c.lineTo(-6,-15);c.lineTo(6,-20);c.lineTo(12,43);}
-    else{c.ellipse(0,-20,55,45,0,0,Math.PI*2);c.moveTo(-28,16);c.lineTo(-15,52);c.lineTo(15,52);c.lineTo(28,16);c.moveTo(-15,52);c.lineTo(-15,64);c.lineTo(15,64);c.lineTo(15,52);}
-   }
-   c.stroke();c.translate(-W/2,-H*.52);c.fillStyle='#634e38';c.font='italic 14px Georgia';c.fillText(liberty?'From Paris to New York':'A celebration of nineteenth-century ingenuity',W/2,H-33,W-25);
+   // Two-color historical illustration with real individualized subject,
+   // original typography and a faint ruled/hatched plate border.
+   c.fillStyle='#d4bd8e';c.fillRect(20,59,W-40,H-111);
+   c.fillStyle='#efe0ba';c.fillRect(24,63,W-48,H-119);
+   c.fillStyle='#4c382a';c.font='bold 19px Georgia';c.fillText(list[Math.min(i,list.length-1)],W/2,34,W-28);
+   c.save();c.translate(W/2,H*.54);c.scale(.73,.73);drawPlate(c,i,liberty);c.restore();
+   c.fillStyle='#634e38';c.font='italic 14px Georgia';c.fillText(liberty?'France and America · a story of liberty':'The promise of a new century',W/2,H-31,W-26);
   }
   c.restore();
  }
+}
+function drawCourt(c,w,h,liberty){
+ c.fillStyle=liberty?'#642e31':'#254b4b';c.fillRect(0,0,w,h);
+ const g=c.createLinearGradient(0,0,w,h);g.addColorStop(0,'#d6bd80');g.addColorStop(.42,'#fff1be');g.addColorStop(1,'#9c774b');
+ c.strokeStyle=g;c.lineWidth=14;c.strokeRect(19,19,w-38,h-38);c.lineWidth=3;c.strokeRect(32,32,w-64,h-64);
+ c.fillStyle='#ead9ac';c.fillRect(44,44,w-88,h-88);
+ c.save();c.translate(w/2,h*.53);c.strokeStyle='#55705c';c.lineWidth=2;
+ if(liberty){
+   c.scale(2.05,2.05);drawPlate(c,3,true);
+   for(let i=0;i<9;i++){const a=Math.PI*2*i/9;c.strokeStyle='#b38b52';c.beginPath();c.moveTo(65*Math.cos(a),65*Math.sin(a));c.lineTo(82*Math.cos(a),82*Math.sin(a));c.stroke();}
+ }else{
+   c.scale(1.62,1.62);drawPlate(c,4,false);c.translate(-97,21);c.scale(.68,.68);drawPlate(c,3,false);c.translate(289,-10);drawPlate(c,1,false);
+ }
+ c.restore();c.fillStyle='#5a3b26';c.textAlign='center';c.font='bold 36px Georgia';
+ c.fillText(liberty?'LIBERTY COURT':'THE AGE OF INVENTION',w/2,91,w-130);
+ c.font='italic 22px Georgia';c.fillText(liberty?'A gift from France to America · 1886':'Invention, industry and imagination',w/2,h-66,w-128);
+}
+function drawCourtFloor(c,w,h,liberty){
+ c.fillStyle='#b9845a';c.fillRect(0,0,w,h);
+ for(let y=0;y<h;y+=32)for(let x=0;x<w;x+=32){c.fillStyle=['#c18a61','#b67f56','#c9956b'][(x/32+y/32)%3];c.fillRect(x+1,y+1,30,30);}
+ const cx=w/2,cy=h/2,r=w*.43;
+ const disc=(radius,col)=>{c.beginPath();c.arc(cx,cy,radius,0,Math.PI*2);c.fillStyle=col;c.fill();};
+ disc(r,'#315447');disc(r-8,'#d8bc83');disc(r-18,'#a76c4d');disc(r-25,'#ecdbac');
+ for(let i=0;i<16;i++){
+   const a=i*Math.PI/8;c.beginPath();c.moveTo(cx+Math.cos(a)*(r-30),cy+Math.sin(a)*(r-30));c.lineTo(cx+Math.cos(a+.15)*34,cy+Math.sin(a+.15)*34);c.lineTo(cx+Math.cos(a-.15)*34,cy+Math.sin(a-.15)*34);c.closePath();c.fillStyle=i%2?(liberty?'#923e3c':'#3e796f'):'#b69357';c.fill();
+ }
+ disc(r*.30,'#315447');disc(r*.25,'#e9d0a0');c.fillStyle='#315447';c.font='bold 32px Georgia';c.textAlign='center';c.textBaseline='middle';c.fillText(liberty?'1886':'1900',cx,cy);
 }
 function atlasUV(i){
  // Babylon's texture Y origin is bottom-left; pad each tile to avoid bleed.
@@ -272,7 +334,7 @@ function buildOne(scene,parent,descriptor,mat,floorMat,compact){
   const wallX=C+side*edge*(W-.10),inward=-side*edge;
   for(let j=0;j<arcadeBays.length-1;j++){
    const zz=(arcadeBays[j]+arcadeBays[j+1])/2,face=inward>0?'east':'west';
-   if(edge<0&&zz>A.crossMin-1.2&&zz<A.crossMax+1.2)continue;
+   if((edge<0&&zz>A.crossMin-1.2&&zz<A.crossMax+1.2)||(edge>0&&Math.abs(zz+17)<4.5))continue;
    if(arcadeCases.some(b=>b.side===side&&b.edge===edge&&Math.abs(b.z-zz)<2.65))continue;
    const xx=wallX-inward*.025;
    box('chestnut',xx,2.27,zz,.18,2.25,3.52);
@@ -286,6 +348,38 @@ function buildOne(scene,parent,descriptor,mat,floorMat,compact){
    for(const e of [-1,1])sphere('gold',xx+inward*.23,3.30,zz+e*1.58,.066);
   }
  }
+ // Midpoint landmark: the actual Paris Liberty Court is a special
+ // gallery at Flower Street. This first interpretation gives each passage
+ // a distinct decorative focal point and keeps the street crossing open.
+ const middleZ=-17,outerX=C+side*(W-.37),inw=-side;
+ const feature=d.texture(descriptor.id+'-court-mural',1024,512,(c,w,h)=>drawCourt(c,w,h,liberty));
+ const featureKey=descriptor.id+'-court-art',featureMat=mat[featureKey]=new B.StandardMaterial(featureKey,scene);
+ featureMat.diffuseTexture=feature;featureMat.emissiveColor.set(.15,.12,.09);featureMat.backFaceCulling=false;featureMat.specularColor.set(.04,.04,.04);
+ box('chestnut',outerX,2.34,middleZ,.24,3.35,5.03);
+ box('gold',outerX+inw*.14,2.39,middleZ,.10,2.65,4.82);
+ const xx=outerX+inw*.20,p=(u,y)=>[xx,y,middleZ-side*u];
+ d.quad(featureKey,[p(-2.32,1.13),p(2.32,1.13),p(2.32,3.63),p(-2.32,3.63)]);
+ for(const v of [-2.48,2.48]){
+   box('wood',outerX+inw*.06,2.37,middleZ+v,.30,3.45,.23);
+   box('gold',outerX+inw*.215,2.37,middleZ+v,.045,3.30,.070);
+   box('bronze',outerX+inw*.09,3.98,middleZ+v,.33,.23,.48);
+ }
+ box('cream',outerX+inw*.06,4.05,middleZ,.31,.21,5.4);
+ curve('gold',t=>[outerX+inw*.23,3.79+.63*Math.sin(Math.PI*t),middleZ-2.48+4.96*t],compact?16:24,.052);
+ for(const v of [-1.82,1.82]){
+  const lx=outerX+inw*.40,lz=middleZ+v;
+  box('bronze',outerX+inw*.26,3.74,lz,.18,.10,.22);
+  rod('bronze',[outerX+inw*.25,3.74,lz],[lx,3.50,lz],.033,6);
+  sphere('bulb',lx,3.39,lz,.105,1.24);
+ }
+ // The street-side cross-transom is overhead, not across the actual aisle.
+ const tx=side*(A.inner+.19),face=side>0?'east':'west';
+ box('greenDark',tx,4.28,middleZ,.18,.72,5.72);
+ sign(d,descriptor.id+'-atlas',7,tx+side*.12,4.28,middleZ,5.50,.60,face);
+ box('gold',tx+side*.135,3.91,middleZ,.04,.045,5.57);
+ const mosaic=d.texture(descriptor.id+'-court-mosaic',512,512,(c,w,h)=>drawCourtFloor(c,w,h,liberty));
+ const mm=new B.StandardMaterial(descriptor.id+'-court-floor-material',scene);mm.diffuseTexture=mosaic;mm.specularColor.set(.10,.08,.06);
+ d.floor(descriptor.id+'-court-mosaic-floor',C,middleZ,5.1,5.1,mm,.155);
  // Recessed cabinets, original exhibit cards and sculpted scale models.
  for(const b of arcadeCases.filter(b=>b.side===side)){
   const {x,z,index}=b,inside=-Math.sign(x-C),front=x+inside*(b.halfW+.03),modelX=x+inside*.04;
@@ -308,12 +402,18 @@ function buildOne(scene,parent,descriptor,mat,floorMat,compact){
    if(index===3)balloonModel(d,modelX,z,yy);
    if(index===4)engineModel(d,modelX,z,yy);
   }
-  // Glazed-looking warm highlights and corner posts without sorting.
+  // Thin tinted exhibition glass, brass muntins and a lower label rail.
+  // One shared transparent batch per passage, not a separate mesh per case.
+  const fx=front+inside*.006,L=b.halfD-.16;
+  const P=(v,y)=>[fx,y,z+v];
+  d.quad('cabinetGlass',[P(-L,1.14),P(L,1.14),P(L,2.82),P(-L,2.82)]);
+  box('gold',front,1.15,z,.038,.042,L*2);box('gold',front,1.99,z,.028,1.67,.027);
+  box('bronze',front,1.04,z,.04,.095,L*1.2);
   box('gold',front,.58,z,.036,.033,b.halfD*1.87);
   for(const e of [-1,1]){box('gold',front,.58,z+e*(b.halfD-.13),.037,.84,.034);sphere('bulb',x,2.75,z+e*.84,.047);}
  }
  const stats=d.finish();
- root.metadata={authored:true,walkable:true,theme:descriptor.theme,arcadeId:descriptor.id,periodExhibits:true,portals:[A.zStart,A.zEnd],crossPassage:[A.crossMin,A.crossMax],...stats};
+ root.metadata={authored:true,walkable:true,theme:descriptor.theme,arcadeId:descriptor.id,periodExhibits:true,detailPass:2,courtMural:true,courtMosaic:true,glazedExhibits:6,portals:[A.zStart,A.zEnd],crossPassage:[A.crossMin,A.crossMax],...stats};
  return root;
 }
 export function buildMainStreetArcades(scene,shadows=null){
@@ -331,6 +431,6 @@ export function buildMainStreetArcades(scene,shadows=null){
  }
  brickTex.update();brickTex.wrapU=brickTex.wrapV=B.Texture.WRAP_ADDRESSMODE;brickTex.anisotropicFilteringLevel=4;
  const parts=arcadeMap.map(a=>buildOne(scene,root,a,materialSet(scene,a.x>0,brickTex),floor,!!compact));
- root.metadata={authored:true,walkable:true,bothArcades:true,arcades:parts.map(p=>p.metadata)};
+ root.metadata={authored:true,walkable:true,bothArcades:true,detailPass:2,arcades:parts.map(p=>p.metadata)};
  return root;
 }

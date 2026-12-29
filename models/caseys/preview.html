@@ -1,0 +1,15 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Casey's Corner · Actual interior</title>
+<style>html,body,canvas{width:100%;height:100%;margin:0;overflow:hidden;background:#273b49;display:block}#note{position:absolute;bottom:12px;left:12px;padding:8px 12px;background:#203248dd;color:#ffebc6;font:13px system-ui;border-radius:5px;pointer-events:none}</style><script src="https://cdn.babylonjs.com/babylon.js"></script></head><body><canvas id="c"></canvas><div id="note">CASEY’S CORNER · Actual game model</div>
+<script type="module">
+import {buildCaseysRoom} from './room.js';
+import {buildParkGuides} from '../park-guides/guides.js';
+import {caseysAttendant} from './attendant.js';
+import {createExplorer} from '../../avatar.js';
+const B=BABYLON,e=new B.Engine(document.querySelector('#c'),true,{preserveDrawingBuffer:true}),sc=new B.Scene(e);
+const hemi=new B.HemisphericLight('soft daylight',new B.Vector3(0,1,0),sc);hemi.intensity=.83;hemi.groundColor.set(.40,.31,.23);hemi.diffuse.set(1,.93,.82);
+const sun=new B.DirectionalLight('skylight',new B.Vector3(-.4,-.9,-.35),sc);sun.intensity=.52;sun.diffuse.set(1,.88,.73);
+sc.imageProcessingConfiguration.toneMappingEnabled=true;sc.imageProcessingConfiguration.toneMappingType=B.ImageProcessingConfiguration.TONEMAPPING_ACES;sc.imageProcessingConfiguration.exposure=1.09;
+const root=buildCaseysRoom(sc);root.setEnabled(true);buildParkGuides(sc,(s,n,l)=>createExplorer(s,n,l,true),()=>{},{placements:[caseysAttendant]});const cam=new B.FreeCamera('preview',new B.Vector3(210,2.8,8.65),sc);cam.fov=1.23;cam.setTarget(new B.Vector3(210,2.9,-2.0));sc.activeCamera=cam;
+await sc.whenReadyAsync();sc.render();window.ready=true;
+window.counterView=()=>{cam.position.set(210,2.8,2);cam.setTarget(new B.Vector3(210,2.25,-4));sc.render();};
+</script></body></html>

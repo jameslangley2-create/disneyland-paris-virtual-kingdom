@@ -1,25 +1,25 @@
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
 import {resolve} from 'node:path';
-import {arcadeLimits as A,arcadeMap,arcadeWalls,arcadePiers,arcadeCases,arcadePortals,arcadeAt,arcadeBlocks,arcadeCameraRadius} from './arcade-layout.js';
+import {arcadeLimits as A,arcadeMap,arcadeWalls,arcadePiers,arcadeCases,arcadePortals,arcadeCourtPanels,arcadeAt,arcadeBlocks,arcadeCameraRadius} from './arcade-layout.js';
 const require=createRequire(import.meta.url),B=globalThis.BABYLON=require(process.env.BABYLON_LOCAL_JS?resolve(process.env.BABYLON_LOCAL_JS):'babylonjs');
 const makeContext=()=>new Proxy({createLinearGradient:()=>({addColorStop(){}}),measureText:()=>({width:10})},{get(o,k){return o[k]??(()=>{})},set(o,k,v){o[k]=v;return true;}});
 globalThis.OffscreenCanvas=class{constructor(w,h){this.width=w;this.height=h;this.ctx=makeContext();}getContext(){return this.ctx;}};
 const engine=new B.NullEngine();engine.createCanvas=(w,h)=>new OffscreenCanvas(w,h);
 const scene=new B.Scene(engine),{buildMainStreetArcades}=await import('./arcades.js');
 const root=buildMainStreetArcades(scene);
-assert(root.metadata.authored&&root.metadata.walkable&&root.metadata.bothArcades);
+assert(root.metadata.authored&&root.metadata.walkable&&root.metadata.bothArcades&&root.metadata.detailPass===2);
 let total=0,vertices=0;
 for(const a of arcadeMap){
  const node=scene.getTransformNodeByName(a.id);assert(node?.metadata?.authored&&node.metadata.walkable&&node.metadata.periodExhibits);
- assert.equal(node.name,a.id);
+ assert.equal(node.name,a.id);assert.equal(node.metadata.detailPass,2);assert(node.metadata.courtMural&&node.metadata.courtMosaic);assert.equal(node.metadata.glazedExhibits,6);
  const meshes=node.getChildMeshes();
  assert(meshes.length>=10&&meshes.length<=32,'reasonable batched draw-call count');
  for(const m of meshes){const p=m.getVerticesData(B.VertexBuffer.PositionKind);assert(p?.length&&Array.from(p).every(Number.isFinite),m.name);assert(Array.from(m.getIndices()).every(i=>i>=0&&i<m.getTotalVertices()),m.name);total+=m.getTotalIndices()/3;vertices+=m.getTotalVertices();}
  console.log(a.id,{meshes:meshes.length,triangles:node.metadata.triangles,verts:node.metadata.verts});
 }
 assert(total<190000,'both arcade triangle budget');
-for(const b of [...arcadeWalls,...arcadePiers,...arcadeCases,...arcadePortals])assert(arcadeBlocks(b.x,b.z),b.id||'portal');
+for(const b of [...arcadeWalls,...arcadePiers,...arcadeCases,...arcadePortals,...arcadeCourtPanels])assert(arcadeBlocks(b.x,b.z),b.id||'portal');
 for(const a of arcadeMap){
  const s=Math.sign(a.x);
  assert.equal(arcadeAt(a.x,0).id,a.id);

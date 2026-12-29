@@ -2,6 +2,10 @@
 
 A browser-first 3D social exploration prototype inspired by the spirit of classic virtual theme-park worlds. The current public build is **0.3**; later visual-development passes are iterative work within this pre-release build, not a claim that the game is approaching 1.0.
 
+## Main Street U.S.A. — second visual pass, Casey’s Counter and photos
+
+Distinct painted shop-display scenes, additional period street details, upgraded arcade exhibits and midpoint murals/mosaics. Casey’s Corner is now enterable through the marked Main Street door and contains a baseball-themed counter with Charlie, offering a collectible Casey’s Hot Dogs pin for 100 earned Park Coins. The closed façades elsewhere remain decorative. Three original placeholder character meet-and-greet figures (Mickey, Minnie and Donald) award 100 Park Coins each on the first greeting, and let visitors repeat a two-character photo pose and save their own PNG keepsake. The save records greeted character IDs without overwriting prior collectibles. No real-money transactions.
+
 ## Main Street U.S.A. — Paris façade and arcade pass
 
 Town Square leads past the real-park-inspired shop rows towards a newly spaced Central Plaza and the existing work-in-progress castle. Visitor-left is Liberty Arcade (world +X), visitor-right is Discovery Arcade (world -X). Both run continuously behind the shops, with open ends and side-street connections. In the initial architecture pass, the majority of storefronts are decorative; the existing souvenir and wardrobe panels remain available near the corresponding storefronts. The castle, Emporium systems and quest design remain work in progress.

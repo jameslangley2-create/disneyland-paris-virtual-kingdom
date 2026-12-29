@@ -14,6 +14,7 @@ export const arcadeWalls=[];
 export const arcadePiers=[];
 export const arcadeCases=[];
 export const arcadePortals=[];
+export const arcadeCourtPanels=[-1,1].map(side=>({side,x:side*31.48,z:-17,halfW:.33,halfD:2.74}));
 export const arcadeBays=[11.3,5.8,.3,-5.2,-10.7,-16.2,-21.7,-27.2,-32.7,-38.2,-43.7,-48.3];
 export const arcadeExhibits=[
  {z:7.7,title:'The first idea',kind:'tablet'},
@@ -44,7 +45,7 @@ for(const side of [-1,1]){
  }
 }
 export function arcadeBlocks(x,z,pad=.34){
- return [...arcadeWalls,...arcadePortals].some(b=>boxBlocks(b,x,z,pad))||
+ return [...arcadeWalls,...arcadePortals,...arcadeCourtPanels].some(b=>boxBlocks(b,x,z,pad))||
         arcadePiers.some(b=>circleBlocks(b,x,z,pad))||
         arcadeCases.some(b=>boxBlocks(b,x,z,pad));
 }

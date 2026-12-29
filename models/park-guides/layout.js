@@ -27,7 +27,7 @@ export function guideBlocks(guides,x,z,pad=.34){
   return guides.some(g=>Math.hypot(x-g.x,z-g.z)<g.r+pad);
 }
 export function guideInRange(g,p,gateOpened,range=guideRange){
-  return (!g.inside||gateOpened)&&Math.abs(p.y||0)<.8&&Math.hypot(p.x-g.x,p.z-g.z)<=range;
+  return (!g.inside||gateOpened)&&Math.abs(p.y||0)<.8&&Math.hypot(p.x-g.x,p.z-g.z)<=Math.min(range,g.range??range);
 }
 export function nearestGuide(guides,p,gateOpened,range=guideRange){
   let best=null,distance=Infinity;
