@@ -2,7 +2,21 @@
 
 A browser-first 3D social exploration prototype inspired by the spirit of classic virtual theme-park worlds. The current public build is **0.3**; later visual-development passes are iterative work within this pre-release build, not a claim that the game is approaching 1.0.
 
-## Current build — Virtual Kingdom 0.3
+## Esplanade and guest update
+
+[Enter the park](https://jameslangley2-create.github.io/disneyland-paris-virtual-kingdom/). Tap your character or press **G** to wave. Try **Wave** in the Character movement preview. Talk to Phoebe at Guest Services for a greeting, directions, the map and quests. The clock above her window shows Paris time.
+
+The Fontaine des Étoiles has a Blender-built armillary sphere, fluted basins and gilded trim. Water flows in two shader passes. The simpler stone fountain stays in place if the model cannot load. Follow the terracotta inlays past the flower beds to the pin stall or open the illustrated Park News board. The Esplanade, gates and park keep the same route.
+
+To rebuild the fountain with Blender 4.3 and run the two touch checks with Playwright, first serve the repository on localhost port 8000.
+
+```sh
+blender -b -t 2 --python-exit-code 1 -P models/esplanade/sculpt.py
+node models/esplanade/check.mjs
+node models/esplanade/check.mjs --missing-model
+```
+
+## Virtual Kingdom 0.3 foundation
 
 - Added a title splash screen with Click to Play, creator credit and single-player / planned multiplayer status.
 - The start button leads into character creation before entering the Esplanade.
@@ -189,11 +203,11 @@ The previous Fantasia Gardens / Disneyland Hotel forecourt sequence has been rem
 
 The Esplanade includes a covered, interactive pin-trading stall with a counter and enamel pin display; tapping it opens the player's lanyard. Quests remain accessible through the Quest Journal toolbar button, not a physical quest billboard. A large welcome billboard with an original Virtual Kingdom crest sits on the rear perimeter wall. The plaza is enclosed by themed stone walls, with a wide central opening leading into the park-gate promenade. These are foundations for future live social trading and richer quest/event functionality. The park-news board and Guest Services remain interactive.
 
-The hub and promenade remain procedural Babylon.js geometry and materials. The 0.7 Esplanade art pass adds denser paving, fountain inlays, more detailed planting, wall lanterns and pavilion/stall architectural trim. No new park lands have been added in this rebuild. Visual asset quality, runtime testing on mobile/desktop and future social/multiplayer systems remain separate development tasks.
+The hub combines the fountain model with procedural Babylon.js geometry and materials. The 0.7 Esplanade art pass adds denser paving, fountain inlays, more detailed planting, wall lanterns and pavilion/stall architectural trim. No new park lands have been added in this rebuild. Visual asset quality, runtime testing on mobile/desktop and future social/multiplayer systems remain separate development tasks.
 
 ### Current player avatars
 
-Players can choose a body and build, change skin tone, hair, facial features and accessories, and see the result in motion before entering the Esplanade. Returning guests can edit their look in **Character**. The wardrobe keeps the starter kit and earned clothing. The new rig supports blinking, smiles, idle motion, walking, running, turning and jump landings.
+Players can choose a body and build, change skin tone, hair, facial features and accessories, and see the result in motion before entering the Esplanade. Returning guests can edit their look in **Character**. The wardrobe keeps the starter kit and earned clothing. The new rig supports blinking, smiles, idle motion, walking, running, turning, waving and jump landings.
 
 See the [guest avatar guide](models/guest/README.md) for the 3D source, compatibility links and tests.
 

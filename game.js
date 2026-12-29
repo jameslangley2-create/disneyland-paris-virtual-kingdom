@@ -1,10 +1,13 @@
 import {clothing,kits,owned,equip,buyClothing,slots} from "./wardrobe.js?v=1";
 import {buildPerimeter,atBoundary} from "./perimeter.js?v=1";
 import { resortBackdrop } from "./resort.js?v=1";
-import { daylightSky, lanterns } from "./daylight.js?v=1";
-import { buildGardens } from "./gardens.js?v=1";
-import { finishEsplanade } from "./esplanade-materials.js?v=02";
-import {createExplorer,prepareClassic} from "./avatar.js?v=guest2";
+import { daylightSky, lanterns } from "./daylight.js?v=2";
+import { buildGardens } from "./gardens.js?v=2";
+import { finishEsplanade } from "./esplanade-materials.js?v=03";
+import {createExplorer,prepareClassic} from "./avatar.js?v=etoile1";
+import {pavilionClock,kioskCrest,newsPoster,standards} from "./models/esplanade/details.js";
+import {amongFlowers} from "./models/esplanade/court.js";
+import {buildFountain,fountainRadius} from "./models/esplanade/fontaine.js?v=1";
 
 const avatarLab=new URLSearchParams(location.search).get("avatarLab");
 const studioRequested=avatarLab==="studio";
@@ -256,7 +259,7 @@ function setupCharacterCreator(){
     previewMotion=document.createElement("select");
     previewMotion.id="studio-motion";
     previewMotion.setAttribute("aria-label","Preview movement");
-    for(const name of ["Idle","Walk","Run","Jump"])previewMotion.add(new Option(name,name));
+    for(const name of ["Idle","Walk","Run","Jump","Wave"])previewMotion.add(new Option(name,name));
     previewMotion.onchange=()=>focusPreview(false);
     rotate.after(previewMotion);
   }
@@ -412,7 +415,7 @@ function applySurface(material,scene,name,base,kind,u=2,v=2){
 }
 
 // Build the new avatar transactionally: a failed model never remains on the player.
-function createDetailedAvatar(scene,player){
+function createDetailedAvatar(scene,player,staffLook=null){
   const children=new Set(player.getChildren());
   const materials=new Set(scene.materials),lights=new Set(scene.lights);
   const textures=new Set(scene.textures),skeletons=new Set(scene.skeletons);
@@ -424,10 +427,12 @@ function createDetailedAvatar(scene,player){
     scene.skeletons.filter(s=>!skeletons.has(s)).forEach(s=>s.dispose());
   }
   try{
+    if(staffLook)return createExplorer(scene,player,staffLook,true,studio);
     const parts=createExplorer(scene,player,state.avatar,false,studio);
     return anatomicalFactory?anatomicalFactory(scene,parts,state.avatar):parts;
   }catch(error){
     discard();
+    if(staffLook)return createExplorer(scene,player,staffLook,true);
     if(anatomicalFactory||studio){
       console.warn("Avatar construction failed. Restoring built-in character.",error);
       document.documentElement.dataset.avatarLab="fallback";
@@ -452,47 +457,19 @@ function createDetailedAvatar(scene,player){
   }
 }
 
-function buildEsplanadeFountain(scene,shadows,gold,blue){
-  const B=BABYLON,M=B.MeshBuilder,T=Math.PI*2;
-  const stone=applySurface(mat(scene,"limestone","#fff7ef"),scene,"carved-stone","#dfcaaa","grain",7,1);
-  const bronze=mat(scene,"aged-bronze","#795333");
-  const pool=mat(scene,"basin-turquoise","#3b9ca6");
-  // Periodic highlights scroll over the three pools without redrawing a canvas.
-  const pixels=new Uint8Array(128*128*4);
-  for(let row=0;row<128;row++)for(let col=0;col<128;col++){
-    const x=col*T/128,y=row*T/128;
-    const wave=Math.sin(4*x+1.7*Math.cos(3*y))+Math.cos(5*y+Math.sin(3*x));
-    const light=Math.round(185+55*Math.exp(-18*wave*wave)+7*wave);
-    pixels.set([light,light,Math.min(255,light+13),255],4*(row*128+col));
-  }
-  const glints=B.RawTexture.CreateRGBATexture(pixels,128,128,scene,true,false,B.Texture.TRILINEAR_SAMPLINGMODE);
-  glints.uScale=glints.vScale=3;
-  pool.diffuseTexture=glints;
-  pool.specularColor=new B.Color3(.72,.91,1);
-  const foam=mat(scene,"spray","#caf5ff");
-  foam.emissiveColor=new B.Color3(.26,.42,.46);
-  const groups=new Map();
-  function fixed(mesh,material,y){
-    mesh.position.set(0,y,112);mesh.material=material;
-    if(!groups.has(material))groups.set(material,[]);
-    groups.get(material).push(mesh);
-  }
-  function tier(y,h,base,top,material){
-    fixed(M.CreateCylinder("tier",{height:h,diameterBottom:base*2,diameterTop:top*2,tessellation:80},scene),material,y);
-  }
-  function rim(y,r,width,material){
-    fixed(M.CreateTorus("moulding",{diameter:r*2,thickness:width,tessellation:64},scene),material,y);
-  }
+function compassMosaic(scene){
+  const B=BABYLON,M=B.MeshBuilder,T=2*Math.PI;
   // Concentric courses of cut stone, with a 32-point compass border.
   const mosaic=mat(scene,"compass-rose","#ffffff");
   const tex=new B.DynamicTexture("radial-inlay",1024,scene,true);
   const ctx=tex.getContext();
   ctx.translate(512,512);
-  ctx.fillStyle="#786854";ctx.fillRect(-512,-512,1024,1024);
+  ctx.fillStyle="#8e7c64";ctx.fillRect(-512,-512,1024,1024);
   for(const [inner,outer,count,colors] of [
-    [0,350,48,["#bbaa96","#c4b09b"]],[350,379,64,["#374592","#494fa2"]],
-    [379,465,64,["#5868ac","#5961a7","#6255a1"]],[465,483,64,["#97604b","#ab7359"]],
-    [483,512,80,["#decdb3","#e6d4ba"]]]){
+    [0,346,48,["#887367","#887864"]],[346,367,64,["#dfc195","#d6b581"]],
+    [367,380,128,["#307474","#377476"]],[380,446,64,["#335a71","#2f5568","#305672"]],
+    [446,454,96,["#dfa450","#d79c4c"]],[454,476,96,["#a8533c","#c86d4e","#b36045"]],
+    [476,487,128,["#27665e","#397774"]],[487,512,96,["#d1b496","#d9bf9d"]]]){
     for(let i=0;i<count;i++){
       const a=T*i/count+.0016,b=T*(i+1)/count-.0016;
       ctx.beginPath();ctx.arc(0,0,outer-1,a,b);ctx.arc(0,0,inner+1,b,a,true);
@@ -502,114 +479,50 @@ function buildEsplanadeFountain(scene,shadows,gold,blue){
   for(let i=0;i<32;i++){
     ctx.rotate(T/32);
     for(const side of [-1,1]){
-      ctx.beginPath();ctx.moveTo(361,0);ctx.lineTo(405,side*19);
-      ctx.lineTo(i%2?441:463,0);ctx.closePath();
+      ctx.beginPath();ctx.moveTo(371,0);ctx.lineTo(399,side*12);ctx.lineTo(409,side*30);ctx.lineTo(419,side*12);
+      ctx.lineTo(i%2?446:463,0);ctx.closePath();
       ctx.fillStyle=side<0?"#e8af48":"#fff2a4";ctx.fill();
     }
   }
-  tex.update();mosaic.diffuseTexture=tex;
+  for(const r of [366,380,446,477,487,510]){
+    ctx.beginPath();ctx.arc(0,0,r,0,T);ctx.lineWidth=2;ctx.strokeStyle="#e3ac54";ctx.stroke();
+  }
+  const edge=ctx.createRadialGradient(0,0,326,0,0,379);
+  edge.addColorStop(0,"#2e130ca0");edge.addColorStop(1,"#32180200");
+  ctx.fillStyle=edge;ctx.fillRect(-512,-512,1024,1024);
+  tex.update();tex.anisotropicFilteringLevel=8;mosaic.diffuseTexture=tex;
   const disc=M.CreateDisc("fountain-mosaic",{radius:10.8,tessellation:128},scene);
   disc.rotation.x=Math.PI/2;disc.position.set(0,.065,112);disc.material=mosaic;disc.receiveShadows=true;
-  tier(.19,.29,7,6.93,stone);tier(.48,.31,6.55,6.45,stone);
-  tier(.91,.56,6.02,5.92,blue);rim(.69,6,.095,gold);rim(1.15,5.96,.09,gold);
-  tier(1.27,.18,6.03,6.17,stone);rim(1.38,5.94,.49,stone);
-  tier(1.39,.06,5.79,5.79,pool);
-  tier(1.62,.44,1.62,1.16,stone);rim(1.83,1.16,.17,gold);
-  tier(2.37,1.07,1.05,.59,stone);tier(3.18,.58,.64,2.39,stone);
-  rim(3.46,2.34,.17,bronze);tier(3.49,.06,2.32,2.32,pool);
-  tier(4.01,1,.64,.31,stone);tier(4.68,.36,.33,1.22,stone);
-  rim(4.86,1.2,.14,gold);tier(4.88,.06,1.17,1.17,pool);
-  tier(5.1,.41,.36,.19,bronze);rim(5.3,.2,.082,gold);
-  // Gravity arcs shared by the streams and their travelling highlights.
-  const arcs=[],drops=[],rings=[];
-  const point=(a,r,y)=>new B.Vector3(r*Math.cos(a),y,r*Math.sin(a));
-  for(let i=0;i<12;i++){
-    const a=i*T/12;
-    const arc=t=>point(a,5.13-2.19*t,1.51+7.9*t-7.99*t*t);
-    arcs.push(arc);
-    fixed(M.CreateTube("water-arc",{path:Array.from({length:25},(_,k)=>arc(k/24)),radius:.04,tessellation:6},scene),foam,0);
-    const nozzle=M.CreateSphere("nozzle",{diameter:.25,segments:8},scene);
-    fixed(nozzle,bronze,0);nozzle.position.addInPlace(arc(0));
-    const medallion=M.CreateSphere("rosette",{diameter:.35,segments:8},scene);
-    fixed(medallion,gold,0);medallion.position.addInPlace(point(a,6,.92));medallion.scaling.x=.33;medallion.rotation.y=-a;
-    const fall=Array.from({length:17},(_,k)=>point(a+T/24,1.17+k*.032,4.91-1.39*(k/16)**2));
-    fixed(M.CreateTube("cascade",{path:fall,radius:.046,tessellation:6},scene),foam,0);
-  }
-  for(const [material,parts] of groups){
-    const mesh=B.Mesh.MergeMeshes(parts,true,true);
-    mesh.name="fountain-"+material.name;mesh.isPickable=false;
-    if(material!==foam&&material!==pool)shadows.addShadowCaster(mesh);
-  }
-  // Instance repeated moving details instead of building a mesh per frame.
-  const bead=M.CreateSphere("fountain-droplet",{diameter:.124,segments:6},scene);
-  const ring=M.CreateTorus("impact-wave",{diameter:1,thickness:.037,tessellation:24},scene);
-  bead.material=ring.material=foam;
-  for(let i=0;i<36;i++)drops.push(i?bead.createInstance("spray"):bead);
-  for(let i=0;i<12;i++)rings.push(i?ring.createInstance("wave"):ring);
-  let time=0;
-  scene.onBeforeRenderObservable.add(()=>{
-    if(Math.abs(scene.activeCamera.position.z-112)>64)return;
-    time+=Math.min(.05,scene.getEngine().getDeltaTime()/1000);
-    glints.uOffset=.05*Math.sin(time*.6);
-    glints.vOffset=(time*.031)%1;
-    drops.forEach((drop,i)=>{
-      const t=(time*1.16+i*.38197)%1;
-      if(i<24)drop.position.copyFrom(arcs[i%12](t));
-      else drop.position.set(.27*t*Math.cos(i*2.4),5.31+5.7*t-6.1*t*t,.27*t*Math.sin(i*2.4));
-      drop.position.z+=112;
-    });
-    rings.forEach((wave,i)=>{
-      const t=(time*1.35+i*.31)%1;
-      wave.position.copyFrom(arcs[i](1));wave.position.z+=112;wave.position.y+=.019;
-      wave.scaling.set(.1+t,.86*(1-t)+.06,.1+t);
-    });
-  });
+  disc.isPickable=false;
 }
 
-// Narrow sandstone paths connect the central mosaic with the courtyard edges.
-function plazaInlays(scene,trim){
-  const B=BABYLON,sections=[];
-  for(let i=0;i<8;i++){
-    const angle=Math.PI*i/4;
-    const end=i%2?29:i%4===0?25.8:35.7;
-    const count=Math.ceil((end-10.8)/1.28);
-    for(let j=0;j<count;j++){
-      const length=(end-10.8)/count,r=10.8+length*(j+.5);
-      const slab=B.MeshBuilder.CreateBox("path-slab",{width:1.14,height:.016,depth:length-.024},scene);
-      slab.position.set(r*Math.sin(angle),.055,112+r*Math.cos(angle));slab.rotation.y=angle;
-      slab.material=trim;sections.push(slab);
-    }
-  }
-  const paths=B.Mesh.MergeMeshes(sections,true,true);
-  paths.name="plaza-sandstone-inlays";paths.receiveShadows=true;paths.isPickable=false;
-}
 function makeScene() {
   const scene = new BABYLON.Scene(engine);
   scene.clearColor = new BABYLON.Color4(0.67,0.79,0.87,1);
   scene.fogMode = BABYLON.Scene.FOGMODE_EXP2;
-  scene.fogDensity = 0.0028;
+  scene.fogDensity = 0.0074;
   scene.fogColor = new BABYLON.Color3(0.67,0.79,0.87);
   const hemi = new BABYLON.HemisphericLight("sky-light", new BABYLON.Vector3(0,1,0), scene);
-  hemi.intensity=.74;
+  hemi.intensity=.746;
   hemi.diffuse=new BABYLON.Color3(.83,.91,1);
-  hemi.groundColor=new BABYLON.Color3(.39,.32,.28);
-  const sun=new BABYLON.DirectionalLight("sun",new BABYLON.Vector3(-.67,-1,.42),scene);
-  sun.position.set(67,100,18);
+  hemi.groundColor=new BABYLON.Color3(.57,.48,.41);
+  const sun=new BABYLON.DirectionalLight("sun",new BABYLON.Vector3(-.96,-1,-.47),scene);
+  sun.position.set(96,100,159);
   sun.diffuse=new BABYLON.Color3(1,.905,.76);
-  sun.intensity=1.23;
+  sun.intensity=1.06;
   const compact=window.matchMedia?.("(pointer: coarse)")?.matches||engine.getCaps().maxTextureSize<2048;
   daylightSky(scene,sun,compact);
   sun.shadowMinZ=1;sun.shadowMaxZ=240;
   const shadows=new BABYLON.ShadowGenerator(compact?1024:2048,sun);
-  shadows.setDarkness(.19);
+  shadows.setDarkness(.105);
   shadows.usePercentageCloserFiltering = true;
   shadows.filteringQuality = compact?BABYLON.ShadowGenerator.QUALITY_LOW:BABYLON.ShadowGenerator.QUALITY_MEDIUM;
   shadows.bias = 0.0005;
   shadows.normalBias = 0.025;
   scene.imageProcessingConfiguration.toneMappingEnabled = true;
   scene.imageProcessingConfiguration.toneMappingType = BABYLON.ImageProcessingConfiguration.TONEMAPPING_ACES;
-  scene.imageProcessingConfiguration.exposure = 1.05;
-  scene.imageProcessingConfiguration.contrast = 1.12;
+  scene.imageProcessingConfiguration.exposure = 1.09;
+  scene.imageProcessingConfiguration.contrast = .988;
   const grass = mat(scene,"grass","#64866a"), paving = mat(scene,"paving","#c9c0ad"), stone = mat(scene,"castle-stone","#e8d9b8"), roof = mat(scene,"castle-roof","#3c527b"), roofLight = mat(scene,"roof-light","#536a91"), red = mat(scene,"shop-red","#9d5144"), cream = mat(scene,"shop-cream","#f0dfbd"), dark = mat(scene,"dark-wood","#503a32"), gold = mat(scene,"gold","#d6ad58"), skin = mat(scene,"avatar-skin","#d6a27e"), coat = mat(scene,"avatar-coat","#385b78");
   applySurface(grass,scene,"surface-grass","#64866a","grain",9,9);
   applySurface(paving,scene,"surface-mainstreet-stone","#c9c0ad","paving",5,9);
@@ -635,8 +548,9 @@ function makeScene() {
   const arrivalHubSurface=BABYLON.MeshBuilder.CreateGround("arrival-hub",{width:78,height:58},scene);arrivalHubSurface.position.set(0,.035,112);arrivalHubSurface.material=paving;
   const hubInset=BABYLON.MeshBuilder.CreateGround("arrival-hub-inner-stone",{width:72,height:52},scene);hubInset.position.set(0,.045,112);hubInset.material=paving;
   hubInset.receiveShadows=true;
-  plazaInlays(scene,mat(scene,"paris-sandstone","#ffdc99"));
-  buildEsplanadeFountain(scene,shadows,gold,hubBlue);
+  compassMosaic(scene);
+  const limestone=applySurface(mat(scene,"bassin-stone","#fff7e7"),scene,"fountain-stone","#e8c99b","grain",1,1);
+  buildFountain(scene,shadows,limestone,()=>prefs.motion);
    const hubBronze=mat(scene,"esplanade-bronze","#80603a");
    // Brass lanterns, stone plinth details and wall sconces add scale to the enclosed Esplanade.
    const sconceGlass=mat(scene,"esplanade-sconce-glass","#f5d99b");
@@ -657,8 +571,8 @@ function makeScene() {
   const serviceBody=BABYLON.MeshBuilder.CreateBox("guest-services-body",{width:15,height:6.5,depth:7},scene);serviceBody.position.set(0,3.25,-1.5);serviceBody.material=serviceMat;serviceBody.parent=serviceRoot;
   const serviceBase=BABYLON.MeshBuilder.CreateBox("guest-services-plinth",{width:15.8,height:.7,depth:7.4},scene);serviceBase.position.set(0,.35,-1.7);serviceBase.material=serviceCream;serviceBase.parent=serviceRoot;
   const serviceSign=BABYLON.MeshBuilder.CreatePlane("guest-services-sign",{width:9,height:1.8},scene);serviceSign.position.set(0,5.8,5.13);serviceSign.parent=serviceRoot;
-  const serviceTex=new BABYLON.DynamicTexture("guest-services-sign-texture",{width:768,height:160},scene,false); serviceTex.uScale=-1; serviceTex.uOffset=1;serviceTex.drawText("GUEST SERVICES",null,108,"bold 66px Georgia","#fff4df","#18454c",true);
-  const serviceSignMat=new BABYLON.StandardMaterial("guest-services-sign-material",scene);serviceSignMat.diffuseTexture=serviceTex;serviceSignMat.emissiveColor=new BABYLON.Color3(.12,.12,.10);serviceSignMat.backFaceCulling=false;serviceSign.material=serviceSignMat;
+  const serviceTex=new BABYLON.DynamicTexture("guest-services-sign-texture",{width:768,height:160},scene,false); serviceTex.uScale=-1; serviceTex.uOffset=1;serviceTex.drawText("GUEST SERVICES",null,110,"bold 78px Georgia","#fff4df","#18454c",true);
+  const serviceSignMat=new BABYLON.StandardMaterial("guest-services-sign-material",scene);serviceSignMat.disableLighting=true;serviceSignMat.emissiveTexture=serviceTex;serviceSignMat.backFaceCulling=false;serviceSign.material=serviceSignMat;
   serviceSign.isPickable=true;serviceSign.actionManager=new BABYLON.ActionManager(scene);serviceSign.actionManager.registerAction(new BABYLON.ExecuteCodeAction(BABYLON.ActionManager.OnPickTrigger,talkToHost));
   const glass=mat(scene,"service-glass","#355365");
   glass.specularColor=new BABYLON.Color3(.72,.84,.93);glass.specularPower=90;
@@ -778,7 +692,7 @@ function makeScene() {
   trim(0,5.65,5.17,9.68,1.18,.21,gold);
   trim(0,5.65,5.29,9.48,1.05,.08,enamel);
   serviceSign.position.set(0,5.65,5.35);
-  serviceSign.scaling.y=.63;
+  serviceSign.scaling.y=.61;
   for(let i=0;i<13;i++){
     const x=(i-6)*.842,cloth=i%2?serviceCream:enamel;
     trim(x,4.69,5.99,.845,.12,2.21,cloth).rotation.x=.26;
@@ -795,6 +709,7 @@ function makeScene() {
   turned(0,13.15,0,1.64,1.64,.09,slate,8);
   turned(0,14.18,0,.68,.13,.04,gold);
   ornament(BABYLON.MeshBuilder.CreateSphere("finial",{diameter:.34,segments:10},scene),0,14,0,gold);
+  pavilionClock(scene,serviceRoot,{turned,trim,ornament,cream:serviceCream,gold,teal:enamel,glass,lamp});
   for(const [finish,parts] of details){
     const batch=BABYLON.Mesh.MergeMeshes(parts,true,true);
     batch.name="pavilion-"+finish.name;batch.parent=serviceRoot;
@@ -803,11 +718,13 @@ function makeScene() {
   }
   const host=new BABYLON.TransformNode("guest-host-phoebe",scene);
   host.parent=serviceRoot;host.position.set(0,.44,4.60);
-  const employee=createExplorer(scene,host,{
+  const employee=createDetailedAvatar(scene,host,{
     gender:"female",skin:"#a96f4f",hair:"#241b18",hairStyle:"bun",
     outfit:"#166561",outfitStyle:"classic",trousers:"#273350",bottoms:"chinos",
-    hat:"none",glasses:"none",beard:"none",shoes:"boots"
-  },true);
+    hat:"none",glasses:"none",beard:"none",shoes:"boots",
+    eyes:"brown",face:"oval",build:"average",eyeShape:"soft",eyeSize:"medium",
+    brows:"arched",nose:"classic",earrings:"studs",freckles:"light"
+  });
   employee.fill.direction=new BABYLON.Vector3(1,.45,0);
   employee.fill.diffuse=new BABYLON.Color3(1,.89,.76);
   employee.fill.intensity=.76;
@@ -821,13 +738,16 @@ function makeScene() {
   for(const piece of [...employee.meshes,badge,scene.getMeshByName("guest-services-counter")]){
     piece.isPickable=true;piece.actionManager=talk;
   }
-  let guest;
+  let guest,welcoming=false;
   scene.onBeforeRenderObservable.add(()=>{
     guest??=scene.getTransformNodeByName("player");
     if(!guest)return;
     const p=guest.position;
     if(Math.hypot(p.x+22,p.z-113)>32)return;
     const dt=Math.min(.05,scene.getEngine().getDeltaTime()/1000);
+    const welcome=interaction?.kind==="host"&&interaction.ready&&!interaction.closing;
+    if(welcome&&!welcoming&&!interaction.instant)employee.wave();
+    welcoming=welcome;
     employee.updatePose(dt);
     if(interaction?.kind==="host")employee.head.rotation.y=-.04;
     else if(atServiceHatch(p))employee.head.rotation.y=BABYLON.Scalar.Clamp(Math.atan2(113-p.z,p.x+22.4),-.58,.58);
@@ -837,10 +757,7 @@ function makeScene() {
   const newsPosts=mat(scene,"news-board-posts","#49372e"),newsFrame=mat(scene,"news-board-frame","#c59a55"),newsBack=mat(scene,"news-board-back","#23384d");
   for(const x of [-4.8,4.8]){const post=BABYLON.MeshBuilder.CreateBox("news-board-post",{width:.45,height:7.8,depth:.55},scene);post.position.set(x,3.9,0);post.material=newsPosts;post.parent=newsRoot;}
   const newsPanel=BABYLON.MeshBuilder.CreateBox("news-board-panel",{width:10.2,height:5.8,depth:.45},scene);newsPanel.position.y=5.5;newsPanel.material=newsBack;newsPanel.parent=newsRoot;
-  const newsScreen=BABYLON.MeshBuilder.CreatePlane("news-board-screen",{width:9.3,height:4.9},scene);newsScreen.position.set(0,5.55,.47);newsScreen.parent=newsRoot;
-  const newsTex=new BABYLON.DynamicTexture("park-news-texture",{width:1024,height:560},scene,false); newsTex.uScale=-1; newsTex.uOffset=1;
-  const nctx=newsTex.getContext();nctx.fillStyle="#17283b";nctx.fillRect(0,0,1024,560);nctx.fillStyle="#e7c77f";nctx.font="bold 54px Georgia";nctx.fillText("VIRTUAL KINGDOM",52,86);nctx.fillStyle="#fff4dc";nctx.font="bold 38px Georgia";nctx.fillText("PARK NEWS",52,164);nctx.fillStyle="#d7e1e8";nctx.font="28px Arial";nctx.fillText("Welcome to the Esplanade!",52,245);nctx.fillText("Discover new places, collect pins",52,300);nctx.fillText("and make memories in the Kingdom.",52,345);nctx.fillStyle="#e7c77f";nctx.font="bold 25px Arial";nctx.fillText("TOUCH OR CLICK TO READ MORE",52,475);newsTex.update();
-  const newsMat=new BABYLON.StandardMaterial("park-news-screen-material",scene);newsMat.diffuseTexture=newsTex;newsMat.emissiveColor=new BABYLON.Color3(.65,.65,.65);newsMat.backFaceCulling=false;newsScreen.material=newsMat;
+  const newsScreen=newsPoster(scene,newsRoot,newsFrame,serviceCream,gold,enamel);
   const newsTrim=BABYLON.MeshBuilder.CreateBox("news-board-trim",{width:10.7,height:6.3,depth:.2},scene);newsTrim.position.set(0,5.5,.34);newsTrim.material=newsFrame;newsTrim.parent=newsRoot;
   newsScreen.isPickable=true;newsScreen.actionManager=new BABYLON.ActionManager(scene);
   newsScreen.actionManager.registerAction(new BABYLON.ExecuteCodeAction(BABYLON.ActionManager.OnPickTrigger,()=>beginInteraction("news")));
@@ -862,8 +779,8 @@ const stallCounterTop=BABYLON.MeshBuilder.CreateBox("pin-stall-countertop",{widt
 const counterFront=BABYLON.MeshBuilder.CreateBox("pin-stall-counter-front",{width:9.5,height:.8,depth:.12},scene);counterFront.position.set(0,1.05,-3.64);counterFront.material=stallTeal;counterFront.parent=pinStall;
 const stallHeader=BABYLON.MeshBuilder.CreateBox("pin-stall-header",{width:9.7,height:1.05,depth:.45},scene);stallHeader.position.set(0,6.04,-5.1);stallHeader.material=stallWood;stallHeader.parent=pinStall;
 const headerFace=BABYLON.MeshBuilder.CreatePlane("pin-stall-header-face",{width:9.2,height:.78},scene);headerFace.position.set(0,6.04,-5.35);headerFace.parent=pinStall;
-const headerTex=new BABYLON.DynamicTexture("pin-stall-header-texture",{width:900,height:120},scene,false);headerTex.drawText("PIN TRADING",null,83,"bold 64px Georgia","#fff0d4","#692e39",true);
-const headerMat=new BABYLON.StandardMaterial("pin-stall-header-material",scene);headerMat.diffuseTexture=headerTex;headerMat.emissiveColor=new BABYLON.Color3(.12,.09,.07);headerMat.backFaceCulling=false;headerFace.material=headerMat;
+const headerTex=new BABYLON.DynamicTexture("pin-stall-header-texture",{width:900,height:120},scene,false);headerTex.drawText("PIN TRADING",null,89,"bold 77px Georgia","#fff0d4","#692e39",true);
+const headerMat=new BABYLON.StandardMaterial("pin-stall-header-material",scene);headerMat.disableLighting=true;headerMat.emissiveTexture=headerTex;headerMat.backFaceCulling=false;headerFace.material=headerMat;
 const stallDisplay=BABYLON.MeshBuilder.CreateBox("pin-stall-display-board",{width:9.6,height:3.6,depth:.42},scene);stallDisplay.position.set(0,3.25,3.45);stallDisplay.material=stallCream;stallDisplay.parent=pinStall;
 const displayInner=BABYLON.MeshBuilder.CreateBox("pin-stall-display-inner",{width:8.9,height:2.95,depth:.12},scene);displayInner.position.set(0,3.25,3.18);displayInner.material=stallTeal;displayInner.parent=pinStall;
 const roof=BABYLON.MeshBuilder.CreateBox("pin-stall-canopy-roof",{width:12.2,height:.55,depth:9.8},scene);roof.position.set(0,6.05,0);roof.material=stallRed;roof.parent=pinStall;
@@ -877,7 +794,7 @@ for(let i=0;i<6;i++){const stripe=BABYLON.MeshBuilder.CreateBox("pin-stall-canop
 
 const stallCounterSign=BABYLON.MeshBuilder.CreatePlane("pin-stall-counter-sign",{width:5.8,height:.55},scene);stallCounterSign.position.set(0,1.05,-3.72);stallCounterSign.parent=pinStall;
 const counterTex=new BABYLON.DynamicTexture("pin-stall-counter-texture",{width:700,height:100},scene,false);counterTex.drawText("COLLECT · DISPLAY · TRADE",null,70,"bold 42px Arial","#fff2d9","#174749",true);
-const counterMat=new BABYLON.StandardMaterial("pin-stall-counter-material",scene);counterMat.diffuseTexture=counterTex;counterMat.emissiveColor=new BABYLON.Color3(.12,.12,.1);counterMat.backFaceCulling=false;stallCounterSign.material=counterMat;
+const counterMat=new BABYLON.StandardMaterial("pin-stall-counter-material",scene);counterMat.disableLighting=true;counterMat.emissiveTexture=counterTex;counterMat.backFaceCulling=false;stallCounterSign.material=counterMat;
 // The open side faces west, toward the main courtyard.
 pinStall.rotation.y=Math.PI/2;
 const kioskParts=new Map();
@@ -954,6 +871,7 @@ for(let i=0;i<6;i++){
     medallion(x,3.05,2.76,.145,stallGold);
   }
 }
+kioskCrest(scene,pinStall,rail,medallion,stallGold,stallTeal,stallCream);
 for(const [finish,parts] of kioskParts){
   const batch=BABYLON.Mesh.MergeMeshes(parts,true,true);
   batch.name="kiosk-"+finish.name;batch.parent=pinStall;batch.receiveShadows=true;
@@ -993,6 +911,7 @@ for(const side of [-1,1]){
 }
    resortBackdrop(scene);
    buildGardens(scene,shadows,hubIron,hubBronze,dark,hubBorder);
+   standards(scene,shadows,hubIron,gold);
   }
   }catch(error){console.error("Arrival Hub scenery section:",error);}
   finishEsplanade(scene,shadows);
@@ -1101,7 +1020,7 @@ for(const side of [-1,1]){
     const t=BABYLON.MeshBuilder.CreateCylinder("tree-trunk",{height:3,diameter:.55},scene);t.position.set(side*(19+Math.sin(i)*2),1.5,z);t.material=trunk;
     const crown=BABYLON.MeshBuilder.CreateSphere("tree-crown",{diameter:4.3,segments:8},scene);crown.position.set(t.position.x,4,z);crown.material=leaves;
   }
-  for(let z=-8;z<65;z+=12){for(const x of [-12,12]){const pole=BABYLON.MeshBuilder.CreateCylinder("lamp-post",{height:4,diameter:.22},scene);pole.position.set(x,2,z);pole.material=lampMat;const bulb=BABYLON.MeshBuilder.CreateSphere("lamp",{diameter:.8},scene);bulb.position.set(x,4.2,z);bulb.material=gold;}}
+  for(let z=-8;z<65;z+=12){for(const x of [-12,12]){const pole=BABYLON.MeshBuilder.CreateCylinder("lamp-post",{height:4,diameter:.22},scene);pole.position.set(x,2,z);pole.material=lampMat;const bulb=BABYLON.MeshBuilder.CreateSphere("lamp",{diameter:.8,segments:9},scene);bulb.position.set(x,4.2,z);bulb.material=gold;}}
   // 0.4 world dressing: benches, formal flower beds and richer park edges.
   const benchWood=mat(scene,"bench-wood","#76513b"), benchMetal=mat(scene,"bench-metal","#263746"), planterStone=mat(scene,"garden-planter-stone","#b7a88e"), flowerPink=mat(scene,"flower-pink","#d77d91"), flowerGold=mat(scene,"flower-gold","#e6bd61"), flowerWhite=mat(scene,"flower-white","#f3ead5");
   function parkBench(x,z,rotation=0){
@@ -1117,7 +1036,7 @@ for(const side of [-1,1]){
     const colours=[flowerPink,flowerGold,flowerWhite];
     for(let i=0;i<9;i++){
       const fx=x-width*.38+(i%3)*width*.38,fz=z-depth*.3+Math.floor(i/3)*depth*.3;
-      const stem=BABYLON.MeshBuilder.CreateCylinder("flower-stem",{height:.42,diameter:.055},scene);stem.position.set(fx,.7,fz);stem.material=leaves;
+      const stem=BABYLON.MeshBuilder.CreateCylinder("flower-stem",{height:.42,diameter:.055,tessellation:6},scene);stem.position.set(fx,.7,fz);stem.material=leaves;
       const bloom=BABYLON.MeshBuilder.CreateSphere("flower-bloom",{diameter:.34,segments:8},scene);bloom.position.set(fx,.94,fz);bloom.material=colours[i%colours.length];
     }
   }
@@ -1151,11 +1070,35 @@ for(const side of [-1,1]){
       }
     }
   }
+  // Small static details beyond the Esplanade can otherwise cost hundreds
+  // of draw calls from the fountain. Preserve their materials and shadows.
+  const scenery=new Map();
+  for(const m of scene.meshes){
+    if(m.parent||!m.material||!/^(flower-(stem|bloom)|lamp(-post)?|facade-(stone-quoin|moulding|cornice)|upper-(cornice|window-sill)|formal-hedge)$/.test(m.name))continue;
+    const key=m.name+"-"+m.material.uniqueId;
+    if(!scenery.has(key))scenery.set(key,[]);
+    scenery.get(key).push(m);
+  }
+  for(const group of scenery.values()){
+    if(group.length<2)continue;
+    const name=group[0].name;
+    const batch=BABYLON.Mesh.MergeMeshes(group,true,true);
+    batch.name=name;batch.isPickable=false;
+  }
   // Detailed stylised-realistic player model.
   const player=new BABYLON.TransformNode("player",scene);player.position.set(0,0,123);player.rotation.y=Math.PI;
   const avatarParts=createDetailedAvatar(scene,player);
   if(studio)studio.contactShadow(scene,player,avatarParts);
-  const camera=new BABYLON.ArcRotateCamera("third-person-camera",Math.PI/2,1.445,13,new BABYLON.Vector3(0,1.5,123),scene);camera.attachControl(canvas,true);camera.lowerRadiusLimit=7;camera.upperRadiusLimit=20;camera.lowerBetaLimit=.55;camera.upperBetaLimit=1.48;camera.wheelPrecision=45;camera.panningSensibility=0;camera.inertia=.82;camera.fov=1.04;scene.activeCamera=camera;
+  if(avatarParts.wave){
+    const greet=new BABYLON.ActionManager(scene);
+    greet.registerAction(new BABYLON.ExecuteCodeAction(BABYLON.ActionManager.OnPickTrigger,waveToPark));
+    for(const part of avatarParts.meshes){
+      if(/^avatar-(head|hair-cap|upper-arm|tailored-jacket|thigh|tee-sleeve|bare-arm|shirt|back-crest)/.test(part.name)){
+        part.isPickable=true;part.actionManager=greet;
+      }
+    }
+  }
+  const camera=new BABYLON.ArcRotateCamera("third-person-camera",Math.PI/2,1.358,13,new BABYLON.Vector3(0,1.5,123),scene);camera.attachControl(canvas,true);camera.lowerRadiusLimit=7;camera.upperRadiusLimit=20;camera.lowerBetaLimit=.55;camera.upperBetaLimit=1.48;camera.wheelPrecision=45;camera.panningSensibility=0;camera.inertia=.82;camera.fov=1.04;scene.activeCamera=camera;
   const castleMarker=BABYLON.MeshBuilder.CreateTorus("castle-discovery-ring",{diameter:5,thickness:.12,tessellation:32},scene);castleMarker.position.set(0,.16,-11);castleMarker.rotation.x=Math.PI/2;castleMarker.material=gold;
   const shopMarker=BABYLON.MeshBuilder.CreateTorus("emporium-discovery-ring",{diameter:4,thickness:.12,tessellation:32},scene);shopMarker.position.set(-17,.16,11);shopMarker.rotation.x=Math.PI/2;shopMarker.material=gold;
   // Receive soft contact shadows across the main walkable surfaces.
@@ -1179,10 +1122,6 @@ for(const side of [-1,1]){
   for(let z=-14;z<=82;z+=4){
     const joint=BABYLON.MeshBuilder.CreateBox("paving-joint",{width:21.7,height:.018,depth:.035},scene);
     joint.position.set(0,.065,z); joint.material=jointMat;
-  }
-  for(let x=-34;x<=34;x+=4){
-    const joint=BABYLON.MeshBuilder.CreateBox("plaza-joint",{width:.035,height:.018,depth:50},scene);
-    joint.position.set(x,.061,112); joint.material=jointMat;
   }
   return {scene,player,camera,castleMarker,shopMarker,leftGatePivot,rightGatePivot,avatarParts};
 }
@@ -1233,7 +1172,7 @@ function makeRecoveryScene(){
   const fountainTop=BABYLON.MeshBuilder.CreateSphere("fountain-top",{diameter:.8,segments:12},scene);fountainTop.position.set(0,3.5,112);fountainTop.material=mat(scene,"recovery-top","#e8c77b");
   const player=new BABYLON.TransformNode("player",scene);player.position.set(0,0,123);player.rotation.y=Math.PI;
   const avatarParts=createDetailedAvatar(scene,player);
-  const camera=new BABYLON.ArcRotateCamera("recovery-third-person-camera",Math.PI/2,1.445,13,new BABYLON.Vector3(0,1.5,123),scene);camera.attachControl(canvas,true);camera.lowerRadiusLimit=7;camera.upperRadiusLimit=20;camera.lowerBetaLimit=.55;camera.upperBetaLimit=1.48;camera.panningSensibility=0;camera.inertia=.82;
+  const camera=new BABYLON.ArcRotateCamera("recovery-third-person-camera",Math.PI/2,1.358,13,new BABYLON.Vector3(0,1.5,123),scene);camera.attachControl(canvas,true);camera.lowerRadiusLimit=7;camera.upperRadiusLimit=20;camera.lowerBetaLimit=.55;camera.upperBetaLimit=1.48;camera.panningSensibility=0;camera.inertia=.82;
   const marker=BABYLON.MeshBuilder.CreateTorus("recovery-marker",{diameter:3,thickness:.25},scene);marker.position.set(0,.4,-18);marker.material=mat(scene,"recovery-marker-mat","#e8c77b");
   const shopMarker=BABYLON.MeshBuilder.CreateTorus("recovery-shop-marker",{diameter:2,thickness:.2},scene);shopMarker.position.set(-17,.4,11);shopMarker.material=mat(scene,"recovery-shop-mat","#e8c77b");
   const leftGatePivot=new BABYLON.TransformNode("recovery-left-gate",scene),rightGatePivot=new BABYLON.TransformNode("recovery-right-gate",scene);
@@ -1285,6 +1224,7 @@ function initAvatarPreview(){
       const t=Math.min(1,jumpClock/.79);
       root.position.y=.67*4*t*(1-t);
       if(studio)floor.visibility=.93-.8*root.position.y;
+      if(move==="Wave")previewParts?.wave?.();
       previewParts?.updatePose?.(dt,speed,run,root.position.y>.001);
       previewScene.render();
     });
@@ -1330,7 +1270,9 @@ function talkToHost(){
 }
 function insideHubObstacle(x,z){
   // The outer stone basin is seven units in radius. Leave a small body margin.
-  if(Math.hypot(x,z-112)<7.35)return true;
+  if(Math.hypot(x,z-112)<fountainRadius+.35||amongFlowers(x,z))return true;
+  if(Math.abs(x-27)<4.94&&Math.abs(z-91)<6.03)return true;
+  if(Math.abs(x-27)<.73&&Math.abs(z-113)<5.58)return true;
   const across=Math.abs(z-113);
   return (x>-32.9&&x<-21.05&&across<8.45) ||
     (x>=-21.05&&x<-20.75&&across<2.05) ||
@@ -1504,7 +1446,7 @@ function updateInteraction(dt){
   view.fov=c.fov+(.8-c.fov)*t;
   const radius=host?(portrait?4.35:3.86):Math.max(welcome?22:11,(welcome?15:5.8)/(Math.tan(view.fov/2)*aspect));
   const short=(window.innerHeight||engine.getRenderHeight())<570;
-  const eyeLine=portrait?1.91:short?1.95:2.11;
+  const eyeLine=portrait?1.96:short?2.03:2.18;
   const aim=host?new V(-22.4,eyeLine,portrait?113:113.22):
     new V(welcome?0:26.53,(welcome?8.2:5.55)-radius*.105,welcome?142.4:113);
   const heading=host?.09:welcome?-Math.PI/2:Math.PI;
@@ -1581,12 +1523,16 @@ function interactionKeys(e){
 byId("close-panel").addEventListener("click",closePanel);
 ui.panel.addEventListener("click",e=>{if(e.target===ui.panel)closePanel();});
 // Unified keyboard + multi-touch controls. Movement is camera-relative on every device.
+function waveToPark(){
+  if(!interaction&&!previewEngine&&ui.panel.classList.contains("hidden"))world.avatarParts.wave?.();
+}
 let jumpQueued=false;
 const isTypingTarget=target=>target instanceof HTMLElement && (target.isContentEditable || /INPUT|TEXTAREA|SELECT|BUTTON/.test(target.tagName));
 window.addEventListener("keydown",e=>{
   if(interaction){interactionKeys(e);return;}
   const key=e.key.toLowerCase();
   if(settings.open||!document.getElementById("splash-screen").classList.contains("splash-dismissed")||!creator.classList.contains("hidden")||isTypingTarget(e.target))return;
+  if(key==="g"&&!e.repeat){waveToPark();return;}
   if(key==="e"&&!e.repeat&&ui.panel.classList.contains("hidden")&&atServiceHatch(world.player.position)){talkToHost();return;}
   if(["w","a","s","d","arrowup","arrowdown","arrowleft","arrowright","shift"," "].includes(key))e.preventDefault();
   if(key===" "&&!e.repeat)jumpQueued=true;
@@ -1692,7 +1638,9 @@ engine.runRenderLoop(()=>{
   world.rightGatePivot.rotation.y+=((-gateOpenTarget)-world.rightGatePivot.rotation.y)*gateEase;
   const p=world.player.position;
   // Keep the third-person camera target locked to the avatar every frame.
-  if(!interaction)world.camera.setTarget(new BABYLON.Vector3(p.x,p.y+1.5,p.z));
+  // Follow the translation without recalculating yaw or zoom from the
+  // previous camera position. Drag and wheel input stay in control.
+  if(!interaction)world.camera.target.set(p.x,p.y+1.5,p.z);
   if(Math.hypot(p.x,p.z+(-18))<12){discover("castle","Sleeping Beauty Castle");}
   if(Math.hypot(p.x+17,p.z-11)<10){discover("emporium","Main Street Emporium");}
   world.castleMarker.rotation.z+=dt*.5;world.shopMarker.rotation.z-=dt*.5;

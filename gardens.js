@@ -1,3 +1,5 @@
+import {beds,blossom} from "./models/esplanade/court.js";
+
 // Local, seeded planting. Batch by garden section so off-screen beds can be culled.
 export function buildGardens(scene,shadows,iron,brass,wood,stone){
   const B=BABYLON,M=B.MeshBuilder,V=B.Vector3,tau=Math.PI*2;
@@ -6,7 +8,7 @@ export function buildGardens(scene,shadows,iron,brass,wood,stone){
   const random=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296);
   const leaf=new B.StandardMaterial("garden-colour",scene);
   leaf.backFaceCulling=false;leaf.specularColor=new B.Color3(.045,.05,.035);
-  const palette=["#234c39","#34623d","#497642","#71934d","#8da65c","#ee6383","#ad305d","#ffdc85","#fff5db","#74523b","#4c372e"].map(c=>B.Color3.FromHexString(c));
+  const palette=["#234c39","#34623d","#497642","#71934d","#8da65c","#ee6383","#ad305d","#ffdc85","#fff5db","#74523b","#4c372e","#6e4499","#c186d8","#cf3358","#f290a6","#fff0df"].map(c=>B.Color3.FromHexString(c));
   const batches=new Map();
   function part(mesh,material,x,y,z,name){
     mesh.position.set(x,y,z);mesh.material=material;
@@ -68,7 +70,7 @@ export function buildGardens(scene,shadows,iron,brass,wood,stone){
     if(label.startsWith("crown"))shadows.addShadowCaster(mesh);
     positions=[];indices=[];colors=[];
   }
-  function tree(x,z){
+  function tree(x,z,blossom=false){
     const fork=new V(x+.16,3.42+random()*.55,z-.09);
     stem(new V(x,.65,z),fork,.39,.24);
     for(let i=0;i<8;i++){
@@ -79,10 +81,10 @@ export function buildGardens(scene,shadows,iron,brass,wood,stone){
       for(let j=0;j<6;j++){
         const theta=j*tau/6;
         const cx=tip.x+.78*Math.cos(theta),cz=tip.z+.78*Math.sin(theta),cy=tip.y+random()*.96;
-        tuft(cx,cy,cz,1.21,1.13,1.18,i<3?1:2);
+        tuft(cx,cy,cz,1.21,1.13,1.18,blossom?i<3?13:14:i<3?1:2);
         for(let k=0;k<(compact?8:17);k++){
           const t=random()*tau,v=random()*2-1,w=Math.sqrt(1-v*v);
-          spray(cx+w*Math.cos(t),cy+v,cz+w*Math.sin(t),v<0?1:2+Math.floor(random()*3),t);
+          spray(cx+w*Math.cos(t),cy+v,cz+w*Math.sin(t),blossom?v<0?13:14+Math.floor(random()*2):v<0?1:2+Math.floor(random()*3),t);
         }
       }
     }
@@ -112,6 +114,60 @@ export function buildGardens(scene,shadows,iron,brass,wood,stone){
     bed(s*21,132,5,2.5);
     if(s<0)bed(-21,91,5,2.5);
   }
+  // Low curved walls, tightly planted edges and a clipped bay at each end.
+  const rim=new B.StandardMaterial("parterre-stone",scene);
+  rim.diffuseColor=B.Color3.FromHexString("#f7dbb5");
+  rim.specularColor=new B.Color3(.065,.059,.053);
+  const panel=new B.StandardMaterial("parterre-panel",scene);
+  panel.diffuseColor=B.Color3.FromHexString("#b56050");
+  for(const b of beds){
+    const {x,z,angle,rx,rz}=b,c=Math.cos(angle),s=Math.sin(angle);
+    function oval(y,h,margin,material){
+      const mesh=part(M.CreateCylinder("coping",{height:h,diameter:2,tessellation:48},scene),
+        material,x,y,z,"parterre-"+material.name);
+      mesh.rotation.y=-angle;mesh.scaling.set(rx+margin,1,rz+margin);
+    }
+    oval(.14,.19,.04,rim);oval(.436,.44,-.04,panel);
+    oval(.613,.044,.003,brass);oval(.696,.13,.045,rim);oval(.77,.04,-.114,wood);
+    for(const [radial,count,tone] of [[.89,67,5],[.66,49,8],[.39,32,11],[.12,13,13]]){
+      for(let i=0;i<count;i++){
+        const a=tau*i/count;
+        const u=(rx-.24)*Math.cos(a)*radial,v=(rz-.2)*Math.sin(a)*radial;
+        const px=x+c*u-s*v,pz=z+s*u+c*v,y=1.31-.41*radial+.08*random();
+        tuft(px,y,pz,.396,.276,.384,1+Math.floor(3*random()));
+        for(let j=0;j<(compact?1:2);j++){
+          flower(px+random()*.24-.12,y+.248+random()*.16,pz+random()*.23-.115,
+            tone===8?8:tone+Math.floor(2*random()));
+        }
+      }
+    }
+    for(const offset of [-2.83,2.83]){
+      const px=x+offset*c,pz=z+offset*s;
+      stem(new V(px,1,pz),new V(px,2.31,pz),.107,.069);
+      for(const [y,r] of [[1.66,.725],[2.51,.508]]){
+        tuft(px,y,pz,r,r,r,2);
+        for(let k=0;k<(compact?42:73);k++){
+          const v=2*random()-1,a=k*2.39996,w=Math.sqrt(1-v*v);
+          tuft(px+r*w*Math.cos(a),y+r*v,pz+r*w*Math.sin(a),.178,.154,.168,v<-.18?1:v<.26?2:3);
+        }
+      }
+    }
+    flush("parterre-"+x+"-"+z);
+  }
+  // Blossom canopies frame the approach without filling the centre walk.
+  for(const side of [-1,1]){
+    bed(side*blossom.x,blossom.z,2*blossom.r,2*blossom.r);
+    tree(side*blossom.x,blossom.z,true);
+  }
+  // Small flowering boxes under the two Guest Services windows.
+  for(const side of [-1,1]){
+    for(let i=0;i<16;i++){
+      const x=-21.30+.08*Math.sin(i*5),z=113+5.42*side+(i-7.5)*.168;
+      tuft(x,1.38,z,.245,.18,.244,2);
+      flower(x+.05,1.54+.072*Math.cos(i),z,i%3===0?8:5);
+    }
+  }
+  flush("window-boxes");
   // Inward-facing slatted benches with iron end frames and brass scrolls.
   for(const x of [-15,15])for(const z of [91,132]){
     const facing=Math.atan2(-x,112-z),c=Math.cos(facing),s=Math.sin(facing);

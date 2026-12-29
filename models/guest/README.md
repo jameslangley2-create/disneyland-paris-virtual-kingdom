@@ -8,7 +8,7 @@ python3 -m http.server 8000 --bind 127.0.0.1
 
 [Enter the park](http://127.0.0.1:8000/) to create a character or continue an existing visit. Use **Character** in the bottom menu to change a saved look. **Appearance** includes the body, build, skin, hair and earrings. **Features** contains face and eye options, nose shapes, facial hair and freckles. **Wardrobe** appears after the starter kit is chosen. Clothes follow normal unlock and ownership rules.
 
-Drag to turn the character, pinch or scroll to zoom, or choose **Turn**. Check layers while walking, running and jumping. Switching between bodies during first-time creation changes the suggested curls and earrings until you make your own choices. Returning players retain their selections.
+Drag to turn the character, pinch or scroll to zoom, or choose **Turn**. Check layers while walking, running, jumping and waving. In the park, tap your character or press **G** to wave. Phoebe uses the same rig and greets you at the Guest Services window unless you turn on **Reduce motion**. Switching between bodies during first-time creation changes the suggested curls and earrings until you make your own choices. Returning players retain their selections.
 
 ## Compatibility
 

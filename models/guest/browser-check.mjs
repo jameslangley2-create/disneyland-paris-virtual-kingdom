@@ -56,7 +56,8 @@ try{
   const status=await page.evaluate(()=>({...document.documentElement.dataset}));
   assert.equal(status.guestModel,!classic&&!fallback?"ready":undefined);
   if(fallback)assert.equal(status.avatarLab,"fallback");
-  assert.deepEqual(assets,[classic?"/models/explorer.glb":"/models/guest/stylised.glb"]);
+  assert.deepEqual(assets.sort(),[classic?"/models/explorer.glb":"/models/guest/stylised.glb",
+    "/models/esplanade/fontaine.glb"].sort());
   if(returning&&!separate){
     await enter();
     await click("#avatar-button");
@@ -81,6 +82,11 @@ try{
     await select("creator-nose","button");
     await select("creator-brows","arched");
     await shot("features");
+    await select("studio-motion","Wave");
+    await page.waitForFunction(()=>BABYLON.EngineStore.Instances.some(e=>e.scenes.some(s=>
+      s.getTransformNodeByName("preview-avatar-root")?.getChildTransformNodes().some(
+        n=>n.name==="avatar-arm-pivot"&&n.rotation.y>.65))));
+    await shot("wave");
     await select("studio-motion","Run");
     await shot("running");
     await select("studio-motion","Jump");

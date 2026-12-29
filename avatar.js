@@ -982,9 +982,14 @@ export function createExplorer(scene, player, appearance, simple = false, studio
     return depth;
   };
   let clock=0,stride=0,travel=0,sprint=0,flight=0;
+  let waveTime=2.25;
+  function wave(){
+    if(waveTime>=2.25)waveTime=0;
+  }
   let previousY=0,airTime=0,landTime=1,impact=0,lean=0;
   function updatePose(dt=0,speed=0,running=false,airborne=false,turn=0){
     clock+=dt;
+    waveTime=Math.min(2.25,waveTime+dt);
     const ease=1-Math.exp(-dt*15);
     // Compress the knees on landing and return to the standing height.
     // Only actual airborne time feeds the compression, independent of FPS.
@@ -1093,12 +1098,29 @@ export function createExplorer(scene, player, appearance, simple = false, studio
       wrists[0].rotation.set(0,Math.PI/2,-.32);
       grips[0].rotation.z=0;
     }
+    // Keep the feet and the counter hand planted. The free arm raises,
+    // the wrist leads two sweeps, then the shoulder settles last.
+    const greet=smooth(waveTime/.38)*smooth((1.93-waveTime)/.39)*(1-flight);
+    const lift=greet*(1-sprint*walk);
+    const sweep=Math.sin((waveTime-.45)*Math.PI*3.88)*lift;
+    const arm=armPivots[1],elbow=elbowPivots[1],hand=wrists[1];
+    arm.rotation.x=mix(arm.rotation.x,-1.34,lift);
+    arm.rotation.y=lift*.84+.106*sweep;
+    arm.rotation.z=mix(arm.rotation.z,.08,lift)+.175*sweep;
+    elbow.rotation.x=mix(elbow.rotation.x,-1.84,lift)-.138*sweep;
+    hand.rotation.y=mix(hand.rotation.y,-.73,lift);
+    hand.rotation.z=-.37*sweep;
+    hand.rotation.x+=.12*lift-.23*sweep;
+    grips[1].rotation.z+=.24*lift;
+    spine.rotation.y-=.075*lift;
+    skinHead.rotation.z=-.097*lift+(studio?skinHead.rotation.z:0);
+    skinHead.rotation.x+=.094*Math.sin(Math.PI*2*waveTime)*lift;
     for(const {bend,joint,waist} of limbBones){
       bend.setRotation(new V(joint.rotation.x,0,0),B.Space.LOCAL);
       if(waist)waist.setRotation(new V(-joint.parent.rotation.x,0,0),B.Space.LOCAL);
     }
   }
-  const result={simple,neck,ankles,wrists,grips,dress,root,updatePose,head:skinHead,torsoRig,torso,hips,armPivots,legPivots,elbowPivots,kneePivots,meshes,groups,outfits,materials:{nails,skin,complexion,inner,hair,brow,coat,coatEdge,pants,pantsEdge,lip,mouth},fill};
+  const result={wave,simple,neck,ankles,wrists,grips,dress,root,updatePose,head:skinHead,torsoRig,torso,hips,armPivots,legPivots,elbowPivots,kneePivots,meshes,groups,outfits,materials:{nails,skin,complexion,inner,hair,brow,coat,coatEdge,pants,pantsEdge,lip,mouth},fill};
   result.apply=avatar=>{
     applyExplorerAppearance(result,avatar);
     if(studio)studio.fitBody(result,avatar);

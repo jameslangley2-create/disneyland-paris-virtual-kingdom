@@ -14,7 +14,7 @@ globalThis.fetch=async url=>{
   assert.equal(url.protocol,"file:");
   return new Response(await readFile(url));
 };
-const {createExplorer,prepareClassic}=await import("../../avatar.js?v=guest2");
+const {createExplorer,prepareClassic}=await import("../../avatar.js?v=etoile1");
 const studio=await import("./stylised.js");
 await prepareClassic();
 globalThis.fetch=network;
@@ -107,5 +107,20 @@ assert.deepEqual(vertices(head),initial);
 assert.deepEqual(vertices(p.torso),cut);
 assert.deepEqual(vertices(find("avatar-jacket-embroidery")[0]),print);
 assert.deepEqual(counts(),before,"appearance changes must reuse meshes and materials");
-console.log(n,"looks, both rigs, weight sums, eyelids, morphs, kits and resource counts passed");
+for(const gender of ["male","female"]){
+  p.apply({...a,gender});
+  for(let i=0;i<60;i++)p.updatePose(1/60);
+  const height=()=>p.wrists[1].computeWorldMatrix(true).getTranslation().y;
+  const low=height();
+  p.wave();
+  const wrist=[];
+  for(let i=0;i<144;i++){
+    p.updatePose(1/60);
+    wrist.push(p.wrists[1].rotation.z);
+    if(i===43)assert(height()>low+.79,gender+" greeting raises the hand");
+  }
+  assert(Math.max(...wrist)-Math.min(...wrist)>.68,"wrist sweeps both ways");
+  assert(Math.abs(height()-low)<.075,"hand returns to idle");
+}
+console.log(n,"looks, greetings, both rigs, weight sums, eyelids, morphs, kits and resource counts passed");
 engine.dispose();

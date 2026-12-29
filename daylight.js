@@ -23,21 +23,22 @@ export function daylightSky(scene,sun,compact){
   for(let y=0;y<height;y++){
     const v=(y+.5)/height,altitude=(v-.5)*Math.PI;
     const h=Math.sin(altitude),r=Math.cos(altitude),blue=Math.sqrt(clamp(h));
-    const band=clamp((h-.025)*12)*clamp((.86-h)*3);
+    const band=clamp((h-.012)*16)*clamp((.72-h)*3);
     for(let x=0;x<width;x++){
       const u=(x+.5)/width,offset=(y*width+x)*4;
       const facing=clamp((light.x*cos[x]+light.z*sin[x])*r+light.y*h);
       const haze=facing**9,glow=facing**90;
       let cloud=0;
       if(band>0){
-        const billow=noise(u,v,11)*.52+noise(u,v,22)*.26+noise(u,v,44)*.13+noise(u,v,88)*.065+noise(u,v,176)*.025;
-        cloud=clamp((billow-.495)*5.5)*band;
+        const billow=noise(u,v*2.4,13)*.48+noise(u,v*2.4,26)*.26+noise(u,v*2.6,52)*.15+
+          noise(u,v*2.6,104)*.078+noise(u,v*2.6,208)*.032;
+        cloud=clamp((billow-.525)*8.5)*band;
       }
-      const pearl=226+22*blue+6*haze;
+      const pearl=219+29*blue+6*haze+5*cloud;
       const channel=(sky,lit)=>Math.min(255,Math.round(sky*(1-cloud)+lit*cloud));
-      pixels[offset]=channel(196-137*blue+39*haze+134*glow,pearl+6);
-      pixels[offset+1]=channel(219-84*blue+24*haze+103*glow,pearl+4);
-      pixels[offset+2]=channel(235-19*blue+9*haze+49*glow,pearl+11);
+      pixels[offset]=channel(208-196*blue+39*haze+134*glow,pearl+6);
+      pixels[offset+1]=channel(225-113*blue+24*haze+103*glow,pearl+4);
+      pixels[offset+2]=channel(244-41*blue+9*haze+49*glow,pearl+11);
       pixels[offset+3]=255;
     }
   }

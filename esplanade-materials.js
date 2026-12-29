@@ -1,3 +1,5 @@
+import {finishCourt} from "./models/esplanade/court.js";
+
 // Tileable colour and relief share the same height field, including across UV seams.
 function surface(scene, kind, width, relief) {
   const B=BABYLON, size=width*width, pixels=new Uint8Array(size*4);
@@ -18,16 +20,16 @@ function surface(scene, kind, width, relief) {
     const fleck=hash(x,y)-.5,cloud=noise(u,v,8)-.5,grain=noise(u,v,48)-.5;
     let tone=224+cloud*21+grain*17+fleck*18, depth=grain*.23+fleck*.09,warm=0;
     if(kind==="pavers"||kind==="brick"){
-      const brick=kind==="brick",cols=brick?8:6,rows=brick?16:8;
+      const brick=kind==="brick",cols=8,rows=brick?16:12;
       const row=Math.floor(v*rows),a=u*cols+.5*(row%2),b=v*rows;
       const dx=Math.abs(a-Math.round(a))/cols,dy=Math.abs(b-Math.round(b))/rows;
       const edge=Math.min(dx,dy)+fleck*.0014;
       const bevel=Math.min(1,Math.max(0,(edge-.0015)/.005));
       const tint=hash(Math.floor(a)%cols,row)-.5;
-      tone=brick?183+bevel*(16+tint*54):143+bevel*(79+tint*32);
+      tone=brick?183+bevel*(16+tint*54):165+bevel*(51+tint*32);
       tone+=cloud*18+grain*17+fleck*13;
-      warm=brick?bevel*49:bevel*(6+tint*10);
-      depth+=bevel*1.1;
+      warm=brick?bevel*49:bevel*(14+tint*13);
+      depth=brick?depth+bevel*.82:depth*.83+bevel*.28;
     }else if(kind==="oak"){
       const phase=24*v+1.2*Math.sin(tau*u)+.8*cloud+.14*grain;
       const streak=Math.sin(tau*phase);
@@ -43,7 +45,7 @@ function surface(scene, kind, width, relief) {
   }
   function texture(data,label){
     const tex=B.RawTexture.CreateRGBATexture(data,width,width,scene,true,false,B.Texture.TRILINEAR_SAMPLINGMODE);
-    tex.name=kind+'-'+label;tex.anisotropicFilteringLevel=relief?4:2;
+    tex.name=kind+'-'+label;tex.anisotropicFilteringLevel=relief?8:4;
     tex.wrapU=tex.wrapV=B.Texture.WRAP_ADDRESSMODE;
     return tex;
   }
@@ -89,14 +91,16 @@ export function finishEsplanade(scene,shadows){
     m.specularPower=gloss>.15?68:26;
     return {m,span};
   }
-  const court=finish("court-limestone","pavers","#f4b29e",7.2,.07);
+  const court=finish("court-limestone","pavers","#f6cfb6",6,.043);
+  const inner=finish("ivory-paving","pavers","#ffebd4",6,.04);
   const walk=finish("promenade-sandstone","pavers","#ffe1ae",7.2,.09);
   const brick=finish("rose-brick","brick","#cf766a",5,.045);
   const oak=finish("varnished-oak","oak","#a46b43",4,.22);
   const stucco=finish("rose-stucco","plaster","#f6a9ad",4,.04);
   const trim=finish("ivory-trim","plaster","#fff2d9",3,.12);
   const surfaces=[
-    [/^(arrival-hub(-inner-stone)?|esplanade-approach-court)$/,court],
+    [/^(arrival-hub|esplanade-approach-court)$/,court],
+    [/^arrival-hub-inner-stone$/,inner],
     [/^esplanade-walk-inset$/,walk],
     [/^(esplanade-processional-walk|hub-planter|hub-perimeter-flower-planter|hub-side-flower-bed|esplanade-avenue-planter)$/,brick],
     [/^(hub-bench-(seat|back)|guest-services-counter|pin-stall-(counter|header)|news-board-post)$/,oak],
@@ -108,6 +112,7 @@ export function finishEsplanade(scene,shadows){
     if(entry){
       const {m,span}=entry[1];
       project(mesh,span);mesh.material=m;mesh.receiveShadows=true;
+      if(mesh.name==="arrival-hub-inner-stone")finishCourt(scene,mesh,compact);
     }
     if(/^(guest-services-(body|roof|canopy)|pin-stall-canopy-roof|hub-bench-back|esplanade-clipped-topiary)$/.test(mesh.name)){
       shadows.addShadowCaster(mesh);
