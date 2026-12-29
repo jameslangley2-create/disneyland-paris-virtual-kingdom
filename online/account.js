@@ -7,6 +7,7 @@ const EMAIL_NOTICE='If the address can receive account email, check your inbox a
 const genericError='Online services are temporarily unavailable. Your guest progress is unaffected. Please try again.';
 const safeError=e=>{
   const code=e?.code;
+  if(code==='42501'&&e?.message==='Park account suspended')return 'Your park account is suspended.';
   if(code==='invalid_credentials'||code==='email_not_confirmed')return 'Sign-in was unsuccessful. Check your password and confirm your email first.';
   if(code==='over_email_send_rate_limit'||code==='over_request_rate_limit'||e?.status===429)return 'Too many requests. Please wait and try again.';
   if(code==='weak_password')return 'Choose a stronger password with at least eight characters.';

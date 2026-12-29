@@ -30,3 +30,20 @@ npm install --prefix /tmp/vk-pgtest --no-save --ignore-scripts @electric-sql/pgl
 PGLITE_MODULE=/tmp/vk-pgtest/node_modules/@electric-sql/pglite/dist/index.js node tests/online-db.mjs
 ```
 The test runs the actual SQL migration under PostgreSQL WASM with simulated Supabase auth roles/JWT settings and Realtime topic function. It validates account isolation, permissions, catalog parity, starter immutability, avatar sanitization, one-time rewards, ownership and lanyard handling. PGlite runs a single database connection; duplicate requests are exercised, but separate concurrent connections and actual Supabase websocket policy behavior must be tested on a deployed project. No real accounts or Supabase service are needed for this local test.
+
+## Owner administration (second migration)
+
+Apply `migrations/20261229164000_virtual_kingdom_admin.sql` immediately after the first migration, before enabling online configuration. The owner dashboard is at `online/admin.html`; its browser code uses only the public key, an in-memory authentication session, and server-enforced administrator membership. No admin account or password is created by the code. First create and verify your own account in the app. In the Supabase Authentication > Users page copy **your own verified user UUID**, verify the email, and as the privileged database owner run:
+
+```sql
+insert into vk_private.administrators(user_id)
+values ('REPLACE-WITH-YOUR-VERIFIED-ACCOUNT-UUID');
+```
+
+Never grant this membership based on a display name or unverified email. To revoke access, remove that exact UUID in the SQL Editor. No browser RPC can grant roles. Use a unique strong password and protect the Supabase/GitHub owner accounts with MFA; require step-up MFA for privileged changes before opening the game to the general public.
+
+Admin-only functions support paginated account search, confirmed status, avatar nickname, wallet and pin counts, last sign-in, adjustments with required reason (±100,000 per change), park suspension/restoration, and an append-only chronological audit. They enforce authorization, row locks, profile version checks, idempotency and nonnegative balances. Other administrators cannot be changed from the panel. No passwords, tokens or secret keys are shown. No deletion or password-reset impersonation action is present.
+
+Suspension blocks profile and economy RPCs and new authorized Realtime room joins. The official game checks canonical profile every 45 seconds during active play and disconnects its shared-world presence upon a suspension response. Existing private websocket permissions can be cached by the hosted Realtime service; a modified client might keep broadcasting until reauthorization. This is a pilot moderation foundation, not a guarantee of instant forced disconnect. Test actual websocket behavior, session revocation, MFA, rate limiting and privacy before a public launch.
+
+Test locally: `PGLITE_MODULE=/tmp/vk-pgtest/node_modules/@electric-sql/pglite/dist/index.js node tests/admin-db.mjs`.

@@ -28,7 +28,7 @@ import {hotelPin,hotelReceptionist,purchaseHotelPin} from "./models/hotel-lobby/
 import {buildCaseysRoom} from "./models/caseys/room.js?v=1";
 import {caseysRoom,caseysSpawn,caseysReturn,nearCaseysEntry,nearCaseysExit,caseysBlocks,caseysCameraRadius,drawCaseysMap} from "./models/caseys/layout.js?v=1";
 import {caseysPin,caseysAttendant,purchaseCaseysPin,caseysPinArt} from "./models/caseys/attendant.js?v=1";
-import {createAccountController} from "./online/account.js?v=1";
+import {createAccountController} from "./online/account.js?v=2";
 import {createMultiplayer} from "./online/multiplayer.js?v=1";
 import {normalizeProfile,applyAccountEconomy,createOperationQueue} from "./online/progress.js?v=1";
 import {createMeetGreets,greetingIds} from "./models/meet-greets/meet-greets.js?v=online1";
@@ -150,7 +150,7 @@ let picked=null,step=0,editing=false,room=null;
 let framingFace=false,turning=false;
 const originalDetails={};
 const newAccountAvatar={...state.avatar};
-let account=null,onlineMode=false,onlineProfile=null,onlineUserId=null,worldEntered=false,multiplayer=null;
+let accountSuspended=false,account=null,onlineMode=false,onlineProfile=null,onlineUserId=null,worldEntered=false,multiplayer=null;
 let activePanelType=null,accountStatus="guest",candidateUserId=null,profileLoading=false,profileLoadPromise=null;
 const accountQueue=createOperationQueue(),pendingClaims=new Set(),claimRetry=new Map();
 
@@ -1273,7 +1273,7 @@ function acceptProfile(raw,{avatar=false}={}){
 }
 function startGameMode(wantsOnline){
   if(el("splash-screen").classList.contains("splash-dismissed"))return;
-  if(wantsOnline&&(!account?.session||!onlineProfile||candidateUserId!==account.session.user.id||studioRequested)){showToast("Sign in before entering the online park.");return;}
+  if(wantsOnline&&(accountSuspended||!account?.session||!onlineProfile||candidateUserId!==account.session.user.id||studioRequested)){showToast("Sign in before entering the online park.");return;}
   onlineMode=!!wantsOnline;
   if(onlineMode){onlineUserId=account.session.user.id;state.gateOpened=false;acceptProfile(onlineProfile,{avatar:true});accountStatus="Connecting…";}
   else{onlineUserId=null;accountStatus="Guest";}
@@ -1287,7 +1287,7 @@ function stopOnlineWorld(){
   multiplayer?.destroy();multiplayer=null;
 }
 function startOnlineWorld(){
-  if(!onlineMode||!worldEntered||multiplayer||!account?.client||account.session?.user?.id!==onlineUserId)return;
+  if(accountSuspended||!onlineMode||!worldEntered||multiplayer||!account?.client||account.session?.user?.id!==onlineUserId)return;
   try{
     multiplayer=createMultiplayer({client:account.client,user:account.session.user,world,
       onStatus:status=>{accountStatus=typeof status==="string"?status:status?.state==="online"?"Online · "+(status.peers+1)+" in zone":status?.state==="connecting"||status?.state==="reconnecting"?"Connecting…":"Online · offline zone";displayAccountStatus();},
@@ -1297,7 +1297,7 @@ function startOnlineWorld(){
   }catch(error){accountStatus="Online play unavailable";displayAccountStatus();}
 }
 function onlineCall(task){
-  if(!onlineMode||!account?.session||account.session.user.id!==onlineUserId)return Promise.reject(new Error("Online session unavailable"));
+  if(accountSuspended||!onlineMode||!account?.session||account.session.user.id!==onlineUserId)return Promise.reject(new Error("Online session unavailable"));
   return accountQueue.run(async()=>{
     if(account.session?.user?.id!==onlineUserId)throw new Error("Online session unavailable");
     return task();
@@ -1331,7 +1331,7 @@ function onlineSaveLanyard(){
 async function loadCandidateProfile(session){
   const id=session?.user?.id;
   if(!id||!account||worldEntered||el("splash-screen").classList.contains("splash-dismissed"))return;
-  if(candidateUserId!==id){candidateUserId=id;onlineProfile=null;profileLoadPromise=null;}
+  if(candidateUserId!==id){accountSuspended=false;candidateUserId=id;onlineProfile=null;profileLoadPromise=null;}
   if(profileLoadPromise)return profileLoadPromise;
   if(onlineProfile)return onlineProfile;
   profileLoading=true;displayAccountStatus();
@@ -1360,13 +1360,15 @@ function setupOnlineAccount(){
       displayAccountStatus();
     },
     onStatus:()=>displayAccountStatus(),
-    onError:()=>{if(worldEntered&&onlineMode)showToast("Online service unavailable. Try the action again when connected.");},
+    onError:message=>{if(message==="Your park account is suspended."){accountSuspended=true;onlineProfile=null;stopOnlineWorld();accountStatus="Account suspended · reload after restoration";displayAccountStatus();showToast(message);}else if(worldEntered&&onlineMode)showToast("Online service unavailable. Try the action again when connected.");},
     onGuest:()=>{if(!worldEntered&&!el("splash-screen").classList.contains("splash-dismissed"))startGameMode(false);}
   });
   displayAccountStatus();
   Promise.resolve(account.bootstrap()).then(session=>{if(session)loadCandidateProfile(session);displayAccountStatus();}).catch(displayAccountStatus);
 }
 setupOnlineAccount();
+// Refresh canonical balances and detect a suspension during an active session.
+setInterval(()=>{if(onlineMode&&!accountSuspended&&account?.session&&!document.hidden)account.loadProfile().catch(()=>{});},45000);
 const enterButton=document.getElementById("enter-park");
 const lobbyButton=document.getElementById("hotel-lobby-action");
 const caseysButton=document.getElementById("caseys-action");

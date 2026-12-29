@@ -30,3 +30,6 @@ await account.economy('buy_pin',pinId);
 Supabase documentation: [Password-based Auth](https://supabase.com/docs/guides/auth/passwords), [API keys](https://supabase.com/docs/guides/getting-started/api-keys), [Initializing](https://supabase.com/docs/reference/javascript/initializing), [Auth state changes](https://supabase.com/docs/reference/javascript/auth-onauthstatechange), [Reset password](https://supabase.com/docs/reference/javascript/auth-resetpasswordforemail), [Securing data](https://supabase.com/docs/guides/database/secure-data).
 
 Tests: `node tests/online-account.mjs`; all real hosted auth and email flows require an actual provisioned project and remain unverified until then.
+
+## Park Administration
+Owner-only UI: `online/admin.html`. It intentionally stays locked until configured and the authenticated account is explicitly granted server-side membership. See the [database setup](../supabase/README.md#owner-administration-second-migration). No real player is created or changed by previewing the page.
