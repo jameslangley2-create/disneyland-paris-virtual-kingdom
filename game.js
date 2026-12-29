@@ -29,7 +29,7 @@ import {buildCaseysRoom} from "./models/caseys/room.js?v=1";
 import {caseysRoom,caseysSpawn,caseysReturn,nearCaseysEntry,nearCaseysExit,caseysBlocks,caseysCameraRadius,drawCaseysMap} from "./models/caseys/layout.js?v=1";
 import {caseysPin,caseysAttendant,purchaseCaseysPin,caseysPinArt} from "./models/caseys/attendant.js?v=1";
 import {onlineConfig} from "./online/config.js?v=2";
-import {createAccountController} from "./online/account.js?v=3";
+import {createAccountController} from "./online/account.js?v=4";
 import {createMultiplayer} from "./online/multiplayer.js?v=1";
 import {normalizeProfile,applyAccountEconomy,createOperationQueue} from "./online/progress.js?v=1";
 import {createMeetGreets,greetingIds} from "./models/meet-greets/meet-greets.js?v=online1";
@@ -345,7 +345,7 @@ function setupCharacterCreator(){
   };
   el("play-guest")?.addEventListener("click",()=>startGameMode(false));
   el("click-to-play").disabled=false;
-  el("click-to-play").textContent="Enter Park";
+  el("click-to-play").textContent="Play as Guest";
 }
 const pinCatalog={
  [hotelPin.id]:hotelPin,
@@ -1242,12 +1242,13 @@ if(!state.activePin&&state.displayedPins.length)state.activePin=state.displayedP
 applySavedLook();setupCharacterCreator();applyAvatarAppearance();
 function displayAccountStatus(){
   const signedIn=!!(account?.session&&!studioRequested),online=!!(signedIn&&onlineProfile&&candidateUserId===account.session.user.id);
-  const title=el("click-to-play"),guest=el("play-guest"),note=el("account-state"),action=el("account-action");
+  const title=el("click-to-play"),guest=el("play-guest"),note=el("account-state"),action=el("account-action"),register=el("account-register");
   if(!worldEntered&&!el("splash-screen").classList.contains("splash-dismissed")){
-    title.textContent=online?"Enter online park":signedIn?(profileLoading?"Loading online profile…":"Load online profile"):"Enter Park";
+    title.textContent=online?"Enter Online Park":signedIn?(profileLoading?"Loading online profile…":"Load Online Profile"):"Play as Guest";
     title.disabled=!!(signedIn&&profileLoading);title.classList.toggle("online-title-action",signedIn);
     if(guest)guest.hidden=!signedIn;
-    if(action){action.hidden=!!studioRequested;action.textContent=signedIn?"My account":account?.configured?"Sign in / create account":"Accounts · preview";}
+    if(action){action.hidden=!!studioRequested;action.disabled=!account;action.textContent=signedIn?"My Account":account?.configured?"Sign In":"Accounts · preview";}
+    if(register){register.hidden=!!studioRequested||signedIn||!account?.configured;register.disabled=!account;}
     if(note)note.textContent=online?"Signed in · online progress is saved separately":signedIn?"Connecting your private online profile; guest play stays separate":account?.configured?"Play as a guest or sign in to save across devices":"Guest play available · online service setup pending";
   }
   const status=el("online-status");
@@ -1347,7 +1348,7 @@ async function loadCandidateProfile(session){
 function setupOnlineAccount(){
   if(studioRequested){displayAccountStatus();return;}
   account=createAccountController({
-    mount:el("game-shell"),trigger:el("account-action"),
+    mount:el("game-shell"),trigger:el("account-action"),registerTrigger:el("account-register"),
     onProfile:(profile,context)=>{
       if(onlineMode&&context?.userId===onlineUserId)acceptProfile(profile);
       else if(!worldEntered&&context?.userId===candidateUserId&&account?.session?.user?.id===candidateUserId)acceptProfile(profile);

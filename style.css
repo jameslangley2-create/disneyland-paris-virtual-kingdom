@@ -169,29 +169,48 @@
 @media(max-width:520px){.guest-services{top:68%;max-width:90%;white-space:nowrap;font-size:10px}}
 
 
-/* Keep the illustrated buttons aligned with the original 1672 x 941 art. */
-.splash-screen{position:absolute;inset:0;z-index:20;display:grid;place-items:safe center;overflow:auto;background:#102c56;transition:opacity .5s ease}
-.splash-screen::before{content:"";position:absolute;inset:0;background:center/cover url("./park-title.webp");filter:blur(22px) brightness(.48);pointer-events:none}
-.splash-content{position:relative;width:min(100vw,177.68dvh);aspect-ratio:1672/941;background:center/100% 100% no-repeat url("./park-title.webp");box-shadow:0 0 36px #081f4480}
-.splash-content button.title-action{position:absolute;display:block;cursor:pointer;min-width:0;padding:0;margin:0;border:0;border-radius:999px;color:transparent;background:transparent;touch-action:manipulation;transition:box-shadow .17s}
-.splash-content #click-to-play{left:30.5%;top:67%;width:38.7%;height:17.8%}
-.splash-content #open-settings.title-action{left:39.85%;top:85.85%;width:19.45%;height:8.1%;min-width:0;background:transparent;color:transparent;padding:0;margin:0;border:0}
-.title-action::after{content:"";position:absolute;inset:50% 0 auto;transform:translateY(-50%);min-height:44px;width:100%;height:100%}
-.title-action:focus-visible{outline:4px solid #fff;outline-offset:2px;box-shadow:0 0 0 9px #123466}
-.title-action:hover{box-shadow:inset 0 0 25px #ffffeca8,0 2px 10px #10264c66}
-.title-action:active{box-shadow:inset 0 0 20px #0a203aad}
-.park-credit{display:none}
+/* The illustrated title art is cropped above its baked-in buttons.
+   All three entry choices below are real responsive controls. */
+.splash-screen{position:absolute;inset:0;z-index:20;display:grid;place-items:safe center;overflow:auto;background:#102c56;transition:opacity .5s ease;padding:clamp(10px,2vw,24px)}
+.splash-screen::before{content:"";position:absolute;inset:0;background:center/cover url("./park-title.webp");filter:blur(24px) brightness(.42);pointer-events:none}
+.splash-content{position:relative;display:grid;grid-template-columns:1fr;align-items:stretch;width:min(780px,100%);background:linear-gradient(150deg,#203f68,#101f3a);border:1px solid #e9c88480;border-radius:20px;overflow:hidden;box-shadow:0 20px 70px #031027aa}
+.title-hero{aspect-ratio:1672/625;min-height:0;background:#97c3e1 url("./park-title.webp") center top/100% auto no-repeat;position:relative;border-bottom:1px solid #e9c88466}
+.title-hero::after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 88%,#142b4d30);pointer-events:none}
+.title-menu{display:flex;flex-direction:column;align-items:stretch;justify-content:center;gap:11px;padding:24px clamp(25px,8vw,100px) 16px;text-align:center;color:#fff5df}
+.title-kicker{margin:0;color:#e9cb8a;font:700 10px/1.3 system-ui,sans-serif;letter-spacing:.16em}
+.title-heading{font:700 clamp(24px,3vw,36px)/1.1 Georgia,serif;letter-spacing:-.025em;margin:0 0 6px;color:#fff2d2}
+.account-title-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.splash-content button.title-account-action,.splash-content #click-to-play{position:relative;display:flex;align-items:center;justify-content:center;min-height:49px;width:100%;min-width:0;padding:10px 14px;margin:0;border:1px solid #e8c77b9c;border-radius:11px;color:#fff1d7;background:#ffffff0c;font:750 15px/1.2 system-ui,sans-serif;cursor:pointer;touch-action:manipulation;text-shadow:none;box-shadow:0 4px 10px #08152d44;transition:filter .16s,background .16s}
+.account-title-options:has(#account-register[hidden]):has(#play-guest[hidden]) #account-action{grid-column:1/-1}
+.splash-content button.title-primary,.splash-content #click-to-play.online-title-action{background:linear-gradient(150deg,#ffe7aa,#cfa860);border:1px solid #ffe6ad;color:#20314a;text-shadow:none}
+.splash-content #click-to-play.title-guest:not(.online-title-action){background:transparent;border-color:#b4c6dd70;color:#dfe9f8;box-shadow:none}
+.splash-content button.title-account-action:disabled,.splash-content #click-to-play:disabled{opacity:.55;cursor:wait}
+.splash-content button.title-account-action:hover:not(:disabled),.splash-content #click-to-play:hover:not(:disabled){filter:brightness(1.13)}
+.splash-content button.title-account-action:focus-visible,.splash-content #click-to-play:focus-visible,.splash-content #open-settings:focus-visible{outline:3px solid #fff1c9;outline-offset:3px}
+#account-state{min-height:17px;color:#bccde2;font:500 12px/1.45 system-ui,sans-serif;text-align:center}
+.title-footer{display:flex;justify-content:space-between;align-items:center;border-top:1px solid #ffffff20;padding-top:10px;color:#becce0;gap:12px}
+.splash-content #open-settings.title-action{position:static;display:inline-flex;align-items:center;min-height:44px;border:0;border-radius:6px;padding:6px 9px;color:#edcf8c;background:transparent;font:700 13px system-ui;cursor:pointer}
+.park-credit{font:600 11px system-ui;color:#a8b9d1;letter-spacing:.04em}
 .splash-footnote:not(:empty){position:absolute;top:2%;left:50%;transform:translateX(-50%);background:#102c56;color:white;padding:8px;border-radius:8px;text-align:center}
 .splash-screen.splash-dismissed{opacity:0;pointer-events:none}
 @media(max-aspect-ratio: 6/5){
- .splash-screen{background:repeating-linear-gradient(110deg,#ffedc8 0 20px,#fff2d6 20px 40px)}
- .splash-screen::before{display:none}
- .splash-content{width:100%;aspect-ratio:auto;background:none;box-shadow:none;display:grid;justify-items:center;gap:clamp(12px,2.4dvh,26px);padding:16px 0}
- .splash-content::before{content:"";width:100%;height:min(48vw,47dvh);background:#94bfeb center top/auto 151% no-repeat url("./park-title.webp");border-block:4px solid #173760;box-sizing:content-box}
- .splash-content button.title-action,.splash-content #open-settings.title-action,.splash-content #click-to-play{position:relative;inset:auto;height:auto}
- .splash-content #click-to-play{width:min(78vw,360px);aspect-ratio:648/168;background:url("./park-title.webp") 49.9% 81.63% / 258.02% 560.12% no-repeat}
- .splash-content #open-settings.title-action{width:min(53vw,234px);aspect-ratio:326/78;background:url("./park-title.webp") 49.48% 93.51% / 512.88% 1206.41% no-repeat}
- .park-credit{display:block;color:#173760;font:bold 14px system-ui;letter-spacing:.06em}
+ .splash-screen{padding:12px}
+ .splash-content{width:min(480px,100%);grid-template-columns:1fr}
+ .title-hero{min-height:0;aspect-ratio:1672/625;background-size:100% auto;border-right:0;border-bottom:1px solid #e9c88466}
+ .title-hero::after{display:none}
+ .title-menu{gap:10px;padding:clamp(15px,5vw,26px)}
+ .account-title-options{grid-template-columns:1fr}
+ .title-heading{font-size:clamp(24px,6.5vw,30px)}
+ .splash-content button.title-account-action,.splash-content #click-to-play{min-height:48px}
+}
+@media(min-aspect-ratio: 6/5) and (max-height:520px){
+ .splash-content{max-width:min(94vw,780px);grid-template-columns:minmax(0,1.05fr) minmax(275px,.95fr)}
+ .title-hero{min-height:0;aspect-ratio:1672/625;background-size:100% auto;align-self:center;border:0;border-radius:10px;margin:12px 0 12px 12px;overflow:hidden}
+ .account-title-options{grid-template-columns:1fr}
+ .title-menu{padding:14px 20px;gap:7px}
+ .title-heading{font-size:23px;margin:0}
+ .splash-content button.title-account-action,.splash-content #click-to-play{min-height:44px}
+ .title-footer{padding-top:5px}
 }
 /* Character creator preview viewport. */
 .creator-preview{position:relative;height:clamp(225px,40vh,320px);margin:14px 0 18px;overflow:hidden;border:1px solid #e8c77b66;border-radius:14px;background:radial-gradient(ellipse at 50% 35%,#58708a,#1a2a3e 70%,#101827)}
@@ -436,19 +455,6 @@
 #game-shell.interacting > #caseys-action,#game-shell.panel-open > #caseys-action{display:none!important}
 
 /* Online mode status is only present for signed-in park sessions. */
-.online-status{position:absolute;left:50%;top:100%;transform:translateX(-50%);padding:4px 10px;border-radius:9px;background:#132938e8;color:#f5dfaa;max-width:85vw;font-size:10px;white-space:nowrap;pointer-events:none}.online-status[hidden],#play-guest[hidden],#account-action[hidden]{display:none!important}
+.online-status{position:absolute;left:50%;top:100%;transform:translateX(-50%);padding:4px 10px;border-radius:9px;background:#132938e8;color:#f5dfaa;max-width:85vw;font-size:10px;white-space:nowrap;pointer-events:none}.online-status[hidden],#play-guest[hidden],#account-action[hidden],#account-register[hidden]{display:none!important}
 
-/* Title artwork contains its original Enter Park / Settings buttons. The
-   account buttons are real, visible accessible labels, not invisible hotspots. */
-.account-title-options{position:absolute;left:3%;bottom:3.5%;width:26%;display:flex;flex-wrap:wrap;gap:7px;align-items:center;justify-content:flex-start;z-index:3}
-.splash-content button.title-account-action{position:relative;display:inline-flex;align-items:center;justify-content:center;min-height:44px;max-width:100%;padding:8px 13px;border:1px solid #edd09b;border-radius:18px;background:linear-gradient(160deg,#fff1c5,#c8a15f);color:#19313f;font:750 clamp(10px,1.1vw,14px) system-ui,sans-serif;text-align:center;cursor:pointer;box-shadow:0 3px 9px #15264099}
-.account-title-options small{flex-basis:100%;display:block;max-width:100%;color:#fff5df;background:#142b4ee8;border-radius:7px;padding:6px 8px;font:600 clamp(8px,.9vw,12px) system-ui,sans-serif;text-align:left}
-.splash-content #click-to-play.online-title-action{background:linear-gradient(150deg,#fff1c9,#c8a15f);border:2px solid #f9dc9d;color:#19313f;font:800 clamp(14px,2.2vw,31px) Georgia,serif;text-shadow:none;box-shadow:0 5px 17px #06162c99}
-.title-account-action:focus-visible{outline:3px solid #fff;outline-offset:3px}
-@media (orientation:portrait) and (max-width:800px){
- .splash-content{gap:clamp(6px,1.35dvh,17px)}
- .account-title-options{position:relative;left:auto;bottom:auto;width:min(88vw,380px);gap:6px;justify-content:center}
- .splash-content button.title-account-action{font-size:13px;min-height:42px}
- .account-title-options small{text-align:center;font-size:11px;padding:5px 8px}
- .splash-content #click-to-play.online-title-action{font-size:clamp(18px,5vw,27px)}
-}
+

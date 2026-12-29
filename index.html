@@ -7,8 +7,8 @@
   <meta name="description" content="Explore Disneyland Paris Virtual Kingdom, a browser-based 3D park world.">
   <title>Disneyland Paris Virtual Kingdom</title>
   <link rel="preload" as="image" href="./park-title.webp">
-  <link rel="stylesheet" href="./style.css?v=online-foundation1">
-  <link rel="stylesheet" href="./online/account.css?v=1">
+  <link rel="stylesheet" href="./style.css?v=account-title2">
+  <link rel="stylesheet" href="./online/account.css?v=2">
   <script src="https://cdn.babylonjs.com/babylon.js"></script>
 </head>
 <body>
@@ -16,14 +16,19 @@
     <canvas id="renderCanvas" tabindex="-1" aria-label="3D Virtual Kingdom game world"></canvas>
     <section class="splash-screen" id="splash-screen" aria-label="Virtual Kingdom title screen">
       <div class="splash-content">
-        <button id="click-to-play" class="title-action" type="button" disabled>Loading…</button>
-        <div class="account-title-options" id="account-title-options">
-          <button id="account-action" class="title-account-action" type="button" aria-haspopup="dialog">Accounts · preview</button>
-          <button id="play-guest" class="title-account-action" type="button" hidden>Continue as guest</button>
-          <small id="account-state" role="status"></small>
+        <div class="title-hero" role="img" aria-label="Disneyland Paris Virtual Kingdom illustrated title art"></div>
+        <div class="title-menu">
+          <p class="title-kicker">WELCOME TO VIRTUAL KINGDOM</p>
+          <h1 class="title-heading">Your adventure starts here</h1>
+          <div class="account-title-options" id="account-title-options">
+            <button id="account-action" class="title-account-action title-secondary" type="button" aria-haspopup="dialog" disabled>Sign In</button>
+            <button id="account-register" class="title-account-action title-primary" type="button" aria-haspopup="dialog" disabled>Create Account</button>
+            <button id="play-guest" class="title-account-action title-secondary" type="button" hidden>Play as Guest</button>
+          </div>
+          <button id="click-to-play" class="title-action title-guest" type="button" disabled>Loading Park…</button>
+          <small id="account-state" role="status">Preparing the park…</small>
+          <div class="title-footer"><button type="button" class="title-action" id="open-settings" aria-haspopup="dialog">Settings</button><small class="park-credit">By WEEZYJIM</small></div>
         </div>
-        <button type="button" class="title-action" id="open-settings" aria-haspopup="dialog">Settings</button>
-        <small class="park-credit">By WEEZYJIM</small>
         <dialog id="settings" aria-labelledby="settings-title">
           <div class="settings-heading"><h2 id="settings-title">Settings</h2><button id="close-settings" aria-label="Cancel and close">×</button></div>
           <div class="settings-scroll">
@@ -135,6 +140,6 @@
     <div class="toast hidden" id="toast" role="status"></div>
     <div class="loading" id="loading"><div class="loading-star">✦</div><strong>Welcome to Virtual Kingdom</strong><small>The Esplanade is waiting</small></div>
   </main>
-  <script type="module" src="./game.js?v=account-pilot1"></script>
+  <script type="module" src="./game.js?v=account-title2"></script>
 </body>
 </html>

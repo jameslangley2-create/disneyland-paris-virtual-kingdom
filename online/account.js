@@ -47,6 +47,7 @@ function makeDialog(mount,actions){
  }
  function render(state,mode,message){
   content.replaceChildren();msg.textContent=message||'';
+  d.querySelector("#vk-account-title").textContent=state.recovery?"Set New Password":state.signedIn?"My Account":!state.configured?"Park Account":mode==="register"?"Create Account":mode==="reset"?"Reset Password":"Sign In";
   const text=t=>content.append(el('p',t));
   if(!state.configured){
    content.append(el('span','OFFLINE GUEST MODE','vk-account-badge'));
@@ -78,7 +79,7 @@ function makeDialog(mount,actions){
 }
 export function createAccountController({
   onProfile=()=>{},onSession=()=>{},onStatus=()=>{},onError=()=>{},onGuest=()=>{},
-  mount=globalThis.document?.body,trigger=null,config=onlineConfig,
+  mount=globalThis.document?.body,trigger=null,registerTrigger=null,config=onlineConfig,
   clientFactory=async (url,key,options)=>(await import(SDK)).createClient(url,key,options),
   redirectTo=globalThis.location?globalThis.location.origin+globalThis.location.pathname:undefined
 }={}){
@@ -99,7 +100,7 @@ export function createAccountController({
   }
   if(id!==previous){resetState();message='';}
   session=next||null;
-  if(!session){recovery=false;mode='login';}
+  if(!session){recovery=false;if(previous||event==='SIGNED_OUT')mode='login';}
   phase=recovery?'recovery':session?'signed-in':'ready';
   // A token refresh keeps the same profile and does not repeat activation.
   if(id!==previous||event==='SIGNED_OUT'||event==='INITIAL_SESSION')report(onSession,recovery?null:session,event);
@@ -139,7 +140,7 @@ export function createAccountController({
    }finally{bootstrapPromise=null;}
   })();return bootstrapPromise;
  }
- function open(){if(disposed||locked)return false;if(!dialog&&mount&&typeof document!=='undefined')dialog=makeDialog(mount,{close,guest,mode:m=>{if(!busy){mode=m;message='';notify();}},submit,signOut,load:()=>loadProfile().catch(()=>{}),retry:bootstrap});dialog?.open();notify();if(configured&&!client&&!bootstrapPromise)bootstrap();return true;}
+ function open(requestedMode){if(disposed||locked)return false;if(!session&&!recovery&&!busy&&['login','register'].includes(requestedMode)){mode=requestedMode;message='';}if(!dialog&&mount&&typeof document!=='undefined')dialog=makeDialog(mount,{close,guest,mode:m=>{if(!busy){mode=m;message='';notify();}},submit,signOut,load:()=>loadProfile().catch(()=>{}),retry:bootstrap});dialog?.open();notify();if(configured&&!client&&!bootstrapPromise)bootstrap();return true;}
  function close(){if(busy)return false;dialog?.close();return true;}
  function guest(){if(locked||busy)return false;close();report(onGuest);return true;}
  async function submit(action,{email,password}){
@@ -217,9 +218,10 @@ export function createAccountController({
   });
  }
  function setLocked(value){locked=!!value;if(locked){dialog?.close();}notify();}
- function dispose(){disposed=true;resetState();subscription?.unsubscribe();dialog?.element.remove();trigger?.removeEventListener('click',open);}
- trigger?.addEventListener('click',open);
- return {bootstrap,open,close,signOut,loadProfile,saveProfile,economy,setLocked,dispose,
+ const openLogin=()=>open('login'),openRegister=()=>open('register');
+ function dispose(){disposed=true;resetState();subscription?.unsubscribe();dialog?.element.remove();trigger?.removeEventListener('click',openLogin);registerTrigger?.removeEventListener('click',openRegister);}
+ trigger?.addEventListener('click',openLogin);registerTrigger?.addEventListener('click',openRegister);
+ return {bootstrap,open,openLogin,openRegister,close,signOut,loadProfile,saveProfile,economy,setLocked,dispose,
   // For UI-less tests and custom embedding; same validation and restrictions.
   login:(email,password)=>submit('login',{email,password}),register:(email,password)=>submit('register',{email,password}),requestReset:email=>submit('reset',{email}),updatePassword:password=>submit('recovery',{password}),
   get client(){return client;},get session(){return recovery?null:session;},get profile(){return profile&&structuredClone(profile);},get configured(){return configured;},get status(){return status();}};
