@@ -28,6 +28,7 @@ import {hotelPin,hotelReceptionist,purchaseHotelPin} from "./models/hotel-lobby/
 import {buildCaseysRoom} from "./models/caseys/room.js?v=1";
 import {caseysRoom,caseysSpawn,caseysReturn,nearCaseysEntry,nearCaseysExit,caseysBlocks,caseysCameraRadius,drawCaseysMap} from "./models/caseys/layout.js?v=1";
 import {caseysPin,caseysAttendant,purchaseCaseysPin,caseysPinArt} from "./models/caseys/attendant.js?v=1";
+import {createAreaMusic,inEntranceMusicArea} from "./audio/area-music.js?v=1";
 import {onlineConfig} from "./online/config.js?v=2";
 import {createAccountController} from "./online/account.js?v=4";
 import {createMultiplayer} from "./online/multiplayer.js?v=1";
@@ -68,8 +69,8 @@ const readSave=key=>localStorage.getItem(saveKey(key))??(studioRequested?localSt
 const canvas = document.getElementById("renderCanvas");
 const engine = new BABYLON.Engine(canvas, true, { preserveDrawingBuffer: true, stencil: true, adaptToDeviceRatio: false });
 // Preferences are deliberately independent of saved avatars and inventory.
-const defaults={resolution:"auto",shadows:true,fps:false,distance:"13",sensitivity:"1",invert:false,touch:"auto",map:true,motion:false};
-const options={resolution:["auto","0.6","0.8","1"],distance:["9","13","17"],sensitivity:["0.5","0.75","1","1.5","2"],touch:["auto","on","off"]};
+const defaults={resolution:"auto",shadows:true,fps:false,distance:"13",sensitivity:"1",invert:false,touch:"auto",map:true,motion:false,musicVolume:"75"};
+const options={resolution:["auto","0.6","0.8","1"],distance:["9","13","17"],sensitivity:["0.5","0.75","1","1.5","2"],touch:["auto","on","off"],musicVolume:["0","25","50","75","100"]};
 const storageKey="vk-settings-v1";
 const prefs={...defaults};
 try{
@@ -79,6 +80,9 @@ try{
   }
 }catch{}
 const settings=document.getElementById("settings");
+const areaMusic=createAreaMusic();
+let lastMusicVolume=prefs.musicVolume==="0"?"75":prefs.musicVolume;
+areaMusic.setVolume(Number(prefs.musicVolume)/100);
 const fpsLabel=document.getElementById("fps-label");
 let fpsTime=0;
 function renderScale(){
@@ -98,7 +102,11 @@ function applySettings(){
   document.getElementById("touch-controls").classList.toggle("no-touch",prefs.touch==="off");
   document.getElementById("game-shell").classList.toggle("low-motion",prefs.motion);
   fpsLabel.classList.toggle("hidden",!prefs.fps);
+  areaMusic.setVolume(Number(prefs.musicVolume)/100);
+  if(prefs.musicVolume!=="0")lastMusicVolume=prefs.musicVolume;
+  updateMusicButton();
 }
+function updateMusicButton(){const b=document.getElementById("music-toggle");if(!b)return;const on=prefs.musicVolume!=="0";b.setAttribute("aria-pressed",String(on));b.setAttribute("aria-label",on?"Mute park music":"Unmute park music");b.title=on?"Mute park music":"Unmute park music";b.textContent=on?"♪ Music":"♪ Muted";}
 function fillSettings(values){
   for(const key of Object.keys(defaults)){
     document.getElementById("pref-"+key)[options[key]?"value":"checked"]=values[key];
@@ -259,6 +267,7 @@ function enterWorld(){
   setTurn(false);creator.classList.add("hidden");disposeAvatarPreview();
   el("touch-controls").classList.remove("hidden");
   canvas.focus({preventScroll:true});
+  updateEntranceMusic(.05);
 }
 let previewMotion=null;
 function setTurn(on){
@@ -1276,6 +1285,7 @@ function acceptProfile(raw,{avatar=false}={}){
 function startGameMode(wantsOnline){
   if(el("splash-screen").classList.contains("splash-dismissed"))return;
   if(wantsOnline&&(accountSuspended||!account?.session||!onlineProfile||candidateUserId!==account.session.user.id||studioRequested)){showToast("Sign in before entering the online park.");return;}
+  areaMusic.unlock();
   onlineMode=!!wantsOnline;
   if(onlineMode){onlineUserId=account.session.user.id;state.gateOpened=false;acceptProfile(onlineProfile,{avatar:true});accountStatus=onlineConfig.multiplayerEnabled?"Connecting…":"Cloud account · multiplayer pending";}
   else{onlineUserId=null;accountStatus="Guest";}
@@ -1995,11 +2005,32 @@ if(world.mainStreet&&world.town){
   catch(error){console.warn("Character meet-and-greets unavailable",error);}
 }
 
+function entranceMusicState(){
+  return {entered:worldEntered&&!studioRequested,creating:!creator.classList.contains("hidden"),indoors:!!indoorRoom(),hidden:document.hidden,z:world.player.position.z,gateZ:world.hasHotel?hotel.admissionZ:47.5};
+}
+function updateEntranceMusic(dt){
+ const zone=entranceMusicState();
+ areaMusic.update(zone,dt);
+ const musicButton=el("music-toggle");
+ musicButton?.classList.toggle("hidden",!inEntranceMusicArea(zone));
+}
+el("music-toggle")?.addEventListener("click",()=>{
+ if(prefs.musicVolume==="0"){prefs.musicVolume=lastMusicVolume;areaMusic.setVolume(Number(prefs.musicVolume)/100);areaMusic.unlock();}
+ else{lastMusicVolume=prefs.musicVolume;prefs.musicVolume="0";areaMusic.setVolume(0);}
+ updateMusicButton();try{localStorage.setItem(storageKey,JSON.stringify(prefs));}catch{}
+});
+function resumeMusicOnGesture(){if(worldEntered&&!studioRequested&&inEntranceMusicArea(entranceMusicState())&&prefs.musicVolume!=="0")areaMusic.unlock();}
+document.addEventListener("pointerdown",resumeMusicOnGesture,{passive:true});
+document.addEventListener("keydown",resumeMusicOnGesture);
+document.addEventListener("visibilitychange",()=>{if(document.hidden)areaMusic.suspend();});
+updateMusicButton();
+
 const gravity=-24,jumpImpulse=9;
 engine.runRenderLoop(()=>{
   // The illustrated title and account form fully cover the 3D scene. Do not
   // burn mobile GPU time rendering the hidden park while signing in.
-  if(previewEngine||!el("splash-screen").classList.contains("splash-dismissed"))return;
+  const audioDt=Math.min(engine.getDeltaTime()/1000,.25);
+  if(previewEngine||!el("splash-screen").classList.contains("splash-dismissed")){updateEntranceMusic(audioDt);return;}
   const dt=Math.min(engine.getDeltaTime()/1000,.05);
   const forwardInput=(keys.has("w")?1:0)-(keys.has("s")?1:0)+state.moveZ;
   const sideInput=(keys.has("d")?1:0)-(keys.has("a")?1:0)+state.moveX;
@@ -2153,6 +2184,7 @@ engine.runRenderLoop(()=>{
     const visible=onlineMode&&worldEntered&&!indoorRoom()&&!meetGreets?.active&&!interaction&&creator.classList.contains("hidden")&&!document.hidden;
     multiplayer.update({zone:p.z>54?"esplanade":state.gateOpened?"park":null,gateOpened:state.gateOpened,position:{x:p.x,y:p.y,z:p.z},yaw:world.player.rotation.y,avatar:state.avatar,dt,visible});
   }
+  updateEntranceMusic(audioDt);
   world.scene.render();
 });
 window.addEventListener("resize",()=>{setResolution();engine.resize();previewEngine?.resize();});

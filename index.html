@@ -7,7 +7,7 @@
   <meta name="description" content="Explore Disneyland Paris Virtual Kingdom, a browser-based 3D park world.">
   <title>Disneyland Paris Virtual Kingdom</title>
   <link rel="preload" as="image" href="./park-title.webp">
-  <link rel="stylesheet" href="./style.css?v=account-title2">
+  <link rel="stylesheet" href="./style.css?v=area-music1">
   <link rel="stylesheet" href="./online/account.css?v=2">
   <script src="https://cdn.babylonjs.com/babylon.js"></script>
 </head>
@@ -42,6 +42,7 @@
               <label>Look sensitivity<select id="pref-sensitivity"><option value="0.5">50%</option><option value="0.75">75%</option><option value="1">100%</option><option value="1.5">150%</option><option value="2">200%</option></select></label>
               <label>Invert vertical look<input type="checkbox" id="pref-invert"></label>
             </fieldset>
+            <fieldset><legend>Audio</legend><label>Park music volume<select id="pref-musicVolume"><option value="0">Off</option><option value="25">25%</option><option value="50">50%</option><option value="75">75%</option><option value="100">100%</option></select></label></fieldset>
             <fieldset><legend>Controls &amp; display</legend>
               <label>Touch controls<select id="pref-touch"><option value="auto">Automatic</option><option value="on">Always show</option><option value="off">Hide</option></select></label>
               <label>Show mini-map<input type="checkbox" id="pref-map"></label>
@@ -60,6 +61,7 @@
       <div class="brand"><span class="brand-mark">✦</span><div><strong>VIRTUAL KINGDOM</strong><small>DISNEYLAND PARIS</small></div></div>
       <div class="wallet"><span>✧</span><strong id="coin-count">250</strong><small>COINS</small></div>
     </header>
+    <button id="music-toggle" class="music-toggle hidden" type="button" aria-label="Mute park music" aria-pressed="true">♪ Music</button>
     <button id="mini-map-open" class="mini-map-open" type="button" aria-label="Open full zone map"><span class="mini-map-heading">CURRENT ZONE</span><canvas id="mini-map-canvas" width="180" height="180" aria-label="Mini map showing your position"></canvas><span class="mini-map-foot">OPEN MAP ↗</span></button>
     <nav class="toolbar" aria-label="Game menu">
       <button id="avatar-button" type="button" data-panel="avatar" aria-label="Open Character"><span>🧑</span><b>Character</b></button>
@@ -140,6 +142,6 @@
     <div class="toast hidden" id="toast" role="status"></div>
     <div class="loading" id="loading"><div class="loading-star">✦</div><strong>Welcome to Virtual Kingdom</strong><small>The Esplanade is waiting</small></div>
   </main>
-  <script type="module" src="./game.js?v=account-title2"></script>
+  <script type="module" src="./game.js?v=area-music1"></script>
 </body>
 </html>
