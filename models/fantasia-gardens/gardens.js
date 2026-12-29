@@ -1,4 +1,4 @@
-import {pond,floral,sideBeds,parterres,hotel} from './layout.js?v=2';
+import {pond,floral,sideBeds,parterres,hotel} from './layout.js?v=3';
 // Deterministic, material-batched garden geometry; no external textures.
 export function buildFantasiaGardens(scene,shadows){
   const B=BABYLON,M=B.MeshBuilder,root=new B.TransformNode('fantasia-gardens',scene);

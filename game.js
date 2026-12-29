@@ -4,9 +4,10 @@ import { resortBackdrop } from "./resort.js?v=4";
 import { daylightSky, lanterns } from "./daylight.js?v=2";
 import { buildGardens } from "./gardens.js?v=seats1";
 import {hubBenches,promenadeBenches,gardenFootprints,gardenFixtures,promenadeBoxes,promenadeCircles,boxBlocks,circleBlocks,nearestSeat,seatPosition,standPosition,worldPoint} from "./park-collision.js?v=2";
-import {buildFantasiaGardens} from "./models/fantasia-gardens/gardens.js?v=2";
-import {pond,floral,sideBeds,hotel,admissionPosts,gardenBlocks,admissionBlocks,atAdmission} from "./models/fantasia-gardens/layout.js?v=2";
-import {buildHotel,prepareHotel} from "./models/fantasia-hotel/hotel.js?v=2";
+import {buildFantasiaGardens} from "./models/fantasia-gardens/gardens.js?v=3";
+import {pond,floral,sideBeds,parterres,hotel,admissionPosts,admissionLanes,gateLeafBlocks,station,stationBlocks,gardenBlocks,admissionBlocks,atAdmission} from "./models/fantasia-gardens/layout.js?v=3";
+import {buildAdmission} from "./models/admission/admission.js?v=1";
+import {buildHotel,prepareHotel} from "./models/fantasia-hotel/hotel.js?v=3";
 import { finishEsplanade } from "./esplanade-materials.js?v=03";
 import {createExplorer,prepareClassic} from "./avatar.js?v=seats1";
 import {pavilionClock,newsPoster,standards} from "./models/esplanade/details.js";
@@ -820,22 +821,19 @@ for(const side of [-1,1]){
   }catch(error){console.warn("Fantasia Gardens fallback",error);}
   // Victorian hotel spans a real walk-through admission opening.
   const hotelRoot=buildHotel(scene,shadows);hasHotel=!!hotelRoot;
-  const gateMetal=mat(scene,"entrance-metal","#205047"), gateBrass=mat(scene,"entrance-brass","#cca66a");
-  const scannerMetal=mat(scene,"admission-scanner-metal","#84939a"),scannerDark=mat(scene,"admission-scanner-dark","#213a40"),scannerLight=mat(scene,"admission-scanner-light","#9cdac0");scannerLight.emissiveColor.set(.21,.46,.3);
-  // Steel ticket readers beneath the hotel canopy: free game admission, no
-  // monetisation or invented ticket-price economy.
-  for(const post of admissionPosts){
-    const column=BABYLON.MeshBuilder.CreateCylinder("admission-scanner",{height:1.48,diameter:.43,tessellation:12},scene);
-    column.position.set(post.x,.74,post.z);column.material=scannerMetal;
-    const head=BABYLON.MeshBuilder.CreateBox("admission-reader",{width:.53,height:.25,depth:.48},scene);head.position.set(post.x,1.51,post.z);head.material=scannerDark;
-    const display=BABYLON.MeshBuilder.CreateBox("admission-reader-display",{width:.29,height:.04,depth:.23},scene);display.position.set(post.x,1.65,post.z+.06);display.material=scannerLight;
-  }
-  const leftGatePivot=new BABYLON.TransformNode("left-gate-pivot",scene);leftGatePivot.position.set(-8.8,0,hotel.admissionZ);
-  const rightGatePivot=new BABYLON.TransformNode("right-gate-pivot",scene);rightGatePivot.position.set(8.8,0,hotel.admissionZ);
-  for(const [pivot,sign] of [[leftGatePivot,1],[rightGatePivot,-1]]){
-    for(let i=0;i<=20;i++){const u=sign*.44*i,bar=BABYLON.MeshBuilder.CreateBox("admission-gate-bar",{width:.075,height:1.36,depth:.075},scene);bar.position.set(u,.83,0);bar.material=gateMetal;bar.parent=pivot;}
-    for(const y of [.25,1.4]){const rail=BABYLON.MeshBuilder.CreateBox("admission-gate-rail",{width:8.8,height:.10,depth:.16},scene);rail.position.set(sign*4.4,y,0);rail.material=gateMetal;rail.parent=pivot;}
-    const accent=BABYLON.MeshBuilder.CreateBox("admission-gate-brass",{width:8.8,height:.043,depth:.17},scene);accent.position.set(sign*4.4,1.45,0);accent.material=gateBrass;accent.parent=pivot;
+  const leftGatePivot=new BABYLON.TransformNode("left-gate-pivot",scene);
+  const rightGatePivot=new BABYLON.TransformNode("right-gate-pivot",scene);
+  // Two compatibility pivots are retained for the lightweight recovery scene;
+  // actual admission now operates five individual physical swing gates.
+  let admission=null;
+  try{admission=buildAdmission(scene,shadows);}catch(error){console.warn("Admission detail fallback",error);}
+  if(!admission){
+    const gateMetal=mat(scene,"entrance-metal","#205047");
+    leftGatePivot.position.set(-8.8,0,hotel.admissionZ);rightGatePivot.position.set(8.8,0,hotel.admissionZ);
+    for(const [pivot,sign] of [[leftGatePivot,1],[rightGatePivot,-1]]){
+      for(let i=0;i<=20;i++){const bar=BABYLON.MeshBuilder.CreateBox("admission-gate-bar",{width:.075,height:1.36,depth:.075},scene);bar.position.set(sign*.44*i,.83,0);bar.material=gateMetal;bar.parent=pivot;}
+      for(const y of [.25,1.4]){const rail=BABYLON.MeshBuilder.CreateBox("admission-gate-rail",{width:8.8,height:.10,depth:.16},scene);rail.position.set(sign*4.4,y,0);rail.material=gateMetal;rail.parent=pivot;}
+    }
   }
    // Main Street buildings
   function building(x,z,w,d,baseColor,accentColor,sign) {
@@ -1026,7 +1024,7 @@ for(const side of [-1,1]){
     const joint=BABYLON.MeshBuilder.CreateBox("paving-joint",{width:21.7,height:.018,depth:.035},scene);
     joint.position.set(0,.065,z); joint.material=jointMat;
   }
-  return {scene,player,camera,castleMarker,shopMarker,leftGatePivot,rightGatePivot,avatarParts,benches,hasGardens,hasFantasia,hasHotel};
+  return {scene,player,camera,castleMarker,shopMarker,leftGatePivot,rightGatePivot,avatarParts,benches,hasGardens,hasFantasia,hasHotel,admission};
 }
 
 function createFallbackAvatar(scene,player){
@@ -1174,7 +1172,7 @@ const visitShopButton=document.getElementById("visit-shop");
 const readNewsButton=document.getElementById("read-news");
 const guestServicesButton=document.getElementById("guest-services");
 const benchButton=document.getElementById("bench-action");
-let seated=null;
+let seated=null,coveredCamera=null;
 function atServiceHatch(p){
   return p.x>=-20.76 && Math.hypot(p.x+21.25,p.z-113)<5;
 }
@@ -1193,10 +1191,11 @@ function insideHubObstacle(x,z){
   // Ground footprints for solid scenery omitted from the original checks.
   if(world.hasFantasia&&gardenBlocks(x,z))return true;
   if(world.hasHotel&&admissionBlocks(x,z))return true;
+  if(world.admission&&(stationBlocks(x,z)||admissionLanes.some((lane,i)=>gateLeafBlocks(lane,x,z,world.admission.gates[i].rotation.y))))return true;
   if(world.benches?.some(b=>boxBlocks(b,x,z)))return true;
   if(world.hasGardens&&(gardenFootprints.some(b=>boxBlocks(b,x,z))||gardenFixtures.some(b=>circleBlocks(b,x,z))))return true;
   if(world.benches?.length&&(promenadeBoxes.some(b=>boxBlocks(b,x,z))||promenadeCircles.some(b=>circleBlocks(b,x,z))))return true;
-  if(world.benches?.length){
+  if(world.benches?.length&&!world.admission){
     // The moving gate leaves follow their current visual rotation.
     for(const [pivot,sign] of [[world.leftGatePivot,1],[world.rightGatePivot,-1]]){
       const leaf={x:pivot.position.x,z:pivot.position.z,yaw:pivot.rotation.y};
@@ -1279,13 +1278,13 @@ function drawZoneMap(canvas,zoom=1,mini=false){
    label("VIRTUAL KINGDOM ESPLANADE",0,137,13);if(!mini){label("GUEST SERVICES",-27,103,9);label("PARK NEWS",27,103,9);label("PIN TRADING STALL",27,82,9);label("WELCOME",0,143,8);}
    block(0,67,72,36,"#c7baa1","#e8dcc6");
    for(const side of [-1,1])line([[side*3,83],[side*11,75],[side*10,62],[side*4,55]],"#b29c86",5);
-   for(const [b,col] of [[pond,"#5d9da6"],[floral,"#bd8393"],...sideBeds.map(b=>[b,"#68935d"])]){ctx.beginPath();ctx.ellipse(sx(b.x),sy(b.z),b.rx*scale,b.rz*scale,0,0,Math.PI*2);ctx.fillStyle=col;ctx.fill();ctx.strokeStyle="#e8dcc6";ctx.lineWidth=1.5;ctx.stroke();}
+   for(const [b,col] of [[pond,"#5d9da6"],[floral,"#bd8393"],...[...sideBeds,...parterres].map(b=>[b,"#68935d"])]){ctx.beginPath();ctx.ellipse(sx(b.x),sy(b.z),b.rx*scale,b.rz*scale,0,0,Math.PI*2);ctx.fillStyle=col;ctx.fill();ctx.strokeStyle="#e8dcc6";ctx.lineWidth=1.5;ctx.stroke();}
    label("FANTASIA GARDENS",0,78.7,10);
    for(const side of [-1,1]){for(const z of [56,68,80])dot(side*29,z,1.8,"#3d704d","#d0bd91");line([[side*36,52],[side*36,82]],"#9a855e",1.5);}
     line([[-40,84],[-13.5,84]],"#d4c19d",2);line([[13.5,84],[40,84]],"#d4c19d",2);line([[-40,84],[-40,143],[40,143],[40,84]],"#d4c19d",2);
    block(-24,50,30,8,"#d29d9f","#f5e2c4");block(24,50,30,8,"#d29d9f","#f5e2c4");
    line([[-8,47],[0,47],[8,47]],"#e4c77e",2);label("DISNEYLAND HOTEL",0,52,10,"#f5d88f");if(!mini)label("PARK ADMISSION",0,46.5,8,"#f5d88f");
-   block(0,0,22,92,"#c4b69a","#e1d4bb");line([[-11,39],[-11,22],[-11,5]],"#dfd0b1",1.2);line([[11,39],[11,22],[11,5]],"#dfd0b1",1.2);label("MAIN STREET U.S.A.",0,4,13);
+   block(0,0,22,92,"#c4b69a","#e1d4bb");line([[-11,39],[-11,22],[-11,5]],"#dfd0b1",1.2);line([[11,39],[11,22],[11,5]],"#dfd0b1",1.2);label("MAIN STREET U.S.A.",0,4,13);if(world.admission){block(0,station.z,21.5,5.5,"#b4b6af","#e0cb9e");if(!mini)label("MAIN STREET STATION",0,station.z,9);}
    const buildings=[[-17,39,"CASTLE GIFTS"],[17,39,"MARKET BAKERY"],[-17,22,"CAFÉ BELLE"],[17,22,"DISCOVERY ARCADE"],[-17,11,"EMPORIUM"]];buildings.forEach(([x,z,name])=>{block(x,z,9.5,7.5,"#d7b987");dot(x,z,.95,"#f0d7a2");if(!mini&&scale>2.1)label(name,x,z-6,9,"#fff1d5");});
    block(0,-18,28,22,"#52745a","#9cb08a");dot(0,-18,6.5,"#d9d1bd","#f2dfb8");ctx.fillStyle="#547aa3";ctx.beginPath();ctx.moveTo(sx(0),sy(-18)-scale*8);ctx.lineTo(sx(0)-scale*5,sy(-18)+scale*1.5);ctx.lineTo(sx(0)+scale*5,sy(-18)+scale*1.5);ctx.closePath();ctx.fill();
    if(!mini){label("SLEEPING BEAUTY CASTLE",0,-30,12);block(0,-49,16,5,"#455b72","#a7b7c4");label("FUTURE PARK EXPANSION",0,-49,9,"#d7e2e9");ctx.save();ctx.translate(w-35,34);ctx.fillStyle="#f4e5c6";ctx.font="bold 13px sans-serif";ctx.textAlign="center";ctx.fillText("N",0,-12);ctx.beginPath();ctx.moveTo(0,-7);ctx.lineTo(-5,4);ctx.lineTo(0,1);ctx.lineTo(5,4);ctx.closePath();ctx.fillStyle="#d9b86f";ctx.fill();ctx.restore();}
@@ -1343,7 +1342,7 @@ function openPanel(type){
   }else if(type==="map"){
     ui.panelTitle.textContent="Esplanade & Disneyland Park";
     ui.panel.classList.add("map-panel");
-    ui.panelContent.innerHTML='<p class="map-intro">Explore the VMK-inspired Esplanade, its fountain, Guest Services, park-news board and pin-trading stall. Follow Fantasia Gardens to the Disneyland Hotel and pass through admission beneath it to Main Street. Zoom out to see the whole route.</p><div class="zone-map-wrap"><canvas id="zone-map-canvas" width="760" height="650" aria-label="Full map of the Esplanade and Disneyland Park"></canvas></div><div class="map-zoom-row"><label for="map-zoom">MAP ZOOM</label><input id="map-zoom" type="range" min="0.55" max="2.2" step="0.05" value="0.7"><span id="map-zoom-value">70%</span></div><div class="map-legend"><span><i class="legend-player"></i>You</span><span><i class="legend-castle"></i>Castle</span><span><i class="legend-shop"></i>Shops</span><span><i class="legend-hub"></i>Esplanade</span><span><i class="legend-gate"></i>Park Gates</span><span><i class="legend-path"></i>Paths</span></div>';
+    ui.panelContent.innerHTML='<p class="map-intro">Explore the VMK-inspired Esplanade, its fountain, Guest Services, park-news board and pin-trading stall. Follow Fantasia Gardens to the Disneyland Hotel and pass through admission beneath it, then under Main Street Station towards Town Square. Zoom out to see the whole route.</p><div class="zone-map-wrap"><canvas id="zone-map-canvas" width="760" height="650" aria-label="Full map of the Esplanade and Disneyland Park"></canvas></div><div class="map-zoom-row"><label for="map-zoom">MAP ZOOM</label><input id="map-zoom" type="range" min="0.55" max="2.2" step="0.05" value="0.7"><span id="map-zoom-value">70%</span></div><div class="map-legend"><span><i class="legend-player"></i>You</span><span><i class="legend-castle"></i>Castle</span><span><i class="legend-shop"></i>Shops</span><span><i class="legend-hub"></i>Esplanade</span><span><i class="legend-gate"></i>Park Gates</span><span><i class="legend-path"></i>Paths</span></div>';
     const zoom=document.getElementById("map-zoom");
     zoom.addEventListener("input",()=>{state.mapZoom=Number(zoom.value);document.getElementById("map-zoom-value").textContent=Math.round(state.mapZoom*100)+"%";drawZoneMap(document.getElementById("zone-map-canvas"),state.mapZoom,false);});
     requestAnimationFrame(()=>drawZoneMap(document.getElementById("zone-map-canvas"),state.mapZoom,false));
@@ -1632,11 +1631,24 @@ engine.runRenderLoop(()=>{
   const gateEase=Math.min(1,dt*2.8);
   world.leftGatePivot.rotation.y+=((gateOpenTarget)-world.leftGatePivot.rotation.y)*gateEase;
   world.rightGatePivot.rotation.y+=((-gateOpenTarget)-world.rightGatePivot.rotation.y)*gateEase;
+  if(world.admission)for(const gate of world.admission.gates)gate.rotation.y+=(Math.min(Math.PI/2,gateOpenTarget)-gate.rotation.y)*gateEase;
   const p=world.player.position;
   // Keep the third-person camera target locked to the avatar every frame.
   // Follow the translation without recalculating yaw or zoom from the
   // previous camera position. Drag and wheel input stay in control.
-  if(!interaction)world.camera.target.set(p.x,p.y+(seated?1.22:1.5),p.z);
+  if(!interaction){
+    world.camera.target.set(p.x,p.y+(seated?1.22:1.5),p.z);
+    // A short third-person camera under both roofed structures prevents the
+    // ordinary 13m camera from climbing through a ceiling. Restore the
+    // user's previous zoom and pitch immediately upon leaving this zone.
+    const c=world.camera,covered=world.admission&&Math.abs(p.x)<10.8&&p.z>=28&&p.z<=56.6;
+    if(covered){
+      if(!coveredCamera)coveredCamera={radius:c.radius,beta:c.beta,lower:c.lowerRadiusLimit,upper:c.upperRadiusLimit,lowerBeta:c.lowerBetaLimit};
+      c.lowerRadiusLimit=2.8;c.upperRadiusLimit=4.25;c.lowerBetaLimit=1.28;c.radius=Math.min(c.radius,4.25);c.beta=Math.max(c.beta,1.28);
+    }else if(coveredCamera){
+      c.lowerRadiusLimit=coveredCamera.lower;c.upperRadiusLimit=coveredCamera.upper;c.lowerBetaLimit=coveredCamera.lowerBeta;c.radius=coveredCamera.radius;c.beta=coveredCamera.beta;coveredCamera=null;
+    }
+  }
   if(Math.hypot(p.x,p.z+(-18))<12){discover("castle","Sleeping Beauty Castle");}
   if(Math.hypot(p.x+17,p.z-11)<10){discover("emporium","Main Street Emporium");}
   world.castleMarker.rotation.z+=dt*.5;world.shopMarker.rotation.z-=dt*.5;
