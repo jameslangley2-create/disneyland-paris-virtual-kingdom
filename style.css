@@ -488,3 +488,6 @@
 .castle-story-card h3{font:600 22px Cinzel,serif;color:#fff0cf;margin:14px 0}
 .castle-story-card p{font-size:14px;line-height:1.7;text-align:left;margin:12px 0 18px}
 .castle-story-card small{color:#e9c784;font-size:11px}
+
+#emporium-action{background:linear-gradient(135deg,#fff0c8,#d4a45b);color:#34534a}
+#game-shell:is(.interacting,.panel-open,.profile-open) > #emporium-action{display:none!important}

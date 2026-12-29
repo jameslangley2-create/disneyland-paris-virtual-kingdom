@@ -95,7 +95,7 @@ export function buildParkGuides(scene,makeAvatar,onTalk,{withHotelLobby=false,pl
       const guide={...placement,root,meshes:merged};
       // Don't advertise a door when the independently loaded lobby model is
       // unavailable (e.g. an older cached build or fallback recovery scene).
-      if(!withHotelLobby&&!guide.lobby&&!guide.caseys&&!guide.storybook&&!guide.meetHandler&&!guide.admissionStaff&&guide.id!=="station"){
+      if(!withHotelLobby&&!guide.lobby&&!guide.caseys&&!guide.storybook&&!guide.emporium&&!guide.meetHandler&&!guide.admissionStaff&&guide.id!=="station"){
         guide.moreLabel="Where should I go next?";
         guide.more="Follow the central approach beneath the hotel to the park entrance.";
       }
@@ -121,10 +121,10 @@ export function buildParkGuides(scene,makeAvatar,onTalk,{withHotelLobby=false,pl
 // Render only actors within the surrounding arrival zone. A subtle turn
 // towards a nearby visitor makes the hosts attentive without full animation
 // rigs ticking all over the park.
-export function updateParkGuides(guides,p,dt,{gateOpened=false,reduceMotion=false,talking=null,inLobby=false,inCaseys=false,inStorybook=false}={}){
+export function updateParkGuides(guides,p,dt,{gateOpened=false,reduceMotion=false,talking=null,inLobby=false,inCaseys=false,inStorybook=false,inEmporium=false}={}){
   for(const g of guides){
     const dx=p.x-g.x,dz=p.z-g.z,d=Math.hypot(dx,dz);
-    const visible=!!g.lobby===inLobby&&!!g.caseys===inCaseys&&!!g.storybook===inStorybook&&(!g.inside||gateOpened)&&d<54;
+    const visible=!!g.lobby===inLobby&&!!g.caseys===inCaseys&&!!g.storybook===inStorybook&&!!g.emporium===inEmporium&&(!g.inside||gateOpened)&&d<54;
     if(g.root.isEnabled()!==visible)g.root.setEnabled(visible);
     if(!visible)continue;
     const angle=Math.atan2(dx,dz)-g.yaw;

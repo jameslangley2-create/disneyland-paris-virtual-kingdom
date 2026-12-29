@@ -2,10 +2,19 @@
 // until the player intentionally enters the game. It resumes at the same
 // playback time when the guest returns to the outdoor entrance area.
 const clamp=(n,min,max)=>Math.max(min,Math.min(max,n));
-export const inEntranceMusicArea=({entered=false,creating=false,indoors=false,hidden=false,z=0,gateZ=47}={})=>entered&&!creating&&!indoors&&!hidden&&Number.isFinite(z)&&z>=gateZ;
+const cutoff=zone=>zone.cutoffZ??zone.gateZ??32.5;
+// Village is the eastbound connected outdoor corridor; the same soundtrack
+// continues without restarting through Esplanade, gardens, admission and the
+// station approach. The Town Square/Main Street side of the station is silent.
+export const inEntranceMusicArea=(zone={})=>{
+ const {entered=false,creating=false,indoors=false,hidden=false,x=0,z=0,village=false}=zone;
+ if(!entered||creating||indoors||hidden||!Number.isFinite(x)||!Number.isFinite(z))return false;
+ if(x>39.45)return village&&z>=112.5&&z<=131.5&&x<=124.5;
+ return z>cutoff(zone);
+};
 
 export function createAreaMusic({
- url=new URL('./esplanade-loop.mp3',import.meta.url).href,
+ url=new URL('./village-arrival-loop.mp3?v=1',import.meta.url).href,
  createAudio=src=>new Audio(src),
  createContext=()=>{const A=globalThis.AudioContext||globalThis.webkitAudioContext;return A?new A():null;},
  fadeSeconds=1.5
@@ -41,9 +50,13 @@ export function createAreaMusic({
  function update(zone,dt){
   if(disposed)return;
   if(zone?.hidden){suspend();return;}
-  wanted=inEntranceMusicArea(zone)&&level>0;
+  // Fade *before* the station's Main Street-facing boundary. Fast movement
+  // cannot carry the music beyond that point, even before time-based fade settles.
+  if(zone?.entered&&!zone.indoors&&Number.isFinite(zone.z)&&zone.z<=cutoff(zone)){suspend();return;}
+  const scale=zone?.cutoffZ!==undefined&&zone.x<=39.45?clamp((zone.z-zone.cutoffZ)/5,0,1):1;
+  wanted=inEntranceMusicArea(zone)&&level>0&&scale>0;
   if(wanted&&unlocked)attemptPlay();
-  const target=wanted?level:0;
+  const target=wanted?level*scale:0;
   const step=clamp(Number(dt)||0,0,.25)/Math.max(.05,fadeSeconds);
   const next=current<target?Math.min(target,current+step):Math.max(target,current-step);
   setGain(next);

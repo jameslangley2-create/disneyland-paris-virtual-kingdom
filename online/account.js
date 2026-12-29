@@ -217,11 +217,19 @@ export function createAccountController({
    return {status:a.status,profile:checkedProfile(a.profile)};
   });
  }
+ function visitFortune(){
+  if(!profile)return Promise.reject(Error('profile_required'));
+  return rpc('vk_esmeralda_visit',{},data=>{
+   const a=Array.isArray(data)&&data.length===1?data[0]:data;
+   if(!a||!['first','returned','cooldown'].includes(a.status)||typeof a.nextAt!=='string'||!Number.isFinite(Date.parse(a.nextAt)))throw Error('invalid_fortune_result');
+   return {status:a.status,nextAt:a.nextAt,profile:checkedProfile(a.profile)};
+  });
+ }
  function setLocked(value){locked=!!value;if(locked){dialog?.close();}notify();}
  const openLogin=()=>open('login'),openRegister=()=>open('register');
  function dispose(){disposed=true;resetState();subscription?.unsubscribe();dialog?.element.remove();trigger?.removeEventListener('click',openLogin);registerTrigger?.removeEventListener('click',openRegister);}
  trigger?.addEventListener('click',openLogin);registerTrigger?.addEventListener('click',openRegister);
- return {bootstrap,open,openLogin,openRegister,close,signOut,loadProfile,saveProfile,economy,setLocked,dispose,
+ return {bootstrap,open,openLogin,openRegister,close,signOut,loadProfile,saveProfile,economy,visitFortune,setLocked,dispose,
   // For UI-less tests and custom embedding; same validation and restrictions.
   login:(email,password)=>submit('login',{email,password}),register:(email,password)=>submit('register',{email,password}),requestReset:email=>submit('reset',{email}),updatePassword:password=>submit('recovery',{password}),
   get client(){return client;},get session(){return recovery?null:session;},get profile(){return profile&&structuredClone(profile);},get configured(){return configured;},get status(){return status();}};

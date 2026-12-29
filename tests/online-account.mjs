@@ -41,6 +41,7 @@ const client={
    if(defer){const wait=defer;defer=null;await wait;}
    if(name==='vk_get_profile')return {data:{...profile,unexpected_secret:'never forward'}};
    if(name==='vk_save_profile'){profile={...profile,avatar:args.p_avatar,displayedPins:args.p_displayed_pins,activePin:args.p_active_pin,version:profile.version+1};return {data:profile};}
+   if(name==='vk_esmeralda_visit'){profile={...profile,coins:profile.coins+40,pins:[...profile.pins,'esmeralda-pin'],version:profile.version+1};return {data:{status:'first',nextAt:'2026-12-30T10:15:00.000Z',profile,private_field:'ignore'}};}
    if(name==='vk_economy_action'){profile={...profile,coins:profile.coins-30,pins:['pin1'],version:profile.version+1};return {data:{status:'ok',profile}};}
  }
 };
@@ -57,6 +58,7 @@ assert.equal((await controller.loadProfile()).coins,250);assert(controller.statu
 const p=await controller.saveProfile({name:'Guest name'},[],null);assert.equal(p.avatar.name,'Guest name');assert.deepEqual(Object.keys(rpcCalls.at(-1).args).sort(),['p_active_pin','p_avatar','p_displayed_pins']);
 const result=await controller.economy('buy_pin','pin1');assert.equal(result.profile.coins,220);assert.equal(result.status,'ok');
 await assert.rejects(controller.economy('grant_coins','pin1'),/invalid_economy_action/);
+const fortune=await controller.visitFortune();assert.equal(fortune.status,'first');assert.equal(fortune.profile.coins,260);assert.equal(fortune.nextAt,'2026-12-30T10:15:00.000Z');assert.deepEqual(rpcCalls.at(-1),{name:'vk_esmeralda_visit',args:{}});assert(!('private_field' in fortune));
 controller.setLocked(true);assert(!controller.open());assert(!await controller.signOut());assert.equal(await controller.login('sample@example.invalid','password123'),null);controller.setLocked(false);
 let resolve;
 defer=new Promise(r=>resolve=r);const stale=controller.loadProfile();await tick();const count=seen.length;
