@@ -1,11 +1,11 @@
 // Original Blender meshes, exported in joint-local coordinates by models/explorer.py.
 // Read only the tightly packed position/index streams used by this asset. Keep
 // the procedural rig available for slow connections and older cached builds.
-async function loadExplorer(){
+export async function loadExplorer(asset){
   const controller=new AbortController();
   const timer=setTimeout(()=>controller.abort(),3000);
   try{
-    const response=await fetch(new URL("./models/explorer.glb?v=3",import.meta.url),{signal:controller.signal});
+    const response=await fetch(asset ?? new URL("./models/explorer.glb?v=3",import.meta.url),{signal:controller.signal});
     if(!response.ok)throw Error(response.status);
     const bytes=await response.arrayBuffer(),view=new DataView(bytes);
     if(view.getUint32(0,true)!==0x46546c67)throw Error("Missing GLB header");
@@ -22,12 +22,16 @@ async function loadExplorer(){
       parts[mesh.name]={positions:stream(p.attributes.POSITION,Float32Array,3),indices:stream(p.indices,Uint16Array,1)};
     }
     return parts;
-  }catch(error){console.warn("Using local explorer fallback",error);return {};}
+  }catch(error){
+    if(asset)throw error;
+    console.warn("Using local explorer fallback",error);return {};
+  }
   finally{clearTimeout(timer);}
 }
 const model=await loadExplorer();
 const complexionMaps=new Map();
-export function createExplorer(scene, player, appearance, simple = false) {
+export function createExplorer(scene, player, appearance, simple = false, studio = null) {
+  const shapes=studio?.model ?? model;
   const B = BABYLON, V = B.Vector3, color = c => B.Color3.FromHexString(c);
   const root = new B.TransformNode("avatar-root", scene);
   root.parent = player;
@@ -63,7 +67,8 @@ export function createExplorer(scene, player, appearance, simple = false) {
     meshes.push(mesh); return mesh;
   };
   const ball=(name,x,y,z,sx,sy,sz,material,parent=root,segments=24)=>{
-    const a=add(B.MeshBuilder.CreateSphere("avatar-"+name,{diameter:1,segments:simple?12:Math.min(segments,24)},scene),material,parent);
+    const maxSegments=studio?(Math.max(sx,sy,sz)<.06?5:14):24;
+    const a=add(B.MeshBuilder.CreateSphere("avatar-"+name,{diameter:1,segments:simple?12:Math.min(segments,maxSegments)},scene),material,parent);
     a.position.set(x,y,z); a.scaling.set(sx,sy,sz); return a;
   };
   const node=(name,parent,x,y,z)=>{
@@ -77,15 +82,21 @@ export function createExplorer(scene, player, appearance, simple = false) {
     const skeleton=new B.Skeleton(mesh.name+"-rig",mesh.name+"-rig",scene);
     const base=new B.Bone("base",skeleton,null,B.Matrix.Identity());
     const bend=new B.Bone("bend",skeleton,base,B.Matrix.Translation(joint.position.x,y,joint.position.z));
+    // Keep the upper edge of the trousers tucked in as the thigh swings.
+    const waist=studio&&joint.name==="avatar-knee-pivot"?
+      new B.Bone("waist",skeleton,base,B.Matrix.Identity()):null;
     const positions=mesh.getVerticesData(B.VertexBuffer.PositionKind),indices=[],weights=[];
+    if(waist)studio.fitWaist(mesh,positions);
     for(let i=0;i<positions.length;i+=3){
       const t=clamp((y+.10-positions[i+1])/.20,0,1),w=t*t*(3-2*t);
-      indices.push(0,1,0,0);weights.push(1-w,w,0,0);
+      const hip=waist?clamp((positions[i+1]+.27)/.22,0,1):0;
+      const anchor=hip*hip*(3-2*hip);
+      indices.push(0,1,waist?2:0,0);weights.push(1-w-anchor,w,anchor,0);
     }
     mesh.setVerticesData(B.VertexBuffer.MatricesIndicesKind,indices);
     mesh.setVerticesData(B.VertexBuffer.MatricesWeightsKind,weights);
-    mesh.numBoneInfluencers=2;mesh.skeleton=skeleton;
-    limbBones.push({bend,joint});return mesh;
+    mesh.numBoneInfluencers=waist?3:2;mesh.skeleton=skeleton;
+    limbBones.push({bend,joint,waist});return mesh;
   }
   const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
   const mix=(a,b,t)=>a+(b-a)*t;
@@ -118,9 +129,9 @@ export function createExplorer(scene, player, appearance, simple = false) {
   // Lofts are drawn bottom to top with anatomically continuous cross-sections.
   function loft(name,profile,material,parent=root,detail=null,cols=48,rows=42){
     const key=({"head":"head","tailored-jacket":"torso","upper-arm":"sleeve","bare-arm":"arm","thigh":"leg"})[name];
-    if(!simple&&model[key]){
-      const vd=new B.VertexData(),source=model[key];
-      const mirror=profile[0][3]<0;
+    if((!simple||studio)&&shapes[key]){
+      const vd=new B.VertexData(),source=shapes[key];
+      const mirror=profile?.[0]?.[3]<0;
       vd.positions=source.positions.slice();vd.indices=source.indices.slice();
       vd.uvs=[];vd.normals=[];
       for(let i=0;i<vd.positions.length;i+=3){
@@ -137,6 +148,9 @@ export function createExplorer(scene, player, appearance, simple = false) {
       vd.applyToMesh(mesh);mesh.metadata={model:key};
       return add(mesh,material,parent);
     }
+    if(studio&&name!=="shoe-sole"){
+      rows=Math.min(rows,Math.max(6,profile.length*2));cols=Math.min(cols,30);
+    }
     return surface(name,simple?18:rows,simple?20:cols,(u,v)=>{
       const y=mix(profile[0][0],profile.at(-1)[0],u),[rx,rz,cx=0,cz=0]=sample(profile,y),a=v*Math.PI*2;
       const x=Math.max(.001,rx)*Math.cos(a),z=Math.max(.001,rz)*Math.sin(a);
@@ -146,7 +160,8 @@ export function createExplorer(scene, player, appearance, simple = false) {
   // A smoothly tapered strand or piping follows an explicitly sculpted 3D centreline.
   function sweep(name,knots,material,parent=root,radial=12,squash=1){
     const samples=knots.map((k,i)=>[i/(knots.length-1),...k]);
-    return surface(name,simple?12:Math.max(16,knots.length*7),simple?8:radial,(u,v)=>{
+    const rings=studio?Math.max(10,knots.length*3):Math.max(16,knots.length*7);
+    return surface(name,simple?12:rings,simple||studio?8:radial,(u,v)=>{
       const [x,y,z,r]=sample(samples,u),a=sample(samples,clamp(u-.003,0,1)),b=sample(samples,clamp(u+.003,0,1));
       const tangent=new V(b[0]-a[0],b[1]-a[1],b[2]-a[2]).normalize();
       const reference=Math.abs(tangent.y)>.94?new V(1,0,0):new V(0,1,0);
@@ -192,228 +207,248 @@ export function createExplorer(scene, player, appearance, simple = false) {
     const exact=garmentZ(x,y);
     return (exact>0?exact:cz+rz*Math.sqrt(Math.max(.03,1-(x/rx)**2)))+offset;
   }
-  const hips=loft("trouser-hips",[[1.095,.015,.015,0,0],[1.145,.236,.126,0,0],[1.21,.300,.163,0,0],[1.29,.327,.181,0,0],[1.39,.312,.19,0,0],[1.46,.025,.025,0,0]],pants,legs);
-  loft("neck",[[2.19,.125,.108,0,.006],[2.27,.15,.124,0,.006],[2.43,.131,.12,0,.006],[2.50,.038,.042,0,.006]],skin,torsoRig, null,32,20);
-  const headProfile=[
-    [-.355,.012,.016,0,.035],[-.325,.131,.12,0,.051],[-.268,.226,.214,0,.037],[-.182,.301,.274,0,.017],
-    [-.08,.35,.32,0,0],[.035,.371,.335,0,-.006],[.155,.353,.34,0,-.012],[.27,.321,.302,0,-.018],
-    [.355,.236,.224,0,-.023],[.405,.128,.135,0,-.026],[.425,.006,.012,0,-.026]];
-  const gauss=(a,b,w,h)=>Math.exp(-((a/w)**2+(b/h)**2));
-  const lids=[];
-  const head=loft("head",headProfile,skin,skinHead,(x,y,z)=>{
-    if(z>0){
-      const front=Math.pow(clamp(z/.27,0,1),2);
-      const nose=.061*gauss(x,y+.019,.072,.098)+.031*gauss(x,y-.08,.045,.105);
-      const cheek=.026*gauss(Math.abs(x)-.205,y+.065,.095,.088);
-      const socket=-.015*gauss(Math.abs(x)-.159,y-.106,.099,.065);
-      const muzzle=.015*gauss(x,y+.176,.14,.065);
-      z+=front*(nose+cheek+socket+muzzle);
-    } return [x,y,z];
-  },64,60);
-  const facePositions=head.getVerticesData(B.VertexBuffer.PositionKind);
-  // A single neutral complexion map works across all skin tones. Project
-  // in local coordinates so landmarks follow the face shape during edits.
-  const complexion=m("complexion",appearance.skin,.044,39);
-  const faceUV=[];
-  for(let i=0;i<facePositions.length;i+=3){
-    const x=facePositions[i],y=facePositions[i+1],z=facePositions[i+2];
-    faceUV.push(.5+x,z>0?.5+y:.035);
-  }
-  head.setVerticesData(B.VertexBuffer.UVKind,faceUV);
-  const size=simple?128:384;
-  if(!complexionMaps.has(size)){
-    const texels=new Uint8Array(size*size*4);
-    let seed=7721;
-    const noise=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
-    for(let j=0;j<size;j++)for(let i=0;i<size;i++){
-      const x=i/size-.5,y=j/size-.5,u=Math.abs(x);
-      const cheeks=gauss(u-.208,y+.021,.102,.081);
-      const flush=cheeks+.76*gauss(x,y+.025,.068,.05);
-      const shadow=.15*gauss(u-.142,y-.126,.094,.061)+.078*gauss(x,y+.207,.097,.029)+.114*gauss(u,y-.326,.35,.062);
-      const freckles=(noise()<.016*cheeks?12:0);
-      const l=247-150*shadow+(noise()-.5)*6-freckles;
-      texels.set([Math.min(255,l+4*flush),l-12*flush,l-10*flush,255],4*(j*size+i));
-    }
-    complexionMaps.set(size,texels);
-  }
-  const texels=complexionMaps.get(size);
-  complexion.diffuseTexture=B.RawTexture.CreateRGBATexture(texels,size,size,scene,true,false,B.Texture.TRILINEAR_SAMPLINGMODE);
-  head.material=complexion;
-  head.markVerticesDataAsUpdatable(B.VertexBuffer.PositionKind,true);
-  head.markVerticesDataAsUpdatable(B.VertexBuffer.NormalKind,true);
-  function shapeFace(face,feminine){
-    const vertices=facePositions.slice(),normals=[];
-    for(let i=0;i<vertices.length;i+=3){
-      const y=vertices[i+1];
-      const jaw=gauss(0,y+.244,1,.084),cheek=gauss(0,y+.098,1,.105);
-      vertices[i]*=1+(feminine?-.076:.033)*jaw+(face==="angular"?.046*jaw-.022*cheek:face==="round"?.051*jaw+.047*cheek:0);
-    }
-    B.VertexData.ComputeNormals(vertices,head.getIndices(),normals);
-    head.updateVerticesData(B.VertexBuffer.PositionKind,vertices);
-    head.updateVerticesData(B.VertexBuffer.NormalKind,normals);
-  }
-  // Sample the front triangles once at build time to seat the eyelids and
-  // lips on either the Blender sculpt or the offline head.
-  const triangles=head.getIndices();
-  const faceZ=frontSampler(head);
+  const hips=loft("trouser-hips",studio?
+    [[1.15,.061,.024,0,0],[1.171,.195,.101,0,0],[1.208,.28,.148,0,0],[1.25,.321,.173,0,0],[1.35,.313,.166,0,0],[1.405,.2,.121,0,0]]:
+    [[1.095,.015,.015,0,0],[1.145,.236,.126,0,0],[1.21,.300,.163,0,0],[1.29,.327,.181,0,0],[1.39,.312,.19,0,0],[1.46,.025,.025,0,0]],pants,legs);
+  const neck=loft("neck",[[2.19,.125,.108,0,.006],[2.27,.15,.124,0,.006],[2.43,.131,.12,0,.006],[2.50,.038,.042,0,.006]],skin,torsoRig, null,32,20);
   function frontSampler(mesh){
-  const triangles=mesh.getIndices(),positions=mesh.getVerticesData(B.VertexBuffer.PositionKind);
-  const faceCell=.04,faceBuckets=new Map();
-  const cellKey=(x,y)=>x+":"+y;
-  for(let i=0;i<triangles.length;i+=3){
-    const a=3*triangles[i],b=3*triangles[i+1],c=3*triangles[i+2],p=positions;
-    if(Math.max(p[a+2],p[b+2],p[c+2])<=0)continue;
-    const x0=Math.floor(Math.min(p[a],p[b],p[c])/faceCell),x1=Math.floor(Math.max(p[a],p[b],p[c])/faceCell);
-    const y0=Math.floor(Math.min(p[a+1],p[b+1],p[c+1])/faceCell),y1=Math.floor(Math.max(p[a+1],p[b+1],p[c+1])/faceCell);
-    for(let x=x0;x<=x1;x++)for(let y=y0;y<=y1;y++){
-      const k=cellKey(x,y);if(!faceBuckets.has(k))faceBuckets.set(k,[]);
-      faceBuckets.get(k).push(a,b,c);
-    }
-  }
-  return function(x,y){
-    let front=0;
-    const ids=faceBuckets.get(cellKey(Math.floor(x/faceCell),Math.floor(y/faceCell)))||[];
-    for(let i=0;i<ids.length;i+=3){
-      const a=ids[i],b=ids[i+1],c=ids[i+2],p=positions;
-      const u=p[b]-p[a],v=p[c]-p[a],r=p[b+1]-p[a+1],s=p[c+1]-p[a+1];
-      const det=u*s-v*r;
-      if(Math.abs(det)<1e-10)continue;
-      const l=((x-p[a])*s-(y-p[a+1])*v)/det,h=((y-p[a+1])*u-(x-p[a])*r)/det;
-      if(l>=-.0001&&h>=-.0001&&l+h<=1.0001)front=Math.max(front,p[a+2]*(1-l-h)+p[b+2]*l+p[c+2]*h);
-    }
-    return front;
-  };
-  }
-  // Derive the beard from the current jaw, retaining the original head's
-  // topology. Vertex coverage feathers the edges into the cheeks.
-  const beardMat=m("facial-hair",appearance.hair,.035);
-  beardMat.backFaceCulling=true;
-  const beardMesh=add(new B.Mesh("avatar-facial-hair",scene),beardMat,skinHead);
-  beardMesh.hasVertexAlpha=true;
-  function groom(style){
-    const visible=["stubble","goatee","full beard"].includes(style);
-    beardMesh.setEnabled(visible);
-    if(!visible)return;
-    const short=style==="stubble",goatee=style==="goatee";
-    const vd=new B.VertexData(),positions=head.getVerticesData(B.VertexBuffer.PositionKind);
-    vd.positions=positions.slice();vd.normals=head.getVerticesData(B.VertexBuffer.NormalKind).slice();
-    vd.indices=[];vd.colors=[];
-    for(let i=0;i<positions.length;i+=3){
-      const x=Math.abs(positions[i]),y=positions[i+1],z=positions[i+2];
-      const boundary=-.2+.12*Math.pow(x/.313,2)+.064*gauss(x-.34,y+.055,.052,.15);
-      const cheek=clamp((boundary-y)/.049,0,1);
-      const patch=gauss(x,y+.201,.049,.026);
-      const edge=clamp((z+.024)/.073,0,1)*(goatee?clamp((.147-x)/.051,0,1):1);
-      const coverage=Math.min(1,cheek+.71*patch)*edge;
-      const grain=.5+.5*Math.sin(i*43.715);
-      const depth=.001+coverage*(short?.002:.012+.008*grain+.021*gauss(x,y+.332,.16,.075));
-      for(let c=0;c<3;c++)vd.positions[i+c]+=depth*vd.normals[i+c];
-      const tone=.64+.46*grain;
-      vd.colors.push(tone,tone,tone,coverage*(short?.29+.34*grain:1));
-    }
+    const triangles=mesh.getIndices(),positions=mesh.getVerticesData(B.VertexBuffer.PositionKind);
+    const faceCell=.04,faceBuckets=new Map();
+    const cellKey=(x,y)=>x+":"+y;
     for(let i=0;i<triangles.length;i+=3){
-      const a=triangles[i],b=triangles[i+1],c=triangles[i+2];
-      if(vd.colors[4*a+3]+vd.colors[4*b+3]+vd.colors[4*c+3]>0)vd.indices.push(a,b,c);
+      const a=3*triangles[i],b=3*triangles[i+1],c=3*triangles[i+2],p=positions;
+      if(Math.max(p[a+2],p[b+2],p[c+2])<=0)continue;
+      const x0=Math.floor(Math.min(p[a],p[b],p[c])/faceCell),x1=Math.floor(Math.max(p[a],p[b],p[c])/faceCell);
+      const y0=Math.floor(Math.min(p[a+1],p[b+1],p[c+1])/faceCell),y1=Math.floor(Math.max(p[a+1],p[b+1],p[c+1])/faceCell);
+      for(let x=x0;x<=x1;x++)for(let y=y0;y<=y1;y++){
+        const k=cellKey(x,y);if(!faceBuckets.has(k))faceBuckets.set(k,[]);
+        faceBuckets.get(k).push(a,b,c);
+      }
     }
-    vd.applyToMesh(beardMesh);
+    return function(x,y){
+      let front=0;
+      const ids=faceBuckets.get(cellKey(Math.floor(x/faceCell),Math.floor(y/faceCell)))||[];
+      for(let i=0;i<ids.length;i+=3){
+        const a=ids[i],b=ids[i+1],c=ids[i+2],p=positions;
+        const u=p[b]-p[a],v=p[c]-p[a],r=p[b+1]-p[a+1],s=p[c+1]-p[a+1];
+        const det=u*s-v*r;
+        if(Math.abs(det)<1e-10)continue;
+        const l=((x-p[a])*s-(y-p[a+1])*v)/det,h=((y-p[a+1])*u-(x-p[a])*r)/det;
+        if(l>=-.0001&&h>=-.0001&&l+h<=1.0001)front=Math.max(front,p[a+2]*(1-l-h)+p[b+2]*l+p[c+2]*h);
+      }
+      return front;
+    };
   }
-  for(const side of [-1,1]){
-    const ear=ball("ear",side*.342,-.035,-.029,.124,.192,.113,skin,skinHead,24);ear.rotation.z=-side*.12;
-    const earInside=ball("ear-inner",side*.377,-.033,-.008,.045,.099,.029,inner,skinHead,18);earInside.rotation.z=-side*.12;
-    // Seat a shallow curved eye opening in the orbital sculpt, rather than
-    // floating a white panel and several spherical discs over the face.
-    const eyeX=side*.141,eyeY=.095,half=.071;
-    const lid=node("blink",skinHead,eyeX,eyeY,0);
-    lids.push(lid);
-    const eyeStart=meshes.length;
-    const arc=Array.from({length:25},(_,i)=>{
-      const t=i/12-1,x=eyeX+t*half,curve=Math.max(0,1-t*t);
-      const y=eyeY+.004*side*t;
-      const top=y+.030*curve**.62,bottom=y-.022*curve**.62;
-      return [x,top,bottom,faceZ(x,top)+.0040,faceZ(x,bottom)+.0040,faceZ(x,y)+.003+.024*curve];
-    });
-    function eyeSurface(t,u){
-      const j=clamp((t+1)*12,0,24),a=arc[Math.min(23,Math.floor(j))],b=arc[Math.min(24,Math.floor(j)+1)],f=j-Math.min(23,Math.floor(j));
-      const p=a.map((v,k)=>mix(v,b[k],f)),[x,top,bottom,zt,zb,zc]=p;
-      const y=mix(bottom,top,u),z=faceZ(x,y)+.0040+.020*Math.max(0,1-t*t)*Math.sin(Math.PI*u);
-      return [x,y,z];
+
+  const complexion=m("complexion",appearance.skin,.044,39);
+  const lids=[];
+  const face=studio?studio.createFace({
+    B,scene,skinHead,material:m,add,ball,sweep,skin,hair,
+    complexion,frontSampler,head:loft("head",null,complexion,skinHead)
+  }):originalFace();
+  function originalFace(){
+    const headProfile=[
+      [-.355,.012,.016,0,.035],[-.325,.131,.12,0,.051],[-.268,.226,.214,0,.037],[-.182,.301,.274,0,.017],
+      [-.08,.35,.32,0,0],[.035,.371,.335,0,-.006],[.155,.353,.34,0,-.012],[.27,.321,.302,0,-.018],
+      [.355,.236,.224,0,-.023],[.405,.128,.135,0,-.026],[.425,.006,.012,0,-.026]];
+    const gauss=(a,b,w,h)=>Math.exp(-((a/w)**2+(b/h)**2));
+    const head=loft("head",headProfile,skin,skinHead,(x,y,z)=>{
+      if(z>0){
+        const front=Math.pow(clamp(z/.27,0,1),2);
+        const nose=.061*gauss(x,y+.019,.072,.098)+.031*gauss(x,y-.08,.045,.105);
+        const cheek=.026*gauss(Math.abs(x)-.205,y+.065,.095,.088);
+        const socket=-.015*gauss(Math.abs(x)-.159,y-.106,.099,.065);
+        const muzzle=.015*gauss(x,y+.176,.14,.065);
+        z+=front*(nose+cheek+socket+muzzle);
+      } return [x,y,z];
+    },64,60);
+    const facePositions=head.getVerticesData(B.VertexBuffer.PositionKind);
+    // A single neutral complexion map works across all skin tones. Project
+    // in local coordinates so landmarks follow the face shape during edits.
+    const faceUV=[];
+    for(let i=0;i<facePositions.length;i+=3){
+      const x=facePositions[i],y=facePositions[i+1],z=facePositions[i+2];
+      faceUV.push(.5+x,z>0?.5+y:.035);
     }
-    const white=surface("eye-white",12,24,(u,v)=>eyeSurface(2*v-1,u),eye,skinHead,false,true);
-    white.material.backFaceCulling=false;
-    const scleraColors=[];
-    for(let j=0;j<=12;j++)for(let i=0;i<=24;i++){
-      const u=j/12,t=i/12-1;
-      const upper=.19*Math.pow(u,3),lower=.065*Math.pow(1-u,4);
-      const corner=.09*Math.pow(Math.abs(t),2.4);
-      const l=1-upper-lower-corner;
-      scleraColors.push(Math.min(1,l+.026*corner),l*.98,l*.96,1);
+    head.setVerticesData(B.VertexBuffer.UVKind,faceUV);
+    const size=simple?128:384;
+    if(!complexionMaps.has(size)){
+      const texels=new Uint8Array(size*size*4);
+      let seed=7721;
+      const noise=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+      for(let j=0;j<size;j++)for(let i=0;i<size;i++){
+        const x=i/size-.5,y=j/size-.5,u=Math.abs(x);
+        const cheeks=gauss(u-.208,y+.021,.102,.081);
+        const flush=cheeks+.76*gauss(x,y+.025,.068,.05);
+        const shadow=.15*gauss(u-.142,y-.126,.094,.061)+.078*gauss(x,y+.207,.097,.029)+.114*gauss(u,y-.326,.35,.062);
+        const freckles=(noise()<.016*cheeks?12:0);
+        const l=247-150*shadow+(noise()-.5)*6-freckles;
+        texels.set([Math.min(255,l+4*flush),l-12*flush,l-10*flush,255],4*(j*size+i));
+      }
+      complexionMaps.set(size,texels);
     }
-    white.setVerticesData(B.VertexBuffer.ColorKind,scleraColors);
-    // Both iris and pupil follow the same eye curvature. Clip the lower
-    // rim inside the almond-shaped aperture so no decal floats off the sclera.
-    function eyeDisk(name,radius,height,material,offset){
-      const mesh=surface(name,12,48,(r,v)=>{
-        const ang=v*Math.PI*2,t=(radius*r*Math.cos(ang))/half;
-        const u=clamp(.54+height*r*Math.sin(ang),.027,.974);
-        const [x,y,z]=eyeSurface(t,u);
-        return [x,y,z+offset];
-      },material,skinHead,true,true);
+    const texels=complexionMaps.get(size);
+    complexion.diffuseTexture=B.RawTexture.CreateRGBATexture(texels,size,size,scene,true,false,B.Texture.TRILINEAR_SAMPLINGMODE);
+    head.material=complexion;
+    head.markVerticesDataAsUpdatable(B.VertexBuffer.PositionKind,true);
+    head.markVerticesDataAsUpdatable(B.VertexBuffer.NormalKind,true);
+    function shapeFace(face,feminine){
+      const vertices=facePositions.slice(),normals=[];
+      for(let i=0;i<vertices.length;i+=3){
+        const y=vertices[i+1];
+        const jaw=gauss(0,y+.244,1,.084),cheek=gauss(0,y+.098,1,.105);
+        vertices[i]*=1+(feminine?-.076:.033)*jaw+(face==="angular"?.046*jaw-.022*cheek:face==="round"?.051*jaw+.047*cheek:0);
+      }
+      B.VertexData.ComputeNormals(vertices,head.getIndices(),normals);
+      head.updateVerticesData(B.VertexBuffer.PositionKind,vertices);
+      head.updateVerticesData(B.VertexBuffer.NormalKind,normals);
+    }
+    // Sample the front triangles once at build time to seat the eyelids and
+    // lips on either the Blender sculpt or the offline head.
+    const triangles=head.getIndices();
+    const faceZ=frontSampler(head);
+    // Derive the beard from the current jaw, retaining the original head's
+    // topology. Vertex coverage feathers the edges into the cheeks.
+    const beardMat=m("facial-hair",appearance.hair,.035);
+    beardMat.backFaceCulling=true;
+    const beardMesh=add(new B.Mesh("avatar-facial-hair",scene),beardMat,skinHead);
+    beardMesh.hasVertexAlpha=true;
+    function groom(style){
+      const visible=["stubble","goatee","full beard"].includes(style);
+      beardMesh.setEnabled(visible);
+      if(!visible)return;
+      const short=style==="stubble",goatee=style==="goatee";
+      const vd=new B.VertexData(),positions=head.getVerticesData(B.VertexBuffer.PositionKind);
+      vd.positions=positions.slice();vd.normals=head.getVerticesData(B.VertexBuffer.NormalKind).slice();
+      vd.indices=[];vd.colors=[];
+      for(let i=0;i<positions.length;i+=3){
+        const x=Math.abs(positions[i]),y=positions[i+1],z=positions[i+2];
+        const boundary=-.2+.12*Math.pow(x/.313,2)+.064*gauss(x-.34,y+.055,.052,.15);
+        const cheek=clamp((boundary-y)/.049,0,1);
+        const patch=gauss(x,y+.201,.049,.026);
+        const edge=clamp((z+.024)/.073,0,1)*(goatee?clamp((.147-x)/.051,0,1):1);
+        const coverage=Math.min(1,cheek+.71*patch)*edge;
+        const grain=.5+.5*Math.sin(i*43.715);
+        const depth=.001+coverage*(short?.002:.012+.008*grain+.021*gauss(x,y+.332,.16,.075));
+        for(let c=0;c<3;c++)vd.positions[i+c]+=depth*vd.normals[i+c];
+        const tone=.64+.46*grain;
+        vd.colors.push(tone,tone,tone,coverage*(short?.29+.34*grain:1));
+      }
+      for(let i=0;i<triangles.length;i+=3){
+        const a=triangles[i],b=triangles[i+1],c=triangles[i+2];
+        if(vd.colors[4*a+3]+vd.colors[4*b+3]+vd.colors[4*c+3]>0)vd.indices.push(a,b,c);
+      }
+      vd.applyToMesh(beardMesh);
+    }
+    for(const side of [-1,1]){
+      const ear=ball("ear",side*.342,-.035,-.029,.124,.192,.113,skin,skinHead,24);ear.rotation.z=-side*.12;
+      const earInside=ball("ear-inner",side*.377,-.033,-.008,.045,.099,.029,inner,skinHead,18);earInside.rotation.z=-side*.12;
+      // Seat a shallow curved eye opening in the orbital sculpt, rather than
+      // floating a white panel and several spherical discs over the face.
+      const eyeX=side*.141,eyeY=.095,half=.071;
+      const lid=node("blink",skinHead,eyeX,eyeY,0);
+      lids.push(lid);
+      const eyeStart=meshes.length;
+      const arc=Array.from({length:25},(_,i)=>{
+        const t=i/12-1,x=eyeX+t*half,curve=Math.max(0,1-t*t);
+        const y=eyeY+.004*side*t;
+        const top=y+.030*curve**.62,bottom=y-.022*curve**.62;
+        return [x,top,bottom,faceZ(x,top)+.0040,faceZ(x,bottom)+.0040,faceZ(x,y)+.003+.024*curve];
+      });
+      function eyeSurface(t,u){
+        const j=clamp((t+1)*12,0,24),a=arc[Math.min(23,Math.floor(j))],b=arc[Math.min(24,Math.floor(j)+1)],f=j-Math.min(23,Math.floor(j));
+        const p=a.map((v,k)=>mix(v,b[k],f)),[x,top,bottom,zt,zb,zc]=p;
+        const y=mix(bottom,top,u),z=faceZ(x,y)+.0040+.020*Math.max(0,1-t*t)*Math.sin(Math.PI*u);
+        return [x,y,z];
+      }
+      const white=surface("eye-white",12,24,(u,v)=>eyeSurface(2*v-1,u),eye,skinHead,false,true);
+      white.material.backFaceCulling=false;
+      const scleraColors=[];
+      for(let j=0;j<=12;j++)for(let i=0;i<=24;i++){
+        const u=j/12,t=i/12-1;
+        const upper=.19*Math.pow(u,3),lower=.065*Math.pow(1-u,4);
+        const corner=.09*Math.pow(Math.abs(t),2.4);
+        const l=1-upper-lower-corner;
+        scleraColors.push(Math.min(1,l+.026*corner),l*.98,l*.96,1);
+      }
+      white.setVerticesData(B.VertexBuffer.ColorKind,scleraColors);
+      // Both iris and pupil follow the same eye curvature. Clip the lower
+      // rim inside the almond-shaped aperture so no decal floats off the sclera.
+      function eyeDisk(name,radius,height,material,offset){
+        const mesh=surface(name,12,48,(r,v)=>{
+          const ang=v*Math.PI*2,t=(radius*r*Math.cos(ang))/half;
+          const u=clamp(.54+height*r*Math.sin(ang),.027,.974);
+          const [x,y,z]=eyeSurface(t,u);
+          return [x,y,z+offset];
+        },material,skinHead,true,true);
+        mesh.material.backFaceCulling=false;
+        return mesh;
+      }
+      const irisMesh=eyeDisk("iris",.0255,.49,iris,.0012);
+      const colors=[];
+      for(let j=0;j<=12;j++)for(let k=0;k<48;k++){
+        const r=j/12,ang=k*Math.PI*2/48;
+        const grain=.91+.065*Math.sin(29*ang+6*r)+.04*Math.sin(41*ang-9*r);
+        const edge=1-.45*clamp((r-.79)*5,0,1);
+        const ray=1-.17*Math.max(0,Math.sin(ang))*r;
+        const l=grain*edge*ray;colors.push(l,l,l,1);
+      }
+      irisMesh.setVerticesData(B.VertexBuffer.ColorKind,colors);
+      eyeDisk("pupil",.0108,.215,pupil,.0024);
+      const [cx,cy,cz]=eyeSurface(-.13,.70);
+      ball("catchlight",cx,cy,cz+.0035,.005,.006,.003,eye,skinHead,10);
+      // Tapered flesh-toned lids and a fine upper lash shadow, not a black
+      // outline around the entire eye. The lid geometry is seated in skin.
+      sweep("upper-lid",arc.map(([x,top,,zt],i)=>[x,top,zt-.001,.001+.0026*Math.sin(Math.PI*i/24)]),skin,skinHead,10,.6);
+      sweep("lash-line",arc.map(([x,top,,zt],i)=>[x,top-.001,zt+.0006,.0005+.0015*Math.sin(Math.PI*i/24)]),brow,skinHead,8,.6);
+      sweep("lower-lid",arc.map(([x,,bottom,,zb],i)=>[x,bottom,zb-.001,.0007+.0021*Math.sin(Math.PI*i/24)]),skin,skinHead,10,.65);
+      sweep("lid-crease",arc.slice(2,-2).map(([x,top],i)=>[x,top+.007,faceZ(x,top+.007)+.0011,.001+.0005*Math.sin(Math.PI*i/20)]),lip,skinHead,8,.55);
+      for(const piece of meshes.slice(eyeStart)){
+        piece.parent=lid;piece.position.x-=eyeX;piece.position.y-=eyeY;
+      }
+      const eyebrow=surface("eyebrow",10,28,(u,v)=>{
+        const t=v,x=side*(.063+t*.173),y=.151+.023*Math.sin(t*2.95)-.010*t;
+        const h=.014*Math.sin(Math.PI*t)**.65;
+        const yy=y+(u-.5)*h;
+        return [x,yy,faceZ(x,yy)+.0015+.0018*Math.sin(Math.PI*u)*Math.sin(Math.PI*t)];
+      },brow,skinHead,false,side<0);
+      eyebrow.material.backFaceCulling=false;
+    }
+    for(const side of [-1,1]){
+      const x=side*.043,y=-.057;
+      ball("nostril",x,y,faceZ(x,y)-.001,.015,.008,.006,mouth,skinHead,12);
+    }
+    // Continuous thin lip patches follow the sculpt, with a quiet resting
+    // mouth line. They share the skin surface instead of three raised tubes.
+    const mouthWidth=.105;
+    function lipBounds(t){
+      const curve=Math.max(0,1-t*t),line=-.164+.006*t*t-.002*Math.cos(t*2*Math.PI)*curve;
+      return [line,line+(.012+.004*Math.cos(t*2*Math.PI))*curve,line-.016*curve];
+    }
+    for(const [name,upperLip] of [["upper-lip",true],["lower-lip",false]]){
+      const mesh=surface(name,7,32,(u,v)=>{
+        const t=2*v-1,x=t*mouthWidth,[line,top,bottom]=lipBounds(t);
+        const y=mix(line,upperLip?top:bottom,u);
+        return [x,y,faceZ(x,y)+.0038+.004*Math.sin(Math.PI*u)*Math.max(0,1-t*t)];
+      },lip,skinHead,false,upperLip);
       mesh.material.backFaceCulling=false;
-      return mesh;
     }
-    const irisMesh=eyeDisk("iris",.0255,.49,iris,.0012);
-    const colors=[];
-    for(let j=0;j<=12;j++)for(let k=0;k<48;k++){
-      const r=j/12,ang=k*Math.PI*2/48;
-      const grain=.91+.065*Math.sin(29*ang+6*r)+.04*Math.sin(41*ang-9*r);
-      const edge=1-.45*clamp((r-.79)*5,0,1);
-      const ray=1-.17*Math.max(0,Math.sin(ang))*r;
-      const l=grain*edge*ray;colors.push(l,l,l,1);
-    }
-    irisMesh.setVerticesData(B.VertexBuffer.ColorKind,colors);
-    eyeDisk("pupil",.0108,.215,pupil,.0024);
-    const [cx,cy,cz]=eyeSurface(-.13,.70);
-    ball("catchlight",cx,cy,cz+.0035,.005,.006,.003,eye,skinHead,10);
-    // Tapered flesh-toned lids and a fine upper lash shadow, not a black
-    // outline around the entire eye. The lid geometry is seated in skin.
-    sweep("upper-lid",arc.map(([x,top,,zt],i)=>[x,top,zt-.001,.001+.0026*Math.sin(Math.PI*i/24)]),skin,skinHead,10,.6);
-    sweep("lash-line",arc.map(([x,top,,zt],i)=>[x,top-.001,zt+.0006,.0005+.0015*Math.sin(Math.PI*i/24)]),brow,skinHead,8,.6);
-    sweep("lower-lid",arc.map(([x,,bottom,,zb],i)=>[x,bottom,zb-.001,.0007+.0021*Math.sin(Math.PI*i/24)]),skin,skinHead,10,.65);
-    sweep("lid-crease",arc.slice(2,-2).map(([x,top],i)=>[x,top+.007,faceZ(x,top+.007)+.0011,.001+.0005*Math.sin(Math.PI*i/20)]),lip,skinHead,8,.55);
-    for(const piece of meshes.slice(eyeStart)){
-      piece.parent=lid;piece.position.x-=eyeX;piece.position.y-=eyeY;
-    }
-    const eyebrow=surface("eyebrow",10,28,(u,v)=>{
-      const t=v,x=side*(.063+t*.173),y=.151+.023*Math.sin(t*2.95)-.010*t;
-      const h=.014*Math.sin(Math.PI*t)**.65;
-      const yy=y+(u-.5)*h;
-      return [x,yy,faceZ(x,yy)+.0015+.0018*Math.sin(Math.PI*u)*Math.sin(Math.PI*t)];
-    },brow,skinHead,false,side<0);
-    eyebrow.material.backFaceCulling=false;
+    sweep("smile-line",Array.from({length:31},(_,i)=>{
+      const t=i/15-1,x=t*mouthWidth,y=lipBounds(t)[0];
+      return [x,y,faceZ(x,y)+.0045,.00045+.0017*(1-t*t)];
+    }),mouth,skinHead,8,.7);
+
+    let lastFace;
+    return {apply(a){
+      const key=[a.face,a.gender,a.beard].join("/");
+      if(key!==lastFace){
+        shapeFace(a.face,a.gender==="female");
+        groom(a.beard);
+        lastFace=key;
+      }
+      beardMat.diffuseColor=color(a.hair);
+    }};
   }
-  for(const side of [-1,1]){
-    const x=side*.043,y=-.057;
-    ball("nostril",x,y,faceZ(x,y)-.001,.015,.008,.006,mouth,skinHead,12);
-  }
-  // Continuous thin lip patches follow the sculpt, with a quiet resting
-  // mouth line. They share the skin surface instead of three raised tubes.
-  const mouthWidth=.105;
-  function lipBounds(t){
-    const curve=Math.max(0,1-t*t),line=-.164+.006*t*t-.002*Math.cos(t*2*Math.PI)*curve;
-    return [line,line+(.012+.004*Math.cos(t*2*Math.PI))*curve,line-.016*curve];
-  }
-  for(const [name,upperLip] of [["upper-lip",true],["lower-lip",false]]){
-    const mesh=surface(name,7,32,(u,v)=>{
-      const t=2*v-1,x=t*mouthWidth,[line,top,bottom]=lipBounds(t);
-      const y=mix(line,upperLip?top:bottom,u);
-      return [x,y,faceZ(x,y)+.0038+.004*Math.sin(Math.PI*u)*Math.max(0,1-t*t)];
-    },lip,skinHead,false,upperLip);
-    mesh.material.backFaceCulling=false;
-  }
-  sweep("smile-line",Array.from({length:31},(_,i)=>{
-    const t=i/15-1,x=t*mouthWidth,y=lipBounds(t)[0];
-    return [x,y,faceZ(x,y)+.0045,.00045+.0017*(1-t*t)];
-  }),mouth,skinHead,8,.7);
 
   // Fine longitudinal fibre variation is a texture, not repeated large
   // ridges in the hair silhouette. Keep the map neutral so all tints work.
@@ -432,22 +467,24 @@ export function createExplorer(scene, player, appearance, simple = false) {
   const hairProfile=[[-.23,.301,.279,0,.012],[-.12,.369,.330,0,-.004],[.015,.404,.366,0,-.010],[.16,.390,.370,0,-.014],[.28,.35,.335,0,-.018],[.37,.29,.284,0,-.023],[.43,.19,.195,0,-.023],[.465,.07,.077,0,-.025],[.475,.003,.003,0,-.025]];
   const hairCap=surface("hair-cap",simple?22:48,simple?36:80,(u,v)=>{
     const a=v*Math.PI*2,front=Math.sin(a);
-    const hairline=front>0?-.047+.350*front**.39+.034*Math.cos(a)*front**.6:-.047-.16*(-front)**.70;
+    const hairline=studio?(front>0?
+      -.039+.302*front**.53+.032*Math.cos(2*a)*front-.049*Math.exp(-(((front-.34)/.11)**2))
+      :-.039-.19*(-front)**.72):front>0?-.047+.350*front**.39+.034*Math.cos(a)*front**.6:-.047-.16*(-front)**.70;
     const y=mix(hairline,.475,u);
     const [rx,rz,,cz]=sample(hairProfile,y);
     // A side-swept crest and fine, continuous striations are sculpted into the scalp itself.
     const wave=.0035*Math.cos(a*15+y*21+2.6*Math.sin(y*6+a*2))*Math.sin(Math.PI*u)**.8;
     const sweepLift=.025*Math.max(0,front)**2*Math.sin(Math.PI*u)**1.1;
-    const fit=1-.172*Math.exp(-u*34);
+    const fit=studio ? .97-.158*Math.exp(-u*24):1-.172*Math.exp(-u*34);
     return [(rx+wave)*fit*Math.cos(a)-.023*sweepLift/.025,y+sweepLift,cz+(rz+wave)*fit*Math.sin(a)];
   },hair,skinHead);
   // Hair ribbons use a transported frame so a strand can turn past the
   // shoulder without twisting its highlights. Batch each style into one mesh.
   function locks(name,paths){
     const vd=new B.VertexData(),pos=[],indices=[],colors=[],uv=[];
-    const cols=simple?7:14;
+    const cols=simple?7:studio?12:14;
     paths.forEach((path,k)=>{
-      const start=pos.length/3,rows=path.length*(simple?2:4);
+      const start=pos.length/3,rows=path.length*(simple?2:studio?3:4);
       const knots=path.map((point,i)=>[i/(path.length-1),...point]);
       let normal=new V(0,0,1);
       for(let j=0;j<=rows;j++){
@@ -459,10 +496,11 @@ export function createExplorer(scene, player, appearance, simple = false) {
         normal=V.Cross(lateral,dir).normalize();
         for(let i=0;i<cols;i++){
           const theta=i*2*Math.PI/cols,groove=Math.cos(5*theta+.71*k+.52*t);
-          const width=Math.max(.001,r)*(1+.013*groove);
+          const width=Math.max(.001,r)*(1+(studio ? .033:.013)*groove);
           const offset=normal.scale(.76*width*Math.cos(theta)).add(lateral.scale(width*Math.sin(theta)));
           pos.push(x+offset.x,y+offset.y,z+offset.z);uv.push(i/cols,t);
-          const light=.94+.025*groove+.037*Math.sin(k*5.3)+.024*Math.sin(t*Math.PI);
+          const light=studio ? .80+.11*groove+.115*Math.sin(k*5.3)+.157*Math.sin(t*Math.PI)
+            :.94+.025*groove+.037*Math.sin(k*5.3)+.024*Math.sin(t*Math.PI);
           colors.push(light,light,light,1);
           if(j){
             const l=start+(j-1)*cols+i,h=start+(j-1)*cols+(i+1)%cols;
@@ -505,7 +543,10 @@ export function createExplorer(scene, player, appearance, simple = false) {
     })));
   }
   groups.long.push(cascade("long-lock",.941,false));
-  const temples=locks("temple",[-1,1].map(s=>[[s*.29,.237,.18,.019],[s*.35,.132,.12,.041],[s*.359,.015,.075,.027],[s*.342,-.072,.081,.002]]));
+  const temples=studio?locks("temple",[-1,1].map(s=>[
+    [s*.217,.238,.184,.009],[s*.295,.195,.183,.043],[s*.335,.125,.117,.041],
+    [s*.349,.066,.080,.022],[s*.344,.007,.076,.004]
+  ])):locks("temple",[-1,1].map(s=>[[s*.29,.237,.18,.019],[s*.35,.132,.12,.041],[s*.359,.015,.075,.027],[s*.342,-.072,.081,.002]]));
   for(const style of ["classic","long","bun","curly","spiky"])groups[style].push(temples);
   groups.bun.push(locks("hair-bun",strands(11,(i,t)=>strands(10,(j,u)=>{
     const a=t*2*Math.PI+u*2.9,r=.131*Math.sin(u*Math.PI);
@@ -515,7 +556,7 @@ export function createExplorer(scene, player, appearance, simple = false) {
     const a=t*5.96,x=.279*Math.cos(a),z=.247*Math.sin(a);
     return [[x,.226,z,.043],[x*.94,.346,z,.073],[x*.82+.035,.447,z*.83,.058],[x*.91+.094,.484+.064*Math.sin(4*i),z*.65-.071,.002]];
   })));
-  const curls=locks("soft-curl",strands(26,(i,t)=>{
+  const curls=studio?studio.curls(locks):locks("soft-curl",strands(26,(i,t)=>{
     const a=2.4*i,r=.339*Math.sqrt(t);
     return strands(9,(j,u)=>{
       const twist=6.7*u+i;
@@ -523,6 +564,7 @@ export function createExplorer(scene, player, appearance, simple = false) {
     });
   }));
   groups.curly.push(curls);
+  if(studio)groups["high curls"]=[temples,part,studio.puff(locks)];
   // Shirt insert hugs the front surface; jacket edges and actual seam geometry.
   const jacketFront=surface("shirt-inset",30,18,(u,v)=>{
     const y=mix(1.49,2.282,u),w=mix(.028,.123,u**.7);
@@ -551,7 +593,7 @@ export function createExplorer(scene, player, appearance, simple = false) {
     cord("jacket-side-seam",[[side*.30,1.35,.034],[side*.309,1.56,.045],[side*.333,1.78,.045],[side*.393,2.02,.025]],.008,coatEdge,torsoRig);
   }
   for(let j=0;j<4;j++)ball("brass-button",.044,1.45+j*.105,frontAt(.044,1.45+j*.105,.019),.033,.033,.017,gold,torsoRig,14);
-  const hem=loft("jacket-hem",[[1.225,.308,.19,0,0],[1.246,.357,.231,0,0],[1.332,.365,.23,0,0],[1.411,.332,.214,0,-.007]],coatEdge,torsoRig,null,48,12);
+  const hem=loft("jacket-hem",[[1.225,studio ? .355:.308,studio ? .23:.19,0,0],[1.246,.357,.231,0,0],[1.332,.365,.23,0,0],[1.411,.332,.214,0,-.007]],coatEdge,torsoRig,null,48,12);
   // Believable leather accessories scaled to the character, not a billboard sash.
   const satchel=loft("satchel",[[1.20,.03,.03,.337,.02],[1.235,.145,.109,.36,.02],[1.33,.164,.115,.37,.02],[1.48,.148,.104,.36,.02],[1.53,.025,.03,.345,.02]],leather,torsoRig,null,32,22);
   outfits.adventurer.push(satchel);
@@ -744,7 +786,7 @@ export function createExplorer(scene, player, appearance, simple = false) {
     }
   });
   variant("outfitStyle",["letter"],()=>{
-    loft("shirt-tail",[[1.209,.295,.19,0,0],[1.229,.362,.236,0,0],[1.365,.358,.232,0,-.005],[1.461,.319,.209,0,-.005]],coat,torsoRig,(x,y,z,a)=>{
+    loft("shirt-tail",[[1.209,studio ? .354:.295,studio ? .237:.19,0,0],[1.229,.362,.236,0,0],[1.365,.358,.232,0,-.005],[1.461,.319,.209,0,-.005]],coat,torsoRig,(x,y,z,a)=>{
       const fold=.009*Math.cos(45*y+1.7*Math.sin(3*a))*Math.exp(-(((y-1.36)/.076)**2));
       return [x+fold*Math.cos(a),y+.008*Math.sin(4*a),z+fold*Math.sin(a)];
     });
@@ -817,8 +859,12 @@ export function createExplorer(scene, player, appearance, simple = false) {
     skirt.material.backFaceCulling=false;
   });
   for(const s of sides){
-    variant("bottoms",["shorts"],()=>loft("shorts",[[-.476,.157,.16,s*.026,0],[-.44,.161,.165,s*.026,0],[-.28,.178,.178,s*.016,0],[0,.181,.175,0,0],[.089,.141,.142,0,0]],pants,legPivots[s<0?0:1]));
-    variant("beard",["moustache","full beard","goatee"],()=>sweep("moustache",[[0,-.103,.352,.014],[s*.048,-.109,.343,.028],[s*.103,-.125,.302,.021],[s*.138,-.16,.268,.005]],hair,skinHead));
+    variant("bottoms",["shorts"],()=>{
+      const i=s<0?0:1;
+      const shorts=loft("shorts",[[-.476,.157,.16,s*.026,0],[-.44,.161,.165,s*.026,0],[-.28,.178,.178,s*.016,0],[0,.181,.175,0,0],[.089,.141,.142,0,0]],pants,legPivots[i]);
+      if(studio)bindLimb(shorts,kneePivots[i],-.548);
+    });
+    if(!studio)variant("beard",["moustache","full beard","goatee"],()=>sweep("moustache",[[0,-.103,.352,.014],[s*.048,-.109,.343,.028],[s*.103,-.125,.302,.021],[s*.138,-.16,.268,.005]],hair,skinHead));
     variant("bottoms",["cargo trousers"],()=>{
       box("cargo-pocket",s*.144,-.29,0,.063,.219,.208,pantsEdge,legPivots[s<0?0:1]);
       box("cargo-flap",s*.154,-.221,0,.066,.075,.22,pants,legPivots[s<0?0:1]);
@@ -828,6 +874,7 @@ export function createExplorer(scene, player, appearance, simple = false) {
   }
   variant("outfitStyle",["hoodie"],()=>ball("hood",0,2.177,-.147,.646,.337,.409,coatEdge,torsoRig));
   variant("outfitStyle",["varsity"],()=>{
+    if(studio)studio.varsityDetail({loft,ball,surface,torsoRig,elbowPivots,frontAt,shirt,gold,coatEdge});
     const zipper=m("zipper","#c7c8c0",.21,75),crest=m("crest","#e8c67d",.02,35);
     const collar=loft("varsity-collar",[[2.260,.270,.182,0,0],[2.281,.219,.164,0,0],[2.304,.174,.148,0,0],[2.333,.158,.138,0,.006],[2.339,.153,.133,0,.006]],coatEdge,torsoRig,null,40,12);
     collar.material.backFaceCulling=false;
@@ -837,12 +884,12 @@ export function createExplorer(scene, player, appearance, simple = false) {
       return [x,y,frontAt(x,y,.007)];
     },coatEdge,torsoRig,false,true);
     track.material.backFaceCulling=false;
-    cord("zip",Array.from({length:19},(_,i)=>{const y=1.32+i*.051;return [0,y,frontAt(0,y,.011)]}),.0043,zipper,torsoRig);
-    box("zip-pull",.009,2.176,frontAt(.009,2.176,.017),.024,.050,.009,zipper,torsoRig);
+    if(!studio)cord("zip",Array.from({length:19},(_,i)=>{const y=1.32+i*.051;return [0,y,frontAt(0,y,.011)]}),.0043,zipper,torsoRig);
+    if(!studio)box("zip-pull",.009,2.176,frontAt(.009,2.176,.017),.024,.050,.009,zipper,torsoRig);
     // A stitched, flat three-tower crest instead of oversized gold blocks.
     crest.backFaceCulling=false;
     crest.emissiveColor=new B.Color3(.10,.075,.035);
-    for(const i of [-1,0,1]){
+    if(!studio)for(const i of [-1,0,1]){
       const x=-.18+i*.028;
       pocketPanel("crest-tower",x,2.006+(i===0?.009:0),.025,i===0?.073:.047,crest,.001);
     }
@@ -877,15 +924,8 @@ export function createExplorer(scene, player, appearance, simple = false) {
   groups["long curls"]=[curls,cascade("wave",.971,true)];
   root.scaling.set(simple?.84:.83,simple?1:.965,simple?.93:.94);
   skinHead.position.y=2.59;
-  let lastFace;
   function dress(a){
-    const key=[a.face,a.gender,a.beard].join("/");
-    if(key!==lastFace){
-      shapeFace(a.face,a.gender==="female");
-      groom(a.beard);
-      lastFace=key;
-    }
-    beardMat.diffuseColor=color(a.hair);
+    face.apply(a);
     for(const slot of slots)for(const part of slot.parts)part.setEnabled(slot.values.includes(a[slot.key]));
     iris.diffuseColor=color(({blue:"#457cb1",green:"#437449",brown:"#603823",grey:"#758391"})[a.eyes]||"#876338");
     cap.diffuseColor=color({"backwards cap":"#225193","red cap":"#b33042","green cap":"#216358"}[a.hat]||"#213964");
@@ -900,7 +940,7 @@ export function createExplorer(scene, player, appearance, simple = false) {
       if(mesh.name==="avatar-cuff-button")mesh.setEnabled(!["letter","varsity","hoodie","breton","sweater"].includes(a.outfitStyle));
       if(mesh.name==="avatar-thigh")mesh.material=["shorts","skirt"].includes(a.bottoms)?skin:pants;
       if(mesh.name==="avatar-trouser-crease")mesh.setEnabled(a.bottoms==="chinos");
-      if((a.hat?.endsWith("cap")||a.hat==="safari")&&/^avatar-(swept-quiff|swept-lock|part|soft-curl|textured-tousle|double-bun|hair-bun|bun-wrap)/.test(mesh.name))mesh.setEnabled(false);
+      if((a.hat?.endsWith("cap")||a.hat==="safari")&&/^avatar-(swept-quiff|swept-lock|part|soft-curl|high-curls|textured-tousle|double-bun|hair-bun|bun-wrap)/.test(mesh.name))mesh.setEnabled(false);
     }
   }
   // Character-specific soft daylight fill keeps the facial features readable outdoors.
@@ -938,6 +978,14 @@ export function createExplorer(scene, player, appearance, simple = false) {
     skinHead.position.y=(simple?2.556:2.521)+.007*breath;
     skinHead.rotation.y=.059*Math.sin(clock*1.25)*(1-travel)+.08*twist;
     skinHead.rotation.x=.012*breath-.77*spine.rotation.x;
+    if(studio){
+      face.pose(clock,walk,flight,breath);
+      const shift=(1-travel)*(1-flight)*Math.sin(clock*1.19);
+      spine.rotation.z+=.031*shift;
+      spine.rotation.y+=.063*shift;
+      skinHead.rotation.z-=.019*shift;
+      skinHead.rotation.y-=.046*shift;
+    }
     const dip=Math.sin(tau*stride)**2;
     const height=mix(1.289,mix(1.243-.087*dip,1.15+.108*dip,sprint),walk);
     root.position.y=(height-hipHeight)*legScale*root.scaling.y;
@@ -981,6 +1029,13 @@ export function createExplorer(scene, player, appearance, simple = false) {
       arm.rotation.x=mix(.113+.026*breath+walk*(.12+.19*sprint-swing*(.42+.27*sprint)),i?-.85:.31,flight);
       arm.rotation.z=side*(.025+.012*breath+.034*walk+.2*flight);
       elbow.rotation.x=-.235-walk*(.22+.69*sprint+.095*swing)-.36*flight;
+      if(studio){
+        const rest=(1-walk)*(1-flight);
+        const gesture=Math.sin(clock*1.19+side*.67);
+        arm.rotation.x+=rest*(side*.043+.025*gesture);
+        arm.rotation.z+=side*rest*(.019+.019*gesture);
+        elbow.rotation.x-=rest*(.05+side*.041);
+      }
       wrists[i].rotation.x=.05*breath+.097*walk*Math.cos(phase*tau);
       wrists[i].rotation.y=-side*(.22+.14*walk);
       grips[i].rotation.z=-side*(.07+.14*walk+.43*walk*sprint);
@@ -994,10 +1049,16 @@ export function createExplorer(scene, player, appearance, simple = false) {
       wrists[0].rotation.set(0,Math.PI/2,-.32);
       grips[0].rotation.z=0;
     }
-    for(const {bend,joint} of limbBones)bend.setRotation(new V(joint.rotation.x,0,0),B.Space.LOCAL);
+    for(const {bend,joint,waist} of limbBones){
+      bend.setRotation(new V(joint.rotation.x,0,0),B.Space.LOCAL);
+      if(waist)waist.setRotation(new V(-joint.parent.rotation.x,0,0),B.Space.LOCAL);
+    }
   }
-  const result={simple,ankles,wrists,grips,dress,root,updatePose,head:skinHead,torsoRig,torso,hips,armPivots,legPivots,elbowPivots,kneePivots,meshes,groups,outfits,materials:{nails,skin,complexion,inner,hair,brow,coat,coatEdge,pants,pantsEdge,lip,mouth},fill};
-  result.apply=avatar=>applyExplorerAppearance(result,avatar);
+  const result={simple,neck,ankles,wrists,grips,dress,root,updatePose,head:skinHead,torsoRig,torso,hips,armPivots,legPivots,elbowPivots,kneePivots,meshes,groups,outfits,materials:{nails,skin,complexion,inner,hair,brow,coat,coatEdge,pants,pantsEdge,lip,mouth},fill};
+  result.apply=avatar=>{
+    applyExplorerAppearance(result,avatar);
+    if(studio)studio.fitBody(result,avatar);
+  };
   result.apply(appearance);updatePose();
   return result;
 }

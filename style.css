@@ -340,3 +340,9 @@
 .kit-art{position:relative;overflow:hidden}
 .kit-art::after{content:"";position:absolute;right:0;top:0;width:21%;aspect-ratio:1;background:#193258;border-radius:0 0 0 100%}
 [aria-pressed=true] .kit-art::after{content:"✓";background:#ffe3a1;color:#112440}
+
+/* Opt-in fitting room. Leave room for the movement selector on narrow screens. */
+.fitting .studio-note{display:block;font-size:13px;line-height:1.35;color:#c0dedc;margin:0 0 12px}
+[data-avatar-lab="studio"] .fitting .zoom{gap:5px;align-items:center;min-height:36px}
+[data-avatar-lab="studio"] .fitting .zoom button,#studio-motion{font:600 12px system-ui;min-height:32px;margin:0;padding:5px 9px;white-space:nowrap}
+#studio-motion{width:auto;cursor:pointer;border-radius:15px;color:#ffeaaf;border-color:#af9257;background:#142641}

@@ -7,7 +7,7 @@
   <meta name="description" content="Explore Disneyland Paris Virtual Kingdom, a browser-based 3D park world.">
   <title>Disneyland Paris Virtual Kingdom</title>
   <link rel="preload" as="image" href="./park-title.webp">
-  <link rel="stylesheet" href="./style.css?v=kits21">
+  <link rel="stylesheet" href="./style.css?v=studio1">
   <script src="https://cdn.babylonjs.com/babylon.js"></script>
 </head>
 <body>
@@ -125,11 +125,11 @@
   </main>
   <script>
     // Explicit test mode waits for its optional assets before Enter can fire.
-    if (new URLSearchParams(location.search).get("avatarLab")==="1") {
+    if (["1","studio"].includes(new URLSearchParams(location.search).get("avatarLab"))) {
       const enter=document.getElementById("click-to-play");
       enter.disabled=true;enter.textContent="Preparing avatar preview…";
     }
   </script>
-  <script type="module" src="./game.js?v=hair29"></script>
+  <script type="module" src="./game.js?v=studio1"></script>
 </body>
 </html>

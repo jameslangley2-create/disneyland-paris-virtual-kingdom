@@ -4,22 +4,30 @@ import { resortBackdrop } from "./resort.js?v=1";
 import { daylightSky, lanterns } from "./daylight.js?v=1";
 import { buildGardens } from "./gardens.js?v=1";
 import { finishEsplanade } from "./esplanade-materials.js?v=02";
-import { createExplorer } from "./avatar.js?v=hair29";
-// Branch-only opt-in. The normal game never downloads prototype assets.
-// An incomplete or slow experimental import cannot block the normal loader.
-let anatomicalFactory=null;
-if(new URLSearchParams(location.search).get("avatarLab")==="1"){
- let timer;
- try{
-  const mod=await Promise.race([import("./experiments/anatomical-avatar/anatomical.js"),
-   new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error("Anatomy preview import timed out")),6000);})]);
-  anatomicalFactory=mod.attachGameAnatomy;
-  document.documentElement.dataset.avatarLab="active";
- }catch(error){
-  console.warn("Anatomical preview unavailable; using normal avatar",error);
-  document.documentElement.dataset.avatarLab="fallback";
- }finally{clearTimeout(timer);}
+import { createExplorer } from "./avatar.js?v=studio1";
+// Both preview modes are opt-in. Avoid any extra requests in normal play.
+const avatarLab=new URLSearchParams(location.search).get("avatarLab");
+const studioRequested=avatarLab==="studio";
+let anatomicalFactory=null,studio=null;
+if(avatarLab==="1"||studioRequested){
+  let timer;
+  try{
+    const mod=await Promise.race([
+      studioRequested?import("./experiments/stylised-avatar/stylised.js")
+                     :import("./experiments/anatomical-avatar/anatomical.js"),
+      new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error("Avatar preview timed out")),6000);})
+    ]);
+    if(studioRequested)studio=mod;else anatomicalFactory=mod.attachGameAnatomy;
+    document.documentElement.dataset.avatarLab=studio?"studio":"active";
+  }catch(error){
+    console.warn("Avatar preview unavailable. Using normal avatar.",error);
+    document.documentElement.dataset.avatarLab="fallback";
+  }finally{clearTimeout(timer);}
 }
+// Seed the fitting room from existing saves, but isolate all progress writes,
+// even if the optional model could not load.
+const saveKey=key=>studioRequested?key+"-studio":key;
+const readSave=key=>localStorage.getItem(saveKey(key))??(studioRequested?localStorage.getItem(key):null);
 const canvas = document.getElementById("renderCanvas");
 const engine = new BABYLON.Engine(canvas, true, { preserveDrawingBuffer: true, stencil: true, adaptToDeviceRatio: false });
 // Preferences are deliberately independent of saved avatars and inventory.
@@ -91,6 +99,13 @@ const appearance={
  hair:["#241b18","#503a32","#a8753e","#d8c18a","#8b929c"],
  beard:["none","stubble","moustache","goatee","full beard"]
 };
+if(studio){
+  hairStyles.push("high curls");
+  Object.assign(appearance,studio.options);
+  for(const [key,values] of Object.entries(studio.options))state.avatar[key]=values[0];
+  Object.assign(state.avatar,studio.defaults);
+  equip(state.avatar,kits[0].items,{hat:"none"});
+}
 const shadeNames={skin:["Porcelain","Ivory","Warm beige","Caramel","Golden tan","Chestnut","Deep brown","Espresso"],hair:["Black","Brown","Auburn","Blonde","Silver"]};
 const el=id=>document.getElementById(id);
 const creator=el("character-creator");
@@ -98,13 +113,21 @@ let picked=null,step=0,editing=false;
 function focusPreview(close){
   const camera=previewScene?.activeCamera;
   if(!camera)return;
+  if(studio){
+    if(close&&previewMotion)previewMotion.value="Idle";
+    const aspect=previewEngine.getAspectRatio(camera);
+    camera.setTarget(new BABYLON.Vector3(0,close?2.674:previewMotion?.value==="Jump"?1.89:1.56,0));
+    camera.radius=close?Math.min(3,Math.max(1.56,1.19/aspect)):previewMotion?.value==="Jump"?6.6:5.52;
+    camera.beta=close?1.536:1.438;
+    return;
+  }
   camera.setTarget(new BABYLON.Vector3(0,close?2.61:1.58,0));
   camera.radius=close?2.05:5.55;
   camera.beta=close?1.53:1.46;
 }
 function applySavedLook(){
   try{
-    const a=JSON.parse(localStorage.getItem("vk-avatar"));
+    const a=JSON.parse(readSave("vk-avatar"));
     if(!a)return;
     if(typeof a.name==="string")state.avatar.name=a.name.slice(0,18);
     for(const [k,values] of Object.entries(appearance))if(values.includes(a[k]))state.avatar[k]=a[k];
@@ -170,14 +193,44 @@ function enterWorld(){
   el("touch-controls").classList.remove("hidden");
   canvas.focus({preventScroll:true});
 }
+let previewMotion=null;
 function setupCharacterCreator(){
+  if(studio){
+    const grid=el("looks").querySelector(".creator-grid");
+    for(const [key,name] of Object.entries(studio.labels)){
+      const label=document.createElement("label"),select=document.createElement("select");
+      select.id="creator-"+key;
+      label.append(name,select);
+      grid.append(label);
+    }
+    el("creator-gender").parentElement.after(el("creator-build").parentElement);
+    const note=document.createElement("small");
+    note.className="studio-note";
+    note.textContent="Avatar preview · Changes save separately from your regular character.";
+    el("looks").prepend(note);
+    previewMotion=document.createElement("select");
+    previewMotion.id="studio-motion";
+    previewMotion.setAttribute("aria-label","Preview movement");
+    for(const name of ["Idle","Walk","Run","Jump"])previewMotion.add(new Option(name,name));
+    previewMotion.onchange=()=>focusPreview(false);
+    el("zoom-body").after(previewMotion);
+  }
+  if(studioRequested&&!studio)el("splash-note").textContent="Avatar preview unavailable. Using the standard model with a separate save.";
   el("zoom-face").onclick=()=>focusPreview(true);
   el("zoom-body").onclick=()=>focusPreview(false);
   for(const [key,values] of Object.entries(appearance)){
     const select=el("creator-"+(key==="hairStyle"?"hair-style":key));
     select.innerHTML=values.map((v,i)=>'<option value="'+v+'">'+(shadeNames[key]?.[i]||v[0].toUpperCase()+v.slice(1))+'</option>').join("");
     select.value=state.avatar[key];
-    select.onchange=()=>{state.avatar[key]=select.value;applyAvatarAppearance();focusPreview(key!=="gender");};
+    select.onchange=()=>{
+      state.avatar[key]=select.value;
+      if(studio&&key==="gender"&&["curly","high curls"].includes(state.avatar.hairStyle)){
+        state.avatar.hairStyle=select.value==="female"?"high curls":"curly";
+        el("creator-hair-style").value=state.avatar.hairStyle;
+      }
+      applyAvatarAppearance();
+      focusPreview(key!=="gender"&&key!=="build");
+    };
   }
   const list=el("kit-list");
   list.innerHTML=kits.map(k=>'<button aria-pressed="false"><span class="kit-art"></span>'+k.name+'</button>').join("");
@@ -198,7 +251,7 @@ function setupCharacterCreator(){
     const splash=el("splash-screen");
     splash.classList.add("splash-dismissed");
     window.setTimeout(()=>splash.classList.add("hidden"),650);
-    if(state.avatar.starter)enterWorld();else openCreator();
+    if(state.avatar.starter&&!studio)enterWorld();else openCreator();
   };
   if(document.documentElement.dataset.avatarLab){el("click-to-play").disabled=false;el("click-to-play").textContent="Enter Park";}
 }
@@ -316,14 +369,20 @@ function createDetailedAvatar(scene,player){
     scene.skeletons.filter(s=>!skeletons.has(s)).forEach(s=>s.dispose());
   }
   try{
-    const parts=createExplorer(scene,player,state.avatar);
+    const parts=createExplorer(scene,player,state.avatar,false,studio);
     return anatomicalFactory?anatomicalFactory(scene,parts,state.avatar):parts;
   }catch(error){
     discard();
-    if(anatomicalFactory){
+    if(anatomicalFactory||studio){
       console.warn("Experimental avatar construction failed; restoring normal avatar:",error);
       document.documentElement.dataset.avatarLab="fallback";
-      anatomicalFactory=null;
+      // The world is created before the menus. Remove controls for a model
+      // which failed construction so every remaining field has a select.
+      if(studio&&!previewMotion){
+        for(const key of Object.keys(studio.options))delete appearance[key];
+        hairStyles.splice(hairStyles.indexOf("high curls"),1);
+      }
+      if(!previewMotion)anatomicalFactory=studio=null;
       try{return createExplorer(scene,player,state.avatar);}
       catch(normalError){discard();console.error("Normal avatar restoration failed:",normalError);}
     }
@@ -1138,7 +1197,7 @@ function initAvatarPreview(){
     previewEngine=new BABYLON.Engine(canvas,true,{preserveDrawingBuffer:false,stencil:true});
     previewEngine.setHardwareScalingLevel(1/renderScale());
     previewScene=new BABYLON.Scene(previewEngine);previewScene.shadowsEnabled=prefs.shadows;
-    previewScene.clearColor=new BABYLON.Color4(.13,.19,.27,1);
+    previewScene.clearColor=studio?new BABYLON.Color4(.26,.34,.435,1):new BABYLON.Color4(.13,.19,.27,1);
     const hemi=new BABYLON.HemisphericLight("preview-hemi",new BABYLON.Vector3(0,1,0),previewScene);hemi.intensity=.61;hemi.groundColor=new BABYLON.Color3(.30,.27,.25);
     const key=new BABYLON.DirectionalLight("preview-key",new BABYLON.Vector3(-.45,-.8,-.7),previewScene);key.position.set(3,5,6);key.intensity=.58;
     const rim=new BABYLON.DirectionalLight("preview-rim",new BABYLON.Vector3(.4,-.5,.8),previewScene);rim.intensity=.36;rim.diffuse=new BABYLON.Color3(.78,.87,1);
@@ -1152,7 +1211,18 @@ function initAvatarPreview(){
       root.getChildMeshes().filter(m=>m.getTotalVertices()>100).forEach(m=>shadows.addShadowCaster(m));
     }
     previewEngine.resize();
-    previewEngine.runRenderLoop(()=>{if(previewScene&&!document.getElementById("character-creator").classList.contains("hidden")){previewParts?.updatePose?.(Math.min(.05,previewEngine.getDeltaTime()/1000));previewScene.render();}});
+    let jumpClock=0;
+    previewEngine.runRenderLoop(()=>{
+      if(!previewScene||creator.classList.contains("hidden"))return;
+      const dt=Math.min(.05,previewEngine.getDeltaTime()/1000);
+      const move=previewMotion?.value;
+      const run=move==="Run",speed=run?10:move==="Walk"?6:0;
+      jumpClock=move==="Jump"?(jumpClock+dt)%1.75:0;
+      const t=Math.min(1,jumpClock/.79);
+      root.position.y=.67*4*t*(1-t);
+      previewParts?.updatePose?.(dt,speed,run,root.position.y>.001);
+      previewScene.render();
+    });
   }catch(error){console.error("Character preview unavailable:",error);disposeAvatarPreview();}
 }
 function disposeAvatarPreview(){
@@ -1168,9 +1238,9 @@ function disposeAvatarPreview(){
   catch(error){console.warn("Preview engine cleanup failed",error);}
 }
 window.addEventListener("resize",()=>{if(previewEngine)previewEngine.setHardwareScalingLevel(1/renderScale());});
-try{const progress=JSON.parse(localStorage.getItem("vk-progress")||"null");if(progress){if(Number.isFinite(progress.coins))state.coins=Math.max(0,progress.coins);if(Array.isArray(progress.ownedItems))state.ownedItems=progress.ownedItems.filter(x=>typeof x==="string");if(Array.isArray(progress.discoveries))progress.discoveries.forEach(x=>{if(["castle","emporium"].includes(x))state.discoveries.add(x);});ui.coins.textContent=state.coins;updateQuest();}}catch(_){}
-try{const inv=JSON.parse(localStorage.getItem("vk-inventory")||"null");if(inv){if(Array.isArray(inv.pins))state.pins=inv.pins.filter(id=>!!pinById(id));if(Array.isArray(inv.displayedPins))state.displayedPins=inv.displayedPins.filter(id=>state.pins.includes(id)).slice(0,15);if(state.displayedPins.length===0&&state.pins.length)state.displayedPins=state.pins.slice(0,Math.min(3,state.pins.length));if(state.pins.includes(inv.activePin))state.activePin=inv.activePin;if(Array.isArray(inv.items))state.inventoryItems=inv.items;}}catch(_){}
-if(!state.pins.length){const legacy={"Castle Discovery Pin":"castle-pin","Café Belle Pin":"cafe-pin","Discovery Arcade Pin":"arcade-pin","Castle Gifts Pin":"gifts-pin","Bakery Treat Pin":"bakery-pin"};try{const old=JSON.parse(localStorage.getItem("vk-progress")||"null");if(Array.isArray(old?.pins)){state.pins=old.pins.map(x=>legacy[x]).filter(Boolean);state.displayedPins=state.pins.slice(0,Math.min(3,state.pins.length));}}catch(_){}}
+try{const progress=JSON.parse(readSave("vk-progress")||"null");if(progress){if(Number.isFinite(progress.coins))state.coins=Math.max(0,progress.coins);if(Array.isArray(progress.ownedItems))state.ownedItems=progress.ownedItems.filter(x=>typeof x==="string");if(Array.isArray(progress.discoveries))progress.discoveries.forEach(x=>{if(["castle","emporium"].includes(x))state.discoveries.add(x);});ui.coins.textContent=state.coins;updateQuest();}}catch(_){}
+try{const inv=JSON.parse(readSave("vk-inventory")||"null");if(inv){if(Array.isArray(inv.pins))state.pins=inv.pins.filter(id=>!!pinById(id));if(Array.isArray(inv.displayedPins))state.displayedPins=inv.displayedPins.filter(id=>state.pins.includes(id)).slice(0,15);if(state.displayedPins.length===0&&state.pins.length)state.displayedPins=state.pins.slice(0,Math.min(3,state.pins.length));if(state.pins.includes(inv.activePin))state.activePin=inv.activePin;if(Array.isArray(inv.items))state.inventoryItems=inv.items;}}catch(_){}
+if(!state.pins.length){const legacy={"Castle Discovery Pin":"castle-pin","Café Belle Pin":"cafe-pin","Discovery Arcade Pin":"arcade-pin","Castle Gifts Pin":"gifts-pin","Bakery Treat Pin":"bakery-pin"};try{const old=JSON.parse(readSave("vk-progress")||"null");if(Array.isArray(old?.pins)){state.pins=old.pins.map(x=>legacy[x]).filter(Boolean);state.displayedPins=state.pins.slice(0,Math.min(3,state.pins.length));}}catch(_){}}
 if(!state.activePin&&state.displayedPins.length)state.activePin=state.displayedPins[0];
 
 applySavedLook();setupCharacterCreator();applyAvatarAppearance();
@@ -1212,9 +1282,9 @@ function updateQuest(){
   if(!ui.panel.classList.contains("hidden")&&ui.panelTitle.textContent==="Quest Journal")openPanel("quest");
 }
 function discover(id,label){if(state.discoveries.has(id))return;state.discoveries.add(id);updateQuest();showToast("Discovery unlocked: "+label+" · +50 coins"+(state.discoveries.size===2?" · Esplanade hoodie unlocked":""));state.coins+=50;ui.coins.textContent=state.coins;saveProgress();}
-function saveAvatar(){try{localStorage.setItem("vk-avatar",JSON.stringify(state.avatar));return true;}catch(_){return false;}}
-function saveProgress(){try{localStorage.setItem("vk-progress",JSON.stringify({coins:state.coins,ownedItems:state.ownedItems,discoveries:[...state.discoveries]}));}catch(_){}saveInventory();}
-function saveInventory(){try{localStorage.setItem("vk-inventory",JSON.stringify({pins:state.pins,displayedPins:state.displayedPins,activePin:state.activePin,items:state.inventoryItems}));}catch(_){}}
+function saveAvatar(){try{localStorage.setItem(saveKey("vk-avatar"),JSON.stringify(state.avatar));return true;}catch(_){return false;}}
+function saveProgress(){try{localStorage.setItem(saveKey("vk-progress"),JSON.stringify({coins:state.coins,ownedItems:state.ownedItems,discoveries:[...state.discoveries]}));}catch(_){}saveInventory();}
+function saveInventory(){try{localStorage.setItem(saveKey("vk-inventory"),JSON.stringify({pins:state.pins,displayedPins:state.displayedPins,activePin:state.activePin,items:state.inventoryItems}));}catch(_){}}
 
 // Simple illustrated zone map shared by the mini-map and full-screen map.
 function drawZoneMap(canvas,zoom=1,mini=false){
