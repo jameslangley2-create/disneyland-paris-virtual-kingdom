@@ -1,4 +1,5 @@
 import {guideLayout} from './layout.js?v=4';
+import {buildEsmeralda} from './esmeralda.js?v=1';
 // Build guides from the same joint-local explorer rig used by guests. Only
 // the visible neutral-pose mesh is retained, batched by material, avoiding a
 // duplicate dressing room, animated limbs, inactive styles or shadow casters.
@@ -10,6 +11,19 @@ export function buildParkGuides(scene,makeAvatar,onTalk,{withHotelLobby=false,pl
     const source=new B.TransformNode("park-guide-source",scene);
     const root=new B.TransformNode("park-guide-"+placement.id,scene);
     try{
+      if(placement.fortune){
+        // A cabinet-bound clockwork automaton rather than a generic cast
+        // member. Keep the same action/interaction contract and fixed root.
+        const actor=buildEsmeralda(scene,root);
+        source.dispose(false,false);
+        root.position.set(placement.x,0,placement.z);root.rotation.y=placement.yaw;
+        const guide={...placement,root,meshes:actor.meshes,clockwork:actor};
+        const action=new B.ActionManager(scene);
+        action.registerAction(new B.ExecuteCodeAction(B.ActionManager.OnPickTrigger,()=>onTalk(guide)));
+        for(const m of actor.meshes){m.isPickable=true;m.actionManager=action;}
+        guides.push(guide);
+        continue;
+      }
       const look={face:"oval",outfitStyle:"classic",trousers:"#26364b",bottoms:"chinos",
         shoes:"boots",hat:"none",glasses:"none",beard:"none",earrings:"none",freckles:"none",build:"average",
         eyeShape:"almond",eyeSize:"medium",brows:"natural",nose:"classic",...placement.look};
@@ -129,6 +143,11 @@ export function updateParkGuides(guides,p,dt,{gateOpened=false,reduceMotion=fals
     if(!visible)continue;
     const angle=Math.atan2(dx,dz)-g.yaw;
     const toward=Math.max(-.52,Math.min(.52,Math.atan2(Math.sin(angle),Math.cos(angle))));
+    if(g.clockwork){
+      g.root.rotation.y=g.yaw;
+      g.clockwork.update(dt,d<6?toward:0,reduceMotion,talking===g.id);
+      continue;
+    }
     const target=g.yaw+(d<6&&!reduceMotion&&talking!==g.id?toward:0);
     if(talking===g.id||reduceMotion)g.root.rotation.y=target;
     else g.root.rotation.y+=(target-g.root.rotation.y)*Math.min(1,dt*3.6);

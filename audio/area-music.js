@@ -17,7 +17,10 @@ export function createAreaMusic({
  url=new URL('./village-arrival-loop.mp3?v=1',import.meta.url).href,
  createAudio=src=>new Audio(src),
  createContext=()=>{const A=globalThis.AudioContext||globalThis.webkitAudioContext;return A?new A():null;},
- fadeSeconds=1.5
+ fadeSeconds=1.5,
+ eligible=inEntranceMusicArea,
+ gainScale=zone=>zone?.cutoffZ!==undefined&&zone.x<=39.45?clamp((zone.z-zone.cutoffZ)/5,0,1):1,
+ hardStop=zone=>zone?.entered&&!zone.indoors&&Number.isFinite(zone.z)&&zone.z<=cutoff(zone)
 }={}){
  let media=null,ctx=null,gain=null,unlocked=false,blocked=false,pending=false,failed=false,disposed=false;
  let level=.75,current=0,wanted=false;
@@ -52,9 +55,9 @@ export function createAreaMusic({
   if(zone?.hidden){suspend();return;}
   // Fade *before* the station's Main Street-facing boundary. Fast movement
   // cannot carry the music beyond that point, even before time-based fade settles.
-  if(zone?.entered&&!zone.indoors&&Number.isFinite(zone.z)&&zone.z<=cutoff(zone)){suspend();return;}
-  const scale=zone?.cutoffZ!==undefined&&zone.x<=39.45?clamp((zone.z-zone.cutoffZ)/5,0,1):1;
-  wanted=inEntranceMusicArea(zone)&&level>0&&scale>0;
+  if(hardStop(zone)){suspend();return;}
+  const scale=clamp(Number(gainScale(zone))||0,0,1);
+  wanted=eligible(zone)&&level>0&&scale>0;
   if(wanted&&unlocked)attemptPlay();
   const target=wanted?level*scale:0;
   const step=clamp(Number(dt)||0,0,.25)/Math.max(.05,fadeSeconds);

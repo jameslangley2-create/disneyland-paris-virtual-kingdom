@@ -1,0 +1,64 @@
+/* Original VMK-inspired Shop of Fortunes. Scoped to Emporium only. */
+#panel-backdrop.emporium-shop-panel{padding:12px;background:radial-gradient(ellipse at 50% 36%,#0d345b88,#020715c7);backdrop-filter:blur(3px)}
+#panel-backdrop.emporium-shop-panel .panel{width:min(690px,100%);max-height:min(775px,92%);padding:19px 18px 16px;border:2px solid #d8b96a;border-radius:20px;background:linear-gradient(140deg,#194d76,#102b53 65%,#081b36);box-shadow:inset 0 0 0 4px #70b6d431,0 20px 55px #000b;color:#fce9b8}
+#panel-backdrop.emporium-shop-panel .panel .eyebrow{color:#aad8e7;letter-spacing:3px;font-size:9px}
+#panel-backdrop.emporium-shop-panel .panel h2{margin:3px 0 8px;color:#ffe6a1;font:700 27px Georgia,serif;text-shadow:0 2px 1px #0b2549}
+#panel-backdrop.emporium-shop-panel .close{z-index:2;color:#fcdf8f}
+.vkshop,.vkshop *{box-sizing:border-box}
+.vkshop-banner{display:grid;grid-template-columns:1fr auto;gap:2px 9px;align-items:center;border:1px solid #b9e0ea65;border-radius:12px;background:radial-gradient(ellipse at 20% 40%,#4594ba 0,#23608c 45%,#1a436f 100%);padding:9px 11px;box-shadow:inset 0 0 0 2px #d6dca636}
+.vkshop-tag{grid-column:1;font:700 clamp(13px,3vw,19px) Georgia,serif;color:#ffebaf;letter-spacing:1px}
+.vkshop-intro{grid-column:1;font:600 10px system-ui,sans-serif;color:#e2eff5}
+.vkshop-wallet{grid-column:2;grid-row:1/3;display:grid;grid-template-columns:auto auto;justify-items:center;align-items:center;column-gap:5px;border:1px solid #efc76b;border-radius:18px;background:#0d2442;padding:5px 8px;color:#ffe6a6}
+.vkshop-coin{grid-row:1/3;display:grid;place-items:center;width:26px;height:26px;background:linear-gradient(#ffe7a1,#be832f);color:#5c3b19;border:2px solid #ffe9b8;border-radius:50%;font-size:16px;font-weight:bold}.vkshop-wallet strong{font-size:15px}.vkshop-wallet small{font:600 8px system-ui;white-space:nowrap}
+.vkshop-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin:10px 0 8px}
+.vkshop-tab{border:1px solid #84b9d8;border-bottom:3px solid #2b6186;border-radius:9px 9px 4px 4px;background:linear-gradient(#2876a2,#1b4b73);color:#def2fd;padding:9px 3px;min-width:0;font:700 clamp(9px,2.5vw,14px) system-ui,sans-serif;cursor:pointer;touch-action:manipulation;white-space:nowrap}
+.vkshop-tab[aria-pressed=true]{background:linear-gradient(#ffeab0,#e2b85d);color:#183c53;border-color:#fff1bb;border-bottom:3px solid #b28338}
+.vkshop-body{display:grid;grid-template-columns:1.1fr .9fr;gap:10px;min-width:0}
+.vkshop-items,.vkshop-detail{border:1px solid #91cadc73;border-radius:11px;background:linear-gradient(#102e51,#0b2343);min-width:0;padding:8px}
+.vkshop-items{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-content:start;gap:6px;max-height:348px;overflow:auto;scrollbar-width:thin;scrollbar-color:#c7a85f #183c60}
+.vkshop-card{border:1px solid #81b9d67d;border-radius:8px;background:linear-gradient(#264e75,#15314f);color:#f4e8c0;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:5px 3px;min-height:92px;min-width:0;cursor:pointer;box-shadow:none}
+.vkshop-card[aria-pressed=true]{border:2px solid #f3d36f;background:linear-gradient(#3e7194,#21445e);box-shadow:0 0 11px #eacc6977;padding:4px 2px}
+.vkshop-card-name{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font:600 9px/1.1 system-ui;text-align:center;margin:3px 0;min-height:20px}
+.vkshop-card-price{color:#f8d88e;font:700 10px system-ui}
+.vkshop-art{width:52px;height:52px;display:grid;place-items:center;min-width:0;overflow:hidden}
+.vkshop-art svg,.vkshop-art .pin-svg{max-width:100%;max-height:100%;width:100%;height:100%;display:block;filter:drop-shadow(0 3px 2px #0717259c)}
+.vkshop-detail{display:flex;flex-direction:column;align-items:center;text-align:center;justify-content:flex-start;padding:12px 9px;min-height:244px}
+.vkshop-preview{display:grid;place-items:center;background:radial-gradient(circle,#5d92b5 0,#1e4a70 55%,#112b4a 90%);border:1px solid #b4e1ef6b;border-radius:12px;width:100%;height:112px}
+.vkshop-preview .vkshop-art{width:100px;height:100px;margin:3px}
+.vkshop-category{font:700 9px system-ui;color:#86d4e8;letter-spacing:1.5px;margin-top:8px}
+.vkshop-detail h3{font:700 19px Georgia,serif;line-height:1.1;color:#ffe9a8;margin:4px 0}
+.vkshop-description{font:500 11px/1.4 system-ui;color:#d2e1ee;margin:3px 0 10px}
+.vkshop-buy{margin-top:auto;width:95%;min-height:43px;background:linear-gradient(#fff0b2,#d4a741);border:1px solid #ffedab;border-radius:9px;color:#14344d;font:800 13px system-ui;cursor:pointer;box-shadow:0 3px 0 #926b25}
+.vkshop-buy:disabled{opacity:.65;box-shadow:none;cursor:default}
+.vkshop-reward{background:#253e64;border:1px solid #e4c2688c;border-radius:9px;padding:7px;font:600 11px/1.4 system-ui;color:#ffeab2}
+.vkshop-empty{grid-column:1/-1;align-self:start;min-height:120px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;text-align:center;color:#d9e8f2;font:500 12px system-ui;padding:8px}
+.vkshop-empty span{font-size:31px;color:#f2d88c}
+.vkshop-empty p{margin:0}
+.vkshop button:focus-visible{outline:2px solid #fffac2;outline-offset:2px}
+@media(max-width:520px){
+ #panel-backdrop.emporium-shop-panel{padding:7px}
+ #panel-backdrop.emporium-shop-panel .panel{padding:13px 9px;max-height:94%;border-radius:14px}
+ #panel-backdrop.emporium-shop-panel .panel h2{font-size:23px}
+ .vkshop-body{grid-template-columns:1fr;gap:7px}
+ .vkshop-items{grid-template-columns:repeat(3,minmax(0,1fr));max-height:206px;padding:5px;gap:5px}
+ .vkshop-card{min-height:86px}
+ .vkshop-detail{display:grid;grid-template-columns:minmax(83px,.75fr) 1.25fr;gap:2px 8px;align-items:center;min-height:132px;text-align:left;padding:7px}
+ .vkshop-preview{grid-row:1/5;height:104px}.vkshop-preview .vkshop-art{width:79px;height:79px}
+ .vkshop-detail h3{font-size:16px}.vkshop-category,.vkshop-description{margin:0}
+ .vkshop-buy,.vkshop-reward{grid-column:2;width:100%;margin:0}
+ .vkshop-empty{min-height:83px}
+}
+.vkshop-art .pin-art{width:100%;height:100%;flex:none;margin:0}
+#game-shell.emporium-room .topbar{background:linear-gradient(90deg,#231427c9,#102c4eb0)}
+#game-shell.emporium-room .mini-map-open{border-color:#d8b76d;background:#172d4de8}
+#game-shell.emporium-room .toolbar{background:linear-gradient(145deg,#243a67f0,#101d3bf4);border-color:#d8b76d}
+#game-shell.emporium-fortune .conversation{background:linear-gradient(140deg,#3c2542,#172748);border-color:#e3c168}
+#game-shell.emporium-room #emporium-action.inside-lobby{background:linear-gradient(#ffe8a1,#d1a154);color:#462f34}
+#game-shell.emporium-room .toast{white-space:normal;text-align:center;max-width:90%}
+.emporium-view{position:absolute;left:max(12px,env(safe-area-inset-left));top:100px;z-index:7;min-height:36px;padding:8px 12px;border:1px solid #dfbd70;border-radius:12px;background:linear-gradient(145deg,#3a5b8c,#182840);color:#ffedb5;box-shadow:0 5px 15px #0007;font:700 10px 'DM Sans',system-ui,sans-serif;letter-spacing:.65px;cursor:pointer;touch-action:manipulation}
+.emporium-view[aria-pressed=true]{background:linear-gradient(#fae8b5,#cda44f);color:#272541}
+#game-shell:is(.interacting,.panel-open,.profile-open)>.emporium-view{display:none!important}
+@media(max-width:520px){.emporium-view{top:91px;left:10px;font-size:9px;padding:7px 9px;min-height:34px}}
+/* Music has its own top-left control; keep both independently tappable. */
+.emporium-view{top:calc(130px + env(safe-area-inset-top))}
+@media(max-width:520px){.emporium-view{top:calc(129px + env(safe-area-inset-top))}}
