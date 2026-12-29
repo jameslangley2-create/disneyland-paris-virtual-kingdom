@@ -1,4 +1,6 @@
 import {buildLandmarks} from "./models/resort-landmarks/landmarks.js?v=2";
+import {buildRockCafe,prepareRockCafe,scenicPlacement} from "./models/rock-cafe/cafe.js?v=1";
+prepareRockCafe();
 // Scenic silhouettes beyond the walkable courtyard. No portals or map markers.
 export function resortBackdrop(scene){
   const B=BABYLON,M=B.MeshBuilder,V=B.Vector3;
@@ -54,6 +56,9 @@ export function resortBackdrop(scene){
     for(let i=0;i<27;i++){
       const z=44+4.65*i;
       oval(mist,s*(86+6*Math.cos(i)),0,z,44,18+11*Math.cos(i*1.7),29);
+      // Keep a sightline through the exterior tree belt to the closed café.
+      // The actual Esplanade wall, gardens and collision footprint are unchanged.
+      if(s===1&&Math.abs(z-scenicPlacement.z)<12)continue;
       const h=6+2*Math.sin(i*4.3+s);
       oval(i%3?pine:lime,s*(47+Math.sin(i)*2),1.5,z,10,h,10);
       tower(i%2?pine:lime,s*52,5,z,h*1.85,4.5,.08,9);
@@ -126,6 +131,8 @@ export function resortBackdrop(scene){
   tower(gold,bx,14.99,bz,.18,4,4,16);
   line(ink,[bx,14,bz],[bx,0,bz],.075);
   flush("balloon");
+  // Closed future restaurant on the eastern resort skyline; no shop/portal.
+  buildRockCafe(scene,null,scenicPlacement);
   buildLandmarks(scene).then(root=>{
     if(!root||scene.isDisposed)return;
     for(const mesh of fallback)mesh.dispose(false,false);

@@ -1,6 +1,6 @@
 import {clothing,kits,owned,equip,buyClothing,slots} from "./wardrobe.js?v=1";
 import {buildPerimeter,atBoundary} from "./perimeter.js?v=1";
-import { resortBackdrop } from "./resort.js?v=3";
+import { resortBackdrop } from "./resort.js?v=4";
 import { daylightSky, lanterns } from "./daylight.js?v=2";
 import { buildGardens } from "./gardens.js?v=seats1";
 import {hubBenches,promenadeBenches,gardenFootprints,gardenFixtures,promenadeBoxes,promenadeCircles,boxBlocks,circleBlocks,nearestSeat,seatPosition,standPosition,worldPoint} from "./park-collision.js?v=1";
