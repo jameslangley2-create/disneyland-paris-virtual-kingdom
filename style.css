@@ -434,3 +434,21 @@
 
 #caseys-action{background:linear-gradient(135deg,#fff1d1,#e6b56a);color:#6d2324}
 #game-shell.interacting > #caseys-action,#game-shell.panel-open > #caseys-action{display:none!important}
+
+/* Online mode status is only present for signed-in park sessions. */
+.online-status{position:absolute;left:50%;top:100%;transform:translateX(-50%);padding:4px 10px;border-radius:9px;background:#132938e8;color:#f5dfaa;max-width:85vw;font-size:10px;white-space:nowrap;pointer-events:none}.online-status[hidden],#play-guest[hidden],#account-action[hidden]{display:none!important}
+
+/* Title artwork contains its original Enter Park / Settings buttons. The
+   account buttons are real, visible accessible labels, not invisible hotspots. */
+.account-title-options{position:absolute;left:3%;bottom:3.5%;width:26%;display:flex;flex-wrap:wrap;gap:7px;align-items:center;justify-content:flex-start;z-index:3}
+.splash-content button.title-account-action{position:relative;display:inline-flex;align-items:center;justify-content:center;min-height:44px;max-width:100%;padding:8px 13px;border:1px solid #edd09b;border-radius:18px;background:linear-gradient(160deg,#fff1c5,#c8a15f);color:#19313f;font:750 clamp(10px,1.1vw,14px) system-ui,sans-serif;text-align:center;cursor:pointer;box-shadow:0 3px 9px #15264099}
+.account-title-options small{flex-basis:100%;display:block;max-width:100%;color:#fff5df;background:#142b4ee8;border-radius:7px;padding:6px 8px;font:600 clamp(8px,.9vw,12px) system-ui,sans-serif;text-align:left}
+.splash-content #click-to-play.online-title-action{background:linear-gradient(150deg,#fff1c9,#c8a15f);border:2px solid #f9dc9d;color:#19313f;font:800 clamp(14px,2.2vw,31px) Georgia,serif;text-shadow:none;box-shadow:0 5px 17px #06162c99}
+.title-account-action:focus-visible{outline:3px solid #fff;outline-offset:3px}
+@media (orientation:portrait) and (max-width:800px){
+ .splash-content{gap:clamp(6px,1.35dvh,17px)}
+ .account-title-options{position:relative;left:auto;bottom:auto;width:min(88vw,380px);gap:6px;justify-content:center}
+ .splash-content button.title-account-action{font-size:13px;min-height:42px}
+ .account-title-options small{text-align:center;font-size:11px;padding:5px 8px}
+ .splash-content #click-to-play.online-title-action{font-size:clamp(18px,5vw,27px)}
+}

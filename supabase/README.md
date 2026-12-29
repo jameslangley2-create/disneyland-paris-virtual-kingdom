@@ -1,0 +1,32 @@
+# Online accounts and shared-world foundation
+
+The browser still supports local guest play. A registered online account starts with 250 Park Coins, its own private avatar and inventory, and no imported guest wallet, collections, purchases, discoveries or rewards. Local guest data is not an authoritative account balance. Device-local rendering preferences, a position in the park, and exported photos are not synced.
+
+## Deployment (project owner)
+1. Use a dedicated Supabase project and apply `migrations/20261229160000_virtual_kingdom_online.sql` with the project's migration runner or SQL Editor as the privileged project database owner. Do not run it against unrelated production data. The migration creates the private schema, its data, functions and private Realtime policies in one transaction.
+2. Enable email authentication with email confirmation. Configure HTTPS game URL as the Site URL and exact allowed redirect destination(s). Disable anonymous sign-ins; the database additionally denies JWTs marked anonymous.
+3. In Realtime settings turn off **Allow public access**. The two supported private topics are `vk:world:esplanade` and `vk:world:park`. The browser must create private channels, authenticated Broadcast and Presence only. Never publish account data to Realtime or subscribe to profile table changes. This SQL intentionally grants neither anonymous Realtime subscriptions to these topics nor any public RPC execution.
+4. Put only the project's public URL and publishable/anon key in the browser configuration (never the service-role key, secret key, database password or JWT secret). Review email rate limits, abuse controls, RLS, two-account functional testing and actual private-channel tests before enabling online access to the public.
+5. Keep chat, direct messages, player trading, public email addresses and advertising disabled. A moderated launch requires privacy, moderation and abuse-handling design, especially given the game's potential young audience.
+
+## API contract
+All three RPCs are authenticated, use `auth.uid()` as the exclusive profile identity, have a fixed search path, and expose only a narrow server-controlled operation. No user ID, price, amount, balances or owned-item arrays are accepted.
+
+- `vk_get_profile()` creates a default row idempotently and returns
+  `{avatar, coins, pins, displayedPins, activePin, ownedItems, discoveries, meetGreetings, version}`. Avatar starts as null; collection fields are arrays.
+- `vk_save_profile(p_avatar jsonb, p_displayed_pins text[], p_active_pin text)` returns that full profile. The avatar is sanitized from the actual creator choices and canonical wardrobe options; a valid starter choice is locked on first save, and an unequipped or purchased outfit can only be selected if owned. Unknown avatar fields are removed. Null avatar retains current avatar; null display array retains display selection; an empty array clears all displayed pins. A non-null display array is de-duplicated, filtered to owned pins, ordered and capped at 15. Active pin must be displayed or becomes null.
+- `vk_economy_action(p_kind text, p_id text)` returns `{status, profile}`. Supported kinds: `buy_pin` + catalog pin ID, `buy_clothing` + raw clothing ID, `claim` + castle, emporium, mickey, minnie or donald. Status is purchased, claimed, owned, insufficient or invalid. Duplicate requests do not debit or award again. Purchases use server-owned prices, and failed requests return canonical state. Both discovery claims together unlock the hoodie; it cannot be bought for zero. Hotel costs 200 and Casey's 100. Existing wardrobe/economy catalogs match the game.
+
+Transactions lock one profile row before mutations so competing devices cannot double-award or overspend. Version is monotonic on accepted mutations; stale response snapshots should be ignored when the browser has seen a higher version. Avatar and lanyard settings are last-writer-wins; the SQL never overwrites wallet or inventory from a snapshot. Writes survive session/device changes via the same account. The backend allows no direct table reads/writes by unprivileged roles; server-only catalog changes require an administrator migration.
+
+## Security boundary and limits
+The database prevents false balances, client pricing, duplicate rewards and duplicate purchases. This is the initial **multiplayer foundation**, not an authoritative game server: the registered client can still assert that it visited a discovery/greeting or visited a particular shop, and a private Broadcast/Presence participant can spoof its ephemeral movement/appearance messages. Finite reward allowlists and one-time claims cap direct reward inflation, but an authoritative simulation, event verification, abuse reporting, rate limiting, trust rules and moderation are still required before a shared competitive economy or trading can be enabled. Remote visuals must be treated as untrusted, size-checked ephemeral display data. Never include secrets or account profile fields beyond explicitly intended public avatar metadata in presence payloads.
+
+## Local PostgreSQL test
+```sh
+# Install into a temporary directory, without altering this browser game's dependencies.
+mkdir -p /tmp/vk-pgtest
+npm install --prefix /tmp/vk-pgtest --no-save --ignore-scripts @electric-sql/pglite
+PGLITE_MODULE=/tmp/vk-pgtest/node_modules/@electric-sql/pglite/dist/index.js node tests/online-db.mjs
+```
+The test runs the actual SQL migration under PostgreSQL WASM with simulated Supabase auth roles/JWT settings and Realtime topic function. It validates account isolation, permissions, catalog parity, starter immutability, avatar sanitization, one-time rewards, ownership and lanyard handling. PGlite runs a single database connection; duplicate requests are exercised, but separate concurrent connections and actual Supabase websocket policy behavior must be tested on a deployed project. No real accounts or Supabase service are needed for this local test.

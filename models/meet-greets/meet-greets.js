@@ -148,7 +148,7 @@ export function buildMeetGreets(scene,onPick=()=>{}){
  }
  return actors;
 }
-export function createMeetGreets({world,state,canvas,engine,canStart,releaseControls,onReward,onToast,doc=document}){
+export function createMeetGreets({world,state,canvas,engine,canStart,releaseControls,onReward,onToast,claimOnline=()=>false,onClaim,doc=document}){
  const B=BABYLON,shell=doc.getElementById("game-shell");
  if(!doc.getElementById("meet-greet-styles")){
   const link=doc.createElement("link");link.id="meet-greet-styles";link.rel="stylesheet";link.href=new URL("./meet-greet.css",import.meta.url).href;doc.head.append(link);
@@ -186,9 +186,17 @@ export function createMeetGreets({world,state,canvas,engine,canStart,releaseCont
   p.position.set(g.poseX,0,g.poseZ);p.rotation.y=g.yaw;world.scene.activeCamera=view;frame();
   prompt.classList.add("hidden");shell.classList.add("meet-posing");
   title.textContent="Meet "+g.name;line.textContent=g.greeting;
-  const amount=grantMeetGreeting(state,g.id);
-  if(amount){onReward?.(amount,g);reward.textContent="+100 Park Coins • First greeting!";reward.dataset.earned="true";}
-  else{reward.textContent="Already greeted • Free repeat photos";reward.dataset.earned="false";}
+  const showReward=amount=>{
+   if(amount){onReward?.(amount,g);reward.textContent="+100 Park Coins • First greeting!";reward.dataset.earned="true";}
+   else{reward.textContent="Already greeted • Free repeat photos";reward.dataset.earned="false";}
+  };
+  if(claimOnline()){
+   const visiting=session;reward.textContent="Checking online greeting…";reward.dataset.earned="false";
+   Promise.resolve(onClaim?.(g.id)).then(amount=>{if(session!==visiting)return;showReward(amount===100?100:0);}).catch(()=>{
+    if(session!==visiting)return;
+    reward.textContent="Online reward unavailable • visit again to retry.";reward.dataset.earned="false";
+   });
+  }else showReward(grantMeetGreeting(state,g.id));
   take.textContent="📷 Take photo";take.disabled=false;panel.classList.remove("hidden");take.focus({preventScroll:true});
   return true;
  }

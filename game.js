@@ -28,7 +28,10 @@ import {hotelPin,hotelReceptionist,purchaseHotelPin} from "./models/hotel-lobby/
 import {buildCaseysRoom} from "./models/caseys/room.js?v=1";
 import {caseysRoom,caseysSpawn,caseysReturn,nearCaseysEntry,nearCaseysExit,caseysBlocks,caseysCameraRadius,drawCaseysMap} from "./models/caseys/layout.js?v=1";
 import {caseysPin,caseysAttendant,purchaseCaseysPin,caseysPinArt} from "./models/caseys/attendant.js?v=1";
-import {createMeetGreets,greetingIds} from "./models/meet-greets/meet-greets.js?v=2";
+import {createAccountController} from "./online/account.js?v=1";
+import {createMultiplayer} from "./online/multiplayer.js?v=1";
+import {normalizeProfile,applyAccountEconomy,createOperationQueue} from "./online/progress.js?v=1";
+import {createMeetGreets,greetingIds} from "./models/meet-greets/meet-greets.js?v=online1";
 import {guideLayout,guideBlocks,nearestGuide,guideDirections,guideInRange} from "./models/park-guides/layout.js?v=3";
 
 prepareHotel();
@@ -146,6 +149,11 @@ const creator=el("character-creator");
 let picked=null,step=0,editing=false,room=null;
 let framingFace=false,turning=false;
 const originalDetails={};
+const newAccountAvatar={...state.avatar};
+let account=null,onlineMode=false,onlineProfile=null,onlineUserId=null,worldEntered=false,multiplayer=null;
+let activePanelType=null,accountStatus="guest",candidateUserId=null,profileLoading=false,profileLoadPromise=null;
+const accountQueue=createOperationQueue(),pendingClaims=new Set(),claimRetry=new Map();
+
 function focusPreview(close){
   framingFace=close;
   if(studio){
@@ -169,9 +177,9 @@ function focusPreview(close){
   camera.radius=close?2.05:5.55;
   camera.beta=close?1.53:1.46;
 }
-function applySavedLook(){
+function applySavedLook(profileAvatar){
   try{
-    const a=JSON.parse(readSave("vk-avatar"));
+    const a=profileAvatar===undefined?JSON.parse(readSave("vk-avatar")):profileAvatar;
     if(!a)return;
     // A network fallback must not wipe settings which its simpler editor
     // cannot represent, including the saved high-curl hairstyle.
@@ -246,6 +254,7 @@ function openCreator(){
   setTurn(false);page(0);requestAnimationFrame(initAvatarPreview);
 }
 function enterWorld(){
+  worldEntered=true;startOnlineWorld();
   setTurn(false);creator.classList.add("hidden");disposeAvatarPreview();
   el("touch-controls").classList.remove("hidden");
   canvas.focus({preventScroll:true});
@@ -315,22 +324,25 @@ function setupCharacterCreator(){
   [...list.children].forEach((button,i)=>button.onclick=()=>pickKit(i));
   el("kit-copy").textContent="Select an outfit to try it on.";
   el("creator-back").onclick=()=>page(step-1);
-  el("create-character").onclick=()=>{
+  el("create-character").onclick=async()=>{
     if(!editing&&step===1&&!picked)return;
     if(!editing&&step<2){page(step+1);return;}
     if(!editing)state.avatar.starter=picked.id;
     state.avatar.name=el("creator-name").value.trim().slice(0,18)||"Park Guest";
-    const saved=saveAvatar();
-    enterWorld();
-    showToast(!saved?"Storage unavailable. This look is for this session only.":editing?"Character saved":"Welcome, "+state.avatar.name+"!");
+    const done=el("create-character");done.disabled=true;
+    try{
+      const saved=await saveAvatar();
+      if(onlineMode&&!saved){showToast("Could not save your online character. Please try again.");return;}
+      enterWorld();
+      showToast(!saved?"Storage unavailable. This look is for this session only.":editing?"Character saved":"Welcome, "+state.avatar.name+"!");
+    }finally{done.disabled=false;}
   };
   el("touch-controls").classList.add("hidden");
   el("click-to-play").onclick=()=>{
-    const splash=el("splash-screen");
-    splash.classList.add("splash-dismissed");
-    window.setTimeout(()=>splash.classList.add("hidden"),650);
-    if(state.avatar.starter&&!studioRequested)enterWorld();else openCreator();
+    if(account?.session&&!onlineProfile&&!studioRequested){account.open();return;}
+    startGameMode(!!(account?.session&&onlineProfile));
   };
+  el("play-guest")?.addEventListener("click",()=>startGameMode(false));
   el("click-to-play").disabled=false;
   el("click-to-play").textContent="Enter Park";
 }
@@ -1227,6 +1239,134 @@ if(!hasSavedPins){const legacy={"Castle Discovery Pin":"castle-pin","Café Belle
 if(!state.activePin&&state.displayedPins.length)state.activePin=state.displayedPins[0];
 
 applySavedLook();setupCharacterCreator();applyAvatarAppearance();
+function displayAccountStatus(){
+  const signedIn=!!(account?.session&&!studioRequested),online=!!(signedIn&&onlineProfile&&candidateUserId===account.session.user.id);
+  const title=el("click-to-play"),guest=el("play-guest"),note=el("account-state"),action=el("account-action");
+  if(!worldEntered&&!el("splash-screen").classList.contains("splash-dismissed")){
+    title.textContent=online?"Enter online park":signedIn?(profileLoading?"Loading online profile…":"Load online profile"):"Enter Park";
+    title.disabled=!!(signedIn&&profileLoading);title.classList.toggle("online-title-action",signedIn);
+    if(guest)guest.hidden=!signedIn;
+    if(action){action.hidden=!!studioRequested;action.textContent=signedIn?"My account":account?.configured?"Sign in / create account":"Accounts · preview";}
+    if(note)note.textContent=online?"Signed in · online progress is saved separately":signedIn?"Connecting your private online profile; guest play stays separate":account?.configured?"Play as a guest or sign in to save across devices":"Guest play available · online service setup pending";
+  }
+  const status=el("online-status");
+  if(status){status.hidden=!onlineMode;status.textContent=onlineMode?(accountStatus||"Online"):"";}
+}
+function acceptProfile(raw,{avatar=false}={}){
+  const profile=normalizeProfile(raw,{validPin:id=>!!pinById(id),validClothing:id=>Object.hasOwn(clothing,id)});
+  if(!profile)return false;
+  if(onlineMode&&onlineProfile&&profile.version<onlineProfile.version)return false;
+  onlineProfile=profile;
+  if(onlineMode){
+    applyAccountEconomy(state,profile);
+    if(avatar){
+      for(const k of Object.keys(originalDetails))delete originalDetails[k];
+      Object.assign(state.avatar,newAccountAvatar);state.avatar.starter=null;
+      if(profile.avatar)applySavedLook(profile.avatar);
+      for(const [k] of Object.entries(appearance)){const select=el("creator-"+(k==="hairStyle"?"hair-style":k));if(select)select.value=state.avatar[k];}
+      el("creator-name").value=state.avatar.name;
+      applyAvatarAppearance();
+    }
+    ui.coins.textContent=state.coins;updateQuest();
+  }
+  displayAccountStatus();return true;
+}
+function startGameMode(wantsOnline){
+  if(el("splash-screen").classList.contains("splash-dismissed"))return;
+  if(wantsOnline&&(!account?.session||!onlineProfile||candidateUserId!==account.session.user.id||studioRequested)){showToast("Sign in before entering the online park.");return;}
+  onlineMode=!!wantsOnline;
+  if(onlineMode){onlineUserId=account.session.user.id;state.gateOpened=false;acceptProfile(onlineProfile,{avatar:true});accountStatus="Connecting…";}
+  else{onlineUserId=null;accountStatus="Guest";}
+  account?.close();account?.setLocked(true);
+  const splash=el("splash-screen");splash.classList.add("splash-dismissed");
+  window.setTimeout(()=>splash.classList.add("hidden"),650);
+  if(state.avatar.starter&&!studioRequested)enterWorld();else openCreator();
+  displayAccountStatus();
+}
+function stopOnlineWorld(){
+  multiplayer?.destroy();multiplayer=null;
+}
+function startOnlineWorld(){
+  if(!onlineMode||!worldEntered||multiplayer||!account?.client||account.session?.user?.id!==onlineUserId)return;
+  try{
+    multiplayer=createMultiplayer({client:account.client,user:account.session.user,world,
+      onStatus:status=>{accountStatus=typeof status==="string"?status:status?.state==="online"?"Online · "+(status.peers+1)+" in zone":status?.state==="connecting"||status?.state==="reconnecting"?"Connecting…":"Online · offline zone";displayAccountStatus();},
+      onPeer:peer=>{if(peer?.nickname)showToast("Park guest · "+String(peer.nickname).slice(0,18));}
+    });
+    displayAccountStatus();
+  }catch(error){accountStatus="Online play unavailable";displayAccountStatus();}
+}
+function onlineCall(task){
+  if(!onlineMode||!account?.session||account.session.user.id!==onlineUserId)return Promise.reject(new Error("Online session unavailable"));
+  return accountQueue.run(async()=>{
+    if(account.session?.user?.id!==onlineUserId)throw new Error("Online session unavailable");
+    return task();
+  });
+}
+async function onlineEconomy(kind,id){
+  try{
+    const r=await onlineCall(()=>account.economy(kind,id));
+    if(!r?.profile||!acceptProfile(r.profile))return null;
+    return r;
+  }catch(error){showToast("Online progress could not be updated. Please try again.");return null;}
+}
+async function onlineSaveLook(){
+  const avatar={...originalDetails,...state.avatar},displayed=[...state.displayedPins],active=state.activePin;
+  try{
+    const result=await onlineCall(()=>account.saveProfile(avatar,displayed,active));
+    return !!result&&acceptProfile(result,{avatar:true});
+  }catch(error){return false;}
+}
+function onlineSaveLanyard(){
+  const avatar={...originalDetails,...state.avatar},displayed=[...state.displayedPins],active=state.activePin;
+  return onlineCall(()=>account.saveProfile(avatar,displayed,active)).then(result=>{
+    if(result)acceptProfile(result);
+    if(!ui.panel.classList.contains("hidden")&&["lanyard","backpack"].includes(activePanelType))openPanel(activePanelType);
+  }).catch(()=>{
+    if(onlineProfile)acceptProfile(onlineProfile);
+    if(!ui.panel.classList.contains("hidden")&&["lanyard","backpack"].includes(activePanelType))openPanel(activePanelType);
+    showToast("Could not save your online lanyard. Previous selection restored.");
+  });
+}
+async function loadCandidateProfile(session){
+  const id=session?.user?.id;
+  if(!id||!account||worldEntered||el("splash-screen").classList.contains("splash-dismissed"))return;
+  if(candidateUserId!==id){candidateUserId=id;onlineProfile=null;profileLoadPromise=null;}
+  if(profileLoadPromise)return profileLoadPromise;
+  if(onlineProfile)return onlineProfile;
+  profileLoading=true;displayAccountStatus();
+  const work=account.loadProfile().then(p=>{
+    if(candidateUserId===id&&account.session?.user?.id===id&&!worldEntered)acceptProfile(p);
+    return p;
+  }).catch(()=>null).finally(()=>{
+    if(profileLoadPromise===work){profileLoadPromise=null;profileLoading=false;displayAccountStatus();}
+  });
+  profileLoadPromise=work;return work;
+}
+function setupOnlineAccount(){
+  if(studioRequested){displayAccountStatus();return;}
+  account=createAccountController({
+    mount:el("game-shell"),trigger:el("account-action"),
+    onProfile:(profile,context)=>{
+      if(onlineMode&&context?.userId===onlineUserId)acceptProfile(profile);
+      else if(!worldEntered&&context?.userId===candidateUserId&&account?.session?.user?.id===candidateUserId)acceptProfile(profile);
+    },
+    onSession:(session)=>{
+      if(onlineMode&&(!session||session.user?.id!==onlineUserId)){
+        stopOnlineWorld();accountStatus="Signed out · reload to reconnect";showToast("Online session ended. Reload to sign in.");
+      }else if(onlineMode&&session)startOnlineWorld();
+      else if(session&&!worldEntered)loadCandidateProfile(session);
+      else if(!session){candidateUserId=null;onlineProfile=null;profileLoadPromise=null;profileLoading=false;}
+      displayAccountStatus();
+    },
+    onStatus:()=>displayAccountStatus(),
+    onError:()=>{if(worldEntered&&onlineMode)showToast("Online service unavailable. Try the action again when connected.");},
+    onGuest:()=>{if(!worldEntered&&!el("splash-screen").classList.contains("splash-dismissed"))startGameMode(false);}
+  });
+  displayAccountStatus();
+  Promise.resolve(account.bootstrap()).then(session=>{if(session)loadCandidateProfile(session);displayAccountStatus();}).catch(displayAccountStatus);
+}
+setupOnlineAccount();
 const enterButton=document.getElementById("enter-park");
 const lobbyButton=document.getElementById("hotel-lobby-action");
 const caseysButton=document.getElementById("caseys-action");
@@ -1394,10 +1534,22 @@ function updateQuest(){
   // Quest progress lives in the Quest Journal, never as a permanent HUD card.
   if(!ui.panel.classList.contains("hidden")&&ui.panelTitle.textContent==="Quest Journal")openPanel("quest");
 }
-function discover(id,label){if(state.discoveries.has(id))return;state.discoveries.add(id);updateQuest();showToast("Discovery unlocked: "+label+" · +50 coins"+(state.discoveries.size===2?" · Esplanade hoodie unlocked":""));state.coins+=50;ui.coins.textContent=state.coins;saveProgress();}
-function saveAvatar(){try{localStorage.setItem(saveKey("vk-avatar"),JSON.stringify({...originalDetails,...state.avatar}));return true;}catch(_){return false;}}
-function saveProgress(){try{localStorage.setItem(saveKey("vk-progress"),JSON.stringify({coins:state.coins,ownedItems:state.ownedItems,discoveries:[...state.discoveries],meetGreetings:[...state.meetGreetings]}));}catch(_){}saveInventory();}
-function saveInventory(){try{localStorage.setItem(saveKey("vk-inventory"),JSON.stringify({pins:state.pins,displayedPins:state.displayedPins,activePin:state.activePin,items:state.inventoryItems}));}catch(_){}}
+function discover(id,label){
+  if(state.discoveries.has(id))return;
+  if(onlineMode){
+    if(pendingClaims.has(id)||Date.now()<(claimRetry.get(id)||0))return;
+    pendingClaims.add(id);
+    onlineEconomy("claim",id).then(result=>{
+      if(result?.status==="claimed")showToast("Discovery unlocked: "+label+" · +50 coins"+(state.discoveries.size===2?" · Esplanade hoodie unlocked":""));
+      else if(!result||result.status==="invalid")claimRetry.set(id,Date.now()+10000);
+    }).finally(()=>pendingClaims.delete(id));
+    return;
+  }
+  state.discoveries.add(id);updateQuest();showToast("Discovery unlocked: "+label+" · +50 coins"+(state.discoveries.size===2?" · Esplanade hoodie unlocked":""));state.coins+=50;ui.coins.textContent=state.coins;saveProgress();
+}
+function saveAvatar(){if(onlineMode)return onlineSaveLook();try{localStorage.setItem(saveKey("vk-avatar"),JSON.stringify({...originalDetails,...state.avatar}));return true;}catch(_){return false;}}
+function saveProgress(){if(onlineMode)return;try{localStorage.setItem(saveKey("vk-progress"),JSON.stringify({coins:state.coins,ownedItems:state.ownedItems,discoveries:[...state.discoveries],meetGreetings:[...state.meetGreetings]}));}catch(_){}saveInventory();}
+function saveInventory(){if(onlineMode){onlineSaveLanyard();return;}try{localStorage.setItem(saveKey("vk-inventory"),JSON.stringify({pins:state.pins,displayedPins:state.displayedPins,activePin:state.activePin,items:state.inventoryItems}));}catch(_){}}
 
 // Simple illustrated zone map shared by the mini-map and full-screen map.
 function drawZoneMap(canvas,zoom=1,mini=false){
@@ -1449,6 +1601,7 @@ function drawZoneMap(canvas,zoom=1,mini=false){
    const px=sx(world.player.position.x),py=sy(world.player.position.z);ctx.beginPath();ctx.arc(px,py,mini?6:9,0,Math.PI*2);ctx.fillStyle="#f8df91";ctx.fill();ctx.strokeStyle="#fff";ctx.lineWidth=mini?2:3;ctx.stroke();ctx.beginPath();ctx.arc(px,py,mini?2:3,0,Math.PI*2);ctx.fillStyle="#fff";ctx.fill();
 }
 function openPanel(type){
+  activePanelType=type;
   if(type==="avatar"){hidePanel();openCreator();return;}
   releaseAllControls();
   const wasHidden=ui.panel.classList.contains("hidden");
@@ -1467,14 +1620,17 @@ function openPanel(type){
     const store=stores[state.activeShop]||stores.emporium;const facadeTitles={cafe:"Casey's Corner",gifts:"Disney & Co.",bakery:"Boardwalk Candy Palace",arcade:"Discovery Arcade"};
     ui.panelTitle.textContent=world.mainStreet?(facadeTitles[state.activeShop]||store.name):store.name;
     ui.panelContent.innerHTML='<p class="empty-note">'+store.intro+'</p>'+store.items.map(item=>{const pin=pinById(item.id);return '<div class="shop-item">'+pinArtwork(pin,"small")+'<div class="item-info"><strong>'+item.name+'</strong><small>'+item.detail+' · '+item.price+' Park Coins</small></div><button class="gold-button" data-buy-item="'+item.id+'">'+(state.pins.includes(item.id)?"OWNED":item.price+' ✧')+'</button></div>';}).join('')+'<p class="empty-note">Your balance: <strong>'+state.coins+' Park Coins</strong></p>';
-    store.items.forEach(item=>{const button=ui.panelContent.querySelector('[data-buy-item="'+item.id+'"]');button.disabled=state.pins.includes(item.id)||state.coins<item.price;button.addEventListener("click",()=>{if(state.pins.includes(item.id)||state.coins<item.price)return;state.coins-=item.price;state.ownedItems.push(item.id);state.pins.push(item.id);if(state.displayedPins.length<15)state.displayedPins.push(item.id);if(!state.activePin)state.activePin=item.id;ui.coins.textContent=state.coins;saveProgress();showToast(item.name+" added to your pin collection!");openPanel("lanyard");});});
+    store.items.forEach(item=>{const button=ui.panelContent.querySelector('[data-buy-item="'+item.id+'"]');button.disabled=state.pins.includes(item.id)||state.coins<item.price;button.addEventListener("click",async()=>{if(state.pins.includes(item.id)||state.coins<item.price)return;
+      if(onlineMode){button.disabled=true;const r=await onlineEconomy("buy_pin",item.id);if(r?.status==="purchased"){showToast(item.name+" added to your pin collection!");if(activePanelType==="shop"&&!ui.panel.classList.contains("hidden"))openPanel("lanyard");}else{if(r?.status==="insufficient")showToast("Not enough Park Coins.");if(activePanelType==="shop"&&!ui.panel.classList.contains("hidden"))openPanel("shop");}return;}
+      state.coins-=item.price;state.ownedItems.push(item.id);state.pins.push(item.id);if(state.displayedPins.length<15)state.displayedPins.push(item.id);if(!state.activePin)state.activePin=item.id;ui.coins.textContent=state.coins;saveProgress();showToast(item.name+" added to your pin collection!");openPanel("lanyard");});});
     if(state.activeShop==="gifts"){
       const have=owned(state);
       ui.panelContent.insertAdjacentHTML("beforeend","<h3>Clothing</h3>"+Object.entries(clothing).filter(([,item])=>item[3]).map(([id,[slot,,name,price]])=>
         '<div class="shop-item"><div class="item-info"><strong>'+name+'</strong><small>'+slots[slot]+' · '+price+' Park Coins</small></div><button class="gold-button" data-wear="'+id+'" '+(have.includes(id)||state.coins<price?"disabled":"")+'>'+(have.includes(id)?"OWNED":price+" ✧")+'</button></div>'
       ).join(""));
-      ui.panelContent.querySelectorAll("[data-wear]").forEach(button=>button.onclick=()=>{
+      ui.panelContent.querySelectorAll("[data-wear]").forEach(button=>button.onclick=async()=>{
         const id=button.dataset.wear;
+        if(onlineMode){button.disabled=true;const r=await onlineEconomy("buy_clothing",id);if(r?.status==="purchased")showToast(clothing[id][2]+" added to Character");else if(r?.status==="insufficient")showToast("Not enough Park Coins.");if(activePanelType==="shop"&&!ui.panel.classList.contains("hidden"))openPanel("shop");return;}
         if(!buyClothing(state,id))return;
         ui.coins.textContent=state.coins;saveProgress();
         const panel=ui.panelContent.closest(".panel"),position=panel.scrollTop;
@@ -1532,6 +1688,19 @@ function showReplies(index=0){
   conversation.classList.remove("hidden");
   replies[index].focus({preventScroll:true});
 }
+let onlineGuidePurchase=false;
+async function buyOnlineGuidePin(guide,pin,refresh){
+ if(onlineGuidePurchase)return;onlineGuidePurchase=true;
+ try{
+  const r=await onlineEconomy("buy_pin",pin.id);
+  if(interaction?.guide!==guide||interaction.closing)return;
+  if(r?.status==="purchased")byId("line").textContent=state.displayedPins.includes(pin.id)?"Your pin is now on your lanyard!":"Your pin is safely in your backpack.";
+  else if(r?.status==="owned")byId("line").textContent="You already own this pin.";
+  else if(r?.status==="insufficient")byId("line").textContent="You don't have enough Park Coins.";
+  else byId("line").textContent="The online purchase didn't complete. Please try again.";
+  refresh();
+ }finally{onlineGuidePurchase=false;}
+}
 function refreshHotelPinOffer(){
   const offer=byId("hotel-pin-offer");
   const owned=state.pins.includes(hotelPin.id);
@@ -1545,6 +1714,7 @@ function buyReceptionPin(){
   const guide=interaction?.guide;
   if(!interaction?.ready||interaction.closing||!guide?.lobby||!world.lobby?.inside||
     !guideInRange(guide,world.player.position,state.gateOpened))return;
+  if(onlineMode){buyOnlineGuidePin(guide,hotelPin,refreshHotelPinOffer);return;}
   const result=purchaseHotelPin(state);
   if(result.status==="purchased"){
     ui.coins.textContent=state.coins;saveProgress();
@@ -1565,6 +1735,7 @@ function buyCaseysPin(){
   const guide=interaction?.guide;
   if(!interaction?.ready||interaction.closing||guide?.id!=="caseys-attendant"||!world.caseys?.inside||!state.gateOpened||
     !guideInRange(guide,world.player.position,state.gateOpened))return;
+  if(onlineMode){buyOnlineGuidePin(guide,caseysPin,refreshCaseysPinOffer);return;}
   const result=purchaseCaseysPin(state);
   if(result.status==="purchased"){
     ui.coins.textContent=state.coins;saveProgress();
@@ -1722,7 +1893,7 @@ byId("close-panel").addEventListener("click",closePanel);
 ui.panel.addEventListener("click",e=>{if(e.target===ui.panel)closePanel();});
 // Unified keyboard + multi-touch controls. Movement is camera-relative on every device.
 function waveToPark(){
-  if(!interaction&&!meetGreets?.active&&!previewEngine&&ui.panel.classList.contains("hidden"))world.avatarParts.wave?.();
+  if(!interaction&&!meetGreets?.active&&!previewEngine&&ui.panel.classList.contains("hidden")){world.avatarParts.wave?.();if(!indoorRoom())multiplayer?.wave?.();}
 }
 let jumpQueued=false;
 const worldControlsAvailable=()=>!interaction&&!meetGreets?.active&&!previewEngine&&!settings.open&&
@@ -1803,7 +1974,8 @@ function releaseAllControls(){
   if(jumpId!==null&&jumpButton.hasPointerCapture?.(jumpId))jumpButton.releasePointerCapture(jumpId);
 }
 window.addEventListener("blur",releaseAllControls);
-document.addEventListener("visibilitychange",()=>{if(document.hidden)releaseAllControls();});
+document.addEventListener("visibilitychange",()=>{if(document.hidden){releaseAllControls();multiplayer?.update({visible:false});}else if(onlineMode&&account?.session)account.loadProfile().catch(()=>{});});
+window.addEventListener("pagehide",stopOnlineWorld);
 let verticalVelocity=0,heading=null;
 // Character photo spots use a dedicated scene camera and a separate modal,
 // so the existing hotel, shop and park-guide dialogue remains unchanged.
@@ -1811,6 +1983,8 @@ if(world.mainStreet&&world.town){
   try{meetGreets=createMeetGreets({world,state,canvas,engine,
     canStart:()=>worldControlsAvailable()&&!seated&&!indoorRoom()&&state.gateOpened,
     releaseControls:()=>{releaseAllControls();verticalVelocity=0;heading=null;},
+    claimOnline:()=>onlineMode,
+    onClaim:async id=>{const r=await onlineEconomy("claim",id);if(!r||!["claimed","owned"].includes(r.status))throw new Error("Online greeting unavailable");return r.status==="claimed"?100:0;},
     onReward:()=>{ui.coins.textContent=state.coins;saveProgress();},
     onToast:showToast
   });}
@@ -1819,7 +1993,9 @@ if(world.mainStreet&&world.town){
 
 const gravity=-24,jumpImpulse=9;
 engine.runRenderLoop(()=>{
-  if(previewEngine)return;
+  // The illustrated title and account form fully cover the 3D scene. Do not
+  // burn mobile GPU time rendering the hidden park while signing in.
+  if(previewEngine||!el("splash-screen").classList.contains("splash-dismissed"))return;
   const dt=Math.min(engine.getDeltaTime()/1000,.05);
   const forwardInput=(keys.has("w")?1:0)-(keys.has("s")?1:0)+state.moveZ;
   const sideInput=(keys.has("d")?1:0)-(keys.has("a")?1:0)+state.moveX;
@@ -1969,6 +2145,10 @@ engine.runRenderLoop(()=>{
   }
   updateInteraction(dt);
   meetGreets?.update();
+  if(multiplayer){
+    const visible=onlineMode&&worldEntered&&!indoorRoom()&&!meetGreets?.active&&!interaction&&creator.classList.contains("hidden")&&!document.hidden;
+    multiplayer.update({zone:p.z>54?"esplanade":state.gateOpened?"park":null,gateOpened:state.gateOpened,position:{x:p.x,y:p.y,z:p.z},yaw:world.player.rotation.y,avatar:state.avatar,dt,visible});
+  }
   world.scene.render();
 });
 window.addEventListener("resize",()=>{setResolution();engine.resize();previewEngine?.resize();});

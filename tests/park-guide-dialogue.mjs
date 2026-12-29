@@ -20,7 +20,7 @@ const result=new Function("assert","B","guideLayout","guideDirections","atAdmiss
   for(const id of ["conversation","board-reader","board-title","board-copy","board-close","speaker","line","guest-map-button","guest-quest-button","guest-info-button","goodbye","game-shell","close-panel"])elements[id]=new FakeElement(["conversation","board-reader"].includes(id));
   const document={getElementById:id=>elements[id],activeElement:null},el=id=>elements[id],canvas=new FakeElement(),
     ui={panel:new FakeElement(true)},prefs={motion:true},window={innerHeight:844};
-  let releases=0,openedPanel="",seated=false,previewEngine=null,jumpQueued=false,meetGreets=null;
+  let releases=0,openedPanel="",seated=false,previewEngine=null,jumpQueued=false,meetGreets=null,onlineMode=false;
   const state={gateOpened:false};
   const engine={getRenderWidth:()=>390,getRenderHeight:()=>844};
   function releaseAllControls(){releases++;}

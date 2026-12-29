@@ -2,6 +2,18 @@
 
 A browser-first 3D social exploration prototype inspired by the spirit of classic virtual theme-park worlds. The current public build is **0.3**; later visual-development passes are iterative work within this pre-release build, not a claim that the game is approaching 1.0.
 
+## Online accounts and multiplayer foundation (pilot)
+
+The guest game remains fully playable, using the same device-local progress and controls. Accounts are opt-in and **disabled until a dedicated authenticated Supabase project is configured**; the title screen's Accounts preview explains the setup state and does not request credentials while disabled.
+
+Once provisioned, a registered player can sign in by email, confirm their account, reset their password and resume a separate cloud avatar, Park Coin wallet, purchases, pins/lanyard and discoveries from another device. New account profiles start with 250 Park Coins. Existing guest saves are preserved but not imported into the online economy: local save balances cannot be trusted as server currency.
+
+The database owns all purchase prices, item ownership and one-time discovery/character greeting awards. Browser clients can never submit an arbitrary balance, item collection or reward amount. Avatar appearance and visible-pin selections are validated against account ownership. The initial social prototype uses private authenticated Esplanade/park Realtime channels, bounded ephemeral positions, rate-limited movement, interpolated lightweight remote avatars, click-to-view guest nickname and waving. No physical collision with remote peers, general chat or trading yet. Client-reported location is cosmetic and not an authoritative anti-cheat simulation.
+
+**Owner setup:** [Supabase deployment and security checklist](supabase/README.md), [browser account integration](online/README.md). Only a public project URL and publishable/anon key belong in `online/config.js`. Keep secret keys, database passwords and service-role credentials off the repository and out of the browser. Restrict Realtime to private channels, require email confirmation and configure the published game's exact redirect URL. Test two independent accounts before allowing online public play.
+
+Local verification: `tests/online-db.mjs` uses actual PostgreSQL via PGlite with simulated Supabase identity; `tests/online-account.mjs` tests mock Auth and interface; `tests/multiplayer.mjs` exercises two mocked clients and real Babylon geometry; `tests/online-progress.mjs` tests normalization and serialized updates. These do not prove a real hosted project or production multiplayer connection. Free Supabase is suitable for a small initial pilot within its published limits; check [current pricing](https://supabase.com/pricing) before expanding.
+
 ## Main Street U.S.A. — second visual pass, Casey’s Counter and photos
 
 Distinct painted shop-display scenes, additional period street details, upgraded arcade exhibits and midpoint murals/mosaics. Casey’s Corner is now enterable through the marked Main Street door and contains a baseball-themed counter with Charlie, offering a collectible Casey’s Hot Dogs pin for 100 earned Park Coins. The closed façades elsewhere remain decorative. Three original placeholder character meet-and-greet figures (Mickey, Minnie and Donald) award 100 Park Coins each on the first greeting, and let visitors repeat a two-character photo pose and save their own PNG keepsake. The save records greeted character IDs without overwriting prior collectibles. No real-money transactions.

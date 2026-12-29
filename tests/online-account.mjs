@@ -1,0 +1,65 @@
+import assert from 'node:assert/strict';
+import {createAccountController} from '../online/account.js';
+import {validateOnlineConfig,onlineConfig} from '../online/config.js';
+const tick=()=>new Promise(resolve=>setTimeout(resolve,5));
+const config={url:'https://example.supabase.co',publicKey:'sb_publishable_mock'};
+assert(!validateOnlineConfig(onlineConfig));
+assert(validateOnlineConfig(config));
+assert(!validateOnlineConfig({...config,url:'https://malicious.example.com'}));
+assert(!validateOnlineConfig({...config,url:'https://example.supabase.co/?key=untrusted'}));
+assert(!validateOnlineConfig({...config,publicKey:'sb_secret_mock'}));
+const jwt=role=>'header.'+Buffer.from(JSON.stringify({role})).toString('base64url')+'.sig';
+assert(validateOnlineConfig({...config,publicKey:jwt('anon')}));
+assert(!validateOnlineConfig({...config,publicKey:jwt('service_role')}));
+let imports=0;
+const disabled=createAccountController({clientFactory:()=>{imports++;throw Error('never');}});
+assert.equal(await disabled.bootstrap(),null);
+assert.equal(imports,0);
+assert.equal(disabled.configured,false);
+assert.rejects(disabled.loadProfile(),/account_required/);
+assert.equal(await disabled.login('nobody@example.invalid','12345678'),null);
+assert.equal(await disabled.signOut(),false);
+const makeSession=id=>({user:{id},access_token:'mock session'});
+const empty=()=>({avatar:null,coins:250,pins:[],displayedPins:[],activePin:null,ownedItems:[],discoveries:[],meetGreetings:[],version:1});
+let session=null,callback=null,actions=[],rpcCalls=[],profile=empty(),defer=null,signInFailure=false;
+const client={
+ auth:{
+  onAuthStateChange(fn){callback=fn;queueMicrotask(()=>fn('INITIAL_SESSION',session));return {data:{subscription:{unsubscribe(){callback=null;}}}};},
+  async getSession(){return {data:{session}};},
+  async signInWithPassword(args){actions.push(['login',args.email]);if(signInFailure)return {error:{code:'invalid_credentials',message:'DO NOT SHOW SECRET'}};session=makeSession('A');callback?.('SIGNED_IN',session);return {data:{session}};},
+  async signUp(args){actions.push(['register',args.email,args.options]);return {data:{session:null}};},
+  async resetPasswordForEmail(email,opts){actions.push(['reset',email,opts]);return {data:{}};},
+  async updateUser(args){actions.push(['update',Object.keys(args)]);return {data:{user:{id:'A'}}};},
+  async signOut(opts){actions.push(['signout',opts]);session=null;callback?.('SIGNED_OUT',null);return {error:null};}
+ },
+ async rpc(name,args){
+   rpcCalls.push({name,args});
+   if(defer){const wait=defer;defer=null;await wait;}
+   if(name==='vk_get_profile')return {data:{...profile,unexpected_secret:'never forward'}};
+   if(name==='vk_save_profile'){profile={...profile,avatar:args.p_avatar,displayedPins:args.p_displayed_pins,activePin:args.p_active_pin,version:profile.version+1};return {data:profile};}
+   if(name==='vk_economy_action'){profile={...profile,coins:profile.coins-30,pins:['pin1'],version:profile.version+1};return {data:{status:'ok',profile}};}
+ }
+};
+let seen=[],sessions=[],statuses=[],errors=[];
+const controller=createAccountController({config,redirectTo:'https://game.example/park/?bad=abc#secret',clientFactory:async(url,key,opts)=>{imports++;assert.equal(url,config.url);assert.equal(key,config.publicKey);assert.equal(opts.auth.storageKey,'vk-online-auth-v1-example');assert.equal(opts.auth.flowType,'pkce');return client;},onProfile:(p,c)=>seen.push([p,c]),onSession:(s,e)=>sessions.push([s?.user?.id,e]),onStatus:s=>statuses.push(s),onError:e=>errors.push(e)});
+await controller.bootstrap();assert.equal(imports,1);assert.equal(controller.status.clientReady,true);assert.equal(controller.session,null);
+await controller.register('sample@example.invalid','password123');
+assert.equal(controller.status.signedIn,false);assert.equal(actions.at(-1)[2].emailRedirectTo,'https://game.example/park/');
+await controller.requestReset('sample@example.invalid');assert.equal(actions.at(-1)[2].redirectTo,'https://game.example/park/');
+signInFailure=true;await controller.login('sample@example.invalid','wrongpass');assert(errors.at(-1).includes('Sign-in was unsuccessful'));assert(!errors.at(-1).includes('SECRET'));signInFailure=false;
+await controller.login('sample@example.invalid','password123');await tick();
+assert.equal(controller.session.user.id,'A');assert.equal(controller.status.profileReady,false);assert.equal(seen.length,0);
+assert.equal((await controller.loadProfile()).coins,250);assert(controller.status.profileReady);assert(!('unexpected_secret' in controller.profile));
+const p=await controller.saveProfile({name:'Guest name'},[],null);assert.equal(p.avatar.name,'Guest name');assert.deepEqual(Object.keys(rpcCalls.at(-1).args).sort(),['p_active_pin','p_avatar','p_displayed_pins']);
+const result=await controller.economy('buy_pin','pin1');assert.equal(result.profile.coins,220);assert.equal(result.status,'ok');
+await assert.rejects(controller.economy('grant_coins','pin1'),/invalid_economy_action/);
+controller.setLocked(true);assert(!controller.open());assert(!await controller.signOut());assert.equal(await controller.login('sample@example.invalid','password123'),null);controller.setLocked(false);
+let resolve;
+defer=new Promise(r=>resolve=r);const stale=controller.loadProfile();await tick();const count=seen.length;
+await controller.signOut();await tick();resolve();await assert.rejects(stale,/account_changed/);assert.equal(seen.length,count);assert.equal(controller.profile,null);assert.equal(controller.session,null);
+session=makeSession('B');profile=empty();callback('SIGNED_IN',session);await tick();assert.equal(controller.session.user.id,'B');assert(!controller.profile);
+await controller.loadProfile();assert.equal(controller.profile.coins,250);
+callback('PASSWORD_RECOVERY',session);await tick();assert(controller.status.recovery);assert.equal(controller.session,null);assert.equal(controller.profile,null);await assert.rejects(controller.loadProfile(),/account_required/);
+await controller.updatePassword('newPassword123');await tick();assert(!controller.status.recovery);assert.equal(controller.session,null);
+controller.dispose();assert.equal(callback,null);
+console.log('PASS disabled guest mode, public-only config, auth/register/reset/recovery/sign-out, profile whitelist, no guest upload, server economy, locked identity, stale response guard');

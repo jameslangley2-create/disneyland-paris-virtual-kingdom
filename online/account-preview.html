@@ -1,0 +1,6 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="account.css"><title>Park Account Preview</title><style>body{margin:0;min-height:100dvh;display:grid;place-items:center;background:#101827;color:#fff5df;font-family:system-ui}button{background:#e8c77b;padding:12px 18px;border-radius:20px;border:0;color:#142033;font-weight:700}</style></head><body><main><h1>Virtual Kingdom</h1><button id="open-account">Park account</button></main><script type="module">
+import {createAccountController} from './account.js';
+window.account=createAccountController({trigger:document.getElementById('open-account')});
+await account.bootstrap();
+account.open();
+</script></body></html>
