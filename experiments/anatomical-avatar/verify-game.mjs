@@ -57,12 +57,19 @@ try{
  const cam=await page.evaluate(()=>{const sc=BABYLON.EngineStore.Instances.flatMap(e=>e.scenes).find(s=>s.getTransformNodeByName('player'));const c=sc.activeCamera;return {position:c.position.asArray(),target:c.target.asArray()}});console.log('entered Esplanade',JSON.stringify({saved,before,cam,requests:requests.length}));if(cam.position[2]<=before.position[2]||cam.position[2]>=142.3)throw Error('Arrival camera not between avatar and welcome board');
  if(process.env.QA_SCREENSHOTS&&!mobile)await page.screenshot({path:prefix+'-world.png',timeout:90000});
  if(mobile){
+  // A fast browser may land before a delayed screenshot. Sample rendered
+  // positions from before the touch event rather than one transient frame.
+  await page.evaluate(()=>{
+   window.__qaJumpMax=0;
+   const scene=BABYLON.EngineStore.Instances.flatMap(e=>e.scenes).find(s=>s.getTransformNodeByName('player'));
+   scene.onAfterRenderObservable.add(()=>{window.__qaJumpMax=Math.max(window.__qaJumpMax,scene.getTransformNodeByName('player').position.y);});
+  });
   const jump=page.locator('#jump-button');await jump.evaluate(e=>e.dispatchEvent(new PointerEvent('pointerdown',{pointerId:1,pointerType:'touch',bubbles:true})));await jump.evaluate(e=>e.dispatchEvent(new PointerEvent('pointerup',{pointerId:1,pointerType:'touch',bubbles:true})));
  }else{
   await page.locator('#renderCanvas').evaluate(e=>e.focus());await page.keyboard.down('d');await page.waitForTimeout(1500);await page.keyboard.up('d');await page.keyboard.press('Space');
  }
  await page.waitForTimeout(500);const after=await check('player');console.log('after movement',JSON.stringify(after));if(process.env.QA_SCREENSHOTS&&!mobile)await page.screenshot({path:prefix+'-movement.png',timeout:90000});
- if(mobile&&after.position[1]<=.001)throw Error('Touch jump not observed');
+ if(mobile){await page.waitForFunction(()=>window.__qaJumpMax>.001,{timeout:20000});console.log('observed touch jump height',await page.evaluate(()=>window.__qaJumpMax));}
  if(!mobile&&Math.hypot(after.position[0]-before.position[0],after.position[2]-before.position[2])<.02)throw Error('Movement not observed');
  if(mode==='normal'){
   await page.locator('#renderCanvas').evaluate(e=>e.focus());await page.keyboard.down('w');
