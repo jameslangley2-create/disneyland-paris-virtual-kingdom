@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Virtual Kingdom • Rock Café preview</title>
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#182633;color:#fff3cf;font-family:Georgia,serif}canvas{width:100%;height:100%;display:block;touch-action:none}.info{position:absolute;top:16px;left:18px;background:#132028d9;border:1px solid #dfbf81;padding:12px 16px;border-radius:9px;pointer-events:none;letter-spacing:.13em;font-size:11px}.info b{display:block;font-size:17px;margin-top:5px;letter-spacing:.04em}.tip{position:absolute;bottom:15px;left:50%;transform:translateX(-50%);background:#132028d9;padding:9px 17px;border-radius:30px;white-space:nowrap;font:12px Arial}.tip button{color:#fff3cf;background:transparent;border:1px solid #dfbf81;border-radius:20px;padding:7px 12px;cursor:pointer;font-weight:bold;margin-left:10px}</style>
+<script src="https://cdn.babylonjs.com/babylon.js"></script></head><body><canvas id="view" aria-label="Interactive 3D future café exterior"></canvas><div class="info">VIRTUAL KINGDOM <b>FUTURE VENUE · CONCEPT BUILD</b></div><div class="tip">Drag to orbit · scroll to zoom <button id="view-angle">Front view</button></div>
+<script type="module">
+import {buildRockCafe} from './cafe.js';
+const B=BABYLON,canvas=document.querySelector('#view'),engine=new B.Engine(canvas,true,{preserveDrawingBuffer:true});
+const scene=new B.Scene(engine);scene.clearColor=new B.Color4(.62,.73,.79,1);const camera=new B.ArcRotateCamera('orbit',-1.22,1.30,29,new B.Vector3(0,4.8,0),scene);camera.lowerRadiusLimit=15;camera.upperRadiusLimit=60;camera.lowerBetaLimit=.72;camera.upperBetaLimit=1.49;camera.wheelPrecision=28;camera.attachControl(canvas,true);camera.fov=.79;
+const hemi=new B.HemisphericLight('sky',new B.Vector3(0,1,0),scene);hemi.intensity=.83;hemi.groundColor=new B.Color3(.38,.34,.29);
+const sun=new B.DirectionalLight('sun',new B.Vector3(.52,-.85,.62),scene);sun.position.set(-15,23,-18);sun.intensity=1.25;const sh=new B.ShadowGenerator(512,sun);sh.usePercentageCloserFiltering=true;
+const paving=new B.StandardMaterial('paving',scene);paving.diffuseColor=B.Color3.FromHexString('#b9aa94');paving.specularColor.set(.05,.05,.05);
+const floor=B.MeshBuilder.CreateGround('forecourt',{width:60,height:60},scene);floor.material=paving;floor.receiveShadows=true;
+const seams=[];const lines=new B.StandardMaterial('joints',scene);lines.diffuseColor=B.Color3.FromHexString('#a19583');for(let a=-21;a<=21;a+=1.5){for(let j=0;j<2;j++){const seam=B.MeshBuilder.CreateBox('joint',{width:j?.022:42,height:.013,depth:j?42:.022},scene);seam.position.set(j?a:0,.009,j?0:a);seam.material=lines;seams.push(seam);}}B.Mesh.MergeMeshes(seams,true,true);
+const building=await buildRockCafe(scene,sh);window.cafePreview={engine,scene,camera,building};if(!building)document.querySelector('.info b').textContent='MODEL UNAVAILABLE';
+function fit(){const portrait=innerWidth<innerHeight;camera.fov=portrait?.95:.79;camera.radius=portrait?46:29;}fit();
+document.querySelector('#view-angle').onclick=()=>{camera.alpha=-Math.PI/2;camera.beta=1.33;fit();};
+engine.runRenderLoop(()=>scene.render());window.addEventListener('resize',()=>{engine.resize();fit();});
+</script></body></html>
