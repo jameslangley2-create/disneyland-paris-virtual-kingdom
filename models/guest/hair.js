@@ -109,6 +109,15 @@ export function groomedStyles(locks,scalp){
     const base=.44+.05*Math.sin(v*Math.PI*2),w=.012+.003*j;
     fade.push([point(base,v,w*.32,-.002,fadeScale),point(base+.17,v+.007,w,.006,fadeScale),point(base+.31,v+.020,w,.011,fadeScale),point(.96,v+.031,.001,.006,fadeScale)]);
   }
+  // Short, shallow irregular locks fill the visible fringe and introduce
+  // the grain of a cut top, rather than a single smooth forehead cap.
+  for(let i=0;i<23;i++){
+    const t=i/22,v=.088+.34*t,j=Math.sin(i*4.2),base=.095+.075*Math.sin(t*Math.PI)+.036*j;
+    const w=.0085+.0035*Math.sin(t*Math.PI);
+    fade.push([point(base,v,w*.22,-.003,fadeScale),point(base+.13,v+.018,w,.005,fadeScale),
+      point(base+.33,v+.041,w*.92,.012,fadeScale),point(base+.57,v+.066,w*.72,.011,fadeScale),
+      point(.94,v+.09,.001,.004,fadeScale)]);
+  }
   // From anterior hairline to crown and down the back, each sweep stays
   // fitted to the scalp; lower rear ends are almost flush.
   for(let i=0;i<43;i++){

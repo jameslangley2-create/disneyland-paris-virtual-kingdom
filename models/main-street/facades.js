@@ -2,6 +2,7 @@
 // inventory or interior interactions. Static geometry assembled directly into
 // shared material buffers per block instead of hundreds of temporary meshes.
 import {mainStreetBuildings} from './facade-layout.js?v=1';
+import {makeDetailTextures} from './surface-detail.js?v=1';
 export function buildMainStreetFacades(scene,shadows){
  const B=BABYLON,V=B.Vector3,Q=B.Quaternion,root=new B.TransformNode('main-street-facades',scene),compact=!!globalThis.window?.matchMedia?.('(pointer: coarse)')?.matches;
  const mat={},groups=new Map(),trimWhite='#f3e4c7',shadowBrown='#6f5942',gold='#bda16b',dark='#382f30',glassTint='#91b5bd',litGlass='#a39b75';
@@ -14,7 +15,10 @@ export function buildMainStreetFacades(scene,shadows){
   if(kind==='stone'){for(let i=0;i<1300;i++){const l=185+rnd()*64;c.fillStyle='rgba('+l+','+l+','+l+',.13)';c.fillRect(rnd()*n,rnd()*n,1+rnd()*2,1+rnd()*2);}}
   if(kind==='glass'||kind==='display'){const g=c.createLinearGradient(0,0,n,n);g.addColorStop(0,kind==='display'?'#c2b490':'#c7e3e4');g.addColorStop(.43,kind==='display'?'#403d3d':'#7396a8');g.addColorStop(.72,kind==='display'?'#332c2b':'#7896a2');g.addColorStop(1,kind==='display'?'#8a7462':'#40576b');c.fillStyle=g;c.fillRect(0,0,n,n);for(const [x,w,a] of [[n*.11,n*.15,.20],[n*.72,n*.07,.20],[n*.88,n*.03,.12]]){c.fillStyle='rgba(247,249,238,'+a+')';c.beginPath();c.moveTo(x,0);c.lineTo(x+w,0);c.lineTo(x+w-n*.25,n);c.lineTo(x-n*.25,n);c.closePath();c.fill();}}
   t.update();t.anisotropicFilteringLevel=compact?2:4;return t;}
- material('stone',texture('street-limestone','stone',128));material('paint',texture('street-painted-clapboard','paint'));material('brick',texture('street-brick','brick'));material('roof',texture('street-slate','slate'));
+ material('stone',texture('street-limestone','stone',128));
+ const detailCompact=compact||scene.getEngine().getCaps().maxTextureSize<2048;
+ for(const [kind,level] of [['paint',.34],['brick',.56]]){const maps=makeDetailTextures(scene,kind,{compact:detailCompact});const m=material(kind,maps.diffuse);if(maps.bump){m.bumpTexture=maps.bump;m.bumpTexture.level=level;}}
+ material('roof',texture('street-slate','slate'));
  material('plain');material('metal');material('fabric');material('lamp');material('glass',texture('street-glazing','glass',128));material('display',texture('street-glazing-shop-display','display',128));
  const labels={
  'emporium':['EMPORIUM','DRY GOODS · FANCY GOODS'],'emporium-country':['COUNTRY GOODS','EMPORIUM · STATIONERY'],'emporium-flower':['EMPORIUM','BANGLES & BEADS'],
@@ -301,6 +305,6 @@ export function buildMainStreetFacades(scene,shadows){
   vertices+=b.p.length/3;triangles+=b.i.length/3;if(shadows&&['roof','brick','paint','stone'].includes(b.k))shadows.addShadowCaster(m);
   for(let j=0;j<b.p.length;j+=3){bounds.minX=Math.min(bounds.minX,b.p[j]);bounds.maxX=Math.max(bounds.maxX,b.p[j]);bounds.minZ=Math.min(bounds.minZ,b.p[j+2]);bounds.maxZ=Math.max(bounds.maxZ,b.p[j+2]);}
  }
- root.metadata={authored:true,detailPass:2,authoredWindowThemes:Object.keys(themes).length,facades:mainStreetBuildings.length,closedInteriors:true,staticBatches:groups.size,vertices,triangles,bounds,streetCrossing:'Flower/Market Street'};
+ root.metadata={authored:true,detailPass:2,authoredSurfaceDetail:true,authoredWindowThemes:Object.keys(themes).length,facades:mainStreetBuildings.length,closedInteriors:true,staticBatches:groups.size,vertices,triangles,bounds,streetCrossing:'Flower/Market Street'};
  return root;
 }

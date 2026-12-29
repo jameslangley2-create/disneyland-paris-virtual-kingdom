@@ -10,9 +10,13 @@ export function buildCastlePlaza(scene,shadows){
  function cyl(k,x,y,z,r,h,top=1,n=12){return put(M.CreateCylinder('plaza-column',{diameterBottom:r*2,diameterTop:r*2*top,height:h,tessellation:n},scene),k,x,y,z);}
  function ell(k,x,y,z,rx,ry,rz,n=6){const o=put(M.CreateSphere('plaza-orb',{diameter:1,segments:Math.max(rx,ry,rz)<.19?(compact?3:4):(compact?Math.max(4,n-2):Math.max(5,n-1))},scene),k,x,y,z);o.scaling.set(rx*2,ry*2,rz*2);return o;}
  function rod(k,a,b,r){const A=new V(...a),D=new V(...b).subtract(A),c=A.add(D.scale(.5)),o=put(M.CreateCylinder('plaza-rod',{diameter:r*2,height:D.length(),tessellation:6},scene),k,c.x,c.y,c.z);o.rotationQuaternion=Q.FromUnitVectorsToRef(V.Up(),D.normalize(),new Q());}
- function pattern(name,w,h,draw,emissive=0){const t=new B.DynamicTexture(name,{width:w,height:h},scene,true),c=t.getContext();draw(c,w,h);t.update();t.anisotropicFilteringLevel=4;const m=new B.StandardMaterial(name+'-material',scene);m.diffuseTexture=t;m.specularColor.set(.05,.05,.05);if(emissive){m.emissiveTexture=t;m.emissiveColor.set(emissive,emissive,emissive);}return m;}
- const paving=pattern('central-plaza-paving',512,512,(c,w,h)=>{c.fillStyle='#a79a88';c.fillRect(0,0,w,h);for(let j=0;j<16;j++)for(let i=-1;i<8;i++){const x=i*64+(j%2)*32,y=j*32;c.fillStyle=['#c9b7a2','#d0c1ae','#bfb1a0','#c2af98','#d9c5ac'][(j*5+i+15)%5];c.fillRect(x+1,y+1,62,30);c.fillStyle='rgba(248,232,203,.23)';c.fillRect(x+1,y+2,62,1);c.fillStyle='rgba(80,66,49,.14)';c.fillRect(x+1,y+29,62,1);}});
- function ground(n,x,z,w,d,mat,y=.115,tiling=1){const o=M.CreateGround(n,{width:w,height:d},scene);o.material=mat;o.parent=root;o.position.set(x,y,z);o.receiveShadows=true;o.isPickable=false;if(tiling!==1){const uv=o.getVerticesData(B.VertexBuffer.UVKind);for(let i=0;i<uv.length;i+=2){uv[i]*=w/tiling;uv[i+1]*=d/tiling;}o.setVerticesData(B.VertexBuffer.UVKind,uv);}return o;}
+ function pattern(name,w,h,draw,emissive=0){const t=new B.DynamicTexture(name,{width:w,height:h},scene,true),c=t.getContext();draw(c,w,h);t.update();t.wrapU=B.Texture.WRAP_ADDRESSMODE;t.wrapV=B.Texture.WRAP_ADDRESSMODE;t.anisotropicFilteringLevel=compact?2:4;const m=new B.StandardMaterial(name+'-material',scene);m.diffuseTexture=t;m.specularColor.set(.05,.05,.05);if(emissive){m.emissiveTexture=t;m.emissiveColor.set(emissive,emissive,emissive);}return m;}
+ const paving=pattern('central-plaza-paving-v2',512,512,(c,w,h)=>{c.fillStyle='#aa9c87';c.fillRect(0,0,w,h);for(let j=0;j<12;j++)for(let i=-1;i<8;i++){const x=i*64+(j%2)*32,y=j*h/12,dy=h/12;const colors=['#c8b7a1','#c9b9a7','#bfb1a0','#c2af98','#d1beaa'],base=colors[((j*5+i+15)%5+5)%5];c.fillStyle=base;c.fillRect(x+1.2,y+1.2,61.6,dy-2.4);c.fillStyle='rgba(248,232,203,.22)';c.fillRect(x+2,y+2,60,1);c.fillStyle='rgba(80,66,49,.12)';c.fillRect(x+1,y+dy-2.5,61,1);
+ for(let q=0;q<64;q++){const X=x+3+((j*31+i*41+q*23+900)%57),Y=y+3+((i*17+j*11+q*13+900)%Math.floor(dy-6));c.fillStyle=q%3?'rgba(80,70,60,.055)':'rgba(247,232,205,.13)';c.fillRect(X,Y,q%4===0?2:1,1);}if((i+j)%5===0){c.strokeStyle='rgba(90,79,67,.08)';c.lineWidth=.7;c.beginPath();c.moveTo(x+5,y+dy*.28);c.quadraticCurveTo(x+31,y+dy*.48,x+58,y+dy*.41);c.stroke();}}});
+ // Fine textured limestone on bridge coping and parapet highlights.
+ const masonry=pattern('castle-bridge-limestone-v2',256,256,(c,w,h)=>{c.fillStyle='#e5d7c3';c.fillRect(0,0,w,h);for(let j=0;j<8;j++)for(let i=-1;i<5;i++){let x=i*51.2+(j%2)*25.6,y=j*32;c.fillStyle=['#e4d7c3','#d7c9b5','#e8dbca','#dcd0bb'][(i+j+20)%4];c.fillRect(x+1,y+1,49.2,30);}for(let j=0;j<1200;j++){c.fillStyle='rgba(106,93,78,.065)';c.fillRect((j*41)%w,(j*67)%h,1,1);}});
+ materials.limestone.diffuseTexture=masonry.diffuseTexture;materials.roseStone.diffuseTexture=masonry.diffuseTexture;
+  function ground(n,x,z,w,d,mat,y=.115,tiling=1){const o=M.CreateGround(n,{width:w,height:d},scene);o.material=mat;o.parent=root;o.position.set(x,y,z);o.receiveShadows=true;o.isPickable=false;if(tiling!==1){const uv=o.getVerticesData(B.VertexBuffer.UVKind);for(let i=0;i<uv.length;i+=2){uv[i]*=w/tiling;uv[i+1]*=d/tiling;}o.setVerticesData(B.VertexBuffer.UVKind,uv);}return o;}
  ground('castle-plaza-pavers',0,-57.95,64,16.15,paving,.117,5.5);
  // Flush central radial medallion, with an original compass rose echoing the
  // real castle's French decorative stonework. It never impedes movement.
@@ -36,6 +40,9 @@ export function buildCastlePlaza(scene,shadows){
    const ix=b.x+Math.cos(a)*(b.rx-.69),iz=b.z+Math.sin(a)*(b.rz-.54);
    ell('folLight',ix,.51,iz,.17,.14,.17);
    ell(['pink','ivory','violet','yellow','red'][(i+j)%5],ix,.69,iz,.105,.075,.105,6);
+   const r=.07+(i%3)*.009;ell(['pink','ivory','violet','yellow','red'][(i+j)%5],ix+.082*Math.cos(a),.72,iz+.082*Math.sin(a),r,.047,r,5);
+   ell('foliage',ix-.10*Math.sin(a),.55,iz+.10*Math.cos(a),.11,.14,.09,5);
+
   }
   // A low sculpted central shrub and seasonal clusters maintain castle views.
   for(const side of [-1,0,1])ell('grass',b.x+side*.82,.58,b.z,.58,.36,.48,8);
@@ -54,7 +61,7 @@ export function buildCastlePlaza(scene,shadows){
  // Castle bridge and blue moat. The grass plane is flat in this game, so
  // visible water is a slightly raised original ripple texture; the route
  // directly above it is stone rather than an invisible collision wall.
- const water=pattern('castle-moat-water',512,512,(c,w,h)=>{const g=c.createLinearGradient(0,0,w,h);g.addColorStop(0,'#3b7987');g.addColorStop(.48,'#76a7ad');g.addColorStop(1,'#4a8b98');c.fillStyle=g;c.fillRect(0,0,w,h);for(let i=0;i<88;i++){const x=(i*91+43)%512,y=(i*53+11)%512;c.strokeStyle=i%3?'rgba(222,239,224,.14)':'rgba(30,81,99,.25)';c.lineWidth=1+(i%3)*.6;c.beginPath();c.moveTo(x,y);c.quadraticCurveTo(x+18,y+4,x+38+(i%5)*12,y-2);c.stroke();}});
+ const water=pattern('castle-moat-water',512,512,(c,w,h)=>{const g=c.createLinearGradient(0,0,w,h);g.addColorStop(0,'#3b7987');g.addColorStop(.48,'#76a7ad');g.addColorStop(1,'#4a8b98');c.fillStyle=g;c.fillRect(0,0,w,h);for(let k=0;k<6;k++){const x=(k*109+50)%512,y=(k*137+70)%512,r=85+(k%3)*25,G=c.createRadialGradient(x,y,1,x,y,r);G.addColorStop(0,'rgba(211,226,193,.28)');G.addColorStop(1,'rgba(116,170,174,0)');c.fillStyle=G;c.fillRect(x-r,y-r,r*2,r*2);}for(let i=0;i<120;i++){const x=(i*91+43)%512,y=(i*53+11)%512;c.strokeStyle=i%3?'rgba(222,239,224,.19)':'rgba(30,81,99,.22)';c.lineWidth=1+(i%3)*.6;c.beginPath();c.moveTo(x,y);c.quadraticCurveTo(x+18,y+4,x+38+(i%5)*12,y-2);c.stroke();}});
  for(const side of [-1,1]){
   ground('castle-moat-'+side,side*10.50,-68.75,11.6,5.25,water,.132,5.5);
   box('rock',side*16.45,.32,-69.0,.9,.52,5.5);
@@ -65,6 +72,15 @@ export function buildCastlePlaza(scene,shadows){
  for(const side of [-1,1]){
   const x=side*4.65;box('roseStone',x,.42,bridgeZ,.48,.68,bridgeD+.32);box('cream',x,.79,bridgeZ,.61,.16,bridgeD+.43);
   for(const z of [castleBridge.z0+.1,castleBridge.z1-.1]){box('limestone',x,.57,z,.83,.97,.83);box('cream',x,1.10,z,.96,.13,.96);ell('gold',x,1.23,z,.12,.16,.12);}
+  // Original French Gothic scroll-relief on the bridge's inner parapet
+  // face, evoking the carved stone tracery without changing the collider.
+  const inner=side*4.395,span=bridgeD-.75,bays=Math.floor(span/1.05),step=span/bays;
+  for(let j=0;j<bays;j++){const z=bridgeZ-span/2+step*(j+.5);box('stoneShadow',inner,.45,z,.035,.42,step-.12);
+   box('cream',inner-side*.022,.23,z,.043,.055,step-.10);box('cream',inner-side*.022,.66,z,.043,.055,step-.10);
+   for(const S of [-1,1]){const t=z+S*.15;for(let i=0;i<8;i++){const a=i*Math.PI/4,b=(i+1)*Math.PI/4;rod('cream',[inner-side*.039,.445+.132*Math.sin(a),t+.14*Math.cos(a)],[inner-side*.039,.445+.132*Math.sin(b),t+.14*Math.cos(b)],.026);}}
+   for(const S of [-1,1])rod('cream',[inner-side*.038,.28,z],[inner-side*.038,.60,z+S*.37],.021);
+  }
+
   // Stone rail at moat's lip makes the closed side boundary visible.
   const a=side*5.32,b=side*31.8,z=-66.17,len=Math.abs(b-a);
   box('stoneShadow',(a+b)/2,.10,z,len,.20,.32);
@@ -74,5 +90,5 @@ export function buildCastlePlaza(scene,shadows){
  const brass=pattern('castle-bridge-compass',512,512,(c,w,h)=>{c.fillStyle='#dac7a5';c.fillRect(0,0,w,h);c.translate(256,256);for(const [r,col,th] of [[238,'#a88754',9],[224,'#eee1bb',5],[201,'#a88754',3]]){c.strokeStyle=col;c.lineWidth=th;c.beginPath();c.arc(0,0,r,0,Math.PI*2);c.stroke();}for(let i=0;i<8;i++){c.save();c.rotate(i*Math.PI/4);c.fillStyle=['#bb8295','#8caa86','#678ca7','#d1a96c'][i%4];c.beginPath();c.moveTo(0,-178);c.lineTo(27,-36);c.lineTo(0,0);c.lineTo(-27,-36);c.closePath();c.fill();c.restore();}c.fillStyle='#b78e4d';c.beginPath();c.arc(0,0,40,0,Math.PI*2);c.fill();c.fillStyle='#fff0c5';c.textAlign='center';c.textBaseline='middle';c.font='bold 33px Georgia';c.fillText('✧',0,0);});
  const bd=M.CreateDisc('castle-bridge-medallion',{radius:1.72,tessellation:48},scene);bd.material=brass;bd.rotation.x=Math.PI/2;bd.position.set(0,.161,-65.1);bd.parent=root;bd.receiveShadows=true;bd.isPickable=false;
  for(const [k,meshes] of groups){const m=B.Mesh.MergeMeshes(meshes,true,true);if(!m)continue;m.name='castle-plaza-'+k+'-batch';m.parent=root;m.isPickable=false;m.receiveShadows=true;if(shadows&&['limestone','roseStone','iron','foliage','oak'].includes(k))shadows.addShadowCaster(m);}
- root.metadata={authored:true,paradeRoute:true,bridge:true,moat:true,seasonalBeds:castlePlazaBeds.length,gateClosed:true};return root;
+ root.metadata={authored:true,detailPass:2,paradeRoute:true,bridge:true,moat:true,seasonalBeds:castlePlazaBeds.length,gateClosed:true};return root;
 }

@@ -260,3 +260,6 @@ Mickey, Minnie and Donald have improved sculpted mascot costumes with lighter mo
 
 ### Paris castle and Central Plaza focal-point pass
 The original landmark silhouette replaces the placeholder with asymmetric pink Gothic towers, varied curved blue-slate roofs, gilded details, stained-glass rose window, stone entrance turrets and rocky foundations. New Central Plaza geometry adds formal seasonal landscaping, ornate lamps, benches, flush compass paving, a moat and a stone bridge. The castle portal is closed for now; the safe approach preserves Donald's queue and both covered passages. See [castle reference and scope notes](models/castle/README.md).
+
+### Visual refinement pass
+Main Street has authored tileable brick, worn limestone sidewalks, restored façade brick/clapboard detail and a subtler turf pattern. Desktop materials get aligned normal relief; compact/mobile uses the baked diffuse detail without additional texture sampling. Two non-pickable batched contact shadow meshes anchor kerbs, facades and lamps without changing collision or movement. Castle interiors and avatar appearance remain the same logical zones and outfit IDs; visuals are refined without new progression, rewards or areas.

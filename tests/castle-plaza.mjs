@@ -19,7 +19,7 @@ const q=[[0,-48]],seen=new Set(['0,-48']);
 while(q.length){const [x,z]=q.shift();for(const [dx,dz] of [[.5,0],[-.5,0],[0,.5],[0,-.5]]){const a=x+dx,b=z+dz,k=a+','+b;if(a< -32||a>32||b> -47||b< -76||seen.has(k)||blocks(a,b))continue;seen.add(k);q.push([a,b]);}}
 for(const [x,z] of [[0,-69],[27.5,-50],[-27.5,-50],[-17.5,-62],[-20,-65]])assert(seen.has(x+','+z),'walkable plaza point '+x+','+z);
 const req=createRequire(import.meta.url);globalThis.BABYLON=req('babylonjs');const B=BABYLON;
-const gradient={addColorStop(){}};const ctx=new Proxy({}, {get:(t,k)=>k==='createLinearGradient'?()=>gradient:t[k]??(()=>{}),set:(t,k,v)=>(t[k]=v,true)});
+const gradient={addColorStop(){}};const ctx=new Proxy({}, {get:(t,k)=>(k==='createLinearGradient'||k==='createRadialGradient')?()=>gradient:t[k]??(()=>{}),set:(t,k,v)=>(t[k]=v,true)});
 globalThis.OffscreenCanvas=class{constructor(w,h){this.width=w;this.height=h;}getContext(){return ctx;}};
 for(const compact of [true,false]){globalThis.window={matchMedia:()=>({matches:compact}),addEventListener(){},removeEventListener(){}};const e=new B.NullEngine(),s=new B.Scene(e),root=buildCastlePlaza(s,null);assert(root.metadata.bridge&&root.metadata.moat);let v=0,t=0;
  for(const m of root.getChildMeshes()){assert(m.getVerticesData(B.VertexBuffer.PositionKind).every(Number.isFinite));v+=m.getTotalVertices();t+=m.getTotalIndices()/3;}

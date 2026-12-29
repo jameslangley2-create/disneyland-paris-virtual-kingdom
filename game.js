@@ -1,4 +1,4 @@
-import {buildCastleGallery,buildDragonCavern} from "./models/castle/interior.js?v=1";
+import {buildCastleGallery,buildDragonCavern} from "./models/castle/interior.js?v=2";
 import {castleGalleryRoom,castleGallerySpawn,castleGalleryReturnFromCavern,dragonCavernRoom,dragonCavernSpawn,castleGalleryBlocks,dragonCavernBlocks,castleGalleryCameraRadius,dragonCavernCameraRadius,drawCastleGalleryMap,drawDragonCavernMap} from "./models/castle/interior-layout.js?v=1";
 import {nearbyCastleStory} from "./models/castle/gallery-stories.js?v=1";
 import {castleExteriorReturn,castleTourAction} from "./models/castle/tour-navigation.js?v=1";
@@ -7,7 +7,7 @@ import {grantCharacterMaster,characterMasterJournal} from "./models/character-ma
 import {clothing,kits,owned,equip,buyClothing,slots} from "./wardrobe.js?v=character-master1";
 import {parkBoundaryBlocks,buildParkBoundaryFences} from "./models/main-street/park-boundary.js?v=3";
 import {buildParisCastle} from "./models/castle/castle.js?v=2";
-import {buildCastlePlaza} from "./models/castle/plaza.js?v=1";
+import {buildCastlePlaza} from "./models/castle/plaza.js?v=2";
 import {castleApproachBlocks,castlePlazaBeds,castlePlazaBenches,castleBridge} from "./models/castle/plaza-layout.js?v=2";
 import {buildPerimeter,atBoundary} from "./perimeter.js?v=2";
 import {buildDisneyVillage} from "./models/disney-village/village.js?v=1";
@@ -32,15 +32,16 @@ import {buildHotel,prepareHotel} from "./models/fantasia-hotel/hotel.js?v=3";
 import {buildHotelLobby,buildLobbyEntrance} from "./models/hotel-lobby/lobby.js?v=1";
 import {room as lobbyRoom,roomSpawn,lobbyReturn,lobbyEntry,lobbyBlocks,lobbyEntryBlocks,nearLobbyEntry,nearLobbyExit,indoorCameraRadius,drawLobbyMap} from "./models/hotel-lobby/layout.js?v=map2";
 import { finishEsplanade } from "./esplanade-materials.js?v=03";
-import {createExplorer,prepareClassic} from "./avatar.js?v=character-master1";
+import {createExplorer,prepareClassic} from "./avatar.js?v=guest5";
 import {pavilionClock,newsPoster,standards} from "./models/esplanade/details.js";
 import {amongFlowers} from "./models/esplanade/court.js";
 import {buildFountain,fountainRadius} from "./models/esplanade/fontaine.js?v=seats1";
 import {buildPinCart,cart} from "./models/pin-cart/cart.js?v=seats1";
 import {buildParkGuides,updateParkGuides} from "./models/park-guides/guides.js?v=8";
-import {street,buildMainStreetGround,streetGroundBlocks} from "./models/main-street/street-ground.js?v=2";
+import {makeDetailTextures} from "./models/main-street/surface-detail.js?v=1";
+import {street,buildMainStreetGround,streetGroundBlocks} from "./models/main-street/street-ground.js?v=3";
 import {mainStreetBuildings,mainStreetFacadeBlocks} from "./models/main-street/facade-layout.js?v=1";
-import {buildMainStreetFacades} from "./models/main-street/facades.js?v=2";
+import {buildMainStreetFacades} from "./models/main-street/facades.js?v=3";
 import {buildMainStreetArcades} from "./models/main-street/arcades.js?v=2";
 import {arcadeBlocks,arcadeAt,arcadeMap,arcadeCameraRadius} from "./models/main-street/arcade-layout.js?v=2";
 import {hotelPin,hotelReceptionist,purchaseHotelPin} from "./models/hotel-lobby/reception.js?v=1";
@@ -66,7 +67,7 @@ if(useGuest||avatarLab==="1"){
   let timer;
   try{
     const mod=await Promise.race([
-      useGuest?import("./models/guest/stylised.js?v=guest4")
+      useGuest?import("./models/guest/stylised.js?v=guest5")
               :import("./experiments/anatomical-avatar/anatomical.js"),
       new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error("Avatar loading timed out")),6000);})
     ]);
@@ -606,7 +607,7 @@ function makeScene() {
   scene.imageProcessingConfiguration.exposure = 1.09;
   scene.imageProcessingConfiguration.contrast = .988;
   const grass = mat(scene,"grass","#64866a"), paving = mat(scene,"paving","#c9c0ad"), stone = mat(scene,"castle-stone","#e8d9b8"), roof = mat(scene,"castle-roof","#3c527b"), roofLight = mat(scene,"roof-light","#536a91"), red = mat(scene,"shop-red","#9d5144"), cream = mat(scene,"shop-cream","#f0dfbd"), dark = mat(scene,"dark-wood","#503a32"), gold = mat(scene,"gold","#d6ad58"), skin = mat(scene,"avatar-skin","#d6a27e"), coat = mat(scene,"avatar-coat","#385b78");
-  applySurface(grass,scene,"surface-grass","#64866a","grain",9,9);
+  const turfDetail=makeDetailTextures(scene,"turf",{compact,repeatU:11,repeatV:11});grass.diffuseColor.set(1,1,1);grass.diffuseTexture=turfDetail.diffuse;grass.specularColor.set(.022,.027,.018);if(turfDetail.bump){grass.bumpTexture=turfDetail.bump;grass.bumpTexture.level=.32;}
   applySurface(paving,scene,"surface-mainstreet-stone","#c9c0ad","paving",5,9);
   applySurface(stone,scene,"surface-castle-limestone","#e8d9b8","stone",3,3);
   applySurface(roof,scene,"surface-blue-slate","#3c527b","roof",3,3);

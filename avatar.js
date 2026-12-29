@@ -236,7 +236,12 @@ export function createExplorer(scene, player, appearance, simple = false, studio
   const hips=loft("trouser-hips",studio?
     [[1.15,.061,.024,0,0],[1.171,.195,.101,0,0],[1.208,.28,.148,0,0],[1.25,.321,.173,0,0],[1.35,.313,.166,0,0],[1.405,.2,.121,0,0]]:
     [[1.095,.015,.015,0,0],[1.145,.236,.126,0,0],[1.21,.300,.163,0,0],[1.29,.327,.181,0,0],[1.39,.312,.19,0,0],[1.46,.025,.025,0,0]],pants,legs);
-  const neck=loft("neck",[[2.19,.125,.108,0,.006],[2.27,.15,.124,0,.006],[2.43,.131,.12,0,.006],[2.50,.038,.042,0,.006]],skin,torsoRig, null,32,20);
+  const neck=loft("neck",studio?[
+    [2.19,.145,.12,0,.003],[2.26,.181,.145,0,.003],[2.30,.151,.127,0,-.003],
+    [2.365,.124,.118,0,-.009],[2.42,.129,.118,0,-.008],[2.46,.142,.123,0,-.004],
+    [2.50,.066,.060,0,.001]
+  ]:[[2.19,.125,.108,0,.006],[2.27,.15,.124,0,.006],[2.43,.131,.12,0,.006],[2.50,.038,.042,0,.006]],skin,torsoRig,
+    studio?(x,y,z,a)=>[x,y,z+.004*Math.cos(a*2)*Math.exp(-(((y-2.36)/.072)**2))]:null,32,20);
   function frontSampler(mesh,sign=1){
     const triangles=mesh.getIndices(),positions=mesh.getVerticesData(B.VertexBuffer.PositionKind);
     const faceCell=.04,faceBuckets=new Map();
@@ -814,11 +819,13 @@ export function createExplorer(scene, player, appearance, simple = false, studio
     }
   });
   variant("outfitStyle",["letter"],()=>{
-    loft("shirt-tail",[[1.209,studio ? .354:.295,studio ? .237:.19,0,0],[1.229,.362,.236,0,0],[1.365,.358,.232,0,-.005],[1.461,.319,.209,0,-.005]],coat,torsoRig,(x,y,z,a)=>{
-      const fold=.009*Math.cos(45*y+1.7*Math.sin(3*a))*Math.exp(-(((y-1.36)/.076)**2));
-      return [x+fold*Math.cos(a),y+.008*Math.sin(4*a),z+fold*Math.sin(a)];
+    loft("shirt-tail",studio?[[1.217,.329,.210,0,-.009],[1.240,.337,.212,0,-.01],[1.29,.351,.213,0,-.012],[1.365,.339,.211,0,-.009],[1.438,.323,.205,0,-.005]]:
+      [[1.209,.295,.19,0,0],[1.229,.362,.236,0,0],[1.365,.358,.232,0,-.005],[1.461,.319,.209,0,-.005]],coat,torsoRig,(x,y,z,a)=>{
+      const fold=(studio?.003:.009)*Math.cos(45*y+1.7*Math.sin(3*a))*Math.exp(-(((y-1.36)/.076)**2));
+      return [x+fold*Math.cos(a),y+(studio?.003:.008)*Math.sin(4*a),z+fold*Math.sin(a)];
     });
-    loft("ringer",[[2.239,.255,.197,0,0],[2.271,.237,.189,0,0],[2.309,.152,.151,0,0]],shirt,torsoRig);
+    loft("ringer",studio?[[2.276,.235,.165,0,0],[2.288,.206,.159,0,0],[2.301,.174,.148,0,0],[2.313,.124,.132,0,0]]:
+      [[2.239,.255,.197,0,0],[2.271,.237,.189,0,0],[2.309,.152,.151,0,0]],shirt,torsoRig);
     for(const s of sides){
       const arm=armPivots[s<0?0:1];
       const bare=loft("bare-arm",[[-.884,.052,.049,s*.13,.016],[-.808,.065,.062,s*.123,.014],[-.624,.093,.086,s*.109,.007],[-.551,.1,.094,s*.101,0],[-.455,.091,.09,s*.095,0],[-.385,.109,.106,s*.086,0],[-.285,.117,.114,s*.065,0]],skin,arm,null,32,32);
@@ -916,8 +923,19 @@ export function createExplorer(scene, player, appearance, simple = false, studio
   for(const s of sides){
     variant("bottoms",["shorts"],()=>{
       const i=s<0?0:1;
-      const shorts=loft("shorts",[[-.476,.157,.16,s*.026,0],[-.44,.161,.165,s*.026,0],[-.28,.178,.178,s*.016,0],[0,.181,.175,0,0],[.089,.141,.142,0,0]],pants,legPivots[i]);
-      if(studio)bindLimb(shorts,kneePivots[i],-.548);
+      const shorts=loft("shorts",studio?[[-.476,.155,.159,s*.026,0],[-.466,.162,.166,s*.026,0],[-.444,.161,.165,s*.026,0],
+        [-.433,.157,.161,s*.025,0],[-.28,.169,.171,s*.016,0],[0,.178,.175,0,0],[.089,.141,.142,0,0]]:
+        [[-.476,.157,.16,s*.026,0],[-.44,.161,.165,s*.026,0],[-.28,.178,.178,s*.016,0],[0,.181,.175,0,0],[.089,.141,.142,0,0]],pants,legPivots[i]);
+      if(studio){
+        const v=shorts.getVerticesData(B.VertexBuffer.PositionKind),colors=new Float32Array(v.length/3*4);
+        for(let k=0;k<v.length;k+=3){
+          const x=v[k],y=v[k+1],z=v[k+2],seam=Math.max(0,s*x/.16);
+          const cuff=.09*Math.exp(-(((y+.445)/.013)**2)),edge=.045*seam**8*Math.exp(-((z/.038)**2));
+          const q=1-cuff-edge,off=k/3*4;colors.set([q,q*.998,q*.994,1],off);
+        }
+        shorts.setVerticesData(B.VertexBuffer.ColorKind,colors);
+        bindLimb(shorts,kneePivots[i],-.548);
+      }
     });
     if(!studio)variant("beard",["moustache","full beard","goatee"],()=>sweep("moustache",[[0,-.103,.352,.014],[s*.048,-.109,.343,.028],[s*.103,-.125,.302,.021],[s*.138,-.16,.268,.005]],hair,skinHead));
     variant("bottoms",["cargo trousers"],()=>{

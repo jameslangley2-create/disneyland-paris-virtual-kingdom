@@ -11,14 +11,14 @@ function eyeMap(name){
   const tint=irises[name]||irises.brown;
   for(let j=0;j<size;j++)for(let i=0;i<size;i++){
     const x=(i-128)/43,y=(j-128)/43,r=Math.sqrt(x*x+y*y),a=Math.atan2(y,x);
-    const iris=clamp((1-r)*45),edge=.24+.76*clamp((.965-r)*10);
-    const spokes=1+.045*Math.sin(48*a+5*r)+.055*Math.sin(65*a-3*r)+.025*Math.cos(105*a);
+    const iris=clamp((1-r)*45),edge=.38+.62*clamp((.965-r)*10);
+    const spokes=1+.03*Math.sin(48*a+5*r)+.035*Math.sin(65*a-3*r)+.016*Math.cos(105*a);
     const brightness=edge*spokes*(.82-.46*y+.12*Math.cos(r*14));
-    const pupil=clamp((.47-r)*35);
-    const white=clamp((.105-Math.hypot(x-.31,y-.33))*42)+.71*g(x+.42,y+.32,.055,.053);
+    const pupil=clamp((.43-r)*35);
+    const white=clamp((.083-Math.hypot(x-.31,y-.33))*42)+.55*g(x+.42,y+.32,.046,.044);
     const gloss=.17*g(x-.08,y-.61,.58,.24)+.12*g(x+.18,y+.77,.54,.105);
     for(let c=0;c<3;c++){
-      const rgb=mix([246,238,223][c],mix(tint[c]*brightness,[22,14,18][c],pupil),iris);
+      const rgb=mix([239,235,225][c],mix(tint[c]*brightness,[22,14,18][c],pupil),iris);
       pixels[4*(j*size+i)+c]=Math.min(255,Math.round(mix(rgb,255,clamp(white+gloss))));
     }
     pixels[4*(j*size+i)+3]=255;
@@ -89,7 +89,7 @@ export function makeEyes({B,scene,skinHead,add,material}){
       flourish=false;
       wing.mesh.setEnabled(false);
       const scale=({small:.91,large:1.10})[a.eyeSize]||1;
-      const width=(feminine?.090:.084)*scale;
+      const width=(feminine?.086:.080)*scale;
       const lift=({soft:.004,lifted:.017})[a.eyeShape]??.010;
       const openness=({soft:1.11,lifted:.91})[a.eyeShape]||1;
       const thick=({fine:.63,bold:1.22})[a.brows]||1;
@@ -102,8 +102,8 @@ export function makeEyes({B,scene,skinHead,add,material}){
         const t=2*i/columns-1,q=Math.max(0,1-t*t),arcH=q**.79;
         const x=side*(centre+t*width);
         const base=cy+(lift+(feminine?.005:0))*t;
-        const top=base+(feminine?.041:.034)*arcH*(1-.16*t)*scale*openness;
-        const bottom=base-(feminine?.027:.022)*arcH*(1-.07*t)*scale*openness;
+        const top=base+(feminine?.038:.032)*arcH*(1-.16*t)*scale*openness;
+        const bottom=base-(feminine?.025:.021)*arcH*(1-.07*t)*scale*openness;
         const zt=depth(x,top)+.002+.004*arcH,zb=depth(x,bottom)+.002+.0035*arcH;
         const outerTop=top+.033*arcH,outerBottom=bottom-.021*arcH;
         upper.edgeNormals[i]=normalAt(x,outerTop);
@@ -115,9 +115,9 @@ export function makeEyes({B,scene,skinHead,add,material}){
           u:.5+(x-side*(centre-.006))/size,cy,size};
         // Broad inner brow, a higher arch on one side, then a tapered tail.
         const v=.5-.5*Math.cos(i/columns*Math.PI),bx=side*(.048+.213*v);
-        const arch=(feminine?.034:.026)+(side===1?.009:0)+(a.brows==="arched"?.012:0);
-        const by=.126+arch*Math.sin(v**1.38*3.49)-.014*v+.006*side+(feminine?.008:0);
-        const w=(feminine?.020:.025)*thick*(1-v**1.8)*Math.min(1,(v*8)**.5);
+        const arch=(feminine?.034:.026)+(side===1?.004:0)+(a.brows==="arched"?.012:0);
+        const by=.126+arch*Math.sin(v**1.38*3.49)-.014*v+.0025*side+(feminine?.008:0);
+        const w=(feminine?.018:.021)*thick*(1-v**1.8)*Math.min(1,(v*8)**.5);
         for(let j=0;j<=brow.rows;j++){
           const h=j/brow.rows,yy=by+w*(h-.5),shade=.73+.21*Math.sin(Math.PI*h)+.06*Math.sin(i*6+h*3);
           brow.vertex(i,j,bx,yy,depth(bx,yy)+.001+.009*Math.sin(Math.PI*h)*Math.sin(Math.PI*v)**.4,shade);
@@ -189,9 +189,9 @@ export function makeEyes({B,scene,skinHead,add,material}){
   function apply(a,depth,key){
     if(a.eyes!==shade){shade=a.eyes;texture.update(eyeMap(shade));}
     const base=B.Color3.FromHexString(a.skin);
-    lid.diffuseColor=base.scale(.812);lid.emissiveColor=base.scale(.174);
-    mat.diffuseColor.set(.934,.934,.934);mat.emissiveColor.set(.013,.011,.010);
-    brows.diffuseColor=B.Color3.FromHexString(a.hair).scale(.69);
+    lid.diffuseColor=base.scale(.826);lid.emissiveColor=base.scale(.117);
+    mat.diffuseColor.set(.91,.91,.91);mat.emissiveColor.set(.013,.011,.010);
+    brows.diffuseColor=B.Color3.FromHexString(a.hair).scale(.76);
     const fitKey=[key,a.eyeSize,a.eyeShape,a.brows].join('/');
     if(fitKey!==lastFit){for(const e of pair)e.fit(a,depth);lastFit=fitKey;}
   }
