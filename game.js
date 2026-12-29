@@ -1131,7 +1131,7 @@ for(const side of [-1,1]){
   const storybook=mainStreet&&streetscape?{root:null,inside:false,cameraBackup:null,build:()=>buildStorybookRoom(scene)}:null;
   const parkGuides=[],pendingParkGuides=[...guideLayout,...(lobby?[hotelReceptionist]:[]),...(caseys?[caseysAttendant]:[]),...(storybook?[storyBookseller]:[]),...(town&&mainStreet?meetHandlers:[])];
   const camera=new BABYLON.ArcRotateCamera("third-person-camera",Math.PI/2,1.358,13,new BABYLON.Vector3(0,1.5,123),scene);camera.attachControl(canvas,true);camera.lowerRadiusLimit=7;camera.upperRadiusLimit=20;camera.lowerBetaLimit=.55;camera.upperBetaLimit=1.48;camera.wheelPrecision=45;camera.panningSensibility=0;camera.inertia=.82;camera.fov=1.04;scene.activeCamera=camera;
-  const castleMarker=BABYLON.MeshBuilder.CreateTorus("castle-discovery-ring",{diameter:5,thickness:.12,tessellation:32},scene);castleMarker.position.set(0,.16,mainStreet?street.castleZ+12:-11);castleMarker.rotation.x=Math.PI/2;castleMarker.material=gold;
+  const castleMarker=BABYLON.MeshBuilder.CreateTorus("castle-discovery-ring",{diameter:5,thickness:.12,tessellation:32},scene);castleMarker.position.set(0,.16,mainStreet?street.castleZ+12:-11);castleMarker.rotation.x=Math.PI/2;castleMarker.material=gold;if(castlePlaza)castleMarker.setEnabled(false); // discovery is automatic; keep the landmark view clear
   const shopMarker=BABYLON.MeshBuilder.CreateTorus("emporium-discovery-ring",{diameter:4,thickness:.12,tessellation:32},scene);shopMarker.position.set(mainStreet?11:-17,.16,mainStreet?7:11);shopMarker.rotation.x=Math.PI/2;shopMarker.material=gold;
   // Receive soft contact shadows across the main walkable surfaces.
   [ground,plaza,path].forEach(m=>m.receiveShadows=true);
@@ -1440,7 +1440,7 @@ const readNewsButton=document.getElementById("read-news");
 const guestServicesButton=document.getElementById("guest-services");
 const parkGuideButton=document.getElementById("park-guide-action");
 const benchButton=document.getElementById("bench-action");
-let seated=null,coveredCamera=null;
+let seated=null,coveredCamera=null,castleVistaActive=false,castleVistaLift=0;
 function atServiceHatch(p){
   return p.x>=-20.76 && Math.hypot(p.x+21.25,p.z-113)<5;
 }
@@ -2274,6 +2274,18 @@ engine.runRenderLoop(()=>{
     }else if(coveredCamera){
       c.lowerRadiusLimit=coveredCamera.lower;c.upperRadiusLimit=coveredCamera.upper;c.lowerBetaLimit=coveredCamera.lowerBeta;c.radius=coveredCamera.radius;c.beta=coveredCamera.beta;coveredCamera=null;
     }
+    // The 43-unit Paris silhouette needs the option to look upwards. Give
+    // the aligned Main Street vista a gentle one-time framing assist while
+    // keeping the player's horizontal target and subsequent drag control.
+    const vista=!!world.parisCastle&&!indoorRoom()&&!covered&&!seated&&p.z<-12&&p.z>-65&&Math.abs(p.x)<11&&Math.sin(c.alpha)>.65;
+    if(!indoorRoom()){
+      c.upperBetaLimit=world.parisCastle&&!covered&&p.z<-10?1.72:1.48;
+      if(vista&&!castleVistaActive)c.beta=Math.max(c.beta,1.50);
+      c.beta=Math.min(c.beta,c.upperBetaLimit);
+    }
+    const desiredLift=vista?Math.min(3.1,c.radius*.215):0;
+    castleVistaLift=indoorRoom()||covered?0:castleVistaLift+(desiredLift-castleVistaLift)*Math.min(1,dt*3.6);
+    c.target.y+=castleVistaLift;castleVistaActive=vista;
   }
   if(!indoorRoom()&&Math.hypot(p.x,p.z-(world.mainStreet?street.castleZ+12:18))<12){discover("castle","Sleeping Beauty Castle");}
   if(!indoorRoom()&&Math.hypot(p.x-(world.mainStreet?11:-17),p.z-(world.mainStreet?7:11))<10){discover("emporium","Main Street Emporium");}
