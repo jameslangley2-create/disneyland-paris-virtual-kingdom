@@ -4,11 +4,12 @@ import {arcadeBlocks,arcadeAt,arcadeMap,arcadeCameraRadius} from '../models/main
 import {street,streetGroundBlocks,streetLamps} from '../models/main-street/street-ground.js';
 import {hubBenches,promenadeBenches,gardenFixtures,gardenFootprints,promenadeBoxes,promenadeCircles,boxBlocks,circleBlocks} from '../park-collision.js';
 import {townSquareBlocks} from '../models/town-square/layout.js';
+import {castleApproachBlocks} from '../models/castle/plaza-layout.js';
 import {townSquareStreetscapeBlocks,storybookStore} from '../models/town-square/streetscape.js';
 const blocked=(x,z)=>townSquareBlocks(x,z)||townSquareStreetscapeBlocks(x,z)||mainStreetFacadeBlocks(x,z)||arcadeBlocks(x,z)||streetGroundBlocks(x,z)
  || [...hubBenches,...promenadeBenches,...gardenFootprints,...promenadeBoxes].some(b=>boxBlocks(b,x,z))
  || [...gardenFixtures,...promenadeCircles].some(b=>!(b.x>0&&b.z===30)&&!(Math.abs(b.x)>15&&b.z<25)&&circleBlocks(b,x,z))
- ||boxBlocks({x:0,z:street.castleZ,halfW:14,halfD:7},x,z);
+ ||castleApproachBlocks(x,z);
 for(const b of mainStreetBuildings){assert(blocked(b.x,b.z),b.name+' solid');assert(!blocked(b.side*11.7,b.z),b.name+' street approach');}
 for(const b of streetLamps)assert(blocked(b.x,b.z),'solid street lamppost');
 assert.equal(arcadeMap.find(a=>a.x>0)?.name,'Liberty Arcade');assert.equal(arcadeMap.find(a=>a.x<0)?.name,'Discovery Arcade');
@@ -23,5 +24,5 @@ for(const a of arcadeMap){
   for(const [dx,dz] of [[.5,0],[-.5,0],[0,.5],[0,-.5]]){const xx=x+dx,zz=z+dz,k=xx+','+zz;if(Math.abs(xx)>32||zz>32||zz<13||seen.has(k)||blocked(xx,zz))continue;seen.add(k);todo.push([xx,zz]);}}
  assert(ok,a.name+' accessible from Town Square');
 }
-assert(!blocked(0,-61),'Central Plaza castle approach');assert(blocked(0,-75),'castles walls closed');
+assert(!blocked(0,-61),'Central Plaza castle approach');assert(!blocked(0,-69),'castle bridge accessible');assert(blocked(0,-75),'castles walls closed');
 console.log('PASS '+mainStreetBuildings.length+' solid shop facades; continuous arcade paths, cross-alley paths, camera bounds, and Town Square approach');

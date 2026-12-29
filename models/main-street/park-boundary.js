@@ -31,7 +31,7 @@ export function parkBoundaryBlocks(x,z,pad=BODY){
 // edge feel intentional. Existing building / arcade walls already define
 // most of the street; only exposed station shoulders and plaza edges need
 // visible rails. No additional obstacles beyond the shared boundary above.
-export function buildParkBoundaryFences(scene,shadows){
+export function buildParkBoundaryFences(scene,shadows,castlePlaza=false){
  const B=BABYLON,M=B.MeshBuilder,V=B.Vector3,root=new B.TransformNode('park-development-perimeter',scene);
  const mats={},parts={};for(const [key,hex] of Object.entries({iron:'#285149',stone:'#d3c0a4',gold:'#bfa66d'})){
   const m=mats[key]=new B.StandardMaterial('park-perimeter-'+key,scene);m.diffuseColor=B.Color3.FromHexString(hex);m.specularColor.set(.14,.14,.14);parts[key]=[];
@@ -39,11 +39,11 @@ export function buildParkBoundaryFences(scene,shadows){
  function put(m,key,x,y,z){m.position.set(x,y,z);m.material=mats[key];m.parent=root;m.isPickable=false;parts[key].push(m);return m;}
  function box(n,key,x,y,z,w,h,d,yaw=0){const m=put(M.CreateBox(n,{width:w,height:h,depth:d},scene),key,x,y,z);m.rotation.y=yaw;return m;}
  function rod(n,key,a,b,r){const A=new V(...a),D=new V(...b),v=D.subtract(A),c=A.add(v.scale(.5));const m=put(M.CreateCylinder(n,{height:v.length(),diameter:2*r,tessellation:6},scene),key,c.x,c.y,c.z);m.rotationQuaternion=B.Quaternion.FromUnitVectorsToRef(V.Up(),v.normalize(),new B.Quaternion());return m;}
- const end=street.plazaZ-street.plazaHalfD;
+ const end=castlePlaza?-66.15:street.plazaZ-street.plazaHalfD;
  const lines=[];for(const side of [-1,1]){
   lines.push([[side*station.halfW,station.z+station.halfD+.18],[side*station.halfW,hotel.backZ-.1]]);
   lines.push([[side*street.plazaHalfW,street.plazaZ+street.plazaHalfD-.15],[side*street.plazaHalfW,end]]);
-  lines.push([[side*10,end],[side*street.plazaHalfW,end]]);
+  if(!castlePlaza)lines.push([[side*10,end],[side*street.plazaHalfW,end]]);
  }
  for(const [a,b] of lines){const dx=b[0]-a[0],dz=b[1]-a[1],len=Math.hypot(dx,dz),yaw=Math.atan2(dx,dz),n=Math.ceil(len/2.1);
   box('boundary-low-stone-curb','stone',(a[0]+b[0])/2,.13,(a[1]+b[1])/2,.26,.23,len,yaw);

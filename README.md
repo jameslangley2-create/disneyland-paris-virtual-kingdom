@@ -257,3 +257,6 @@ A signed continuous side promenade connects the Esplanade to a new, walkable Dis
 
 ### Character encounters and Character Master
 Mickey, Minnie and Donald have improved sculpted mascot costumes with lighter mobile tessellation, joint-local idle/wave animation and stable photo poses. Realistic queue ropes, check-in signs and uniformed attendants guide visitors to each photo spot. The original 100-coin first-greeting rewards remain, and meeting all three grants a unique non-purchasable Character Master pin and wearable blue-and-pink Stitch ears. Guest and account saves are reconciled and the account reward transaction is server-authoritative. See [encounter design, controls and tests](models/meet-greets/README.md).
+
+### Paris castle and Central Plaza focal-point pass
+The original landmark silhouette replaces the placeholder with asymmetric pink Gothic towers, varied curved blue-slate roofs, gilded details, stained-glass rose window, stone entrance turrets and rocky foundations. New Central Plaza geometry adds formal seasonal landscaping, ornate lamps, benches, flush compass paving, a moat and a stone bridge. The castle portal is closed for now; the safe approach preserves Donald's queue and both covered passages. See [castle reference and scope notes](models/castle/README.md).

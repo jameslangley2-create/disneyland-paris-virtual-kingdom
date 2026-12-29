@@ -3,6 +3,7 @@ import {parkBoundaryBlocks} from '../models/main-street/park-boundary.js';
 import {atBoundary} from '../perimeter.js';
 import {admissionBlocks,stationBlocks,gardenBlocks,hotel} from '../models/fantasia-gardens/layout.js';
 import {townSquareBlocks} from '../models/town-square/layout.js';
+import {castleApproachBlocks} from '../models/castle/plaza-layout.js';
 import {townSquareStreetscapeBlocks,storybookStore} from '../models/town-square/streetscape.js';
 import {arcadeBlocks,arcadeMap} from '../models/main-street/arcade-layout.js';
 import {street,streetGroundBlocks} from '../models/main-street/street-ground.js';
@@ -15,7 +16,7 @@ const blocked=(x,z)=> atBoundary(x,z)||parkBoundaryBlocks(x,z)||admissionBlocks(
  || townSquareBlocks(x,z)||townSquareStreetscapeBlocks(x,z)||arcadeBlocks(x,z)||streetGroundBlocks(x,z)||mainStreetFacadeBlocks(x,z)||lobbyEntryBlocks(x,z)||meetBlocks(x,z)
  || [...promenadeBoxes,...promenadeBenches].some(b=>boxBlocks(b,x,z))
  || promenadeCircles.some(b=>!(b.x>0&&b.z===30)&&!(Math.abs(b.x)>15&&b.z<25)&&circleBlocks(b,x,z))
- || boxBlocks({x:0,z:street.castleZ,halfW:14,halfD:7},x,z);
+ || castleApproachBlocks(x,z);
 for(const x of [-40,-35,35,40]){
  for(let z=-96;z<=44;z+=.25)assert(parkBoundaryBlocks(x,z),`outside park x=${x} z=${z}`);
 }
@@ -37,6 +38,6 @@ while(q.length){
   if(Math.abs(a)>40||b>84||b<-96||seen.has(k)||blocked(a,b))continue;seen.add(k);q.push([a,b]);
  }
 }
-for(const [x,z] of [[0,42],[5.5,30],[18,30.5],[23.5,20],[27.5,13],[-27.5,13],[27.5,-50],[-27.5,-50],[0,-61],[11.5,-45.5],[-33,57]])assert(seen.has(x+','+z),'route reachable '+x+','+z);
+for(const [x,z] of [[0,42],[5.5,30],[18,30.5],[23.5,20],[27.5,13],[-27.5,13],[27.5,-50],[-27.5,-50],[0,-61],[0,-69],[11.5,-45.5],[-33,57]])assert(seen.has(x+','+z),'route reachable '+x+','+z);
 for(const k of seen){const [x,z]=k.split(',').map(Number);if(z<hotel.backZ-.34){assert(Math.abs(x)<34&&z>-73,'no backward or lateral escape '+k);}}
 console.log('PASS arrival gate, Main Street, both arcades and cross streets, City Hall, hotel/Casey thresholds, Plaza and unreachable backdrop; '+seen.size+' connected outdoor grid points.');

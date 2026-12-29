@@ -1,6 +1,9 @@
 import {grantCharacterMaster,characterMasterJournal} from "./models/character-master/quest.js?v=1";
 import {clothing,kits,owned,equip,buyClothing,slots} from "./wardrobe.js?v=character-master1";
-import {parkBoundaryBlocks,buildParkBoundaryFences} from "./models/main-street/park-boundary.js?v=2";
+import {parkBoundaryBlocks,buildParkBoundaryFences} from "./models/main-street/park-boundary.js?v=3";
+import {buildParisCastle} from "./models/castle/castle.js?v=1";
+import {buildCastlePlaza} from "./models/castle/plaza.js?v=1";
+import {castleApproachBlocks,castlePlazaBeds,castlePlazaBenches,castleBridge} from "./models/castle/plaza-layout.js?v=1";
 import {buildPerimeter,atBoundary} from "./perimeter.js?v=2";
 import {buildDisneyVillage} from "./models/disney-village/village.js?v=1";
 import {buildVillageRoute} from "./models/disney-village/route.js?v=1";
@@ -570,7 +573,7 @@ function compassMosaic(scene){
 }
 
 function makeScene() {
-  const benches=[];let hasGardens=false,hasFantasia=false,hasHotel=false,village=null;
+  const benches=[];let hasGardens=false,hasFantasia=false,hasHotel=false,village=null,parisCastle=null,castlePlaza=null;
   const scene = new BABYLON.Scene(engine);
   scene.clearColor = new BABYLON.Color4(0.67,0.79,0.87,1);
   scene.fogMode = BABYLON.Scene.FOGMODE_EXP2;
@@ -985,7 +988,6 @@ for(const side of [-1,1]){
     mainStreet=buildMainStreetFacades(scene,shadows);
     buildMainStreetGround(scene,paving);
     arcades=buildMainStreetArcades(scene,shadows);
-    try{buildParkBoundaryFences(scene,shadows);}catch(error){console.warn("Park perimeter detail fallback",error);}
     for(const mesh of scene.meshes.filter(m=>m.name==="main-street-kerb"&&m.position.z<20))mesh.dispose();
   }catch(error){
     console.warn("Paris Main Street detail fallback",error);
@@ -996,7 +998,18 @@ for(const side of [-1,1]){
     building(-17,39,12,13,"#c7a47d","#f2dfc2","GIFTS");
     building(17,39,12,13,"#b77e68","#ead2b5","BAKERY");
   }
-  // Castle: layered keep, wings, conical blue roofs and gold finials
+  // Paris focal point: original detailed castle and formal plaza/bridge.
+  if(mainStreet)try{
+    parisCastle=buildParisCastle(scene,shadows);
+    if(!parisCastle)throw Error("Castle mesh unavailable");
+    castlePlaza=buildCastlePlaza(scene,shadows);
+    if(!castlePlaza)throw Error("Castle approach unavailable");
+    for(const name of ["ms-central-plaza","ms-castle-approach"])scene.getMeshByName(name)?.dispose(false,false);
+    benches.push(...castlePlazaBenches);
+  }catch(error){parisCastle?.dispose(false,true);castlePlaza?.dispose(false,true);scene.getTransformNodeByName("paris-sleeping-beauty-castle")?.dispose(false,true);scene.getTransformNodeByName("paris-central-plaza")?.dispose(false,true);parisCastle=null;castlePlaza=null;console.warn("Paris castle fallback",error);}
+  if(mainStreet)try{buildParkBoundaryFences(scene,shadows,!!castlePlaza);}catch(error){console.warn("Park perimeter detail fallback",error);}
+  // Retain the former small castle only as a fallback.
+  if(!parisCastle){
   const castle = new BABYLON.TransformNode("castle",scene); castle.position.set(0,0,mainStreet?street.castleZ:-23);
   function box(name,w,h,d,x,y,z,material,parent=castle){const m=BABYLON.MeshBuilder.CreateBox(name,{width:w,height:h,depth:d},scene);m.position.set(x,y,z);m.material=material;m.parent=parent;return m;}
   function tower(x,z,r,h,material=roof){
@@ -1020,6 +1033,7 @@ for(const side of [-1,1]){
   for(const x of [-9.2,9.2]){const buttress=BABYLON.MeshBuilder.CreateBox("castle-buttress",{width:2.2,height:9,depth:2.2},scene);buttress.position.set(x,4.5,5.2);buttress.material=stone;buttress.parent=castle;}
   for(const x of [-8,8]){const pole=BABYLON.MeshBuilder.CreateCylinder("castle-banner-pole",{height:5,diameter:.12},scene);pole.position.set(x,19,1);pole.material=gold;pole.parent=castle;const banner=BABYLON.MeshBuilder.CreatePlane("castle-banner",{width:1.8,height:2.6},scene);banner.position.set(x+.8,18.1,1);banner.material=red;banner.parent=castle;}
 
+  }
   // Trees and ornamental lamps
   const trunk=mat(scene,"tree-trunk","#604535"), leaves=mat(scene,"tree-leaves","#3d704d"), lampMat=mat(scene,"lamp-metal","#283342");
   for(let i=0;i<24;i++){
@@ -1141,7 +1155,7 @@ for(const side of [-1,1]){
     const joint=BABYLON.MeshBuilder.CreateBox("paving-joint",{width:21.7,height:.018,depth:.035},scene);
     joint.position.set(0,.065,z); joint.material=jointMat;
   }
-  return {scene,player,camera,castleMarker,shopMarker,leftGatePivot,rightGatePivot,avatarParts,benches,hasGardens,hasFantasia,hasHotel,village,admission,town,streetscape,lobby,caseys,storybook,parkGuides,pendingParkGuides,mainStreet,arcades};
+  return {scene,player,camera,castleMarker,shopMarker,leftGatePivot,rightGatePivot,avatarParts,benches,hasGardens,hasFantasia,hasHotel,village,parisCastle,castlePlaza,admission,town,streetscape,lobby,caseys,storybook,parkGuides,pendingParkGuides,mainStreet,arcades};
 }
 
 function createFallbackAvatar(scene,player){
@@ -1462,7 +1476,8 @@ function insideHubObstacle(x,z){
   if(world.streetscape&&townSquareStreetscapeBlocks(x,z))return true;
   if(world.mainStreet&&(mainStreetFacadeBlocks(x,z)||streetGroundBlocks(x,z)))return true;
   if(world.arcades&&arcadeBlocks(x,z))return true;
-  if(world.mainStreet&&boxBlocks({x:0,z:street.castleZ,halfW:14,halfD:7},x,z))return true;
+  if(world.castlePlaza&&castleApproachBlocks(x,z))return true;
+  if(world.mainStreet&&!world.castlePlaza&&boxBlocks({x:0,z:street.castleZ,halfW:14,halfD:7},x,z))return true;
   if(world.parkGuides&&guideBlocks(world.parkGuides,x,z))return true;
   if(world.admission&&(stationBlocks(x,z)||admissionLanes.some((lane,i)=>gateLeafBlocks(lane,x,z,world.admission.gates[i].rotation.y))))return true;
   if(world.benches?.some(b=>boxBlocks(b,x,z)))return true;
@@ -1686,9 +1701,14 @@ function drawZoneMap(canvas,zoom=1,mini=false){
    }else{
      const buildings=[[-17,39,"CASTLE GIFTS"],[17,39,"MARKET BAKERY"],[-17,22,"CAFÉ BELLE"],[17,22,"DISCOVERY ARCADE"],[-17,11,"EMPORIUM"]];buildings.forEach(([x,z,name])=>{block(x,z,9.5,7.5,"#d7b987");dot(x,z,.95,"#f0d7a2");if(!mini&&scale>2.1)label(name,x,z-6,9,"#fff1d5");});
    }
-   const castleMapZ=world.mainStreet?street.castleZ:-18;
+   if(world.castlePlaza){
+     for(const b of castlePlazaBeds)dot(b.x,b.z,Math.min(b.rx,b.rz),"#6f9b64","#e9c5a0");
+     block(-10.5,-68.75,11.6,5.25,"#548d9e");block(10.5,-68.75,11.6,5.25,"#548d9e");
+     block(0,(castleBridge.z0+castleBridge.z1)/2,9.2,castleBridge.z0-castleBridge.z1,"#d3bd9b");dot(0,-57.2,2.9,"#e2c69e","#a58d6e");
+   }
+   const castleMapZ=world.parisCastle?-77:world.mainStreet?street.castleZ:-18;
    block(0,castleMapZ,28,22,"#52745a","#9cb08a");dot(0,castleMapZ,6.5,"#d9d1bd","#f2dfb8");ctx.fillStyle="#547aa3";ctx.beginPath();ctx.moveTo(sx(0),sy(castleMapZ)-scale*8);ctx.lineTo(sx(0)-scale*5,sy(castleMapZ)+scale*1.5);ctx.lineTo(sx(0)+scale*5,sy(castleMapZ)+scale*1.5);ctx.closePath();ctx.fill();
-   if(!mini){label("SLEEPING BEAUTY CASTLE",0,-30,12);block(0,-49,16,5,"#455b72","#a7b7c4");label("FUTURE PARK EXPANSION",0,-49,9,"#d7e2e9");ctx.save();ctx.translate(w-35,34);ctx.fillStyle="#f4e5c6";ctx.font="bold 13px sans-serif";ctx.textAlign="center";ctx.fillText("N",0,-12);ctx.beginPath();ctx.moveTo(0,-7);ctx.lineTo(-5,4);ctx.lineTo(0,1);ctx.lineTo(5,4);ctx.closePath();ctx.fillStyle="#d9b86f";ctx.fill();ctx.restore();}
+   if(!mini){label("SLEEPING BEAUTY CASTLE",0,castleMapZ-9,12);if(!world.mainStreet){label("FUTURE PARK EXPANSION",0,-49,9,"#d7e2e9");}ctx.save();ctx.translate(w-35,34);ctx.fillStyle="#f4e5c6";ctx.font="bold 13px sans-serif";ctx.textAlign="center";ctx.fillText("N",0,-12);ctx.beginPath();ctx.moveTo(0,-7);ctx.lineTo(-5,4);ctx.lineTo(0,1);ctx.lineTo(5,4);ctx.closePath();ctx.fillStyle="#d9b86f";ctx.fill();ctx.restore();}
    if(meetGreets)for(const g of meetGreets.locations){dot(g.x,g.z,.9,"#b44863");const q=meetQueues.find(q=>q.id===g.id);if(q){line([[q.x,q.z0],[q.x,q.z1]],"#b78c61",1.7);dot(q.handler.x,q.handler.z,.47,"#e3c479");}if(!mini&&scale>1.6)label("📷 "+g.name.split(" ")[0].toUpperCase(),g.x,g.z+2.0,9,"#ffe5ad");}
    const px=sx(world.player.position.x),py=sy(world.player.position.z);ctx.beginPath();ctx.arc(px,py,mini?6:9,0,Math.PI*2);ctx.fillStyle="#f8df91";ctx.fill();ctx.strokeStyle="#fff";ctx.lineWidth=mini?2:3;ctx.stroke();ctx.beginPath();ctx.arc(px,py,mini?2:3,0,Math.PI*2);ctx.fillStyle="#fff";ctx.fill();
 }
@@ -1749,7 +1769,7 @@ function openPanel(type){
   }else if(type==="map"){
     ui.panelTitle.textContent=world.lobby?.inside?"Disneyland Hotel · Lobby":world.caseys?.inside?"Casey’s Corner":world.storybook?.inside?"The Storybook Store":"Esplanade & Disneyland Park";
     ui.panel.classList.add("map-panel");
-    ui.panelContent.innerHTML='<p class="map-intro">Explore the VMK-inspired Esplanade, its fountain, Guest Services, park-news board and pin-trading stall. Follow the signed side path to Disney Village (closed shops), or follow Fantasia Gardens to the Disneyland Hotel and pass through admission beneath it, then beneath Main Street Station into Town Square. Follow either side of the Victorian bandstand towards Main Street; City Hall is on the left. Take Liberty Arcade on the left or Discovery Arcade on the right for covered routes to Central Plaza. Zoom out to see the whole route.</p><div class="zone-map-wrap"><canvas id="zone-map-canvas" width="760" height="650" aria-label="Full map of the Esplanade and Disneyland Park"></canvas></div><div class="map-zoom-row"><label for="map-zoom">MAP ZOOM</label><input id="map-zoom" type="range" min="0.55" max="2.2" step="0.05" value="0.7"><span id="map-zoom-value">70%</span></div><div class="map-legend"><span><i class="legend-player"></i>You</span><span><i class="legend-castle"></i>Castle</span><span><i class="legend-shop"></i>Shops</span><span><i class="legend-hub"></i>Esplanade</span><span><i class="legend-gate"></i>Park Gates</span><span><i class="legend-path"></i>Paths</span></div>';
+    ui.panelContent.innerHTML='<p class="map-intro">Explore the VMK-inspired Esplanade, its fountain, Guest Services, park-news board and pin-trading stall. Follow the signed side path to Disney Village (closed shops), or follow Fantasia Gardens to the Disneyland Hotel and pass through admission beneath it, then beneath Main Street Station into Town Square. Follow either side of the Victorian bandstand towards Main Street; City Hall is on the left. Take Liberty Arcade on the left or Discovery Arcade on the right for covered routes to Central Plaza, then follow the stone bridge towards the castle. Zoom out to see the whole route.</p><div class="zone-map-wrap"><canvas id="zone-map-canvas" width="760" height="650" aria-label="Full map of the Esplanade and Disneyland Park"></canvas></div><div class="map-zoom-row"><label for="map-zoom">MAP ZOOM</label><input id="map-zoom" type="range" min="0.55" max="2.2" step="0.05" value="0.7"><span id="map-zoom-value">70%</span></div><div class="map-legend"><span><i class="legend-player"></i>You</span><span><i class="legend-castle"></i>Castle</span><span><i class="legend-shop"></i>Shops</span><span><i class="legend-hub"></i>Esplanade</span><span><i class="legend-gate"></i>Park Gates</span><span><i class="legend-path"></i>Paths</span></div>';
     if(world.lobby?.inside)ui.panelContent.querySelector(".map-intro").textContent="Explore the royal library, reception and chandelier. Use Return to Gardens at any moment to exit the hotel. The park admission gates are outside.";
     if(world.caseys?.inside)ui.panelContent.querySelector(".map-intro").textContent="Visit the ballpark counter and enjoy the dining room. Use Return to Main Street at any time.";
     if(world.storybook?.inside)ui.panelContent.querySelector(".map-intro").textContent="Explore the Victorian bookshelves, gallery and counter. Return to Town Square at any time.";
