@@ -58,11 +58,11 @@ export function fittingRoom(el,focus){
     scroll.scrollTop=0;
     focus(n!==2);
   }
-  function show(active,editing){
+  function show(active,editing,mode="both"){
     tabs.hidden=!active;
     buttons[2].hidden=!editing;
     sync();
-    if(active)choose(0);
+    if(active)choose(editing&&mode==="wardrobe"?2:0);
   }
   return {sync,show};
 }

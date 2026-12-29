@@ -6,7 +6,8 @@ const config={url:'https://example.supabase.co',publicKey:'sb_publishable_mock'}
 const blankConfig={url:"",publicKey:"",multiplayerEnabled:false};
 assert(!validateOnlineConfig(blankConfig));
 assert(validateOnlineConfig(onlineConfig));
-assert.equal(onlineConfig.multiplayerEnabled,false);
+assert.equal(onlineConfig.multiplayerEnabled,true);
+assert.equal(onlineConfig.socialTransport,"authenticated-rpc");
 assert(validateOnlineConfig(config));
 assert(!validateOnlineConfig({...config,url:'https://malicious.example.com'}));
 assert(!validateOnlineConfig({...config,url:'https://example.supabase.co/?key=untrusted'}));

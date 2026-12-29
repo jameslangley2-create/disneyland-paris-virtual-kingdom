@@ -1,0 +1,114 @@
+// Secure account-only polling transport. The legacy Realtime rollout stays
+// disabled; the database RPC binds every write to auth.uid() and returns only
+// canonical public profiles within the caller's active zone.
+import {buildOnlineRig,publicLook,publicNickname} from './multiplayer.js?v=character-master1';
+const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const idOK=v=>typeof v==='string'&&UUID.test(v);
+const finite=n=>typeof n==='number'&&Number.isFinite(n);
+const clamp=(n,a,b)=>Math.min(b,Math.max(a,n));
+const angle=n=>Math.atan2(Math.sin(n),Math.cos(n));
+const TICK=1400,IDLE=2800,INDOOR=4200,RETRY=3500,TTL=18000;
+export function socialZone(position,gateOpened,visible=true){
+ if(!visible||!position||![position.x,position.y,position.z].every(finite))return null;
+ const {x,y,z}=position;if(y<-.1||y>3.1)return null;
+ if(x>40&&x<=124&&z>=113&&z<=129)return 'village';
+ if(x< -40||x>40||z< -96||z>145)return null;
+ return z>54?'esplanade':gateOpened?'park':null;
+}
+function packetPosition(position,zone){
+ if(!position||![position.x,position.y,position.z].every(finite)||position.y<0||position.y>3.1)return null;
+ if(zone==='village')return position.x>40&&position.x<=124&&position.z>=113&&position.z<=129?position:null;
+ if(position.x< -40||position.x>40)return null;
+ return zone==='esplanade'&&position.z>54&&position.z<=145||zone==='park'&&position.z>=-96&&position.z<=54?position:null;
+}
+const shortPosition=p=>({x:Math.round(p.x*100)/100,y:Math.round(clamp(p.y,0,3.1)*100)/100,z:Math.round(p.z*100)/100});
+function profile(p){return idOK(p?.id)?{id:p.id.toLowerCase(),nickname:publicNickname(p.nickname)}:null;}
+export function normalizeSocialData(input,zone){
+ const self=profile(input?.self);if(!self)return null;
+ const peers=[],seen=new Set();
+ for(const raw of Array.isArray(input.peers)?input.peers.slice(0,24):[]){
+  const p=profile(raw),position=packetPosition(raw?.position,zone);
+  if(!zone||!p||p.id===self.id||seen.has(p.id)||!position||!finite(raw?.yaw))continue;
+  seen.add(p.id);peers.push({...p,look:publicLook(raw.look),position:{x:position.x,y:position.y,z:position.z},yaw:angle(raw.yaw),wave:raw.wave===true});
+ }
+ const messages=[];
+ for(const m of Array.isArray(input.messages)?input.messages.slice(-30):[]){
+  if(!zone||!idOK(m?.id)||!idOK(m?.senderId)||typeof m.text!=='string'||m.text.length>64||typeof m.createdAt!=='string'||!Number.isFinite(Date.parse(m.createdAt)))continue;
+  messages.push({id:m.id,senderId:m.senderId.toLowerCase(),nickname:publicNickname(m.nickname),text:m.text,createdAt:m.createdAt});
+ }
+ const friends=[];
+ for(const f of Array.isArray(input.friends)?input.friends.slice(0,128):[]){const p=profile(f);if(!p||p.id===self.id||!['accepted','incoming','outgoing','blocked'].includes(f.status))continue;friends.push({...p,status:f.status,online:f.status==='accepted'&&f.online===true});}
+ return {self,peers,messages,friends};
+}
+export function createSocialPresence({client,user,world,onStatus=()=>{},onPeer=()=>{},onData=()=>{},now=()=>performance.now(),rigFactory=buildOnlineRig,compact=!!globalThis.window?.matchMedia?.('(pointer: coarse)')?.matches}={}){
+ const authorized=!!(client?.rpc&&user?.id);
+ const peers=new Map();let latest=null,desired=null,generation=0,pending=false,destroyed=false,nextAt=-Infinity,lastStatus='',lastData=null,lastSent=null,pendingWave=false,lastWave=-Infinity,lastSuccess=-Infinity,initialized=false;
+ function emit(state){const status={state,zone:desired,peers:peers.size};const s=JSON.stringify(status);if(s!==lastStatus){lastStatus=s;try{onStatus(status);}catch(_){}}}
+ function deliver(data){lastData=data;try{onData(data);}catch(_){}}
+ function disposePeer(p){try{p.rig?.dispose();}catch(_){}p.rig=null;}
+ function clearPeers(){for(const p of peers.values())disposePeer(p);peers.clear();}
+ function clearVisible(){clearPeers();if(lastData)deliver({...lastData,peers:[],messages:[]});}
+ function receive(data,t){
+  const seen=new Set();
+  for(const raw of data.peers){seen.add(raw.id);let p=peers.get(raw.id);if(!p){p={id:raw.id,nickname:raw.nickname,look:raw.look,position:{...raw.position},target:raw.position,yaw:raw.yaw,targetYaw:raw.yaw,rig:null,lastSeen:t,waveUntil:raw.wave?t+1650:0};peers.set(p.id,p);}else{
+   p.nickname=raw.nickname;p.target={...raw.position};p.targetYaw=raw.yaw;p.lastSeen=t;
+   if(JSON.stringify(p.look)!==JSON.stringify(raw.look)){p.look=raw.look;p.rig?.applyLook(raw.look);}
+   if(raw.wave)p.waveUntil=t+1650;
+  }}
+  for(const [id,p] of peers)if(!seen.has(id)){disposePeer(p);peers.delete(id);}
+  deliver(data);
+ }
+ function rpc(name,args={}){return Promise.resolve().then(()=>client.rpc(name,args));}
+ function schedulePoll(frame){
+  if(destroyed||!authorized||pending||(!frame&&!latest))return;
+  const t=now();if(t<nextAt)return;pending=true;const token=generation,sent=latest?{...latest,position:latest.position?{...latest.position}:null}:null,waving=pendingWave;pendingWave=false;
+  const z=sent?.zone??null,position=sent?.position??null;
+  // Avoid heartbeat churn if a player is still creating an avatar; caller
+  // does not start the controller until an account has entered the world.
+  rpc('vk_social_sync',{p_zone:z,p_position:position,p_yaw:sent?.yaw??0,p_wave:waving&&!!z}).then(r=>{
+   if(destroyed||generation!==token)return;
+   if(r?.error)throw r.error;
+   const data=normalizeSocialData(r?.data,z);if(!data)throw Error('Invalid social response');
+   initialized=true;lastSuccess=now();lastSent=sent;receive(data,lastSuccess);emit(z?'online':'indoors');
+   nextAt=lastSuccess+(z?sent.moving?TICK:IDLE:INDOOR);
+  }).catch(err=>{
+   if(destroyed||generation!==token)return;
+   clearVisible();emit(err?.code==='42501'?'unavailable':'reconnecting');nextAt=now()+RETRY;
+  }).finally(()=>{pending=false;if(!destroyed&&generation!==token){nextAt=-Infinity;schedulePoll(latest);}});
+ }
+ function animate(frame,t){
+  if(!desired||!frame?.position)return;
+  const near=[];
+  for(const [id,p] of peers){if(t-p.lastSeen>TTL){disposePeer(p);peers.delete(id);continue;}near.push([p,Math.hypot(p.target.x-frame.position.x,p.target.z-frame.position.z)]);}
+  near.sort((a,b)=>a[1]-b[1]);const visible=new Set(near.filter(x=>x[1]<56).slice(0,compact?10:16).map(x=>x[0]));
+  for(const p of peers.values()){
+   if(!visible.has(p)){disposePeer(p);continue;}
+   if(!p.rig){if(p.retryAt>t)continue;try{p.position={...p.target};p.yaw=p.targetYaw;p.rig=rigFactory(world.scene,p.look,()=>{if(!destroyed&&peers.has(p.id)&&latest?.position&&Math.hypot(latest.position.x-p.position.x,latest.position.z-p.position.z)<6)onPeer({id:p.id,nickname:p.nickname});});}catch(_){p.retryAt=t+RETRY;continue;}}
+   const dt=clamp(finite(frame.dt)?frame.dt:1/60,0,.1),factor=1-Math.exp(-dt*5.5),d=Math.hypot(p.target.x-p.position.x,p.target.y-p.position.y,p.target.z-p.position.z);
+   if(d>12)p.position={...p.target};else for(const k of ['x','y','z'])p.position[k]+=(p.target[k]-p.position[k])*factor;
+   p.yaw+=angle(p.targetYaw-p.yaw)*factor;p.rig.root.position.set(p.position.x,p.position.y,p.position.z);p.rig.root.rotation.y=p.yaw;p.rig.step(dt,d>.07,t<p.waveUntil);
+  }
+ }
+ function update(frame={}){
+  if(destroyed||!authorized)return;
+  const t=now(),zone=socialZone(frame.position,frame.gateOpened,frame.visible!==false),position=zone?shortPosition(frame.position):null;
+  const z=position&&packetPosition(position,zone)?zone:null;
+  const moving=!!(z&&lastSent?.position&&Math.hypot(position.x-lastSent.position.x,position.y-lastSent.position.y,position.z-lastSent.position.z)>.15);
+  latest={zone:z,position:z?position:null,yaw:finite(frame.yaw)?angle(frame.yaw):0,moving};
+  if(z!==desired){desired=z;generation++;nextAt=-Infinity;pendingWave=false;clearVisible();emit(z?'connecting':'indoors');}
+  if(!initialized&&lastSuccess===-Infinity&&nextAt===-Infinity)emit('connecting');
+  // Wake earlier when walking after an idle heartbeat, but never send each frame.
+  if(moving&&t-lastSuccess>=TICK&&nextAt>t)nextAt=t;
+  schedulePoll(latest);animate(frame,t);
+ }
+ function wave(){const t=now();if(!desired||t-lastWave<2000)return false;lastWave=t;pendingWave=true;nextAt=Math.min(nextAt,t);return true;}
+ async function action(name,args){
+  if(destroyed||!initialized)return {status:'unavailable'};
+  try{const r=await rpc(name,args);if(destroyed||r?.error)return {status:'unavailable'};nextAt=-Infinity;return r?.data&&typeof r.data.status==='string'?{status:r.data.status}:{status:'unavailable'};}catch(_){return {status:'unavailable'};}
+ }
+ function sendChat(text){if(typeof text!=='string'||text.length>64)return Promise.resolve({status:'invalid'});return action('vk_social_chat',{p_text:text});}
+ function friendAction(id,op){if(!idOK(id)||!['request','accept','decline','remove','block','unblock'].includes(op))return Promise.resolve({status:'invalid'});return action('vk_social_friend',{p_player_id:id,p_action:op});}
+ function reportMessage(id){if(!idOK(id))return Promise.resolve({status:'not_found'});return action('vk_social_report',{p_message_id:id});}
+ function destroy({leave=false}={}){if(destroyed)return;destroyed=true;generation++;clearPeers();lastData=null;if(leave&&client.auth?.getSession)client.auth.getSession().then(r=>{if(r?.data?.session?.user?.id===user.id)return client.rpc('vk_social_leave',{});}).catch(()=>{});emit('offline');}
+ return {update,wave,destroy,sendChat,friendAction,reportMessage,getState:()=>({zone:desired,peers:peers.size,data:lastData,ready:initialized})};
+}

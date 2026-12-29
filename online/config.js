@@ -5,7 +5,8 @@
 export const onlineConfig=Object.freeze({
   url:'https://sqbziaeyyuswdrqxfmpd.supabase.co',
   publicKey:'sb_publishable_IovQnOaFU6CbgRyiKkOpRA_5N7SCgBw',
-  multiplayerEnabled:false
+  multiplayerEnabled:true,
+  socialTransport:"authenticated-rpc"
 });
 export function validateOnlineConfig(config=onlineConfig){
   if(!config?.url&&!config?.publicKey)return false;

@@ -49,9 +49,11 @@ import {buildCaseysRoom} from "./models/caseys/room.js?v=1";
 import {caseysRoom,caseysSpawn,caseysReturn,nearCaseysEntry,nearCaseysExit,caseysBlocks,caseysCameraRadius,drawCaseysMap} from "./models/caseys/layout.js?v=map2";
 import {caseysPin,caseysAttendant,purchaseCaseysPin,caseysPinArt} from "./models/caseys/attendant.js?v=1";
 import {createAreaMusic,inEntranceMusicArea} from "./audio/area-music.js?v=1";
-import {onlineConfig} from "./online/config.js?v=2";
-import {createAccountController} from "./online/account.js?v=4";
-import {createMultiplayer} from "./online/multiplayer.js?v=character-master1";
+import {onlineConfig} from "./online/config.js?v=social-profile1";
+import {createAccountController} from "./online/account.js?v=social-profile1";
+import {createSocialPresence} from "./online/social-presence.js?v=social-profile1";
+import {createSocialUI} from "./online/social-ui.js?v=social-profile1";
+import {createCharacterProfile} from "./ui/character-profile.js?v=social-profile1";
 import {normalizeProfile,applyAccountEconomy,createOperationQueue} from "./online/progress.js?v=1";
 import {createMeetGreets,greetingIds} from "./models/meet-greets/meet-greets.js?v=queues1";
 import {meetHandlers,meetQueues} from "./models/meet-greets/queues.js?v=1";
@@ -67,7 +69,7 @@ if(useGuest||avatarLab==="1"){
   let timer;
   try{
     const mod=await Promise.race([
-      useGuest?import("./models/guest/stylised.js?v=guest5")
+      useGuest?import("./models/guest/stylised.js?v=profile1")
               :import("./experiments/anatomical-avatar/anatomical.js"),
       new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error("Avatar loading timed out")),6000);})
     ]);
@@ -176,11 +178,11 @@ if(studio){
 const shadeNames={skin:["Porcelain","Ivory","Warm beige","Caramel","Golden tan","Chestnut","Deep brown","Espresso"],hair:["Black","Brown","Auburn","Blonde","Silver"]};
 const el=id=>document.getElementById(id);
 const creator=el("character-creator");
-let picked=null,step=0,editing=false,room=null;
+let picked=null,step=0,editing=false,editorMode="both",room=null;
 let framingFace=false,turning=false;
 const originalDetails={};
 const newAccountAvatar={...state.avatar};
-let accountSuspended=false,account=null,onlineMode=false,onlineProfile=null,onlineUserId=null,worldEntered=false,multiplayer=null;
+let accountSuspended=false,account=null,onlineMode=false,onlineProfile=null,onlineUserId=null,worldEntered=false,multiplayer=null,socialUI=null,characterProfile=null;
 let activePanelType=null,accountStatus="guest",candidateUserId=null,profileLoading=false,profileLoadPromise=null;
 const accountQueue=createOperationQueue(),pendingClaims=new Set(),claimRetry=new Map();
 
@@ -258,30 +260,31 @@ function page(n){
   step=n;
   const titles=["Create your character","Choose your starter kit","Meet your character"];
   el("steps").textContent=editing?"CHARACTER   /   MY WARDROBE":["① Appearance   ·   2 Kit   ·   3 Identity","1 Appearance   ·   ② Starter kit   ·   3 Identity","1 Appearance   ·   2 Kit   ·   ③ Identity"][n];
-  el("fitting-title").textContent=editing?"My character":titles[n];
-  el("looks").hidden=!editing&&n!==0;
+  el("fitting-title").textContent=editing?(editorMode==="wardrobe"?"My wardrobe":editorMode==="appearance"?"Edit appearance":"My character"):titles[n];
+  el("looks").hidden=editing?editorMode==="wardrobe":n!==0;
   el("kit-page").hidden=editing||n!==1;
-  el("identity").hidden=!editing&&n!==2;
-  el("closet").hidden=!editing;
+  el("identity").hidden=editing?editorMode==="wardrobe":n!==2;
+  el("closet").hidden=!editing||editorMode==="appearance";
   el("creator-back").hidden=editing||n===0;
   el("create-character").disabled=!editing&&n===1&&!picked;
   el("create-character").textContent=editing?"Save changes":n===2?"Begin your adventure":"Continue";
   el("confirmation").textContent=editing?"":picked?"You’ll keep "+picked.name+". Confirm your choice once, then mix and match your pieces in Character.":"";
   creator.querySelector(".fitting-scroll").scrollTop=0;
   if(room){
-    room.show(n===0,editing);
+    room.show(n===0,editing,editorMode);
     if(previewMotion)previewMotion.value="Idle";
   }
-  focusPreview(!!studio&&n===0);
+  focusPreview(!!studio&&n===0&&editorMode!=="wardrobe");
 }
-function openCreator(){
-  editing=!!state.avatar.starter;
+function openCreator(mode="both"){
+  editing=!!state.avatar.starter;editorMode=editing?mode:"both";
+  socialUI?.close();multiplayer?.update({visible:false});
   releaseAllControls();jumpQueued=false;
   el("touch-controls").classList.add("hidden");
   creator.classList.remove("hidden");
   el("creator-name").value=state.avatar.name;
   if(editing)refreshCloset();
-  setTurn(false);page(0);requestAnimationFrame(initAvatarPreview);
+  setTurn(false);page(0);requestAnimationFrame(()=>initAvatarPreview());
 }
 function enterWorld(){
   worldEntered=true;startOnlineWorld();
@@ -364,7 +367,8 @@ function setupCharacterCreator(){
     try{
       const saved=await saveAvatar();
       if(onlineMode&&!saved){showToast("Could not save your online character. Please try again.");return;}
-      enterWorld();
+      const returnToProfile=editing&&editorMode!=="both";
+      enterWorld();if(returnToProfile)openCharacterProfile();
       showToast(!saved?"Storage unavailable. This look is for this session only.":editing?"Character saved":"Welcome, "+state.avatar.name+"!");
     }finally{done.disabled=false;}
   };
@@ -1232,33 +1236,36 @@ function applyAvatarAppearance(){
   world.avatarParts.apply(state.avatar);
   if(previewParts)previewParts.apply(state.avatar);
 }
-function initAvatarPreview(){
-  if(document.getElementById("character-creator").classList.contains("hidden"))return;
-  const canvas=document.getElementById("creator-preview-canvas");
+function initAvatarPreview(profileCanvas=null){
+  const profileMode=!!profileCanvas;
+  if(profileMode?!characterProfile?.isOpen():creator.classList.contains("hidden"))return;
+  const canvas=profileCanvas||document.getElementById("creator-preview-canvas");
   if(!canvas||previewEngine||!BABYLON.Engine.isSupported())return;
   try{
     previewEngine=new BABYLON.Engine(canvas,true,{preserveDrawingBuffer:false,stencil:true});
-    previewEngine.setHardwareScalingLevel(1/renderScale());
+    previewEngine.setHardwareScalingLevel(1/(profileMode?Math.max(.85,renderScale()):renderScale()));
     previewScene=new BABYLON.Scene(previewEngine);previewScene.shadowsEnabled=prefs.shadows;
-    previewScene.clearColor=studio?new BABYLON.Color4(0,0,0,0):new BABYLON.Color4(.13,.19,.27,1);
+    previewScene.clearColor=(studio||profileMode)?new BABYLON.Color4(0,0,0,0):new BABYLON.Color4(.13,.19,.27,1);
     const hemi=new BABYLON.HemisphericLight("preview-hemi",new BABYLON.Vector3(0,1,0),previewScene);hemi.intensity=.61;hemi.groundColor=new BABYLON.Color3(.30,.27,.25);
     const key=new BABYLON.DirectionalLight("preview-key",new BABYLON.Vector3(-.45,-.8,-.7),previewScene);key.position.set(3,5,6);key.intensity=.58;
     const rim=new BABYLON.DirectionalLight("preview-rim",new BABYLON.Vector3(.4,-.5,.8),previewScene);rim.intensity=.36;rim.diffuse=new BABYLON.Color3(.78,.87,1);
     const floor=BABYLON.MeshBuilder.CreateGround("preview-floor",{width:30,height:30},previewScene);floor.material=mat(previewScene,"preview-floor-mat","#34495d");floor.position.y=-.01;floor.receiveShadows=true;
     if(studio)studio.lightRoom(previewScene,hemi,key,rim,floor);
+    if(profileMode)floor.setEnabled(false);
     const root=new BABYLON.TransformNode("preview-avatar-root",previewScene);
     previewParts=createDetailedAvatar(previewScene,root);
     const camera=new BABYLON.ArcRotateCamera("preview-camera",Math.PI/2+(studio?.32:.21),1.46,5.9,new BABYLON.Vector3(0,1.53,0),previewScene);
-    camera.fov=.65;camera.lowerRadiusLimit=studio?1.12:1.6;camera.upperRadiusLimit=8;camera.lowerBetaLimit=.8;camera.upperBetaLimit=1.75;camera.wheelPrecision=70;camera.panningSensibility=0;camera.attachControl(canvas,true);previewScene.activeCamera=camera;
+    camera.fov=.65;camera.lowerRadiusLimit=studio?1.12:1.6;camera.upperRadiusLimit=profileMode?15:8;camera.lowerBetaLimit=.8;camera.upperBetaLimit=1.75;camera.wheelPrecision=70;camera.panningSensibility=0;camera.attachControl(canvas,true);previewScene.activeCamera=camera;
     if(prefs.shadows){
       const shadows=new BABYLON.ShadowGenerator(512,key);shadows.useBlurExponentialShadowMap=true;shadows.blurKernel=12;
       root.getChildMeshes().filter(m=>m.getTotalVertices()>100).forEach(m=>shadows.addShadowCaster(m));
     }
-    previewEngine.resize();focusPreview(framingFace);
+    previewEngine.resize();if(profileMode){camera.setTarget(new BABYLON.Vector3(0,1.55,0));camera.radius=Math.max(5.6,2.15/Math.max(.38,previewEngine.getAspectRatio(camera)));camera.alpha=Math.PI/2+.16;}else focusPreview(framingFace);
     let jumpClock=0;
     previewEngine.runRenderLoop(()=>{
-      if(!previewScene||creator.classList.contains("hidden"))return;
+      if(!previewScene||(profileMode?!characterProfile?.isOpen():creator.classList.contains("hidden")))return;
       const dt=Math.min(.05,previewEngine.getDeltaTime()/1000);
+      if(profileMode){previewParts?.updatePose?.(dt,0,false,false);previewScene.render();return;}
       if(turning)camera.alpha+=dt*.83;
       const move=previewMotion?.value;
       const run=move==="Run",speed=run?10:move==="Walk"?6:0;
@@ -1286,9 +1293,9 @@ function disposeAvatarPreview(){
 }
 window.addEventListener("resize",()=>{
   if(!previewEngine)return;
-  previewEngine.setHardwareScalingLevel(1/renderScale());
+  previewEngine.setHardwareScalingLevel(1/(characterProfile?.isOpen()?Math.max(.85,renderScale()):renderScale()));
   previewEngine.resize();
-  if(studio&&!framingFace)focusPreview(false);
+  if(characterProfile?.isOpen()){const c=previewScene?.activeCamera;if(c)c.radius=Math.max(5.6,2.15/Math.max(.38,previewEngine.getAspectRatio(c)));}else if(studio&&!framingFace)focusPreview(false);
 });
 try{const progress=JSON.parse(readSave("vk-progress")||"null");if(progress){if(Number.isFinite(progress.coins))state.coins=Math.max(0,progress.coins);if(Array.isArray(progress.ownedItems))state.ownedItems=progress.ownedItems.filter(x=>typeof x==="string");state.meetGreetings=greetingIds(progress.meetGreetings);if(Array.isArray(progress.discoveries))progress.discoveries.forEach(x=>{if(["castle","emporium"].includes(x))state.discoveries.add(x);});ui.coins.textContent=state.coins;updateQuest();}}catch(_){}
 // An explicitly empty lanyard is a valid saved choice, not an old save.
@@ -1339,6 +1346,7 @@ function acceptProfile(raw,{avatar=false}={}){
       applyAvatarAppearance();
     }
     ui.coins.textContent=state.coins;updateQuest();
+    if(characterProfile?.isOpen())characterProfile.update(characterProfileData());
   }
   displayAccountStatus();return true;
 }
@@ -1356,17 +1364,26 @@ function startGameMode(wantsOnline){
   displayAccountStatus();
 }
 function stopOnlineWorld(){
-  multiplayer?.destroy();multiplayer=null;
+  const current=multiplayer;multiplayer=null;current?.destroy({leave:account?.session?.user?.id===onlineUserId});socialUI?.setEnabled(false);
 }
 function startOnlineWorld(){
   if(!onlineConfig.multiplayerEnabled||accountSuspended||!onlineMode||!worldEntered||multiplayer||!account?.client||account.session?.user?.id!==onlineUserId)return;
   try{
-    multiplayer=createMultiplayer({client:account.client,user:account.session.user,world,
-      onStatus:status=>{accountStatus=typeof status==="string"?status:status?.state==="online"?"Online · "+(status.peers+1)+" in zone":status?.state==="connecting"||status?.state==="reconnecting"?"Connecting…":"Online · offline zone";displayAccountStatus();},
-      onPeer:peer=>{if(peer?.nickname)showToast("Park guest · "+String(peer.nickname).slice(0,18));}
+    if(!socialUI)socialUI=createSocialUI({host:el("game-shell"),
+      sendChat:text=>multiplayer?.sendChat(text)??Promise.resolve({status:"unavailable"}),
+      friendAction:(id,action)=>multiplayer?.friendAction(id,action)??Promise.resolve({status:"unavailable"}),
+      reportMessage:id=>multiplayer?.reportMessage(id)??Promise.resolve({status:"unavailable"}),
+      toast:showToast,
+      onOpen:()=>{if(characterProfile?.isOpen()||!creator.classList.contains("hidden")||interaction||meetGreets?.active){return false;}hidePanel();releaseAllControls();jumpQueued=false;el("game-shell").classList.add("social-open");},
+      onClose:()=>{el("game-shell").classList.remove("social-open");releaseAllControls();jumpQueued=false;if(!characterProfile?.isOpen()&&creator.classList.contains("hidden"))canvas.focus({preventScroll:true});}
+    });
+    multiplayer=createSocialPresence({client:account.client,user:account.session.user,world,
+      onStatus:status=>{const st=status?.state;accountStatus=st==="online"?"Online · "+(status.peers+1)+" nearby":st==="indoors"?"Online · indoors":st==="unavailable"?"Social features unavailable":st==="offline"?"Online · disconnected":"Connecting…";if(st==="unavailable"||st==="offline")socialUI?.setEnabled(false);displayAccountStatus();},
+      onData:data=>{socialUI?.setEnabled(true);socialUI?.setData(data);},
+      onPeer:peer=>{if(worldControlsAvailable())socialUI?.showPeer(peer);}
     });
     displayAccountStatus();
-  }catch(error){accountStatus="Online play unavailable";displayAccountStatus();}
+  }catch(error){socialUI?.setEnabled(false);accountStatus="Online play unavailable";displayAccountStatus();}
 }
 function onlineCall(task){
   if(accountSuspended||!onlineMode||!account?.session||account.session.user.id!==onlineUserId)return Promise.reject(new Error("Online session unavailable"));
@@ -1827,9 +1844,24 @@ function drawZoneMap(canvas,zoom=1,mini=false){
    }
 
 }
+function characterProfileData(){return {avatar:{...state.avatar},coins:state.coins,displayedPins:[...state.displayedPins],activePin:state.activePin,items:owned(state)};}
+function openCharacterProfile(){
+  if(!state.avatar.starter||!worldEntered)return openCreator();
+  socialUI?.close();hidePanel();releaseAllControls();jumpQueued=false;
+  multiplayer?.update({visible:false});el("game-shell").classList.add("profile-open");el("touch-controls").classList.add("hidden");
+  if(!characterProfile)characterProfile=createCharacterProfile({
+    host:el("game-shell"),onPreview:canvas=>initAvatarPreview(canvas),
+    onClose:()=>{disposeAvatarPreview();releaseAllControls();jumpQueued=false;el("game-shell").classList.remove("profile-open");el("touch-controls").classList.remove("hidden");canvas.focus({preventScroll:true});},
+    onEdit:()=>openCreator("appearance"),onWardrobe:()=>openCreator("wardrobe"),
+    onNavigate:type=>openPanel(type==="quests"?"quest":type==="character"?"avatar":type),
+    renderPin:id=>pinById(id)?pinArtwork(pinById(id),"small"):""
+  });
+  characterProfile.open(characterProfileData());
+}
 function openPanel(type){
+  socialUI?.close();characterProfile?.close();
   activePanelType=type;
-  if(type==="avatar"){hidePanel();openCreator();return;}
+  if(type==="avatar"){hidePanel();openCharacterProfile();return;}
   releaseAllControls();
   const wasHidden=ui.panel.classList.contains("hidden");
   ui.panel.classList.remove("hidden");
@@ -2036,7 +2068,7 @@ function beginInteraction(kind,guide=null){
     byId("board-title").textContent=welcome?"Welcome to Virtual Kingdom":"Virtual Kingdom News";
     byId("board-copy").textContent=welcome?
       "Meet Phoebe at Guest Services, visit the pin trading stall or follow the promenade to the park gates.":
-      "The Esplanade is open. Explore the fountain courtyard and meet Phoebe at Guest Services. Seasonal pins and multiplayer are planned for future updates.";
+      "The Esplanade is open. Explore the fountain courtyard and meet Phoebe at Guest Services. Signed-in guests can meet other players and use park chat and friends.";
   }
 }
 function leaveInteraction(){
@@ -2172,11 +2204,12 @@ function waveToPark(){
   if(!interaction&&!meetGreets?.active&&!previewEngine&&ui.panel.classList.contains("hidden")){world.avatarParts.wave?.();if(!indoorRoom())multiplayer?.wave?.();}
 }
 let jumpQueued=false;
-const worldControlsAvailable=()=>!interaction&&!meetGreets?.active&&!previewEngine&&!settings.open&&
+const worldControlsAvailable=()=>!interaction&&!meetGreets?.active&&!previewEngine&&!settings.open&&!socialUI?.isOpen()&&!characterProfile?.isOpen()&&
   el("splash-screen").classList.contains("splash-dismissed")&&
   creator.classList.contains("hidden")&&ui.panel.classList.contains("hidden");
 const isTypingTarget=target=>target instanceof HTMLElement && (target.isContentEditable || /INPUT|TEXTAREA|SELECT|BUTTON/.test(target.tagName));
 window.addEventListener("keydown",e=>{
+  if(socialUI?.isOpen()||characterProfile?.isOpen())return;
   if(interaction){interactionKeys(e);return;}
   const key=e.key.toLowerCase();
   if(!ui.panel.classList.contains("hidden")){
