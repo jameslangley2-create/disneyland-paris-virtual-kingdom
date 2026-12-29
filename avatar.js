@@ -469,7 +469,7 @@ export function createExplorer(scene, player, appearance, simple = false, studio
   hair.diffuseTexture=fibreMap;
   // A sculpted cap follows the head and the actual front/side/back hairline.
   const hairProfile=[[-.23,.301,.279,0,.012],[-.12,.369,.330,0,-.004],[.015,.404,.366,0,-.010],[.16,.390,.370,0,-.014],[.28,.35,.335,0,-.018],[.37,.29,.284,0,-.023],[.43,.19,.195,0,-.023],[.465,.07,.077,0,-.025],[.475,.003,.003,0,-.025]];
-  const hairCap=surface("hair-cap",simple?22:48,simple?36:80,(u,v)=>{
+  const scalpPoint=(u,v)=>{
     const a=v*Math.PI*2,front=Math.sin(a);
     const hairline=studio?(front>0?
       -.039+.302*front**.53+.032*Math.cos(2*a)*front-.049*Math.exp(-(((front-.34)/.11)**2))
@@ -481,7 +481,8 @@ export function createExplorer(scene, player, appearance, simple = false, studio
     const sweepLift=.025*Math.max(0,front)**2*Math.sin(Math.PI*u)**1.1;
     const fit=studio ? .97-.158*Math.exp(-u*24):1-.172*Math.exp(-u*34);
     return [(rx+wave)*fit*Math.cos(a)-.023*sweepLift/.025,y+sweepLift,cz+(rz+wave)*fit*Math.sin(a)];
-  },hair,skinHead);
+  };
+  const hairCap=surface("hair-cap",simple?22:48,simple?36:80,scalpPoint,hair,skinHead);
   // Hair ribbons use a transported frame so a strand can turn past the
   // shoulder without twisting its highlights. Batch each style into one mesh.
   function locks(name,paths){
@@ -946,10 +947,19 @@ export function createExplorer(scene, player, appearance, simple = false, studio
   for(const s of sides)groups["twin buns"].push(ball("double-bun",s*.295,.315,-.232,.317,.314,.325,hair,skinHead));
   groups["curly bob"]=[curls,cascade("bob-wave",.612,true)];
   groups["long curls"]=[curls,cascade("wave",.971,true)];
+  if(studio?.groomedStyles){
+    Object.assign(groups,studio.groomedStyles(locks,scalpPoint));
+    groups["layered waves"].unshift(part);
+  }
   root.scaling.set(simple?.84:.83,simple?1:.965,simple?.93:.94);
   skinHead.position.y=2.59;
   function dress(a){
     face.apply(a);
+    if(studio){
+      const buzz=a.hairStyle==="buzz cut",fade=a.hairStyle==="taper fade";
+      hairCap.setEnabled(a.hairStyle!=="bald");
+      hairCap.scaling.set(buzz?.936:fade?.956:1,buzz?.945:fade?.974:1,buzz?.944:fade?.967:1);
+    }
     for(const slot of slots)for(const part of slot.parts)part.setEnabled(slot.values.includes(a[slot.key]));
     iris.diffuseColor=color(({blue:"#457cb1",green:"#437449",brown:"#603823",grey:"#758391"})[a.eyes]||"#876338");
     cap.diffuseColor=color({"backwards cap":"#225193","red cap":"#b33042","green cap":"#216358"}[a.hat]||"#213964");
@@ -964,7 +974,7 @@ export function createExplorer(scene, player, appearance, simple = false, studio
       if(mesh.name==="avatar-cuff-button")mesh.setEnabled(!["letter","varsity","hoodie","breton","sweater"].includes(a.outfitStyle));
       if(mesh.name==="avatar-thigh")mesh.material=["shorts","skirt"].includes(a.bottoms)?skin:pants;
       if(mesh.name==="avatar-trouser-crease")mesh.setEnabled(a.bottoms==="chinos");
-      if((a.hat?.endsWith("cap")||a.hat==="safari")&&/^avatar-(swept-quiff|swept-lock|part|soft-curl|high-curls|swept-coil|textured-tousle|double-bun|hair-bun|bun-wrap)/.test(mesh.name))mesh.setEnabled(false);
+      if((a.hat?.endsWith("cap")||a.hat==="safari")&&/^avatar-(swept-quiff|swept-lock|part|soft-curl|high-curls|swept-coil|textured-tousle|double-bun|hair-bun|bun-wrap|groom-)/.test(mesh.name))mesh.setEnabled(false);
     }
   }
   // Character-specific soft daylight fill keeps the facial features readable outdoors.

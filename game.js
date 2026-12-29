@@ -6,10 +6,12 @@ import { buildGardens } from "./gardens.js?v=seats1";
 import {hubBenches,promenadeBenches,gardenFootprints,gardenFixtures,promenadeBoxes,promenadeCircles,boxBlocks,circleBlocks,nearestSeat,seatPosition,standPosition,worldPoint} from "./park-collision.js?v=2";
 import {buildFantasiaGardens} from "./models/fantasia-gardens/gardens.js?v=3";
 import {pond,floral,sideBeds,parterres,hotel,admissionPosts,admissionLanes,gateLeafBlocks,station,stationBlocks,gardenBlocks,admissionBlocks,atAdmission} from "./models/fantasia-gardens/layout.js?v=3";
-import {buildAdmission} from "./models/admission/admission.js?v=1";
+import {buildAdmission} from "./models/admission/admission.js?v=2";
+import {buildTownSquare} from "./models/town-square/town-square.js?v=1";
+import {townSquare,bandstand,flagGarden,cityHall,hallApproach,townSquareBlocks} from "./models/town-square/layout.js?v=1";
 import {buildHotel,prepareHotel} from "./models/fantasia-hotel/hotel.js?v=3";
 import { finishEsplanade } from "./esplanade-materials.js?v=03";
-import {createExplorer,prepareClassic} from "./avatar.js?v=seats1";
+import {createExplorer,prepareClassic} from "./avatar.js?v=guest3";
 import {pavilionClock,newsPoster,standards} from "./models/esplanade/details.js";
 import {amongFlowers} from "./models/esplanade/court.js";
 import {buildFountain,fountainRadius} from "./models/esplanade/fontaine.js?v=seats1";
@@ -25,7 +27,7 @@ if(useGuest||avatarLab==="1"){
   let timer;
   try{
     const mod=await Promise.race([
-      useGuest?import("./models/guest/stylised.js?v=guest2")
+      useGuest?import("./models/guest/stylised.js?v=guest3")
               :import("./experiments/anatomical-avatar/anatomical.js"),
       new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error("Avatar loading timed out")),6000);})
     ]);
@@ -117,7 +119,8 @@ const appearance={
  beard:["none","stubble","moustache","goatee","full beard"]
 };
 if(studio){
-  hairStyles.push("high curls");
+  hairStyles.push("high curls",...studio.hairChoices);
+  appearance.beard.push(...studio.beardChoices);
   Object.assign(appearance,studio.options);
   for(const [key,values] of Object.entries(studio.options))state.avatar[key]=values[0];
   Object.assign(state.avatar,studio.defaults);
@@ -162,7 +165,8 @@ function applySavedLook(){
       for(const key of ["build","eyeShape","eyeSize","brows","nose","earrings","freckles"]){
         if(typeof a[key]==="string")originalDetails[key]=a[key];
       }
-      if(a.hairStyle==="high curls"&&!hairStyles.includes(a.hairStyle))hairStyles.push(a.hairStyle);
+      if(["high curls","textured crop","taper fade","slick back","layered waves","buzz cut","bald"].includes(a.hairStyle)&&!hairStyles.includes(a.hairStyle))hairStyles.push(a.hairStyle);
+      if(["heavy stubble","short boxed beard","circle beard","van dyke","handlebar moustache"].includes(a.beard)&&!appearance.beard.includes(a.beard))appearance.beard.push(a.beard);
     }
     if(typeof a.name==="string")state.avatar.name=a.name.slice(0,18);
     for(const [k,values] of Object.entries(appearance))if(values.includes(a[k]))state.avatar[k]=a[k];
@@ -541,8 +545,10 @@ function makeScene() {
   // Stone kerbs define the edges of the Main Street promenade.
   const kerbMat=applySurface(mat(scene,"street-kerb","#9c927f"),scene,"street-kerb-texture","#9c927f","stone",2,8);
   for(const side of [-1,1]){
-    const kerb=BABYLON.MeshBuilder.CreateBox("main-street-kerb",{width:.55,height:.22,depth:108},scene);
-    kerb.position.set(side*11.25,.13,38);kerb.material=kerbMat;
+    for(const [z0,z1] of [[-16,13.8],[32.5,92]]){
+      const kerb=BABYLON.MeshBuilder.CreateBox("main-street-kerb",{width:.55,height:.22,depth:z1-z0},scene);
+      kerb.position.set(side*11.25,.13,(z0+z1)/2);kerb.material=kerbMat;
+    }
   }
   try{
   {
@@ -831,6 +837,8 @@ for(const side of [-1,1]){
       for(const y of [.25,1.4]){const rail=BABYLON.MeshBuilder.CreateBox("admission-gate-rail",{width:8.8,height:.10,depth:.16},scene);rail.position.set(sign*4.4,y,0);rail.material=gateMetal;rail.parent=pivot;}
     }
   }
+  let town=null;
+  try{town=buildTownSquare(scene,shadows);}catch(error){console.warn("Town Square detail fallback",error);}
    // Main Street buildings
   function building(x,z,w,d,baseColor,accentColor,sign) {
     const root = new BABYLON.TransformNode("street-building",scene); root.position.set(x,0,z);
@@ -913,6 +921,7 @@ for(const side of [-1,1]){
   const trunk=mat(scene,"tree-trunk","#604535"), leaves=mat(scene,"tree-leaves","#3d704d"), lampMat=mat(scene,"lamp-metal","#283342");
   for(let i=0;i<24;i++){
     const side=i%2===0?-1:1, z=-45+Math.floor(i/2)*7.5;
+    if(town&&side===1&&z===30)continue;
     const t=BABYLON.MeshBuilder.CreateCylinder("tree-trunk",{height:3,diameter:.55},scene);t.position.set(side*(19+Math.sin(i)*2),1.5,z);t.material=trunk;
     const crown=BABYLON.MeshBuilder.CreateSphere("tree-crown",{diameter:4.3,segments:8},scene);crown.position.set(t.position.x,4,z);crown.material=leaves;
   }
@@ -1020,7 +1029,7 @@ for(const side of [-1,1]){
     const joint=BABYLON.MeshBuilder.CreateBox("paving-joint",{width:21.7,height:.018,depth:.035},scene);
     joint.position.set(0,.065,z); joint.material=jointMat;
   }
-  return {scene,player,camera,castleMarker,shopMarker,leftGatePivot,rightGatePivot,avatarParts,benches,hasGardens,hasFantasia,hasHotel,admission};
+  return {scene,player,camera,castleMarker,shopMarker,leftGatePivot,rightGatePivot,avatarParts,benches,hasGardens,hasFantasia,hasHotel,admission,town};
 }
 
 function createFallbackAvatar(scene,player){
@@ -1187,10 +1196,11 @@ function insideHubObstacle(x,z){
   // Ground footprints for solid scenery omitted from the original checks.
   if(world.hasFantasia&&gardenBlocks(x,z))return true;
   if(world.hasHotel&&admissionBlocks(x,z))return true;
+  if(world.town&&townSquareBlocks(x,z))return true;
   if(world.admission&&(stationBlocks(x,z)||admissionLanes.some((lane,i)=>gateLeafBlocks(lane,x,z,world.admission.gates[i].rotation.y))))return true;
   if(world.benches?.some(b=>boxBlocks(b,x,z)))return true;
   if(world.hasGardens&&(gardenFootprints.some(b=>boxBlocks(b,x,z))||gardenFixtures.some(b=>circleBlocks(b,x,z))))return true;
-  if(world.benches?.length&&(promenadeBoxes.some(b=>boxBlocks(b,x,z))||promenadeCircles.some(b=>circleBlocks(b,x,z))))return true;
+  if(world.benches?.length&&(promenadeBoxes.some(b=>boxBlocks(b,x,z))||promenadeCircles.some(b=>!(world.town&&b.x>0&&b.z===30)&&circleBlocks(b,x,z))))return true;
   if(world.benches?.length&&!world.admission){
     // The moving gate leaves follow their current visual rotation.
     for(const [pivot,sign] of [[world.leftGatePivot,1],[world.rightGatePivot,-1]]){
@@ -1281,6 +1291,7 @@ function drawZoneMap(canvas,zoom=1,mini=false){
    block(-24,50,30,8,"#d29d9f","#f5e2c4");block(24,50,30,8,"#d29d9f","#f5e2c4");
    line([[-8,47],[0,47],[8,47]],"#e4c77e",2);label("DISNEYLAND HOTEL",0,52,10,"#f5d88f");if(!mini)label("PARK ADMISSION",0,46.5,8,"#f5d88f");
    block(0,0,22,92,"#c4b69a","#e1d4bb");line([[-11,39],[-11,22],[-11,5]],"#dfd0b1",1.2);line([[11,39],[11,22],[11,5]],"#dfd0b1",1.2);label("MAIN STREET U.S.A.",0,4,13);if(world.admission){block(0,station.z,21.5,5.5,"#b4b6af","#e0cb9e");if(!mini)label("MAIN STREET STATION",0,station.z,9);}
+   if(world.town){block(townSquare.x,townSquare.z,townSquare.halfW*2,townSquare.halfD*2,"#bd9079");block(hallApproach.x,hallApproach.z,hallApproach.halfW*2,hallApproach.halfD*2,"#bd9079");dot(bandstand.x,bandstand.z,bandstand.r,"#477b69");dot(flagGarden.x,flagGarden.z,flagGarden.rx,"#68935d");block(cityHall.x,cityHall.z,cityHall.halfW*2,cityHall.halfD*2,"#a85e55");if(!mini){label("TOWN SQUARE",0,27.7,10);label("CITY HALL",cityHall.x,cityHall.z,9);}}
    const buildings=[[-17,39,"CASTLE GIFTS"],[17,39,"MARKET BAKERY"],[-17,22,"CAFÉ BELLE"],[17,22,"DISCOVERY ARCADE"],[-17,11,"EMPORIUM"]];buildings.forEach(([x,z,name])=>{block(x,z,9.5,7.5,"#d7b987");dot(x,z,.95,"#f0d7a2");if(!mini&&scale>2.1)label(name,x,z-6,9,"#fff1d5");});
    block(0,-18,28,22,"#52745a","#9cb08a");dot(0,-18,6.5,"#d9d1bd","#f2dfb8");ctx.fillStyle="#547aa3";ctx.beginPath();ctx.moveTo(sx(0),sy(-18)-scale*8);ctx.lineTo(sx(0)-scale*5,sy(-18)+scale*1.5);ctx.lineTo(sx(0)+scale*5,sy(-18)+scale*1.5);ctx.closePath();ctx.fill();
    if(!mini){label("SLEEPING BEAUTY CASTLE",0,-30,12);block(0,-49,16,5,"#455b72","#a7b7c4");label("FUTURE PARK EXPANSION",0,-49,9,"#d7e2e9");ctx.save();ctx.translate(w-35,34);ctx.fillStyle="#f4e5c6";ctx.font="bold 13px sans-serif";ctx.textAlign="center";ctx.fillText("N",0,-12);ctx.beginPath();ctx.moveTo(0,-7);ctx.lineTo(-5,4);ctx.lineTo(0,1);ctx.lineTo(5,4);ctx.closePath();ctx.fillStyle="#d9b86f";ctx.fill();ctx.restore();}
@@ -1338,7 +1349,7 @@ function openPanel(type){
   }else if(type==="map"){
     ui.panelTitle.textContent="Esplanade & Disneyland Park";
     ui.panel.classList.add("map-panel");
-    ui.panelContent.innerHTML='<p class="map-intro">Explore the VMK-inspired Esplanade, its fountain, Guest Services, park-news board and pin-trading stall. Follow Fantasia Gardens to the Disneyland Hotel and pass through admission beneath it, then under Main Street Station towards Town Square. Zoom out to see the whole route.</p><div class="zone-map-wrap"><canvas id="zone-map-canvas" width="760" height="650" aria-label="Full map of the Esplanade and Disneyland Park"></canvas></div><div class="map-zoom-row"><label for="map-zoom">MAP ZOOM</label><input id="map-zoom" type="range" min="0.55" max="2.2" step="0.05" value="0.7"><span id="map-zoom-value">70%</span></div><div class="map-legend"><span><i class="legend-player"></i>You</span><span><i class="legend-castle"></i>Castle</span><span><i class="legend-shop"></i>Shops</span><span><i class="legend-hub"></i>Esplanade</span><span><i class="legend-gate"></i>Park Gates</span><span><i class="legend-path"></i>Paths</span></div>';
+    ui.panelContent.innerHTML='<p class="map-intro">Explore the VMK-inspired Esplanade, its fountain, Guest Services, park-news board and pin-trading stall. Follow Fantasia Gardens to the Disneyland Hotel and pass through admission beneath it, then beneath Main Street Station into Town Square. Follow either side of the Victorian bandstand towards Main Street; City Hall is on the left. Zoom out to see the whole route.</p><div class="zone-map-wrap"><canvas id="zone-map-canvas" width="760" height="650" aria-label="Full map of the Esplanade and Disneyland Park"></canvas></div><div class="map-zoom-row"><label for="map-zoom">MAP ZOOM</label><input id="map-zoom" type="range" min="0.55" max="2.2" step="0.05" value="0.7"><span id="map-zoom-value">70%</span></div><div class="map-legend"><span><i class="legend-player"></i>You</span><span><i class="legend-castle"></i>Castle</span><span><i class="legend-shop"></i>Shops</span><span><i class="legend-hub"></i>Esplanade</span><span><i class="legend-gate"></i>Park Gates</span><span><i class="legend-path"></i>Paths</span></div>';
     const zoom=document.getElementById("map-zoom");
     zoom.addEventListener("input",()=>{state.mapZoom=Number(zoom.value);document.getElementById("map-zoom-value").textContent=Math.round(state.mapZoom*100)+"%";drawZoneMap(document.getElementById("zone-map-canvas"),state.mapZoom,false);});
     requestAnimationFrame(()=>drawZoneMap(document.getElementById("zone-map-canvas"),state.mapZoom,false));

@@ -95,11 +95,13 @@ export function buildAdmission(scene,shadows){
   // First vista inside the park: elevated Victorian railway station.
   // Three walk-through portals, with an open central axis towards Town Square.
   const sz=station.z;
-  box('station-elevated-platform',0,4.62,sz,21.5,.58,5.50,'green');
+  box('station-elevated-platform',0,4.62,sz,21.5,.58,5.50,'cream');
   box('station-brass-cornice',0,4.96,sz,21.55,.12,5.58,'gold');
   for(const p of stationPiers){
     box('station-pier-foot',p.x,.22,p.z,.94,.39,.94,'stone');
-    cyl('station-iron-column',p.x,2.27,p.z,.22,3.76,'green');
+    box('station-masonry-pier',p.x,1.83,p.z,.84,2.92,.84,'stone');
+    for(const y of [.58,1.28,1.98,2.68,3.30])box('station-masonry-course',p.x,y,p.z,.88,.045,.88,'cream');
+    cyl('station-iron-column',p.x,3.70,p.z,.25,.75,'green');
     cyl('station-pier-capital',p.x,4.13,p.z,.39,.40,'gold');
     cyl('station-column-base',p.x,.58,p.z,.34,.34,'green');
     for(const s of [-1,1])rod([p.x,3.46,p.z],[p.x+s*.78,4.37,p.z],.065,'green');
@@ -116,8 +118,8 @@ export function buildAdmission(scene,shadows){
   }
   // Cream and red brick upper station, narrow slate mansard and dormers.
   box('station-upper-wall',0,6.16,sz,19.8,2.48,4.2,'cream');
-  box('station-upper-brick',0,5.34,sz,19.9,.64,4.27,'brick');
-  for(const z of [sz-2.14,sz+2.14]){
+  box('station-upper-brick',0,5.34,sz,19.9,.64,4.27,'cream');
+  for(const z of [sz-2.14]){
     for(const x of [-8,-6,-4,-2,2,4,6,8]){
       box('station-window-frame',x,6.30,z,1.12,1.72,.16,'green');
       box('station-window-glass',x,6.3,z+(z>sz?.10:-.10),.87,1.43,.08,'glass');
@@ -127,6 +129,38 @@ export function buildAdmission(scene,shadows){
     }
     for(let x=-9.6;x<=9.6;x+=1.2)box('station-cornice-corbels',x,7.42,z,.13,.27,.25,'cream');
   }
+  // Paris station: cream pilasters, stained-glass rosettes, decorated
+  // wrought-iron balcony and central marquee on the hotel-facing facade.
+  const glassTex=new B.DynamicTexture('station-original-stained-glass',256,scene,true),gc=glassTex.getContext();
+  gc.clearRect(0,0,256,256);gc.beginPath();gc.moveTo(11,250);gc.lineTo(11,112);gc.arc(128,112,117,Math.PI,2*Math.PI);gc.lineTo(245,250);gc.closePath();gc.save();gc.clip();
+  gc.fillStyle='#496c79';gc.fillRect(0,0,256,256);
+  for(let j=0;j<6;j++)for(let i=0;i<8;i++){gc.fillStyle=['#4f7483','#6e9c98','#879c86','#b69a62','#456373'][(i*3+j*7)%5];gc.fillRect(i*32,j*44,31,43);}
+  gc.strokeStyle='#725c4c';gc.lineWidth=6;for(let x=32;x<256;x+=32){gc.beginPath();gc.moveTo(x,0);gc.lineTo(x,256);gc.stroke();}for(let y=44;y<256;y+=44){gc.beginPath();gc.moveTo(0,y);gc.lineTo(256,y);gc.stroke();}
+  gc.beginPath();gc.arc(128,91,45,0,Math.PI*2);gc.fillStyle='#914e61';gc.fill();gc.strokeStyle='#d4b16c';gc.lineWidth=5;gc.stroke();
+  for(let j=0;j<8;j++){const a=j*Math.PI/4;gc.beginPath();gc.moveTo(128,91);gc.lineTo(128+41*Math.cos(a),91+41*Math.sin(a));gc.stroke();}
+  gc.beginPath();gc.arc(128,91,16,0,Math.PI*2);gc.fillStyle='#416b83';gc.fill();gc.stroke();gc.restore();glassTex.hasAlpha=true;glassTex.update();
+  const glassArt=new B.StandardMaterial('station-original-stained-glass-mat',scene);glassArt.diffuseTexture=glassTex;glassArt.opacityTexture=glassTex;glassArt.useAlphaFromDiffuseTexture=true;glassArt.backFaceCulling=false;glassArt.specularColor.set(.16,.16,.16);
+  for(const x of [-7.8,-4.15,0,4.15,7.8]){
+    panelPlane('station-stained-glass-window',x,6.30,sz+2.172,2.92,2.21,glassArt);
+    arc(x,6.28,sz+2.21,1.38,1.08,0,Math.PI,'cream',.085);
+    box('station-window-jamb',x-1.37,5.76,sz+2.22,.12,1.02,.16,'cream');box('station-window-jamb',x+1.37,5.76,sz+2.22,.12,1.02,.16,'cream');
+    box('station-window-edging',x,5.23,sz+2.21,2.9,.13,.15,'cream');
+  }
+  for(const x of [-9.82,-5.98,-2.1,2.1,5.98,9.82]){
+    box('station-facade-pilaster',x,6.24,sz+2.25,.29,2.15,.30,'cream');box('station-pilaster-cap',x,7.31,sz+2.28,.45,.18,.43,'gold');
+  }
+  for(const s of [-1,1]){
+    const z=sz+s*2.70;box('station-balcony-coping',0,5.02,z,21.45,.16,.35,'cream');
+    box('station-balcony-rail',0,5.89,z,21.35,.065,.09,'green');box('station-balcony-rail',0,5.15,z,21.35,.055,.08,'green');
+    for(let x=-10.45;x<=10.45;x+=.47)rod([x,5.15,z],[x,5.89,z],.022,'green');
+    for(const x of [-10.2,-6.4,-2.1,2.1,6.4,10.2]){cyl('station-balcony-post',x,5.52,z,.086,.79,'green');cyl('station-post-cap',x,5.97,z,.115,.13,'gold');}
+    for(const x of [-7.9,-4.2,0,4.2,7.9])arc(x,5.53,z+s*.045,.235,.235,0,2*Math.PI,'gold',.032);
+  }
+  // Encaustic tile floor through all three portals. Surface only: no collider.
+  const tileTex=new B.DynamicTexture('station-encaustic-tile',256,scene,true),tc=tileTex.getContext();
+  tc.fillStyle='#ae886c';tc.fillRect(0,0,256,256);
+  for(let j=0;j<8;j++)for(let i=0;i<8;i++){const x=i*32,y=j*32;tc.fillStyle=(i+j)%2?'#d9c19b':'#945849';tc.fillRect(x+1,y+1,30,30);tc.beginPath();tc.moveTo(x+16,y+5);tc.lineTo(x+27,y+16);tc.lineTo(x+16,y+27);tc.lineTo(x+5,y+16);tc.closePath();tc.fillStyle=(i+j)%2?'#855d48':'#d3b37f';tc.fill();}
+  tileTex.update();tileTex.uScale=4;tileTex.vScale=2;const tiles=new B.StandardMaterial('station-encaustic-tile-mat',scene);tiles.diffuseTexture=tileTex;tiles.specularColor.set(.04,.04,.04);const tileFloor=M.CreateGround('station-portal-tile-floor',{width:21.4,height:5.5},scene);tileFloor.position.set(0,.096,sz);tileFloor.material=tiles;tileFloor.parent=root;tileFloor.isPickable=false;tileFloor.receiveShadows=true;
   // Double-sloped roof geometry with ribbed slate silhouette.
   const roof=(x,y,z,w,d,h)=>{
     const pos=[x-w/2,y,z-d/2,x+w/2,y,z-d/2,x-w/2,y,z+d/2,x+w/2,y,z+d/2,x-w*.34,y+h,z-d*.12,x+w*.34,y+h,z-d*.12,x-w*.34,y+h,z+d*.12,x+w*.34,y+h,z+d*.12],ix=[0,4,5,0,5,1,2,3,7,2,7,6,0,2,6,0,6,4,1,5,7,1,7,3,4,6,7,4,7,5];
@@ -147,7 +181,12 @@ export function buildAdmission(scene,shadows){
   const dm=new B.StandardMaterial('railway-clock-material',scene);dm.emissiveTexture=dial;dm.disableLighting=true;dm.backFaceCulling=false;
   for(const s of [-1,1]){const z=sz+s*2.43;panelPlane('main-street-station-clock',0,8.67,z,1.67,1.67,dm,s<0);arc(0,8.67,z+s*.04,.91,.91,0,Math.PI*2,'gold',.042);}
   const stationSign=signMaterial('railway-station-sign','MAIN STREET STATION','DISNEYLAND RAILROAD','#783b37');
-  for(const s of [-1,1])panelPlane('railway-station-name',0,5.6,sz+s*2.79,8.0,1.0,stationSign,s<0);
+  panelPlane('railway-station-name',0,6.07,sz-2.79,8.0,1.0,stationSign,true);
+  const marquee=signMaterial('railway-entrance-marquee','DISNEYLAND PARIS','MAIN STREET STATION','#244f49');
+  panelPlane('railway-entrance-name',0,7.62,sz+2.83,6.25,1.05,marquee);
+  box('station-marquee-cornice',0,8.18,sz+2.79,6.5,.19,.34,'cream');
+  for(const side of [-1,1])rod([0,8.91,sz+2.80],[side*3.31,8.22,sz+2.80],.108,'cream');
+  cyl('station-pediment-finial',0,9.04,sz+2.80,.07,.33,'gold');
   // Vintage attraction poster frames in the covered portals, no copyrighted art.
   const posters=[signMaterial('station-poster-fantasy','FANTASYLAND','DISCOVER THE MAGIC','#426270'),signMaterial('station-poster-adventure','ADVENTURELAND','EXPLORE THE UNKNOWN','#596a48')];
   for(const s of [-1,1]){
@@ -158,5 +197,5 @@ export function buildAdmission(scene,shadows){
     const o=B.Mesh.MergeMeshes(parts,true,true);if(!o)continue;o.name='admission-'+key+'-batch';o.parent=root;o.isPickable=false;o.receiveShadows=true;
     if(shadows&&['slate','cream','green'].includes(key))shadows.addShadowCaster(o);
   }
-  root.metadata={authored:true,lanes:gates.length,station:true,freeEntry:true};return {root,gates};
+  root.metadata={authored:true,lanes:gates.length,station:true,stationDetailPass:2,freeEntry:true};return {root,gates};
 }

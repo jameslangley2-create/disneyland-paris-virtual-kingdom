@@ -75,12 +75,21 @@ assert.deepEqual(open,vertices(find("stylised-upper-lid")[0]));
 const choices=studio.options;
 const skins=["#ffdbbf","#f1c7a5","#d6a27e","#ba7959","#a96f4f","#865238","#70452f","#472b24"];
 const styles=Object.keys(p.groups);
+for(const style of studio.hairChoices){assert(styles.includes(style));p.apply({...a,hairStyle:style});assert.equal(find("avatar-hair-cap")[0].isEnabled(),style!=="bald");}
+const beardMesh=find("avatar-facial-hair-strands")[0];
+for(const beard of ["none","full beard","goatee","moustache","stubble",...studio.beardChoices]){
+ p.apply({...a,beard});assert.equal(beardMesh.isEnabled(),beard!=="none");
+ if(beard!=="none")assert(beardMesh.getTotalVertices()>20&&vertices(beardMesh).every(Number.isFinite),beard);
+}
+p.apply({...a,beard:"short boxed beard",hat:"navy cap"});assert(beardMesh.isEnabled(),"headwear does not hide facial hair");
+p.apply(a);
+
 const take=(list,i)=>list[i%list.length];
 let n=0;
 for(const gender of ["male","female"])for(const build of choices.build)
 for(const face of ["oval","angular","round"])for(const kit of kits)for(const skin of skins){
   equip(a,kit.items);
-  Object.assign(a,{gender,build,face,skin,hairStyle:take(styles,n),beard:take(["none","full beard","goatee","moustache","stubble"],n),
+  Object.assign(a,{gender,build,face,skin,hairStyle:take(styles,n),beard:take(["none","full beard","goatee","moustache","stubble",...studio.beardChoices],n),
     eyes:take(["blue","green","brown","grey","hazel"],n),eyeSize:take(choices.eyeSize,n),
     eyeShape:take(choices.eyeShape,Math.floor(n/3)),brows:take(choices.brows,Math.floor(n/5)),
     nose:take(choices.nose,Math.floor(n/7)),glasses:take(["none","round","square","sunglasses"],n),

@@ -83,3 +83,46 @@ export function puff(locks){
   }
   return {parts:[base,bundle,ends],pose};
 }
+
+// Tapered, individually swept locks with a smaller silhouette than the
+// original stylised quiff; each named haircut is one batched mesh.
+export const hairChoices=["textured crop","taper fade","slick back","layered waves","buzz cut","bald"];
+export function groomedStyles(locks,scalp){
+  const crop=[],fade=[],slick=[],waves=[];
+  // Sample the very same cap surface: a strand starts embedded in the
+  // haircut, follows the skull and tapers instead of standing like a peg.
+  function point(u,v,r,lift=0,scale=[1,1,1]){
+    const [x,y,z]=scalp(Math.min(.993,Math.max(0,u)),(v+1)%1);
+    const a=v*Math.PI*2,up=Math.sin(Math.PI*u*.5);
+    return [(x+lift*Math.cos(a)*(1-up))*scale[0],(y+lift*up)*scale[1],(z+lift*Math.sin(a)*(1-up))*scale[2],r];
+  }
+  for(let ring=0;ring<3;ring++){
+    const n=[43,54,60][ring],u0=[.24,.46,.68][ring];
+    for(let i=0;i<n;i++){
+      const v=(i+.31*ring)/n,j=Math.sin(i*4.7+ring*2.81),h=.23+.025*j,w=.008+.002*Math.cos(i*5.8);
+      crop.push([point(u0,v,w*.38,-.003),point(u0+h*.30,v+.006*j,w,.002),point(u0+h*.63,v+.011*j,w*.95,.003),point(u0+h,v+.020*j,.001,.004)]);
+    }
+  }
+  const fadeScale=[.956,.974,.967];
+  for(let i=0;i<48;i++){
+    const v=i/48,j=Math.sin(i*4.71);
+    const base=.44+.05*Math.sin(v*Math.PI*2),w=.012+.003*j;
+    fade.push([point(base,v,w*.32,-.002,fadeScale),point(base+.17,v+.007,w,.006,fadeScale),point(base+.31,v+.020,w,.011,fadeScale),point(.96,v+.031,.001,.006,fadeScale)]);
+  }
+  // From anterior hairline to crown and down the back, each sweep stays
+  // fitted to the scalp; lower rear ends are almost flush.
+  for(let i=0;i<43;i++){
+    const t=i/42,v=.035+.43*t,w=.011+.005*Math.sin(t*Math.PI),back=(1-v)%1;
+    slick.push([point(.10,v,w*.42,-.002),point(.34,v+.009,w,.004),point(.60,v+.016,w,.006),point(.82,v+.020,w,.007),point(.982,v+.020,w*.73,.003),
+      point(.982,back-.018,w*.68,.002),point(.83,back-.018,w,.005),point(.58,back-.010,w*.86,.004),point(.34,back,.001,.001)]);
+  }
+  for(const s of [-1,1])for(let i=0;i<24;i++){
+    const t=i/23,a=-.44+2.22*t,r=.334,l=.62+.19*Math.sin(t*Math.PI)+.036*Math.cos(i*3.4);
+    const x=s*r*Math.cos(a),z=-r*Math.sin(a)-.025,w=.024+.011*Math.sin(t*Math.PI);
+    // The regular side-part mesh caps the top. Fall in tapered, staggered
+    // locks from individual temples instead of building an artificial slab.
+    waves.push([[x*.84,.212,z*.79,w*.35],[x,.146,z,w],[x+s*.038,-.035,z+.023,w*.94],
+      [x-s*.012,-.25,z+.042,w*.83],[x+s*.043,-l+.115,z+.081,w*.62],[x+s*.014,-l,z+.071,.002]]);
+  }
+  return {"textured crop":[locks("groom-textured-crop",crop)],"taper fade":[locks("groom-taper-fade",fade)],"slick back":[locks("groom-slick-back",slick)],"layered waves":[locks("groom-layered-waves",waves)],"buzz cut":[],"bald":[]};
+}

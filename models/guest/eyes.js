@@ -10,12 +10,12 @@ function eyeMap(name){
   const size=256,pixels=new Uint8Array(size*size*4);
   const tint=irises[name]||irises.brown;
   for(let j=0;j<size;j++)for(let i=0;i<size;i++){
-    const x=(i-128)/49,y=(j-128)/49,r=Math.sqrt(x*x+y*y),a=Math.atan2(y,x);
+    const x=(i-128)/43,y=(j-128)/43,r=Math.sqrt(x*x+y*y),a=Math.atan2(y,x);
     const iris=clamp((1-r)*45),edge=.24+.76*clamp((.965-r)*10);
     const spokes=1+.045*Math.sin(48*a+5*r)+.055*Math.sin(65*a-3*r)+.025*Math.cos(105*a);
     const brightness=edge*spokes*(.82-.46*y+.12*Math.cos(r*14));
-    const pupil=clamp((.60-r)*35);
-    const white=clamp((.134-Math.hypot(x-.31,y-.33))*42)+.71*g(x+.42,y+.32,.055,.053);
+    const pupil=clamp((.47-r)*35);
+    const white=clamp((.105-Math.hypot(x-.31,y-.33))*42)+.71*g(x+.42,y+.32,.055,.053);
     const gloss=.17*g(x-.08,y-.61,.58,.24)+.12*g(x+.18,y+.77,.54,.105);
     for(let c=0;c<3;c++){
       const rgb=mix([246,238,223][c],mix(tint[c]*brightness,[22,14,18][c],pupil),iris);
@@ -86,14 +86,14 @@ export function makeEyes({B,scene,skinHead,add,material}){
     let lastBlink=-1;
     function fit(a,depth){
       const feminine=a.gender==="female";
-      flourish=feminine;
-      wing.mesh.setEnabled(flourish);
+      flourish=false;
+      wing.mesh.setEnabled(false);
       const scale=({small:.91,large:1.10})[a.eyeSize]||1;
-      const width=(feminine?.102:.095)*scale;
+      const width=(feminine?.090:.084)*scale;
       const lift=({soft:.004,lifted:.017})[a.eyeShape]??.010;
       const openness=({soft:1.11,lifted:.91})[a.eyeShape]||1;
       const thick=({fine:.63,bold:1.22})[a.brows]||1;
-      const cy=.043,centre=.142;
+      const cy=.043,centre=.149;
       function normalAt(x,y){
         const n=new B.Vector3(depth(x-.006,y)-depth(x+.006,y),depth(x,y-.006)-depth(x,y+.006),.012);
         return n.normalize().asArray();
@@ -102,8 +102,8 @@ export function makeEyes({B,scene,skinHead,add,material}){
         const t=2*i/columns-1,q=Math.max(0,1-t*t),arcH=q**.79;
         const x=side*(centre+t*width);
         const base=cy+(lift+(feminine?.005:0))*t;
-        const top=base+(feminine?.047:.038)*arcH*(1-.16*t)*scale*openness;
-        const bottom=base-(feminine?.031:.025)*arcH*(1-.07*t)*scale*openness;
+        const top=base+(feminine?.041:.034)*arcH*(1-.16*t)*scale*openness;
+        const bottom=base-(feminine?.027:.022)*arcH*(1-.07*t)*scale*openness;
         const zt=depth(x,top)+.002+.004*arcH,zb=depth(x,bottom)+.002+.0035*arcH;
         const outerTop=top+.033*arcH,outerBottom=bottom-.021*arcH;
         upper.edgeNormals[i]=normalAt(x,outerTop);
@@ -111,13 +111,13 @@ export function makeEyes({B,scene,skinHead,add,material}){
         const size=.249*scale*(feminine?1.097:1);
         arc[i]={x,top,bottom,zt,zb,arcH,q,outerTop,outerBottom,
           zTop:depth(x,outerTop)-.001,zBottom:depth(x,outerBottom)-.001,
-          line:(feminine?.010:.007)*arcH*(1+t*.49),
+          line:(feminine?.007:.0048)*arcH*(1+t*.49),
           u:.5+(x-side*(centre-.006))/size,cy,size};
         // Broad inner brow, a higher arch on one side, then a tapered tail.
         const v=.5-.5*Math.cos(i/columns*Math.PI),bx=side*(.048+.213*v);
         const arch=(feminine?.034:.026)+(side===1?.009:0)+(a.brows==="arched"?.012:0);
         const by=.126+arch*Math.sin(v**1.38*3.49)-.014*v+.006*side+(feminine?.008:0);
-        const w=(feminine?.024:.031)*thick*(1-v**1.8)*Math.min(1,(v*8)**.5);
+        const w=(feminine?.020:.025)*thick*(1-v**1.8)*Math.min(1,(v*8)**.5);
         for(let j=0;j<=brow.rows;j++){
           const h=j/brow.rows,yy=by+w*(h-.5),shade=.73+.21*Math.sin(Math.PI*h)+.06*Math.sin(i*6+h*3);
           brow.vertex(i,j,bx,yy,depth(bx,yy)+.001+.009*Math.sin(Math.PI*h)*Math.sin(Math.PI*v)**.4,shade);

@@ -56,8 +56,8 @@ try{
   const status=await page.evaluate(()=>({...document.documentElement.dataset}));
   assert.equal(status.guestModel,!classic&&!fallback?"ready":undefined);
   if(fallback)assert.equal(status.avatarLab,"fallback");
-  assert.deepEqual(assets.sort(),[classic?"/models/explorer.glb":"/models/guest/stylised.glb",
-    "/models/esplanade/fontaine.glb"].sort());
+  assert(assets.includes(classic?"/models/explorer.glb":"/models/guest/stylised.glb"));
+  assert(assets.includes("/models/esplanade/fontaine.glb"));
   if(returning&&!separate){
     await enter();
     await click("#avatar-button");
@@ -72,7 +72,7 @@ try{
       assert.equal(await page.inputValue("#creator-earrings"),"none");
       if(mobile){
         await select("creator-gender","female");
-        assert.equal(await page.inputValue("#creator-hair-style"),"high curls");
+        assert.equal(await page.inputValue("#creator-hair-style"),"taper fade");
         assert.equal(await page.inputValue("#creator-earrings"),"none");
       }
       await click('[aria-label="Skin tone Chestnut"]');

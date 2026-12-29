@@ -44,3 +44,6 @@ done
 ```
 
 The rig checks exercise 576 combinations of body, build, face, skin tone and kit. They sample other controls, check weights, eyelids and morph targets, and verify that changing body and changing back restores the clothing. Browser checks cover character creation, editing, old saves, movement, fallback and isolation. The mobile check emulates a touch viewport. Validate performance and clothing fit on physical phones separately.
+
+## Grooming and face detail pass 3
+Six additional hairstyles: textured crop, taper fade (new short brown-haired default), slick back, layered waves, buzz cut and bald. Five additional facial-hair choices: heavy stubble, short boxed beard, circle beard, Van Dyke and handlebar moustache. Existing options remain. Individual tapered 3D facial hairs follow the shaped head with shared colour and a matching soft painted underlayer. Smaller iris and eye aperture, softer brow and cheek shading, and a more restrained expression reduce the doll-like look; this is still a stylised character rig, not a photorealistic scan. Saved colours, hair and accessories remain independent.

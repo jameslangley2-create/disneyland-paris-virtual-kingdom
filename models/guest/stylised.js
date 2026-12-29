@@ -1,9 +1,9 @@
-import {loadExplorer} from "../../avatar.js?v=seats1";
+import {loadExplorer} from "../../avatar.js?v=guest3";
 export {fittingRoom,lightRoom,contactShadow} from "./fitting.js";
 export {backCrest} from "./tailoring.js";
 import {tailor} from "./tailoring.js";
-export {curls,puff} from "./hair.js?v=guest2";
-import {makeEyes} from "./eyes.js?v=guest2";
+export {curls,puff,hairChoices,groomedStyles} from "./hair.js?v=guest3";
+import {makeEyes} from "./eyes.js?v=guest3";
 
 export const model=await loadExplorer(new URL("./stylised.glb",import.meta.url));
 for(const name of ["head","torso","arm","sleeve","leg"]){
@@ -24,8 +24,9 @@ export const options={
   brows:["natural","bold","arched","fine"],nose:["classic","button","broad"],
   earrings:["none","studs","hoops"],freckles:["light","none"]
 };
+export const beardChoices=["heavy stubble","short boxed beard","circle beard","van dyke","handlebar moustache"];
 export const labels={build:"Build",eyeShape:"Eye shape",eyeSize:"Eye size",brows:"Eyebrows",nose:"Nose",earrings:"Earrings",freckles:"Freckles"};
-export const defaults={build:"athletic",skin:"#f1c7a5",hair:"#241b18",hairStyle:"curly",eyes:"brown",earrings:"none"};
+export const defaults={build:"athletic",skin:"#f1c7a5",hair:"#503a32",hairStyle:"taper fade",eyes:"brown",earrings:"none"};
 
 // Body variants use the same bind space. Scale clothing together with its
 // wearer, keeping wrists, shoes and headwear attached to their original joints.
@@ -81,7 +82,7 @@ export function fitBody(p,a){
 }
 
 export function createFace(api){
-  const {B,skinHead,skin,hair,complexion,material,ball,head,frontSampler,sweep}=api;
+  const {B,skinHead,skin,hair,complexion,material,ball,head,frontSampler,sweep,add,scene}=api;
   const {PositionKind:P,NormalKind:N,ColorKind:C}=B.VertexBuffer;
   const base=head.getVerticesData(P).slice(),positions=base.slice(),normals=new Float32Array(base.length);
   const colours=new Float32Array(base.length/3*4);
@@ -90,7 +91,7 @@ export function createFace(api){
   head.setVerticesData(B.VertexBuffer.UVKind,Array.from({length:base.length/3},(_,i)=>
     [.5+base[3*i],base[3*i+2]>.105?.5+base[3*i+1]:.018]).flat());
   const pores=skinTexture(B,api.scene,false),flecks=skinTexture(B,api.scene,true);
-  hair.diffuseTexture=hairTexture(B,api.scene);
+  
   const eyes=makeEyes(api);
   const smile=new B.MorphTarget("smile",.5,api.scene);
   const blend=new B.MorphTargetManager(api.scene);
@@ -131,6 +132,59 @@ export function createFace(api){
     hoop.parent=pivot;hoop.position.y=-.062;
     hoops.push([s,pivot]);
   }
+  const beardMaterial=material("groom-facial-hair","#503a32",.10,48);
+  beardMaterial.backFaceCulling=false;
+  const beardMesh=add(new B.Mesh("avatar-facial-hair-strands",scene),beardMaterial,skinHead);
+  beardMesh.setEnabled(false);
+  // The underlying pigment and strand geometry use the same mask, so
+  // stubble, moustaches and longer beards have genuinely different profiles.
+  function beardCoverage(style,x,y){
+    const u=Math.abs(x),jaw=clamp((-.231+.17*(u/.326)**2+.034*g(u-.31,y,.07,.24)-y)/.031),
+      chin=g(x,y+.250,.108,.090),moustache=clamp(1-Math.abs(y+.125+.030*(u/.135)**2)/.025)*clamp((.148-u)/.028),
+      connector=g(u-.103,y+.186,.031,.070),circle=Math.max(moustache,clamp((.14-u)/.035)*chin,connector*.92),
+      goatee=clamp((.117-u)/.039)*chin,
+      boxed=jaw*clamp((-.155+.115*(u/.32)**2-y)/.033);
+    if(style==="none"||!style)return 0;
+    if(style==="moustache")return moustache;
+    if(style==="handlebar moustache"){
+      const w=clamp((.211-u)/.030),tip=-.122-.032*Math.sin(Math.PI*clamp(u/.205));
+      return Math.max(moustache,w*clamp(1-Math.abs(y-tip)/.021));
+    }
+    if(style==="goatee")return Math.max(moustache,goatee);
+    if(style==="circle beard")return circle;
+    if(style==="van dyke")return Math.max(moustache,goatee*clamp((-.17-y)/.028));
+    if(style==="short boxed beard")return Math.max(boxed,moustache,connector*.84);
+    return Math.max(jaw,chin*.65,moustache);
+  }
+  let groomKey="";
+  function groom(a,shapeKey){
+    const style=a.beard||"none",key=style+"/"+shapeKey;
+    beardMesh.setEnabled(style!=="none");
+    beardMaterial.diffuseColor=B.Color3.FromHexString(a.hair).scale(.82);
+    beardMaterial.emissiveColor=B.Color3.FromHexString(a.hair).scale(.07);
+    if(groomKey===key)return;groomKey=key;
+    if(style==="none")return;
+    const pos=[],indices=[],colors=[],normals=[];
+    let seed=43211;const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+    const short=style==="stubble"||style==="heavy stubble",moustache=style.includes("moustache");
+    const length=style==="stubble"?.0045:style==="heavy stubble"?.010:style==="full beard"?.027:style==="short boxed beard"?.012:style==="van dyke"?.022:moustache?.013:.018;
+    const step=short?.0095:.0058;
+    for(let yy=-.34;yy<-.045;yy+=step)for(let xx=-.317;xx<=.317;xx+=step){
+      const x=xx+(rand()-.5)*step*.75,y=yy+(rand()-.5)*step*.75,mask=beardCoverage(style,x,y);
+      if(mask<.18||rand()>mask*.90)continue;
+      if(Math.abs(y-mouthLine(x))<.028&&Math.abs(x)<.135)continue;
+      const z=depth(x,y);if(z<.034)continue;
+      const l=length*(.54+.64*rand()),dx=(moustache?Math.sign(x)*.65:(rand()-.5)*.55)*l,dy=-l*(moustache?.36:.78),w=short?.00085:.00125+.00055*rand();
+      const tipX=x+dx,tipY=y+dy,tipZ=depth(tipX,tipY),end=Math.max(tipZ||z-.004,z-l*.19)+l*.39+.001;
+      const i=pos.length/3,shade=.68+.34*rand();
+      pos.push(x-w,y,z+.0018,x+w,y,z+.0018,tipX-w*.48,tipY,end,tipX+w*.48,tipY,end,tipX,tipY-l*.16,end+.001);
+      for(let j=0;j<5;j++)colors.push(shade,shade,shade,1);
+      indices.push(i,i+1,i+2,i+1,i+3,i+2,i+2,i+3,i+4);
+    }
+    if(!pos.length){beardMesh.setEnabled(false);return;}
+    B.VertexData.ComputeNormals(pos,indices,normals);
+    const vd=new B.VertexData();Object.assign(vd,{positions:pos,indices,normals,colors});vd.applyToMesh(beardMesh,true);
+  }
   let last="",lastTone="",depth;
   // A second, topology-compatible sculpt. Keep the skull above the brows
   // and ear roots fixed so every hair and accessory still fits both heads.
@@ -156,7 +210,7 @@ export function createFace(api){
       const width=a.face==="round"?.083*jaw+.052*cheek:a.face==="angular"?.049*jaw-.034*cheek:0;
       positions[i]=x*(1+width+(a.gender==="male"?.045*jaw:0)
         +(a.nose==="broad"?.29:a.nose==="button"?-.14:0)*nose);
-      positions[i+1]=y+nose*(a.nose==="button"?.013:0);
+      positions[i+1]=y+nose*(a.nose==="button"?.013:0)-.011*g(u-.119,y+.159,.049,.055)*clamp(z/.18);
       positions[i+2]=z+nose*(a.nose==="button"?-.014:a.nose==="broad"?.008:0);
     }
     B.VertexData.ComputeNormals(positions,head.getIndices(),normals);
@@ -182,21 +236,16 @@ export function createFace(api){
       const corners=g(u-.125,mouth,.013,.010)*front;
       const ao=1-.115*socket-.20*g(0,y-.289,1,.065)-.09*g(u-.32,y-.13,.054,.133)
         -.13*g(x,y+.224,.087,.023)*front-.08*g(x,y+.092,.063,.022)*front-.18*corners;
-      let fuzz=0;
-      if(beard&&beard!=="none"){
-        const jaw=clamp((-.229+.17*(u/.326)**2+.036*g(u-.31,y,.07,.24)-y)/.045);
-        const moustache=clamp(1-Math.abs(y+.126+.045*(u/.13)**2)/.024)*clamp((.137-u)/.024);
-        const chin=g(x,y+.224,.05,.019);
-        const mask=beard==="moustache"?moustache:beard==="goatee"?
-          Math.max(moustache,clamp((.13-u)/.043)*(jaw+chin)):Math.max(jaw+chin,moustache);
-        fuzz=clamp(mask)*clamp((z+.06)/.085)*(1-lip)*(beard==="stubble"?.34:.91)*(.99+.01*Math.sin(Math.sin(i*1245.64)*498));
-      }
+      const beardMask=beardCoverage(beard,x,y);
+      const fuzz=beardMask*clamp((z+.06)/.085)*(1-lip)*
+        (beard==="stubble"?.20:beard==="heavy stubble"?.43:beard==="full beard"?.86:beard==="short boxed beard"?.79:beard?.includes("moustache")?.85:.73)*
+        (.92+.08*Math.sin(Math.sin(i*1245.64)*498));
       const tone=ao*(1-.64*slit-.76*pit)*(1+.17*g(x,y+.085,.080,.027)*front);
       const j=i/3*4;
       const pigment=lip*(mouth>0?1:.78)*(a.gender==="female"?1.36:1);
-      colours[j]=tone*(1+.069*flush-.096*pigment)*(1-fuzz)+hairTone[0]*fuzz;
-      colours[j+1]=tone*(1-.069*flush-.086*socket-.250*pigment)*(1-fuzz)+hairTone[1]*fuzz;
-      colours[j+2]=tone*(1-.046*flush-.075*socket-.177*pigment)*(1-fuzz)+hairTone[2]*fuzz;
+      colours[j]=tone*(1+.039*flush-.078*pigment)*(1-fuzz)+hairTone[0]*fuzz;
+      colours[j+1]=tone*(1-.036*flush-.075*socket-.205*pigment)*(1-fuzz)+hairTone[1]*fuzz;
+      colours[j+2]=tone*(1-.027*flush-.062*socket-.151*pigment)*(1-fuzz)+hairTone[2]*fuzz;
       colours[j+3]=1;
     }
     head.updateVerticesData(C,colours);
@@ -215,7 +264,7 @@ export function createFace(api){
     if(last!==key){sculpt(a);last=key;}
     const tone=[a.beard,a.hair,a.skin,a.gender].join("/");
     if(lastTone!==tone){paint(a,tint);lastTone=tone;}
-    eyes.apply(a,depth,key);
+    eyes.apply(a,depth,key);groom(a,key);
   }
   function pose(time,walk,flight,breath){
     eyes.pose(time,walk,flight);
@@ -227,7 +276,7 @@ export function createFace(api){
       pivot.rotation.set(-.046+.087*Math.sin(3*time+s)+walk*.21+.17*flight,s*.87,
         s*.137-skinHead.rotation.z+.046*Math.sin(time*2.7));
     }
-    smile.influence=.025+.38*(.5-.5*Math.cos(1.345*time))*(1-walk)+.11*walk+.12*flight;
+    smile.influence= .015+.25*(.5-.5*Math.cos(1.345*time))*(1-walk)+.11*walk+.12*flight;
   }
   return {apply,pose};
 }
@@ -254,24 +303,6 @@ function skinTexture(B,scene,freckles){
   }
   const t=B.RawTexture.CreateRGBATexture(skinPixels.get(key),n,n,scene,true,false,B.Texture.TRILINEAR_SAMPLINGMODE);
   t.name="guest-skin-"+key;t.wrapU=t.wrapV=B.Texture.CLAMP_ADDRESSMODE;return t;
-}
-
-// Fine directional hair fibres within each transported ribbon UV. No
-// extra hair cards, alpha sorting or high-resolution external assets.
-let fibrePixels;
-function hairTexture(B,scene){
-  const n=256;
-  if(!fibrePixels){
-    fibrePixels=new Uint8Array(4*n*n);
-    for(let j=0;j<n;j++)for(let i=0;i<n;i++){
-      const u=i/n,v=j/n,w=u+.004*Math.sin(v*Math.PI*2)+.002*Math.sin(v*9.42+u*17);
-      const line=Math.cos(2*Math.PI*47*w),fine=Math.cos(2*Math.PI*81*w+v*2);
-      const level=228+12*line+7*fine+4*Math.sin(u*29+v*10);
-      fibrePixels.set([level,level,level,255],4*(j*n+i));
-    }
-  }
-  const t=B.RawTexture.CreateRGBATexture(fibrePixels,n,n,scene,true,false,B.Texture.TRILINEAR_SAMPLINGMODE);
-  t.name="guest-directional-hair";return t;
 }
 
 // Snap fasteners, ribbed edges and an embroidered three-spire silhouette
