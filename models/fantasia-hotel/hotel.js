@@ -1,9 +1,9 @@
 // Original Victorian-style exterior, a through entrance rather than playable hotel rooms.
 import {loadExplorer} from '../../avatar.js?v=seats1';
-import {hotel} from '../fantasia-gardens/layout.js';
-const palette={stone:['#d3bda0',.11],pink:['#e5aaa9',.08],cream:['#fff0d6',.13],rose:['#a97574',.09],glass:['#6f969e',.31],teal:['#20746b',.33],roof:['#8f3943',.17],roofdark:['#6e303c',.13],gold:['#d9b96f',.52],brick:['#ac604d',.07],amber:['#ffe1a8',.19],canopyGlass:['#7dada2',.15]};
+import {hotel} from '../fantasia-gardens/layout.js?v=2';
+const palette={stone:['#d3bda0',.11],pink:['#e1a09d',.08],cream:['#f7e6c9',.13],rose:['#a97574',.09],glass:['#647e87',.38],teal:['#20746b',.33],roof:['#8f343b',.17],roofdark:['#713039',.13],gold:['#d9b96f',.52],brick:['#ac604d',.07],amber:['#ffe1a8',.19],canopyGlass:['#7dada2',.15]};
 let pending;
-export function prepareHotel(){return pending??=loadExplorer(new URL('./hotel.glb',import.meta.url),120000).catch(e=>{console.warn('Hotel detail unavailable; using exterior fallback',e);return null;});}
+export function prepareHotel(){return pending??=loadExplorer(new URL('./hotel.glb?v=2',import.meta.url),120000).catch(e=>{console.warn('Hotel detail unavailable; using exterior fallback',e);return null;});}
 export function buildHotel(scene,shadows,{x=hotel.x,z=hotel.z,yaw=hotel.yaw}={}){
   const B=BABYLON,M=B.MeshBuilder,root=new B.TransformNode('disneyland-hotel-admission',scene);root.position.set(x,0,z);root.rotation.y=yaw;root.metadata={authored:false,throughEntrance:true};
   const materials={};
@@ -12,6 +12,49 @@ export function buildHotel(scene,shadows,{x=hotel.x,z=hotel.z,yaw=hotel.yaw}={})
     if(key==='amber')m.emissiveColor.set(.35,.20,.08);if(key==='glass')m.emissiveColor.set(.027,.042,.049);
     if(key==='canopyGlass'){m.alpha=.39;m.transparencyMode=B.Material.MATERIAL_ALPHABLEND;}
     materials[key]=m;
+  }
+  // Material micro-detail, generated locally and shared across the entire
+  // façade. World-scale UVs avoid stretching a single texture over a wing.
+  const compact=window.matchMedia?.('(pointer: coarse)')?.matches;
+  function finishTexture(key,kind){
+    const size=compact?256:512,t=new B.DynamicTexture('hotel-'+key+'-finish',size,scene,true),c=t.getContext();
+    let state=1701;const rand=()=>((state=Math.imul(state,1664525)+1013904223>>>0)/4294967296);
+    c.fillStyle='#ededed';c.fillRect(0,0,size,size);
+    if(kind==='slate'){
+      const rows=8,cols=8,h=size/rows,w=size/cols;
+      for(let y=0;y<rows;y++)for(let x=-1;x<cols;x++){
+        const xx=x*w+(y%2)*w/2,yy=y*h,tone=208+Math.round(rand()*36);
+        c.fillStyle=`rgb(${tone},${tone},${tone})`;c.fillRect(xx,yy,w,h);
+        c.fillStyle='rgba(32,20,28,.35)';c.fillRect(xx,yy+h-2.4,w,2.4);c.fillRect(xx+w-1.6,yy,1.6,h);
+        c.fillStyle='rgba(255,255,255,.30)';c.fillRect(xx+1,yy+1,w-2,1.6);
+      }
+    }else if(kind==='stone'){
+      const h=size/4,w=size/2;
+      for(let y=0;y<4;y++)for(let x=-1;x<2;x++){
+        const xx=x*w+(y%2)*w*.5,yy=y*h,tone=221+Math.round(rand()*28);
+        c.fillStyle=`rgb(${tone},${tone},${tone})`;c.fillRect(xx,yy,w,h);
+        c.fillStyle='#c1bfbc';c.fillRect(xx,yy+h-2,w,2);c.fillRect(xx+w-2,yy,2,h);
+        c.fillStyle='#faf8f4';c.fillRect(xx+2,yy+1,w-4,1);
+      }
+    }else if(kind==='glass'){
+      const grad=c.createLinearGradient(0,0,0,size);grad.addColorStop(0,'#e5f0f0');grad.addColorStop(.47,'#b1c6c9');grad.addColorStop(.53,'#839598');grad.addColorStop(1,'#6d797b');c.fillStyle=grad;c.fillRect(0,0,size,size);
+      c.fillStyle='rgba(239,228,207,.12)';for(let i=0;i<8;i++)c.fillRect(i*size/8,0,size/26,size);
+      c.fillStyle='rgba(246,249,249,.15)';c.beginPath();c.moveTo(0,size*.18);c.lineTo(size,size*.51);c.lineTo(size,size*.60);c.lineTo(0,size*.27);c.fill();
+    }
+    if(kind!=='glass')for(let i=0;i<size*size/5;i++){
+      const g=rand()<.48?28:255;c.fillStyle=`rgba(${g},${g},${g},${.018+rand()*.065})`;c.fillRect(rand()*size,rand()*size,1+rand()*2,1+rand()*2);
+    }
+    t.update();t.anisotropicFilteringLevel=4;materials[key].diffuseTexture=t;
+  }
+  finishTexture('roof','slate');materials.roofdark.diffuseTexture=materials.roof.diffuseTexture;
+  finishTexture('pink','paint');finishTexture('stone','stone');finishTexture('glass','glass');
+  function facadeUV(positions,normals,finish){
+    const uv=[],tile=finish==='roof'||finish==='roofdark'?2.1:finish==='stone'?3.25:finish==='glass'?2.2:1.7;
+    for(let i=0;i<positions.length;i+=3){
+      const x=positions[i],y=positions[i+1],z=positions[i+2],nx=Math.abs(normals[i]),ny=Math.abs(normals[i+1]),nz=Math.abs(normals[i+2]);
+      if(ny>Math.max(nx,nz)&&finish!=='roof'&&finish!=='roofdark')uv.push(x/tile,z/tile);
+      else uv.push((nx>nz?z:x)/tile,y/tile);
+    }return uv;
   }
   const fallback=[];
   function box(n,centre,dimensions,key){
@@ -55,11 +98,11 @@ export function buildHotel(scene,shadows,{x=hotel.x,z=hotel.z,yaw=hotel.yaw}={})
     try{
       for(const [name,p] of Object.entries(parts)){
         const finish=name.slice(6),material=materials[finish];if(!material||!p.positions.length||!p.indices.length)throw Error('Bad hotel finish '+name);
-        const v=new B.VertexData();v.positions=Array.from(p.positions);v.indices=Array.from(p.indices);for(let i=0;i<v.indices.length;i+=3)[v.indices[i],v.indices[i+1]]=[v.indices[i+1],v.indices[i]];v.normals=[];B.VertexData.ComputeNormals(v.positions,v.indices,v.normals);
+        const v=new B.VertexData();v.positions=Array.from(p.positions);v.indices=Array.from(p.indices);for(let i=0;i<v.indices.length;i+=3)[v.indices[i],v.indices[i+1]]=[v.indices[i+1],v.indices[i]];v.normals=[];B.VertexData.ComputeNormals(v.positions,v.indices,v.normals);if(material.diffuseTexture)v.uvs=facadeUV(v.positions,v.normals,finish);
         const m=new B.Mesh('authored-'+name,scene);m.parent=root;v.applyToMesh(m);m.material=material;m.isPickable=false;m.receiveShadows=true;made.push(m);
         if(shadows&&['stone','pink','roof','roofdark','teal'].includes(finish))shadows.addShadowCaster(m);
       }
-      fallback.forEach(m=>m.dispose(false,false));root.metadata={authored:true,throughEntrance:true,meshCount:made.length};
+      fallback.forEach(m=>m.dispose(false,false));root.metadata={authored:true,throughEntrance:true,detailPass:2,meshCount:made.length};
     }catch(e){made.forEach(m=>m.dispose(false,false));console.warn('Hotel detail fallback',e);}
   });
   return root;

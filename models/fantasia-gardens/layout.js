@@ -7,11 +7,16 @@ for(const s of [-1,1]){
   sideBeds.push({x:s*21.4,z:75.8,rx:3.95,rz:3.10});
   sideBeds.push({x:s*21.6,z:61.0,rx:3.75,rz:2.65});
 }
+// Low, clipped parterres frame the avenue but remain outside the main circulation loop.
+export const parterres=[-1,1].flatMap(s=>[
+  {x:s*17.1,z:70.0,rx:2.0,rz:3.1},
+  {x:s*31.8,z:70.0,rx:2.0,rz:3.1},
+]);
 export const hotel={x:0,z:49.8,yaw:Math.PI,halfW:40,openingHalf:7.2,frontZ:54.95,backZ:45.4,admissionZ:47,canopyFrontZ:56.5};
 export const admissionPosts=[-5.3,-2.7,2.7,5.3].map(x=>({x,z:48.7,r:.25}));
 export const canopyPosts=[-8.03,8.03].flatMap(x=>[{x,z:hotel.z+3.96,r:.29},{x,z:hotel.z+6.58,r:.29}]);
 export function ellipseBlocks(b,x,z,pad=.34){return ((x-b.x)/(b.rx+pad))**2+((z-b.z)/(b.rz+pad))**2<1;}
-export function gardenBlocks(x,z,pad=.34){return [pond,floral,...sideBeds].some(b=>ellipseBlocks(b,x,z,pad));}
+export function gardenBlocks(x,z,pad=.34){return [pond,floral,...sideBeds,...parterres].some(b=>ellipseBlocks(b,x,z,pad));}
 export function admissionBlocks(x,z,pad=.34){
   if(z>=hotel.backZ-pad&&z<=hotel.frontZ+pad&&Math.abs(x)>hotel.openingHalf)return true;
   return [...admissionPosts,...canopyPosts].some(b=>Math.hypot(x-b.x,z-b.z)<b.r+pad);

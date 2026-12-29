@@ -250,6 +250,39 @@ for delta in [0,.80]:
 for s in [-1,1]:
     for dx in [5.9,6.65,7.33]:
         arc('gold',s*dx,4.10,-6.72,.29,.036,0,tau,n=18)
+# Second detail pass: alternating corbels below the prominent cornice;
+# projecting masonry keystones and spindle balustrades enrich the silhouette.
+for side in [-1,1]:
+    for i in range(24):
+        x=side*(9.55+i*1.23)
+        if abs(x)>39:continue
+        box('cream',(x,13.56,-3.72),(.22,.46,.34))
+        box('cream',(x,13.31,-3.68),(.14,.16,.26))
+    for absx in [10.95,17.0,20.0,23.0,26.0,29.0,36.0,38.0]:
+        x=side*absx
+        extrude('cream',[(x-.16,3.37),(x+.16,3.37),(x+.23,3.77),(x-.23,3.77)],-3.79,.18)
+    # Ornamental wrought iron triangular braces sit ABOVE the pedestrian headroom.
+    x=side*8.03
+    for z in [-3.96,-6.58]:
+        rod('teal',(x,3.52,z),(x-side*.82,4.47,z),.07,7)
+        rod('teal',(x,4.47,z),(x-side*.82,4.47,z),.07,7)
+        arc('teal',x-side*.32,4.13,z,.23,.037,0,tau,n=20)
+        arc('gold',x-side*.32,4.13,z-.02,.13,.020,0,tau,n=14)
+        # Original hexagonal bronze lantern and peaked caps.
+        lathe('teal',x,z-.34,[(3.30,.08),(3.40,.19),(3.82,.21),(3.93,.12),(4.00,.02)],6)
+        lathe('amber',x,z-.34,[(3.45,.20),(3.79,.20)],6)
+        for j in range(6):
+            a=j*tau/6;rod('gold',(x+.205*cos(a),3.43,z-.34+.205*sin(a)),(x+.205*cos(a),3.81,z-.34+.205*sin(a)),.018,5)
+# Ornate plaster swag and small rosettes at the central clock tower.
+for sx in [-1,1]:
+    for j in range(16):
+        x1=sx*(.55+j*.12);x2=sx*(.55+(j+1)*.12)
+        y1=14.40+.30*((j-8)/8)**2;y2=14.40+.30*((j+1-8)/8)**2
+        rod('cream',(x1,y1,-4.14),(x2,y2,-4.14),.043,6)
+    arc('gold',sx*2.63,14.62,-4.16,.14,.025,0,tau,n=16)
+# Repeated miniature finials along the central crest.
+for x in [-1.12,-.56,0,.56,1.12]:
+    lathe('gold',x,0,[(21.31,.05),(21.51,.09),(21.71,.02)],8)
 # Ground-level side hanging admission/ticket panels are created by runtime.
 for name,(vv,ff) in parts.items():
     mesh=bpy.data.meshes.new(name);mesh.from_pydata(vv,[],ff);mesh.validate();o=bpy.data.objects.new(name,mesh);bpy.context.scene.collection.objects.link(o);print(name,len(vv),len(ff))
