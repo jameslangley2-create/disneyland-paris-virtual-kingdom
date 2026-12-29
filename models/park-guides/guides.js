@@ -63,6 +63,11 @@ export function buildParkGuides(scene,makeAvatar,onTalk,{withHotelLobby=false,pl
         const readerBadge=B.MeshBuilder.CreateBox("park-staff-reader-label",{width:.077,height:.046,depth:.01},scene);
         readerBadge.parent=root;readerBadge.position.set(.285,1.675,.169);readerBadge.material=badgeMaterial;merged.push(readerBadge);
       }
+      if(placement.meetHandler){
+        const ribbon=new B.StandardMaterial("meet-handler-ribbon-"+placement.id,scene);ribbon.diffuseColor=B.Color3.FromHexString("#a83b49");
+        const knot=B.MeshBuilder.CreateSphere("meet-handler-bow",{diameter:.12,segments:8},scene);knot.parent=root;knot.position.set(0,2.12,.23);knot.scaling.set(1.6,.55,.36);knot.material=ribbon;merged.push(knot);
+        const card=B.MeshBuilder.CreateBox("meet-handler-pass",{width:.115,height:.18,depth:.024},scene);card.parent=root;card.position.set(-.12,1.74,.24);card.rotation.z=.10;card.material=badgeMaterial;merged.push(card);
+      }
       if(placement.storybook){
         // Bookshop costume: burgundy tailored jacket, cream collar & cravat.
         const linen=new B.StandardMaterial("storybook-linen",scene);linen.diffuseColor=B.Color3.FromHexString("#f0e3c7");
@@ -90,7 +95,7 @@ export function buildParkGuides(scene,makeAvatar,onTalk,{withHotelLobby=false,pl
       const guide={...placement,root,meshes:merged};
       // Don't advertise a door when the independently loaded lobby model is
       // unavailable (e.g. an older cached build or fallback recovery scene).
-      if(!withHotelLobby&&!guide.lobby&&!guide.caseys&&!guide.storybook&&!guide.admissionStaff&&guide.id!=="station"){
+      if(!withHotelLobby&&!guide.lobby&&!guide.caseys&&!guide.storybook&&!guide.meetHandler&&!guide.admissionStaff&&guide.id!=="station"){
         guide.moreLabel="Where should I go next?";
         guide.more="Follow the central approach beneath the hotel to the park entrance.";
       }

@@ -1,0 +1,27 @@
+import assert from 'node:assert/strict';
+import {createRequire} from 'node:module';
+import {createExplorer} from '../avatar.js';
+import {owned,equip,buyClothing} from '../wardrobe.js';
+import {grantCharacterMaster,characterMasterJournal} from '../models/character-master/quest.js';
+import {grantMeetGreeting} from '../models/meet-greets/meet-greets.js';
+import {buildOnlineRig,publicLook} from '../online/multiplayer.js';
+const state={coins:250,meetGreetings:new Set(),discoveries:new Set(),pins:[],displayedPins:[],activePin:null,ownedItems:[],avatar:{starter:"park"}};
+assert(!owned(state).includes("stitch-ears"));assert(!buyClothing(state,"stitch-ears"));assert(!grantCharacterMaster(state));
+for(const id of ["mickey","minnie","donald"]){assert.equal(grantMeetGreeting(state,id),100);}
+assert.equal(state.coins,550);assert(grantCharacterMaster(state));assert(!grantCharacterMaster(state));
+assert.equal(state.coins,550);assert.deepEqual(state.pins,["character-master-pin"]);assert.equal(state.activePin,"character-master-pin");assert.match(characterMasterJournal(state),/Unlocked/);
+equip(state.avatar,owned(state),{hat:"stitch ears"});assert.equal(state.avatar.hat,"stitch ears");
+const full={...state,pins:[],displayedPins:Array.from({length:15},(_,i)=>"pin-"+i),ownedItems:[],activePin:"pin-0"};
+assert(grantCharacterMaster(full));assert(full.pins.includes("character-master-pin"));assert.equal(full.displayedPins.length,15);assert.equal(full.activePin,"pin-0");assert(!grantCharacterMaster(full));
+const B=globalThis.BABYLON=createRequire(import.meta.url)(process.env.VKBABYLON||"babylonjs");
+const engine=new B.NullEngine(),scene=new B.Scene(engine),node=new B.TransformNode("avatar",scene);
+const look={...state.avatar,skin:"#f1c7a5",hair:"#503a32",hairStyle:"classic",gender:"male",face:"oval",eyes:"brown",beard:"none",glasses:"none",build:"average"};
+const rig=createExplorer(scene,node,look,true);
+const ears=rig.meshes.filter(m=>m.name.includes("stitch-ear"));
+assert.equal(ears.length,6);assert(ears.every(m=>m.isEnabled()&&m.getVerticesData(B.VertexBuffer.PositionKind).every(Number.isFinite)));
+rig.apply({...look,hat:"none"});assert(ears.every(m=>!m.isEnabled()));
+assert.equal(publicLook(look).hat,"stitch ears");
+const remote=buildOnlineRig(scene,publicLook(look));
+assert.equal(remote.root.getChildMeshes().filter(m=>m.name.startsWith("online-stitch-")&&m.isEnabled()).length,4);
+remote.dispose();scene.dispose();engine.dispose();
+console.log("PASS guest one-time rewards, coin unchanged, full lanyard, lock, equip, local and multiplayer ears geometry.");

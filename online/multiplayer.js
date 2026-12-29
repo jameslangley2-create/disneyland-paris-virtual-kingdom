@@ -26,7 +26,7 @@ export function publicNickname(value){
 export function publicLook(avatar){
  const safe={...lookDefault};
  for(const k of Object.keys(palettes))if(typeof avatar?.[k]==="string"&&palettes[k].includes(avatar[k].toLowerCase()))safe[k]=avatar[k].toLowerCase();
- if(["round ears","rose ears","none","safari","backwards cap","navy cap","red cap","green cap"].includes(avatar?.hat))safe.hat=avatar.hat;
+ if(["round ears","rose ears","stitch ears","none","safari","backwards cap","navy cap","red cap","green cap"].includes(avatar?.hat))safe.hat=avatar.hat;
  if(["classic","long","bun","spiky","curly","crop","bob","ponytail","side part","twin buns","curly bob","long curls","high curls"].includes(avatar?.hairStyle))safe.hairStyle=avatar.hairStyle;
  return safe;
 }
@@ -74,6 +74,8 @@ export function buildOnlineRig(scene,look,onPick){
  const hatTop=o("cap",body,0,3.04,-.026,.76,.28,.73,cap);
  const brim=o("brim",body,0,2.98,.348,.63,.08,.37,cap,6);
  const mouseEars=[-1,1].map(s=>o("round-ear",body,s*.38,3.19,0,.38,.39,.14,eyes,8));
+ const stitchBlue=mat("stitch-blue","#417fc3"),stitchPink=mat("stitch-pink","#e7a0c7"),stitchEars=[];
+ for(const s of [-1,1]){for(const [n,z,w,h,d,m] of [["shell",0,.235,.72,.145,stitchBlue],["inner",.081,.146,.545,.036,stitchPink]]){const ear=o("stitch-"+n,body,s*.575,3.22,z,w,h,d,m,8);ear.rotation.z=-s*1.04;stitchEars.push(ear);}}
  const arms=[],legs=[];
  for(const s of [-1,1]){
   const arm=new B.TransformNode("online-arm",scene);arm.parent=body;arm.position.set(s*.42,2.12,0);
@@ -91,7 +93,7 @@ export function buildOnlineRig(scene,look,onPick){
   const l=publicLook(a);
   for(const [m,k] of [[skin,"skin"],[hair,"hair"],[shirt,"outfit"],[pants,"trousers"]])m.diffuseColor=B.Color3.FromHexString(l[k]);
   longHair.setEnabled(["long","bob","curly bob","long curls","ponytail"].includes(l.hairStyle));bun.setEnabled(["bun","twin buns","ponytail"].includes(l.hairStyle));hairCap.scaling.y=l.hairStyle==="crop"?.31:.43;
-  const ears=l.hat==="round ears"||l.hat==="rose ears",isCap=!ears&&l.hat!=="none";mouseEars.forEach(m=>m.setEnabled(ears));hatTop.setEnabled(isCap);brim.setEnabled(isCap);
+  const ears=l.hat==="round ears"||l.hat==="rose ears",stitch=l.hat==="stitch ears",isCap=!ears&&!stitch&&l.hat!=="none";stitchEars.forEach(m=>m.setEnabled(stitch));mouseEars.forEach(m=>m.setEnabled(ears));hatTop.setEnabled(isCap);brim.setEnabled(isCap);
   cap.diffuseColor=B.Color3.FromHexString(l.hat==="red cap"?"#a03b45":l.hat==="green cap"?"#366048":l.hat==="safari"?"#988363":"#26354b");
   brim.position.z=l.hat==="backwards cap"?-.348:.348;
  }

@@ -30,6 +30,8 @@ await db.exec(`
 `);
 await db.exec(migration);
 await db.exec(await readFile(new URL("../supabase/migrations/20261229201937_storybook_store_pin.sql",import.meta.url),"utf8"));
+const questMigration=await readFile(new URL("../supabase/migrations/20261229203902_character_master_rewards.sql",import.meta.url),"utf8");
+await db.exec(questMigration);
 const first=async(sql,args=[])=> (await db.query(sql,args)).rows[0];
 const rpc=async(fn,args=[])=> (await first('select public.'+fn+'('+args.map((_,i)=>'$'+(i+1)).join(',')+') as value',args)).value;
 const get=()=>rpc('vk_get_profile');
@@ -71,7 +73,16 @@ try {
  a=await save({starter:'park',hat:'navy cap'},[caseysPin.id,caseysPin.id,'fake',hotelPin.id],caseysPin.id);
  assert.equal(a.avatar.hat,'navy cap');assert.deepEqual(a.displayedPins,[caseysPin.id,hotelPin.id]);assert.equal(a.activePin,caseysPin.id);
  a=await save(null,[],hotelPin.id);assert.equal(a.activePin,null);assert.equal(a.displayedPins.length,0);assert.equal(a.pins.length,2);
- await action('claim','castle');await action('claim','emporium');await action('claim','minnie');await action('claim','donald');
+ await action('claim','castle');await action('claim','emporium');await action('claim','minnie');
+ assert.equal((await action('buy_clothing','stitch-ears')).status,'invalid');
+ assert.equal((await action('buy_pin','character-master-pin')).status,'invalid');
+ const master=await action('claim','donald');assert.equal(master.status,'claimed');assert.equal(master.profile.coins,315);
+ assert(master.profile.pins.includes('character-master-pin'));assert(master.profile.ownedItems.includes('wear:stitch-ears'));
+ assert(master.profile.displayedPins.includes('character-master-pin'));
+ const repeat=await action('claim','donald');assert.equal(repeat.status,'owned');assert.deepEqual(repeat.profile,master.profile);
+ assert.equal((await action('buy_clothing','stitch-ears')).status,'owned');
+ const equipMaster=await save({starter:'park',hat:'stitch ears'},[]);assert.equal(equipMaster.avatar.hat,'stitch ears');assert.equal(equipMaster.displayedPins.length,0);
+
  assert.equal((await get()).coins,315);assert.equal((await action('buy_clothing','hoodie')).status,'owned');
  a=await save({starter:'park',outfitStyle:'hoodie'});assert.equal(a.avatar.outfitStyle,'hoodie');assert.equal(a.avatar.outfit,'#207577');
  const aVersion=a.version;
@@ -95,6 +106,10 @@ try {
  await assert.rejects(db.exec("insert into realtime.messages(extension) values ('presence')"),/row-level security/i);
  await impersonate('','anon');
  await assert.rejects(db.exec("insert into realtime.messages(extension) values ('broadcast')"),/row-level security/i);
+ await db.exec('reset role');
+ const full=Array.from({length:15},(_,i)=>'fixture-'+i);
+ await db.query("update vk_private.profiles set pins=$1,displayed_pins=$1,active_pin=$2,meet_greetings=ARRAY['mickey','minnie','donald'] where user_id=$3",[full,full[0],B]);
+ await impersonate(B);const rewards=await get();assert.equal(rewards.coins,200);assert(rewards.pins.includes('character-master-pin'));assert.equal(rewards.displayedPins.length,15);assert(!rewards.displayedPins.includes('character-master-pin'));assert(rewards.ownedItems.includes('wear:stitch-ears'));
  await db.exec('reset role');
  const catalog=(await db.query('select id,price,slot,style,color from vk_private.clothing_catalog')).rows;
  for(const [id,[slot,style,,price,color]] of Object.entries(clothing)){

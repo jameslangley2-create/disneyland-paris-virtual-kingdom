@@ -1,4 +1,5 @@
-import {clothing,kits,owned,equip,buyClothing,slots} from "./wardrobe.js?v=1";
+import {grantCharacterMaster,characterMasterJournal} from "./models/character-master/quest.js?v=1";
+import {clothing,kits,owned,equip,buyClothing,slots} from "./wardrobe.js?v=character-master1";
 import {parkBoundaryBlocks,buildParkBoundaryFences} from "./models/main-street/park-boundary.js?v=2";
 import {buildPerimeter,atBoundary} from "./perimeter.js?v=2";
 import {buildDisneyVillage} from "./models/disney-village/village.js?v=1";
@@ -23,12 +24,12 @@ import {buildHotel,prepareHotel} from "./models/fantasia-hotel/hotel.js?v=3";
 import {buildHotelLobby,buildLobbyEntrance} from "./models/hotel-lobby/lobby.js?v=1";
 import {room as lobbyRoom,roomSpawn,lobbyReturn,lobbyEntry,lobbyBlocks,lobbyEntryBlocks,nearLobbyEntry,nearLobbyExit,indoorCameraRadius,drawLobbyMap} from "./models/hotel-lobby/layout.js?v=1";
 import { finishEsplanade } from "./esplanade-materials.js?v=03";
-import {createExplorer,prepareClassic} from "./avatar.js?v=guest4";
+import {createExplorer,prepareClassic} from "./avatar.js?v=character-master1";
 import {pavilionClock,newsPoster,standards} from "./models/esplanade/details.js";
 import {amongFlowers} from "./models/esplanade/court.js";
 import {buildFountain,fountainRadius} from "./models/esplanade/fontaine.js?v=seats1";
 import {buildPinCart,cart} from "./models/pin-cart/cart.js?v=seats1";
-import {buildParkGuides,updateParkGuides} from "./models/park-guides/guides.js?v=7";
+import {buildParkGuides,updateParkGuides} from "./models/park-guides/guides.js?v=8";
 import {street,buildMainStreetGround,streetGroundBlocks} from "./models/main-street/street-ground.js?v=2";
 import {mainStreetBuildings,mainStreetFacadeBlocks} from "./models/main-street/facade-layout.js?v=1";
 import {buildMainStreetFacades} from "./models/main-street/facades.js?v=2";
@@ -41,9 +42,10 @@ import {caseysPin,caseysAttendant,purchaseCaseysPin,caseysPinArt} from "./models
 import {createAreaMusic,inEntranceMusicArea} from "./audio/area-music.js?v=1";
 import {onlineConfig} from "./online/config.js?v=2";
 import {createAccountController} from "./online/account.js?v=4";
-import {createMultiplayer} from "./online/multiplayer.js?v=1";
+import {createMultiplayer} from "./online/multiplayer.js?v=character-master1";
 import {normalizeProfile,applyAccountEconomy,createOperationQueue} from "./online/progress.js?v=1";
-import {createMeetGreets,greetingIds} from "./models/meet-greets/meet-greets.js?v=online1";
+import {createMeetGreets,greetingIds} from "./models/meet-greets/meet-greets.js?v=queues1";
+import {meetHandlers,meetQueues} from "./models/meet-greets/queues.js?v=1";
 import {guideLayout,guideBlocks,nearestGuide,guideDirections,guideInRange} from "./models/park-guides/layout.js?v=4";
 
 prepareHotel();
@@ -367,6 +369,7 @@ function setupCharacterCreator(){
   el("click-to-play").textContent="Play as Guest";
 }
 const pinCatalog={
+ "character-master-pin":{id:"character-master-pin",name:"Character Master",subtitle:"Disneyland Park · Character Quest",series:"Character Classics",rarity:"Quest Exclusive",glyph:"★",shape:"shield",colors:["#e7d295","#3f79bc","#27395f"],tradeable:false,release:"Character Master Reward"},
  [hotelPin.id]:hotelPin,
  [caseysPin.id]:caseysPin,
  [storybookPin.id]:storybookPin,
@@ -392,6 +395,8 @@ function pinArtwork(pin,size=""){
  const silhouette=shapes[pin.shape]||shapes.round;
  let art="";
  switch(id){
+  case "character-master-pin":
+   art='<path d="M20 31L50 17L80 31L75 62Q67 79 50 85Q33 79 25 62Z" fill="#2e538c" stroke="#f8d78d" stroke-width="2.6"/><path d="M50 23L56 39L73 40L60 50L65 66L50 56L35 66L40 50L27 40L44 39Z" fill="#f3c567" stroke="#fff0bd" stroke-width="1.7"/><circle cx="50" cy="46" r="10" fill="#394165" stroke="#f4d68d" stroke-width="1.4"/><circle cx="42" cy="37" r="5.5" fill="#394165" stroke="#f4d68d" stroke-width="1.4"/><circle cx="58" cy="37" r="5.5" fill="#394165" stroke="#f4d68d" stroke-width="1.4"/><path d="M20 68H80L73 78H27Z" fill="#e7ba66" stroke="#fff0c6" stroke-width="1.4"/><text x="50" y="75" font-family="Georgia,serif" font-size="5.0" textLength="50" lengthAdjust="spacingAndGlyphs" font-weight="bold" text-anchor="middle" fill="#283c66">CHARACTER MASTER</text>';break;
   case "disneyland-hotel-pin":
    art='<path d="M22 45L34 33L46 45L50 23L54 45L66 33L78 45V72H22Z" fill="#f3b8b6" stroke="#9c5d55" stroke-width="2"/><path d="M18 45L34 26L49 45M51 45L66 26L82 45M40 45L50 18L60 45" fill="#8c4359" stroke="#f7d98f" stroke-width="2" stroke-linejoin="round"/><path d="M25 46V71M43 46V71M57 46V71M75 46V71M22 57H78" stroke="#fff0d0" stroke-width="2.4"/><path d="M44 72V62Q50 53 56 62V72" fill="#455470" stroke="#f5d99b" stroke-width="2"/><circle cx="50" cy="42" r="5" fill="#fff1c2" stroke="#a46c3a" stroke-width="1.5"/><path d="M50 39V42L53 44M31 49H36V55H31ZM64 49H69V55H64ZM31 61H36V67H31ZM64 61H69V67H64Z" fill="#607690" stroke="#fff0d0" stroke-width="1.3"/><path d="M20 74H80L73 80H27Z" fill="#f1d090" stroke="#98663b" stroke-width="1.5"/><text x="50" y="78" text-anchor="middle" font-family="Georgia,serif" font-weight="bold" font-size="5.7" fill="#7e3d4c">HOTEL</text>';
    break;
@@ -1110,7 +1115,7 @@ for(const side of [-1,1]){
   // location. Avoid constructing three full temporary rigs before Enter.
   const caseys=mainStreet?{root:null,inside:false,cameraBackup:null,build:()=>buildCaseysRoom(scene,shadows)}:null;
   const storybook=mainStreet&&streetscape?{root:null,inside:false,cameraBackup:null,build:()=>buildStorybookRoom(scene)}:null;
-  const parkGuides=[],pendingParkGuides=[...guideLayout,...(lobby?[hotelReceptionist]:[]),...(caseys?[caseysAttendant]:[]),...(storybook?[storyBookseller]:[])];
+  const parkGuides=[],pendingParkGuides=[...guideLayout,...(lobby?[hotelReceptionist]:[]),...(caseys?[caseysAttendant]:[]),...(storybook?[storyBookseller]:[]),...(town&&mainStreet?meetHandlers:[])];
   const camera=new BABYLON.ArcRotateCamera("third-person-camera",Math.PI/2,1.358,13,new BABYLON.Vector3(0,1.5,123),scene);camera.attachControl(canvas,true);camera.lowerRadiusLimit=7;camera.upperRadiusLimit=20;camera.lowerBetaLimit=.55;camera.upperBetaLimit=1.48;camera.wheelPrecision=45;camera.panningSensibility=0;camera.inertia=.82;camera.fov=1.04;scene.activeCamera=camera;
   const castleMarker=BABYLON.MeshBuilder.CreateTorus("castle-discovery-ring",{diameter:5,thickness:.12,tessellation:32},scene);castleMarker.position.set(0,.16,mainStreet?street.castleZ+12:-11);castleMarker.rotation.x=Math.PI/2;castleMarker.material=gold;
   const shopMarker=BABYLON.MeshBuilder.CreateTorus("emporium-discovery-ring",{diameter:4,thickness:.12,tessellation:32},scene);shopMarker.position.set(mainStreet?11:-17,.16,mainStreet?7:11);shopMarker.rotation.x=Math.PI/2;shopMarker.material=gold;
@@ -1277,6 +1282,7 @@ try{
 }catch(_){}
 if(!hasSavedPins){const legacy={"Castle Discovery Pin":"castle-pin","Café Belle Pin":"cafe-pin","Discovery Arcade Pin":"arcade-pin","Castle Gifts Pin":"gifts-pin","Bakery Treat Pin":"bakery-pin"};try{const old=JSON.parse(readSave("vk-progress")||"null");if(Array.isArray(old?.pins)){state.pins=old.pins.map(x=>legacy[x]).filter(Boolean);state.displayedPins=state.pins.slice(0,Math.min(3,state.pins.length));}}catch(_){}}
 if(!state.activePin&&state.displayedPins.length)state.activePin=state.displayedPins[0];
+if(grantCharacterMaster(state))saveProgress();
 
 applySavedLook();setupCharacterCreator();applyAvatarAppearance();
 function displayAccountStatus(){
@@ -1683,7 +1689,7 @@ function drawZoneMap(canvas,zoom=1,mini=false){
    const castleMapZ=world.mainStreet?street.castleZ:-18;
    block(0,castleMapZ,28,22,"#52745a","#9cb08a");dot(0,castleMapZ,6.5,"#d9d1bd","#f2dfb8");ctx.fillStyle="#547aa3";ctx.beginPath();ctx.moveTo(sx(0),sy(castleMapZ)-scale*8);ctx.lineTo(sx(0)-scale*5,sy(castleMapZ)+scale*1.5);ctx.lineTo(sx(0)+scale*5,sy(castleMapZ)+scale*1.5);ctx.closePath();ctx.fill();
    if(!mini){label("SLEEPING BEAUTY CASTLE",0,-30,12);block(0,-49,16,5,"#455b72","#a7b7c4");label("FUTURE PARK EXPANSION",0,-49,9,"#d7e2e9");ctx.save();ctx.translate(w-35,34);ctx.fillStyle="#f4e5c6";ctx.font="bold 13px sans-serif";ctx.textAlign="center";ctx.fillText("N",0,-12);ctx.beginPath();ctx.moveTo(0,-7);ctx.lineTo(-5,4);ctx.lineTo(0,1);ctx.lineTo(5,4);ctx.closePath();ctx.fillStyle="#d9b86f";ctx.fill();ctx.restore();}
-   if(meetGreets)for(const g of meetGreets.locations){dot(g.x,g.z,.9,"#b44863");if(!mini&&scale>1.6)label("📷 "+g.name.split(" ")[0].toUpperCase(),g.x,g.z+2.0,9,"#ffe5ad");}
+   if(meetGreets)for(const g of meetGreets.locations){dot(g.x,g.z,.9,"#b44863");const q=meetQueues.find(q=>q.id===g.id);if(q){line([[q.x,q.z0],[q.x,q.z1]],"#b78c61",1.7);dot(q.handler.x,q.handler.z,.47,"#e3c479");}if(!mini&&scale>1.6)label("📷 "+g.name.split(" ")[0].toUpperCase(),g.x,g.z+2.0,9,"#ffe5ad");}
    const px=sx(world.player.position.x),py=sy(world.player.position.z);ctx.beginPath();ctx.arc(px,py,mini?6:9,0,Math.PI*2);ctx.fillStyle="#f8df91";ctx.fill();ctx.strokeStyle="#fff";ctx.lineWidth=mini?2:3;ctx.stroke();ctx.beginPath();ctx.arc(px,py,mini?2:3,0,Math.PI*2);ctx.fillStyle="#fff";ctx.fill();
 }
 function openPanel(type){
@@ -1739,7 +1745,7 @@ function openPanel(type){
   }else if(type==="quest"){
     ui.panelTitle.textContent="Quest Journal";
     const count=state.discoveries.size;
-    ui.panelContent.innerHTML='<div class="quest-journal-card"><span class="quest-journal-kicker">CURRENT STORY · ESPLANADE</span><h3>Welcome to the Kingdom</h3><p>Explore the Esplanade, then pass through the Disneyland Park gates and discover Main Street and Sleeping Beauty Castle.</p><div class="quest-journal-progress"><span style="width:'+Math.min(100,count/2*100)+'%"></span></div><strong>'+count+' / 2 discoveries</strong><ul><li class="'+(state.discoveries.has("castle")?'complete':'')+'">Discover Sleeping Beauty Castle</li><li class="'+(state.discoveries.has("emporium")?'complete':'')+'">Discover the Main Street Emporium</li></ul></div><p class="empty-note">Reward · Esplanade hoodie '+(count===2?'unlocked in Character':'for both discoveries')+'.</p>';
+    ui.panelContent.innerHTML='<div class="quest-journal-card"><span class="quest-journal-kicker">CURRENT STORY · ESPLANADE</span><h3>Welcome to the Kingdom</h3><p>Explore the Esplanade, then pass through the Disneyland Park gates and discover Main Street and Sleeping Beauty Castle.</p><div class="quest-journal-progress"><span style="width:'+Math.min(100,count/2*100)+'%"></span></div><strong>'+count+' / 2 discoveries</strong><ul><li class="'+(state.discoveries.has("castle")?'complete':'')+'">Discover Sleeping Beauty Castle</li><li class="'+(state.discoveries.has("emporium")?'complete':'')+'">Discover the Main Street Emporium</li></ul></div><p class="empty-note">Reward · Esplanade hoodie '+(count===2?'unlocked in Character':'for both discoveries')+'.</p>'+characterMasterJournal(state);
   }else if(type==="map"){
     ui.panelTitle.textContent=world.lobby?.inside?"Disneyland Hotel · Lobby":world.caseys?.inside?"Casey’s Corner":world.storybook?.inside?"The Storybook Store":"Esplanade & Disneyland Park";
     ui.panel.classList.add("map-panel");
@@ -1865,7 +1871,7 @@ function beginInteraction(kind,guide=null){
     instant:prefs.motion||window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches};
   byId("game-shell").classList.add("interacting");
   byId("speaker").textContent=guide?guide.name:"Phoebe";
-  conversation.querySelector(".speech span").textContent=guide?(guide.lobby?"Disneyland Hotel · Reception":(guide.caseys||guide.storybook)?guide.role:"Park Guide · "+guide.role):"Guest Services";
+  conversation.querySelector(".speech span").textContent=guide?(guide.lobby?"Disneyland Hotel · Reception":(guide.caseys||guide.storybook||guide.meetHandler)?guide.role:"Park Guide · "+guide.role):"Guest Services";
   byId("line").textContent=guide?guide.greeting:"Bonjour! How can I help you today?";
   replies[1].textContent=guide?guide.moreLabel:"What quests do I have?";
   replies[2].textContent=guide?(guide.admissionStaff&&!state.gateOpened?"Help me enter the park":"Where should I go now?"):"Tell me about the park";
@@ -1953,6 +1959,12 @@ for(const [i,type] of ["map","quest"].entries()){
       if(interaction.guide.lobby)buyReceptionPin();
       else if(interaction.guide.caseys)buyCaseysPin();
       else if(interaction.guide.storybook)buyStorybookPin();
+      else if(interaction.guide.meetHandler){
+        if(meetGreets?.checkIn(interaction.guide.meetId)){
+          byId("line").textContent="You’re checked in! Follow the rope queue to the golden photo mark and select Meet "+meetQueues.find(q=>q.id===interaction.guide.meetId).character+". Your first greeting earns 100 Park Coins.";
+          replies[1].textContent="Checked in";
+        }else byId("line").textContent="Come a little closer to the queue entrance to check in.";
+      }
       else byId("line").textContent=interaction.guide.more;
       return;
     }
@@ -2093,9 +2105,10 @@ if(world.mainStreet&&world.town){
   try{meetGreets=createMeetGreets({world,state,canvas,engine,
     canStart:()=>worldControlsAvailable()&&!seated&&!indoorRoom()&&state.gateOpened,
     releaseControls:()=>{releaseAllControls();verticalVelocity=0;heading=null;},
+    reduceMotion:()=>prefs.motion,
     claimOnline:()=>onlineMode,
-    onClaim:async id=>{const r=await onlineEconomy("claim",id);if(!r||!["claimed","owned"].includes(r.status))throw new Error("Online greeting unavailable");return r.status==="claimed"?100:0;},
-    onReward:()=>{ui.coins.textContent=state.coins;saveProgress();},
+    onClaim:async id=>{const had=state.pins.includes("character-master-pin");const r=await onlineEconomy("claim",id);if(!r||!["claimed","owned"].includes(r.status))throw new Error("Online greeting unavailable");if(!had&&state.pins.includes("character-master-pin"))showToast("Character Master complete! Stitch ears and a special pin unlocked.");return r.status==="claimed"?100:0;},
+    onReward:()=>{ui.coins.textContent=state.coins;if(!onlineMode&&grantCharacterMaster(state))showToast("Character Master complete! Stitch ears and a special pin unlocked.");saveProgress();updateQuest();},
     onToast:showToast
   });}
   catch(error){console.warn("Character meet-and-greets unavailable",error);}
@@ -2296,7 +2309,7 @@ engine.runRenderLoop(()=>{
     parts.armPivots.forEach((arm,i)=>arm.rotation.x=i?-step:step);
   }
   updateInteraction(dt);
-  meetGreets?.update();
+  meetGreets?.update(dt);
   if(multiplayer){
     const visible=onlineMode&&worldEntered&&!indoorRoom()&&!meetGreets?.active&&!interaction&&creator.classList.contains("hidden")&&!document.hidden;
     multiplayer.update({zone:p.z>54?"esplanade":state.gateOpened?"park":null,gateOpened:state.gateOpened,position:{x:p.x,y:p.y,z:p.z},yaw:world.player.rotation.y,avatar:state.avatar,dt,visible});

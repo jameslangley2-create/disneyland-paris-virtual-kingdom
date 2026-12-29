@@ -853,6 +853,17 @@ export function createExplorer(scene, player, appearance, simple = false, studio
     }),.028,ink,skinHead);
     for(const s of sides)ball("round-ear",s*.367,.459,-.046,.398,.405,.109,ink,skinHead);
   });
+  variant("hat",["stitch ears"],()=>{
+    const blue=m("stitch-ear-blue","#417fc3",.18), inner=m("stitch-ear-pink","#e7a0c7",.19),edge=m("stitch-ear-edge","#295895",.16);
+    cord("stitch-headband",Array.from({length:25},(_,i)=>{
+      const a=i*Math.PI/24;return [.414*Math.cos(a),.025+.472*Math.sin(a),-.045];
+    }),.043,blue,skinHead);
+    for(const s of sides){
+      const outer=ball("stitch-ear-outer",s*.575,.60,-.025,.235,.72,.145,edge,skinHead);outer.rotation.z=-s*1.04;
+      const shell=ball("stitch-ear-shell",s*.575,.61,.005,.213,.684,.145,blue,skinHead);shell.rotation.z=-s*1.04;
+      const lining=ball("stitch-ear-inner",s*.576,.61,.078,.145,.545,.036,inner,skinHead);lining.rotation.z=-s*1.04;
+    }
+  });
   variant("hat",["rose ears"],()=>{
     for(const s of sides)ball("bow-wing",s*.095,.505,.095,.166,.15,.083,capeMat,skinHead).rotation.z=s*.2;
     ball("bow-knot",0,.505,.115,.082,.09,.08,gold,skinHead);
