@@ -33,7 +33,7 @@ try{
  const skins=['#ffdbbf','#f1c7a5','#d6a27e','#ba7959','#a96f4f','#865238','#70452f','#472b24'];
  const eyes=['blue','brown','green','grey','hazel'],hair=['#241b18','#503a32','#a8753e','#d8c18a','#8b929c'];
  const hats=['none',...Object.values(clothing).filter(x=>x[0]==='hat').map(x=>x[1])],glasses=['none','round','square','sunglasses'];
- let count=0,errors=[];
+ let count=0,errors=[],maxNormalError=0;
  for(const gender of genders)for(const face of faces)for(const kit of kits)for(let i=0;i<styles.length;i++){
    const a={...look,skinMaterial:i%2?"textured":"sculpt",eyeModel:i%3===0?"simple":"authored",expression:i%2?"friendly":"neutral",hairModel:i%3===1?"sculpt":"authored",gender,face,hairStyle:styles[i],skin:skins[i%skins.length],eyes:eyes[i%eyes.length],hair:hair[i%hair.length],beard:gender==='male'?['none','stubble','moustache','goatee','full beard'][i%5]:'none'};
    equip(a,kit.items);if(i%2===1)a.hat=hats[i%hats.length];a.glasses=glasses[i%glasses.length];
@@ -53,11 +53,13 @@ try{
    if(active.length!==(expected?1:0))errors.push('hair toggle');
    if(anatomical.meshes.find(m=>m.name==='anatomical-hair-eyebrow001').isEnabled()!==(a.hairModel!=='sculpt'))errors.push('brow toggle');
    if(expected&&avatars.anatomical.meshes.find(m=>m.name==='avatar-hair-cap').isEnabled())errors.push('sculpt hair cap still enabled');
-   anatomical.deformNeck(.5);anatomical.deformNeck(0);
+   maxNormalError=Math.max(maxNormalError,anatomical.normalError());
+   anatomical.deformNeck(.5);maxNormalError=Math.max(maxNormalError,anatomical.normalError());anatomical.deformNeck(0);maxNormalError=Math.max(maxNormalError,anatomical.normalError());
    count++;
  }
  for(let i=0;i<120;i++){avatars.anatomical.updatePose(.045,0,false,false);anatomical.animateFace(.045);for(const m of anatomical.meshes){if(!m.computeWorldMatrix(true).m.every(Number.isFinite))errors.push(m.name+" animation matrix")}}
- return {count,errors,eyeTexturesReady:scene.textures.filter(t=>t.name.includes("eye-")).every(t=>t.isReady()),hairTexturesReady:scene.textures.filter(t=>t.name.includes("hair-short02")||t.name.includes("hair-bob02")||t.name.includes("hair-long01")||t.name.includes("hair-eyebrow001")).every(t=>t.isReady()),skinTextureReady:scene.textures.filter(t=>t.name.includes("skin-")).every(t=>t.isReady()),headMesh:anatomical.head.getTotalVertices(),meshCount:avatars.anatomical.meshes.length+anatomical.meshes.length};
+ if(maxNormalError>1e-4)errors.push("partial normals diverged");
+ return {count,errors,maxNormalError,eyeTexturesReady:scene.textures.filter(t=>t.name.includes("eye-")).every(t=>t.isReady()),hairTexturesReady:scene.textures.filter(t=>t.name.includes("hair-short02")||t.name.includes("hair-bob02")||t.name.includes("hair-long01")||t.name.includes("hair-eyebrow001")).every(t=>t.isReady()),skinTextureReady:scene.textures.filter(t=>t.name.includes("skin-")).every(t=>t.isReady()),headMesh:anatomical.head.getTotalVertices(),meshCount:avatars.anatomical.meshes.length+anatomical.meshes.length};
  });
  console.log(JSON.stringify(result));if(result.errors.length||result.count!==216||!result.skinTextureReady||!result.hairTexturesReady||!result.eyeTexturesReady||pageErrors.length)process.exitCode=1;
 

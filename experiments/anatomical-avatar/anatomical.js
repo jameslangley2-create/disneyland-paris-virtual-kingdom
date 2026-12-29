@@ -176,6 +176,35 @@ export function attachAnatomicalHead(scene,parts){
   m.setVerticesData(B.VertexBuffer.UVKind,data.uvs);m.setEnabled(false);
   authoredHair[style]={m,mat,data};
  }
+ // Only triangles incident to the moving neck/lids can change normals.
+ // For each affected vertex include *all* its incident triangles, so this
+ // produces the same smooth normals as a full rebuild.
+ const incident=Array.from({length:base.length/3},()=>[]);
+ for(let i=0;i<tri.length;i+=3)for(let j=0;j<3;j++)incident[tri[i+j]].push(i);
+ function normalRegion(changed){
+  const vertices=new Set(),faces=new Set();
+  for(const v of changed)for(const f of incident[v])for(let j=0;j<3;j++)vertices.add(tri[f+j]);
+  for(const v of vertices)for(const f of incident[v])faces.add(f);
+  const indices=[];
+  for(const f of [...faces].sort((a,b)=>a-b))indices.push(tri[f],tri[f+1],tri[f+2]);
+  return {vertices:[...vertices],indices};
+ }
+ const neckChanged=Array.from(neckWeights.keys()).filter(i=>neckWeights[i]>0);
+ const neckRegion=normalRegion(neckChanged),blinkRegion=normalRegion([...neckChanged,...blinkData.deltas.map(d=>d[0])]);
+ let restNormals=[],lastPositions=null;
+ function poseNormals(p,closed){
+  const region=closed?blinkRegion:neckRegion,affected=[],output=restNormals.slice();
+  B.VertexData.ComputeNormals(p,region.indices,affected);
+  for(const i of region.vertices)for(let j=0;j<3;j++)output[i*3+j]=affected[i*3+j];
+  return output;
+ }
+ function normalError(){
+  if(!lastPositions)return Infinity;
+  const expected=[];B.VertexData.ComputeNormals(lastPositions,tri,expected);
+  const actual=h.getVerticesData(B.VertexBuffer.NormalKind);let max=0;
+  for(let i=0;i<skinUV.sourceIndex.length;i++)for(let j=0;j<3;j++)max=Math.max(max,Math.abs(actual[i*3+j]-expected[skinUV.sourceIndex[i]*3+j]));
+  return max;
+ }
  let rest=anatomical.slice(),lastPose="",lastBrowBlink=-1,blink=0,eyeOffsets=[],useBrow=false;
  function fitAnchored({m,data},positions,zOffset=0){
   const p=data.positions.slice(),norm=[];
@@ -207,7 +236,7 @@ export function attachAnatomicalHead(scene,parts){
   const current=B.Matrix.Compose(joint.scaling,B.Quaternion.FromEulerAngles(joint.rotation.x,joint.rotation.y,joint.rotation.z),joint.position);
   const bind=B.Matrix.Compose(joint.scaling,B.Quaternion.Identity(),new B.Vector3(0,parts.simple?2.556:2.521,0));
   const correction=bind.multiply(current.invert());
-  const p=rest.slice(),normals=[],v=new B.Vector3(),corrected=new B.Vector3();
+  const p=rest.slice(),v=new B.Vector3(),corrected=new B.Vector3();
   if(blink){for(const [i,x,y,z] of blinkData.deltas){p[i*3]+=x*blink;p[i*3+1]+=y*blink;p[i*3+2]+=z*blink}}
   for(let i=0;i<eyeRigs.length;i++){if(eyeOffsets[i])eyeRigs[i].position.set(eyeOffsets[i][0],eyeOffsets[i][1],eyeOffsets[i][2]-.027*blink)}
   for(let i=0;i<neckWeights.length;i++){const w=neckWeights[i];if(!w)continue;
@@ -216,7 +245,7 @@ export function attachAnatomicalHead(scene,parts){
    p[i*3]=v.x+(corrected.x-v.x)*w;p[i*3+1]=v.y+(corrected.y-v.y)*w;p[i*3+2]=v.z+(corrected.z-v.z)*w;
   }
   if(lastBrowBlink!==blink){fitBrows(p);lastBrowBlink=blink}
-  B.VertexData.ComputeNormals(p,tri,normals);
+  const normals=poseNormals(p,blink>0);lastPositions=p;
   h.updateVerticesData(B.VertexBuffer.PositionKind,expand(p));h.updateVerticesData(B.VertexBuffer.NormalKind,expand(normals));
  }
  // A short, asymmetric blink and modest, coordinated eye gaze at rest.
@@ -305,11 +334,11 @@ export function attachAnatomicalHead(scene,parts){
    }
    B.VertexData.ComputeNormals(p,scalp.indices,norm);croppedHair.updateVerticesData(B.VertexBuffer.PositionKind,p,true);croppedHair.updateVerticesData(B.VertexBuffer.NormalKind,norm);
   }
-  rest=positions;lastPose="";lastBrowBlink=-1;deformNeck();
+  rest=positions;restNormals=[];B.VertexData.ComputeNormals(rest,tri,restNormals);lastPose="";lastBrowBlink=-1;deformNeck();
   h.setVerticesData(B.VertexBuffer.ColorKind,expand(colors,4),true);
  }
  parts.fill.includedOnlyMeshes=[...parts.fill.includedOnlyMeshes,...meshes];
- return {apply,meshes,head:h,deformNeck,animateFace};
+ return {apply,meshes,head:h,deformNeck,animateFace,normalError};
 }
 
 // Explicit opt-in integration for the branch test. The same appearance and
