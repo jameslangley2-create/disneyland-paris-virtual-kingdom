@@ -1,4 +1,4 @@
-import {guideLayout} from './layout.js?v=1';
+import {guideLayout} from './layout.js?v=4';
 // Build guides from the same joint-local explorer rig used by guests. Only
 // the visible neutral-pose mesh is retained, batched by material, avoiding a
 // duplicate dressing room, animated limbs, inactive styles or shadow casters.
@@ -45,6 +45,24 @@ export function buildParkGuides(scene,makeAvatar,onTalk,{withHotelLobby=false,pl
       const badge=B.MeshBuilder.CreateSphere("park-guide-name-badge-"+placement.id,{diameter:1,segments:10},scene);
       badge.parent=root;badge.position.set(-.15,2.01,.23);badge.scaling.set(.13,.074,.025);badge.material=badgeMaterial;
       merged.push(badge);
+      if(placement.admissionStaff){
+        // Cast members share a distinct dark teal uniform, cream shirt
+        // accents, brass badge and a small park pass reader on the belt.
+        const shirt=new B.StandardMaterial("admission-shirt-"+placement.id,scene);
+        shirt.diffuseColor=B.Color3.FromHexString("#f2e6cc");
+        const readerMat=new B.StandardMaterial("admission-reader-"+placement.id,scene);
+        readerMat.diffuseColor=B.Color3.FromHexString("#182c3d");
+        for(const side of [-1,1]){
+          const shoulder=B.MeshBuilder.CreateBox("admission-shoulder-flash",{width:.14,height:.027,depth:.105},scene);
+          shoulder.parent=root;shoulder.position.set(side*.245,2.08,.022);shoulder.rotation.z=-side*.10;shoulder.material=badgeMaterial;merged.push(shoulder);
+          const collar=B.MeshBuilder.CreateBox("admission-cream-collar",{width:.055,height:.12,depth:.022},scene);
+          collar.parent=root;collar.position.set(side*.037,2.14,.22);collar.rotation.z=side*.35;collar.material=shirt;merged.push(collar);
+        }
+        const reader=B.MeshBuilder.CreateBox("park-staff-ticket-reader",{width:.12,height:.19,depth:.05},scene);
+        reader.parent=root;reader.position.set(.285,1.63,.14);reader.rotation.z=.09;reader.material=readerMat;merged.push(reader);
+        const readerBadge=B.MeshBuilder.CreateBox("park-staff-reader-label",{width:.077,height:.046,depth:.01},scene);
+        readerBadge.parent=root;readerBadge.position.set(.285,1.675,.169);readerBadge.material=badgeMaterial;merged.push(readerBadge);
+      }
       if(placement.lobby){
         // Distinct formal hotel uniform: brass shoulder flashes and a
         // cream-gold cravat, not a real-world branded costume.
@@ -65,7 +83,7 @@ export function buildParkGuides(scene,makeAvatar,onTalk,{withHotelLobby=false,pl
       const guide={...placement,root,meshes:merged};
       // Don't advertise a door when the independently loaded lobby model is
       // unavailable (e.g. an older cached build or fallback recovery scene).
-      if(!withHotelLobby&&!guide.lobby&&!guide.caseys&&guide.id!=="station"){
+      if(!withHotelLobby&&!guide.lobby&&!guide.caseys&&!guide.admissionStaff&&guide.id!=="station"){
         guide.moreLabel="Where should I go next?";
         guide.more="Follow the central approach beneath the hotel to the park entrance.";
       }

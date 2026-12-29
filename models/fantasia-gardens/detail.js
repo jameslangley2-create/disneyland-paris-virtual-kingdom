@@ -1,6 +1,6 @@
 // Original, material-batched Victorian garden fittings and foaming fountains.
 // Direct vertex-buffer assembly avoids hundreds of temporary Mesh objects.
-import {pond,floral,streamGardens,viewGazebos} from './layout.js?v=4';
+import {pond,floral,entryBeds,streamGardens,viewGazebos} from './layout.js?v=5';
 export function buildGardenDetails(scene,root,shadows,compact,reducedMotion=()=>false){
  const B=BABYLON,V=B.Vector3,Q=B.Quaternion,M=B.MeshBuilder;
  const palette={iron:'#244c42',ironDark:'#193a34',gold:'#b49a62',cream:'#f6e6ca',stone:'#d6c3a5',sand:'#bca78a',moss:'#66824e',rock:'#8f9584',rockLight:'#b0ae95',green:'#356644',lightLeaf:'#789952',pink:'#cc718c',yellow:'#debf63',white:'#f0e1c3',globe:'#f5dfb2',roof:'#a66058',roofDark:'#7e514a',water:'#589ca0',foam:'#d3f3e9',jet:'#a9e5e7'};
@@ -35,6 +35,16 @@ export function buildGardenDetails(scene,root,shadows,compact,reducedMotion=()=>
  }
  wroughtFence(pond,.40,1.10,compact?66:84);stoneCourses(pond,.004,.30,48);
  wroughtFence(floral,.65,1.16,compact?54:68);stoneCourses(floral,.004,.52,40);
+ // Hotel-front planters provide a strong seasonal flower band either side
+ // of the entrance, preserving the broad split circulation routes.
+ for(const b of entryBeds){
+  stoneCourses(b,.004,.52,30);
+  for(const sign of [-1,1]){const x=b.x+sign*(b.rx-.6),z=b.z;
+   cyl('cream',x,.84,z,.22,.39,12,.80);cyl('gold',x,1.05,z,.28,.085,12,1);
+   cyl('cream',x,1.20,z,.32,.23,12,.64);
+   for(let j=0;j<18;j++){const a=j*2.39996,r=.27*Math.sqrt((j+.5)/18);ball(j%3?'green':'lightLeaf',x+r*Math.cos(a),1.31+.12*rand(),z+r*Math.sin(a),.08,.10,.084);ball(j%2?'pink':'yellow',x+r*Math.cos(a),1.43+.07*rand(),z+r*Math.sin(a),.07,.065,.07);}
+  }
+ }
  // Four triple opal-globe lamps within the established flower/pond footprint,
  // not external path obstacles. Hanging floral baskets on curving brackets.
  const lanterns=[{x:-7.98,z:73.95,y:.39},{x:7.98,z:73.95,y:.39},{x:-6.02,z:61.5,y:.63},{x:6.02,z:61.5,y:.63}];

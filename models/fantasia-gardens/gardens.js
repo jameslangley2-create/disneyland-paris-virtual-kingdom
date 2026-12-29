@@ -1,5 +1,5 @@
-import {pond,floral,sideBeds,parterres,streamGardens,viewGazebos} from './layout.js?v=4';
-import {buildGardenDetails} from './detail.js?v=1';
+import {pond,floral,sideBeds,entryBeds,parterres,streamGardens,viewGazebos} from './layout.js?v=5';
+import {buildGardenDetails} from './detail.js?v=2';
 // Deterministic, material-batched garden geometry; no external textures.
 export function buildFantasiaGardens(scene,shadows,reducedMotion=()=>false){
   const B=BABYLON,M=B.MeshBuilder,root=new B.TransformNode('fantasia-gardens',scene);
@@ -18,13 +18,13 @@ export function buildFantasiaGardens(scene,shadows,reducedMotion=()=>false){
   // Decorative paving: warm clay setts and two sinuous paths alongside the pond.
   const groundMat=mat('paving','#ffffff',.045),px=compact?1024:2048;
   const tex=new B.DynamicTexture('fantasia-forecourt-plan',{width:px,height:px/2},scene,true),c=tex.getContext(),W=px,H=px/2;
-  c.fillStyle='#aa8875';c.fillRect(0,0,W,H);
+  c.fillStyle='#b99b8d';c.fillRect(0,0,W,H);
   let seed=1247;const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
   const scale=px/2048,tileW=13*scale,tileH=8*scale;
   // Individual warm sandstone setts, pale grout, uneven worn faces.
   for(let y=0;y<H;y+=tileH)for(let x=-tileW;x<W;x+=tileW){
     const off=(Math.floor(y/tileH)%2)*tileW/2,b=(rand()-.5)*23;
-    c.fillStyle=`rgb(${Math.round(192+b)},${Math.round(155+b)},${Math.round(137+b)})`;
+    c.fillStyle=`rgb(${Math.round(198+b)},${Math.round(168+b)},${Math.round(151+b)})`;
     c.fillRect(x+off+.6*scale,y+.5*scale,tileW-1.1*scale,tileH-1.0*scale);
     c.fillStyle='rgba(255,243,219,.18)';c.fillRect(x+off+scale,y+scale,tileW-2*scale,.75*scale);
   }
@@ -45,7 +45,7 @@ export function buildFantasiaGardens(scene,shadows,reducedMotion=()=>false){
     const outer=[[s*18.8,83],[s*25.0,81],[s*30.0,76.5],[s*24.5,71.9],[s*22.7,66.6],[s*28.4,62.6],[s*32.9,58],[s*33.2,55.0]];
     strokePath(outer,2.5,'#dfc6ab');strokePath(outer,2.16,'#bfaa95');
   }
-  for(const b of [pond,floral,...sideBeds,...parterres,...streamGardens,...viewGazebos]){const [x,z]=project(b.x,b.z);c.beginPath();c.ellipse(x,z,(b.rx+.34)*W/72,(b.rz+.34)*H/36,0,0,2*Math.PI);c.strokeStyle='#e6cdaa';c.lineWidth=2.6;c.stroke();}
+  for(const b of [pond,floral,...sideBeds,...entryBeds,...parterres,...streamGardens,...viewGazebos]){const [x,z]=project(b.x,b.z);c.beginPath();c.ellipse(x,z,(b.rx+.34)*W/72,(b.rz+.34)*H/36,0,0,2*Math.PI);c.strokeStyle='#e6cdaa';c.lineWidth=2.6;c.stroke();}
   tex.update();tex.anisotropicFilteringLevel=8;groundMat.diffuseTexture=tex;
   const floor=M.CreateGround('fantasia-forecourt',{width:72,height:36},scene);floor.position.set(0,.085,67);floor.material=groundMat;floor.parent=root;floor.receiveShadows=true;floor.isPickable=false;
   // Lower formal pool, pale sandstone edge and original caustic/ripple
@@ -99,7 +99,7 @@ export function buildFantasiaGardens(scene,shadows,reducedMotion=()=>false){
   }
   const moundHeight=(isPortrait,u,v,t,p)=>.66+(isPortrait?(1.24-.76*v):.34)*Math.pow(Math.max(0,1-t*t),.78)+(p?.lift||0)*Math.min(1,(1-t)*5);
   function flushFlowers(label){if(!positions.length)return;const m=new B.Mesh(label,scene),fd=new B.VertexData();fd.positions=positions;fd.indices=indices;fd.colors=colors;fd.normals=[];B.VertexData.ComputeNormals(positions,indices,fd.normals);fd.applyToMesh(m);m.material=bedMat;m.parent=root;m.isPickable=false;m.receiveShadows=true;positions=[];indices=[];colors=[];}
-  function mound(b,isPortrait){
+  function mound(b,isPortrait,isEntry=false){
     const rx=b.rx-.15,rz=b.rz-.15;
     oval('flower-bed-wall',b,.31,.54,b.rx,b.rz,stone);oval('flower-bed-coping',b,.59,.15,b.rx+.03,b.rz+.03,rim);
     const rows=20,steps=72,verts=[],inds=[],cols=[];
@@ -109,16 +109,16 @@ export function buildFantasiaGardens(scene,shadows,reducedMotion=()=>false){
     }
     for(let j=0;j<rows;j++)for(let i=0;i<steps;i++){const k=j*steps+i,l=j*steps+(i+1)%steps;inds.push(k,l,k+steps,l,l+steps,k+steps);}
     const o=new B.Mesh(isPortrait?'floral-mickey-mound':'fantasia-floral-mound',scene),data=new B.VertexData();data.positions=verts;data.indices=inds;data.colors=cols;data.normals=[];B.VertexData.ComputeNormals(verts,inds,data.normals);data.applyToMesh(o);o.material=bedMat;o.parent=root;o.isPickable=false;o.receiveShadows=true;
-    const N=isPortrait?(compact?1500:2100):(compact?250:430);
+    const N=isPortrait?(compact?1720:2400):isEntry?(compact?185:300):(compact?270:460);
     for(let j=0;j<N;j++){const a=j*2.39996,r=Math.sqrt((j+.5)/N)*.975,u=r*Math.cos(a),v=r*Math.sin(a),x=b.x+rx*u,z=b.z+rz*v,p=isPortrait?portrait(u,v):null,y=moundHeight(isPortrait,u,v,r,p);
-      const col=p?p.col:r>.85?1:r>.69?7:r>.49?(Math.sin(a*4)>0?8:4):r>.28?3:4,size=isPortrait?.086+.043*rand():.12+.07*rand();
+      const col=p?p.col:isEntry?(r>.89?1:r>.69?3:r>.45?7:(Math.sin(a*5)>0?8:4)):r>.85?1:r>.69?7:r>.49?(Math.sin(a*4)>0?8:4):r>.28?3:4,size=isPortrait?.086+.043*rand():.12+.07*rand();
       if(col===1||col===2){tuft(x,y+.052,z,size,.074,size,col);if(p?.lift)tuft(x+.02,y+.096,z-.013,size*.75,.057,size*.73,(j%5===0?2:1));}
       else{tuft(x,y+.045,z,size,.056,size,2);const h=.095+(j%3)*.012;bloom(x,y+h,z,size*.85,col);if(j%5===0)bloom(x+size*.45,y+h*.94,z+size*.25,size*.59,col);}
 
     }
     flushFlowers(isPortrait?'fantasia-mickey-flowers':'fantasia-mixed-flowerbed-'+b.x+'-'+b.z);
   }
-  mound(floral,true);sideBeds.forEach(b=>mound(b,false));
+  mound(floral,true);sideBeds.forEach(b=>mound(b,false));entryBeds.forEach(b=>mound(b,false,true));
   // Boxwood scroll borders and sculpted yew topiary are contained within
   // shared collision footprints; the central avenue stays unobstructed.
   const shrub=(x,y,z,rx,ry,rz)=>{
@@ -153,5 +153,5 @@ export function buildFantasiaGardens(scene,shadows,reducedMotion=()=>false){
     // Merge world-aligned parts while preserving final material and transform.
     const batch=B.Mesh.MergeMeshes(parts,true,true);if(!batch)continue;batch.name=name+'-batch';batch.isPickable=false;batch.receiveShadows=name!==water.name;batch.parent=root;
   }
-  root.metadata={authored:true,walkablePaths:true,detailPass:3,parterres:parterres.length,pond:pond,floral:floral,...details};return root;
+  root.metadata={authored:true,walkablePaths:true,detailPass:4,entryBeds:entryBeds.length,parterres:parterres.length,pond:pond,floral:floral,...details};return root;
 }

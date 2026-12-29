@@ -39,7 +39,7 @@ const B=globalThis.BABYLON=require(process.env.BABYLON_LOCAL_JS?resolve(process.
 const engine=new B.NullEngine(),scene=new B.Scene(engine);
 const originalScene={nodes:scene.transformNodes.length,meshes:scene.meshes.length,materials:scene.materials.length,lights:scene.lights.length,textures:scene.textures.length};
 const guides=buildParkGuides(scene,(sc,node,look)=>createExplorer(sc,node,look,true),()=>{}, {withHotelLobby:true});
-assert.equal(guides.length,3);
+assert.equal(guides.length,5);
 for(const g of guides){
   assert(g.meshes.length>=3&&g.meshes.length<34,"material batches "+g.id+":"+g.meshes.length);
   assert.equal(g.root.position.x,g.x);assert.equal(g.root.position.z,g.z);
@@ -48,7 +48,7 @@ for(const g of guides){
 assert.equal(scene.lights.length,originalScene.lights);
 assert.equal(scene.skeletons.length,0);
 assert(!scene.transformNodes.some(n=>n.name==="park-guide-source"));
-assert(scene.meshes.length<100);
+assert(scene.meshes.length<155);
 updateParkGuides(guides,{x:0,z:123},.016,{gateOpened:false});
 assert(guides[0].root.isEnabled());
 assert(!guides[1].root.isEnabled()&&!guides[2].root.isEnabled());

@@ -1,12 +1,14 @@
 import {clothing,kits,owned,equip,buyClothing,slots} from "./wardrobe.js?v=1";
+import {parkBoundaryBlocks,buildParkBoundaryFences} from "./models/main-street/park-boundary.js?v=2";
 import {buildPerimeter,atBoundary} from "./perimeter.js?v=1";
 import { resortBackdrop } from "./resort.js?v=4";
 import { daylightSky, lanterns } from "./daylight.js?v=2";
 import { buildGardens } from "./gardens.js?v=seats1";
 import {hubBenches,promenadeBenches,gardenFootprints,gardenFixtures,promenadeBoxes,promenadeCircles,boxBlocks,circleBlocks,nearestSeat,seatPosition,standPosition,worldPoint} from "./park-collision.js?v=2";
-import {buildFantasiaGardens} from "./models/fantasia-gardens/gardens.js?v=4";
-import {pond,floral,sideBeds,parterres,streamGardens,viewGazebos,hotel,admissionPosts,admissionLanes,gateLeafBlocks,station,stationBlocks,gardenBlocks,admissionBlocks,atAdmission} from "./models/fantasia-gardens/layout.js?v=4";
-import {buildAdmission} from "./models/admission/admission.js?v=2";
+import {buildFantasiaGardens} from "./models/fantasia-gardens/gardens.js?v=5";
+import {pond,floral,sideBeds,parterres,streamGardens,viewGazebos,hotel,admissionPosts,admissionLanes,gateLeafBlocks,station,stationBlocks,gardenBlocks,admissionBlocks,atAdmission,gardenCameraRadius} from "./models/fantasia-gardens/layout.js?v=5";
+import {buildAdmission} from "./models/admission/admission.js?v=3";
+import {buildRailwayDetail} from "./models/admission/railway-detail.js?v=1";
 import {buildTownSquare} from "./models/town-square/town-square.js?v=1";
 import {townSquare,bandstand,flagGarden,cityHall,hallApproach,townSquareBlocks} from "./models/town-square/layout.js?v=1";
 import {buildHotel,prepareHotel} from "./models/fantasia-hotel/hotel.js?v=3";
@@ -18,7 +20,7 @@ import {pavilionClock,newsPoster,standards} from "./models/esplanade/details.js"
 import {amongFlowers} from "./models/esplanade/court.js";
 import {buildFountain,fountainRadius} from "./models/esplanade/fontaine.js?v=seats1";
 import {buildPinCart,cart} from "./models/pin-cart/cart.js?v=seats1";
-import {buildParkGuides,updateParkGuides} from "./models/park-guides/guides.js?v=4";
+import {buildParkGuides,updateParkGuides} from "./models/park-guides/guides.js?v=5";
 import {street,buildMainStreetGround,streetGroundBlocks} from "./models/main-street/street-ground.js?v=2";
 import {mainStreetBuildings,mainStreetFacadeBlocks} from "./models/main-street/facade-layout.js?v=1";
 import {buildMainStreetFacades} from "./models/main-street/facades.js?v=2";
@@ -34,7 +36,7 @@ import {createAccountController} from "./online/account.js?v=4";
 import {createMultiplayer} from "./online/multiplayer.js?v=1";
 import {normalizeProfile,applyAccountEconomy,createOperationQueue} from "./online/progress.js?v=1";
 import {createMeetGreets,greetingIds} from "./models/meet-greets/meet-greets.js?v=online1";
-import {guideLayout,guideBlocks,nearestGuide,guideDirections,guideInRange} from "./models/park-guides/layout.js?v=3";
+import {guideLayout,guideBlocks,nearestGuide,guideDirections,guideInRange} from "./models/park-guides/layout.js?v=4";
 
 prepareHotel();
 const avatarLab=new URLSearchParams(location.search).get("avatarLab");
@@ -867,7 +869,9 @@ for(const side of [-1,1]){
   // straight promenade is replaced by the new garden forecourt geometry.
   try{
     const fantasia=buildFantasiaGardens(scene,shadows,()=>prefs.motion);hasFantasia=!!fantasia;
-    if(hasFantasia)for(const name of ["esplanade-approach-court","esplanade-processional-walk","esplanade-walk-inset"])scene.getMeshByName(name)?.dispose(false,false);
+    if(hasFantasia){for(const name of ["esplanade-approach-court","esplanade-processional-walk","esplanade-walk-inset"])scene.getMeshByName(name)?.dispose(false,false);
+      for(const mesh of scene.meshes.filter(m=>m.name==="main-street-kerb"&&m.position.z>20))mesh.dispose(); // remove legacy raised strips crossing the new garden walks
+    }
   }catch(error){console.warn("Fantasia Gardens fallback",error);}
   // Victorian hotel spans a real walk-through admission opening.
   const hotelRoot=buildHotel(scene,shadows);hasHotel=!!hotelRoot;
@@ -885,6 +889,7 @@ for(const side of [-1,1]){
   // actual admission now operates five individual physical swing gates.
   let admission=null;
   try{admission=buildAdmission(scene,shadows);}catch(error){console.warn("Admission detail fallback",error);}
+  if(admission)try{buildRailwayDetail(scene,shadows);}catch(error){console.warn("Railroad detail fallback",error);}
   if(!admission){
     const gateMetal=mat(scene,"entrance-metal","#205047");
     leftGatePivot.position.set(-8.8,0,hotel.admissionZ);rightGatePivot.position.set(8.8,0,hotel.admissionZ);
@@ -952,6 +957,7 @@ for(const side of [-1,1]){
     mainStreet=buildMainStreetFacades(scene,shadows);
     buildMainStreetGround(scene,paving);
     arcades=buildMainStreetArcades(scene,shadows);
+    try{buildParkBoundaryFences(scene,shadows);}catch(error){console.warn("Park perimeter detail fallback",error);}
     for(const mesh of scene.meshes.filter(m=>m.name==="main-street-kerb"&&m.position.z<20))mesh.dispose();
   }catch(error){
     console.warn("Paris Main Street detail fallback",error);
@@ -1445,7 +1451,7 @@ function insideHubObstacle(x,z){
 function blocksWalking(x,z){
   if(world.lobby?.inside)return lobbyBlocks(x,z)||guideBlocks((world.parkGuides||[]).filter(g=>g.lobby),x,z);
   if(world.caseys?.inside)return caseysBlocks(x,z)||guideBlocks((world.parkGuides||[]).filter(g=>g.caseys),x,z);
-  return (!state.gateOpened&&z<47.5)||atBoundary(x,z)||insideHubObstacle(x,z);
+  return (!state.gateOpened&&z<47.5)||atBoundary(x,z)||(world.mainStreet&&parkBoundaryBlocks(x,z))||insideHubObstacle(x,z);
 }
 function nearbySeat(){
   if(indoorRoom())return null;
@@ -1774,7 +1780,7 @@ function beginInteraction(kind,guide=null){
   conversation.querySelector(".speech span").textContent=guide?(guide.lobby?"Disneyland Hotel · Reception":guide.caseys?guide.role:"Park Guide · "+guide.role):"Guest Services";
   byId("line").textContent=guide?guide.greeting:"Bonjour! How can I help you today?";
   replies[1].textContent=guide?guide.moreLabel:"What quests do I have?";
-  replies[2].textContent=guide?(guide.id==="admission"&&!state.gateOpened?"Help me enter the park":"Where should I go now?"):"Tell me about the park";
+  replies[2].textContent=guide?(guide.admissionStaff&&!state.gateOpened?"Help me enter the park":"Where should I go now?"):"Tell me about the park";
   if(guide?.lobby)refreshHotelPinOffer();else if(guide?.caseys)refreshCaseysPinOffer();else byId("hotel-pin-offer")?.classList.add("hidden");
   if(kind!=="host"&&kind!=="guide"){
     const welcome=kind==="welcome";
@@ -1869,7 +1875,7 @@ replies[2].addEventListener("click",()=>{
   const guide=interaction?.guide,p=world.player.position;
   // Admission staff can trigger the same free entry action as the gate
   // button, but only from within its existing valid admission footprint.
-  if(guide?.id==="admission"&&!state.gateOpened&&atAdmission(p.x,p.z)){
+  if(guide?.admissionStaff&&!state.gateOpened&&atAdmission(p.x,p.z)){
     enterButton.click();
     replies[2].textContent="Where should I go now?";
     byId("line").textContent="You're all set! The entrance lanes are opening. When you're ready, say goodbye and walk through any clear lane.";
@@ -2097,7 +2103,7 @@ engine.runRenderLoop(()=>{
   const gateEase=Math.min(1,dt*2.8);
   world.leftGatePivot.rotation.y+=((gateOpenTarget)-world.leftGatePivot.rotation.y)*gateEase;
   world.rightGatePivot.rotation.y+=((-gateOpenTarget)-world.rightGatePivot.rotation.y)*gateEase;
-  if(world.admission)for(const gate of world.admission.gates)gate.rotation.y+=(Math.min(Math.PI/2,gateOpenTarget)-gate.rotation.y)*gateEase;
+  if(world.admission){world.admission.setOpen?.(state.gateOpened);for(const gate of world.admission.gates)gate.rotation.y+=(Math.min(Math.PI/2,gateOpenTarget)-gate.rotation.y)*gateEase;}
   const p=world.player.position;
   // Keep the third-person camera target locked to the avatar every frame.
   // Follow the translation without recalculating yaw or zoom from the
@@ -2107,7 +2113,7 @@ engine.runRenderLoop(()=>{
     // A short third-person camera under both roofed structures prevents the
     // ordinary 13m camera from climbing through a ceiling. Restore the
     // user's previous zoom and pitch immediately upon leaving this zone.
-    const c=world.camera,arcade=world.arcades&&!indoorRoom()?arcadeAt(p.x,p.z):null,covered=!indoorRoom()&&(arcade||(world.admission&&Math.abs(p.x)<10.8&&p.z>=28&&p.z<=56.6));
+    const c=world.camera,arcade=world.arcades&&!indoorRoom()?arcadeAt(p.x,p.z):null,gardenCamera=world.hasFantasia&&!indoorRoom()&&p.z>56.6&&p.z<85,covered=!indoorRoom()&&(gardenCamera||arcade||(world.admission&&Math.abs(p.x)<10.8&&p.z>=28&&p.z<=56.6));
     if(indoorRoom()){
       const l=world.caseys?.inside?world.caseys:world.lobby,roomCamera=world.caseys?.inside?caseysCameraRadius:indoorCameraRadius;
       if(Math.abs(c.radius-l.lastCameraRadius)>.08)l.desiredRadius=Math.max(1.2,Math.min(4.6,c.radius));
@@ -2115,7 +2121,12 @@ engine.runRenderLoop(()=>{
       c.radius=Math.min(l.desiredRadius,c.upperRadiusLimit);l.lastCameraRadius=c.radius;
     }else if(covered){
       if(!coveredCamera)coveredCamera={radius:c.radius,beta:c.beta,lower:c.lowerRadiusLimit,upper:c.upperRadiusLimit,lowerBeta:c.lowerBetaLimit};
-      if(arcade){
+      if(gardenCamera){
+        if(coveredCamera.gardenDesired===undefined)coveredCamera.gardenDesired=Math.min(8.5,coveredCamera.radius);
+        else if(coveredCamera.gardenLast!==undefined&&Math.abs(c.radius-coveredCamera.gardenLast)>.08)coveredCamera.gardenDesired=Math.max(4.25,Math.min(8.5,c.radius));
+        const upper=gardenCameraRadius(p.x,p.z,c.alpha,c.beta,8.5,(x,z)=>atBoundary(x,z)||gardenFootprints.some(b=>boxBlocks(b,x,z,.08))||gardenFixtures.some(b=>circleBlocks(b,x,z,.08)));
+        c.lowerRadiusLimit=4.25;c.upperRadiusLimit=upper;c.lowerBetaLimit=.85;c.radius=Math.max(4.25,Math.min(coveredCamera.gardenDesired,upper));c.beta=Math.min(c.beta,1.31);coveredCamera.gardenLast=c.radius;
+      }else if(arcade){coveredCamera.gardenLast=undefined;
         // Limit camera boom by the distance to the arcade side walls so
         // a swipe can turn the view without moving the player.
         if(coveredCamera.arcadeDesired===undefined)coveredCamera.arcadeDesired=Math.min(4.6,coveredCamera.radius);
@@ -2123,6 +2134,7 @@ engine.runRenderLoop(()=>{
         const upper=arcadeCameraRadius(p.x,p.z,c.alpha,4.6);
         c.lowerRadiusLimit=Math.min(1.2,upper);c.upperRadiusLimit=upper;c.lowerBetaLimit=1.28;c.radius=Math.min(coveredCamera.arcadeDesired,upper);c.beta=Math.max(c.beta,1.28);coveredCamera.arcadeLast=c.radius;
       }else{
+        coveredCamera.gardenLast=undefined;
         c.lowerRadiusLimit=2.8;c.upperRadiusLimit=4.25;c.lowerBetaLimit=1.28;c.radius=Math.min(c.radius,4.25);c.beta=Math.max(c.beta,1.28);
       }
     }else if(coveredCamera){

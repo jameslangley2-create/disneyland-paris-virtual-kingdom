@@ -1,10 +1,10 @@
 // Original, material-batched Victorian park admission and elevated station.
 // Decorative ticket windows; free park entry uses the existing button.
-import {admissionPosts,admissionLanes,ticketBooths,station,stationPiers} from '../fantasia-gardens/layout.js?v=3';
+import {admissionPosts,admissionLanes,ticketBooths,station,stationPiers} from '../fantasia-gardens/layout.js?v=5';
 export function buildAdmission(scene,shadows){
   const B=BABYLON,M=B.MeshBuilder,V=B.Vector3,root=new B.TransformNode('covered-park-admission',scene);
   const mats={};
-  for(const [key,hex] of Object.entries({cream:'#f1e2c3',stone:'#c9b69d',brick:'#9b5548',green:'#244f49',dark:'#1a3836',gold:'#c9a25d',wood:'#76533b',glass:'#577c8a',slate:'#414e58',amber:'#f9dca3',pink:'#dbb4ae',screen:'#68bd9b',red:'#783b37'})){
+  for(const [key,hex] of Object.entries({cream:'#f1e2c3',stone:'#c9b69d',brick:'#9b5548',green:'#244f49',dark:'#1a3836',gold:'#c9a25d',wood:'#76533b',glass:'#577c8a',slate:'#414e58',amber:'#f9dca3',pink:'#dbb4ae',screen:'#68bd9b',red:'#783b37',steel:'#aeb9b8',steelDark:'#727f80',gateGlass:'#b5d5d3',lamp:'#ffe9ad'})){
     const m=mats[key]=new B.StandardMaterial('admission-'+key,scene);m.diffuseColor=B.Color3.FromHexString(hex);m.specularColor=new B.Color3(.12,.12,.12);
     if(['gold','green','glass'].includes(key)){m.specularColor.set(.28,.28,.28);m.specularPower=48;}
     if(key==='slate')m.backFaceCulling=false;
@@ -15,6 +15,7 @@ export function buildAdmission(scene,shadows){
   function mesh(m,key,x,y,z,parent=root){m.position.set(x,y,z);m.material=mats[key];m.parent=parent;m.isPickable=false;if(parent===root){if(!batches.has(key))batches.set(key,[]);batches.get(key).push(m);}return m;}
   function box(name,x,y,z,w,h,d,key,parent=root){return mesh(M.CreateBox(name,{width:w,height:h,depth:d},scene),key,x,y,z,parent);}
   function cyl(name,x,y,z,r,h,key,parent=root,tessellation=12){return mesh(M.CreateCylinder(name,{diameter:2*r,height:h,tessellation},scene),key,x,y,z,parent);}
+  function globe(n,x,y,z,r,key,parent=root){return mesh(M.CreateSphere(n,{diameter:r*2,segments:8},scene),key,x,y,z,parent);}
   function rod(a,b,r,key,parent=root){const p=new V(...a),q=new V(...b),d=q.subtract(p),c=V.Center(p,q),m=mesh(M.CreateCylinder('ironwork',{diameter:2*r,height:d.length(),tessellation:6},scene),key,c.x,c.y,c.z,parent);m.rotationQuaternion=B.Quaternion.FromUnitVectorsToRef(V.Up(),d.normalize(),new B.Quaternion());return m;}
   function arc(x,y,z,rx,ry,start,end,key,r=.04,parent=root){for(let i=0;i<24;i++){const a=start+(end-start)*i/24,b=start+(end-start)*(i+1)/24;rod([x+rx*Math.cos(a),y+ry*Math.sin(a),z],[x+rx*Math.cos(b),y+ry*Math.sin(b),z],r,key,parent);}}
   function panelPlane(n,x,y,z,w,h,material,back=false){
@@ -43,55 +44,110 @@ export function buildAdmission(scene,shadows){
     for(const y of [.43,1.28])box('ticket-window-panel-moulding',x,y,z+d+.01,2*w-.12,.05,.05,'gold');
     panelPlane('ticket-information-plaque',x,2.83,z+d+.02,2*w-.14,.49,ticketSign);
   }
-  // The underside is a sheltered Victorian concourse: panelled ceiling,
-  // rib beams and amber lanterns above the lanes. A clear floor remains.
+  // Covered Victorian admission hall: dark bottle-green cast iron,
+  // cream coffers, decorative scroll brackets and warm opal chandeliers.
   box('admission-ceiling',0,6.16,49.8,14.1,.25,7.20,'cream');
   for(const z of [47.5,49.4,51.3,53.2]){
-    box('admission-ceiling-beam',0,5.94,z,14.1,.22,.19,'green');
-    for(const x of [-4.75,0,4.75]){
-      rod([x,5.83,z],[x,5.42,z],.033,'green');cyl('admission-pendant-cap',x,5.42,z,.19,.10,'green');
-      cyl('admission-pendant-glass',x,5.21,z,.15,.36,'amber');cyl('admission-pendant-cap',x,5.00,z,.19,.09,'gold');
+    box('admission-ceiling-beam',0,5.94,z,14.1,.24,.22,'green');
+    for(const x of [-4.70,0,4.70]){
+      rod([x,5.84,z],[x,5.39,z],.042,'dark');
+      cyl('admission-chandelier-cap',x,5.40,z,.20,.10,'green');
+      cyl('admission-chandelier-core',x,5.17,z,.072,.40,'gold');
+      for(let j=0;j<3;j++){
+        const a=j*Math.PI*2/3,z2=z+Math.sin(a)*.43,x2=x+Math.cos(a)*.43;
+        rod([x,5.10,z],[x2,4.97,z2],.027,'green');rod([x2,4.97,z2],[x2,5.13,z2],.025,'gold');
+        cyl('admission-lamp-brass-cup',x2,5.15,z2,.118,.10,'gold');globe('admission-opal-globe',x2,5.35,z2,.155,'lamp');
+      }
+      globe('admission-chandelier-drop',x,4.97,z,.093,'gold');
+    }
+    for(const side of [-1,1]){
+      const x=side*6.96;rod([x,4.45,z],[x-side*.75,5.79,z],.065,'green');
+      for(let j=0;j<10;j++){const a=j*Math.PI*2/10,b=(j+1)*Math.PI*2/10;
+        rod([x-side*(.43+.24*Math.cos(a)),5.29+.24*Math.sin(a),z],[x-side*(.43+.24*Math.cos(b)),5.29+.24*Math.sin(b),z],.025,'gold');}
     }
   }
   for(const s of [-1,1]){
     box('concourse-side-wainscot',s*7.07,1.35,49.8,.13,2.4,6.50,'green');
     box('concourse-trim',s*7.00,2.60,49.8,.13,.09,6.50,'gold');
     box('concourse-upper-panelling',s*7.07,4.16,49.8,.14,3.05,6.50,'cream');
+    for(const z of [47.0,49.25,51.5,53.60]){
+      box('concourse-cream-pilaster',s*6.99,4.10,z,.18,3.19,.27,'cream');
+      box('concourse-footing',s*6.98,.27,z,.22,.35,.43,'stone');
+      box('concourse-iron-pilaster',s*6.94,1.45,z,.22,2.38,.18,'green');
+      cyl('concourse-pilaster-cap',s*6.92,2.61,z,.15,.13,'gold');
+    }
   }
-  // Fine chequered stone mosaic with threshold stripe, tightly batched.
-  const tex=new B.DynamicTexture('admission-mosaic',512,scene,true),ctx=tex.getContext();
-  ctx.fillStyle='#cdbba1';ctx.fillRect(0,0,512,512);
-  for(let y=0;y<16;y++)for(let x=0;x<16;x++){
-    ctx.fillStyle=(x+y)%2?'#d7c6b0':'#bb9b8a';ctx.fillRect(x*32+1,y*32+1,30,30);
-    ctx.fillStyle='rgba(240,230,214,.2)';ctx.fillRect(x*32+2,y*32+2,29,1);
+  // Broad arched ironwork over the lane approach. All additional solids
+  // are attached to the side walls or overhead, never within a walk lane.
+  for(const z of [47.02,53.72]){
+    arc(0,4.13,z,6.82,1.64,0,Math.PI,'green',.092);
+    arc(0,4.28,z,6.60,1.32,0,Math.PI,'gold',.028);
+    box('concourse-arch-crossbar',0,4.07,z,13.80,.14,.15,'green');
+    for(const x of [-5.9,-4.4,-2.9,2.9,4.4,5.9])arc(x,4.52,z,.26,.26,0,2*Math.PI,'green',.035);
+    for(const side of [-1,1])rod([side*6.96,3.80,z],[side*6.20,5.15,z],.048,'green');
   }
-  tex.update();tex.uScale=4;tex.vScale=3;tex.anisotropicFilteringLevel=4;
-  const mosaic=new B.StandardMaterial('admission-mosaic-material',scene);mosaic.diffuseTexture=tex;mosaic.specularColor.set(.055,.055,.055);
+  // Large polished stone pavers with bottle-green and terracotta inlays
+  // akin to the real under-hotel ticket concourse.
+  const tex=new B.DynamicTexture('admission-mosaic',{width:1024,height:512},scene,true),ctx=tex.getContext();
+  ctx.fillStyle='#b7a99a';ctx.fillRect(0,0,1024,512);
+  let seed=712;const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+  for(let y=0;y<512;y+=43)for(let x=0;x<1024;x+=52){
+    const v=(rand()-.5)*19;ctx.fillStyle=`rgb(${Math.round(206+v)},${Math.round(187+v)},${Math.round(166+v)})`;ctx.fillRect(x+1,y+1,50,41);
+    for(let i=0;i<20;i++){ctx.fillStyle=i%2?'rgba(232,222,194,.15)':'rgba(116,95,82,.10)';ctx.fillRect(x+rand()*50,y+rand()*41,1,1);}
+  }
+  const stripe=(x,y,w,h,color)=>{ctx.fillStyle=color;ctx.fillRect(x,y,w,h);};
+  for(const x of [35,971]){stripe(x,0,18,512,'#355a50');stripe(x+18,0,7,512,'#966f60');}
+  for(const y of [20,302,473]){stripe(0,y,1024,10,'#446b5b');stripe(0,y+13,1024,5,'#93685c');}
+  for(const x of [132,870])for(const y of [132,386]){ctx.fillStyle='#446b5b';ctx.beginPath();ctx.moveTo(x,y-14);ctx.lineTo(x+14,y);ctx.lineTo(x,y+14);ctx.lineTo(x-14,y);ctx.closePath();ctx.fill();}
+  tex.update();tex.anisotropicFilteringLevel=4;
+  const mosaic=new B.StandardMaterial('admission-mosaic-material',scene);mosaic.diffuseTexture=tex;mosaic.specularColor.set(.13,.13,.13);mosaic.specularPower=38;
   const floor=M.CreateGround('admission-mosaic-floor',{width:14.2,height:8.15},scene);floor.position.set(0,.094,49.15);floor.material=mosaic;floor.parent=root;floor.isPickable=false;floor.receiveShadows=true;
-  for(const x of [-6.82,6.82])box('concourse-mosaic-edging',x,.11,49.15,.1,.025,8.1,'gold');
-  // Six original Art Nouveau turnstile posts, five real walk-through lanes.
+  for(const x of [-6.82,6.82])box('concourse-mosaic-edging',x,.11,49.15,.1,.025,8.1,'green');
+  // Contemporary ticket scanners: brushed stainless columns, vertical
+  // illuminated readers and clear glass leaves, within existing lanes.
+  const scanTex=new B.DynamicTexture('turnstile-scanner-display',{width:256,height:320},scene,true),scan=scanTex.getContext();
+  scan.fillStyle='#18343e';scan.fillRect(0,0,256,320);scan.fillStyle='#63bca5';scan.fillRect(0,0,256,49);
+  scan.fillStyle='#153830';scan.textAlign='center';scan.font='bold 25px system-ui';scan.fillText('ENTRÉE',128,32);
+  scan.strokeStyle='#e4f1d7';scan.lineWidth=8;scan.strokeRect(86,72,84,131);scan.fillStyle='#75d2b0';scan.fillRect(113,181,30,8);
+  for(const [xx,yy] of [[100,90],[139,90],[100,128],[120,110],[139,145],[120,150]]){scan.fillStyle='#e8f0e3';scan.fillRect(xx,yy,15,15);}
+  scan.fillStyle='#f5dfad';scan.font='bold 29px system-ui';scan.fillText('SCAN',128,248);scan.font='15px system-ui';scan.fillText('TICKET / PASS',128,274);
+  scanTex.update();const scanArt=new B.StandardMaterial('turnstile-scanner-material',scene);scanArt.emissiveTexture=scanTex;scanArt.disableLighting=true;scanArt.backFaceCulling=false;
   for(const p of admissionPosts){
-    cyl('turnstile-base',p.x,.16,p.z,.30,.27,'stone');
-    cyl('turnstile-column',p.x,.73,p.z,.23,1.04,'green');
-    cyl('turnstile-brass-ring',p.x,1.29,p.z,.26,.10,'gold');
-    box('turnstile-reader',p.x,1.43,p.z,.51,.23,.50,'dark');
-    box('turnstile-scan-display',p.x,1.56,p.z+.07,.30,.032,.23,'screen');
-    box('turnstile-brass-label',p.x,1.12,p.z+.235,.28,.16,.035,'gold');
+    cyl('turnstile-base',p.x,.09,p.z,.30,.16,'steelDark');
+    cyl('turnstile-column',p.x,.70,p.z,.245,1.30,'steel',root,16);
+    cyl('turnstile-cap',p.x,1.365,p.z,.25,.13,'steelDark',root,16);
+    box('turnstile-screen-support',p.x,1.49,p.z,.12,.24,.13,'dark');
+    box('turnstile-reader',p.x,1.75,p.z+.02,.39,.53,.20,'dark');
+    box('turnstile-screen-bezel',p.x,1.76,p.z+.124,.35,.47,.018,'steelDark');
+    panelPlane('turnstile-digital-scan',p.x,1.765,p.z+.139,.31,.39,scanArt);
+    box('turnstile-status-light',p.x,2.035,p.z+.10,.27,.046,.08,'screen');
+    box('turnstile-vertical-steel-edge',p.x-.22,.70,p.z+.05,.022,.96,.023,'steelDark');
   }
   const gates=admissionLanes.map((lane,i)=>{
     const pivot=new B.TransformNode('admission-turnstile-'+i,scene);pivot.parent=root;
     const len=lane.length;
-    box('turnstile-rail',len/2,1.07,0,len,.105,.12,'green',pivot);
-    box('turnstile-rail',len/2,.46,0,len,.08,.10,'green',pivot);
-    for(let k=0;k<6;k++)rod([(k+.5)*len/6,.50,0],[(k+.5)*len/6,1.04,0],.035,'green',pivot);
-    rod([len*.5-.21,.57,0],[len*.5+.21,.94,0],.026,'gold',pivot);
-    rod([len*.5-.21,.94,0],[len*.5+.21,.57,0],.026,'gold',pivot);
-    // Reduce moving meshes to two draw calls for each lane.
-    for(const key of ['green','gold']){const parts=pivot.getChildMeshes().filter(m=>m.material===mats[key]);if(parts.length>1){const o=B.Mesh.MergeMeshes(parts,true,true);o.parent=pivot;o.isPickable=false;}}
+    box('turnstile-glass-leaf',len/2,.82,0,len-.08,.96,.05,'gateGlass',pivot);
+    box('turnstile-leaf-top',len/2,1.30,0,len,.065,.075,'steelDark',pivot);
+    box('turnstile-leaf-bottom',len/2,.34,0,len,.055,.07,'steelDark',pivot);
+    for(const x of [.035,len-.035])box('turnstile-glass-edge',x,.82,0,.055,.98,.07,'steelDark',pivot);
+    box('turnstile-frosted-safety-band',len/2,.82,.034,len-.15,.095,.008,'cream',pivot);
+    for(const key of ['steelDark','cream','gateGlass']){const parts=pivot.getChildMeshes().filter(m=>m.material===mats[key]);if(parts.length>1){const o=B.Mesh.MergeMeshes(parts,true,true);o.parent=pivot;o.isPickable=false;}}
     pivot.position.set(lane.x,0,lane.z);return pivot;
   });
   const laneSign=signMaterial('admission-lanes-sign','ENTRÉE / ENTRANCE','WELCOME TO DISNEYLAND PARK');
-  panelPlane('admission-entry-board',0,3.98,53.33,6.8,.95,laneSign);
+  panelPlane('admission-entry-board',0,4.48,53.55,6.2,.77,laneSign);
+  const readySign=signMaterial('admission-ready-sign','PRÉPAREZ VOS BILLETS','HAVE YOUR TICKETS READY','#244f49');
+  panelPlane('admission-ticket-reminder',-3.8,3.57,49.8,3.50,.63,readySign);
+  const accessibleSign=signMaterial('admission-wide-lane-sign','PASSAGE LARGE','WIDE ACCESS LANE','#244f49');
+  panelPlane('admission-accessible-lane',0,3.57,49.8,2.95,.63,accessibleSign);
+  const assistanceSign=signMaterial('admission-help-sign','ASSISTANCE','ASK A CAST MEMBER','#244f49');
+  panelPlane('admission-help-board',3.8,3.57,49.8,3.5,.63,assistanceSign);
+  function setOpen(open){
+    if(setOpen.last===open)return;setOpen.last=open;
+    mats.screen.diffuseColor=B.Color3.FromHexString(open?'#72d7a4':'#e4b866');
+    mats.screen.emissiveColor.set(open?.29:.50,open?.55:.31,open?.34:.08);
+  }
+  setOpen(false);
   // First vista inside the park: elevated Victorian railway station.
   // Three walk-through portals, with an open central axis towards Town Square.
   const sz=station.z;
@@ -197,5 +253,5 @@ export function buildAdmission(scene,shadows){
     const o=B.Mesh.MergeMeshes(parts,true,true);if(!o)continue;o.name='admission-'+key+'-batch';o.parent=root;o.isPickable=false;o.receiveShadows=true;
     if(shadows&&['slate','cream','green'].includes(key))shadows.addShadowCaster(o);
   }
-  root.metadata={authored:true,lanes:gates.length,station:true,stationDetailPass:2,freeEntry:true};return {root,gates};
+  root.metadata={authored:true,lanes:gates.length,station:true,stationDetailPass:2,admissionDetailPass:3,modernScanners:true,freeEntry:true};return {root,gates,setOpen};
 }

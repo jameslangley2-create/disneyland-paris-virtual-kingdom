@@ -7,6 +7,8 @@ for(const s of [-1,1]){
   sideBeds.push({x:s*21.4,z:75.8,rx:3.95,rz:3.10});
   sideBeds.push({x:s*21.6,z:61.0,rx:3.75,rz:2.65});
 }
+// Low hotel-front seasonal planters flank the canopy without crossing either guest route.
+export const entryBeds=[-1,1].map(s=>({x:s*13.0,z:56.9,rx:1.9,rz:1.12}));
 // Low, clipped parterres frame the avenue but remain outside the main circulation loop.
 export const parterres=[-1,1].flatMap(s=>[
   {x:s*17.1,z:70.0,rx:2.0,rz:3.1},
@@ -32,10 +34,20 @@ export function stationBlocks(x,z,pad=.34){return stationPiers.some(b=>Math.hypo
 
 export const canopyPosts=[-8.03,8.03].flatMap(x=>[{x,z:hotel.z+3.96,r:.29},{x,z:hotel.z+6.58,r:.29}]);
 export function ellipseBlocks(b,x,z,pad=.34){return ((x-b.x)/(b.rx+pad))**2+((z-b.z)/(b.rz+pad))**2<1;}
-export function gardenBlocks(x,z,pad=.34){return [pond,floral,...sideBeds,...parterres,...streamGardens,...viewGazebos].some(b=>ellipseBlocks(b,x,z,pad));}
+export function gardenBlocks(x,z,pad=.34){return [pond,floral,...sideBeds,...entryBeds,...parterres,...streamGardens,...viewGazebos].some(b=>ellipseBlocks(b,x,z,pad));}
 export function admissionBlocks(x,z,pad=.34){
   if(z>=hotel.backZ-pad&&z<=hotel.frontZ+pad&&Math.abs(x)>hotel.openingHalf)return true;
   return [...admissionPosts,...canopyPosts].some(b=>Math.hypot(x-b.x,z-b.z)<b.r+pad)||ticketBooths.some(b=>boxFootprint(b,x,z,pad));
 }
 export function fantasiaBlocks(x,z,pad=.34){return gardenBlocks(x,z,pad)||admissionBlocks(x,z,pad)||stationBlocks(x,z,pad);}
 export function atAdmission(x,z){return Math.abs(x)<hotel.openingHalf-.44&&z>hotel.admissionZ+.45&&z<hotel.canopyFrontZ+.35;}
+
+// A camera boom may cross a pond, clipped bed or the entrance arch even
+// when the player's feet remain on the paved route. Shorten the boom before
+// the obstruction instead of placing the camera inside the sculpture.
+export function gardenCameraRadius(x,z,alpha,beta,desired=8.5,extraBlocked=()=>false){
+  const horizontal=Math.max(.4,Math.sin(beta)),dx=Math.cos(alpha)*horizontal,dz=Math.sin(alpha)*horizontal;
+  desired=Math.min(8.5,Math.max(4.25,desired));
+  for(let r=4.25;r<desired;r+=.18){const X=x+dx*r,Z=z+dz*r;if(gardenBlocks(X,Z,.10)||admissionBlocks(X,Z,.10)||extraBlocked(X,Z))return Math.max(4.25,r-.28);}
+  return desired;
+}
