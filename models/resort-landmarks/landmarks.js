@@ -7,7 +7,10 @@ const finishes={
 };
 export const defaultPlacement={daw:{x:-34,z:160,yaw:-.12},village:{x:34,z:166,yaw:.12}};
 let pending;
-function fetchModel(){return pending??=loadExplorer(new URL('./landmarks.glb',import.meta.url),15000).catch(e=>{console.warn('Scenic landmark asset unavailable',e);pending=null;return null;});}
+function fetchModel(){return pending??=loadExplorer(new URL('./landmarks.glb',import.meta.url),90000).catch(e=>{console.warn('Scenic landmark asset unavailable',e);pending=null;return null;});}
+// Start the optional download before the game constructs the heavy scenery.
+// Slow mobile connections keep the original silhouettes until it resolves.
+fetchModel();
 export async function buildLandmarks(scene,placement=defaultPlacement){
   const parts=await fetchModel();if(!parts||scene.isDisposed)return null;
   const B=BABYLON,root=new B.TransformNode('resort-authored-landmarks',scene),roots={};

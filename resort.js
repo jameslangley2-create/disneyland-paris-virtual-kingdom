@@ -1,4 +1,4 @@
-import {buildLandmarks} from "./models/resort-landmarks/landmarks.js?v=1";
+import {buildLandmarks} from "./models/resort-landmarks/landmarks.js?v=2";
 // Scenic silhouettes beyond the walkable courtyard. No portals or map markers.
 export function resortBackdrop(scene){
   const B=BABYLON,M=B.MeshBuilder,V=B.Vector3;
