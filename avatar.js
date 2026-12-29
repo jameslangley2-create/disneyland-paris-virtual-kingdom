@@ -154,11 +154,12 @@ export function createExplorer(scene, player, appearance, simple = false) {
   // Repeating woven grain in garment UVs. One texture for all dyed fabric.
   const pixels=new Uint8Array(64*64*4);
   for(let y=0;y<64;y++)for(let x=0;x<64;x++){
-    const yarn=219+((x*17+y*31)%17)+((x+2*y)%5<3?18:0);
+    const hash=((Math.imul(x+1,73856093)^Math.imul(y+1,19349663))>>>0);
+    const yarn=237+(hash%10)+((x+y)%2?2:0);
     pixels.set([yarn,yarn,yarn,255],4*(64*y+x));
   }
   const weave=B.RawTexture.CreateRGBATexture(pixels,64,64,scene,true,false,B.Texture.TRILINEAR_SAMPLINGMODE);
-  weave.uScale=4;weave.vScale=3;
+  weave.uScale=2;weave.vScale=2;
   for(const material of [coat,coatEdge,pants,pantsEdge,shirt])material.diffuseTexture=weave;
   const legScale=simple?1:1.105;
   const legs=node("lower-body",root,0,0,0);
@@ -183,7 +184,8 @@ export function createExplorer(scene, player, appearance, simple = false) {
   const garmentZ=frontSampler(torso);
   function frontAt(x,y,offset=.012){
     const [rx,rz,,cz]=sample(jacketProfile,clamp(y,1.29,2.30));
-    return cz+rz*Math.sqrt(Math.max(.03,1-(x/rx)**2))+offset;
+    const exact=garmentZ(x,y);
+    return (exact>0?exact:cz+rz*Math.sqrt(Math.max(.03,1-(x/rx)**2)))+offset;
   }
   const hips=loft("trouser-hips",[[1.095,.015,.015,0,0],[1.145,.236,.126,0,0],[1.21,.300,.163,0,0],[1.29,.327,.181,0,0],[1.39,.312,.19,0,0],[1.46,.025,.025,0,0]],pants,legs);
   loft("neck",[[2.19,.125,.108,0,.006],[2.27,.15,.124,0,.006],[2.43,.131,.12,0,.006],[2.50,.038,.042,0,.006]],skin,torsoRig, null,32,20);
@@ -618,12 +620,19 @@ export function createExplorer(scene, player, appearance, simple = false) {
     box("adjuster",0,.267,.42,.245,.046,.02,cap,skinHead);
     for(const x of [-.08,-.04,0,.04,.08])ball("stud",x,.267,.434,.015,.015,.01,gold,skinHead);
   });
+  // A pocket panel follows the curved jacket with a shallow raised seam.
+  const pocketPanel=(name,cx,cy,w,h,material,relief=.009)=>surface(name,12,12,(u,v)=>{
+    const y=cy+(u-.5)*h,x=cx+(v-.5)*w*(.91+.09*Math.sin(Math.PI*u));
+    return [x,y,frontAt(x,y,.003+relief*Math.sin(Math.PI*u)*Math.sin(Math.PI*v))];
+  },material,torsoRig,false,true);
   variant("outfitStyle",["field"],()=>{
+    coatEdge.backFaceCulling=false;coat.backFaceCulling=false;
     for(const s of sides){
-      const x=s*.227;
-      box("bellows",x,1.909,.211,.162,.179,.041,coatEdge,torsoRig).rotation.y=s*.33;
-      box("flap",x,1.974,.233,.176,.061,.028,coat,torsoRig).rotation.y=s*.33;
-      ball("snap",x,1.961,.251,.028,.028,.013,gold,torsoRig);
+      const x=s*.228;
+      pocketPanel("bellows",x,1.91,.155,.155,coatEdge,.012);
+      pocketPanel("flap",x,1.984,.168,.057,coat,.013);
+      cord("pocket-edge",[[x-.068,1.958],[x-.066,1.845],[x+.066,1.845],[x+.068,1.958]].map(([x,y])=>[x,y,frontAt(x,y,.006)]),.0028,coat,torsoRig);
+      ball("snap",x,1.972,frontAt(x,1.972,.018),.022,.022,.011,gold,torsoRig);
     }
   });
   variant("outfitStyle",["letter"],()=>{
@@ -711,12 +720,29 @@ export function createExplorer(scene, player, appearance, simple = false) {
   }
   variant("outfitStyle",["hoodie"],()=>ball("hood",0,2.177,-.147,.646,.337,.409,coatEdge,torsoRig));
   variant("outfitStyle",["varsity"],()=>{
-    cord("zip",Array.from({length:16},(_,i)=>{const y=1.31+i*.062;return [0,y,frontAt(0,y,.012)]}),.01,shirt,torsoRig);
+    const zipper=m("zipper","#c7c8c0",.21,75),crest=m("crest","#e8c67d",.02,35);
+    const collar=loft("varsity-collar",[[2.255,.176,.159,0,0],[2.274,.17,.155,0,0],[2.318,.147,.142,0,0],[2.329,.141,.134,0,0]],coatEdge,torsoRig,null,40,12);
+    collar.material.backFaceCulling=false;
+    loft("collar-stripe",[[2.278,.174,.158,0,0],[2.285,.174,.158,0,0],[2.292,.169,.155,0,0]],shirt,torsoRig,null,40,10);
+    const track=surface("zip-tape",32,7,(u,v)=>{
+      const y=mix(1.32,2.248,u),x=(v-.5)*.028;
+      return [x,y,frontAt(x,y,.007)];
+    },coatEdge,torsoRig,false,true);
+    track.material.backFaceCulling=false;
+    cord("zip",Array.from({length:19},(_,i)=>{const y=1.32+i*.051;return [0,y,frontAt(0,y,.011)]}),.0043,zipper,torsoRig);
+    box("zip-pull",.009,2.176,frontAt(.009,2.176,.017),.024,.050,.009,zipper,torsoRig);
+    // A stitched, flat three-tower crest instead of oversized gold blocks.
+    crest.backFaceCulling=false;
+    crest.emissiveColor=new B.Color3(.10,.075,.035);
     for(const i of [-1,0,1]){
-      const x=-.185+i*.039;
-      box("crest-tower",x,2.014,frontAt(x,2.014,.016),.035,i?.079:.126,.019,gold,torsoRig);
+      const x=-.18+i*.028;
+      pocketPanel("crest-tower",x,2.006+(i===0?.009:0),.025,i===0?.073:.047,crest,.001);
     }
-    for(const s of sides)cord("trim",[[.144,1.48],[.205,1.55],[.263,1.627]].map(([x,y])=>[s*x,y,frontAt(x,y,.016)]),.011,shirt,torsoRig);
+    for(const s of sides){
+      const points=[[.145,1.49],[.205,1.55],[.255,1.62]];
+      cord("trim",points.map(([x,y])=>[s*x,y,frontAt(x,y,.009)]),.008,coatEdge,torsoRig);
+      cord("trim-stitch",points.map(([x,y])=>[s*x,y+.009,frontAt(s*x,y+.009,.009)]),.0028,shirt,torsoRig);
+    }
   });
   variant("outfitStyle",["breton"],()=>{
     for(let i=0;i<9;i++){
@@ -762,6 +788,7 @@ export function createExplorer(scene, player, appearance, simple = false) {
       if(/^avatar-(shirt-inset|linen-collar|folded-lapel|lapel-piping|brass-button|pocket-|jacket-side)/.test(mesh.name))mesh.setEnabled(!casual);
       if(mesh.name==="avatar-upper-arm"){mesh.setEnabled(a.outfitStyle!=="letter");mesh.material=a.outfitStyle==="varsity"?shirt:coat;}
       if(/^avatar-(cuff|jacket-hem)/.test(mesh.name))mesh.setEnabled(a.outfitStyle!=="letter");
+      if(mesh.name==="avatar-cuff-button")mesh.setEnabled(!["letter","varsity","hoodie","breton","sweater"].includes(a.outfitStyle));
       if(mesh.name==="avatar-shoe-upper")mesh.material=shoe;
       if(mesh.name==="avatar-thigh")mesh.material=["shorts","skirt"].includes(a.bottoms)?skin:pants;
       if(mesh.name==="avatar-trouser-crease")mesh.setEnabled(a.bottoms==="chinos");

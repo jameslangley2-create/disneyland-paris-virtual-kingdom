@@ -197,3 +197,4 @@ The hub and promenade remain procedural Babylon.js geometry and materials. The 0
 - Classic hair silhouette and ear proportions are reduced. The same appearance, wardrobe and movement APIs remain in place.
 - Compare face and three-quarter view across skin tones, eye colours, both body types and each starter kit. Regression checks should include a fresh character creation, returning wardrobe, walk/run/jump and the offline mesh fallback.
 - VMK Classic's looping D is now a flat cloth print conformed to the actual torso mesh; short sleeves are slimmer and retain the original ringer trim.
+- Park Varsity has a finer zipper and pull, collar, pocket welts and smaller stitched crest; Explorer pockets and jacket trims sit against the actual curved garment. Low-contrast fabric grain removes distracting shoulder banding.
