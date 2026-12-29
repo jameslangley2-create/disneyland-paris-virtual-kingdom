@@ -252,11 +252,55 @@ export function createAccountController({
    return {status:a.status};
   });
  }
+ const FIREWORK_TIERS=new Set(["complete","bronze","silver","gold"]);
+ const fireScore=v=>Number.isSafeInteger(v)&&v>=0&&v<=36000;
+ const fireName=v=>typeof v==="string"&&v.length<=18&&/^\p{L}[\p{L}\p{N} '-]*$/u.test(v)?v:"Park Guest";
+ function checkedLeaderboard(data){
+  if(!Array.isArray(data)||data.length>20)throw Error("invalid_fireworks_leaderboard");
+  const result=[],seen=new Set();
+  for(const row of data){
+   if(!row||!validToken(row.id)||seen.has(row.id)||!Number.isSafeInteger(row.rank)||row.rank<1||row.rank>20||!fireScore(row.score)||!FIREWORK_TIERS.has(row.tier)||typeof row.completedAt!=="string"||!Number.isFinite(Date.parse(row.completedAt)))throw Error("invalid_fireworks_entry");
+   seen.add(row.id);result.push({rank:row.rank,id:row.id,nickname:fireName(row.nickname),score:row.score,tier:row.tier,completedAt:row.completedAt});
+  }
+  return result;
+ }
+ function fireworksStart(){
+  if(!profile)return Promise.reject(Error("profile_required"));
+  return rpc("vk_fireworks_start",{},data=>{
+   const a=unwrapRide(data);if(!a||!["started","active","cooldown"].includes(a.status)||a.durationMs!==75000)throw Error("invalid_fireworks_start");
+   if(a.status==="cooldown")return {status:a.status,remainingSeconds:Math.max(1,Math.min(15,Number(a.remainingSeconds)||15)),durationMs:75000};
+   if(!validToken(a.token)||!Number.isInteger(a.seed)||a.seed<1||a.seed>2147483646||![a.startedAt,a.expiresAt,a.serverNow].every(v=>typeof v==="string"&&Number.isFinite(Date.parse(v))))throw Error("invalid_fireworks_start");
+   return {status:a.status,token:a.token,seed:a.seed,startedAt:a.startedAt,expiresAt:a.expiresAt,serverNow:a.serverNow,durationMs:75000};
+  });
+ }
+ function fireworksComplete(token,events){
+  if(!profile||!validToken(token)||!Array.isArray(events)||events.length>36)return Promise.reject(Error("invalid_fireworks_replay"));
+  const seen=new Set();let last=-1;
+  for(const e of events){if(!e||typeof e!=="object"||Object.keys(e).sort().join(",")!=="id,t,type"||![e.id,e.t,e.type].every(Number.isSafeInteger)||e.id<0||e.id>=36||seen.has(e.id)||e.t<last||e.t<0||e.t>75000||e.type<0||e.type>4)return Promise.reject(Error("invalid_fireworks_replay"));seen.add(e.id);last=e.t;}
+  return rpc("vk_fireworks_complete",{p_token:token,p_events:events.map(e=>({id:e.id,t:e.t,type:e.type}))},data=>{
+   const a=unwrapRide(data);if(!a||!["completed","already_completed","too_early","expired","aborted","invalid"].includes(a.status))throw Error("invalid_fireworks_result");
+   const result={status:a.status,profile:checkedProfile(a.profile)};
+   if(["completed","already_completed"].includes(a.status)){
+    if(!fireScore(a.score)||!FIREWORK_TIERS.has(a.tier)||![25,50,75,100].includes(a.coinsAwarded)||typeof a.firstPinAwarded!=="boolean")throw Error("invalid_fireworks_reward");
+    return {...result,score:a.score,tier:a.tier,coinsAwarded:a.coinsAwarded,firstPinAwarded:a.firstPinAwarded,leaderboard:checkedLeaderboard(a.leaderboard)};
+   }
+   if(a.status==="too_early")result.remainingSeconds=Math.max(1,Math.min(75,Number(a.remainingSeconds)||1));
+   return result;
+  });
+ }
+ function fireworksAbort(token){
+  if(!profile||!validToken(token))return Promise.reject(Error("invalid_fireworks_token"));
+  return rpc("vk_fireworks_abort",{p_token:token},data=>{
+   const a=unwrapRide(data);if(!a||!["aborted","already_completed","expired","invalid"].includes(a.status))throw Error("invalid_fireworks_abort");
+   return {status:a.status};
+  });
+ }
+ function fireworksLeaderboard(){if(!profile)return Promise.reject(Error("profile_required"));return rpc("vk_fireworks_leaderboard",{},checkedLeaderboard);}
  function setLocked(value){locked=!!value;if(locked){dialog?.close();}notify();}
  const openLogin=()=>open('login'),openRegister=()=>open('register');
  function dispose(){disposed=true;resetState();subscription?.unsubscribe();dialog?.element.remove();trigger?.removeEventListener('click',openLogin);registerTrigger?.removeEventListener('click',openRegister);}
  trigger?.addEventListener('click',openLogin);registerTrigger?.addEventListener('click',openRegister);
- return {bootstrap,open,openLogin,openRegister,close,signOut,loadProfile,saveProfile,economy,visitFortune,rideStart,rideComplete,rideAbort,setLocked,dispose,
+ return {bootstrap,open,openLogin,openRegister,close,signOut,loadProfile,saveProfile,economy,visitFortune,rideStart,rideComplete,rideAbort,fireworksStart,fireworksComplete,fireworksAbort,fireworksLeaderboard,setLocked,dispose,
   // For UI-less tests and custom embedding; same validation and restrictions.
   login:(email,password)=>submit('login',{email,password}),register:(email,password)=>submit('register',{email,password}),requestReset:email=>submit('reset',{email}),updatePassword:password=>submit('recovery',{password}),
   get client(){return client;},get session(){return recovery?null:session;},get profile(){return profile&&structuredClone(profile);},get configured(){return configured;},get status(){return status();}};

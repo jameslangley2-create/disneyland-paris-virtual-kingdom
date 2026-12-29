@@ -2,7 +2,7 @@
 // Dormant, Paris. Architecture, stone/slate textures and stained glass are
 // authored directly; no copied photographs, meshes or media.
 export const castleExteriorLayout=Object.freeze({x:0,z:-77,halfW:16,zMin:-91,zMax:-69.5,frontZ:-69.5,portal:Object.freeze({x:0,z:-69.5}),height:43.3});
-export function buildParisCastle(scene,shadows,{tourReady=false,walkThrough=false}={}){
+export function buildParisCastle(scene,shadows,{tourReady=false,walkThrough=false,boutiqueReady=false}={}){
  const B=BABYLON,V=B.Vector3,Q=B.Quaternion,root=new B.TransformNode('paris-sleeping-beauty-castle',scene),compact=!!globalThis.window?.matchMedia?.('(pointer: coarse)')?.matches;
  const groups=new Map(),mats={},cc=new Map(),cyls=new Map(),unit=B.VertexData.CreateBox({size:1}),sphere=B.VertexData.CreateSphere({diameter:1,segments:compact?5:8}),zero=Q.Identity(),Y=B.Axis.Y;
  const cream='#ead8b5',ivory='#f2e4c7',gold='#c9a056',pink='#d9a09f',lightPink='#e6b8ad',deepPink='#be8580',gray='#a9a59b',darkGray='#888d8a',slate='#345e72',blue='#376a83',royal='#315773',shade='#655b52';
@@ -365,6 +365,7 @@ export function buildParisCastle(scene,shadows,{tourReady=false,walkThrough=fals
    box('trim','#cbc1aa',side*2.59,.14,centre,.18,.28,length);
    box('trim','#cfc3a9',side*2.56,3.42,centre,.18,.16,length);
    for(let z=aZ-.95;z>bZ+1;z-=3.35){
+    if(boutiqueReady&&side===-1&&Math.abs(z+83.6)<1.6)continue;
     box('trim','#c5b8a0',side*2.59,1.78,z,.17,3.42,.37);
     box('trim','#e0d1b6',side*2.59,3.42,z,.40,.21,.54);
     box('trim','#d7c7ae',side*2.56,.16,z,.32,.30,.52);
@@ -381,7 +382,7 @@ export function buildParisCastle(scene,shadows,{tourReady=false,walkThrough=fals
   }}
   for(let z=aZ-.25;z>bZ-.01;z-=3.35){for(let i=0;i<N;i++)rod('trim','#d7c7ac',arc(i*Math.PI/N,z),arc((i+1)*Math.PI/N,z),.080,7);ball('gold','#c69e5b',0,6.17,z,.13,.10,.13);}
   // A line of small blue-and-gold shields along the tunnel's upper walls.
-  for(const side of [-1,1])for(let z=-73.0;z>-89;z-=5.1){box('plain','#395979',side*2.51,2.72,z,.055,.78,.50);box('gold',gold,side*2.47,3.10,z,.045,.07,.62);box('gold',gold,side*2.47,2.76,z,.045,.40,.05);}
+  for(const side of [-1,1])for(let z=-73.0;z>-89;z-=5.1){if(boutiqueReady&&side===-1&&Math.abs(z+83.6)<1.6)continue;box('plain','#395979',side*2.51,2.72,z,.055,.78,.50);box('gold',gold,side*2.47,3.10,z,.045,.07,.62);box('gold',gold,side*2.47,2.76,z,.045,.40,.05);}
   // Rear courtyard façade: ashlar gatehouse, carved arch, flanking towers,
   // pink upper plaster and three original leaded windows facing Fantasyland.
   const rear=-90.82;

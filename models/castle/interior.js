@@ -109,7 +109,7 @@ export function buildCastleGallery(scene,shadows){
  const stairStart=-4.5,steps=20,tread=.48,rise=.205;
  for(let i=0;i<steps;i++){const y=rise*(i+1),z=stairStart-i*tread-.24;box('stone','#c7b5a0',0,y/2,z,8.45,y,.49);box('grain',ivory,0,y+.035,z+.19,8.52,.071,.085);}
  box('stone','#c9b7a3',0,4.11,-15.54,8.45,.27,3.05);
- // Layered carved doorway at the upper landing, visually closed.
+ // Upper landing doorway for the Fireworks game, activated from the safe stair foot.
  polygon(Fback,'grain','#dec8a8',archPts(0,4.30,3.92,3.52),.27);
  polygon(Fback,'wood','#715442',archPts(0,4.42,3.50,3.15),.34);
  const stairArch=archTop(0,4.30,3.92,3.52,13);for(let j=0;j<stairArch.length-1;j++)rod('grain',ivory,Fback.at(stairArch[j][0],stairArch[j][1],.39),Fback.at(stairArch[j+1][0],stairArch[j+1][1],.39),.079,7);
@@ -120,7 +120,8 @@ export function buildCastleGallery(scene,shadows){
   for(const z of [-4.13,-15.0]){const y=z<-10?4.2:0;cyl('grain',ivory,s*4.42,y+.52,z,.20,1.04,10,.88);ball('gold',gold,s*4.42,y+1.10,z,.16,.17,.16);}
  }
  rod('iron','#675446',[-4.42,1.02,-4.13],[-2.9,.86,-4.13],.035,5);rod('iron','#675446',[-2.9,.86,-4.13],[0,.73,-4.13],.035,5);rod('iron','#675446',[0,.73,-4.13],[2.9,.86,-4.13],.035,5);rod('iron','#675446',[2.9,.86,-4.13],[4.42,1.02,-4.13],.035,5);
- K.label(frame(0,-4.10,0),'GRAND STAIR','UPPER LANDING · CLOSED',0,.92,.075,2.29,.54);
+ K.label(frame(0,-4.10,0),'FIREWORKS','PLAY FROM STAIR FOOT',0,.92,.075,2.89,.62);
+ K.label(Fback,'CASTLE FIREWORKS','PLAY THE NIGHT SHOW',0,6.48,.49,3.03,.53);
  // Sculpted tree-like stone supports, roots and twisting branches inspired
  // by the famous Paris Gallery columns. Feet coincide with layout colliders.
  function treeColumn(x,z){const hue='#cfc0ac';

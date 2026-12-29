@@ -20,6 +20,7 @@ export function mapZoneName(world){
   if(world.caseys?.inside)return "CASEY'S CORNER";
   if(world.storybook?.inside)return "STORYBOOK STORE";
   if(world.emporium?.inside)return "EMPORIUM";
+  if(world.boutique?.inside)return "CASTLE BOUTIQUE";
   if(world.village&&x>39.45)return "DISNEY VILLAGE";
   if(z>=84)return "ESPLANADE";
   if(z>=56.5)return "FANTASIA GARDENS";

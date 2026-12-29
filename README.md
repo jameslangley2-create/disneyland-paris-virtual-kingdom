@@ -283,3 +283,8 @@ The original landmark silhouette replaces the placeholder with asymmetric pink G
 
 ### Visual refinement pass
 Main Street has authored tileable brick, worn limestone sidewalks, restored façade brick/clapboard detail and a subtler turf pattern. Desktop materials get aligned normal relief; compact/mobile uses the baked diffuse detail without additional texture sampling. Two non-pickable batched contact shadow meshes anchor kerbs, facades and lamps without changing collision or movement. Castle interiors and avatar appearance remain the same logical zones and outfit IDs; visuals are refined without new progression, rewards or areas.
+
+### Castle seasonal shop and Castle Fireworks
+- Visit La Boutique du Château from the castle passage for seasonal clothing and the Castle Christmas pin (125 Park Coins). Shops automatically use a fixed VMK-inspired overview camera with no mini-map; the outdoor view returns upon exit.
+- The opposite passage door leads upstairs to the gallery and the Castle Fireworks game. This original implementation draws on VMK's timing-and-shape-matching gameplay: five stages, 36 shells, a 75-second show, and keyboard, mouse or touch controls.
+- Completing the show earns 25, 50, 75 or 100 Park Coins based on score, plus an exclusive Castle Fireworks pin on the first completed attempt. Guest records stay local; online protected reward RPCs, a server-validated replay and a public nickname-only best-score leaderboard persist account records. A replay validates timing and scoring, not proof of physical inputs; this is a pilot leaderboard, not a tamper-proof competition.

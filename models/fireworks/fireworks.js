@@ -1,0 +1,274 @@
+import {FIREWORKS_DURATION,FIREWORKS_MAX_SCORE,FIREWORK_TYPES,FIREWORK_STAGES,makeChallenge,validSeed,gradeHit,replayScore,rewardTier,stageAt,shellPosition} from "./rules.js";
+import {paintBackdrop,drawIcon,drawShell,makeBurst,drawBursts} from "./art.js";
+export {FIREWORKS_DURATION,FIREWORKS_MAX_SCORE,FIREWORK_TYPES,FIREWORK_STAGES,makeChallenge,gradeHit,replayScore,rewardTier} from "./rules.js";
+const node=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!=null)n.textContent=String(text);return n;};
+const btn=(text,cls,action)=>{const n=node("button",cls,text);n.type="button";n.addEventListener("click",action);return n;};
+const fmt=n=>Math.max(0,Math.round(Number.isFinite(Number(n))?Number(n):0)).toLocaleString();
+const safeName=value=>{const n=typeof value==="string"?value.normalize("NFKC").trim().replace(/\s+/g," "):"";return n.length<=28&&/^\p{L}[\p{L}\p{N} '-]*$/u.test(n)?n:"Park Guest";};
+const titleCase=s=>String(s||"complete")[0].toUpperCase()+String(s||"complete").slice(1);
+function timeText(ms){const s=Math.max(0,Math.ceil(ms/1000));return Math.floor(s/60)+":"+String(s%60).padStart(2,"0");}
+const guestSeed=()=>{const a=new Uint32Array(1);if(globalThis.crypto?.getRandomValues)crypto.getRandomValues(a);else a[0]=Math.random()*0xffffffff;return 1+(a[0]%2147483646);};
+
+export function createCastleFireworks({
+  host=document.getElementById("game-shell"),
+  startRun,completeRun,abortRun,getLeaderboard,onOpen=()=>{},onClose=()=>{},reducedMotion=false,
+  ranked=true,now=()=>performance.now()
+}={}){
+  if(!host)throw new Error("Fireworks requires a game host");
+  const layer=node("section","vk-fireworks");layer.hidden=true;layer.setAttribute("role","dialog");layer.setAttribute("aria-modal","true");layer.setAttribute("aria-label","Castle Fireworks");layer.tabIndex=-1;
+  const titlebar=node("header","fw-titlebar"),brand=node("div","fw-brand");
+  brand.append(node("span","fw-kicker","VIRTUAL KINGDOM  ·  CASTLE GAMES"),node("h2","fw-title","Castle Fireworks"));
+  const closeButton=btn("×","fw-close",()=>requestClose());closeButton.setAttribute("aria-label","Close Castle Fireworks");
+  titlebar.append(brand,closeButton);
+  const stage=node("div","fw-stage");stage.hidden=true;
+  const hud=node("div","fw-hud"),scoreBox=node("div","fw-score"),scoreValue=node("strong","","0"),scoreLabel=node("span","","SCORE");
+  scoreBox.append(scoreLabel,scoreValue);
+  const stageBox=node("div","fw-round"),stageNumber=node("span","","ROUND 1 / 5"),stageName=node("strong","","Fantasyland"),progressDots=node("div","fw-dots");
+  const dots=[];for(let i=0;i<5;i++){const d=node("span","fw-dot");dots.push(d);progressDots.append(d);}
+  stageBox.append(stageNumber,stageName,progressDots);
+  const timerBox=node("div","fw-score fw-time"),timerValue=node("strong","","1:15"),timerLabel=node("span","","TIME LEFT");timerBox.append(timerLabel,timerValue);
+  hud.append(scoreBox,stageBox,timerBox);
+  const timerTrack=node("div","fw-timer-track"),timerFill=node("i","fw-timer-fill");timerTrack.append(timerFill);
+  const canvasWrap=node("div","fw-canvas-wrap"),canvas=node("canvas","fw-canvas");canvas.setAttribute("aria-label","Fireworks display. Select the matching shape then click or tap the shell at the apex star.");
+  canvasWrap.append(canvas);
+  const palette=node("div","fw-controls"),paletteTitle=node("div","fw-palette-title");
+  const selectedLabel=node("strong","","Star selected"),controlHint=node("span","","Tap a matching symbol or use ← / →");
+  paletteTitle.append(selectedLabel,controlHint);
+  const paletteButtons=node("div","fw-palette"),typeButtons=[];
+  FIREWORK_TYPES.forEach(type=>{
+    const button=btn("","fw-type",()=>select(type.id));button.setAttribute("aria-label","Select "+type.name);button.setAttribute("aria-pressed","false");
+    const icon=node("canvas","fw-icon");icon.width=60;icon.height=60;drawIcon(icon.getContext("2d"),type.id,30,30,23);
+    button.append(icon,node("span","",type.name),node("small","",String(type.id+1)));button.style.setProperty("--firework-color",type.color);paletteButtons.append(button);typeButtons.push(button);
+  });
+  const hint=node("div","fw-live-hint","Match the shape. Wait for the bright white star. Tap!");
+  hint.setAttribute("role","status");hint.setAttribute("aria-live","polite");
+  palette.append(paletteTitle,paletteButtons,hint);stage.append(hud,timerTrack,canvasWrap,palette);
+  const menu=node("div","fw-menu"),hero=node("div","fw-hero"),heroCanvas=node("canvas","fw-hero-canvas");hero.append(heroCanvas);
+  const heroText=node("div","fw-hero-text");heroText.append(node("span","fw-kicker","A KINGDOM NIGHT-TIME SPECTACULAR"),node("h3","","Light up the castle"),node("p","","Match the rising fireworks, then burst each shell right as it becomes a bright star. Five rounds, one spectacular finale."));
+  hero.append(heroText);
+  const menuGrid=node("div","fw-menu-grid"),how=node("section","fw-card"),leader=node("section","fw-card fw-board");
+  how.append(node("span","fw-kicker","HOW TO PLAY"),node("h3","","Aim for flawless"));
+  const steps=node("ol","fw-steps");
+  [["1","Select a shape","Use the five symbol buttons or left/right arrow keys (1–5)."],["2","Watch the sky","Follow a rising shell until its icon shines as a white star."],["3","Burst at the apex","Click or tap the matching firework. Better timing means more points."]].forEach(([n,heading,desc])=>{
+    const item=node("li","fw-step");item.append(node("span","fw-step-num",n));const txt=node("div","");txt.append(node("strong","",heading),node("small","",desc));item.append(txt);steps.append(item);
+  });how.append(steps);
+  const prizes=node("div","fw-prizes");
+  [["Gold","27,000+",100],["Silver","19,000+",75],["Bronze","11,000+",50],["Complete","Finish",25]].forEach(([name,points,coins])=>{
+    const a=node("div","fw-prize "+name.toLowerCase());a.append(node("strong","",name),node("small","",points),node("b","",coins+" coins"));prizes.append(a);
+  });
+  how.append(prizes,node("p","fw-pin-note","✦ Complete your first show to earn the Castle Fireworks pin."));
+  const startButton=btn("Begin show","fw-primary fw-start",()=>begin());how.append(startButton);
+  const menuStatus=node("p","fw-menu-status","");menuStatus.setAttribute("role","status");how.append(menuStatus);
+  leader.append(node("span","fw-kicker","KINGDOM LEADERBOARD"),node("h3","","Top fireworks displays"));
+  const boardLabel=node("p","fw-board-label","Loading scores…"),boardRows=node("div","fw-board-rows");leader.append(boardLabel,boardRows);
+  const refreshBoard=btn("Refresh scores","fw-secondary fw-refresh",()=>loadLeaderboard());leader.append(refreshBoard);
+  menuGrid.append(how,leader);menu.append(hero,menuGrid);
+  const result=node("section","fw-results");result.hidden=true;
+  const resultCard=node("div","fw-result-card"),resultKicker=node("span","fw-kicker","FIREWORKS RESULTS"),resultHeading=node("h3","","Show complete"),resultScore=node("strong","fw-big-score","0"),resultMedal=node("div","fw-medal","✦"),resultStats=node("div","fw-result-stats"),resultReward=node("div","fw-result-reward","Checking your reward…"),resultPin=node("div","fw-result-pin","");
+  resultReward.setAttribute("role","status");resultPin.hidden=true;const resultActions=node("div","fw-result-actions");
+  const retryButton=btn("Try verifying again","fw-primary",()=>submit());retryButton.hidden=true;
+  const againButton=btn("Play again","fw-primary",()=>showMenu());againButton.hidden=true;
+  const doneButton=btn("Return to castle","fw-secondary",()=>close());resultActions.append(retryButton,againButton,doneButton);
+  resultCard.append(resultKicker,resultHeading,resultMedal,resultScore,node("span","fw-result-score-label","FINAL SCORE"),resultStats,resultReward,resultPin,resultActions);
+  result.append(resultCard);
+  const confirmBox=node("div","fw-confirm");confirmBox.hidden=true;
+  const confirmCard=node("div","fw-confirm-card");confirmCard.append(node("h3","","Leave the show?"),node("p","","Ending before the finale means this round earns no reward."));
+  const confirmActions=node("div","fw-result-actions");confirmActions.append(btn("Keep playing","fw-primary",()=>{confirmBox.hidden=true;resumeClock();}),btn("Leave","fw-secondary",()=>close()));confirmCard.append(confirmActions);confirmBox.append(confirmCard);
+  const pauseBox=node("div","fw-confirm fw-pause");pauseBox.hidden=true;
+  const pauseCard=node("div","fw-confirm-card");pauseCard.append(node("h3","","Show paused"),node("p","","Your place is safe. Resume when you're ready."),btn("Resume show","fw-primary",()=>{pauseBox.hidden=true;resumeClock();}));pauseBox.append(pauseCard);
+  layer.append(titlebar,menu,stage,result,confirmBox,pauseBox);host.append(layer);
+
+  let opened=false,phase="closed",revision=0,boardRevision=0,raf=0,observer=null,previousFocus=null;
+  let challenge=null,events=[],attempted=new Set(),elapsed=0,last=0,score=0,hits=0,flawless=0,selected=0,stageIndex=-1,bursts=[],pointer=null;
+  let token=null,seed=null,practice=false,paused=false,submitting=false,completedLocal=false,resultValue=null;
+  let w=0,h=0,dpr=1,backdrop=null,backdropStage=-1,reduced=typeof reducedMotion==="function"?!!reducedMotion():!!reducedMotion;
+  function isRanked(){return typeof ranked==="function"?!!ranked():!!ranked;}
+  function select(id){
+    selected=(id+FIREWORK_TYPES.length)%FIREWORK_TYPES.length;
+    typeButtons.forEach((b,i)=>b.setAttribute("aria-pressed",String(i===selected)));selectedLabel.textContent=FIREWORK_TYPES[selected].name+" selected";
+    selectedLabel.style.color=FIREWORK_TYPES[selected].color;
+  }
+  function resize(){
+    if(!opened)return;const rect=canvasWrap.getBoundingClientRect(),nextW=Math.round(rect.width),nextH=Math.round(rect.height);
+    if(nextW<1||nextH<1)return;
+    const nextDpr=Math.max(1,Math.min(1.6,window.devicePixelRatio||1));
+    if(w===nextW&&h===nextH&&dpr===nextDpr)return;
+    w=nextW;h=nextH;dpr=nextDpr;canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);backdrop=null;backdropStage=-1;pointer=null;bursts=[];
+  }
+  function drawHero(){
+    if(!opened||menu.hidden)return;const r=hero.getBoundingClientRect(),ww=Math.max(1,Math.round(r.width)),hh=Math.max(1,Math.round(r.height));
+    heroCanvas.width=ww;heroCanvas.height=hh;const c=heroCanvas.getContext("2d");paintBackdrop(c,ww,hh,4);
+    for(const [type,x,y,rad] of [[1,.72,.30,34],[0,.88,.25,28],[2,.84,.58,39],[4,.60,.19,21]]){
+      const b=makeBurst({id:type+61,type},ww*x,hh*y,0,{points:1000,label:""},true);
+      c.save();for(const p of b.particles){c.globalAlpha=.65;c.fillStyle=p.color;c.beginPath();c.arc(ww*x+p.vx*.32,hh*y+p.vy*.32,Math.max(.6,p.size),0,Math.PI*2);c.fill();}c.restore();
+    }
+  }
+  function background(index){
+    if(backdrop&&backdropStage===index)return;
+    backdrop=document.createElement("canvas");backdrop.width=canvas.width;backdrop.height=canvas.height;const c=backdrop.getContext("2d");c.scale(dpr,dpr);paintBackdrop(c,w,h,index);backdropStage=index;
+  }
+  function updateHud(){
+    scoreValue.textContent=fmt(score);timerValue.textContent=timeText(FIREWORKS_DURATION-elapsed);
+    timerFill.style.width=(100*Math.max(0,1-elapsed/FIREWORKS_DURATION))+"%";
+    const index=stageAt(elapsed);
+    if(stageIndex!==index){
+      stageIndex=index;stageNumber.textContent="ROUND "+(index+1)+" / 5";stageName.textContent=FIREWORK_STAGES[index].name;
+      dots.forEach((d,i)=>d.classList.toggle("active",i<=index));
+      hint.textContent=index===0?"Match the shape. Wait for the bright white star. Tap!":"Round "+(index+1)+" · Watch for overlapping shells";
+    }
+  }
+  function draw(){
+    if(w<1||h<1)resize();if(w<1||h<1)return;
+    const c=canvas.getContext("2d");background(stageAt(elapsed));c.setTransform(1,0,0,1,0,0);c.drawImage(backdrop,0,0);c.setTransform(dpr,0,0,dpr,0,0);
+    for(const shell of challenge||[]){
+      if(attempted.has(shell.id))continue;const pose=shellPosition(shell,elapsed,w,h);if(pose.visible)drawShell(c,shell,pose,elapsed,w,h,reduced);
+    }
+    bursts=bursts.filter(b=>elapsed-b.now<1550);drawBursts(c,bursts,elapsed);
+    if(pointer){c.save();c.globalAlpha=.9;drawIcon(c,selected,pointer.x+15,pointer.y+17,10);c.beginPath();c.arc(pointer.x,pointer.y,7,0,Math.PI*2);c.strokeStyle="#fff1cc";c.lineWidth=1;c.stroke();c.restore();}
+  }
+  function advance(){
+    if(phase!=="playing"||paused||document.hidden)return;
+    const t=now();if(!Number.isFinite(t))return;
+    // The game clock only accumulates visible, active play. Clamping an
+    // unusually long frame prevents a hidden or sleeping tab skipping play.
+    const dt=Math.max(0,Math.min(t-last,100));last=t;elapsed=Math.min(FIREWORKS_DURATION,elapsed+dt);
+  }
+  function tick(){
+    if(!opened||phase!=="playing")return;
+    if(!paused){advance();updateHud();draw();if(elapsed>=FIREWORKS_DURATION){finish();return;}}
+    raf=requestAnimationFrame(tick);
+  }
+  function pauseClock(){paused=true;last=now();}
+  function resumeClock(){paused=false;last=now();}
+  function stopLoop(){cancelAnimationFrame(raf);raf=0;}
+  function fire(event){
+    if(phase!=="playing"||paused||!challenge)return;
+    advance();
+    if(elapsed>=FIREWORKS_DURATION){finish();return;}
+    const bounds=canvas.getBoundingClientRect();if(!bounds.width||!bounds.height)return;
+    const x=(event.clientX-bounds.left)*w/bounds.width,y=(event.clientY-bounds.top)*h/bounds.height;
+    const radius=Math.max(27,Math.min(42,w*.065)),available=[];
+    for(const shell of challenge){
+      if(attempted.has(shell.id))continue;const p=shellPosition(shell,elapsed,w,h);
+      if(!p.visible)continue;const distance=Math.hypot(p.x-x,p.y-y);if(distance<=radius)available.push({shell,p,distance});
+    }
+    if(!available.length)return;
+    // Nearest touch target wins, with matching shape favored if both
+    // silhouettes overlap within a small tolerance.
+    available.sort((a,b)=>a.distance-b.distance);
+    const best=available.find(a=>a.shell.type===selected&&a.distance<=available[0].distance+radius*.28)||available[0];
+    const shell=best.shell,t=Math.max(events.at(-1)?.t||0,Math.min(FIREWORKS_DURATION,Math.round(elapsed)));
+    const grade=gradeHit(shell,t,selected);attempted.add(shell.id);events.push({id:shell.id,t,type:selected});
+    score+=grade.points;hits+=Number(grade.points>0);flawless+=Number(grade.quality==="flawless");bursts.push(makeBurst(shell,best.p.x,best.p.y,elapsed,grade,reduced));
+    hint.textContent=grade.label+(grade.points?" · +"+fmt(grade.points)+" points":selected!==shell.type?" · Match the firework symbol":" · Wait for the white star");
+    updateHud();draw();
+  }
+  canvas.addEventListener("pointerdown",e=>{e.preventDefault();e.stopPropagation();fire(e);});
+  canvas.addEventListener("pointermove",e=>{if(e.pointerType==="touch"){pointer=null;return;}const b=canvas.getBoundingClientRect();pointer={x:(e.clientX-b.left)*w/b.width,y:(e.clientY-b.top)*h/b.height};});
+  canvas.addEventListener("pointerleave",()=>{pointer=null;});
+  async function loadLeaderboard(){
+    const r=++boardRevision;boardRows.replaceChildren();boardLabel.textContent="Loading scores…";refreshBoard.disabled=true;
+    if(!getLeaderboard){boardLabel.textContent="Leaderboard available to signed-in guests.";refreshBoard.disabled=false;return;}
+    try{
+      const data=await getLeaderboard();if(r!==boardRevision||!opened)return;
+      const entries=Array.isArray(data)?data:data?.entries;
+      if(!Array.isArray(entries)){boardLabel.textContent="Scores are unavailable right now.";return;}
+      boardLabel.textContent=isRanked()?"Top completed ranked shows":"Your local best score · not shared";
+      if(!entries.length){boardRows.append(node("div","fw-board-empty",isRanked()?"Be the first to light up the leaderboard.":"Finish a show to set your personal best."));return;}
+      entries.slice(0,10).forEach((entry,index)=>{
+        const row=node("div","fw-board-row");row.append(node("span","fw-rank",String(Number.isInteger(entry.rank)&&entry.rank>0?entry.rank:index+1)),node("strong","fw-player",safeName(entry.nickname||entry.name)),node("b","",fmt(entry.score)));boardRows.append(row);
+      });
+    }catch{if(r===boardRevision&&opened)boardLabel.textContent="Could not load scores. Try again.";}
+    finally{if(r===boardRevision)refreshBoard.disabled=false;}
+  }
+  function showMenu(){
+    if(!opened)return;stopLoop();phase="menu";menu.hidden=false;stage.hidden=true;result.hidden=true;confirmBox.hidden=true;pauseBox.hidden=true;
+    menuStatus.textContent="";startButton.disabled=false;startButton.textContent="Begin show";requestAnimationFrame(drawHero);loadLeaderboard();
+  }
+  async function begin(){
+    if(!opened||phase!=="menu")return;
+    const r=revision;phase="starting";startButton.disabled=true;startButton.textContent="Preparing…";menuStatus.textContent="";
+    try{
+      practice=!startRun;
+      const data=startRun?await startRun():{status:"started",seed:guestSeed(),token:null};
+      if(r!==revision||!opened){
+        if(data?.token&&abortRun)try{await abortRun(data.token);}catch{}return;
+      }
+      if(!["started","active"].includes(data?.status)||!validSeed(data.seed)){
+        phase="menu";menuStatus.textContent=data?.status==="busy"?"Another show is already running. Finish or close it first.":data?.status==="cooldown"?"The next show starts soon. Try again in "+Math.max(1,Number(data.remainingSeconds)||15)+" seconds.":"Could not start a show. Please try again.";return;
+      }
+      token=data.token??null;seed=data.seed;challenge=makeChallenge(seed);events=[];attempted.clear();elapsed=0;score=0;hits=0;flawless=0;bursts=[];pointer=null;stageIndex=-1;completedLocal=false;resultValue=null;
+      menu.hidden=true;result.hidden=true;stage.hidden=false;phase="playing";reduced=typeof reducedMotion==="function"?!!reducedMotion():reduced;
+      select(0);layer.focus({preventScroll:true});resize();updateHud();draw();last=now();paused=false;
+      if(document.hidden){pauseClock();pauseBox.hidden=false;}
+      raf=requestAnimationFrame(tick);
+    }catch{if(opened&&r===revision){phase="menu";menuStatus.textContent="Could not prepare the show. Please try again.";}}
+    finally{if(opened&&r===revision&&phase==="menu"){startButton.disabled=false;startButton.textContent="Begin show";}}
+  }
+  function resultSummary(data){
+    const local=resultValue,validScore=Number.isFinite(data?.score)?data.score:local.score;
+    const tier=["gold","silver","bronze","complete"].includes(data?.tier)?data.tier:local.tier;resultHeading.textContent=tier==="gold"?"Golden performance!":tier==="silver"?"Silver spectacular!":tier==="bronze"?"Bronze brilliance!":"Show complete!";
+    resultMedal.className="fw-medal "+tier;resultScore.textContent=fmt(validScore);
+    resultStats.replaceChildren();
+    for(const [label,v] of [["Successful hits",local.hits+" / 36"],["Flawless",local.flawless],["Tier",titleCase(tier)]]){
+      const card=node("div","");card.append(node("strong","",v),node("small","",label));resultStats.append(card);
+    }
+  }
+  function finish(){
+    if(phase!=="playing"||completedLocal)return;
+    completedLocal=true;elapsed=FIREWORKS_DURATION;stopLoop();phase="results";confirmBox.hidden=true;pauseBox.hidden=true;stage.hidden=true;result.hidden=false;
+    resultValue=replayScore(seed,events);resultSummary(resultValue);resultPin.hidden=true;retryButton.hidden=true;againButton.hidden=true;
+    resultReward.textContent=practice?"Practice show · no ranked reward":"Verifying your performance…";
+    if(practice){againButton.hidden=false;return;}
+    submit();
+  }
+  async function submit(){
+    if(!opened||phase!=="results"||!completedLocal||submitting||practice)return;
+    const r=revision;submitting=true;retryButton.hidden=true;resultReward.textContent="Verifying your performance…";
+    try{
+      const data=await completeRun?.({token,events:events.map(e=>({...e}))});
+      if(!opened||r!==revision)return;
+      if(!["completed","already_completed"].includes(data?.status)){
+        resultReward.textContent=data?.status==="expired"?"This show has expired. No prize was issued.":data?.status==="too_early"?"Please wait "+Math.max(1,Number(data.remainingSeconds)||1)+" seconds before verifying your reward.":"The result could not be verified. You can try again.";
+        retryButton.hidden=data?.status==="expired";againButton.hidden=false;return;
+      }
+      resultSummary(data);resultReward.textContent=fmt(data.reward??data.coinsAwarded??0)+" Park Coins earned";
+      if(data.firstPin??data.firstPinAwarded){resultPin.hidden=false;resultPin.textContent="✦ Castle Fireworks pin earned!";}
+      token=null;againButton.hidden=false;
+    }catch{if(opened&&r===revision){resultReward.textContent="Unable to verify the result. Try again to claim your earned reward.";retryButton.hidden=false;againButton.hidden=false;}}
+    finally{if(r===revision)submitting=false;}
+  }
+  function requestClose(){
+    if(phase==="playing"&&!completedLocal){pauseClock();confirmBox.hidden=false;pauseBox.hidden=true;return;}
+    close();
+  }
+  function open(options={}){
+    if(opened)return false;opened=true;revision++;previousFocus=document.activeElement;
+    if(Object.hasOwn(options,"reducedMotion"))reduced=!!options.reducedMotion;
+    layer.hidden=false;onOpen();layer.focus({preventScroll:true});showMenu();return true;
+  }
+  function close(){
+    if(!opened)return;
+    const old=token,shouldAbort=!!old&&!completedLocal;
+    opened=false;revision++;boardRevision++;stopLoop();phase="closed";layer.hidden=true;token=null;challenge=null;events=[];attempted.clear();bursts=[];pointer=null;paused=false;completedLocal=false;submitting=false;
+    if(shouldAbort&&abortRun)Promise.resolve().then(()=>abortRun(old)).catch(()=>{});
+    onClose();if(previousFocus?.isConnected)previousFocus.focus?.({preventScroll:true});previousFocus=null;
+  }
+  function visibility(){
+    if(!opened||phase!=="playing")return;
+    if(document.hidden){pauseClock();if(confirmBox.hidden)pauseBox.hidden=false;}
+  }
+  function keydown(e){
+    if(!opened)return;
+    if(e.key==="Escape"){e.preventDefault();e.stopPropagation();requestClose();return;}
+    if(phase!=="playing"||paused)return;
+    if(e.key==="ArrowLeft"||e.key==="ArrowRight"){e.preventDefault();e.stopPropagation();select(selected+(e.key==="ArrowLeft"?-1:1));}
+    else if(/^[1-5]$/.test(e.key)){e.preventDefault();e.stopPropagation();select(Number(e.key)-1);}
+  }
+  document.addEventListener("visibilitychange",visibility);
+  document.addEventListener("keydown",keydown,true);
+  for(const type of ["pointerdown","pointerup","click","touchstart","touchmove","wheel"]){layer.addEventListener(type,e=>e.stopPropagation(),{passive:true});}
+  if(globalThis.ResizeObserver){observer=new ResizeObserver(()=>{if(phase==="playing"){resize();draw();}else drawHero();});observer.observe(layer);observer.observe(canvasWrap);}
+  function destroy(){close();observer?.disconnect();document.removeEventListener("visibilitychange",visibility);document.removeEventListener("keydown",keydown,true);layer.remove();}
+  return {open,close,destroy,isOpen:()=>opened,setReducedMotion(value){reduced=!!value;},getPhase:()=>phase};
+}

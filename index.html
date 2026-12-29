@@ -12,6 +12,7 @@
   <link rel="stylesheet" href="./ui/character-profile.css?v=social-profile1">
   <link rel="stylesheet" href="./ui/emporium-shop.css?v=1">
   <link rel="stylesheet" href="./ui/snow-white-ride.css?v=1">
+  <link rel="stylesheet" href="./models/fireworks/fireworks.css?v=1">
   <link rel="stylesheet" href="./online/account.css?v=2">
   <script src="https://cdn.babylonjs.com/babylon.js"></script>
 </head>
@@ -81,6 +82,8 @@
       <header><small>FANTASYLAND · BLANCHE-NEIGE</small><h2>Snow White’s Scary Adventures</h2><p id="snow-white-scene">Boarding the mine cart</p><div class="snow-ride-progress"><progress id="snow-white-progress" value="0" max="1" aria-label="Ride progress"></progress><span id="snow-white-clock">2:30</span></div><small>Complete the ride to earn 50 coins</small></header>
       <button id="snow-white-exit" type="button">EXIT RIDE · NO REWARD</button>
     </section>
+    <button id="boutique-action" class="hotel-lobby-action hidden" type="button">ENTER LA BOUTIQUE DU CHÂTEAU · E</button>
+    <button id="fireworks-action" class="hotel-lobby-action hidden" type="button">CASTLE FIREWORKS · E</button>
     <button id="castle-portal-action" type="button" class="hotel-lobby-action hidden">ENTER CASTLE GALLERY · E</button>
     <button id="castle-story-action" type="button" class="hotel-lobby-action hidden">READ CHAPTER · E</button>
     <button id="castle-exit-action" type="button" class="hotel-lobby-action inside-lobby hidden">EXIT CASTLE</button>
@@ -156,6 +159,6 @@
     <div class="toast hidden" id="toast" role="status"></div>
     <div class="loading" id="loading"><div class="loading-star">✦</div><strong>Welcome to Virtual Kingdom</strong><small>The Esplanade is waiting</small></div>
   </main>
-  <script type="module" src="./game.js?v=shop-classic1"></script>
+  <script type="module" src="./game.js?v=castle-games1"></script>
 </body>
 </html>
