@@ -43,7 +43,7 @@ export function createExplorer(scene, player, appearance, simple = false) {
     return material;
   };
   const skin=m("skin",appearance.skin,.12,64), inner=m("ear", "#b77c66",.035),
-    hair=m("hair",appearance.hair,.115,45),
+    hair=m("hair",appearance.hair,.055,78),
     coat=m("coat",appearance.outfit,.045), coatEdge=m("coat-edge",appearance.outfit,.065),
     pants=m("trousers",appearance.trousers,.035), pantsEdge=m("trouser-seam",appearance.trousers,.03),
     boot=m("boot-leather","#513c31",.14,48), sole=m("boot-sole","#27262a",.045),
@@ -340,6 +340,15 @@ export function createExplorer(scene, player, appearance, simple = false) {
     }
     const white=surface("eye-white",12,24,(u,v)=>eyeSurface(2*v-1,u),eye,skinHead,false,true);
     white.material.backFaceCulling=false;
+    const scleraColors=[];
+    for(let j=0;j<=12;j++)for(let i=0;i<=24;i++){
+      const u=j/12,t=i/12-1;
+      const upper=.19*Math.pow(u,3),lower=.065*Math.pow(1-u,4);
+      const corner=.09*Math.pow(Math.abs(t),2.4);
+      const l=1-upper-lower-corner;
+      scleraColors.push(Math.min(1,l+.026*corner),l*.98,l*.96,1);
+    }
+    white.setVerticesData(B.VertexBuffer.ColorKind,scleraColors);
     // Both iris and pupil follow the same eye curvature. Clip the lower
     // rim inside the almond-shaped aperture so no decal floats off the sclera.
     function eyeDisk(name,radius,height,material,offset){
@@ -406,6 +415,19 @@ export function createExplorer(scene, player, appearance, simple = false) {
     return [x,y,faceZ(x,y)+.0045,.00045+.0017*(1-t*t)];
   }),mouth,skinHead,8,.7);
 
+  // Fine longitudinal fibre variation is a texture, not repeated large
+  // ridges in the hair silhouette. Keep the map neutral so all tints work.
+  const fibres=new Uint8Array(128*128*4);
+  for(let y=0;y<128;y++)for(let x=0;x<128;x++){
+    const u=x/128,v=y/128,flow=u+.013*Math.sin(v*2*Math.PI)+.005*Math.sin(v*6*Math.PI);
+    const a=Math.sin(2*Math.PI*(flow*37+.11*Math.sin(flow*11)));
+    const b=Math.sin(2*Math.PI*(flow*59+.35*Math.sin(v*2*Math.PI)));
+    const c=Math.sin(2*Math.PI*(flow*17-.17*Math.cos(v*2*Math.PI)));
+    const l=Math.round(237+6*a+3*b+5*c);
+    fibres.set([l,l,l,255],4*(y*128+x));
+  }
+  const fibreMap=B.RawTexture.CreateRGBATexture(fibres,128,128,scene,true,false,B.Texture.TRILINEAR_SAMPLINGMODE);
+  hair.diffuseTexture=fibreMap;
   // A sculpted cap follows the head and the actual front/side/back hairline.
   const hairProfile=[[-.23,.301,.279,0,.012],[-.12,.369,.330,0,-.004],[.015,.404,.366,0,-.010],[.16,.390,.370,0,-.014],[.28,.35,.335,0,-.018],[.37,.29,.284,0,-.023],[.43,.19,.195,0,-.023],[.465,.07,.077,0,-.025],[.475,.003,.003,0,-.025]];
   const hairCap=surface("hair-cap",simple?22:48,simple?36:80,(u,v)=>{
@@ -414,7 +436,7 @@ export function createExplorer(scene, player, appearance, simple = false) {
     const y=mix(hairline,.475,u);
     const [rx,rz,,cz]=sample(hairProfile,y);
     // A side-swept crest and fine, continuous striations are sculpted into the scalp itself.
-    const wave=.010*Math.cos(a*15+y*21+2.6*Math.sin(y*6+a*2))*Math.sin(Math.PI*u)**.8;
+    const wave=.0035*Math.cos(a*15+y*21+2.6*Math.sin(y*6+a*2))*Math.sin(Math.PI*u)**.8;
     const sweepLift=.025*Math.max(0,front)**2*Math.sin(Math.PI*u)**1.1;
     const fit=1-.172*Math.exp(-u*34);
     return [(rx+wave)*fit*Math.cos(a)-.023*sweepLift/.025,y+sweepLift,cz+(rz+wave)*fit*Math.sin(a)];
@@ -437,10 +459,10 @@ export function createExplorer(scene, player, appearance, simple = false) {
         normal=V.Cross(lateral,dir).normalize();
         for(let i=0;i<cols;i++){
           const theta=i*2*Math.PI/cols,groove=Math.cos(5*theta+.71*k+.52*t);
-          const width=Math.max(.001,r)*(1+.042*groove);
+          const width=Math.max(.001,r)*(1+.013*groove);
           const offset=normal.scale(.76*width*Math.cos(theta)).add(lateral.scale(width*Math.sin(theta)));
           pos.push(x+offset.x,y+offset.y,z+offset.z);uv.push(i/cols,t);
-          const light=.89+.11*groove+.084*Math.sin(k*5.3)+.092*Math.sin(t*Math.PI);
+          const light=.94+.025*groove+.037*Math.sin(k*5.3)+.024*Math.sin(t*Math.PI);
           colors.push(light,light,light,1);
           if(j){
             const l=start+(j-1)*cols+i,h=start+(j-1)*cols+(i+1)%cols;
@@ -457,9 +479,9 @@ export function createExplorer(scene, player, appearance, simple = false) {
   const strands=(n,fn)=>Array.from({length:n},(_,i)=>fn(i,i/(n-1)));
   const sidesOf=fn=>[-1,1].flatMap(fn);
   const classicLocks=[locks("swept-lock",strands(10,(i,t)=>[
-    [-.31,.21+.06*t,.144,.006],[-.238,.294+.080*t,.24-.1*t,.035],
-    [-.083,.310+.132*t,.334-.17*t,.036],[.093,.286+.138*t,.348-.19*t,.038],
-    [.22,.235+.126*t,.294-.17*t,.027],[.319,.148+.159*t,.141,.003]
+    [-.31,.21+.06*t,.144,.006],[-.238,.294+.080*t,.24-.1*t,.028],
+    [-.083,.310+.132*t,.334-.17*t,.028],[.093,.286+.138*t,.348-.19*t,.029],
+    [.22,.235+.126*t,.294-.17*t,.022],[.319,.148+.159*t,.141,.003]
   ]))];
   const part=locks("part",sidesOf(s=>strands(6,(i,t)=>[
     [.05,.32+.11*t,.305-.14*t,.015],[s*.118,.362+.088*t,.325-.142*t,.047],
@@ -807,9 +829,9 @@ export function createExplorer(scene, player, appearance, simple = false) {
   variant("outfitStyle",["hoodie"],()=>ball("hood",0,2.177,-.147,.646,.337,.409,coatEdge,torsoRig));
   variant("outfitStyle",["varsity"],()=>{
     const zipper=m("zipper","#c7c8c0",.21,75),crest=m("crest","#e8c67d",.02,35);
-    const collar=loft("varsity-collar",[[2.255,.176,.159,0,0],[2.274,.17,.155,0,0],[2.318,.147,.142,0,0],[2.329,.141,.134,0,0]],coatEdge,torsoRig,null,40,12);
+    const collar=loft("varsity-collar",[[2.260,.270,.182,0,0],[2.281,.219,.164,0,0],[2.304,.174,.148,0,0],[2.333,.158,.138,0,.006],[2.339,.153,.133,0,.006]],coatEdge,torsoRig,null,40,12);
     collar.material.backFaceCulling=false;
-    loft("collar-stripe",[[2.278,.174,.158,0,0],[2.285,.174,.158,0,0],[2.292,.169,.155,0,0]],shirt,torsoRig,null,40,10);
+    loft("collar-stripe",[[2.316,.166,.148,0,.005],[2.322,.163,.145,0,.006],[2.328,.162,.142,0,.006]],shirt,torsoRig,null,40,10);
     const track=surface("zip-tape",32,7,(u,v)=>{
       const y=mix(1.32,2.248,u),x=(v-.5)*.028;
       return [x,y,frontAt(x,y,.007)];

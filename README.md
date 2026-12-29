@@ -199,3 +199,4 @@ The hub and promenade remain procedural Babylon.js geometry and materials. The 0
 - VMK Classic's looping D is now a flat cloth print conformed to the actual torso mesh; short sleeves are slimmer and retain the original ringer trim.
 - Park Varsity has a finer zipper and pull, collar, pocket welts and smaller stitched crest; Explorer pockets and jacket trims sit against the actual curved garment. Low-contrast fabric grain removes distracting shoulder banding.
 - Each starter kit now has a distinct shoe model: white trainers, red canvas high-tops and brown walking boots, with fitted collars, eyelets, lacing and toe details. They share the tested sole contact geometry so locomotion and saves remain compatible.
+- Hair now uses a fine, directional fibre map with gentler sculpted grooves; eye whites have subtle lid and corner shading. Refined the varsity collar placement to reduce clipping.
