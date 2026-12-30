@@ -13,7 +13,7 @@ const guestSeed=()=>{const a=new Uint32Array(1);if(globalThis.crypto?.getRandomV
 export function createCastleFireworks({
   host=document.getElementById("game-shell"),
   startRun,completeRun,abortRun,getLeaderboard,getProgress,openChest,onOpen=()=>{},onClose=()=>{},reducedMotion=false,
-  ranked=true,avatarFactory=null,avatarAppearance=null,now=()=>performance.now()
+  ranked=true,avatarFactory=null,avatarAppearance=null,canUseLobby=()=>true,blocksLobbyPeer=()=>false,now=()=>performance.now()
 }={}){
   if(!host)throw new Error("Fireworks requires a game host");
   const layer=node("section","vk-fireworks");layer.hidden=true;layer.setAttribute("role","dialog");layer.setAttribute("aria-modal","true");layer.setAttribute("aria-label","Castle Fireworks");layer.tabIndex=-1;
@@ -55,7 +55,7 @@ export function createCastleFireworks({
   const instructionsButton=btn("INSTRUCTIONS","fw-lobby-button",()=>showDetails("instructions"));
   const highScoresButton=btn("HIGH SCORES","fw-lobby-button",()=>showDetails("scores"));
   buttons.append(startButton,instructionsButton,highScoresButton);
-  status.append(node("span","","Ready to play"),node("strong","","1"),node("span","","player · solo show"));
+  const lobbyCount=node("strong","","1"),lobbyCountLabel=node("span","","player · solo show");status.append(node("span","","On the rooftop"),lobbyCount,lobbyCountLabel);
   panels.append(buttons,status);const menuStatus=node("p","fw-menu-status","");menuStatus.setAttribute("role","status");
   const rewardButton=btn("✦ REWARDS & TREASURE","fw-rewards-link",()=>showDetails("rewards"));
   rewardButton.hidden=!getProgress;
@@ -109,7 +109,7 @@ export function createCastleFireworks({
 
   let progress=null,progressRevision=0,chestBusy=false,pendingClaim=null,cooldownTimer=0,cooldownUntil=0;
   let opened=false,phase="closed",revision=0,boardRevision=0,raf=0,observer=null,previousFocus=null;
-  let lobbyScene=null,lobbyWalker=null,lobbyPosition=null,lobbyDoor=null,lobbyLoading=false,lobbyTried=false,lobbySerial=0;
+  let lobbyScene=null,lobbyWalker=null,lobbyPosition=null,lobbyDoor=null,lobbyLoading=false,lobbyTried=false,lobbySerial=0,lobbyPlayers=1;
   let challenge=null,events=[],attempted=new Set(),elapsed=0,last=0,score=0,hits=0,flawless=0,selected=0,stageIndex=-1,bursts=[],pointer=null;
   let token=null,seed=null,practice=false,paused=false,submitting=false,completedLocal=false,resultValue=null;
   let w=0,h=0,dpr=1,backdrop=null,backdropStage=-1,reduced=typeof reducedMotion==="function"?!!reducedMotion():!!reducedMotion;
@@ -184,11 +184,12 @@ export function createCastleFireworks({
         const ready=built.ready?await built.ready:true;
         if(serial!==lobbySerial||!opened||menu.hidden)return;
         if(!ready){built.dispose?.();lobbyScene=null;drawLobbyFallback();return;}
-        const {createRooftopWalker}=await import("./lobby-walk.js?v=walk1");
+        const {createRooftopWalker}=await import("./lobby-walk.js?v=room-shared1");
         if(serial!==lobbySerial||!opened||menu.hidden)return;
         lobbyWalker=createRooftopWalker({scene:built.scene,engine:built.engine,camera:built.camera||built.scene.activeCamera,canvas:lobbyCanvas,avatarFactory,
           appearance:typeof avatarAppearance==="function"?avatarAppearance():avatarAppearance,start:lobbyPosition,
-          canWalk:()=>opened&&phase==="menu"&&details.hidden,
+          canWalk:()=>opened&&phase==="menu"&&details.hidden&&canUseLobby(),
+          blocksPeer:(from,to)=>blocksLobbyPeer(from,to,built.scene),
           onDoor:d=>{lobbyDoor=d;doorAction.hidden=!d||!details.hidden;if(d)doorAction.textContent="PLAY AT DOOR "+d.id;},
           onMoving:m=>{lobbyView.classList.toggle("walking",m);}
         });
@@ -199,6 +200,7 @@ export function createCastleFireworks({
     finally{if(serial===lobbySerial)lobbyLoading=false;}
   }
   function disposeLobby(){
+    lobbyPlayers=1;lobbyCount.textContent="1";lobbyCountLabel.textContent="player · solo show";
     lobbySerial++;lobbyLoading=false;lobbyTried=false;
     if(lobbyWalker){lobbyPosition=lobbyWalker.position();lobbyWalker.dispose();lobbyWalker=null;}
     lobbyScene?.dispose?.();lobbyScene=null;lobbyDoor=null;doorAction.hidden=true;
@@ -368,7 +370,7 @@ export function createCastleFireworks({
     if(document.hidden){pauseClock();if(confirmBox.hidden)pauseBox.hidden=false;}
   }
   function keydown(e){
-    if(!opened)return;
+    if(!opened||e.target?.closest?.(".vk-social,.vkcp-public"))return;
     if(e.key==="Escape"){e.preventDefault();e.stopPropagation();if(phase==="menu"&&!details.hidden)hideDetails();else requestClose();return;}
     if(phase!=="playing"||paused)return;
     if(e.key==="ArrowLeft"||e.key==="ArrowRight"){e.preventDefault();e.stopPropagation();select(selected+(e.key==="ArrowLeft"?-1:1));}
@@ -379,5 +381,15 @@ export function createCastleFireworks({
   for(const type of ["pointerdown","pointerup","click","touchstart","touchmove","wheel"]){layer.addEventListener(type,e=>e.stopPropagation(),{passive:true});}
   if(globalThis.ResizeObserver){observer=new ResizeObserver(()=>{if(phase==="playing"){resize();draw();}else if(phase==="menu")drawLobby();});observer.observe(layer);observer.observe(canvasWrap);}
   function destroy(){close();observer?.disconnect();document.removeEventListener("visibilitychange",visibility);document.removeEventListener("keydown",keydown,true);layer.remove();}
-  return {open,close,destroy,isOpen:()=>opened,setReducedMotion(value){reduced=!!value;},getPhase:()=>phase};
+  return {open,close,destroy,isOpen:()=>opened,setReducedMotion(value){reduced=!!value;},getPhase:()=>phase,
+    isSocialLobby:()=>opened&&phase==="menu"&&!!lobbyWalker&&details.hidden,
+    getSocialHost:()=>layer,
+    focusLobby:()=>lobbyCanvas.focus({preventScroll:true}),
+    getLobbySocialFrame:()=>opened&&phase==="menu"&&lobbyWalker&&lobbyScene?{scene:lobbyScene.scene,position:{x:lobbyWalker.actor.position.x,y:lobbyWalker.actor.position.y,z:lobbyWalker.actor.position.z},yaw:lobbyWalker.actor.rotation.y}:null,
+    setLobbyPlayers(count){
+      const n=Math.max(1,Math.min(25,Number(count)||1)),changed=n!==lobbyPlayers,hadPeers=lobbyPlayers>1;
+      if(changed){lobbyPlayers=n;lobbyCount.textContent=String(n);lobbyCountLabel.textContent=n===1?"player · solo show":"players · solo shows";}
+      if(lobbyWalker&&(n>1||hadPeers||changed))lobbyWalker.renderPeers?.(changed);
+    }
+  };
 }

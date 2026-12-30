@@ -4,7 +4,7 @@ import {onlineConfig,validateOnlineConfig} from './config.js?v=social-profile1';
 const SDK='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/+esm';
 const KINDS=new Set(['buy_pin','buy_clothing','claim']);
 const EMAIL_NOTICE='If the address can receive account email, check your inbox and spam folder for the link.';
-const genericError='Online services are temporarily unavailable. Your guest progress is unaffected. Please try again.';
+const genericError='Online services are temporarily unavailable. Please try again.';
 const safeError=e=>{
   const code=e?.code;
   if(code==='42501'&&e?.message==='Park account suspended')return 'Your park account is suspended.';
@@ -50,35 +50,34 @@ function makeDialog(mount,actions){
   d.querySelector("#vk-account-title").textContent=state.recovery?"Set New Password":state.signedIn?"My Account":!state.configured?"Park Account":mode==="register"?"Create Account":mode==="reset"?"Reset Password":"Sign In";
   const text=t=>content.append(el('p',t));
   if(!state.configured){
-   content.append(el('span','OFFLINE GUEST MODE','vk-account-badge'));
-   text('Online setup is pending. Accounts and cloud saves are not available yet. You can still visit the park as a guest, just as before.');
-   content.append(button('Continue as guest',actions.guest,'vk-account-primary'));return;
+   content.append(el('span','ACCOUNT SERVICES UNAVAILABLE','vk-account-badge'));
+   text('You need an account to visit the park. Account services are not currently available. Please try again later.');return;
   }
   if(state.locked){text('Return to the title screen before changing accounts.');content.append(button('Close',actions.close,'vk-account-primary'));return;}
-  if(!state.clientReady){text(state.phase==='error'?'Could not connect to online services. You may retry or play as a guest.':'Connecting securely to online services…');if(state.phase==='error')content.append(button('Retry connection',actions.retry,'vk-account-primary'));content.append(button('Continue as guest',actions.guest));return;}
+  if(!state.clientReady){text(state.phase==='error'?'Could not connect to online services. Retry to sign in.':'Connecting securely to online services…');if(state.phase==='error')content.append(button('Retry connection',actions.retry,'vk-account-primary'));return;}
   if(state.recovery){text('Choose a new password for your account. After saving it, sign in again.');content.append(form('recovery'),button('Cancel recovery',actions.signOut));}
   else if(state.signedIn){
    content.append(el('span','SIGNED IN','vk-account-badge'));
-   text(state.profileReady?'Your account is ready. Account progress is separate from this device’s guest progress.':'Your account is signed in. Load your online profile before entering the park.');
+   text(state.profileReady?'Your account is ready. Return to the title screen to enter the park.':'Your account is signed in. Load your online profile before entering the park.');
    if(!state.profileReady)content.append(button('Load online profile',actions.load,'vk-account-primary'));
    else content.append(button('Return to title',actions.close,'vk-account-primary'));
    content.append(button('Sign out / switch account',actions.signOut));
-   text('Signing out does not delete your online or guest progress.');
+   text('Signing out does not delete your saved progress.');
   }else{
    content.append(el('span',mode==='register'?'NEW ACCOUNT':mode==='reset'?'PASSWORD HELP':'ONLINE ACCOUNT','vk-account-badge'));
-   text(mode==='register'?'Create a separate account for cloud progress. Confirm your email before signing in. Guest items and coins do not transfer. The initial account pilot has limited email delivery.':mode==='reset'?'Enter your account email to request a secure password reset link.':'Sign in to your cloud profile. Your local guest progress stays separate. Shared park play uses approved quick-chat phrases and friends.');
+   text(mode==='register'?'Create your park account. Confirm your email before signing in. Account progress is saved online. The initial account pilot has limited email delivery.':mode==='reset'?'Enter your account email to request a secure password reset link.':'Sign in to visit the park with your saved character, pins and progress. Shared park play uses approved quick-chat phrases and friends.');
    content.append(form(mode));
    const links=el('div','','vk-account-links');
    if(mode!=='login')links.append(button('Back to sign in',()=>actions.mode('login'),'vk-account-link'));
    else links.append(button('Create an account',()=>actions.mode('register'),'vk-account-link'),button('Forgot password?',()=>actions.mode('reset'),'vk-account-link'));
-   content.append(links,button('Continue as guest',actions.guest));
+   content.append(links);
   }
   for(const b of content.querySelectorAll('button,input'))b.disabled=state.busy;
  }
  return {element:d,render,open(){if(!d.open){if(d.showModal)d.showModal();else d.setAttribute('open','');}},close(){if(d.open){if(d.close)d.close();else d.removeAttribute('open');}},get isOpen(){return d.open;}};
 }
 export function createAccountController({
-  onProfile=()=>{},onSession=()=>{},onStatus=()=>{},onError=()=>{},onGuest=()=>{},
+  onProfile=()=>{},onSession=()=>{},onStatus=()=>{},onError=()=>{},
   mount=globalThis.document?.body,trigger=null,registerTrigger=null,config=onlineConfig,
   clientFactory=async (url,key,options)=>(await import(SDK)).createClient(url,key,options),
   redirectTo=globalThis.location?globalThis.location.origin+globalThis.location.pathname:undefined
@@ -140,9 +139,8 @@ export function createAccountController({
    }finally{bootstrapPromise=null;}
   })();return bootstrapPromise;
  }
- function open(requestedMode){if(disposed||locked)return false;if(!session&&!recovery&&!busy&&['login','register'].includes(requestedMode)){mode=requestedMode;message='';}if(!dialog&&mount&&typeof document!=='undefined')dialog=makeDialog(mount,{close,guest,mode:m=>{if(!busy){mode=m;message='';notify();}},submit,signOut,load:()=>loadProfile().catch(()=>{}),retry:bootstrap});dialog?.open();notify();if(configured&&!client&&!bootstrapPromise)bootstrap();return true;}
+ function open(requestedMode){if(disposed||locked)return false;if(!session&&!recovery&&!busy&&['login','register'].includes(requestedMode)){mode=requestedMode;message='';}if(!dialog&&mount&&typeof document!=='undefined')dialog=makeDialog(mount,{close,mode:m=>{if(!busy){mode=m;message='';notify();}},submit,signOut,load:()=>loadProfile().catch(()=>{}),retry:bootstrap});dialog?.open();notify();if(configured&&!client&&!bootstrapPromise)bootstrap();return true;}
  function close(){if(busy)return false;dialog?.close();return true;}
- function guest(){if(locked||busy)return false;close();report(onGuest);return true;}
  async function submit(action,{email,password}){
   if(locked||busy||!client||!configured||disposed)return null;
   if(action==='recovery'?!recovery:!!session)return null;
@@ -168,7 +166,7 @@ export function createAccountController({
    }
    if(action==='register'&&!result.data?.session){mode='login';say(EMAIL_NOTICE);return null;}
    if(action==='reset'){mode='login';say(EMAIL_NOTICE);return null;}
-   if(result.data?.session){handleSession(result.data.session,'SIGNED_IN');say('Signed in. Your guest progress remains separate.');}
+   if(result.data?.session){handleSession(result.data.session,'SIGNED_IN');say('Signed in. Your account progress is saved online.');}
    return session;
   }catch(e){error(e);return null;}finally{busy=false;notify();}
  }

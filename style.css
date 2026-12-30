@@ -181,7 +181,7 @@
 .title-heading{font:700 clamp(24px,3vw,36px)/1.1 Georgia,serif;letter-spacing:-.025em;margin:0 0 6px;color:#fff2d2}
 .account-title-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .splash-content button.title-account-action,.splash-content #click-to-play{position:relative;display:flex;align-items:center;justify-content:center;min-height:49px;width:100%;min-width:0;padding:10px 14px;margin:0;border:1px solid #e8c77b9c;border-radius:11px;color:#fff1d7;background:#ffffff0c;font:750 15px/1.2 system-ui,sans-serif;cursor:pointer;touch-action:manipulation;text-shadow:none;box-shadow:0 4px 10px #08152d44;transition:filter .16s,background .16s}
-.account-title-options:has(#account-register[hidden]):has(#play-guest[hidden]) #account-action{grid-column:1/-1}
+.account-title-options:has(#account-register[hidden]) #account-action{grid-column:1/-1}
 .splash-content button.title-primary,.splash-content #click-to-play.online-title-action{background:linear-gradient(150deg,#ffe7aa,#cfa860);border:1px solid #ffe6ad;color:#20314a;text-shadow:none}
 .splash-content #click-to-play.title-guest:not(.online-title-action){background:transparent;border-color:#b4c6dd70;color:#dfe9f8;box-shadow:none}
 .splash-content button.title-account-action:disabled,.splash-content #click-to-play:disabled{opacity:.55;cursor:wait}
@@ -455,7 +455,7 @@
 #game-shell.interacting > #caseys-action,#game-shell.panel-open > #caseys-action{display:none!important}
 
 /* Online mode status is only present for signed-in park sessions. */
-.online-status{position:absolute;left:50%;top:100%;transform:translateX(-50%);padding:4px 10px;border-radius:9px;background:#132938e8;color:#f5dfaa;max-width:85vw;font-size:10px;white-space:nowrap;pointer-events:none}.online-status[hidden],#play-guest[hidden],#account-action[hidden],#account-register[hidden]{display:none!important}
+.online-status{position:absolute;left:50%;top:100%;transform:translateX(-50%);padding:4px 10px;border-radius:9px;background:#132938e8;color:#f5dfaa;max-width:85vw;font-size:10px;white-space:nowrap;pointer-events:none}.online-status[hidden],#click-to-play[hidden],#account-action[hidden],#account-register[hidden]{display:none!important}
 
 
 

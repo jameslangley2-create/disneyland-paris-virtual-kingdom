@@ -10,7 +10,7 @@ import {buildCastleGallery,buildDragonCavern} from "./models/castle/interior.js?
 import {buildCastleBoutique} from "./models/castle-boutique/room.js?v=1";
 import {buildBoutiqueEntrance} from "./models/castle-boutique/entrance.js?v=shopfront1";
 import {boutiqueRoom,boutiqueSpawn,boutiqueReturn,nearBoutiqueEntry,nearBoutiqueExit,boutiqueKeeper,boutiqueBlocks,drawBoutiqueMap,nearFireworksStair,atFireworksDoor,fireworksGalleryReturn,nearCastleUpstairs,castleUpstairsReturn} from "./models/castle-boutique/layout.js?v=hall1";
-import {createCastleFireworks,replayScore,FIREWORKS_DURATION} from "./models/fireworks/fireworks.js?v=reward2";
+import {createCastleFireworks,replayScore,FIREWORKS_DURATION} from "./models/fireworks/fireworks.js?v=room-shared1";
 import {FIREWORK_REWARDS,normalizeProgress,completeProgress,openTreasure} from "./models/fireworks/progression.js?v=progress1";
 import {castleGalleryRoom,castleGallerySpawn,nearCastleGalleryRearExit,dragonCavernRoom,dragonCavernSpawn,castleGalleryBlocks,castleGalleryFloorY,dragonCavernBlocks,castleGalleryCameraRadius,dragonCavernCameraRadius,drawCastleGalleryMap,drawDragonCavernMap} from "./models/castle/interior-layout.js?v=hall1";
 import {nearbyCastleStory} from "./models/castle/gallery-stories.js?v=1";
@@ -55,8 +55,8 @@ import {room as lobbyRoom,roomSpawn,lobbyReturn,lobbyEntry,lobbyBlocks,lobbyEntr
 import { finishEsplanade } from "./esplanade-materials.js?v=03";
 import {attachRiggedGuest,getLanyardVisible,setLanyardVisible} from "./models/guest/rigged/actor.js?v=1";
 import {createExplorer,prepareClassic} from "./avatar.js?v=encounters2";
-import {parkNews} from "./models/esplanade/park-news.js?v=castuniforms1";
-import {pavilionClock,newsPoster,standards} from "./models/esplanade/details.js?v=castuniforms1";
+import {parkNews} from "./models/esplanade/park-news.js?v=roomshared1";
+import {pavilionClock,newsPoster,standards} from "./models/esplanade/details.js?v=roomshared1";
 import {amongFlowers} from "./models/esplanade/court.js";
 import {buildFountain,fountainRadius} from "./models/esplanade/fontaine.js?v=seats1";
 import {buildPinCart,cart} from "./models/pin-cart/cart.js?v=seats1";
@@ -74,11 +74,14 @@ import {caseysRoom,caseysSpawn,caseysReturn,nearCaseysEntry,nearCaseysExit,casey
 import {caseysPin,caseysAttendant,purchaseCaseysPin,caseysPinArt} from "./models/caseys/attendant.js?v=price50";
 import {createWorldMusic,inMusicArea} from "./audio/room-music.js?v=3";
 import {onlineConfig} from "./online/config.js?v=social-profile1";
-import {createAccountController} from "./online/account.js?v=progress1";
-import {createSocialPresence} from "./online/social-presence.js?v=peer-avatar1";
-import {createPeerAvatar} from "./online/peer-avatar.js?v=rigged-avatar1";
-import {createSocialUI} from "./online/social-ui.js?v=park-social-dock1";
-import {createCharacterProfile} from "./ui/character-profile.js?v=rigged-avatar1";
+import {createAccountController} from "./online/account.js?v=accountonly1";
+import {localGuestPreviewAllowed,canEnterPark,entryGateView} from "./online/entry-gate.js?v=1";
+import {createSocialPresence} from "./online/social-presence.js?v=room-shared1";
+import {roomForWorld,socialGroundY} from "./online/social-rooms.js?v=1";
+import {createPeerAvatar} from "./online/peer-avatar.js?v=room-shared1";
+import {createSocialUI} from "./online/social-ui.js?v=public-profile1";
+import {fetchPublicCharacter} from "./online/public-profile.js?v=1";
+import {createCharacterProfile} from "./ui/character-profile.js?v=public-profile1";
 import {renderShopCatalogue} from "./ui/emporium-shop.js?v=vmk-catalogue1";
 import {catalogueFor,shopForGuide} from "./ui/shop-catalogue.js?v=mainstreet50";
 import {alphaTesterPin,alphaTesterArt} from "./models/pins/alpha-tester.js?v=1";
@@ -97,7 +100,8 @@ const newShopDefinitions={
 prepareHotel();
 prepareBespokeAssets();
 const avatarLab=new URLSearchParams(location.search).get("avatarLab");
-const studioRequested=avatarLab==="studio";
+const localGuestPreview=localGuestPreviewAllowed(location);
+const studioRequested=localGuestPreview&&avatarLab==="studio";
 const riggedGuestEnabled=avatarLab!=="1"&&avatarLab!=="classic"&&!studioRequested;
 const castModelsEnabled=new URLSearchParams(location.search).get("castModels")!=="legacy";
 const useGuest=avatarLab!=="1"&&avatarLab!=="classic";
@@ -217,7 +221,7 @@ let picked=null,step=0,editing=false,editorMode="both",room=null;
 let framingFace=false,turning=false;
 const originalDetails={};
 const newAccountAvatar={...state.avatar};
-let accountSuspended=false,account=null,onlineMode=false,onlineProfile=null,onlineUserId=null,worldEntered=false,multiplayer=null,socialUI=null,characterProfile=null;
+let accountSuspended=false,account=null,onlineMode=false,onlineProfile=null,onlineUserId=null,worldEntered=false,multiplayer=null,socialUI=null,characterProfile=null,publicCharacterProfile=null;
 let activePanelType=null,accountStatus="guest",candidateUserId=null,profileLoading=false,profileLoadPromise=null;
 const accountQueue=createOperationQueue(),pendingClaims=new Set(),claimRetry=new Map();
 
@@ -322,6 +326,7 @@ function openCreator(mode="both"){
   setTurn(false);page(0);requestAnimationFrame(()=>initAvatarPreview());
 }
 function enterWorld(){
+  if(!canEnterPark(onlineMode,{account,profile:onlineProfile,candidateUserId,suspended:accountSuspended,studio:studioRequested,localPreview:localGuestPreview}))return;
   worldEntered=true;startOnlineWorld();
   setTurn(false);creator.classList.add("hidden");disposeAvatarPreview();
   el("touch-controls").classList.remove("hidden");
@@ -409,12 +414,11 @@ function setupCharacterCreator(){
   };
   el("touch-controls").classList.add("hidden");
   el("click-to-play").onclick=()=>{
-    if(account?.session&&!onlineProfile&&!studioRequested){account.open();return;}
-    startGameMode(!!(account?.session&&onlineProfile));
+    if(localGuestPreview&&!account?.session){startGameMode(false);return;}
+    if(!account?.session){account?.openLogin();return;}
+    if(!onlineProfile||candidateUserId!==account.session.user.id){loadCandidateProfile(account.session);return;}
+    startGameMode(true);
   };
-  el("play-guest")?.addEventListener("click",()=>startGameMode(false));
-  el("click-to-play").disabled=false;
-  el("click-to-play").textContent="Play as Guest";
 }
 const pinCatalog={
  [alphaTesterPin.id]:alphaTesterPin,
@@ -1311,9 +1315,10 @@ function applyAvatarAppearance(){
   world.avatarParts.apply(state.avatar);
   if(previewParts)previewParts.apply(state.avatar);
 }
-function initAvatarPreview(profileCanvas=null){
+function initAvatarPreview(profileCanvas=null,remoteLook=null){
   const profileMode=!!profileCanvas;
-  if(profileMode?!characterProfile?.isOpen():creator.classList.contains("hidden"))return;
+  const profileIsOpen=()=>remoteLook?publicCharacterProfile?.isOpen():characterProfile?.isOpen();
+  if(profileMode?!profileIsOpen():creator.classList.contains("hidden"))return;
   const canvas=profileCanvas||document.getElementById("creator-preview-canvas");
   if(!canvas||previewEngine||!BABYLON.Engine.isSupported())return;
   try{
@@ -1328,7 +1333,12 @@ function initAvatarPreview(profileCanvas=null){
     if(studio)studio.lightRoom(previewScene,hemi,key,rim,floor);
     if(profileMode)floor.setEnabled(false);
     const root=new BABYLON.TransformNode("preview-avatar-root",previewScene);
-    previewParts=createDetailedAvatar(previewScene,root);
+    if(remoteLook){
+      // Reuse the exact public peer renderer; never apply or modify local avatar state.
+      const rig=createPeerAvatar(previewScene,remoteLook,null,{studio,highDetail:true,rigged:riggedGuestEnabled});
+      rig.root.parent=root;
+      previewParts={apply:()=>{},updatePose:dt=>rig.step(dt,false,false),disposeRemote:()=>rig.dispose()};
+    }else previewParts=createDetailedAvatar(previewScene,root);
     const camera=new BABYLON.ArcRotateCamera("preview-camera",Math.PI/2+(studio?.32:.21),1.46,5.9,new BABYLON.Vector3(0,1.53,0),previewScene);
     camera.fov=.65;camera.lowerRadiusLimit=studio?1.12:1.6;camera.upperRadiusLimit=profileMode?15:8;camera.lowerBetaLimit=.8;camera.upperBetaLimit=1.75;camera.wheelPrecision=70;camera.panningSensibility=0;camera.attachControl(canvas,true);previewScene.activeCamera=camera;
     if(prefs.shadows){
@@ -1338,7 +1348,7 @@ function initAvatarPreview(profileCanvas=null){
     previewEngine.resize();if(profileMode){camera.setTarget(new BABYLON.Vector3(0,1.55,0));camera.radius=Math.max(5.6,2.15/Math.max(.38,previewEngine.getAspectRatio(camera)));camera.alpha=Math.PI/2+.16;}else focusPreview(framingFace);
     let jumpClock=0;
     previewEngine.runRenderLoop(()=>{
-      if(!previewScene||(profileMode?!characterProfile?.isOpen():creator.classList.contains("hidden")))return;
+      if(!previewScene||(profileMode?!profileIsOpen():creator.classList.contains("hidden")))return;
       const dt=Math.min(.05,previewEngine.getDeltaTime()/1000);
       if(profileMode){previewParts?.updatePose?.(dt,0,false,false);previewScene.render();return;}
       if(turning)camera.alpha+=dt*.83;
@@ -1356,11 +1366,12 @@ function initAvatarPreview(profileCanvas=null){
 }
 function disposeAvatarPreview(){
   // Release the main render loop even if preview disposal fails.
-  const engineToClose=previewEngine,sceneToClose=previewScene;
+  const engineToClose=previewEngine,sceneToClose=previewScene,partsToClose=previewParts;
   previewEngine=null;previewScene=null;previewParts=null;
   if(!engineToClose)return;
   try{
     engineToClose.stopRenderLoop();
+    partsToClose?.disposeRemote?.();
     sceneToClose?.dispose();
   }catch(error){console.warn("Preview scene cleanup failed",error);}
   try{engineToClose.dispose();}
@@ -1368,9 +1379,10 @@ function disposeAvatarPreview(){
 }
 window.addEventListener("resize",()=>{
   if(!previewEngine)return;
-  previewEngine.setHardwareScalingLevel(1/(characterProfile?.isOpen()?Math.max(.85,renderScale()):renderScale()));
+  const fullProfile=characterProfile?.isOpen()||publicCharacterProfile?.isOpen();
+  previewEngine.setHardwareScalingLevel(1/(fullProfile?Math.max(.85,renderScale()):renderScale()));
   previewEngine.resize();
-  if(characterProfile?.isOpen()){const c=previewScene?.activeCamera;if(c)c.radius=Math.max(5.6,2.15/Math.max(.38,previewEngine.getAspectRatio(c)));}else if(studio&&!framingFace)focusPreview(false);
+  if(fullProfile){const c=previewScene?.activeCamera;if(c)c.radius=Math.max(5.6,2.15/Math.max(.38,previewEngine.getAspectRatio(c)));}else if(studio&&!framingFace)focusPreview(false);
 });
 try{const progress=JSON.parse(readSave("vk-progress")||"null");if(progress){if(Number.isFinite(progress.coins))state.coins=Math.max(0,progress.coins);if(Array.isArray(progress.ownedItems))state.ownedItems=progress.ownedItems.filter(x=>typeof x==="string");state.meetGreetings=greetingIds(progress.meetGreetings);if(Number.isInteger(progress.fireworksBest)&&progress.fireworksBest>=0&&progress.fireworksBest<=36000)state.fireworksBest=progress.fireworksBest;state.fireworksPlayed=progress.fireworksPlayed===true;state.fireworksProgress=normalizeProgress({...progress.fireworksProgress,best:state.fireworksBest,hasPlayed:state.fireworksPlayed});if(Number.isFinite(progress.esmeraldaVisitAt)&&progress.esmeraldaVisitAt>0)state.esmeraldaVisitAt=progress.esmeraldaVisitAt;if(Array.isArray(progress.discoveries))progress.discoveries.forEach(x=>{if(["castle","emporium"].includes(x))state.discoveries.add(x);});ui.coins.textContent=state.coins;updateQuest();}}catch(_){}
 // An explicitly empty lanyard is a valid saved choice, not an old save.
@@ -1388,19 +1400,18 @@ try{
 }catch(_){}
 if(!hasSavedPins){const legacy={"Castle Discovery Pin":"castle-pin","Café Belle Pin":"cafe-pin","Discovery Arcade Pin":"arcade-pin","Castle Gifts Pin":"gifts-pin","Bakery Treat Pin":"bakery-pin"};try{const old=JSON.parse(readSave("vk-progress")||"null");if(Array.isArray(old?.pins)){state.pins=old.pins.map(x=>legacy[x]).filter(Boolean);state.displayedPins=state.pins.slice(0,Math.min(3,state.pins.length));}}catch(_){}}
 if(!state.activePin&&state.displayedPins.length)state.activePin=state.displayedPins[0];
-if(grantCharacterMaster(state))saveProgress();
+if(localGuestPreview&&grantCharacterMaster(state))saveProgress();
 
 applySavedLook();setupCharacterCreator();applyAvatarAppearance();
 function displayAccountStatus(){
-  const signedIn=!!(account?.session&&!studioRequested),online=!!(signedIn&&onlineProfile&&candidateUserId===account.session.user.id);
-  const title=el("click-to-play"),guest=el("play-guest"),note=el("account-state"),action=el("account-action"),register=el("account-register");
+  const entry=entryGateView({account,profile:onlineProfile,candidateUserId,suspended:accountSuspended,studio:studioRequested,localPreview:localGuestPreview,profileLoading});
+  const title=el("click-to-play"),note=el("account-state"),action=el("account-action"),register=el("account-register");
   if(!worldEntered&&!el("splash-screen").classList.contains("splash-dismissed")){
-    title.textContent=online?"Enter Online Park":signedIn?(profileLoading?"Loading online profile…":"Load Online Profile"):"Play as Guest";
-    title.disabled=!!(signedIn&&profileLoading);title.classList.toggle("online-title-action",signedIn);
-    if(guest)guest.hidden=!signedIn;
-    if(action){action.hidden=!!studioRequested;action.disabled=!account;action.textContent=signedIn?"My Account":account?.configured?"Sign In":"Accounts · preview";}
-    if(register){register.hidden=!!studioRequested||signedIn||!account?.configured;register.disabled=!account;}
-    if(note)note.textContent=online?"Signed in · online progress is saved separately":signedIn?"Connecting your private online profile; guest play stays separate":account?.configured?"Play as a guest or sign in to save across devices":"Guest play available · online service setup pending";
+    title.textContent=entry.entryText;title.hidden=!entry.showEntry;title.classList.toggle("hidden",!entry.showEntry);
+    title.disabled=entry.entryDisabled;title.classList.toggle("online-title-action",entry.signedIn);title.classList.toggle("title-guest",entry.preview);
+    if(action){action.hidden=!!studioRequested;action.disabled=!account;action.textContent=entry.signedIn?"My Account":"Sign In";}
+    if(register){register.hidden=!!studioRequested||entry.signedIn||!account?.configured;register.disabled=!account;}
+    if(note)note.textContent=entry.note;
   }
   const status=el("online-status");
   if(status){status.hidden=!onlineMode;status.textContent=onlineMode?(accountStatus||"Online"):"";}
@@ -1427,7 +1438,7 @@ function acceptProfile(raw,{avatar=false}={}){
 }
 function startGameMode(wantsOnline){
   if(el("splash-screen").classList.contains("splash-dismissed"))return;
-  if(wantsOnline&&(accountSuspended||!account?.session||!onlineProfile||candidateUserId!==account.session.user.id||studioRequested)){showToast("Sign in before entering the online park.");return;}
+  if(!canEnterPark(wantsOnline,{account,profile:onlineProfile,candidateUserId,suspended:accountSuspended,studio:studioRequested,localPreview:localGuestPreview})){showToast("Sign in and load your account to enter the park.");return;}
   areaMusic.unlock(entranceMusicState());
   onlineMode=!!wantsOnline;
   if(onlineMode){onlineUserId=account.session.user.id;state.gateOpened=false;acceptProfile(onlineProfile,{avatar:true});accountStatus=onlineConfig.multiplayerEnabled?"Connecting…":"Cloud account · multiplayer pending";}
@@ -1448,15 +1459,17 @@ function startOnlineWorld(){
       sendChat:text=>multiplayer?.sendChat(text)??Promise.resolve({status:"unavailable"}),
       friendAction:(id,action)=>multiplayer?.friendAction(id,action)??Promise.resolve({status:"unavailable"}),
       reportMessage:id=>multiplayer?.reportMessage(id)??Promise.resolve({status:"unavailable"}),
+      getPeerProfile:id=>onlineMode&&account?.session?.user?.id===onlineUserId?fetchPublicCharacter(account.client,id):Promise.resolve(null),
+      viewCharacter:openPublicCharacterProfile,
       toast:showToast,
-      onOpen:()=>{if(snowWhiteSession||fireworksUI?.isOpen()||characterProfile?.isOpen()||!creator.classList.contains("hidden")||interaction||meetGreets?.active){return false;}hidePanel();releaseAllControls();jumpQueued=false;el("game-shell").classList.add("social-open");},
-      onClose:()=>{el("game-shell").classList.remove("social-open");releaseAllControls();jumpQueued=false;if(!characterProfile?.isOpen()&&creator.classList.contains("hidden"))canvas.focus({preventScroll:true});}
+      onOpen:()=>{if(snowWhiteSession||(fireworksUI?.isOpen()&&!fireworksUI.isSocialLobby())||characterProfile?.isOpen()||!creator.classList.contains("hidden")||interaction||meetGreets?.active){return false;}hidePanel();releaseAllControls();jumpQueued=false;el("game-shell").classList.add("social-open");},
+      onClose:()=>{publicCharacterProfile?.close();el("game-shell").classList.remove("social-open");releaseAllControls();jumpQueued=false;if(fireworksUI?.isSocialLobby())fireworksUI.focusLobby();else if(!characterProfile?.isOpen()&&creator.classList.contains("hidden"))canvas.focus({preventScroll:true});}
     });
     multiplayer=createSocialPresence({client:account.client,user:account.session.user,world,
       rigFactory:(scene,look,onPick,detail)=>createPeerAvatar(scene,look,onPick,{...detail,studio,rigged:riggedGuestEnabled}),
       onStatus:status=>{const st=status?.state;accountStatus=st==="online"?"Online · "+(status.peers+1)+" nearby":st==="indoors"?"Online · indoors":st==="unavailable"?"Social features unavailable":st==="offline"?"Online · disconnected":"Connecting…";if(st==="unavailable"||st==="offline")socialUI?.setEnabled(false);displayAccountStatus();},
       onData:data=>{socialUI?.setEnabled(true);socialUI?.setData(data);},
-      onPeer:peer=>{if(worldControlsAvailable())socialUI?.showPeer(peer);}
+      onPeer:peer=>{if(worldControlsAvailable()||fireworksUI?.isSocialLobby())socialUI?.showPeer(peer);}
     });
     displayAccountStatus();
   }catch(error){socialUI?.setEnabled(false);accountStatus="Online play unavailable";displayAccountStatus();}
@@ -1518,15 +1531,14 @@ function setupOnlineAccount(){
     },
     onSession:(session)=>{
       if(onlineMode&&(!session||session.user?.id!==onlineUserId)){
-        stopOnlineWorld();accountStatus="Signed out · reload to reconnect";showToast("Online session ended. Reload to sign in.");
+        stopOnlineWorld();accountStatus="Signed out";location.reload();return;
       }else if(onlineMode&&session)startOnlineWorld();
       else if(session&&!worldEntered)loadCandidateProfile(session);
-      else if(!session){candidateUserId=null;onlineProfile=null;profileLoadPromise=null;profileLoading=false;}
+      else if(!session){accountSuspended=false;candidateUserId=null;onlineProfile=null;profileLoadPromise=null;profileLoading=false;}
       displayAccountStatus();
     },
     onStatus:()=>displayAccountStatus(),
-    onError:message=>{if(message==="Your park account is suspended."){accountSuspended=true;onlineProfile=null;stopOnlineWorld();accountStatus="Account suspended · reload after restoration";displayAccountStatus();showToast(message);}else if(worldEntered&&onlineMode)showToast("Online service unavailable. Try the action again when connected.");},
-    onGuest:()=>{if(!worldEntered&&!el("splash-screen").classList.contains("splash-dismissed"))startGameMode(false);}
+    onError:message=>{if(message==="Your park account is suspended."){accountSuspended=true;onlineProfile=null;stopOnlineWorld();accountStatus="Account suspended";if(onlineMode){location.reload();return;}displayAccountStatus();showToast(message);}else if(worldEntered&&onlineMode)showToast("Online service unavailable. Try the action again when connected.");}
   });
   displayAccountStatus();
   Promise.resolve(account.bootstrap()).then(session=>{if(session)loadCandidateProfile(session);displayAccountStatus();}).catch(displayAccountStatus);
@@ -1976,7 +1988,7 @@ async function fireworksChest(claim){
 let fireworksInert=[];
 function openFireworks(){
  if(!canPlayFireworks())return;
- if(!fireworksUI)fireworksUI=createCastleFireworks({host:el("game-shell"),ranked:()=>onlineMode,avatarFactory:(scene,actor)=>createDetailedAvatar(scene,actor),avatarAppearance:()=>({...state.avatar}),reducedMotion:()=>!!prefs.motion||!!window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches,
+ if(!fireworksUI)fireworksUI=createCastleFireworks({host:el("game-shell"),ranked:()=>onlineMode,avatarFactory:(scene,actor)=>createDetailedAvatar(scene,actor),avatarAppearance:()=>({...state.avatar}),canUseLobby:()=>!socialUI?.isOpen(),blocksLobbyPeer:(from,to,scene)=>multiplayer?.blocksMove(from,to,{room:"fireworks-rooftop",gateOpened:state.gateOpened,scene})||false,reducedMotion:()=>!!prefs.motion||!!window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches,
   startRun:async()=>{
    if(!onlineMode)return guestFireworksStart();
    const result=await onlineCall(()=>account.fireworksStart());
@@ -1993,7 +2005,7 @@ function openFireworks(){
   getProgress:fireworksProgress,openChest:fireworksChest,
   getLeaderboard:async()=>onlineMode?{status:"ok",entries:await onlineCall(()=>account.fireworksLeaderboard())}:{status:"ok",entries:state.fireworksPlayed?[{rank:1,nickname:state.avatar.name,score:state.fireworksBest}]:[]},
   onOpen:()=>{releaseAllControls();jumpQueued=false;heading=null;verticalVelocity=0;multiplayer?.update({visible:false});el("game-shell").classList.add("fireworks-open");fireworksInert=[...el("game-shell").children].filter(n=>!n.classList.contains("vk-fireworks")&&!n.inert);for(const n of fireworksInert)n.inert=true;},
-  onClose:()=>{for(const n of fireworksInert)n.inert=false;fireworksInert=[];el("game-shell").classList.remove("fireworks-open");releaseAllControls();jumpQueued=false;if(world.castleTour?.active==="gallery")world.player.position.set(fireworksGalleryReturn.x,castleGalleryFloorY(fireworksGalleryReturn.x,fireworksGalleryReturn.z),fireworksGalleryReturn.z);canvas.focus({preventScroll:true});}
+  onClose:()=>{socialUI?.setRooftopHost?.(null);for(const n of fireworksInert)n.inert=false;fireworksInert=[];el("game-shell").classList.remove("fireworks-open");releaseAllControls();jumpQueued=false;if(world.castleTour?.active==="gallery")world.player.position.set(fireworksGalleryReturn.x,castleGalleryFloorY(fireworksGalleryReturn.x,fireworksGalleryReturn.z),fireworksGalleryReturn.z);canvas.focus({preventScroll:true});}
  });
  fireworksUI.open();
 }
@@ -2211,6 +2223,19 @@ function drawZoneMap(canvas,zoom=1,mini=false){
 
 }
 function characterProfileData(){return {avatar:{...state.avatar},coins:state.coins,displayedPins:[...state.displayedPins],activePin:state.activePin,items:owned(state),lanyardVisible:getLanyardVisible()};}
+function openPublicCharacterProfile(profile){
+  if(!socialUI?.isOpen()||!onlineMode||!profile?.avatar||previewEngine)return;
+  releaseAllControls();jumpQueued=false;el("game-shell").classList.add("profile-open");
+  if(!publicCharacterProfile)publicCharacterProfile=createCharacterProfile({
+    host:el("game-shell"),readOnly:true,
+    onPreview:canvas=>initAvatarPreview(canvas,publicCharacterProfileData.avatar),
+    onClose:()=>{disposeAvatarPreview();publicCharacterProfileData=null;releaseAllControls();jumpQueued=false;el("game-shell").classList.remove("profile-open");socialUI?.focusPeerMenu();},
+    renderPin:id=>pinById(id)?pinArtwork(pinById(id),"small"):""
+  });
+  publicCharacterProfileData=profile;
+  publicCharacterProfile.open({avatar:profile.avatar,displayedPins:profile.displayedPins});
+}
+let publicCharacterProfileData=null;
 function openCharacterProfile(){
   if(snowWhiteSession||fireworksUI?.isOpen())return;
   if(!state.avatar.starter||!worldEntered)return openCreator();
@@ -2534,7 +2559,7 @@ byId("close-panel").addEventListener("click",closePanel);
 ui.panel.addEventListener("click",e=>{if(e.target===ui.panel)closePanel();});
 // Unified keyboard + multi-touch controls. Movement is camera-relative on every device.
 function waveToPark(){
-  if(!fireworksUI?.isOpen()&&!interaction&&!meetGreets?.active&&!previewEngine&&ui.panel.classList.contains("hidden")){world.avatarParts.wave?.();if(!indoorRoom())multiplayer?.wave?.();}
+  if(!fireworksUI?.isOpen()&&!interaction&&!meetGreets?.active&&!previewEngine&&ui.panel.classList.contains("hidden")){world.avatarParts.wave?.();multiplayer?.wave?.();}
 }
 let jumpQueued=false;
 const worldControlsAvailable=()=>!fireworksUI?.isOpen()&&!snowWhiteSession&&!interaction&&!meetGreets?.active&&!previewEngine&&!settings.open&&!socialUI?.isOpen()&&!characterProfile?.isOpen()&&
@@ -2655,15 +2680,32 @@ document.addEventListener("pointerdown",resumeMusicOnGesture,{passive:true});
 document.addEventListener("keydown",resumeMusicOnGesture);
 document.addEventListener("visibilitychange",()=>{if(document.hidden)areaMusic.suspend();});
 
+function syncWorldSocial(dt,renderLobby=true){
+ if(!multiplayer)return;
+ if(fireworksUI?.isOpen()){
+  const lobby=fireworksUI.getLobbySocialFrame();
+  multiplayer.update(lobby?{...lobby,room:"fireworks-rooftop",gateOpened:state.gateOpened,dt,visible:onlineMode&&worldEntered&&!document.hidden}:{visible:false});
+  if(renderLobby)fireworksUI.setLobbyPlayers(lobby?1+multiplayer.getState().peers:1);
+  return;
+ }
+ const p=world.player.position,room=roomForWorld(world);
+ const visible=onlineMode&&worldEntered&&!meetGreets?.active&&(!interaction||!!room)&&creator.classList.contains("hidden")&&!document.hidden;
+ multiplayer.update({room,gateOpened:state.gateOpened,position:{x:p.x,y:p.y,z:p.z},yaw:world.player.rotation.y,avatar:state.avatar,dt,visible});
+}
 const gravity=-24,jumpImpulse=9;
 let lastMapPaint=-Infinity;
 engine.runRenderLoop(()=>{
   // The illustrated title and account form fully cover the 3D scene. Do not
   // burn mobile GPU time rendering the hidden park while signing in.
   const audioDt=Math.min(engine.getDeltaTime()/1000,.25);
-  if(previewEngine||!el("splash-screen").classList.contains("splash-dismissed")){updateEntranceMusic(audioDt);return;}
+  if(previewEngine||!el("splash-screen").classList.contains("splash-dismissed")){if(publicCharacterProfile?.isOpen())syncWorldSocial(Math.min(audioDt,.05),false);updateEntranceMusic(audioDt);return;}
   const dt=Math.min(engine.getDeltaTime()/1000,.05);
-  if(fireworksUI?.isOpen()){updateEntranceMusic(audioDt);return;}
+  if(fireworksUI?.isOpen()){
+    socialUI?.setRooftopHost?.(fireworksUI.isSocialLobby()?fireworksUI.getSocialHost():null);
+    syncWorldSocial(dt);
+    updateEntranceMusic(audioDt);return;
+  }
+  socialUI?.setRooftopHost?.(null);
   if(snowWhiteSession?.phase==="riding"){if(!document.hidden){updateSnowWhite(Math.min(engine.getDeltaTime()/1000,.10));world.scene.render();}updateEntranceMusic(audioDt);return;}
   const forwardInput=(keys.has("w")?1:0)-(keys.has("s")?1:0)+state.moveZ;
   const sideInput=(keys.has("d")?1:0)-(keys.has("a")?1:0)+state.moveX;
@@ -2684,8 +2726,14 @@ engine.runRenderLoop(()=>{
     const indoor=indoorRoom();
     const nextX=BABYLON.Scalar.Clamp(world.player.position.x+moveX*speed,indoor?indoor.x-indoor.halfW:-40,indoor?indoor.x+indoor.halfW:world.village?villageStreet.maxX:40);
     const nextZ=BABYLON.Scalar.Clamp(world.player.position.z+moveZ*speed,indoor?indoor.z-indoor.halfD:world.fantasyland?-119.5:world.mainStreet?street.worldMinZ:-58,indoor?indoor.z+indoor.halfD:145);
-    if(!blocksWalking(nextX,startZ))world.player.position.x=nextX;
-    if(!blocksWalking(world.player.position.x,nextZ))world.player.position.z=nextZ;
+    const scope=roomForWorld(world),player=world.player.position;
+    const stepBlocked=(x,z)=>{
+      if(blocksWalking(x,z))return true;
+      const y=Math.max(0,player.y+socialGroundY(scope,x,z)-socialGroundY(scope,player.x,player.z));
+      return multiplayer?.blocksMove({x:player.x,y:player.y,z:player.z},{x,y,z},{room:scope,gateOpened:state.gateOpened})||false;
+    };
+    if(!stepBlocked(nextX,startZ))player.x=nextX;
+    if(!stepBlocked(player.x,nextZ))player.z=nextZ;
     heading=Math.atan2(moveX,moveZ);
   }
   let turn=0;
@@ -2916,10 +2964,7 @@ engine.runRenderLoop(()=>{
   }
   updateInteraction(dt);
   meetGreets?.update(dt);
-  if(multiplayer){
-    const visible=onlineMode&&worldEntered&&!indoorRoom()&&!meetGreets?.active&&!interaction&&creator.classList.contains("hidden")&&!document.hidden;
-    multiplayer.update({zone:p.z>54?"esplanade":state.gateOpened?"park":null,gateOpened:state.gateOpened,position:{x:p.x,y:p.y,z:p.z},yaw:world.player.rotation.y,avatar:state.avatar,dt,visible});
-  }
+  syncWorldSocial(dt);
   updateEntranceMusic(audioDt);
   world.scene.render();
 });

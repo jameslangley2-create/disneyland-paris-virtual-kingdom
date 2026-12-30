@@ -7,9 +7,9 @@
   <meta name="description" content="Explore Disneyland Paris Virtual Kingdom, a browser-based 3D park world.">
   <title>Disneyland Paris Virtual Kingdom</title>
   <link rel="preload" as="image" href="./park-title.webp">
-  <link rel="stylesheet" href="./style.css?v=zoneaudio1">
-  <link rel="stylesheet" href="./online/social.css?v=park-social-dock1">
-  <link rel="stylesheet" href="./ui/character-profile.css?v=social-profile1">
+  <link rel="stylesheet" href="./style.css?v=accountonly1">
+  <link rel="stylesheet" href="./online/social.css?v=public-profile1">
+  <link rel="stylesheet" href="./ui/character-profile.css?v=public-profile1">
   <link rel="stylesheet" href="./ui/emporium-shop.css?v=shopcatalogue1">
   <link rel="stylesheet" href="./ui/snow-white-ride.css?v=1">
   <link rel="stylesheet" href="./models/fireworks/fireworks.css?v=progress1">
@@ -30,9 +30,8 @@
           <div class="account-title-options" id="account-title-options">
             <button id="account-action" class="title-account-action title-secondary" type="button" aria-haspopup="dialog" disabled>Sign In</button>
             <button id="account-register" class="title-account-action title-primary" type="button" aria-haspopup="dialog" disabled>Create Account</button>
-            <button id="play-guest" class="title-account-action title-secondary" type="button" hidden>Play as Guest</button>
           </div>
-          <button id="click-to-play" class="title-action title-guest" type="button" disabled>Loading Park…</button>
+          <button id="click-to-play" class="title-action hidden" type="button" disabled hidden>Enter Online Park</button>
           <small id="account-state" role="status">Preparing the park…</small>
           <div class="title-footer"><button type="button" class="title-action" id="open-settings" aria-haspopup="dialog">Settings</button><small class="park-credit">0.4 · By WEEZYJIM</small></div>
         </div>
@@ -162,6 +161,6 @@
     <div class="loading" id="loading"><div class="loading-star">✦</div><strong>Welcome to Virtual Kingdom</strong><small>The Esplanade is waiting</small></div>
   </main>
   <script type="module" src="./online/active-player-count.js?v=1"></script>
-  <script type="module" src="./game.js?v=castuniforms1"></script>
+  <script type="module" src="./game.js?v=roomshared1"></script>
 </body>
 </html>

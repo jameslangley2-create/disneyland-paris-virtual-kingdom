@@ -64,14 +64,14 @@ function thumb(slot,a,empty){
  svg.innerHTML=p;if(empty)svg.classList.add("vkcp-thumb-empty");return svg;
 }
 
-export function createCharacterProfile({host,onPreview,onClose,onEdit,onWardrobe,onSettings,onLanyardToggle,onNavigate,renderPin}={}){
+export function createCharacterProfile({host,onPreview,onClose,onEdit,onWardrobe,onSettings,onLanyardToggle,onNavigate,renderPin,readOnly=false}={}){
  if(!host)throw new TypeError("Character profile requires a host");
- let opened=false, priorFocus=null, data={}, destroyed=false;
- const root=make("section","vkcp");root.hidden=true;root.setAttribute("role","dialog");root.setAttribute("aria-modal","true");root.setAttribute("aria-label","Character profile");
+ let opened=false, priorFocus=null, data={}, destroyed=false,priorInert=false;
+ const root=make("section","vkcp"+(readOnly?" vkcp-public":""));root.hidden=true;root.setAttribute("role","dialog");root.setAttribute("aria-modal","true");root.setAttribute("aria-label",readOnly?"Public character profile":"Character profile");
  const scroll=make("div","vkcp-scroll"), header=make("header","vkcp-header");
- const closeBtn=button("vkcp-back","",()=>close());closeBtn.setAttribute("aria-label","Back to park");closeBtn.append(icon("back"));
+ const closeBtn=button("vkcp-back","",()=>close());closeBtn.setAttribute("aria-label",readOnly?"Back to player menu":"Back to park");closeBtn.append(icon("back"));
  const brand=make("span","vkcp-brand","Virtual Kingdom"), coins=make("div","vkcp-coins"), coinsValue=make("strong","vkcp-coins-value");coins.append(icon("coin"),coinsValue,make("small","","Park Coins"));
- header.append(closeBtn,brand,coins); const frame=make("main","vkcp-frame");
+ header.append(closeBtn,brand,readOnly?make("span","vkcp-public-label","Public profile"):coins); const frame=make("main","vkcp-frame");
  const mast=make("div","vkcp-mast"), crown=make("div","vkcp-crown","✦"), heading=make("h1","","Character"), name=make("p","vkcp-name");mast.append(crown,heading,name);
  const stage=make("div","vkcp-stage"), left=make("div","vkcp-slots vkcp-left"), right=make("div","vkcp-slots vkcp-right"), preview=make("div","vkcp-preview");
  const canvas=make("canvas","vkcp-canvas");canvas.setAttribute("aria-label","Rotating full-body character preview");preview.append(make("div","vkcp-glow"),canvas);
@@ -85,7 +85,7 @@ export function createCharacterProfile({host,onPreview,onClose,onEdit,onWardrobe
  ["accessories","Accessories","glasses",right,()=>action(onWardrobe)],
  ["lanyard","Lanyard",null,right,()=>navigate("lanyard")]];
  const slotElements=slots.map(([id,label,key,col,fn])=>{
-  const b=button("vkcp-slot","",fn), art=make("span","vkcp-slot-art"), text=make("span","vkcp-slot-text"), labelEl=make("strong","",label), detail=make("span","vkcp-slot-detail");
+  const b=readOnly?make("div","vkcp-slot"):button("vkcp-slot","",fn), art=make("span","vkcp-slot-art"), text=make("span","vkcp-slot-text"), labelEl=make("strong","",label), detail=make("span","vkcp-slot-detail");
   text.append(labelEl,detail);b.append(art,text);col.append(b);return {id,label,key,b,art,detail};
  });
  stage.append(left,preview,right);
@@ -94,13 +94,13 @@ export function createCharacterProfile({host,onPreview,onClose,onEdit,onWardrobe
  const actions=make("div","vkcp-actions");
  for(const [label,i,fn] of [["Edit appearance","edit",onEdit],["Wardrobe","wardrobe",onWardrobe],...onSettings?[["Settings","settings",onSettings]]:[]]){const b=button("vkcp-action","",()=>action(fn));b.append(icon(i),make("span","",label));actions.append(b);}
  const toggleLanyard=onLanyardToggle?button("vkcp-action","Hide wearable lanyard",()=>onLanyardToggle()):null;if(toggleLanyard)actions.append(toggleLanyard);
- frame.append(mast,stage,pinSection,actions);scroll.append(header,frame);
+ frame.append(mast,stage,pinSection);if(!readOnly)frame.append(actions);scroll.append(header,frame);
  const nav=make("nav","vkcp-nav");nav.setAttribute("aria-label","Park menus");
  for(const [label,value] of [["Character","character"],["Lanyard","lanyard"],["Backpack","backpack"],["Quests","quests"],["Map","map"]]){
   const b=button("vkcp-nav-btn","",()=>{if(value!=="character")navigate(value);});
   if(value==="character")b.setAttribute("aria-current","page");b.append(icon(value),make("span","",label));nav.append(b);
  }
- root.append(scroll,nav);host.append(root);
+ root.append(scroll);if(!readOnly)root.append(nav);host.append(root);
  function update(next={}){
   if(destroyed)return;data={...data,...next};const a=data.avatar||{}, pins=Array.isArray(data.displayedPins)?data.displayedPins.filter(id=>typeof id==="string"):[];
   if(toggleLanyard)toggleLanyard.textContent=data.lanyardVisible===false?"Show wearable lanyard":"Hide wearable lanyard";
@@ -109,13 +109,14 @@ export function createCharacterProfile({host,onPreview,onClose,onEdit,onWardrobe
    const detail=s.id==="face"?title(a.face||"Face")+(a.beard&&a.beard!=="none"?" · "+title(a.beard):""):s.id==="lanyard"?pins.length+" displayed":slotName(a,s.key);
    s.detail.textContent=detail;s.b.setAttribute("aria-label",s.label+": "+detail);s.art.replaceChildren(thumb(s.id,a,detail==="Not equipped"));
   }
-  pinCount.textContent=pins.length+" / 15 displayed"+(pins.length>5?" · +"+(pins.length-5)+" more":"");
+  pinCount.textContent=pins.length+" / 15 displayed"+(!readOnly&&pins.length>5?" · +"+(pins.length-5)+" more":"");
   pinBoard.replaceChildren();
-  for(let i=0;i<5;i++){
-   const id=pins[i], b=button("vkcp-pin"+(!id?" vkcp-pin-empty":"")+(id&&id===data.activePin?" vkcp-pin-active":""),"",()=>navigate("lanyard"));
-   b.setAttribute("aria-label",id?(id===data.activePin?"Active pin: ":"Displayed pin: ")+title(id.replace(/-/g," ")):"Empty pin slot, open lanyard");
+  for(let i=0;i<(readOnly?15:5);i++){
+   const id=pins[i], cls="vkcp-pin"+(!id?" vkcp-pin-empty":"")+(!readOnly&&id&&id===data.activePin?" vkcp-pin-active":"");
+   const b=readOnly?make("div",cls):button(cls,"",()=>navigate("lanyard"));
+   b.setAttribute("aria-label",id?(id===data.activePin?"Active pin: ":"Displayed pin: ")+title(id.replace(/-/g," ")):readOnly?"Empty pin slot":"Empty pin slot, open lanyard");
    let art; if(id){try{art=renderPin?.(id);}catch{}}
-   if(typeof art==="string"&&art.trim())b.innerHTML=art;else if(art instanceof Node)b.append(art);else b.textContent=id?"✦":"+";
+   if(typeof art==="string"&&art.trim())b.innerHTML=art;else if(art instanceof Node)b.append(art);else b.textContent=id?"✦":readOnly?"—":"+";
    pinBoard.append(b);
   }
  }
@@ -123,11 +124,11 @@ export function createCharacterProfile({host,onPreview,onClose,onEdit,onWardrobe
   if(destroyed)return;
   update(next);
   if(opened)return;
-  priorFocus=document.activeElement;opened=true;root.hidden=false;scroll.scrollTop=0;closeBtn.focus({preventScroll:true});
+  priorFocus=document.activeElement;priorInert=root.inert;if(readOnly)root.inert=false;opened=true;root.hidden=false;scroll.scrollTop=0;closeBtn.focus({preventScroll:true});
   try{onPreview?.(canvas)}catch(e){close();throw e;}
  }
  function close(){
-  if(!opened)return;opened=false;root.hidden=true;try{onClose?.()}finally{if(priorFocus?.isConnected&&!priorFocus.closest("[hidden]"))priorFocus.focus({preventScroll:true});priorFocus=null;}
+  if(!opened)return;opened=false;root.hidden=true;if(readOnly)root.inert=priorInert;try{onClose?.()}finally{if(priorFocus?.isConnected&&!priorFocus.closest("[hidden]"))priorFocus.focus({preventScroll:true});priorFocus=null;}
  }
  function keyboard(e){
   if(!opened)return;if(e.key==="Escape"){e.preventDefault();e.stopPropagation();close();return;}

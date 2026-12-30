@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {readFile} from 'node:fs/promises';
+import {readFile,readdir} from 'node:fs/promises';
 import {resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
 const {PGlite}=await import(process.env.PGLITE_MODULE?pathToFileURL(resolve(process.env.PGLITE_MODULE)).href:'@electric-sql/pglite');
@@ -20,7 +20,7 @@ await db.exec(`
  grant usage on schema realtime to authenticated,anon;
  create role service_role;
 `);
-for(const filename of ['20261229160000_virtual_kingdom_online.sql','20261229164000_virtual_kingdom_admin.sql','20261229184830_virtual_kingdom_multiplayer_rollout_gate.sql','20261229220426_private_social_pilot.sql','20261229225737_social_avatar_appearance.sql']){
+for(const filename of ['20261229160000_virtual_kingdom_online.sql','20261229164000_virtual_kingdom_admin.sql','20261229184830_virtual_kingdom_multiplayer_rollout_gate.sql','20261229220426_private_social_pilot.sql','20261229224318_social_fantasyland_bounds.sql','20261229225737_social_avatar_appearance.sql',...(await readdir(new URL('../supabase/migrations/',import.meta.url))).filter(n=>n.endsWith('_indoor_social_rooms.sql'))]){
  await db.exec(await readFile(new URL('../supabase/migrations/'+filename,import.meta.url),'utf8'));
 }
 const first=async(sql,args=[])=> (await db.query(sql,args)).rows[0];
@@ -72,6 +72,33 @@ try{
  assert.equal((await sync()).friends.length,0);
  await impersonate(B);assert.equal((await sync('park',{x:0,y:0,z:0})).peers.length,0);
  await impersonate(A);assert.equal((await sync()).peers.length,0);assert.equal((await sync('village',{x:50,y:0,z:120})).peers.length,0);
+ // Two identities in each shared room; overlapping rooftop/park coordinates
+ // still remain distinct. No account-specific data or wallet is returned.
+ const rooms=[
+  ['hotel-lobby',{x:160,y:0,z:5}],['caseys',{x:210,y:0,z:4}],
+  ['storybook',{x:260,y:0,z:4}],['castle-gallery',{x:310,y:4.245,z:-14.5}],
+  ['castle-cavern',{x:365,y:0,z:5}],['emporium',{x:440,y:0,z:5}],
+  ['boutique',{x:500,y:0,z:5}],['disney-co',{x:550,y:0,z:5}],
+  ['candy-palace',{x:600,y:0,z:5}],['fireworks-rooftop',{x:0,y:.425,z:-5.6}]
+ ];
+ for(const [zone,p] of rooms){
+  await impersonate(A);assert.equal((await sync(zone,p)).peers.length,0);
+  await impersonate(B);let indoor=await sync(zone,{...p,x:p.x+1});
+  assert.equal(indoor.peers[0].id,a.id,zone);assert(!JSON.stringify(indoor).includes('example.com'));
+  await impersonate(A);assert.equal((await sync(zone,p)).peers[0].id,b.id,zone);
+  await assert.rejects(sync(zone,{...p,x:p.x+1000}),/invalid social position/i);
+  await assert.rejects(sync('unknown-room',p),/invalid social position/i);
+ }
+ await impersonate(A);assert.equal((await chat('Hi!')).status,'sent');
+ await impersonate(B);let rooftop=await sync('fireworks-rooftop',{x:1,y:.425,z:-5.6});
+ assert.equal(rooftop.messages.at(-1).text,'Hi!');assert.equal(rooftop.peers[0].id,a.id);
+ const roofMessage=rooftop.messages.at(-1).id;
+ const park=await sync('park',{x:1,y:.425,z:-5.6});assert.equal(park.messages.length,0);assert.equal(park.peers.length,0);
+ assert.equal((await report(roofMessage)).status,'not_found');
+ await impersonate(A);assert.equal((await sync('fireworks-rooftop',{x:0,y:.425,z:-5.6})).peers.length,0);
+ // The solo game sends a null location; player no longer visible to others.
+ await sync(null,null);await impersonate(B);assert.equal((await sync('fireworks-rooftop',{x:1,y:.425,z:-5.6})).peers.length,0);
+ await impersonate(A);
  assert(await leave());assert.equal((await chat('Hello!')).status,'unavailable');
  await impersonate(B);await sync('esplanade',{x:0,y:0,z:110});await db.exec('reset role');await db.query('update vk_private.social_presence set updated_at=now()-interval \'19 seconds\' where user_id=$1',[B]);await impersonate(A);assert.equal((await sync()).peers.length,0);
  await db.exec('reset role');await db.query('update vk_private.profiles set suspended_at=now() where user_id=$1',[B]);

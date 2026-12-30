@@ -76,3 +76,12 @@
  .vkcp-pin-section{margin-bottom:9px}
  .vkcp-slot-art .vkcp-thumb{max-width:115px;max-height:100%}
 }
+
+/* A visitor sees the equipped appearance, never the other's wallet or actions. */
+.vkcp-public-label{justify-self:end;text-align:right;color:#e5c57c;text-transform:uppercase;letter-spacing:.09em;font-size:clamp(9px,2.2vw,12px);font-weight:700}
+.vkcp-public .vkcp-slot,.vkcp-public .vkcp-pin{cursor:default}
+.vkcp-public .vkcp-pin-board{grid-template-columns:repeat(5,minmax(0,1fr))}
+.vkcp-public .vkcp-pin{max-width:78px}
+.vkcp-public .vkcp-pin-empty{opacity:.38}
+.vkcp-public .vkcp-frame{padding-bottom:18px}
+@media(min-width:700px){.vkcp-public .vkcp-pin-board{grid-template-columns:repeat(15,minmax(0,1fr))}}

@@ -224,3 +224,14 @@
  .vk-social-quick-chips{gap:4px}
  .vk-social-codes[open]{max-height:53%;overflow:auto;overscroll-behavior:contain}
 }
+
+.vk-social-character-button{display:block;width:100%;margin:12px 0 7px;min-height:44px;font-size:13px}
+/* In rooftop social mode, the existing menu lives inside the fireworks layer. */
+.vk-social.vk-social-rooftop{z-index:20}
+.vk-social-rooftop .vk-social-rail{position:absolute;top:max(9px,env(safe-area-inset-top));left:max(9px,env(safe-area-inset-left));bottom:auto;transform:none;display:flex;gap:5px}
+.vk-social-rooftop .vk-social-rail[hidden]{display:none!important}
+.vk-social-rooftop .vk-social-launch{width:auto;height:auto;min-height:40px;padding:8px 12px;flex-direction:row}
+.vk-social-rooftop .vk-social-preview{display:none}
+.vk-social-rooftop .vk-social-panel{top:calc(57px + env(safe-area-inset-top));left:max(9px,env(safe-area-inset-left));bottom:auto;transform:none;width:min(410px,calc(100% - 18px));height:min(500px,calc(100% - 75px - env(safe-area-inset-bottom)))}
+#game-shell.profile-open .vk-fireworks .vk-social-rooftop{visibility:hidden}
+@media(max-height:460px) and (orientation:landscape){.vk-social-rooftop .vk-social-launch{min-height:34px;padding:5px 8px}.vk-social-rooftop .vk-social-panel{top:45px;height:calc(100% - 51px)}}

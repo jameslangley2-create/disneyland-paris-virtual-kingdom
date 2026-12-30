@@ -23,9 +23,9 @@ const safeTime=value=>{const date=new Date(value);return Number.isNaN(+date)?"":
 const statuses={sent:"Sent.",requested:"Friend request sent.",request_sent:"Friend request sent.",accepted:"You’re now friends.",declined:"Friend request declined.",removed:"Friend removed.",blocked:"Player blocked.",unblocked:"Player unblocked.",reported:"Message reported.",already_reported:"You’ve already reported this message.",rate_limited:"Please wait a moment before trying again.",not_found:"This guest or item is no longer available. To add a friend, both guests must be in the same zone.",invalid:"This action is unavailable; check your request.",unavailable:"Social features are unavailable here.",already_friends:"You’re already friends.",already_requested:"A friend request is already pending.",not_allowed:"This action is unavailable.",invalid_phrase:"Choose a park-approved phrase.",invalid_player:"Check the player code and try again.",offline:"Connect to the park to use this feature.",error:"Something went wrong. Please try again."};
 function resultMessage(result,fallback){return statuses[result?.status]||fallback;}
 
-export function createSocialUI({host,sendChat,friendAction,reportMessage,onOpen=()=>{},onClose=()=>{},toast=()=>{}}){
+export function createSocialUI({host,sendChat,friendAction,reportMessage,getPeerProfile,viewCharacter,onOpen=()=>{},onClose=()=>{},toast=()=>{}}){
   if(!host)throw Error("Social UI requires a host");
-  let enabled=false,mode=null,activeTab="friends",selectedPeer=null,lastFocus=null,unread=0,revision=0;
+  let enabled=false,mode=null,activeTab="friends",selectedPeer=null,lastFocus=null,unread=0,revision=0,rooftopHost=null,priorRooftopInert=false;
   let self=null,peers=[],messages=[],friends=[],latest=new Set(),started=false,chatSignature="",friendsSignature="";
   const pending=new Set(),reports=new Set();
   const wrapper=el("section","vk-social");wrapper.hidden=true;wrapper.setAttribute("aria-label","Park social");
@@ -187,6 +187,17 @@ export function createSocialUI({host,sendChat,friendAction,reportMessage,onOpen=
     }
     row.append(avatar,detail,controls);return row;
   }
+  async function openPeerCharacter(id){
+    if(!enabled||mode!=="friends"||selectedPeer?.id!==id||!validCode(id)||!peers.some(p=>p.id===id)||pending.has("profile:"+id))return;
+    const token=revision;pending.add("profile:"+id);renderFriends(true);say("Loading character…");
+    try{
+      const profile=await getPeerProfile?.(id);
+      if(token!==revision||mode!=="friends"||selectedPeer?.id!==id)return;
+      if(!profile||profile.id!==id||!peers.some(p=>p.id===id)||friends.some(f=>f.id===id&&f.status==="blocked")){say("This guest is no longer nearby.");return;}
+      say("");viewCharacter?.(profile);
+    }catch{if(token===revision&&selectedPeer?.id===id)say("Unable to view this character. Try again.");}
+    finally{if(token===revision){pending.delete("profile:"+id);if(mode==="friends")renderFriends(true);}}
+  }
   function renderFriends(force=false){
     const sig=JSON.stringify([self?.id,activeTab,selectedPeer,peers,friends,[...pending]]);
     if(!force&&sig===friendsSignature)return;friendsSignature=sig;
@@ -195,7 +206,13 @@ export function createSocialUI({host,sendChat,friendAction,reportMessage,onOpen=
     for(const [key,b] of Object.entries(tabButtons)){b.setAttribute("aria-pressed",String(key===activeTab));b.textContent=key==="requests"&&incoming.length?"Requests ("+incoming.length+")":key[0].toUpperCase()+key.slice(1);}
     if(selectedPeer){
       const knownPeer=known.get(selectedPeer.id),peer=knownPeer||peers.find(p=>p.id===selectedPeer.id)||selectedPeer;
-      friendList.append(el("div","vk-social-section-label","Player profile"),rowFor(peer,peers.some(p=>p.id===peer.id)));
+      const nearby=peers.some(p=>p.id===peer.id);
+      friendList.append(el("div","vk-social-section-label","Player menu"),rowFor(peer,nearby));
+      if(getPeerProfile&&viewCharacter&&peer.status!=="blocked"){
+        const view=button(pending.has("profile:"+peer.id)?"Loading character…":"View Character","vk-social-secondary vk-social-character-button",()=>openPeerCharacter(peer.id),"View Character: "+cleanName(peer.nickname));
+        view.disabled=!nearby||pending.has("profile:"+peer.id);friendList.append(view);
+        if(!nearby)friendList.append(el("small","vk-social-help","Character details are available when this player is nearby."));
+      }
       const code=el("p","vk-social-help","Public code: "+(validCode(peer.id)?peer.id:"Unavailable"));friendList.append(code);
       friendList.append(button("Back to nearby players","vk-social-secondary",()=>{selectedPeer=null;activeTab="nearby";renderFriends(true);}));
     }else if(activeTab==="friends"){
@@ -211,7 +228,11 @@ export function createSocialUI({host,sendChat,friendAction,reportMessage,onOpen=
     }else if(activeTab==="nearby"){
       const list=peers.filter(p=>validCode(p.id)&&p.id!==self?.id&&known.get(p.id)?.status!=="blocked");
       if(!list.length)friendList.append(empty("No nearby players","Other signed-in guests will appear here when they’re close."));
-      else list.forEach(p=>friendList.append(rowFor(known.get(p.id)||p,true)));
+      else list.forEach(p=>{
+        const row=rowFor(known.get(p.id)||p,true);
+        if(getPeerProfile&&viewCharacter){const open=button("View","vk-social-secondary",()=>showPeer(p),"View player "+cleanName(p.nickname));row.querySelector(".vk-social-row-actions")?.prepend(open);}
+        friendList.append(row);
+      });
     }else{
       const list=friends.filter(f=>f.status==="blocked");
       if(!list.length)friendList.append(empty("No blocked players","Blocked players won't appear in your chat."));
@@ -262,6 +283,15 @@ export function createSocialUI({host,sendChat,friendAction,reportMessage,onOpen=
     if(lastFocus?.isConnected&&(wrapper.contains(lastFocus)||rail.contains(lastFocus)))lastFocus.focus({preventScroll:true});
     lastFocus=null;
   }
+  function setRooftopHost(next=null){
+    if(rooftopHost===next)return;
+    close();
+    if(next&&!rooftopHost)priorRooftopInert=wrapper.inert;
+    rooftopHost=next;
+    wrapper.classList.toggle("vk-social-rooftop",!!next);
+    if(next){wrapper.inert=false;rail.classList.remove("vk-social-dock");wrapper.prepend(rail);next.append(wrapper);context.children[1].textContent="Rooftop chat";}
+    else{wrapper.inert=priorRooftopInert;if(dock){rail.classList.add("vk-social-dock");dock.append(rail);}host.append(wrapper);context.children[1].textContent="Zone chat";}
+  }
   function setEnabled(value){
     const next=!!value;if(next===enabled)return;
     if(!next){revision++;close();self=null;peers=[];messages=[];friends=[];latest.clear();started=false;unread=0;reports.clear();pending.clear();chatSignature=friendsSignature="";refreshBadges();search.value="";choices.value="";addInput.value="";codeDisplay.value="";codeArea.open=false;selectedPeer=null;activeTab="friends";refreshChatInputs();addButton.disabled=true;say("");}
@@ -299,5 +329,5 @@ export function createSocialUI({host,sendChat,friendAction,reportMessage,onOpen=
   for(const type of ["pointerdown","pointerup","click","touchstart","touchmove","wheel"]){
     wrapper.addEventListener(type,e=>e.stopPropagation(),{passive:true});rail.addEventListener(type,e=>e.stopPropagation(),{passive:true});
   }
-  return {setEnabled,setData,openFriends,openChat,showPeer,close,isOpen:()=>mode!==null,destroy(){close();setEnabled(false);rail.remove();wrapper.remove();}};
+  return {setEnabled,setData,setRooftopHost,openFriends,openChat,showPeer,focusPeerMenu:()=>{if(mode==="friends")(friendList.querySelector(".vk-social-character-button:not(:disabled)")||panel).focus({preventScroll:true});},close,isOpen:()=>mode!==null,destroy(){close();setEnabled(false);rail.remove();wrapper.remove();}};
 }

@@ -1,0 +1,50 @@
+// Explicit, shared, public spaces only. Interior identities come from room
+// state, not coordinate guessing: the rooftop has its own scene/coordinates.
+// Keep these envelopes in sync with vk_private.social_valid_position.
+import {castleGalleryFloorY} from '../models/castle/interior-layout.js?v=hall1';
+import {rooftopFloor} from '../models/fireworks/lobby-layout.js?v=walk1';
+const box=(x,z,halfW,halfD,maxY=3.1)=>Object.freeze({minX:x-halfW,maxX:x+halfW,minZ:z-halfD,maxZ:z+halfD,maxY});
+export const SOCIAL_ROOMS=Object.freeze({
+ 'hotel-lobby':box(160,0,12.8,11),
+ 'caseys':box(210,0,10.8,10),
+ 'storybook':box(260,0,8.5,8.6),
+ 'castle-gallery':box(310,0,17,18,4.25),
+ 'castle-cavern':box(365,0,18,15),
+ 'emporium':box(440,0,10,9),
+ 'boutique':box(500,0,10,9),
+ 'disney-co':box(550,0,10,9),
+ 'candy-palace':box(600,0,10,9),
+ 'fireworks-rooftop':Object.freeze({minX:-9.5,maxX:9.5,minZ:-8.33,maxZ:4.83,maxY:3.1})
+});
+export const knownRoom=room=>typeof room==='string'&&Object.hasOwn(SOCIAL_ROOMS,room);
+export const roomForWorld=world=>world?.castleTour?.active==='gallery'?'castle-gallery':world?.castleTour?.active==='cavern'?'castle-cavern':world?.lobby?.inside?'hotel-lobby':world?.caseys?.inside?'caseys':world?.storybook?.inside?'storybook':world?.emporium?.inside?'emporium':world?.boutique?.inside?'boutique':world?.disneyCo?.inside?'disney-co':world?.candy?.inside?'candy-palace':null;
+export const maxSocialY=zone=>knownRoom(zone)?SOCIAL_ROOMS[zone].maxY:3.1;
+export function inSocialRoom(p,room){
+ const b=knownRoom(room)?SOCIAL_ROOMS[room]:null;
+ return !!b&&!!p&&[p.x,p.y,p.z].every(Number.isFinite)&&p.x>=b.minX&&p.x<=b.maxX&&p.z>=b.minZ&&p.z<=b.maxZ&&p.y>=0&&p.y<=b.maxY;
+}
+export function socialGroundY(zone,x,z){
+ if(zone==='fireworks-rooftop')return rooftopFloor(x,z);
+ if(zone==='castle-gallery')return castleGalleryFloorY(x,z);
+ return 0;
+}
+export const socialAvatarScale=zone=>zone==='fireworks-rooftop'?.73:1;
+
+// Swept circular body test. A local guest already overlapping a peer may
+// always walk out (e.g. two simultaneous arrivals at the shop spawn).
+// A normal move cannot pass through the occupied disk even if its endpoint
+// lands beyond the other player. Caller resolves axes separately to slide.
+export function peerBlocksStep(from,to,peer,radius=.70){
+ if(!from||!to||!peer||![from.x,from.y,from.z,to.x,to.y,to.z,peer.x,peer.y,peer.z,radius].every(Number.isFinite)||radius<=0)return false;
+ // Only guests sharing the same floor/body-height envelope collide.
+ if(Math.min(from.y,to.y)-peer.y>1.5||peer.y-Math.max(from.y,to.y)>1.5)return false;
+ const fx=from.x-peer.x,fz=from.z-peer.z,tx=to.x-peer.x,tz=to.z-peer.z,dx=tx-fx,dz=tz-fz,d2=fx*fx+fz*fz,r2=radius*radius,end2=tx*tx+tz*tz;
+ const length2=dx*dx+dz*dz;
+ if(length2<1e-10)return false;
+ if(d2<r2){
+  // Strictly escaping, never move deeper or tunnel across the peer centre.
+  return end2<d2-1e-8 || fx*dx+fz*dz<-1e-8;
+ }
+ const t=Math.max(0,Math.min(1,-(fx*dx+fz*dz)/length2));
+ return (fx+t*dx)**2+(fz+t*dz)**2<r2-1e-8;
+}

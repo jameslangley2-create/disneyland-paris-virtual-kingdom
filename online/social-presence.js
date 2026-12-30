@@ -2,27 +2,30 @@
 // disabled; the database RPC binds every write to auth.uid() and returns only
 // canonical public profiles within the caller's active zone.
 import {publicNickname} from './multiplayer.js?v=character-master1';
-import {normalizePeerAppearance,createPeerAvatar} from "./peer-avatar.js?v=1";
+import {normalizePeerAppearance,createPeerAvatar} from "./peer-avatar.js?v=room-shared1";
+import {knownRoom,inSocialRoom,maxSocialY,socialGroundY,socialAvatarScale,peerBlocksStep} from "./social-rooms.js?v=1";
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const idOK=v=>typeof v==='string'&&UUID.test(v);
 const finite=n=>typeof n==='number'&&Number.isFinite(n);
 const clamp=(n,a,b)=>Math.min(b,Math.max(a,n));
 const angle=n=>Math.atan2(Math.sin(n),Math.cos(n));
 const TICK=1400,IDLE=2800,INDOOR=4200,RETRY=3500,TTL=18000;
-export function socialZone(position,gateOpened,visible=true){
+export function socialZone(position,gateOpened,visible=true,room=null){
  if(!visible||!position||![position.x,position.y,position.z].every(finite))return null;
+ if(room!=null)return knownRoom(room)&&(room==='hotel-lobby'||gateOpened)&&inSocialRoom(position,room)?room:null;
  const {x,y,z}=position;if(y<-.1||y>3.1)return null;
  if(x>40&&x<=124&&z>=113&&z<=129)return 'village';
  if(x< -40||x>40||z< -119.5||z>145)return null;
  return z>54?'esplanade':gateOpened?'park':null;
 }
 function packetPosition(position,zone){
+ if(knownRoom(zone))return inSocialRoom(position,zone)?position:null;
  if(!position||![position.x,position.y,position.z].every(finite)||position.y<0||position.y>3.1)return null;
  if(zone==='village')return position.x>40&&position.x<=124&&position.z>=113&&position.z<=129?position:null;
  if(position.x< -40||position.x>40)return null;
  return zone==='esplanade'&&position.z>54&&position.z<=145||zone==='park'&&position.z>=-119.5&&position.z<=54?position:null;
 }
-const shortPosition=p=>({x:Math.round(p.x*100)/100,y:Math.round(clamp(p.y,0,3.1)*100)/100,z:Math.round(p.z*100)/100});
+const shortPosition=(p,z)=>({x:Math.round(p.x*100)/100,y:Math.round(clamp(p.y,0,maxSocialY(z))*100)/100,z:Math.round(p.z*100)/100});
 function profile(p){return idOK(p?.id)?{id:p.id.toLowerCase(),nickname:publicNickname(p.nickname)}:null;}
 export function normalizeSocialData(input,zone){
  const self=profile(input?.self);if(!self)return null;
@@ -43,7 +46,7 @@ export function normalizeSocialData(input,zone){
 }
 export function createSocialPresence({client,user,world,onStatus=()=>{},onPeer=()=>{},onData=()=>{},now=()=>performance.now(),rigFactory=createPeerAvatar,compact=!!globalThis.window?.matchMedia?.('(pointer: coarse)')?.matches}={}){
  const authorized=!!(client?.rpc&&user?.id);
- const peers=new Map();let latest=null,desired=null,generation=0,pending=false,destroyed=false,nextAt=-Infinity,lastStatus='',lastData=null,lastSent=null,pendingWave=false,lastWave=-Infinity,lastSuccess=-Infinity,initialized=false;
+ const peers=new Map();let latest=null,desired=null,activeScene=null,generation=0,pending=false,destroyed=false,nextAt=-Infinity,lastStatus='',lastData=null,lastSent=null,pendingWave=false,lastWave=-Infinity,lastSuccess=-Infinity,initialized=false;
  function emit(state){const status={state,zone:desired,peers:peers.size};const s=JSON.stringify(status);if(s!==lastStatus){lastStatus=s;try{onStatus(status);}catch(_){}}}
  function deliver(data){lastData=data;try{onData(data);}catch(_){}}
  function disposePeer(p){try{p.rig?.dispose();}catch(_){}p.rig=null;}
@@ -78,7 +81,7 @@ export function createSocialPresence({client,user,world,onStatus=()=>{},onPeer=(
   }).finally(()=>{pending=false;if(!destroyed&&generation!==token){nextAt=-Infinity;schedulePoll(latest);}});
  }
  function animate(frame,t){
-  if(!desired||!frame?.position)return;
+  if(!desired||!activeScene||!frame?.position)return;
   const near=[];
   for(const [id,p] of peers){if(t-p.lastSeen>TTL){disposePeer(p);peers.delete(id);continue;}near.push([p,Math.hypot(p.target.x-frame.position.x,p.target.z-frame.position.z)]);}
   near.sort((a,b)=>a[1]-b[1]);const selected=near.filter(x=>x[1]<56).slice(0,compact?8:12),visible=new Set(selected.map(x=>x[0]));
@@ -87,7 +90,7 @@ export function createSocialPresence({client,user,world,onStatus=()=>{},onPeer=(
   for(const p of peers.values()){
    if(!visible.has(p)){disposePeer(p);continue;}
    if(p.rig&&typeof p.rig.highDetail==="boolean"&&p.rig.highDetail!==high.has(p)&&!built)disposePeer(p);
-   if(!p.rig){if(p.retryAt>t||built)continue;built=true;try{p.position={...p.target};p.yaw=p.targetYaw;p.rig=rigFactory(world.scene,p.look,()=>{if(!destroyed&&peers.has(p.id)&&latest?.position&&Math.hypot(latest.position.x-p.position.x,latest.position.z-p.position.z)<6)onPeer({id:p.id,nickname:p.nickname});},{highDetail:high.has(p)});}catch(error){console.warn("Peer avatar temporarily unavailable",error);p.retryAt=t+RETRY;continue;}}
+   if(!p.rig){if(p.retryAt>t||built)continue;built=true;try{p.position={...p.target};p.yaw=p.targetYaw;p.rig=rigFactory(activeScene,p.look,()=>{if(!destroyed&&desired&&activeScene&&peers.get(p.id)===p&&p.rig&&now()-p.lastSeen<=TTL&&latest?.position)onPeer({id:p.id,nickname:p.nickname});},{highDetail:high.has(p),groundAt:(x,z)=>socialGroundY(desired,x,z)});p.rig.root.scaling?.setAll?.(socialAvatarScale(desired));}catch(error){console.warn("Peer avatar temporarily unavailable",error);p.retryAt=t+RETRY;continue;}}
    const dt=clamp(finite(frame.dt)?frame.dt:1/60,0,.1),factor=1-Math.exp(-dt*5.5),d=Math.hypot(p.target.x-p.position.x,p.target.y-p.position.y,p.target.z-p.position.z);
    if(d>12)p.position={...p.target};else for(const k of ['x','y','z'])p.position[k]+=(p.target[k]-p.position[k])*factor;
    p.yaw+=angle(p.targetYaw-p.yaw)*factor;p.rig.root.position.set(p.position.x,p.position.y,p.position.z);p.rig.root.rotation.y=p.yaw;p.rig.step(dt,d>.07,t<p.waveUntil);
@@ -95,15 +98,24 @@ export function createSocialPresence({client,user,world,onStatus=()=>{},onPeer=(
  }
  function update(frame={}){
   if(destroyed||!authorized)return;
-  const t=now(),zone=socialZone(frame.position,frame.gateOpened,frame.visible!==false),position=zone?shortPosition(frame.position):null;
-  const z=position&&packetPosition(position,zone)?zone:null;
+  const t=now(),zone=socialZone(frame.position,frame.gateOpened,frame.visible!==false,frame.room),position=zone?shortPosition(frame.position,zone):null;
+  const z=position&&packetPosition(position,zone)?zone:null,scene=z?(frame.scene||world.scene):null;
   const moving=!!(z&&lastSent?.position&&Math.hypot(position.x-lastSent.position.x,position.y-lastSent.position.y,position.z-lastSent.position.z)>.15);
   latest={zone:z,position:z?position:null,yaw:finite(frame.yaw)?angle(frame.yaw):0,moving};
-  if(z!==desired){desired=z;generation++;nextAt=-Infinity;pendingWave=false;clearVisible();emit(z?'connecting':'indoors');}
+  if(z!==desired||scene!==activeScene){desired=z;activeScene=scene;generation++;nextAt=-Infinity;pendingWave=false;clearVisible();emit(z?'connecting':'indoors');}
   if(!initialized&&lastSuccess===-Infinity&&nextAt===-Infinity)emit('connecting');
   // Wake earlier when walking after an idle heartbeat, but never send each frame.
   if(moving&&t-lastSuccess>=TICK&&nextAt>t)nextAt=t;
   schedulePoll(latest);animate(frame,t);
+ }
+ // Use the locally rendered poses and the current room identity, not stale
+ // server targets or guests elsewhere. The optional scene is required for the
+ // separate rooftop scene. No remote state is ever modified by collision.
+ function blocksMove(from,to,{room=null,gateOpened=true,scene=world.scene}={}){
+  if(destroyed||!desired||scene!==activeScene||socialZone(from,gateOpened,true,room)!==desired||socialZone(to,gateOpened,true,room)!==desired)return false;
+  const t=now(),radius=.70*socialAvatarScale(desired);
+  for(const p of peers.values())if(p.rig&&t-p.lastSeen<=TTL&&peerBlocksStep(from,to,p.position,radius))return true;
+  return false;
  }
  function wave(){const t=now();if(!desired||t-lastWave<2000)return false;lastWave=t;pendingWave=true;nextAt=Math.min(nextAt,t);return true;}
  async function action(name,args){
@@ -114,5 +126,5 @@ export function createSocialPresence({client,user,world,onStatus=()=>{},onPeer=(
  function friendAction(id,op){if(!idOK(id)||!['request','accept','decline','remove','block','unblock'].includes(op))return Promise.resolve({status:'invalid'});return action('vk_social_friend',{p_player_id:id,p_action:op});}
  function reportMessage(id){if(!idOK(id))return Promise.resolve({status:'not_found'});return action('vk_social_report',{p_message_id:id});}
  function destroy({leave=false}={}){if(destroyed)return;destroyed=true;generation++;clearPeers();lastData=null;if(leave&&client.auth?.getSession)client.auth.getSession().then(r=>{if(r?.data?.session?.user?.id===user.id)return client.rpc('vk_social_leave',{});}).catch(()=>{});emit('offline');}
- return {update,wave,destroy,sendChat,friendAction,reportMessage,getState:()=>({zone:desired,peers:peers.size,data:lastData,ready:initialized})};
+ return {update,blocksMove,wave,destroy,sendChat,friendAction,reportMessage,getState:()=>({zone:desired,peers:peers.size,data:lastData,ready:initialized})};
 }

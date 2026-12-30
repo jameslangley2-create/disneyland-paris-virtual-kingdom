@@ -29,7 +29,7 @@ export function normalizePeerAppearance(a={}){
 // A nearby peer shares the same articulated mesh/wardrobe as the local guest.
 // Farther guests use the same authored model with the existing simpler detail
 // level. Never instantiate an exaggerated primitive/capsule proxy.
-export function createPeerAvatar(scene,appearance,onPick,{studio=null,highDetail=true,rigged=false}={}){
+export function createPeerAvatar(scene,appearance,onPick,{studio=null,highDetail=true,rigged=false,groundAt=()=>0}={}){
  const B=BABYLON,root=new B.TransformNode("online-guest-detailed",scene);
  root.metadata={remoteAvatar:true,highDetail};
  let look=normalizePeerAppearance(appearance),parts=null,owned=null,action=null,disposed=false,previous=null;
@@ -64,7 +64,7 @@ export function createPeerAvatar(scene,appearance,onPick,{studio=null,highDetail
   previous={x:p.x,z:p.z};
   const speed=moving?Math.min(10,Math.max(2,delta/Math.max(.016,dt))):0;
   if(waving)parts.wave();
-  parts.updatePose(dt,speed,speed>7.25,p.y>.05);
+  parts.updatePose(dt,speed,speed>7.25,p.y-groundAt(p.x,p.z)>.05);
  }
  function dispose(){if(disposed)return;disposed=true;clear();root.dispose(false,false);}
  return {root,applyLook,step,dispose,highDetail};
