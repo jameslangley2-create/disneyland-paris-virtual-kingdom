@@ -27,7 +27,8 @@ export const fantasylandBeds=[
 // Small World seam, or the reserved Sir Mickey shop footprint/arrival aisle.
 export const fantasylandGardenBeds=Object.freeze([
  {id:'white-approach-north',x:9.1,z:-102.0,halfW:2.70,halfD:.88,design:'hedge'},
- {id:'white-approach-south',x:9.1,z:-112.0,halfW:2.70,halfD:.88,design:'hedge'},
+ {id:'white-approach-south',x:9.1,z:-112.3,halfW:2.70,halfD:1.24,design:'blossom'},
+ {id:'carousel-cherry-island',x:-5.8,z:-108.75,halfW:1.28,halfD:1.28,design:'blossom',single:true},
  {id:'court-cherry-west',x:-12.1,z:-96.2,halfW:3.25,halfD:1.24,design:'blossom'},
  {id:'court-cherry-west-end',x:-21.3,z:-96.7,halfW:3.70,halfD:1.32,design:'blossom'},
  {id:'court-cherry-east',x:19.1,z:-123.1,halfW:3.15,halfD:1.35,design:'blossom'},

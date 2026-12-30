@@ -1,14 +1,14 @@
 // Le Carrousel de Lancelot: original custom 3D recreation informed by the
 // supplied Paris pavilion, antique decorated fascia and armored horses.
 // Scenic only: wholly solid footprint; never grants a ride reward.
-import {fantasylandCarousel} from './layout.js?v=wide2';
+import {fantasylandCarousel} from './layout.js?v=vmkland1';
 import {createCarouselMeshKit} from './carousel-mesh.js?v=1';
 import {addLancelotHorse} from './carousel-horses.js?v=1';
 const PI=Math.PI,TAU=2*PI;
 export function buildFantasylandCarousel(scene,parent,reduced=()=>false){
  const B=BABYLON,root=new B.TransformNode('fantasyland-lancelot-carousel',scene),rotor=new B.TransformNode('lancelot-turntable',scene),materials={},textures=[];
  rotor.parent=root;const compact=!!globalThis.window?.matchMedia?.('(pointer: coarse)')?.matches;
- const palette={ivory:'#f3e8ca',cream:'#dfcbae',gold:'#dcb15f',goldDeep:'#a9782c',bronze:'#715124',red:'#a33c45',redDark:'#662b43',navy:'#252649',roofBlue:'#51457f',roofCream:'#f7e6b7',deepRoof:'#24223c',teal:'#2a6667',tealDark:'#234b52',blueCurtain:'#153a9a',blueFold:'#254da0',wood:'#906347',deck:'#c4a381',stone:'#a77867',stoneLight:'#c99d87',lamp:'#ffe4a3',leaf:'#447552',leafLight:'#72945e',flower:'#d592a8',flowerBlue:'#8a7cc1',flowerWhite:'#fff2c7',horseIvory:'#eadcc8',horseGrey:'#9dabb4',horseChestnut:'#a56c4d',horseBay:'#654038',horseBlack:'#37373b',maneGold:'#d6a449',maneDark:'#52382b',maneSilver:'#b5b9b1',horseWhite:'#faf0de',horseEye:'#261b1b',earInner:'#9e6e5a',horseNose:'#4e3b36',hoof:'#49382f',saddleLeather:'#613841',bridle:'#723e39',capBlue:'#235aa0',capTeal:'#28866e',capRed:'#a8424e',capPurple:'#69438b',capCream:'#eee2ba',mirror:'#74949f'};
+ const palette={ivory:'#f3e8ca',cream:'#dfcbae',gold:'#dcb15f',goldDeep:'#a9782c',bronze:'#715124',red:'#a33c45',redDark:'#662b43',navy:'#252649',roofBlue:'#535282',roofCream:'#f5dfab',deepRoof:'#24223c',teal:'#2a6667',tealDark:'#234b52',blueCurtain:'#153a9a',blueFold:'#254da0',wood:'#906347',deck:'#c4a381',stone:'#a77867',stoneLight:'#c99d87',lamp:'#ffe4a3',leaf:'#447552',leafLight:'#72945e',flower:'#d592a8',flowerBlue:'#8a7cc1',flowerWhite:'#fff2c7',horseIvory:'#eadcc8',horseGrey:'#9dabb4',horseChestnut:'#a56c4d',horseBay:'#654038',horseBlack:'#37373b',maneGold:'#d6a449',maneDark:'#52382b',maneSilver:'#b5b9b1',horseWhite:'#faf0de',horseEye:'#261b1b',earInner:'#9e6e5a',horseNose:'#4e3b36',hoof:'#49382f',saddleLeather:'#613841',bridle:'#723e39',capBlue:'#235aa0',capTeal:'#28866e',capRed:'#a8424e',capPurple:'#69438b',capCream:'#eee2ba',mirror:'#74949f'};
  for(const [key,hex] of Object.entries(palette)){
   const mat=materials[key]=new B.StandardMaterial('lancelot-'+key,scene);mat.diffuseColor=B.Color3.FromHexString(hex);mat.specularColor.set(...(['gold','goldDeep','bronze'].includes(key)?[.31,.26,.18]:key.startsWith('horse')?[.13,.12,.11]:[.055,.055,.055]));mat.specularPower=key==='gold'?68:32;mat.backFaceCulling=false;
   if(['roofBlue','roofCream'].includes(key))mat.emissiveColor=mat.diffuseColor.scale(.18);
@@ -115,21 +115,22 @@ export function buildFantasylandCarousel(scene,parent,reduced=()=>false){
  const crest=[[0,5.39,4.25],[-.30,5.68,4.19],[.30,5.68,4.19],[.25,5.34,4.25],[0,5.23,4.28],[-.25,5.34,4.25]];
  mesh('gold',crest.flat(),[1,2,3,1,3,5,3,4,5],[]);mesh('roofBlue',[[-.24,5.63,4.22],[.24,5.63,4.22],[.18,5.36,4.29],[0,5.295,4.31],[-.18,5.36,4.29]].flat(),[0,1,2,0,2,4,2,3,4],[]);
  rod('ivory',[-.17,5.37,4.31],[.14,5.61,4.25],.038);rod('gold',[.035,5.33,4.32],[.255,5.52,4.26],.024);
- // Broad pavilion roof slopes gently upward to separate striped conical
- // turret. Purple/navy and ivory gores with worn gold seams and tip.
- const lower=[[4.64,4.60],[4.10,4.65],[3.50,4.70],[2.80,4.755],[2.25,4.82]];
- for(let i=0;i<lower.length-1;i++){
-  const A=lower[i],C=lower[i+1];surface('roofBlue',3,N,(u,v)=>{const a=v*TAU,r=A[0]+(C[0]-A[0])*u,y=A[1]+(C[1]-A[1])*u;return [r*Math.cos(a),y,r*Math.sin(a)];},false,null,false);
- }
- const roof=[[2.29,4.82],[2.05,5.02],[1.66,5.38],[1.24,5.88],[.86,6.40],[.61,6.88],[.39,7.31],[.12,7.67]];
+ // The actual Paris jousting-tent roof rises in one graceful billowing
+ // cone rather than a flat circular slab and narrow hat. Full-width blue
+ // and ivory panels, fine gilt seams and golden lozenges catch blue hour.
+ const roof=[[4.67,4.60],[4.18,4.68],[3.64,4.84],[3.04,5.13],[2.43,5.53],[1.82,6.00],[1.25,6.51],[.76,7.05],[.39,7.46],[.12,7.72]];
  const gores=16;
+ function roofY(r){for(let i=0;i<roof.length-1;i++){const [a,y]=roof[i],[b,Y]=roof[i+1];if(r<=a&&r>=b)return y+(Y-y)*(a-r)/(a-b);}return r>roof[0][0]?roof[0][1]:roof[roof.length-1][1];}
  for(let i=0;i<gores;i++){
   for(let j=0;j<roof.length-1;j++){
-   const A=roof[j],C=roof[j+1];surface(i%2?'roofCream':'roofBlue',compact?2:3,4,(u,v)=>{const a=(i+v)*TAU/gores,r=A[0]+(C[0]-A[0])*u,y=A[1]+(C[1]-A[1])*u;return [r*Math.cos(a),y,r*Math.sin(a)];},false,null,false);
+   const A=roof[j],C=roof[j+1];surface(i%2?'roofCream':'roofBlue',compact?2:3,5,(u,v)=>{const a=(i+v)*TAU/gores,r=A[0]+(C[0]-A[0])*u,y=A[1]+(C[1]-A[1])*u-.027*Math.sin(PI*v)*Math.sin(u*PI);return [r*Math.cos(a),y,r*Math.sin(a)];},false,null,false);
   }
-  const a=i*TAU/gores;for(let j=0;j<roof.length-1;j++){const [r,y]=roof[j],[R,Y]=roof[j+1];rod('goldDeep',[r*Math.cos(a),y+.015,r*Math.sin(a)],[R*Math.cos(a),Y+.015,R*Math.sin(a)],.016);}
+  const a=i*TAU/gores;for(let j=0;j<roof.length-1;j++){const [r,y]=roof[j],[R,Y]=roof[j+1];rod('goldDeep',[r*Math.cos(a),y+.024,r*Math.sin(a)],[R*Math.cos(a),Y+.024,R*Math.sin(a)],.018);}
+  if(i%2===1){const center=(i+.5)*TAU/gores;for(const [rr,dr,da] of [[3.54,.22,.052],[2.60,.24,.077],[1.72,.18,.087]]){const P=[[rr-dr,center],[rr,center-da],[rr+dr,center],[rr,center+da]].map(([r,a])=>[r*Math.cos(a),roofY(r)+.039,r*Math.sin(a)]);mesh('gold',P.flat(),[0,1,2,0,2,3],[]);}}
  }
- ring('gold',.855,6.40,.066,false,40);ring('redDark',.76,6.51,.045,false,32);cyl('goldDeep',0,7.72,0,.105,.17,.55,12);orb('gold',0,7.87,0,.12,.15,.12,false,0,true);
+ ring('goldDeep',4.67,4.61,.046,false,compact?64:112);
+ for(let j=0;j<(compact?80:140);j++){const a=j*TAU/(compact?80:140);orb('lamp',4.662*Math.cos(a),4.592,4.662*Math.sin(a),.033,.033,.033,false,0,true);}
+ ring('gold',.855,roofY(.855),.066,false,40);ring('redDark',.76,roofY(.76)+.08,.045,false,32);cyl('goldDeep',0,7.76,0,.105,.17,.55,12);orb('gold',0,7.91,0,.12,.15,.12,false,0,true);
  // Four heraldic standards atop the fixed roof, actual swept textile shapes.
  for(let i=0;i<4;i++){
   const a=(i+.3)*PI/2,x=3.52*Math.cos(a),z=3.52*Math.sin(a),tx=-Math.sin(a),tz=Math.cos(a);rod('bronze',[x,4.64,z],[x,6.39,z],.038);orb('gold',x,6.48,z,.078,.145,.078,false,0,true);rod('gold',[x-tx*.32,6.20,z-tz*.32],[x+tx*.32,6.20,z+tz*.32],.021);
