@@ -22,7 +22,7 @@ function femalePattern(x,y,z){
 export function createMainStreetCollection(api){
  const {B,scene,meshes,simple,studio,torso,torsoRig,legs,hips,skinHead,armPivots,elbowPivots,legPivots,kneePivots,skin,coat,coatEdge,pants,pantsEdge,shirt,loft,surface,ball,cord,node,bindLimb,frontAt,frontSampler,add,material:m}=api;
  const topHost=node("motors-tops",torsoRig,0,0,0), groups=new Map(), palette=new Map(), uvRest=new WeakMap(), changed=new Map();
- let skirtRig=null,activeTop="",activeBottom="",currentHat="";
+ let skirtRig=null,skirtBlend=-1,skirtRest=null,activeTop="",activeBottom="",currentHat="";
  const rear=frontSampler(torso,-1);
  const hex=(s)=>B.Color3.FromHexString(s);
  const mat=(name,color,shine=.04)=>{
@@ -298,9 +298,31 @@ export function createMainStreetCollection(api){
   },
   sync(){
    if(activeBottom==="victorian teal skirt"&&skirtRig){
-    const [a,b]=legPivots.map(p=>p.rotation.x);
-    skirtRig.rotation.x=clamp((a+b)*.5*.90,-1.26,.28);
-    skirtRig.scaling.z=1+Math.min(.36,Math.abs(a-b)*.28);
+    const [a,b]=legPivots.map(p=>p.rotation.x),pitch=(a+b)*.5,seat=smooth(clamp((-pitch-.59)/.80,0,1));
+    // When sitting, cloth folds over the lap, then drapes downward past
+    // the knees rather than tipping an open rigid bell toward the camera.
+    // Rebuild the low-poly cloth only when the seated blend changes.
+    if(!skirtRest)skirtRest=(groups.get("bottom:victorian teal skirt")||[]).map(mesh=>{
+     const points=Float32Array.from(mesh.getVerticesData(B.VertexBuffer.PositionKind)),normals=Float32Array.from(mesh.getVerticesData(B.VertexBuffer.NormalKind));
+     mesh.markVerticesDataAsUpdatable(B.VertexBuffer.PositionKind,true);mesh.markVerticesDataAsUpdatable(B.VertexBuffer.NormalKind,true);return {mesh,points,normals};
+    });
+    if(Math.abs(seat-skirtBlend)>.025){
+     for(const {mesh,points,normals} of skirtRest){
+      if(seat<.001){mesh.updateVerticesData(B.VertexBuffer.PositionKind,points,true);mesh.updateVerticesData(B.VertexBuffer.NormalKind,normals);continue;}
+      const out=Float32Array.from(points);
+      for(let i=0;i<points.length;i+=3){
+       const x=points[i],y=points[i+1],z=points[i+2],u=clamp(-y/.91,0,1);
+       const k=smooth(clamp((u-.50)/.33,0,1)),cy=u<.6?-.13*u:-.078-.99*(u-.6),cz=u<.6?.94*u:.564+.14*(u-.6);
+       const angle=-1.11*(1-k),factor=.82+.18*k;
+       const yy=cy-z*factor*Math.sin(angle),zz=cz+z*factor*Math.cos(angle);
+       const f=seat*smooth(clamp(u/.12,0,1));
+       out[i]=x;out[i+1]=y+(yy-y)*f;out[i+2]=z+(zz-z)*f;
+      }
+      const n=[];B.VertexData.ComputeNormals(out,mesh.getIndices(),n);mesh.updateVerticesData(B.VertexBuffer.PositionKind,out,true);mesh.updateVerticesData(B.VertexBuffer.NormalKind,n);
+     }skirtBlend=seat;
+    }
+    skirtRig.rotation.x=clamp(pitch*.90,-.69,.28)*(1-seat);
+    skirtRig.scaling.z=1+Math.min(.36,Math.abs(a-b)*.28)*(1-seat);
    }
   },
   get groups(){return groups;}
