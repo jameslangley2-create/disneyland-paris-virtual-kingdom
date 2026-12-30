@@ -22,10 +22,13 @@ function clothingArt(item){
  return svg;
 }
 let artSequence=0;
-function art(item,renderPin){
+function art(item,renderPin,large=false){
  const box=E('span','vkshop-art');
  if(item.kind==='pin'||item.kind==='reward'){const markup=renderPin(item.id);if(typeof markup==='string'){box.innerHTML=markup;const suffix='-vkshop-'+(++artSequence);for(const node of box.querySelectorAll('[id]')){const old=node.id;node.id+=suffix;for(const ref of box.querySelectorAll('[fill],[stroke],[clip-path]'))for(const prop of ['fill','stroke','clip-path'])if(ref.getAttribute(prop)==='url(#'+old+')')ref.setAttribute(prop,'url(#'+old+suffix+')');}}else if(markup instanceof Node)box.append(markup);}
- else if(item.kind==='clothing')box.append(clothingArt(item));else box.textContent='✧';
+ else if(item.kind==='clothing'){
+  if(item.art){const img=E('img','vkshop-clothing-art');img.src=large&&item.detailArt?item.detailArt:item.art;img.alt=item.name;img.loading='lazy';img.decoding='async';img.style.objectFit='contain';box.append(img);}
+  else box.append(clothingArt(item));
+ }else box.textContent='✧';
  return box;
 }
 // Common physical shop catalogue. The UI never invents inventory or prices.
@@ -63,7 +66,7 @@ export function renderShopCatalogue({host,items,coins,selection,owned,renderPin,
   const next=B("vkshop-page-button","›",()=>{selection.page++;selection.id=null;draw();});next.disabled=selection.page===pages-1;next.setAttribute("aria-label","Next page");
   pager.append(prev,E("span","vkshop-page-label","Page "+(selection.page+1)+" / "+pages),next);
   const item=current.find(i=>i.id===selection.id);if(!item)return;
-  const preview=E("div","vkshop-preview");preview.dataset.preview=item.id;preview.append(art(item,renderPin));
+  const preview=E("div","vkshop-preview");preview.dataset.preview=item.id;preview.append(art(item,renderPin,true));
   detail.append(preview,E("span","vkshop-category",item.kind==="reward"?"FIRST VISIT REWARD":item.kind==="pin"?(item.rarity||"COLLECTIBLE PIN"):"CLOTHING"),E("h3","vkshop-selected-name",item.name),E("p","vkshop-description",item.detail||"A keepsake for your Virtual Kingdom collection."));
   if(item.kind==="reward"){detail.append(E("div","vkshop-reward",owned(item)?"Already in your collection":"Speak to Esmeralda at the fortune cabinet for this pin and 40 Park Coins."));return;}
   detail.append(E("div","vkshop-selected-price",item.price.toLocaleString("en-GB")+" Park Coins"));

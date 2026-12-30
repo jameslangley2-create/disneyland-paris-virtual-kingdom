@@ -1,6 +1,22 @@
 // Slot, mesh style, label, coin price and optional fabric colour.
 // A zero price denotes a quest item, never a free shop purchase.
 export const clothing={
+ "motors-gent-top":["outfitStyle", "main street gent", "Main Street Gent waistcoat", 105, "#deca9e"],
+ "motors-gent-trousers":["bottoms", "main street navy trousers", "Main Street navy trousers", 65, "#253653"],
+ "motors-gent-boater":["hat", "gent boater", "Gent straw boater", 65],
+ "motors-victorian-top":["outfitStyle", "victorian promenade", "Victorian Promenade jacket", 125, "#28616a"],
+ "motors-victorian-skirt":["bottoms", "victorian teal skirt", "Victorian teal skirt", 80, "#28616a"],
+ "motors-victorian-boater":["hat", "victorian boater", "Victorian promenade hat", 65],
+ "motors-dapper-top":["outfitStyle", "dapper day", "Dapper Day striped jacket", 125, "#b62d3b"],
+ "motors-dapper-trousers":["bottoms", "dapper ivory trousers", "Dapper Day ivory trousers", 70, "#e8ddc3"],
+ "motors-dapper-boater":["hat", "dapper boater", "Dapper Day red-ribbon boater", 65],
+ "motors-railroad-top":["outfitStyle", "railroad crew", "Railroad Crew overalls top", 110, "#344d70"],
+ "motors-railroad-trousers":["bottoms", "railroad denim trousers", "Railroad denim trousers", 75, "#344d70"],
+ "motors-railroad-cap":["hat", "railroad engineer cap", "Railroad engineer cap", 55],
+ "motors-caseys-top":["outfitStyle", "caseys all-star", "Casey's All-Star baseball jersey", 95, "#eadcc4"],
+ "motors-caseys-trousers":["bottoms", "caseys pinstripe trousers", "Casey's pinstripe trousers", 65, "#eadcc4"],
+ "motors-caseys-cap":["hat", "caseys baseball cap", "Casey's All-Star cap", 55],
+ "sorcerer-fleece":["outfitStyle", "sorcerer fleece", "Sorcerer's Apprentice fleece jacket", 150, "#e6dfd1"],
  ears:["hat","round ears","Classic black ears",70],
  varsity:["outfitStyle","varsity","Navy varsity jacket",105,"#21395c"],
  denim:["bottoms","jeans","Blue jeans",55,"#486987"],

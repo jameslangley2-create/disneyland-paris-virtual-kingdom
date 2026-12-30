@@ -2,7 +2,7 @@
 // Each zone's cursor survives departure. No new media is loaded until a
 // deliberate game gesture, and hidden tabs / character creation are silent.
 import {createAreaMusic,inEntranceMusicArea} from './area-music.js?v=4';
-import {terraceBounds} from '../models/caseys/terrace-layout.js?v=caseysterrace1';
+import {terraceBounds} from '../models/caseys/terrace-layout.js?v=caseystatue1';
 export const inEmporiumMusicArea=(z={})=>!!(z.entered&&!z.creating&&!z.hidden&&z.indoors&&z.room==='emporium');
 export const inFireworksMusicArea=(z={})=>!!(z.entered&&!z.creating&&!z.hidden&&z.indoors&&['fireworks-lobby','fireworks-game'].includes(z.room));
 // Fantasia Gardens starts at the actual Esplanade gateway (z=84.5).
@@ -20,7 +20,7 @@ export const inCaseysMusicArea=(z={})=>{
 };
 export const inMainStreetMusicArea=(z={})=>{
  if(!z.entered||z.creating||z.hidden||inCaseysMusicArea(z))return false;
- if(z.indoors)return ['storybook','disneyCo','candy','boutique','castle-gallery','castle-cavern'].includes(z.room);
+ if(z.indoors)return ['storybook','disneyCo','candy','motors','boutique','castle-gallery','castle-cavern'].includes(z.room);
  return Number.isFinite(z.x)&&Number.isFinite(z.z)&&Math.abs(z.x)<=39.45&&z.z<= (z.cutoffZ??32.5)&&z.z>=-91;
 };
 export const inMusicArea=(z={})=>inEmporiumMusicArea(z)||inFireworksMusicArea(z)||inCaseysMusicArea(z)||inMainStreetMusicArea(z)||inEntranceMusicArea(z);

@@ -1,3 +1,5 @@
+import {MOTORS_TOPS,MOTORS_BOTTOMS,isMotorsHat,createMainStreetCollection} from "./models/guest/main-street-collection.js?v=1";
+import {SORCERER_FLEECE_STYLE,buildSorcererFleece} from "./models/guest/sorcerer-fleece.js?v=1";
 import {PIRATE_TREASURE_HAT_STYLE,buildPirateTreasureHat} from "./models/guest/pirate-treasure-hat.js?v=1";
 import {FIREWORKS_CHAMPION_HAT_STYLE,buildFireworksChampionHat} from "./models/guest/fireworks-champion-hat.js?v=1";
 // Original Blender meshes, exported in joint-local coordinates by models/explorer.py.
@@ -1044,8 +1046,11 @@ export function createExplorer(scene, player, appearance, simple = false, studio
   }
   root.scaling.set(simple?.84:.83,simple?1:.965,simple?.93:.94);
   skinHead.position.y=2.59;
-  let championHat=null,pirateHat=null;
+  let championHat=null,pirateHat=null,mainStreetCollection=null,sorcererFleece=null,sorcererGender=null;
   function dress(a){
+    // Restore base meshes/material assignments before ordinary wardrobe
+    // logic applies a new look. Only build special pieces when first worn.
+    mainStreetCollection?.reset();
     face.apply(a);
     textile(pants,a.bottoms==="jeans"?denim:wool);
     textile(pantsEdge,a.bottoms==="jeans"?denim:rib,.023);
@@ -1067,7 +1072,7 @@ export function createExplorer(scene, player, appearance, simple = false, studio
       }
     }
     championHat?.setEnabled(wearsChampion);
-    const wearsPirate=a.hat===PIRATE_TREASURE_HAT_STYLE;
+    const wearsPirate=a.hat===PIRATE_TREASURE_HAT_STYLE,wearsMotorsHat=isMotorsHat(a.hat);
     if(wearsPirate&&!pirateHat){
       pirateHat=buildPirateTreasureHat(B,scene,skinHead,{simple});
       const peerAction=root.getChildMeshes().find(m=>m.isPickable&&m.actionManager)?.actionManager;
@@ -1082,17 +1087,23 @@ export function createExplorer(scene, player, appearance, simple = false, studio
     const footwear=Object.hasOwn(footwearParts,a.shoes)?a.shoes:"trainers";
     for(const [name,parts] of Object.entries(footwearParts))for(const part of parts)part.setEnabled(name===footwear);
     sole.diffuseColor=color(a.shoes==="boots"?"#211c1b":"#d9d5c9");
-    const casual=["letter","varsity","hoodie","breton","sweater"].includes(a.outfitStyle);
+    const wearsSorcerer=a.outfitStyle===SORCERER_FLEECE_STYLE;
+    const casual=wearsSorcerer||["letter","varsity","hoodie","breton","sweater"].includes(a.outfitStyle);
     for(const mesh of meshes){
       if(/^avatar-(shirt-inset|linen-collar|folded-lapel|lapel-piping|brass-button|pocket-|jacket-side)/.test(mesh.name))mesh.setEnabled(!casual);
-      if(mesh.name==="avatar-upper-arm"){mesh.setEnabled(a.outfitStyle!=="letter");mesh.material=a.outfitStyle==="varsity"?shirt:coat;}
-      if(/^avatar-(cuff|jacket-hem)/.test(mesh.name))mesh.setEnabled(a.outfitStyle!=="letter");
-      if(mesh.name==="avatar-cuff-button")mesh.setEnabled(!["letter","varsity","hoodie","breton","sweater"].includes(a.outfitStyle));
+      if(mesh.name==="avatar-tailored-jacket")mesh.setEnabled(!wearsSorcerer);
+      if(mesh.name==="avatar-upper-arm"){mesh.setEnabled(a.outfitStyle!=="letter"&&!wearsSorcerer);mesh.material=a.outfitStyle==="varsity"?shirt:coat;}
+      if(/^avatar-(cuff|jacket-hem)/.test(mesh.name))mesh.setEnabled(a.outfitStyle!=="letter"&&!wearsSorcerer);
+      if(mesh.name==="avatar-cuff-button")mesh.setEnabled(!wearsSorcerer&&!["letter","varsity","hoodie","breton","sweater"].includes(a.outfitStyle));
       if(mesh.name==="avatar-thigh")mesh.material=["shorts","skirt"].includes(a.bottoms)?skin:pants;
       if(mesh.name==="avatar-trouser-crease")mesh.setEnabled(a.bottoms==="chinos");
-      if((a.hat?.endsWith("cap")||a.hat==="safari"||wearsPirate)&&/^avatar-(swept-quiff|swept-lock|part|soft-curl|high-curls|swept-coil|textured-tousle|double-bun|hair-bun|bun-wrap|groom-)/.test(mesh.name))mesh.setEnabled(false);
+      if((a.hat?.endsWith("cap")||a.hat==="safari"||wearsPirate||wearsMotorsHat)&&/^avatar-(swept-quiff|swept-lock|part|soft-curl|high-curls|swept-coil|textured-tousle|double-bun|hair-bun|bun-wrap|groom-)/.test(mesh.name))mesh.setEnabled(false);
       if(wearsChampion&&/^avatar-(high-curls|swept-coil|textured-tousle|double-bun|hair-bun|bun-wrap|groom-)/.test(mesh.name))mesh.setEnabled(false);
     }
+    if(!mainStreetCollection&&(MOTORS_TOPS.includes(a.outfitStyle)||MOTORS_BOTTOMS.includes(a.bottoms)||wearsMotorsHat)){
+      mainStreetCollection=createMainStreetCollection({B,scene,meshes,simple,studio,torso,torsoRig,legs,hips,skinHead,armPivots,elbowPivots,legPivots,kneePivots,skin,coat,coatEdge,pants,pantsEdge,shirt,loft,surface,ball,cord,node,bindLimb,frontAt,frontSampler,add,material:m});
+    }
+    mainStreetCollection?.dress(a);
   }
   // Character-specific soft daylight fill keeps the facial features readable outdoors.
   const fill=new B.HemisphericLight("explorer-soft-fill",new V(0,.65,1),scene);
@@ -1119,6 +1130,7 @@ export function createExplorer(scene, player, appearance, simple = false, studio
     // Copy that transform to the head's unscaled parent every pose frame.
     headFollow.position.copyFrom(torsoRig.position);
     headFollow.rotation.copyFrom(torsoRig.rotation);
+    mainStreetCollection?.sync();
     for(const {bend,joint,waist} of limbBones){
       bend.setRotation(new V(joint.rotation.x,0,0),B.Space.LOCAL);
       if(waist)waist.setRotation(new V(-joint.parent.rotation.x,0,0),B.Space.LOCAL);
@@ -1276,6 +1288,16 @@ export function createExplorer(scene, player, appearance, simple = false, studio
   result.apply=avatar=>{
     applyExplorerAppearance(result,avatar);
     if(studio)studio.fitBody(result,avatar);
+    // Lazy bespoke fleece is cloned AFTER the body-tailoring pass. Its
+    // baked embroidery and seam meshes therefore conform to the exact
+    // current fitted body; rebuild only when the tailored gender changes.
+    if(avatar.outfitStyle===SORCERER_FLEECE_STYLE){
+      if(!sorcererFleece||sorcererGender!==avatar.gender){
+        sorcererFleece?.dispose();sorcererGender=avatar.gender;
+        sorcererFleece=buildSorcererFleece({B,scene,root,torso,torsoRig,armPivots,elbowPivots,meshes,loft,surface,cord,box,frontSampler,simple});
+      }
+      sorcererFleece.setEnabled(true);
+    }else sorcererFleece?.setEnabled(false);
   };
   result.apply(appearance);updatePose();
   return result;

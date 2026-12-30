@@ -7,10 +7,11 @@ import {storySpawn} from '../models/storybook/layout.js';
 import {emporiumSpawn} from '../models/emporium/layout.js';
 import {boutiqueSpawn} from '../models/castle-boutique/layout.js';
 import {disneyCoSpawn} from '../models/disney-co/layout.js';
+import {motorsSpawn} from "../models/motors/layout.js";
 import {candySpawn} from '../models/candy-palace/layout.js';
 const require=createRequire(import.meta.url),B=require(process.env.BABYLON_LOCAL_JS?resolve(process.env.BABYLON_LOCAL_JS):'babylonjs');
 const scene=new B.Scene(new B.NullEngine()),c=new B.ArcRotateCamera('follow',1,1,9,new B.Vector3(),scene);
-const spawns={caseys:caseysSpawn,storybook:storySpawn,emporium:emporiumSpawn,boutique:boutiqueSpawn,disneyCo:disneyCoSpawn,candy:candySpawn};
+const spawns={caseys:caseysSpawn,storybook:storySpawn,emporium:emporiumSpawn,boutique:boutiqueSpawn,disneyCo:disneyCoSpawn,candy:candySpawn,motors:motorsSpawn};
 for(const [id,spec] of Object.entries(SHOP_FOLLOW)){
  const room={},p=new B.Vector3(spawns[id].x,0,spawns[id].z),l=spec.layout;
  c.fov=.8;c.mode=B.Camera.ORTHOGRAPHIC_CAMERA;enterShopFollow(c,room,spec,p,B.Camera.PERSPECTIVE_CAMERA);

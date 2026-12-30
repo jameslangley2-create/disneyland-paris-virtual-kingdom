@@ -1,5 +1,5 @@
 // Game-facing profile presentation: state stays in game.js, and all actions delegate.
-import { clothing } from "../wardrobe.js?v=piratehat1";
+import { clothing } from "../wardrobe.js?v=motors1";
 import {PIRATE_HAT_ART} from "../models/guest/pirate-treasure-hat-art.js?v=1";
 import {CHAMPION_HAT_ART} from "../models/guest/fireworks-champion-hat-art.js?v=1";
 const NS="http://www.w3.org/2000/svg";
@@ -29,6 +29,12 @@ function slotName(avatar,slot){
 }
 // Original vector illustrations, driven by known wardrobe mesh styles and safe RGB values.
 function thumb(slot,a,empty){
+ const wardrobeSlot={head:"hat",top:"outfitStyle",bottom:"bottoms",shoes:"shoes"}[slot];
+ const specific=wardrobeSlot&&Object.entries(clothing).find(([_,c])=>c[0]===wardrobeSlot&&c[1]===a[wardrobeSlot])?.[0];
+ if(specific&&(specific.startsWith("motors-")||specific==="sorcerer-fleece")){
+  const img=document.createElement("img");img.className="vkcp-thumb";img.src=specific==="sorcerer-fleece"?"models/guest/sorcerer-fleece/merch-front.webp":"models/guest/motors/"+specific+".webp";img.alt=clothing[specific][2];img.style.objectFit="contain";return img;
+ }
+
  const svg=document.createElementNS(NS,"svg");svg.setAttribute("viewBox","0 0 110 100");svg.setAttribute("class","vkcp-thumb");svg.setAttribute("aria-hidden","true");
  const shirt=color(a.outfit,"#21395c"), pants=color(a.trousers,"#486987"), skin=color(a.skin,"#e8bb90"), hair=color(a.hair,"#503a32");
  let p="", hat=a.hat, top=a.outfitStyle, bottom=a.bottoms, shoe=a.shoes;

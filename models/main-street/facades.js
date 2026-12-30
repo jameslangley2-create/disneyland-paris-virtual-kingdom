@@ -1,8 +1,9 @@
 // Reference-led Paris Main Street shopfronts. Solid closed exteriors, no shop
 // inventory or interior interactions. Static geometry assembled directly into
 // shared material buffers per block instead of hundreds of temporary meshes.
+import {buildMotorsExterior} from '../motors/exterior.js?v=motors1';
 import {mainStreetBuildings} from './facade-layout.js?v=1';
-import {OPEN_SHOP_IDS,buildOpenShopfront,scaleStreetFacadeVertices} from "../shopfront/display.js?v=1";
+import {OPEN_SHOP_IDS,buildOpenShopfront,scaleStreetFacadeVertices} from "../shopfront/display.js?v=motors1";
 import {makeDetailTextures} from './surface-detail.js?v=1';
 export function buildMainStreetFacades(scene,shadows){
  const B=BABYLON,V=B.Vector3,Q=B.Quaternion,root=new B.TransformNode('main-street-facades',scene),compact=!!globalThis.window?.matchMedia?.('(pointer: coarse)')?.matches;
@@ -296,16 +297,12 @@ export function buildMainStreetFacades(scene,shadows){
   box(street,'stone',b.trim,shift,3.50,mid,bodyW,.13,dep+.02);
   box(street,'stone',b.trim,shift,top-.08,mid,bodyW,.16,dep+.045);
   if(b.corner){box(street,clad,b.base,0,(top+3.4)/2,-.035,w,top-3.4,.07);}
-  groundFront(street,b,w,opts);upperFront(street,b,w,opts,top);porch(street,b,w,opts);
+  if(b.id==='motors')buildMotorsExterior(scene,root,{x:street.x,z:street.z,yaw:street.yaw,width:w});else groundFront(street,b,w,opts);upperFront(street,b,w,opts,top);porch(street,b,w,opts);
   const roofFront=.25,roofBack=backD+.02;roofVolume(street,b,w+.015,roofBack,roofFront,top+.04,opts.rh,opts.roof);dormers(street,b,w,top,opts);
   if(opts.pediment)gable(street,b,0,top-.06,Math.min(w*.70,3.2),b.style==='harrington'?.66:.74,.16);
   if(b.style==='harrington')sign(street,'harrington-date',0,top+.20,1.05,.42,.34);
   if(b.style==='candy'){gable(street,b,0,top-.40,Math.min(w*.75,3.9),1.18,.19);ball(street,'metal',gold,0,top+.18,.27,.18,.20,.08);}
   if(b.style==='caseys'){sign(street,'casey-letter',-b.side*(w/2-1.05),6.17,.76,.78,.60);}
-  if(b.style==='motors'){
-   // Vintage filling pump plaque and iron post stay within solid porch line.
-   box(street,'plain','#86383d',w*.31,.83,.81,.24,1.12,.29);box(street,'stone',b.trim,w*.31,1.25,.94,.18,.20,.04);ball(street,'lamp','#f0d9b0',w*.31,1.48,.82,.11,.11,.10);
-  }
   if(b.corner){
    const high=endHigh,z=high?b.z1-.49:b.z0+.49;
    const cf=frame(b.side*18.40,z,high?0:Math.PI);cornerReturn(cf,b,8.58,opts,top,b.id);

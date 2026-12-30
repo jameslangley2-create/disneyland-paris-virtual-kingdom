@@ -3,6 +3,7 @@
 // Keep these envelopes in sync with vk_private.social_valid_position.
 import {castleGalleryFloorY} from '../models/castle/interior-layout.js?v=hall1';
 import {rooftopFloor} from '../models/fireworks/lobby-layout.js?v=walk1';
+import {motorsRoom} from '../models/motors/layout.js?v=motors1';
 import {jungleDockWalks} from '../models/jungle-cruise/dock-layout.js?v=1';
 const box=(x,z,halfW,halfD,maxY=3.1)=>Object.freeze({minX:x-halfW,maxX:x+halfW,minZ:z-halfD,maxZ:z+halfD,maxY});
 export const SOCIAL_ROOMS=Object.freeze({
@@ -15,12 +16,13 @@ export const SOCIAL_ROOMS=Object.freeze({
  'boutique':box(500,0,10,9),
  'disney-co':box(550,0,10,9),
  'candy-palace':box(600,0,10,9),
+ 'motors':box(motorsRoom.x,motorsRoom.z,motorsRoom.halfW,motorsRoom.halfD),
  'pirates-treasure-room':box(660,0,13.35,13.35,4),
  'jungle-cruise-dock':box(730,0,20,19,3.1),
  'fireworks-rooftop':Object.freeze({minX:-9.5,maxX:9.5,minZ:-8.33,maxZ:4.83,maxY:3.1})
 });
 export const knownRoom=room=>typeof room==='string'&&Object.hasOwn(SOCIAL_ROOMS,room);
-export const roomForWorld=world=>world?.jungleDock?.inside?'jungle-cruise-dock':world?.pirates?.inside?'pirates-treasure-room':world?.castleTour?.active==='gallery'?'castle-gallery':world?.castleTour?.active==='cavern'?'castle-cavern':world?.lobby?.inside?'hotel-lobby':world?.caseys?.inside?'caseys':world?.storybook?.inside?'storybook':world?.emporium?.inside?'emporium':world?.boutique?.inside?'boutique':world?.disneyCo?.inside?'disney-co':world?.candy?.inside?'candy-palace':null;
+export const roomForWorld=world=>world?.jungleDock?.inside?'jungle-cruise-dock':world?.pirates?.inside?'pirates-treasure-room':world?.castleTour?.active==='gallery'?'castle-gallery':world?.castleTour?.active==='cavern'?'castle-cavern':world?.lobby?.inside?'hotel-lobby':world?.caseys?.inside?'caseys':world?.storybook?.inside?'storybook':world?.emporium?.inside?'emporium':world?.boutique?.inside?'boutique':world?.disneyCo?.inside?'disney-co':world?.candy?.inside?'candy-palace':world?.motors?.inside?'motors':null;
 export const maxSocialY=zone=>knownRoom(zone)?SOCIAL_ROOMS[zone].maxY:3.1;
 export function inSocialRoom(p,room){
  const b=knownRoom(room)?SOCIAL_ROOMS[room]:null;
