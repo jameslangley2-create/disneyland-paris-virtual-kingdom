@@ -2,7 +2,7 @@
 // distance LOD, quantized float reconstruction. One data buffer is fetched
 // only when opening Fireworks, not during initial park or avatar loading.
 const base=new URL('./vistas/',import.meta.url);let promise=null;
-export function preloadNightCastle(){if(!promise)promise=Promise.all([fetch(new URL('castle-lod.json?v=1',base)).then(r=>{if(!r.ok)throw Error('Night castle manifest missing');return r.json();}),fetch(new URL('castle-lod.bin?v=1',base)).then(r=>{if(!r.ok)throw Error('Night castle geometry missing');return r.arrayBuffer();})]).then(([meta,buffer])=>({meta,buffer})).catch(e=>{promise=null;throw e;});return promise;}
+export function preloadNightCastle(){if(!promise)promise=Promise.all([fetch(new URL('castle-lod.json?v=2',base)).then(r=>{if(!r.ok)throw Error('Night castle manifest missing');return r.json();}),fetch(new URL('castle-lod.bin?v=2',base)).then(r=>{if(!r.ok)throw Error('Night castle geometry missing');return r.arrayBuffer();})]).then(([meta,buffer])=>({meta,buffer})).catch(e=>{promise=null;throw e;});return promise;}
 export async function mountNightCastle(scene,{B=globalThis.BABYLON,parent,disposed=()=>false}={}){
  const {meta,buffer}=await preloadNightCastle();if(disposed()||scene.isDisposed)return null;
  if(!Array.isArray(meta.groups)||meta.groups.length>12||buffer.byteLength>1800000)throw Error('Invalid night castle geometry');

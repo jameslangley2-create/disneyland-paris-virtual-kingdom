@@ -2,7 +2,7 @@ import {championHatThumb} from "../guest/fireworks-champion-hat-art.js?v=1";
 import {FIREWORKS_DURATION,FIREWORKS_MAX_SCORE,FIREWORK_TYPES,FIREWORK_STAGES,makeChallenge,validSeed,gradeHit,replayScore,rewardTier,stageAt,shellPosition} from "./rules.js?v=reward2";
 import {KEY_SCORE,FIREWORK_REWARDS,normalizeProgress,CHAMPION_HAT_STREAK} from "./progression.js?v=piratestreasure1";
 import {paintBackdrop,drawIcon,drawShell,makeBurst,drawBursts,drawAtmosphere,BURST_LIFE} from "./art.js?v=nightshow1";
-import {createFireworksShowScene,SHOW_VISTAS,preloadNightCastle} from "./show-scene.js?v=1";
+import {createFireworksShowScene,SHOW_VISTAS,preloadNightScenery} from "./show-scene.js?v=2";
 import {showTimeline,SHOW_WALL_DURATION,ROUND_CUTS,eventsForCheckpoint,matchClock,matchWallTime} from "./timeline.js?v=1";
 export {FIREWORKS_DURATION,FIREWORKS_MAX_SCORE,FIREWORK_TYPES,FIREWORK_STAGES,makeChallenge,gradeHit,replayScore,rewardTier} from "./rules.js?v=reward2";
 const node=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!=null)n.textContent=String(text);return n;};
@@ -52,12 +52,12 @@ export function createCastleFireworks({
   const menu=node("div","fw-menu fw-rooftop-menu"),lobbyView=node("div","fw-lobby-view"),lobbyCanvas=node("canvas","fw-lobby-canvas"),lobbyFallback=node("canvas","fw-lobby-fallback");
   lobbyCanvas.setAttribute("aria-label","Walkable three-dimensional castle rooftop. Tap the floor or use arrow keys to move.");lobbyCanvas.tabIndex=0;lobbyFallback.hidden=true;lobbyView.append(lobbyCanvas,lobbyFallback);
   const banner=node("section","fw-lobby-banner"),crest=node("div","fw-lobby-crest");
-  crest.append(node("div","fw-lobby-stars","✦ ✧ ✦"),node("h2","fw-lobby-name","Castle Fireworks"),node("span","fw-lobby-edition","VIRTUAL KINGDOM"));
+  crest.append(node("div","fw-lobby-stars","✦ ✧ ✦"),node("h2","fw-lobby-name","Castle Fireworks"),node("span","fw-lobby-edition",previewOnly?"PRIVATE PLAYTEST · NO REWARDS":"VIRTUAL KINGDOM"));
   const panels=node("div","fw-lobby-panels"),buttons=node("div","fw-lobby-buttons"),status=node("div","fw-lobby-ready");
   const startButton=btn("PLAY","fw-lobby-button fw-start",()=>begin());const soloButton=btn("SOLO SHOW","fw-lobby-button fw-solo",()=>begin(false,true));soloButton.hidden=!matchTransport;
   const instructionsButton=btn("INSTRUCTIONS","fw-lobby-button",()=>showDetails("instructions"));
   const highScoresButton=btn("HIGH SCORES","fw-lobby-button",()=>showDetails("scores"));
-  buttons.append(startButton,soloButton,instructionsButton,highScoresButton);
+  highScoresButton.hidden=previewOnly&&!matchTransport;buttons.append(startButton,soloButton,instructionsButton,highScoresButton);
   const lobbyCount=node("strong","","1"),lobbyCountLabel=node("span","","player · solo show");status.append(node("span","","On the rooftop"),lobbyCount,lobbyCountLabel);
   panels.append(buttons,status);const menuStatus=node("p","fw-menu-status","");menuStatus.setAttribute("role","status");
   const rewardButton=btn("✦ REWARDS & KEYS","fw-rewards-link",()=>showDetails("rewards"));
@@ -74,9 +74,9 @@ export function createCastleFireworks({
   });how.append(steps);
   const prizes=node("div","fw-prizes");
   [["Gold","27,000+",100],["Silver","19,000+",75],["Bronze","11,000+",50],["Complete","200+ points",25]].forEach(([name,points,coins])=>{
-    const a=node("div","fw-prize "+name.toLowerCase());a.append(node("strong","",name),node("small","",points),node("b","",coins+" coins"));prizes.append(a);
+    const a=node("div","fw-prize "+name.toLowerCase());a.append(node("strong","",name),node("small","",points),node("b","",previewOnly?"Practice tier":coins+" coins"));prizes.append(a);
   });
-  how.append(prizes,node("p","fw-pin-note","Successfully burst at least one firework to earn credits. A completed zero-score show earns 0 coins. ✦ Complete your first show to earn the Castle Fireworks pin. Earn medal pins at 11,000 / 19,000 / 27,000 points. Five consecutive perfect ranked shows (36,000 points each) unlock the Fireworks Champion Hat. Nonperfect, abandoned or expired ranked shows reset the streak; practice does not count. Earn a Castle Key on your first qualifying ranked 30,000+ show of each UK calendar day. Keys are stored in the Pinbook Items tab. Choose one chest per day at the Pirates Treasure Room; both limits reset at midnight UK time."));
+  how.append(prizes,node("p","fw-pin-note",previewOnly?"This isolated playtest uses the actual scoring rules but does not award real park credits, pins, keys, wardrobe items or rankings. Five rounds · four score breaks.":"Successfully burst at least one firework to earn credits. A completed zero-score show earns 0 coins. ✦ Complete your first show to earn the Castle Fireworks pin. Earn medal pins at 11,000 / 19,000 / 27,000 points. Five consecutive perfect ranked shows (36,000 points each) unlock the Fireworks Champion Hat. Nonperfect, abandoned or expired ranked shows reset the streak; practice does not count. Earn a Castle Key on your first qualifying ranked 30,000+ show of each UK calendar day. Keys are stored in the Pinbook Items tab. Choose one chest per day at the Pirates Treasure Room; both limits reset at midnight UK time."));
   leader.append(node("span","fw-kicker","KINGDOM LEADERBOARD"));
   const rankTabs=node("div","fw-ranking-tabs"),bestTab=btn("Best single show","fw-secondary",()=>selectRanking(false)),perfectTab=btn("Lifetime perfect shows","fw-secondary",()=>selectRanking(true));
   rankTabs.style.cssText="display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 8px";bestTab.style.flex="1 1 auto";perfectTab.style.flex="1 1 auto";rankTabs.setAttribute("aria-label","Fireworks ranking type");rankTabs.append(bestTab,perfectTab);leader.append(rankTabs);
@@ -124,10 +124,10 @@ export function createCastleFireworks({
 
   let progress=null,progressRevision=0,cooldownTimer=0,cooldownUntil=0;
   let opened=false,phase="closed",revision=0,boardRevision=0,raf=0,observer=null,previousFocus=null;
-  let lobbyScene=null,lobbyWalker=null,lobbyPosition=null,lobbyDoor=null,lobbyLoading=false,lobbyTried=false,lobbySerial=0,lobbyPlayers=1;
+  let softwareGraphics=false,lobbyScene=null,lobbyWalker=null,lobbyPosition=null,lobbyDoor=null,lobbyLoading=false,lobbyTried=false,lobbySerial=0,lobbyPlayers=1;
   let challenge=null,events=[],attempted=new Set(),elapsed=0,last=0,score=0,hits=0,flawless=0,selected=0,stageIndex=-1,bursts=[],pointer=null;
   let token=null,seed=null,practice=false,paused=false,submitting=false,completedLocal=false,resultValue=null;
-  let vista=null,vistaFailed=false,wallElapsed=0,clock=showTimeline(0),roundStartScores=[0],activeMatch=null,matchAnchor=null,matchPollAt=0,matchPollPending=false,matchEpoch=0,matchConfirmed=[],matchSubmitted=-1,shownBreak=-1,checkpointPending=false,checkpointRetryAt=0,matchStatusText="",matchFailure=false,queueGeneration=0;
+  let vista=null,vistaFailed=false,wallElapsed=0,clock=showTimeline(0),roundStartScores=[0],activeMatch=null,matchAnchor=null,matchPollAt=0,matchPollPending=false,matchEpoch=0,matchConfirmed=[],matchSubmitted=-1,shownBreak=-1,checkpointPending=false,checkpointRetryAt=0,resultsPollTimer=0,matchStatusText="",matchFailure=false,queueGeneration=0;
   let w=0,h=0,dpr=1,backdrop=null,backdropStage=-1,reduced=typeof reducedMotion==="function"?!!reducedMotion():!!reducedMotion;
   function isRanked(){return typeof ranked==="function"?!!ranked():!!ranked;}
   function setProgress(p){progress=normalizeProgress(p);renderProgress();}
@@ -188,6 +188,7 @@ export function createCastleFireworks({
       const {createFireworksLobbyScene}=await import("./lobby-scene.js?v=walk1");
       if(serial!==lobbySerial||!opened||menu.hidden)return;
       lobbyScene=createFireworksLobbyScene(lobbyCanvas);
+      softwareGraphics=/swiftshader|llvmpipe|software/i.test(lobbyScene?.engine?.getGlInfo?.().renderer||"");
       if(!lobbyScene)drawLobbyFallback();else{
         lobbyFallback.hidden=true;lobbyCanvas.hidden=false;lobbyScene.resize?.();
         const built=lobbyScene;
@@ -232,14 +233,19 @@ export function createCastleFireworks({
   }
   function createVista(){
     if(vista||vistaFailed||!globalThis.BABYLON)return;
-    try{const compact=w<560||!!window.matchMedia?.('(pointer: coarse)')?.matches;vista=createFireworksShowScene(vistaCanvas,{compact,reducedMotion:reduced});vistaCanvas.hidden=false;vista.resize(w,h);}
+    try{const compact=w<560||!!window.matchMedia?.('(pointer: coarse)')?.matches;vista=createFireworksShowScene(vistaCanvas,{compact,reducedMotion:reduced,softwareHint:softwareGraphics});vistaCanvas.hidden=false;vista.resize(w,h);}
     catch(error){vistaFailed=true;vistaCanvas.hidden=true;console.warn("Night scene fallback",error);}
   }
   function disposeVista(){try{vista?.dispose();}catch{}vista=null;vistaFailed=false;vistaCanvas.hidden=true;}
   function draw(){
     if(w<1||h<1)resize();if(w<1||h<1)return;
-    const c=canvas.getContext("2d"),index=clock.inBreak?clock.round:stageAt(elapsed);c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,canvas.width,canvas.height);
+    const c=canvas.getContext("2d");let index=clock.inBreak?clock.round:stageAt(elapsed);c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,canvas.width,canvas.height);
     if(vista){try{vista.render(index,wallElapsed,bursts.map(b=>({...b,now:b.wallNow??b.now})));}catch(error){disposeVista();vistaFailed=true;console.warn("Night vista stopped",error);}}
+    // WebGL background work can take a while on a slow GPU. Sample the
+    // actual shared/solo clock again AFTER it, before painting target poses
+    // and the matching timer. A visible apex must never be stale because
+    // the decorative landscape was expensive. Replay grading is unchanged.
+    if(phase==="playing"&&(!paused||activeMatch)){advance();updateHud();updateBreak();index=clock.inBreak?clock.round:stageAt(elapsed);}
     if(!vista){background(index);c.drawImage(backdrop,0,0);}c.setTransform(dpr,0,0,dpr,0,0);
     if(vista)drawAtmosphere(c,w,h,wallElapsed,reduced,index,vista.glows?.(w,h)||[]);
     bursts=bursts.filter(b=>wallElapsed-(b.wallNow??b.now)<BURST_LIFE);drawBursts(c,bursts.map(b=>({...b,now:b.wallNow??b.now})),wallElapsed);
@@ -280,7 +286,7 @@ export function createCastleFireworks({
   }
   function advance(){
     if(phase!=="playing")return;const t=now();if(!Number.isFinite(t))return;
-    const dt=Math.max(0,Math.min(t-last,100));last=t;
+    const dt=Math.max(0,Math.min(t-last,1000));last=t;
     if(activeMatch){wallElapsed=Math.max(wallElapsed,matchWallTime(matchAnchor,t));if(t>=matchPollAt){matchPollAt=t+1500;pollMatch();}}
     else if(!paused&&!document.hidden)wallElapsed=Math.min(SHOW_WALL_DURATION,wallElapsed+dt);
     const prior=clock;clock=showTimeline(wallElapsed);elapsed=clock.elapsed;
@@ -338,11 +344,11 @@ export function createCastleFireworks({
     if(r===boardRevision)refreshBoard.disabled=false;
   }
   function showMenu(){
-    if(!opened)return;stopLoop();disposeVista();activeMatch=null;matchAnchor=null;matchEpoch++;phase="menu";menu.hidden=false;stage.hidden=true;result.hidden=true;confirmBox.hidden=true;pauseBox.hidden=true;intermission.hidden=true;cancelQueue.hidden=true;soloButton.hidden=!matchTransport||(!isRanked()&&!previewOnly);soloButton.disabled=false;
-    preloadNightCastle().catch(()=>{});menuStatus.textContent="";startButton.disabled=false;startButton.textContent="PLAY";walkTip.textContent="Loading rooftop…";doorAction.hidden=true;details.hidden=true;layer.classList.add("fw-lobby-open");renderProgress();requestAnimationFrame(drawLobby);
+    if(!opened)return;stopLoop();disposeVista();clearMatch();phase="menu";menu.hidden=false;stage.hidden=true;result.hidden=true;confirmBox.hidden=true;pauseBox.hidden=true;intermission.hidden=true;cancelQueue.hidden=true;soloButton.hidden=!matchTransport||(!isRanked()&&!previewOnly);soloButton.disabled=false;
+    preloadNightScenery().catch(()=>{});menuStatus.textContent="";startButton.disabled=false;startButton.textContent="PLAY";walkTip.textContent="Loading rooftop…";doorAction.hidden=true;details.hidden=true;layer.classList.add("fw-lobby-open");renderProgress();requestAnimationFrame(drawLobby);
   }
   const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
-  function clearMatch(){activeMatch=null;matchAnchor=null;matchConfirmed=[];matchSubmitted=-1;matchEpoch++;matchPollPending=false;checkpointPending=false;checkpointRetryAt=0;matchStatusText="";matchFailure=false;}
+  function clearMatch(){clearTimeout(resultsPollTimer);resultsPollTimer=0;activeMatch=null;matchAnchor=null;matchConfirmed=[];matchSubmitted=-1;matchEpoch++;matchPollPending=false;checkpointPending=false;checkpointRetryAt=0;matchStatusText="";matchFailure=false;}
   async function cancelMatchQueue(){
     queueGeneration++;const m=activeMatch;clearMatch();cancelQueue.hidden=true;startButton.disabled=false;soloButton.disabled=false;menuStatus.textContent="Left the multiplayer queue. No show reward or key was earned.";phase="menu";
     if(m?.matchId)try{await matchTransport.leave(m.matchId,m.token);}catch{}
@@ -384,10 +390,21 @@ export function createCastleFireworks({
       }
       token=data.token??null;seed=data.seed;challenge=makeChallenge(seed);events=joined?matchConfirmed.map(e=>({...e})):[];attempted=new Set();elapsed=0;wallElapsed=joined?matchWallTime(matchAnchor,now()):0;clock=showTimeline(wallElapsed);score=0;hits=0;flawless=0;bursts=[];pointer=null;stageIndex=-1;shownBreak=-1;roundStartScores=[0];completedLocal=false;resultValue=null;if(joined){syncLocalScore();for(let j=0;j<ROUND_CUTS.length;j++)roundStartScores[j+1]=replayScore(seed,events.filter(e=>e.t<ROUND_CUTS[j])).score;}
       clearInterval(cooldownTimer);cooldownTimer=0;disposeLobby();layer.classList.remove("fw-lobby-open");menu.hidden=true;result.hidden=true;stage.hidden=false;phase="playing";reduced=typeof reducedMotion==="function"?!!reducedMotion():reduced;intermission.hidden=true;cancelQueue.hidden=true;matchResults.hidden=true;matchPollAt=0;
-      select(0);layer.focus({preventScroll:true});resize();createVista();updateHud();updateBreak();draw();last=now();paused=false;
+      select(0);layer.focus({preventScroll:true});resize();createVista();last=now();paused=false;updateHud();updateBreak();draw();
       if(document.hidden&&!activeMatch){pauseClock();pauseBox.hidden=false;}raf=requestAnimationFrame(tick);
     }catch(error){if(opened&&r===revision&&gen===queueGeneration){phase=priorPhase;const msg="Could not start multiplayer. Try Solo Show or retry.";if(fromResult)replayStatus.textContent=msg;else menuStatus.textContent=msg;if(activeMatch?.matchId)try{await matchTransport?.leave(activeMatch.matchId,activeMatch.token);}catch{}clearMatch();}}
     finally{if(opened&&r===revision&&gen===queueGeneration){startButton.disabled=false;soloButton.disabled=false;startButton.textContent="PLAY";againButton.disabled=false;cancelQueue.hidden=true;}}
+  }
+  function refreshFinalStandings(){
+    clearTimeout(resultsPollTimer);resultsPollTimer=0;
+    if(!activeMatch||!opened||phase!=="results"||!matchTransport)return;
+    if((activeMatch.players||[]).every(p=>p.status!=="joined"))return;
+    const epoch=matchEpoch,id=activeMatch.matchId;
+    resultsPollTimer=setTimeout(async()=>{
+      if(epoch!==matchEpoch||!opened||phase!=="results")return;
+      try{const d=await matchTransport.status(id);if(epoch!==matchEpoch||!opened||phase!=="results")return;if(applyMatchState(d)){paintStandings(matchResults,d.players);matchResults.hidden=false;}}catch{}
+      if(epoch===matchEpoch&&opened&&phase==="results")refreshFinalStandings();
+    },1500);
   }
   function resultSummary(data){
     const local=resultValue,validScore=Number.isFinite(data?.score)?data.score:local.score;
@@ -416,7 +433,7 @@ export function createCastleFireworks({
         resultReward.textContent=data?.status==="expired"?"This show has expired. No prize was issued.":data?.status==="too_early"?"Please wait "+Math.max(1,Number(data.remainingSeconds)||1)+" seconds before verifying your reward.":"The result could not be verified. You can try again.";
         retryButton.hidden=data?.status==="expired";againButton.hidden=data?.status!=="expired";lobbyButton.hidden=data?.status!=="expired";if(data?.status==="expired"){token=null;cooldown(0);refreshProgress();}return;
       }
-      resultSummary(data);if(activeMatch){matchResults.hidden=false;paintStandings(matchResults,data.standings||data.match?.players||activeMatch.players||[]);}const earnedCoins=data.reward??data.coinsAwarded??0;resultReward.textContent=earnedCoins===0?"0 Park Coins earned · Burst at least one firework to earn credits.":fmt(earnedCoins)+" Park Coins earned";
+      resultSummary(data);if(activeMatch){if(data.match)applyMatchState(data.match);matchResults.hidden=false;paintStandings(matchResults,data.standings||data.match?.players||activeMatch.players||[]);refreshFinalStandings();}const earnedCoins=data.reward??data.coinsAwarded??0;resultReward.textContent=earnedCoins===0?"0 Park Coins earned · Burst at least one firework to earn credits.":fmt(earnedCoins)+" Park Coins earned";
       const earned=[...((data.firstPin??data.firstPinAwarded)?["Castle Fireworks pin"]:[]),...(data.newPins||[]).map(id=>FIREWORK_REWARDS.find(x=>x.id===id)?.label).filter(Boolean),...(data.championHatAwarded?["Fireworks Champion Hat · Equip in Character Wardrobe"]:[])];
       if(previewOnly){resultReward.textContent="Local test match · no ranked reward, pin or credits";resultPin.hidden=true;}else if(earned.length){resultPin.hidden=false;resultPin.textContent="✦ New: "+earned.join(" · ");}
       if(data.progress){
