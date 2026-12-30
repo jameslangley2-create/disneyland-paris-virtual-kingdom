@@ -21,6 +21,7 @@ import {buildSirMickeysExterior} from "./models/sir-mickeys/exterior.js?v=1";
 import {buildSirMickeysRoom} from "./models/sir-mickeys/room.js?v=1";
 import {sirMickeysRoom,sirMickeysSpawn,sirMickeysReturn,nearSirMickeysEntry,nearSirMickeysExit,sirMickeysAttendant,sirMickeysBlocks,drawSirMickeysMap,sirMickeysExterior} from "./models/sir-mickeys/layout.js?v=1";
 import {isFantasyTallHat} from "./models/sir-mickeys/catalogue.js?v=1";
+import {buildTrackedSirMickeysGuide,releaseTrackedSirMickeysGuide} from "./models/sir-mickeys/guide-lifecycle.js?v=1";
 import {buildMotorsRoom} from "./models/motors/room.js?v=motors1";
 import {motorsRoom,motorsSpawn,motorsReturn,nearMotorsEntry,nearMotorsExit,motorsAttendant,motorsBlocks,drawMotorsMap} from "./models/motors/layout.js?v=motors1";
 import {buildCandyPalace} from "./models/candy-palace/room.js?v=price50";
@@ -2109,7 +2110,7 @@ function toggleNewShop(){
   const b=room.cameraBackup;room.inside=false;room.root.setEnabled(false);for(const g of world.parkGuides||[])if(g[id])g.root.setEnabled(false);
   endShopFollow(room);p.set(def.returnPoint.x,0,def.returnPoint.z);
   if(b){c.lowerRadiusLimit=b.lower;c.upperRadiusLimit=b.upper;c.lowerBetaLimit=b.lowerBeta;c.upperBetaLimit=b.upperBeta;c.alpha=b.alpha;c.beta=b.beta;c.radius=b.radius;world.scene.fogMode=b.fogMode;world.player.rotation.y=b.rotation;}
-  room.cameraBackup=null;finishShopExit(room);c.target.set(p.x,1.5,p.z);showToast(["imports","sirMickeys"].includes(id)?"Back in Fantasyland.":"Back on Main Street.");
+  room.cameraBackup=null;finishShopExit(room);if(id==="sirMickeys"&&(safeGraphics()||window.matchMedia?.("(pointer: coarse)")?.matches))releaseTrackedSirMickeysGuide(world.scene,world.parkGuides,world.pendingParkGuides);c.target.set(p.x,1.5,p.z);showToast(["imports","sirMickeys"].includes(id)?"Back in Fantasyland.":"Back on Main Street.");
  }
  c.inertialAlphaOffset=0;c.inertialBetaOffset=0;c.inertialRadiusOffset=0;c.getViewMatrix(true);newShopButton.classList.add("hidden");canvas.focus({preventScroll:true});
 }
@@ -3028,7 +3029,7 @@ if(world.fantasylandRoom){
     castleLoading.style.setProperty("--zone-progress","100%");
     castleLoading.querySelector(".castle-loading-caption > small").textContent="Ready";
   },
-  onUnloaded:()=>{syncPortalVistas(false);world.pirates.portal=null;world.jungleDock.portal=null;if(world.smallWorldRoom)world.smallWorldRoom.root=null;castleLoading.style.setProperty("--zone-progress","100%");},
+  onUnloaded:()=>{syncPortalVistas(false);world.pirates.portal=null;world.jungleDock.portal=null;if(world.smallWorldRoom)world.smallWorldRoom.root=null;releaseTrackedSirMickeysGuide(world.scene,world.parkGuides,world.pendingParkGuides);castleLoading.style.setProperty("--zone-progress","100%");},
   failed:(error,rear)=>{
     console.warn("Castle zone transition unavailable",error);
     if(rear){world.player.position.set(0,0,-84.4);world.camera.target.set(0,1.5,-84.4);}
@@ -3470,10 +3471,11 @@ engine.runRenderLoop(()=>{
       const i=world.pendingParkGuides.findIndex(g=>guideInCurrentRoom(g)&&(!g.inside||state.gateOpened)&&Math.hypot(p.x-g.x,p.z-g.z)<28);
       if(i>=0){
         const placement=world.pendingParkGuides.splice(i,1)[0];
-        const built=buildParkGuides(world.scene,(sc,node,look)=>createExplorer(sc,node,look,true,studio),talkToParkGuide,
+        const createGuide=()=>buildParkGuides(world.scene,(sc,node,look)=>createExplorer(sc,node,look,true,studio),talkToParkGuide,
           {withHotelLobby:!!world.lobby,placements:[placement],castModels:castModelsEnabled,cartoonLive:!!studio,onCastReady:(g,meshes)=>{
             if(g.emporium)for(const l of world.scene.lights.filter(l=>["emporium-warm-cabinet","emporium-blue-window","emporium-candle-counter"].includes(l.name)))l.includedOnlyMeshes=[...new Set([...l.includedOnlyMeshes,...meshes])];
           }});
+        const built=placement.sirMickeys?buildTrackedSirMickeysGuide(world.scene,createGuide):createGuide();
         world.parkGuides.push(...built);
         if(placement.emporium)for(const l of world.scene.lights.filter(l=>["emporium-warm-cabinet","emporium-blue-window","emporium-candle-counter"].includes(l.name)))l.includedOnlyMeshes=[...new Set([...l.includedOnlyMeshes,...built.flatMap(g=>g.meshes)])];
       }
