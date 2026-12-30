@@ -306,3 +306,7 @@ References used for this release:
 - [Disney & Co.](https://www.disneylandparis.com/en-gb/shops/disneyland-park/disney-and-co) and [Boardwalk Candy Palace](https://www.disneylandparis.com/en-gb/shops/disneyland-park/boardwalk-candy-palace)
 - [Official Paris character encounters](https://www.disneylandparis.com/en-gb/entertainment/characters-at-disneyland-paris)
 - [VMK Legacy Emporium archive](https://www.vmklegacy.com/kb/rooms/43-emporium) and [VMK emote reference](https://www.disneysonlineworlds.com/VMK_Emotes)
+
+### Bespoke models — asset library pass 1
+
+A reusable Blender-to-GLB pipeline now supplements the procedural world. The first authored assets replace the Town Square bandstand, period lanterns in Town Square/Main Street/Central Plaza, and accessible Central Plaza timber benches. The assets include shaped lathed metal, open carved scrollwork, raised roof shingles, bevelled wooden boards and brass fixings, with individually named material meshes, imported vertex normals and a generated oak finish. They load without blocking the title screen and preserve the original models if any asset fails. Existing walkways, seats and room interactions remain unchanged. See [asset source, specifications and reference photos](models/bespoke/README.md).

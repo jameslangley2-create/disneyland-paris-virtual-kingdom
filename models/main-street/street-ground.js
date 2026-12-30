@@ -1,3 +1,4 @@
+import {installBespokeAsset} from "../bespoke/assets.js?v=1";
 import {streetTrees,buildStreetGreenery} from "./street-greenery.js?v=1";
 import {makeDetailTextures,buildStreetContactShading,buildLampContactShading} from "./surface-detail.js?v=1";
 // Shared compressed Main Street coordinates, Paris-oriented. The park guest
@@ -8,7 +9,7 @@ export const streetCross={minZ:-20,maxZ:-14};
 export const streetLamps=[-1,1].flatMap(side=>[-24,-34,-44].map(z=>({x:side*9.9,z,r:.30})));
 const streetSolid=[...streetLamps,...streetTrees];
 export const streetGroundBlocks=(x,z,pad=.34)=>streetSolid.some(b=>Math.hypot(x-b.x,z-b.z)<b.r+pad);
-export function buildMainStreetGround(scene,paving){
+export function buildMainStreetGround(scene,paving,shadows){
  const B=BABYLON,root=new B.TransformNode('paris-main-street-ground',scene),mats={};
  function color(name,hex){const m=new B.StandardMaterial('ms-ground-'+name,scene);m.diffuseColor=B.Color3.FromHexString(hex);m.specularColor.set(.05,.05,.05);return m;}
  mats.iron=color('iron','#2d524e');mats.brass=color('brass','#b79a58');mats.lamp=color('lamp','#ffdc91');mats.lamp.emissiveColor.set(.48,.31,.11);mats.road=color('road','#ae9990');mats.kerb=color('kerb','#b8a38c');mats.rail=color('rail','#655753');mats.sleeper=color('sleeper','#806c61');mats.drain=color('drain','#55534a');mats.limestone=color('limestone','#c7b49a');mats.inlay=color('inlay','#8d7362');mats.cover=color('cover','#766d5c');
@@ -42,6 +43,12 @@ export function buildMainStreetGround(scene,paving){
   cylinder('ms-lamp-roof',x,3.67,z,.28,.24,mats.iron,.15,8);
   cylinder('ms-lamp-finial',x,3.87,z,.05,.17,mats.brass,.05,8);
  }
+ // Keep the original lamps visible until the locally authored GLB has
+ // been fetched, validated and installed as one atomic replacement.
+ const oldLamps=[];
+ for(const [m,group] of lampPieces){const mesh=B.Mesh.MergeMeshes(group,true,true);mesh.name='ms-lamp-fallback-'+m.name;mesh.parent=root;mesh.isPickable=false;mesh.freezeWorldMatrix();oldLamps.push(mesh);}
+ lampPieces.clear();
+ installBespokeAsset(scene,root,'lantern',streetLamps,oldLamps,shadows);
  // Flush period utility covers, cast-iron gutters and paving expansion
  // joints: every accent is less than 2cm high, with no new obstacle.
  function inset(name,x,y,z,w,h,l,m){return piece(m,box(name,x,y,z,w,h,l,m));}

@@ -1,3 +1,4 @@
+import {prepareBespokeAssets} from "./models/bespoke/assets.js?v=1";
 import {buildDisneyCoRoom} from "./models/disney-co/room.js?v=1";
 import {disneyCoRoom,disneyCoSpawn,disneyCoReturn,nearDisneyCoEntry,nearDisneyCoExit,disneyCoKeeper,disneyCoBlocks,drawDisneyCoMap} from "./models/disney-co/layout.js?v=1";
 import {buildCandyPalace} from "./models/candy-palace/room.js?v=1";
@@ -18,7 +19,7 @@ import {buildParisCastle} from "./models/castle/castle.js?v=boutique1";
 import {buildFantasylandForecourt} from "./models/fantasyland/forecourt.js?v=1";
 import {fantasylandBounds,snowWhiteBuilding,snowWhiteEntrance,snowWhiteReturn,nearSnowWhiteEntrance,fantasylandBlocks,fantasylandCameraRadius,castlePassageCameraRadius,fantasylandBuildings,fantasylandBeds} from "./models/fantasyland/layout.js?v=2";
 import {createSnowWhiteRide} from "./models/snow-white/ride.js?v=1";
-import {buildCastlePlaza} from "./models/castle/plaza.js?v=2";
+import {buildCastlePlaza} from "./models/castle/plaza.js?v=bespoke1";
 import {castleApproachBlocks,castlePlazaBeds,castlePlazaBenches,castleBridge} from "./models/castle/plaza-layout.js?v=fantasy1";
 import {buildPerimeter,atBoundary} from "./perimeter.js?v=2";
 import {buildDisneyVillage} from "./models/disney-village/village.js?v=1";
@@ -32,7 +33,7 @@ import {buildFantasiaGardens} from "./models/fantasia-gardens/gardens.js?v=6";
 import {pond,floral,hotelApron,gardenApproachPaths,sideBeds,parterres,streamGardens,viewGazebos,hotel,admissionPosts,admissionLanes,gateLeafBlocks,station,stationBlocks,gardenBlocks,admissionBlocks,atAdmission,gardenCameraRadius} from "./models/fantasia-gardens/layout.js?v=6";
 import {buildAdmission} from "./models/admission/admission.js?v=3";
 import {buildRailwayDetail} from "./models/admission/railway-detail.js?v=1";
-import {buildTownSquare} from "./models/town-square/town-square.js?v=1";
+import {buildTownSquare} from "./models/town-square/town-square.js?v=bespoke1";
 import {buildTownSquareStreetscape,townSquareStreetscapeBlocks,storybookStore,transportationCompany} from "./models/town-square/streetscape.js?v=1";
 import {buildStorybookRoom} from "./models/storybook/room.js?v=2";
 import {storyRoom,storySpawn,storyBookseller,storyBlocks,storyCameraRadius,drawStoryMap} from "./models/storybook/layout.js?v=map2";
@@ -55,7 +56,7 @@ import {buildFountain,fountainRadius} from "./models/esplanade/fontaine.js?v=sea
 import {buildPinCart,cart} from "./models/pin-cart/cart.js?v=seats1";
 import {buildParkGuides,updateParkGuides} from "./models/park-guides/guides.js?v=park04";
 import {makeDetailTextures} from "./models/main-street/surface-detail.js?v=1";
-import {street,buildMainStreetGround,streetGroundBlocks} from "./models/main-street/street-ground.js?v=4";
+import {street,buildMainStreetGround,streetGroundBlocks} from "./models/main-street/street-ground.js?v=bespoke1";
 import {mainStreetBuildings,mainStreetFacadeBlocks} from "./models/main-street/facade-layout.js?v=1";
 import {buildMainStreetFacades} from "./models/main-street/facades.js?v=3";
 import {buildMainStreetArcades} from "./models/main-street/arcades.js?v=2";
@@ -84,6 +85,7 @@ const newShopDefinitions={
 
 
 prepareHotel();
+prepareBespokeAssets();
 const avatarLab=new URLSearchParams(location.search).get("avatarLab");
 const studioRequested=avatarLab==="studio";
 const useGuest=avatarLab!=="1"&&avatarLab!=="classic";
@@ -1035,7 +1037,7 @@ for(const side of [-1,1]){
   // outside world. No scene changes, teleporting or purchase required.
   try{
     mainStreet=buildMainStreetFacades(scene,shadows);
-    buildMainStreetGround(scene,paving);
+    buildMainStreetGround(scene,paving,shadows);
     arcades=buildMainStreetArcades(scene,shadows);
     for(const mesh of scene.meshes.filter(m=>m.name==="main-street-kerb"&&m.position.z<20))mesh.dispose();
   }catch(error){

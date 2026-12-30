@@ -1,10 +1,11 @@
 // Original, procedural Victorian architecture. Static pieces are assembled
 // directly into material-specific vertex buffers, avoiding a mesh per detail.
+import {installBespokeAsset} from '../bespoke/assets.js?v=1';
 import {townSquare,bandstand,bandstandSteps,flagGarden,cityHall,hallPorch,hallApproach,townLamps} from './layout.js?v=1';
 export function buildTownSquare(scene,shadows){
  const B=BABYLON,V=B.Vector3,Q=B.Quaternion,root=new B.TransformNode('paris-town-square',scene);
  const colors={ivory:'#f5e5cc',cream:'#dfc8a0',gold:'#c0a05d',stone:'#bcad96',stoneDark:'#8e7e6c',brick:'#ad6056',brickDark:'#82473e',green:'#285f52',roof:'#386e60',roofDark:'#274633',slate:'#3b5266',ink:'#283e3d',window:'#527488',dark:'#3b3733',earth:'#64513c',leaf:'#447448',leafLight:'#71934b',red:'#ae3f4b',rose:'#d86d91',yellow:'#efc767',flowerWhite:'#f8e7c3'};
- const mats={},batches=new Map();
+ const mats={},townBatches=new Map();let batches=townBatches;
  for(const [k,col] of Object.entries(colors)){const m=mats[k]=new B.StandardMaterial('town-'+k,scene);m.diffuseColor=B.Color3.FromHexString(col);m.specularColor=new B.Color3(.07,.07,.07);if(['gold','green','window'].includes(k)){m.specularColor.set(.26,.26,.26);m.specularPower=50;}if(k==='flowerWhite')m.emissiveColor.set(.16,.13,.07);}
  const unit=B.VertexData.CreateBox({size:1}),cylinders=new Map(),ball=B.VertexData.CreateSphere({diameter:1,segments:5});
  const vv=new V(),nn=new V(),out=new V(),zero=Q.Identity();
@@ -48,6 +49,7 @@ export function buildTownSquare(scene,shadows){
  }
  // Bandstand: octagonal stone plinth, turned spindle columns, decorative
  // fan/scroll spandrels and a two-tier green shake roof under little cupola.
+ const gazeboBatches=new Map();batches=gazeboBatches;
  const bz=bandstand.z,rot=Math.PI/8,theta=j=>rot+j*Math.PI/4;
  cylinder('stone',0,.18,bz,bandstand.r,.35,8,1,rot);
  cylinder('cream',0,.39,bz,2.74,.14,8,1,rot);
@@ -80,6 +82,7 @@ export function buildTownSquare(scene,shadows){
  cylinder('ivory',0,5.55,bz,1.02,.40,8,1,rot);for(let j=0;j<8;j++){const a=theta(j),x=.89*Math.cos(a),z=bz+.89*Math.sin(a);sphere('window',x,5.57,z,.135,.85);cylinder('cream',x,5.57,z,.045,.35,8);}
  ringRoof('roof',0,bz,[[1.14,5.80],[.94,5.97],[.39,6.55],[.12,6.69]],8,rot);ringTrim('ivory',0,bz,1.14,5.79,8,rot,.06);
  cylinder('gold',0,6.78,bz,.045,.29,8);sphere('gold',0,6.96,bz,.111);
+ batches=townBatches;
  // Small dedication garden: elliptic railing and a striped flower border.
  const {x:gx,z:gz,rx,rz}=flagGarden;
  const e=(a,y,r=1)=>[gx+rx*r*Math.cos(a),y,gz+rz*r*Math.sin(a)];
@@ -142,10 +145,15 @@ export function buildTownSquare(scene,shadows){
  const clock=canvasMaterial('city-hall-timepiece',256,256,(c,w,h)=>{c.fillStyle='#e8d8ae';c.fillRect(0,0,w,h);c.strokeStyle='#9e7b41';c.lineWidth=8;c.beginPath();c.arc(128,128,117,0,Math.PI*2);c.stroke();c.fillStyle='#3b3932';c.textAlign='center';c.textBaseline='middle';c.font='bold 26px Georgia';for(let i=0;i<12;i++){const a=i*Math.PI/6-Math.PI/2;c.fillText(String(i||12),128+89*Math.cos(a),128+89*Math.sin(a));}c.lineWidth=7;c.strokeStyle='#3b3932';c.beginPath();c.moveTo(128,128);c.lineTo(128,64);c.moveTo(128,128);c.lineTo(170,148);c.stroke();});
  plane('city-hall-clock-front',tx-1.193,10.35,hz,1.24,1.24,Math.PI/2,clock);plane('city-hall-clock-station-side',tx,10.35,hz+1.193,1.24,1.24,Math.PI,clock);
  // Victorian public street lights kept outside the walking route.
+ const lampBatches=new Map();batches=lampBatches;
  for(const l of townLamps){cylinder('stone',l.x,.17,l.z,.24,.30,12);cylinder('green',l.x,.57,l.z,.115,.74,10,.74);cylinder('green',l.x,1.98,l.z,.057,2.22,10);cylinder('gold',l.x,3.14,l.z,.12,.12,8);sphere('flowerWhite',l.x,3.40,l.z,.22,1.10);cylinder('green',l.x,3.66,l.z,.105,.16,8,.15);}
  // Assign one render mesh per shared material; collision layout retained by
  // the world update and independent of decorative roof/shadow triangles.
- for(const [k,b] of batches){const v=new B.VertexData();v.positions=b.p;v.normals=b.n;v.uvs=b.u;v.indices=b.i;const mesh=new B.Mesh('town-'+k+'-batch',scene);v.applyToMesh(mesh);mesh.material=mats[k];mesh.parent=root;mesh.isPickable=false;mesh.receiveShadows=true;if(shadows&&['ivory','cream','slate','roof','brick','green','stone'].includes(k))shadows.addShadowCaster(mesh);}
- root.metadata={authored:true,bandstand:true,cityHall:true,walkableSquare:true,staticBatches:batches.size};
+ function mergeBatches(batchMap,prefix){const result=[];for(const [k,b] of batchMap){const v=new B.VertexData();v.positions=b.p;v.normals=b.n;v.uvs=b.u;v.indices=b.i;const mesh=new B.Mesh(prefix+k+'-batch',scene);v.applyToMesh(mesh);mesh.material=mats[k];mesh.parent=root;mesh.isPickable=false;mesh.receiveShadows=true;if(shadows&&['ivory','cream','slate','roof','brick','green','stone'].includes(k))shadows.addShadowCaster(mesh);result.push(mesh);}return result;}
+ mergeBatches(townBatches,'town-');
+ const oldGazebo=mergeBatches(gazeboBatches,'town-bandstand-fallback-'),oldLamps=mergeBatches(lampBatches,'town-lamp-fallback-');
+ installBespokeAsset(scene,root,'bandstand',[{x:bandstand.x,z:bandstand.z}],oldGazebo,shadows);
+ installBespokeAsset(scene,root,'lantern',townLamps.map(l=>({...l,scale:[.84,.96,.84]})),oldLamps,shadows);
+ root.metadata={authored:true,bandstand:true,cityHall:true,walkableSquare:true,staticBatches:townBatches.size+gazeboBatches.size+lampBatches.size};
  return root;
 }

@@ -1,8 +1,10 @@
 // Reference-led original formal gardens, paved forecourt and decorative
 // moat/bridge. All raised fixtures use the same layout as collision.
+import {installBespokeAsset} from '../bespoke/assets.js?v=1';
 import {castleBridge,castlePlazaBeds,castlePlazaBenches,castlePlazaLamps} from './plaza-layout.js?v=1';
 export function buildCastlePlaza(scene,shadows){
- const B=BABYLON,M=B.MeshBuilder,V=B.Vector3,Q=B.Quaternion,root=new B.TransformNode('paris-central-plaza',scene),materials={},groups=new Map(),compact=!!globalThis.window?.matchMedia?.('(pointer: coarse)')?.matches;
+ const B=BABYLON,M=B.MeshBuilder,V=B.Vector3,Q=B.Quaternion,root=new B.TransformNode('paris-central-plaza',scene),materials={},mainGroups=new Map(),compact=!!globalThis.window?.matchMedia?.('(pointer: coarse)')?.matches;
+ let groups=mainGroups;
  const colors={limestone:'#d6ba9e',cream:'#ebd6b5',roseStone:'#c89585',stoneShadow:'#a8947d',iron:'#355b50',gold:'#bc9a57',oak:'#826141',earth:'#5d4b38',grass:'#679059',foliage:'#447447',folLight:'#759b55',pink:'#d47a99',red:'#b85562',yellow:'#edb758',ivory:'#f7dfb6',violet:'#9974a8',globe:'#ffe8b2',water:'#6097a5',waterDepth:'#44808e',rock:'#897f70',blue:'#6e90ad'};
  for(const [k,hex] of Object.entries(colors)){const m=materials[k]=new B.StandardMaterial('castle-plaza-'+k,scene);m.diffuseColor=B.Color3.FromHexString(hex);m.specularColor.set(k==='gold'?.30:.065,k==='gold'?.28:.065,k==='gold'?.20:.065);if(k==='globe')m.emissiveColor.set(.45,.32,.15);}
  function put(o,k,x,y,z){o.parent=root;o.position.set(x,y,z);o.material=materials[k];o.isPickable=false;if(!groups.has(k))groups.set(k,[]);groups.get(k).push(o);return o;}
@@ -49,15 +51,18 @@ export function buildCastlePlaza(scene,shadows){
   for(let i=0;i<(compact?11:15);i++){const a=i*2*Math.PI/(compact?11:15),x=b.x+Math.cos(a)*1.02,z=b.z+Math.sin(a)*.66;ell(['red','pink','ivory'][(i+j)%3],x,.77,z,.13,.11,.13);}
  }
  // Real-scale benches and period lanterns.
+ const benchGroups=new Map(),lampGroups=new Map();groups=benchGroups;
  for(const b of castlePlazaBenches){const c=Math.cos(b.yaw),s=Math.sin(b.yaw),pos=(u,v)=>[b.x+c*u+s*v,b.z-s*u+c*v];
   for(const u of [-1.34,1.34])for(const v of [-.35,.36]){const [x,z]=pos(u,v);box('iron',x,.39,z,.15,.72,.15,b.yaw);}
   for(let j=0;j<5;j++){const [x,z]=pos(0,(j-2)*.205);box('oak',x,b.height-.06,z,3.6,.12,.17,b.yaw);}
   for(let j=0;j<4;j++){const [x,z]=pos(0,-.46);box('oak',x,.99+j*.14,z,3.6,.11,.10,b.yaw);}
  }
+ groups=lampGroups;
  for(const l of castlePlazaLamps){
   cyl('stoneShadow',l.x,.14,l.z,.25,.28,1,10);cyl('iron',l.x,.43,l.z,.13,.46,.73,10);cyl('iron',l.x,1.85,l.z,.058,2.55,.78,10);
   cyl('gold',l.x,3.17,l.z,.14,.19,1,8);ell('globe',l.x,3.43,l.z,.185,.26,.185,8);cyl('iron',l.x,3.73,l.z,.14,.16,.25,8);ell('gold',l.x,3.86,l.z,.06,.075,.06,7);
  }
+ groups=mainGroups;
  // Castle bridge and blue moat. The grass plane is flat in this game, so
  // visible water is a slightly raised original ripple texture; the route
  // directly above it is stone rather than an invisible collision wall.
@@ -89,6 +94,10 @@ export function buildCastlePlaza(scene,shadows){
  }
  const brass=pattern('castle-bridge-compass',512,512,(c,w,h)=>{c.fillStyle='#dac7a5';c.fillRect(0,0,w,h);c.translate(256,256);for(const [r,col,th] of [[238,'#a88754',9],[224,'#eee1bb',5],[201,'#a88754',3]]){c.strokeStyle=col;c.lineWidth=th;c.beginPath();c.arc(0,0,r,0,Math.PI*2);c.stroke();}for(let i=0;i<8;i++){c.save();c.rotate(i*Math.PI/4);c.fillStyle=['#bb8295','#8caa86','#678ca7','#d1a96c'][i%4];c.beginPath();c.moveTo(0,-178);c.lineTo(27,-36);c.lineTo(0,0);c.lineTo(-27,-36);c.closePath();c.fill();c.restore();}c.fillStyle='#b78e4d';c.beginPath();c.arc(0,0,40,0,Math.PI*2);c.fill();c.fillStyle='#fff0c5';c.textAlign='center';c.textBaseline='middle';c.font='bold 33px Georgia';c.fillText('✧',0,0);});
  const bd=M.CreateDisc('castle-bridge-medallion',{radius:1.72,tessellation:48},scene);bd.material=brass;bd.rotation.x=Math.PI/2;bd.position.set(0,.161,-65.1);bd.parent=root;bd.receiveShadows=true;bd.isPickable=false;
- for(const [k,meshes] of groups){const m=B.Mesh.MergeMeshes(meshes,true,true);if(!m)continue;m.name='castle-plaza-'+k+'-batch';m.parent=root;m.isPickable=false;m.receiveShadows=true;if(shadows&&['limestone','roseStone','iron','foliage','oak'].includes(k))shadows.addShadowCaster(m);}
- root.metadata={authored:true,detailPass:2,paradeRoute:true,bridge:true,moat:true,seasonalBeds:castlePlazaBeds.length,gateClosed:true};return root;
+ function mergeGroups(batchMap,prefix){const result=[];for(const [k,meshes] of batchMap){const m=B.Mesh.MergeMeshes(meshes,true,true);if(!m)continue;m.name=prefix+k+'-batch';m.parent=root;m.isPickable=false;m.receiveShadows=true;if(shadows&&['limestone','roseStone','iron','foliage','oak'].includes(k))shadows.addShadowCaster(m);result.push(m);}return result;}
+ mergeGroups(mainGroups,'castle-plaza-');
+ const oldBenches=mergeGroups(benchGroups,'castle-bench-fallback-'),oldLamps=mergeGroups(lampGroups,'castle-lamp-fallback-');
+ installBespokeAsset(scene,root,'bench',castlePlazaBenches,oldBenches,shadows);
+ installBespokeAsset(scene,root,'lantern',castlePlazaLamps.map(l=>({...l,scale:[.84,.98,.84]})),oldLamps,shadows);
+ root.metadata={authored:true,detailPass:3,paradeRoute:true,bridge:true,moat:true,seasonalBeds:castlePlazaBeds.length,gateClosed:true};return root;
 }
