@@ -8,7 +8,7 @@ const {createExplorer}=await import('../avatar.js');const studio=await import('.
 const {MOTORS_TOPS,MOTORS_BOTTOMS,MOTORS_HATS,MOTORS_OUTFITS}=await import('../models/guest/main-street-collection.js');
 const base={...studio.defaults,gender:'male',face:'oval',hairStyle:'classic',hair:'#503a32',skin:'#f1c7a5',eyes:'brown',outfitStyle:'varsity',outfit:'#21395c',bottoms:'jeans',trousers:'#486987',shoes:'trainers',hat:'round ears',glasses:'none',beard:'none'};
 const engine=new B.NullEngine(),scene=new B.Scene(engine);let looks=0;
-for(const [simple,model] of [[false,studio],[true,studio],[true,null]]){
+for(const [simple,model] of [[false,studio],[true,studio],[false,null],[true,null]]){
  const node=new B.TransformNode("guest",scene),p=createExplorer(scene,node,base,simple,model);
  const norm=p.meshes.filter(m=>m.isEnabled()),baseTri=norm.reduce((n,m)=>n+m.getTotalIndices()/3,0);
  const origBody=p.torso.material;const arms=p.meshes.filter(m=>m.name==='avatar-upper-arm');
