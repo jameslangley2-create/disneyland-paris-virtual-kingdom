@@ -35,3 +35,14 @@ Reference: [Disneyland Paris accessibility map and entrance guide](https://broch
 and [official Merlin shop and dragon staircase reference](https://fans.disneylandparis.com/en/fireside-at-disneyland-paris/).
 The geometry is an original, compressed gameplay interpretation rather than
 a measured reconstruction.
+
+
+### Geometry and lighting repair
+
+Entrance, vestibule, gallery hall junctions and rear exit share a single
+pointed Gothic arch profile. Solid spandrels and reveals replace mismatched
+arch openings. The stair landing has a fitted timber doorway with mounted
+wayfinding; the hall has capped vault ends and beveled floor tiles. Cylindrical
+stone UVs follow each tower circumference, and static castle meshes cast
+shadows without receiving their own low-resolution mobile shadow map.
+Existing walk lanes, doors, shop interactions and attraction rewards are unchanged.

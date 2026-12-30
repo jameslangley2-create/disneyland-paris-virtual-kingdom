@@ -48,15 +48,21 @@ export function buildParisCastle(scene,shadows,{tourReady=false,walkThrough=fals
  const color=c=>{if(!cc.has(c))cc.set(c,B.Color3.FromHexString(c));return cc.get(c);};
  const bucket=k=>{if(!groups.has(k))groups.set(k,{p:[],n:[],uv:[],c:[],i:[]});return groups.get(k);};
  const p=new V(),n=new V(),out=new V(),matrix=new B.Matrix();
- function append(k,src,at,sc,q,hue,uvScale=1){const b=bucket(k),start=b.p.length/3,rot=B.Matrix.FromQuaternionToRef(q,matrix),col=color(hue);
+ function append(k,src,at,sc,q,hue,uvScale=1,cylinder=false){const b=bucket(k),start=b.p.length/3,rot=B.Matrix.FromQuaternionToRef(q,matrix),col=color(hue);
   for(let j=0;j<src.positions.length;j+=3){p.set(src.positions[j]*sc[0],src.positions[j+1]*sc[1],src.positions[j+2]*sc[2]);V.TransformCoordinatesToRef(p,rot,out);const x=out.x+at[0],y=out.y+at[1],z=out.z+at[2];b.p.push(x,y,z);n.set(src.normals[j]/sc[0],src.normals[j+1]/sc[1],src.normals[j+2]/sc[2]);V.TransformNormalToRef(n,rot,out);out.normalize();b.n.push(out.x,out.y,out.z);
-   if(['stone','pink','trim','rock','wood'].includes(k)){const U=Math.abs(out.x)>.65?z:x,W=Math.abs(out.y)>.65?z:y;b.uv.push(U/(k==='stone'?2.3:k==='pink'?3.0:k==='wood'?1.5:2.8),W/(k==='stone'?2.1:k==='pink'?2.5:2.8));}
+   if(['stone','pink','trim','rock','wood'].includes(k)){
+    const uScale=k==='stone'?2.3:k==='pink'?3.0:k==='wood'?1.5:2.8,vScale=k==='stone'?2.1:k==='pink'?2.5:2.8;
+    // Cylinder side UVs must follow the continuous circumference. Per-vertex
+    // switching between world axes creates diagonal wedge-shaped seams.
+    if(cylinder&&Math.abs(src.normals[j+1])<.75&&src.uvs){b.uv.push(src.uvs[j/3*2]*Math.PI*(sc[0]+sc[2])*.5/uScale,src.uvs[j/3*2+1]*sc[1]/vScale);}
+    else {const ax=Math.abs(out.x),ay=Math.abs(out.y),az=Math.abs(out.z),U=ax>ay&&ax>az?z:x,W=ay>ax&&ay>az?z:y;b.uv.push(U/uScale,W/vScale);}
+   }
    else b.uv.push((src.uvs?.[j/3*2]??0)*uvScale,(src.uvs?.[j/3*2+1]??0)*uvScale);
    b.c.push(col.r,col.g,col.b,1);
   }for(const i of src.indices)b.i.push(start+i);
  }
  function box(k,hue,x,y,z,w,h,d,yaw=0){append(k,unit,[x,y,z],[w,h,d],yaw?Q.RotationAxis(Y,yaw):zero,hue);}
- function cyl(k,hue,x,y,z,r,h,n=20,top=1,rz=1){const key=n+'/'+top;if(!cyls.has(key))cyls.set(key,B.VertexData.CreateCylinder({height:1,diameterBottom:1,diameterTop:top,tessellation:n}));append(k,cyls.get(key),[x,y,z],[2*r,h,2*r*rz],zero,hue);}
+ function cyl(k,hue,x,y,z,r,h,n=20,top=1,rz=1){const key=n+'/'+top;if(!cyls.has(key))cyls.set(key,B.VertexData.CreateCylinder({height:1,diameterBottom:1,diameterTop:top,tessellation:n}));append(k,cyls.get(key),[x,y,z],[2*r,h,2*r*rz],zero,hue,1,true);}
  function ball(k,hue,x,y,z,rx,ry=rx,rz=rx){append(k,sphere,[x,y,z],[2*rx,2*ry,2*rz],zero,hue);}
  function rod(k,hue,a,b,r=.04,n=6){const A=V.FromArray(a),D=V.FromArray(b).subtract(A),l=D.length();if(l<.0005)return;const key=n+'/1';if(!cyls.has(key))cyls.set(key,B.VertexData.CreateCylinder({height:1,diameter:1,tessellation:n}));append(k,cyls.get(key),A.add(D.scale(.5)).asArray(),[2*r,l,2*r],Q.FromUnitVectorsToRef(V.Up(),D.normalizeToNew(),new Q()),hue);}
  function quad(k,hue,points,uvs=null){const b=bucket(k),start=b.p.length/3,col=color(hue),a=V.FromArray(points[0]),norm=V.Cross(V.FromArray(points[2]).subtract(a),V.FromArray(points[1]).subtract(a)).normalize();
@@ -139,7 +145,7 @@ export function buildParisCastle(scene,shadows,{tourReady=false,walkThrough=fals
  // Fill upper perimeter from inner arch to horizontal masonry course;
  // individual voussoirs and dark tunnel deliver convincing recessed depth.
  const inner=archTop(0,6.12,3.50,3.44,14),outer=archTop(0,7.52,3.52,4.05,14);
- for(let j=0;j<inner.length-1;j++){
+ if(!walkThrough)for(let j=0;j<inner.length-1;j++){
   const a=inner[j],b=inner[j+1],A=outer[j],D=outer[j+1],c=j%3===0?'#c1b9a9':j%3===1?'#b5afa1':'#d1c6b3';
   quad('stone',gray,[[A[0],A[1],front],[D[0],D[1],front],[D[0],9.12,front],[A[0],9.12,front]]);
   // face orientation follows descending x from right to left; ring quads
@@ -149,7 +155,7 @@ export function buildParisCastle(scene,shadows,{tourReady=false,walkThrough=fals
   rod('trim',ivory,[a[0],a[1],front+.115],[b[0],b[1],front+.115],.070,6);
  }
  // Side jamb ashlar, carved cream lining, stone abutments and plinths.
- for(const s of [-1,1]){
+ if(!walkThrough)for(const s of [-1,1]){
   box('trim',cream,s*3.43,1.79,front+.045,.72,3.46,.19);for(let y=.35;y<3.45;y+=.50)box('stone','#b8b4a8',s*3.41,y,front+.13,.62,.026,.06);
   box('stone','#777970',s*3.13,1.73,front-1.39,.11,3.35,2.66);
   box('trim',cream,s*3.51,3.48,front+.085,.78,.14,.22);
@@ -161,7 +167,7 @@ export function buildParisCastle(scene,shadows,{tourReady=false,walkThrough=fals
  // passage; its actual playable continuation is the explicit room portal.
  if(tourReady){
   if(!walkThrough)polygon('plain','#292729',archOutline(0,.25,5.95,3.25,3.45,12),front-2.70);
-  for(const side of [-1,1]){
+  if(!walkThrough)for(const side of [-1,1]){
    box('wood','#493a30',side*2.73,1.96,front-1.52,1.96,3.42,.14,side*Math.PI/2);
    for(let z=front-2.35;z<front-.65;z+=.29)box('wood','#694b3c',side*2.65,1.97,z,.065,3.32,.22);
    for(const y of [1.03,2.66])box('metal','#46382d',side*2.61,y,front-1.52,.06,.12,1.88);
@@ -170,7 +176,7 @@ export function buildParisCastle(scene,shadows,{tourReady=false,walkThrough=fals
    box('lamp','#f2ca83',side*2.25,2.82,front-2.26,.20,.30,.20);
    box('metal','#695341',side*2.25,3.01,front-2.26,.28,.085,.28);
   }
-  box('trim','#bfb7a4',0,.21,front-2.40,4.6,.10,.44);
+  if(!walkThrough)box('trim','#bfb7a4',0,.21,front-2.40,4.6,.10,.44);
  }else{
  // Solid closed gate on existing collider, set back under arch. Rich wood
  // planks, wrought rails and small gold hinges reveal future route without
@@ -180,8 +186,8 @@ export function buildParisCastle(scene,shadows,{tourReady=false,walkThrough=fals
  box('metal','#352f2b',0,2.20,front-2.60,.082,3.82,.061);for(const s of [-1,1]){for(const y of [1.03,2.65])box('metal','#473b30',s*1.46,y,front-2.58,2.67,.15,.045);ball('gold','#a88b52',s*.25,1.35,front-2.51,.075,.10,.042);}
  }
  // Portcullis grille in upper tunnel, not a collision prop.
- for(let x=-2.85;x<=2.86;x+=.34){const top=3.45+3.0*Math.sqrt(Math.max(0,1-(x/3.02)**2));rod('metal','#6b5b44',[x,top-1.15,front-.32],[x,top-.04,front-.32],.035,5);}
- for(let y=4.62;y<=6.12;y+=.38){const w=5.6*Math.sqrt(Math.max(.05,1-((y-3.45)/3.33)**2));box('metal','#725f45',0,y,front-.33,w,.051,.055);}
+ if(!walkThrough)for(let x=-2.85;x<=2.86;x+=.34){const top=3.45+3.0*Math.sqrt(Math.max(0,1-(x/3.02)**2));rod('metal','#6b5b44',[x,top-1.15,front-.32],[x,top-.04,front-.32],.035,5);}
+ if(!walkThrough)for(let y=4.62;y<=6.12;y+=.38){const w=5.6*Math.sqrt(Math.max(.05,1-((y-3.45)/3.33)**2));box('metal','#725f45',0,y,front-.33,w,.051,.055);}
  // Outer arch stone ledge and raised horizontal decorative band.
  box('trim','#c7bbab',0,9.18,front-.19,8.18,.27,.43);
  for(const s of [-1,1]){box('trim','#c7bbab',s*6.85,7.31,wingFront-.17,5.42,.24,.41);for(let x=4.65;x<=9.15;x+=.70){box('trim','#c8beac',s*x,6.93,wingFront+.04,.20,.39,.20);box('stone',gray,s*x,7.57,wingFront-.10,.42,.34,.42);}}
@@ -341,7 +347,7 @@ export function buildParisCastle(scene,shadows,{tourReady=false,walkThrough=fals
  // ground-level central void through all original lower masonry/rock triangles,
  // rather than relying on invisible collision exceptions or a teleport.
  if(walkThrough){
-  const half=2.68,clearY=6.35;
+  const cutHalf=2.68,clearY=6.35;
   for(const b of groups.values()){
    const old=b.i;let result=[];
    const get=i=>[...b.p.slice(3*i,3*i+3),...b.n.slice(3*i,3*i+3),...b.uv.slice(2*i,2*i+2),...b.c.slice(4*i,4*i+4)];
@@ -352,9 +358,9 @@ export function buildParisCastle(scene,shadows,{tourReady=false,walkThrough=fals
    function emit(poly){if(poly.length<3)return;const start=b.p.length/3;for(const v of poly){b.p.push(...v.slice(0,3));const n=new V(...v.slice(3,6)).normalize();b.n.push(n.x,n.y,n.z);b.uv.push(...v.slice(6,8));b.c.push(...v.slice(8,12));}for(let j=1;j<poly.length-1;j++)result.push(start,start+j,start+j+1);}
    for(let i=0;i<old.length;i+=3){
     const ids=old.slice(i,i+3),xs=ids.map(j=>b.p[j*3]),ys=ids.map(j=>b.p[j*3+1]);
-    if(xs.every(x=>x<=-half)||xs.every(x=>x>=half)||ys.every(y=>y>=clearY)){result.push(...ids);continue;}
-    if(xs.every(x=>x>-half&&x<half)&&ys.every(y=>y<clearY))continue;
-    const poly=ids.map(get);emit(clip(poly,0,-half,false));emit(clip(poly,0,half,true));emit(clip(clip(clip(poly,0,-half,true),0,half,false),1,clearY,true));
+    if(xs.every(x=>x<=-cutHalf)||xs.every(x=>x>=cutHalf)||ys.every(y=>y>=clearY)){result.push(...ids);continue;}
+    if(xs.every(x=>x>-cutHalf&&x<cutHalf)&&ys.every(y=>y<clearY))continue;
+    const poly=ids.map(get);emit(clip(poly,0,-cutHalf,false));emit(clip(poly,0,cutHalf,true));emit(clip(clip(clip(poly,0,-cutHalf,true),0,cutHalf,false),1,clearY,true));
    }
    // Subtract the wider, enclosed ground-floor hall as a second volume.
    // Partition each polygon against the five bounding planes; only the
@@ -369,52 +375,74 @@ export function buildParisCastle(scene,shadows,{tourReady=false,walkThrough=fals
    }
    b.i=result;
   }
-  // Warm, rib-vaulted stone passage with visible daylight from the opposite end.
-  // The walk is flat because the existing locomotion has no stair/elevation physics.
-  const aZ=-69.67,bZ=-90.88,length=aZ-bZ,centre=(aZ+bZ)/2;
-  // Narrow vaulted entry and exit vestibules open into a true central hall.
+  // A single continuous Gothic opening profile for facade mouth, rear
+  // opening, tunnel ceiling and all the ribs. No intersecting semicircles,
+  // no open triangular areas above a mismatched arch.
+  const aZ=front-.025,bZ=-90.88,half=2.59,spring=3.47,rise=2.75,N=compact?11:16;
+  const profile=archTop(0,half*2,spring,rise,N),surface=(i,z,outer=false)=>{
+   const [x,y]=profile[i];return [outer?x*1.18:x,outer?spring+(y-spring)*1.12+.08:y,z];
+  };
   const spans=[[aZ,castleHall.startZ],[castleHall.endZ,bZ]];
+  // Structural extruded continuous walls connect the carved stone doors to
+  // the expanded hall. Stop short of the side-room threshold.
   for(const [frontZ,rearZ] of spans){
    const mid=(frontZ+rearZ)/2,depth=frontZ-rearZ;
    box('stone','#b7ae9b',0,.075,mid,5.30,.14,depth);
    for(const side of [-1,1]){
-    box('stone','#b3ad9c',side*2.73,1.78,mid,.36,3.56,depth);
-    box('trim','#cbc1aa',side*2.59,.14,mid,.18,.28,depth);
-    box('trim','#cfc3a9',side*2.56,3.42,mid,.18,.16,depth);
+    box('stone','#b3ad9c',side*2.73,1.78,mid,.28,3.56,depth+.025);
+    box('trim','#cbc1aa',side*2.59,.14,mid,.17,.28,depth);
+    box('trim','#cfc3a9',side*2.59,3.42,mid,.16,.16,depth);
     for(let z=frontZ-.85;z>rearZ+.45;z-=2.20){
      box('trim','#c5b8a0',side*2.59,1.78,z,.17,3.42,.37);
-     box('trim','#e0d1b6',side*2.59,3.42,z,.40,.21,.54);
-     box('trim','#d7c7ae',side*2.56,.16,z,.32,.30,.52);
+     box('trim','#e0d1b6',side*2.59,3.42,z,.39,.21,.54);
+     box('trim','#d7c7ae',side*2.56,.16,z,.31,.30,.52);
      box('metal','#6b5841',side*2.30,2.52,z,.24,.07,.24);
      box('lamp','#f4cf8b',side*2.30,2.68,z,.15,.25,.15);
      box('metal','#544a3a',side*2.30,2.84,z,.26,.08,.26);
     }
    }
-   for(let i=0;i<(compact?16:24);i++){
-    const t=i*Math.PI/(compact?16:24),d=(i+1)*Math.PI/(compact?16:24);
-    const A=(t,z)=>[2.59*Math.cos(t),3.47+2.75*Math.sin(t),z];
-    quad('stone',i%4===0?'#b4ac99':'#c1b8a5',[A(t,rearZ),A(d,rearZ),A(d,frontZ),A(t,frontZ)]);
-    for(let z=frontZ-.25;z>rearZ+.1;z-=2.8)rod('trim','#d7c7ac',A(t,z),A(d,z),.08,7);
+   for(let i=0;i<profile.length-1;i++){
+    const A=surface(i,rearZ),D=surface(i+1,rearZ),C=surface(i+1,frontZ),E=surface(i,frontZ);
+    quad('stone','#c2b9a6',[A,D,C,E]);
+    // Full, gently inset ribs conform exactly to the vault's profile, rather
+    // than intersecting the front face and leaving jagged protrusions.
+    for(let z=frontZ-.32;z>rearZ+.16;z-=2.65)rod('trim','#d7c7ac',surface(i,z).map((v,k)=>k===1?v-.065:v),surface(i+1,z).map((v,k)=>k===1?v-.065:v),.057,7);
    }
   }
-  const arc=(t,z)=>[2.59*Math.cos(t),3.47+2.75*Math.sin(t),z];
-  const N=compact?16:24;
-  // Rear courtyard façade: ashlar gatehouse, carved arch, flanking towers,
-  // pink upper plaster and three original leaded windows facing Fantasyland.
+  // Continuous rear/front face extrusions use the exact inner vault edge.
+  // Each annular voussoir and masonry spandrel joins edge-to-edge; the
+  // solid shoulders run all the way to existing fortress walls.
+  function mouth(z,face,top,width){
+   const edge=z+face*.13,far=z-face*.17;
+   function wall(k,h,points){quad(k,h,face===1?points:[...points].reverse());}
+   for(let i=0;i<profile.length-1;i++){
+    const A=surface(i,edge),D=surface(i+1,edge),U=surface(i,edge,true),Vv=surface(i+1,edge,true);
+    wall('trim',i%3===0?'#d4c6ac':i%3===1?'#c5b69e':'#daccb5',[A,D,Vv,U]);
+    // Spandrel is truly solid from the carved outer ring to the top course.
+    wall('stone','#b1aea4',[U,Vv,[Vv[0],top,edge],[U[0],top,edge]]);
+    // Narrow stone-sided reveal connects the visible front rim to the
+    // first real vault segment; its inner face meets with no air gap.
+    const P=surface(i,far),Qq=surface(i+1,far);
+    wall('trim','#beaf97',[P,Qq,D,A]);
+    rod('trim','#e1d3b9',[A[0],A[1],edge+face*.018],[D[0],D[1],edge+face*.018],.050,7);
+   }
+   const outerHalf=half*1.18;
+   for(const side of [-1,1]){
+    box('stone','#b0ada3',side*(outerHalf+width)/2,top*.5,edge-face*.095,width-outerHalf,top,.21);
+    box('trim','#cbbda5',side*(half+outerHalf)/2,spring*.5,edge-face*.06,outerHalf-half,spring,.28);
+    box('trim','#e2d2b6',side*(outerHalf+.11),.24,edge+face*.018,.39,.41,.35);
+    box('trim','#d9c9ac',side*(outerHalf+.10),spring-.08,edge+face*.018,.37,.19,.36);
+   }
+  }
+  mouth(front,1,9.12,4.15);
   const rear=-90.82;
   for(const side of [-1,1]){
-   box('stone','#aea89b',side*5.07,3.52,rear+.46,4.75,6.95,.91);
-   box('trim','#d7c9ad',side*2.76,1.76,rear+.03,.42,3.48,.27);
+   box('stone','#aea89b',side*5.25,3.52,rear+.46,4.15,6.95,.91);
    box('trim','#c2b7a4',side*5.05,6.98,rear+.18,4.85,.23,.47);
    box('pink',lightPink,side*4.28,8.31,rear+.84,3.58,2.45,1.59);
    box('trim',cream,side*4.28,9.57,rear+.10,3.72,.22,.35);
-   for(let y=.4;y<3.3;y+=.55)box('stone','#aaa79c',side*2.75,y,rear-.12,.39,.023,.036);
   }
-  // Ring stone voussoirs with rear-facing orientation.
-  for(let i=0;i<N;i++){const t=i*Math.PI/N,d=(i+1)*Math.PI/N,A=arc(t,rear-.04),D=arc(d,rear-.04),outer=t=>[2.92*Math.cos(t),3.47+3.06*Math.sin(t),rear-.15];
-   quad('trim',i%2?'#c9bea7':'#dfd2b7',[D,A,outer(t),outer(d)]);
-   const a=outer(t),b=outer(d);quad('stone','#b1ab9c',[b,a,[a[0],7.1,a[2]],[b[0],7.1,b[2]]]);
-  }
+  mouth(rear,-1,7.12,3.90);
   box('trim',cream,0,7.12,rear+.07,14.9,.23,.47);
   box('pink',pink,0,8.35,rear+.62,6,2.32,1.18);
   // Three Gothic leaded lancets, visible from courtyard.
@@ -426,6 +454,6 @@ export function buildParisCastle(scene,shadows,{tourReady=false,walkThrough=fals
   root.metadata={walkThrough:true};
  }
  let vertices=0,triangles=0,minX=Infinity,maxX=-Infinity,minZ=Infinity,maxZ=-Infinity,maxY=-Infinity;
- for(const [key,b] of groups){const vd=new B.VertexData();vd.positions=b.p;vd.normals=b.n;vd.uvs=b.uv;vd.colors=b.c;vd.indices=b.i;const m=new B.Mesh('paris-castle-'+key+'-batch',scene);vd.applyToMesh(m);m.material=mats[key];m.parent=root;m.isPickable=false;m.receiveShadows=true;vertices+=m.getTotalVertices();triangles+=m.getTotalIndices()/3;for(let i=0;i<b.p.length;i+=3){minX=Math.min(minX,b.p[i]);maxX=Math.max(maxX,b.p[i]);maxY=Math.max(maxY,b.p[i+1]);minZ=Math.min(minZ,b.p[i+2]);maxZ=Math.max(maxZ,b.p[i+2]);}if(shadows&&['stone','pink','roof','roofPattern','rock'].includes(key))shadows.addShadowCaster(m);}
- root.metadata={authored:true,detailPass:tourReady?2:1,closedInterior:!walkThrough,tourPortal:tourReady,walkThrough,roseWindow:true,asymmetric:true,highTower:43.3,staticBatches:groups.size,vertices,triangles,bounds:{minX,maxX,minZ,maxZ,maxY},frontZ:castleExteriorLayout.frontZ};return root;
+ for(const [key,b] of groups){const vd=new B.VertexData();vd.positions=b.p;vd.normals=b.n;vd.uvs=b.uv;vd.colors=b.c;vd.indices=b.i;const m=new B.Mesh('paris-castle-'+key+'-batch',scene);vd.applyToMesh(m);m.material=mats[key];m.parent=root;m.isPickable=false;m.receiveShadows=false;vertices+=m.getTotalVertices();triangles+=m.getTotalIndices()/3;for(let i=0;i<b.p.length;i+=3){minX=Math.min(minX,b.p[i]);maxX=Math.max(maxX,b.p[i]);maxY=Math.max(maxY,b.p[i+1]);minZ=Math.min(minZ,b.p[i+2]);maxZ=Math.max(maxZ,b.p[i+2]);}if(shadows&&['stone','pink','roof','roofPattern','rock'].includes(key))shadows.addShadowCaster(m);}
+ root.metadata={authored:true,detailPass:walkThrough?3:tourReady?2:1,closedInterior:!walkThrough,tourPortal:tourReady,walkThrough,roseWindow:true,asymmetric:true,highTower:43.3,staticBatches:groups.size,vertices,triangles,bounds:{minX,maxX,minZ,maxZ,maxY},frontZ:castleExteriorLayout.frontZ};return root;
 }

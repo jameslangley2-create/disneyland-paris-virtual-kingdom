@@ -4,7 +4,7 @@ import {buildDisneyCoRoom} from "./models/disney-co/room.js?v=1";
 import {disneyCoRoom,disneyCoSpawn,disneyCoReturn,nearDisneyCoEntry,nearDisneyCoExit,disneyCoKeeper,disneyCoBlocks,drawDisneyCoMap} from "./models/disney-co/layout.js?v=1";
 import {buildCandyPalace} from "./models/candy-palace/room.js?v=1";
 import {candyRoom,candySpawn,candyReturn,nearCandyEntry,nearCandyExit,candyAttendant,candyBlocks,drawCandyMap} from "./models/candy-palace/layout.js?v=1";
-import {buildCastleGroundFloor} from "./models/castle/ground-floor.js?v=hall1";
+import {buildCastleGroundFloor} from "./models/castle/ground-floor.js?v=geometry1";
 import {castleHall,dragonWestPath,dragonWestEntry,dragonWestReturn,castleRearReturn,nearDragonWestEntry,onDragonWestPath,westPathCameraRadius} from "./models/castle/ground-layout.js?v=hall1";
 import {buildCastleGallery,buildDragonCavern} from "./models/castle/interior.js?v=hall1";
 import {buildCastleBoutique} from "./models/castle-boutique/room.js?v=1";
@@ -18,7 +18,7 @@ import {parkMapBounds,parkMapProjection,mapZoneName,mapHeadingVector} from "./mo
 import {grantCharacterMaster,characterMasterJournal} from "./models/character-master/quest.js?v=1";
 import {clothing,kits,owned,equip,buyClothing,slots} from "./wardrobe.js?v=character-master1";
 import {parkBoundaryBlocks,buildParkBoundaryFences} from "./models/main-street/park-boundary.js?v=hall1";
-import {buildParisCastle} from "./models/castle/castle.js?v=hall1";
+import {buildParisCastle} from "./models/castle/castle.js?v=geometry1";
 import {buildFantasylandForecourt} from "./models/fantasyland/forecourt.js?v=1";
 import {fantasylandBounds,snowWhiteBuilding,snowWhiteEntrance,snowWhiteReturn,nearSnowWhiteEntrance,fantasylandBlocks,fantasylandCameraRadius,castlePassageCameraRadius,fantasylandBuildings,fantasylandBeds} from "./models/fantasyland/layout.js?v=hall1";
 import {createSnowWhiteRide} from "./models/snow-white/ride.js?v=1";
@@ -53,8 +53,8 @@ import {buildHotelLobby,buildLobbyEntrance} from "./models/hotel-lobby/lobby.js?
 import {room as lobbyRoom,roomSpawn,lobbyReturn,lobbyEntry,lobbyBlocks,lobbyEntryBlocks,nearLobbyEntry,nearLobbyExit,indoorCameraRadius,drawLobbyMap} from "./models/hotel-lobby/layout.js?v=map2";
 import { finishEsplanade } from "./esplanade-materials.js?v=03";
 import {createExplorer,prepareClassic} from "./avatar.js?v=encounters2";
-import {parkNews} from "./models/esplanade/park-news.js?v=castle1";
-import {pavilionClock,newsPoster,standards} from "./models/esplanade/details.js?v=castle1";
+import {parkNews} from "./models/esplanade/park-news.js?v=geometry1";
+import {pavilionClock,newsPoster,standards} from "./models/esplanade/details.js?v=geometry1";
 import {amongFlowers} from "./models/esplanade/court.js";
 import {buildFountain,fountainRadius} from "./models/esplanade/fontaine.js?v=seats1";
 import {buildPinCart,cart} from "./models/pin-cart/cart.js?v=seats1";
