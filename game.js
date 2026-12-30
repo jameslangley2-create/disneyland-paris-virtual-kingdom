@@ -53,15 +53,14 @@ import {buildHotel,prepareHotel} from "./models/fantasia-hotel/hotel.js?v=3";
 import {buildHotelLobby,buildLobbyEntrance} from "./models/hotel-lobby/lobby.js?v=1";
 import {room as lobbyRoom,roomSpawn,lobbyReturn,lobbyEntry,lobbyBlocks,lobbyEntryBlocks,nearLobbyEntry,nearLobbyExit,indoorCameraRadius,drawLobbyMap} from "./models/hotel-lobby/layout.js?v=map2";
 import { finishEsplanade } from "./esplanade-materials.js?v=03";
-import {attachRiggedGuest,getLanyardVisible,setLanyardVisible} from "./models/guest/rigged/actor.js?v=1";
-import {createExplorer,prepareClassic} from "./avatar.js?v=encounters2";
-import {parkNews} from "./models/esplanade/park-news.js?v=outdoorwinter1";
-import {pavilionClock,newsPoster,standards} from "./models/esplanade/details.js?v=outdoorwinter1";
+import {getLanyardVisible,setLanyardVisible} from "./models/guest/rigged/actor.js?v=1";
+import {createExplorer,prepareClassic} from "./avatar.js?v=cartoon1";
+import {parkNews} from "./models/esplanade/park-news.js?v=cartoon1";
+import {pavilionClock,newsPoster,standards} from "./models/esplanade/details.js?v=cartoon1";
 import {amongFlowers} from "./models/esplanade/court.js";
 import {buildFountain,fountainRadius} from "./models/esplanade/fontaine.js?v=seats1";
 import {buildPinCart,cart} from "./models/pin-cart/cart.js?v=seats1";
-import {buildParkGuides,updateParkGuides} from "./models/park-guides/guides.js?v=outdoorwinter1";
-import {attachCastMember} from "./models/park-guides/cast/actor.js?v=2";
+import {buildParkGuides,updateParkGuides} from "./models/park-guides/guides.js?v=cartoon1";
 import {makeDetailTextures} from "./models/main-street/surface-detail.js?v=1";
 import {street,buildMainStreetGround,streetGroundBlocks} from "./models/main-street/street-ground.js?v=station3";
 import {mainStreetBuildings,mainStreetFacadeBlocks} from "./models/main-street/facade-layout.js?v=1";
@@ -76,11 +75,11 @@ import {createWorldMusic,inMusicArea} from "./audio/room-music.js?v=3";
 import {onlineConfig} from "./online/config.js?v=social-profile1";
 import {createAccountController} from "./online/account.js?v=admin-delete1";
 import {localGuestPreviewAllowed,canEnterPark,entryGateView} from "./online/entry-gate.js?v=1";
-import {createSocialPresence} from "./online/social-presence.js?v=room-shared1";
+import {createSocialPresence} from "./online/social-presence.js?v=cartoon1";
 import {roomForWorld,socialGroundY} from "./online/social-rooms.js?v=1";
-import {createPeerAvatar} from "./online/peer-avatar.js?v=room-shared1";
+import {createPeerAvatar} from "./online/peer-avatar.js?v=cartoon1";
 import {createSocialUI} from "./online/social-ui.js?v=public-profile1";
-import {fetchPublicCharacter} from "./online/public-profile.js?v=1";
+import {fetchPublicCharacter} from "./online/public-profile.js?v=cartoon1";
 import {createCharacterProfile} from "./ui/character-profile.js?v=public-profile1";
 import {renderShopCatalogue} from "./ui/emporium-shop.js?v=vmk-catalogue1";
 import {catalogueFor,shopForGuide} from "./ui/shop-catalogue.js?v=mainstreet50";
@@ -99,11 +98,13 @@ const newShopDefinitions={
 
 prepareHotel();
 prepareBespokeAssets();
-const avatarLab=new URLSearchParams(location.search).get("avatarLab");
 const localGuestPreview=localGuestPreviewAllowed(location);
+const avatarLab=localGuestPreview?new URLSearchParams(location.search).get("avatarLab"):null;
 const studioRequested=localGuestPreview&&avatarLab==="studio";
-const riggedGuestEnabled=avatarLab!=="1"&&avatarLab!=="classic"&&!studioRequested;
-const castModelsEnabled=new URLSearchParams(location.search).get("castModels")!=="legacy";
+// Production and all online avatar previews return to our original,
+// intentionally stylised guest model. Experimental models remain in source
+// but are not loaded for the live park.
+const castModelsEnabled=false;
 const useGuest=avatarLab!=="1"&&avatarLab!=="classic";
 let anatomicalFactory=null,studio=null;
 if(!useGuest)await prepareClassic();
@@ -211,7 +212,7 @@ if(studio){
   Object.assign(appearance,studio.options);
   for(const [key,values] of Object.entries(studio.options))state.avatar[key]=values[0];
   Object.assign(state.avatar,studio.defaults);
-  if(riggedGuestEnabled)state.avatar.hairStyle="classic";
+  state.avatar.hairStyle="classic";
   equip(state.avatar,kits[0].items,{hat:"none"});
 }
 const shadeNames={skin:["Porcelain","Ivory","Warm beige","Caramel","Golden tan","Chestnut","Deep brown","Espresso"],hair:["Black","Brown","Auburn","Blonde","Silver"]};
@@ -576,8 +577,8 @@ function createDetailedAvatar(scene,player,staffLook=null){
   }
   try{
     if(staffLook)return createExplorer(scene,player,staffLook,true,studio);
-    const parts=createExplorer(scene,player,state.avatar,false,studio);
-    return anatomicalFactory?anatomicalFactory(scene,parts,state.avatar):attachRiggedGuest(scene,player,parts,state.avatar,{enabled:riggedGuestEnabled});
+    const parts=createExplorer(scene,player,state.avatar,false,studio,{lanyard:true,lanyardVisible:getLanyardVisible()});
+    return anatomicalFactory?anatomicalFactory(scene,parts,state.avatar):parts;
   }catch(error){
     discard();
     if(staffLook)return createExplorer(scene,player,staffLook,true);
@@ -602,7 +603,7 @@ function createDetailedAvatar(scene,player,staffLook=null){
         delete document.documentElement.dataset.guestModel;
         anatomicalFactory=studio=null;
       }
-      try{return createExplorer(scene,player,state.avatar);}
+      try{return createExplorer(scene,player,state.avatar,false,null,{lanyard:true,lanyardVisible:getLanyardVisible()});}
       catch(normalError){discard();console.error("Normal avatar restoration failed:",normalError);}
     }
     console.error("Avatar construction failed; switching to a clean fallback:",error);
@@ -895,14 +896,12 @@ function makeScene() {
   for(const piece of [...employee.meshes,badge,scene.getMeshByName("guest-services-counter")]){
     piece.isPickable=true;piece.actionManager=talk;
   }
-  let phoebeCast=null,guest,welcoming=false;
+  let guest,welcoming=false;
   scene.onBeforeRenderObservable.add(()=>{
     guest??=scene.getTransformNodeByName("player");
     if(!guest)return;
     const p=guest.position;
     const close=Math.hypot(p.x+22,p.z-113)<=32;
-    if(close&&worldEntered&&!phoebeCast&&castModelsEnabled)phoebeCast=attachCastMember(scene,host,{id:"phoebe",look:phoebeLook},{legacyRoot:employee.root,action:talk,onReady:()=>employee.fill.setEnabled(false)});
-    phoebeCast?.update(close,interaction?.kind==="host"&&interaction.ready&&!interaction.closing,prefs.motion);
     if(!close)return;
     const dt=Math.min(.05,scene.getEngine().getDeltaTime()/1000);
     const welcome=interaction?.kind==="host"&&interaction.ready&&!interaction.closing;
@@ -1335,7 +1334,7 @@ function initAvatarPreview(profileCanvas=null,remoteLook=null){
     const root=new BABYLON.TransformNode("preview-avatar-root",previewScene);
     if(remoteLook){
       // Reuse the exact public peer renderer; never apply or modify local avatar state.
-      const rig=createPeerAvatar(previewScene,remoteLook,null,{studio,highDetail:true,rigged:riggedGuestEnabled});
+      const rig=createPeerAvatar(previewScene,remoteLook,null,{studio,highDetail:true});
       rig.root.parent=root;
       previewParts={apply:()=>{},updatePose:dt=>rig.step(dt,false,false),disposeRemote:()=>rig.dispose()};
     }else previewParts=createDetailedAvatar(previewScene,root);
@@ -1466,7 +1465,7 @@ function startOnlineWorld(){
       onClose:()=>{publicCharacterProfile?.close();el("game-shell").classList.remove("social-open");releaseAllControls();jumpQueued=false;if(fireworksUI?.isSocialLobby())fireworksUI.focusLobby();else if(!characterProfile?.isOpen()&&creator.classList.contains("hidden"))canvas.focus({preventScroll:true});}
     });
     multiplayer=createSocialPresence({client:account.client,user:account.session.user,world,
-      rigFactory:(scene,look,onPick,detail)=>createPeerAvatar(scene,look,onPick,{...detail,studio,rigged:riggedGuestEnabled}),
+      rigFactory:(scene,look,onPick,detail)=>createPeerAvatar(scene,look,onPick,{...detail,studio}),
       onStatus:status=>{const st=status?.state;accountStatus=st==="online"?"Online · "+(status.peers+1)+" nearby":st==="indoors"?"Online · indoors":st==="unavailable"?"Social features unavailable":st==="offline"?"Online · disconnected":"Connecting…";if(st==="unavailable"||st==="offline")socialUI?.setEnabled(false);displayAccountStatus();},
       onData:data=>{socialUI?.setEnabled(true);socialUI?.setData(data);},
       onPeer:peer=>{if(worldControlsAvailable()||fireworksUI?.isSocialLobby())socialUI?.showPeer(peer);}
@@ -2244,7 +2243,7 @@ function openCharacterProfile(){
   if(!characterProfile)characterProfile=createCharacterProfile({
     host:el("game-shell"),onPreview:canvas=>initAvatarPreview(canvas),
     onClose:()=>{disposeAvatarPreview();releaseAllControls();jumpQueued=false;el("game-shell").classList.remove("profile-open");el("touch-controls").classList.remove("hidden");canvas.focus({preventScroll:true});},
-    onEdit:()=>openCreator("appearance"),onWardrobe:()=>openCreator("wardrobe"),onSettings:openGameSettings,onLanyardToggle:riggedGuestEnabled?()=>{setLanyardVisible(!getLanyardVisible());world.avatarParts.setLanyard?.(getLanyardVisible());previewParts?.setLanyard?.(getLanyardVisible());characterProfile.update(characterProfileData());}:null,
+    onEdit:()=>openCreator("appearance"),onWardrobe:()=>openCreator("wardrobe"),onSettings:openGameSettings,onLanyardToggle:world.avatarParts?.setLanyard?()=>{setLanyardVisible(!getLanyardVisible());world.avatarParts.setLanyard?.(getLanyardVisible());previewParts?.setLanyard?.(getLanyardVisible());characterProfile.update(characterProfileData());}:null,
     onNavigate:type=>openPanel(type==="quests"?"quest":type==="character"?"avatar":type),
     renderPin:id=>pinById(id)?pinArtwork(pinById(id),"small"):""
   });

@@ -1,7 +1,6 @@
 // Only cosmetic, allowlisted fields leave the authenticated profile.
 // No private identifiers, external assets, mesh URLs, or account data enter a rig.
-import {attachRiggedGuest} from "../models/guest/rigged/actor.js?v=1";
-import {createExplorer} from "../avatar.js?v=guest5";
+import {createExplorer} from "../avatar.js?v=cartoon1";
 import {clothing} from "../wardrobe.js?v=character-master1";
 const options={
  gender:["male","female"],face:["oval","angular","round"],
@@ -29,7 +28,7 @@ export function normalizePeerAppearance(a={}){
 // A nearby peer shares the same articulated mesh/wardrobe as the local guest.
 // Farther guests use the same authored model with the existing simpler detail
 // level. Never instantiate an exaggerated primitive/capsule proxy.
-export function createPeerAvatar(scene,appearance,onPick,{studio=null,highDetail=true,rigged=false,groundAt=()=>0}={}){
+export function createPeerAvatar(scene,appearance,onPick,{studio=null,highDetail=true,groundAt=()=>0}={}){
  const B=BABYLON,root=new B.TransformNode("online-guest-detailed",scene);
  root.metadata={remoteAvatar:true,highDetail};
  let look=normalizePeerAppearance(appearance),parts=null,owned=null,action=null,disposed=false,previous=null;
@@ -42,7 +41,7 @@ export function createPeerAvatar(scene,appearance,onPick,{studio=null,highDetail
  function build(){
   const before=Object.fromEntries(groups.map(k=>[k,new Set(scene[k])]));
   try{
-   parts=createExplorer(scene,root,look,!highDetail,studio);if(rigged&&highDetail)parts=attachRiggedGuest(scene,root,parts,look,{enabled:true,remote:true});
+   parts=createExplorer(scene,root,look,!highDetail,studio,{lanyard:true,lanyardVisible:true});
    owned=Object.fromEntries(groups.map(k=>[k,scene[k].filter(r=>!before[k].has(r))]));
    if(onPick){action=new B.ActionManager(scene);action.registerAction(new B.ExecuteCodeAction(B.ActionManager.OnPickTrigger,onPick));for(const m of root.getChildMeshes()){m.isPickable=true;m.actionManager=action;}}
   }catch(e){

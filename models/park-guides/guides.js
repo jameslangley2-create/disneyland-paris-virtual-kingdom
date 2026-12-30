@@ -29,7 +29,7 @@ export function buildParkGuides(scene,makeAvatar,onTalk,{withHotelLobby=false,pl
       const look={face:"oval",outfitStyle:"classic",trousers:"#26364b",bottoms:"chinos",
         shoes:"boots",hat:"none",glasses:"none",beard:"none",earrings:"none",freckles:"none",build:"average",
         eyeShape:"almond",eyeSize:"medium",brows:"natural",nose:"classic",...placement.look};
-      const winter=castModels&&staffStyle(placement)?.outdoor;
+      const winter=!!staffStyle(placement)?.outdoor;
       if(winter)Object.assign(look,{outfit:"#45474b",outfitStyle:"classic",trousers:"#27292d",bottoms:"chinos",shoes:"boots"});
       const parts=makeAvatar(scene,source,look);
       parts.updatePose?.(0);

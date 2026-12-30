@@ -33,7 +33,7 @@ export async function loadExplorer(asset,timeoutMs=3000){
 let model={};
 export async function prepareClassic(){model=await loadExplorer();}
 const complexionMaps=new Map();
-export function createExplorer(scene, player, appearance, simple = false, studio = null) {
+export function createExplorer(scene, player, appearance, simple = false, studio = null, options = {}) {
   const shapes=studio?.model ?? model;
   const B = BABYLON, V = B.Vector3, color = c => B.Color3.FromHexString(c);
   const root = new B.TransformNode("avatar-root", scene);
@@ -627,6 +627,41 @@ export function createExplorer(scene, player, appearance, simple = false, studio
   }
   for(let j=0;j<4;j++)ball("brass-button",.044,1.45+j*.105,frontAt(.044,1.45+j*.105,.019),.033,.033,.017,gold,torsoRig,14);
   const hem=loft("jacket-hem",[[1.225,studio ? .355:.308,studio ? .23:.19,0,0],[1.246,.357,.231,0,0],[1.332,.365,.23,0,0],[1.411,.332,.214,0,-.007]],coatEdge,torsoRig,null,48,12);
+  // A light, independently wearable collector lanyard on the classic
+  // cartoon model. Ribbon follows the chest surface and the torso joint;
+  // decorative enamel dots are not an inventory/equipment claim.
+  let lanyardRoot=null;
+  if(options.lanyard){
+    lanyardRoot=node("collector-lanyard",torsoRig,0,0,0);
+    const ribbon=m("collector-lanyard-navy","#233e6c",.055,48),rim=m("collector-lanyard-gold","#d4ad63",.24,72);
+    ribbon.backFaceCulling=false;
+    const path=(side,t)=>[side*mix(.142,.026,t),mix(2.285,1.65,t)];
+    for(const side of [-1,1]){
+      surface("collector-lanyard-ribbon",20,6,(u,v)=>{
+        const [x,y]=path(side,u),w=.062;
+        const X=x+(v-.5)*w;
+        return [X,y,frontAt(X,y,.059)+.003*Math.sin(Math.PI*v)];
+      },ribbon,lanyardRoot,false,true);
+      for(const e of [-1,1]){
+        cord("collector-lanyard-edge",Array.from({length:14},(_,i)=>{
+          const [x,y]=path(side,i/13),X=x+e*.027;return [X,y,frontAt(X,y,.065)];
+        }),.0038,rim,lanyardRoot);
+      }
+      for(const [t,hex] of [[.32,"#5f8bc1"],[.57,side===1?"#c05e69":"#6ca688"],[.79,"#e6c88b"]]){
+        const [x,y]=path(side,t),z=frontAt(x,y,.073),enamel=m("collector-pin-enamel",hex,.14,55);
+        ball("collector-pin-rim",x,y,z,.048,.048,.018,rim,lanyardRoot,10);
+        ball("collector-pin-inset",x,y,z+.010,.032,.032,.008,enamel,lanyardRoot,10);
+      }
+    }
+    // Back portion of the ribbon wraps around the neck rather than floating.
+    cord("collector-lanyard-neck",Array.from({length:17},(_,i)=>{
+      const a=Math.PI*i/16;return [Math.cos(a)*.147,2.302,-Math.sin(a)*.147+.015];
+    }),.018,ribbon,lanyardRoot);
+    const z=frontAt(0,1.62,.079);
+    ball("collector-lanyard-medallion",0,1.613,z,.094,.104,.027,rim,lanyardRoot,14);
+    ball("collector-lanyard-medallion-inset",0,1.613,z+.016,.064,.071,.012,ribbon,lanyardRoot,14);
+    lanyardRoot.setEnabled(options.lanyardVisible!==false);
+  }
   // Believable leather accessories scaled to the character, not a billboard sash.
   const satchel=loft("satchel",[[1.20,.03,.03,.337,.02],[1.235,.145,.109,.36,.02],[1.33,.164,.115,.37,.02],[1.48,.148,.104,.36,.02],[1.53,.025,.03,.345,.02]],leather,torsoRig,null,32,22);
   outfits.adventurer.push(satchel);
@@ -1204,6 +1239,7 @@ export function createExplorer(scene, player, appearance, simple = false, studio
     syncPoseJoints();
   }
   const result={wave,syncPoseJoints,canSit:true,simple,neck,ankles,wrists,grips,dress,root,updatePose,head:skinHead,torsoRig,torso,hips,armPivots,legPivots,elbowPivots,kneePivots,meshes,groups,outfits,materials:{nails,skin,complexion,inner,hair,brow,coat,coatEdge,pants,pantsEdge,lip,mouth},fill};
+  if(lanyardRoot)result.setLanyard=visible=>lanyardRoot.setEnabled(!!visible);
   result.apply=avatar=>{
     applyExplorerAppearance(result,avatar);
     if(studio)studio.fitBody(result,avatar);
