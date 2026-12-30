@@ -18,7 +18,7 @@ import {buildCastleGallery,buildDragonCavern} from "./models/castle/interior.js?
 import {buildCastleBoutique} from "./models/castle-boutique/room.js?v=1";
 import {buildBoutiqueEntrance} from "./models/castle-boutique/entrance.js?v=shopfront1";
 import {boutiqueRoom,boutiqueSpawn,boutiqueReturn,nearBoutiqueEntry,nearBoutiqueExit,boutiqueKeeper,boutiqueBlocks,drawBoutiqueMap,nearFireworksStair,atFireworksDoor,fireworksGalleryReturn,nearCastleUpstairs,castleUpstairsReturn} from "./models/castle-boutique/layout.js?v=hall1";
-import {createCastleFireworks,replayScore,FIREWORKS_DURATION} from "./models/fireworks/fireworks.js?v=perfectrank1";
+import {createCastleFireworks,replayScore,FIREWORKS_DURATION} from "./models/fireworks/fireworks.js?v=perfectrank1-pinbook1";
 import {normalizeProgress,completeProgress} from "./models/fireworks/progression.js?v=piratestreasure1";
 import {castleGalleryRoom,castleGallerySpawn,nearCastleGalleryRearExit,dragonCavernRoom,dragonCavernSpawn,castleGalleryBlocks,castleGalleryFloorY,dragonCavernBlocks,castleGalleryCameraRadius,dragonCavernCameraRadius,drawCastleGalleryMap,drawDragonCavernMap} from "./models/castle/interior-layout.js?v=hall1";
 import {nearbyCastleStory} from "./models/castle/gallery-stories.js?v=1";
@@ -87,7 +87,7 @@ import {buildCaseysRoom} from "./models/caseys/room.js?v=spacious1";
 import {buildCaseysTerrace} from "./models/caseys/terrace.js?v=caseysterrace1";
 import {terraceBounds,terraceTables,terraceSeats,terraceBlocks,peerAtTerraceSeat,terraceSeatLoser} from "./models/caseys/terrace-layout.js?v=caseysterrace1";
 import {caseysRoom,caseysSpawn,caseysReturn,caseysExitGoals,caseysWalkBounds,nearCaseysEntry,nearCaseysExit,facingCaseysExit,caseysBlocks,caseysCameraRadius,drawCaseysMap} from "./models/caseys/layout.js?v=spacious1";
-import {renderCaseysMenu,purchaseGuestHotDog,createCaseysEating} from "./models/caseys/food.js?v=1";
+import {renderCaseysMenu,purchaseGuestHotDog,createCaseysEating} from "./models/caseys/food.js?v=pinbook1";
 import {caseysPin,caseysAttendant,purchaseCaseysPin} from "./models/caseys/attendant.js?v=caseysfood1";
 import {createWorldMusic,inMusicArea} from "./audio/room-music.js?v=caseysmusic1";
 import {onlineConfig} from "./online/config.js?v=social-profile1";
@@ -98,10 +98,11 @@ import {roomForWorld,socialGroundY} from "./online/social-rooms.js?v=jungleDock1
 import {createPeerAvatar} from "./online/peer-avatar.js?v=neckseams1";
 import {createSocialUI} from "./online/social-ui.js?v=public-profile1";
 import {fetchPublicCharacter} from "./online/public-profile.js?v=piratestreasure1";
-import {createCharacterProfile} from "./ui/character-profile.js?v=parismeets1";
+import {createCharacterProfile} from "./ui/character-profile.js?v=pinbook1";
 import {renderShopCatalogue} from "./ui/emporium-shop.js?v=vmk-catalogue1";
 import {catalogueFor,shopForGuide,outdoorShopPoints} from "./ui/shop-catalogue.js?v=anniversary1";
 import {pinById,pinArtwork} from "./models/pins/catalogue.js?v=caseyschallenge1";
+import {createPinbook} from "./ui/pinbook.js?v=1";
 import {normalizeProfile,applyAccountEconomy,createOperationQueue} from "./online/progress.js?v=1";
 import {createMeetGreets,greetingIds} from "./models/meet-greets/meet-greets.js?v=neckseams1";
 import {meetHandlers,meetQueues} from "./models/meet-greets/queues.js?v=parismeets1";
@@ -2414,6 +2415,18 @@ function openCharacterProfile(){if(caseysChallengeActive())return;
   characterProfile.open(characterProfileData());
 }
 const shopSelections=new Map();
+let pinbook=null;
+function togglePinbookLanyard(id){
+ if(!pinById(id)||!state.pins.includes(id))return false;
+ if(state.displayedPins.includes(id)){
+  state.displayedPins=state.displayedPins.filter(x=>x!==id);
+  if(state.activePin===id)state.activePin=state.displayedPins[0]||null;
+ }else{
+  if(state.displayedPins.length>=15){showToast("Your lanyard is full. Remove a pin first.");return false;}
+  state.displayedPins.push(id);if(!state.activePin)state.activePin=id;
+ }
+ saveInventory();return true;
+}
 let shopPurchasePending=false;
 function currentCatalogue(){return catalogueFor(state.activeShop,pinById,fortunePin);}
 function shopOwned(item){return item.kind==="clothing"?owned(state).includes(item.id):state.pins.includes(item.id);}
@@ -2471,7 +2484,7 @@ function openPanel(type){if(type==="quest"||caseysChallengeActive())return;
   const wasHidden=ui.panel.classList.contains("hidden");
   ui.panel.classList.remove("hidden");
   el("game-shell").classList.add("panel-open");
-  ui.panel.classList.remove("map-panel","emporium-shop-panel","vmk-shop-panel");
+  ui.panel.classList.remove("map-panel","emporium-shop-panel","vmk-shop-panel","pinbook-panel");
   if(type==="shop"){
     ui.panel.classList.add("vmk-shop-panel");showShopCatalogue();
   }else if(type==="caseys-food"){
@@ -2484,11 +2497,14 @@ function openPanel(type){if(type==="quest"||caseysChallengeActive())return;
     ui.panelContent.querySelectorAll("[data-pin-toggle]").forEach(btn=>btn.addEventListener("click",()=>{const id=btn.dataset.pinToggle;if(state.displayedPins.includes(id)){state.displayedPins=state.displayedPins.filter(x=>x!==id);if(state.activePin===id)state.activePin=state.displayedPins[0]||null;}else if(state.displayedPins.length<15){state.displayedPins.push(id);if(!state.activePin)state.activePin=id;}else showToast("Your lanyard is full. Remove a pin first.");saveInventory();openPanel("lanyard");}));
     ui.panelContent.querySelectorAll("[data-pin-active]").forEach(btn=>btn.addEventListener("click",()=>{if(!state.displayedPins.includes(btn.dataset.pinActive))return;state.activePin=btn.dataset.pinActive;saveInventory();openPanel("lanyard");}));
   }else if(type==="backpack"){
-    ui.panelTitle.textContent="My Backpack";const stored=state.pins.filter(id=>!state.displayedPins.includes(id));
-    const cards=stored.map(id=>{const pin=pinById(id);return '<article class="pin-card">'+pinArtwork(pin)+'<strong>'+pin.name+'</strong><small>'+pin.subtitle+'</small><span class="pin-rarity">'+pin.rarity+'</span><div class="pin-card-actions"><button class="pin-action" data-pin-wear="'+id+'">Add to lanyard</button></div></article>';}).join("");
-    ui.panelContent.innerHTML='<p class="pin-collection-intro">Your backpack stores collected pins that are not currently displayed. General items and souvenirs will live here too.</p><div class="backpack-section"><h3>Pin storage · '+stored.length+' stored</h3>'+(cards?'<div class="pin-grid">'+cards+'</div>':'<p class="empty-note">No stored pins. Remove a pin from your lanyard to store it here.</p>')+'</div><div class="backpack-section"><h3>Items</h3><p id="fireworks-key-inventory" class="empty-note">'+(onlineMode?(accountFireworksProgress?('🗝 Castle Keys: '+accountFireworksProgress.keys):'Checking Castle Keys…'):('🗝 Castle Keys: '+guestProgress().keys))+' · Redeem at Pirates Treasure Room.</p></div>';
-    if(onlineMode){const keyLine=el("fireworks-key-inventory");fireworksProgress().then(p=>{if(keyLine?.isConnected)keyLine.textContent="🗝 Castle Keys: "+p.keys+" · Redeem at Pirates Treasure Room.";}).catch(()=>{if(keyLine?.isConnected)keyLine.textContent="Castle Keys can be earned at Castle Fireworks and redeemed in the Pirates Treasure Room.";});}
-    ui.panelContent.querySelectorAll("[data-pin-wear]").forEach(btn=>btn.addEventListener("click",()=>{if(state.displayedPins.length>=15){showToast("Your lanyard is full. Remove a pin first.");return;}state.displayedPins.push(btn.dataset.pinWear);if(!state.activePin)state.activePin=btn.dataset.pinWear;saveInventory();openPanel("backpack");}));
+    ui.panelTitle.textContent="My Pinbook";ui.panel.classList.add("pinbook-panel");
+    if(!pinbook)pinbook=createPinbook({host:ui.panelContent,getState:()=>state,
+      getFavorites:()=>typeof getFavorites==="function"?getFavorites():[],
+      onToggleFavorite:id=>typeof onToggleFavorite==="function"?onToggleFavorite(id):{status:"unavailable"},
+      onToggleLanyard:togglePinbookLanyard,onNotify:showToast,
+      getKeyCount:()=>onlineMode?accountFireworksProgress?.keys:guestProgress().keys,
+      loadKeys:()=>onlineMode?fireworksProgress().then(p=>p.keys):Promise.resolve(guestProgress().keys)});
+    pinbook.open();
   }else if(type==="quest"){
     ui.panelTitle.textContent="Quest Journal";
     const count=state.discoveries.size;
@@ -2551,7 +2567,7 @@ const phoebeDialogue=Object.freeze({
   greeting:"Hiya! I’m Phoebe! Ooh, have you heard about the pirate treasure? It sounds brilliant!",
   treasureLabel:"How do I find pirate treasure?",
   prizesLabel:"What can I win?",
-  treasure:"Ooh, treasure! Your first verified ranked Castle Fireworks score of 30,000 or more each UK day earns a Castle Key in your Backpack. Head through the park gates, along Main Street and through the castle. The temporary pirate doorway is just beyond it in Fantasyland!",
+  treasure:"Ooh, treasure! Your first verified ranked Castle Fireworks score of 30,000 or more each UK day earns a Castle Key in your Pinbook · Items tab. Head through the park gates, along Main Street and through the castle. The temporary pirate doorway is just beyond it in Fantasyland!",
   prizes:"Pick any of the five chests. They’ve all got the same odds! Spend one key for one opening per UK day (resetting at UK midnight). Normal (80%): 100 coins. Rare (18%): 250 coins and a random pin you don’t own, if one is available. Ultra rare (2%): the Pirate Treasure Hat! Already got the hat? You get the rare prize instead. Good luck!",
   park:"You’re in the Esplanade! There’s a lovely little pin stall by the fountain. Follow the promenade to the park gates, then Main Street takes you right up to the castle."
 });

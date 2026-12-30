@@ -74,7 +74,7 @@ export function createCastleFireworks({
   [["Gold","27,000+",100],["Silver","19,000+",75],["Bronze","11,000+",50],["Complete","200+ points",25]].forEach(([name,points,coins])=>{
     const a=node("div","fw-prize "+name.toLowerCase());a.append(node("strong","",name),node("small","",points),node("b","",coins+" coins"));prizes.append(a);
   });
-  how.append(prizes,node("p","fw-pin-note","Successfully burst at least one firework to earn credits. A completed zero-score show earns 0 coins. ✦ Complete your first show to earn the Castle Fireworks pin. Earn medal pins at 11,000 / 19,000 / 27,000 points. Five consecutive perfect ranked shows (36,000 points each) unlock the Fireworks Champion Hat. Nonperfect, abandoned or expired ranked shows reset the streak; practice does not count. Earn a Castle Key on your first qualifying ranked 30,000+ show of each UK calendar day. Keys are stored in Backpack. Choose one chest per day at the Pirates Treasure Room; both limits reset at midnight UK time."));
+  how.append(prizes,node("p","fw-pin-note","Successfully burst at least one firework to earn credits. A completed zero-score show earns 0 coins. ✦ Complete your first show to earn the Castle Fireworks pin. Earn medal pins at 11,000 / 19,000 / 27,000 points. Five consecutive perfect ranked shows (36,000 points each) unlock the Fireworks Champion Hat. Nonperfect, abandoned or expired ranked shows reset the streak; practice does not count. Earn a Castle Key on your first qualifying ranked 30,000+ show of each UK calendar day. Keys are stored in the Pinbook Items tab. Choose one chest per day at the Pirates Treasure Room; both limits reset at midnight UK time."));
   leader.append(node("span","fw-kicker","KINGDOM LEADERBOARD"));
   const rankTabs=node("div","fw-ranking-tabs"),bestTab=btn("Best single show","fw-secondary",()=>selectRanking(false)),perfectTab=btn("Lifetime perfect shows","fw-secondary",()=>selectRanking(true));
   rankTabs.style.cssText="display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 8px";bestTab.style.flex="1 1 auto";perfectTab.style.flex="1 1 auto";rankTabs.setAttribute("aria-label","Fireworks ranking type");rankTabs.append(bestTab,perfectTab);leader.append(rankTabs);
@@ -91,7 +91,7 @@ export function createCastleFireworks({
   hatIcon.append(championHatThumb(document));hatText.append(hatName,hatStatus,hatSteps);hatCard.append(hatIcon,hatText);
   const chestCard=node("section","fw-chest-card"),chestSymbol=node("span","fw-chest-symbol","🗝"),chestText=node("div","fw-chest-copy"),chestTitle=node("strong","","Daily Castle Key"),chestHint=node("small","","Earn one key per day with a ranked 30,000+ score.");
   chestText.append(chestTitle,chestHint);
-  const keyDestination=node("p","fw-chest-message","Castle Keys are saved in Backpack. Redeem at the Pirates Treasure Room.");
+  const keyDestination=node("p","fw-chest-message","Castle Keys are saved in Pinbook · Items. Redeem at the Pirates Treasure Room.");
   chestCard.append(chestSymbol,chestText,keyDestination);
   const chestMessage=node("p","fw-chest-message","");chestMessage.setAttribute("role","status");chestCard.append(chestMessage);
   rewards.append(progressSummary,hatCard,medalList,chestCard);
@@ -347,7 +347,7 @@ export function createCastleFireworks({
       if(data.progress){
         progressRevision++;setProgress(data.progress);resultProgress.hidden=false;resultProgress.replaceChildren();
         const best=node("strong","",data.newBest?"NEW PERSONAL BEST!":"Personal best: "+fmt(progress.best));
-        const key=node("span","",data.keyAwarded?"🗝 Castle Key added to Backpack!":!isRanked()?"Ranked shows only · No key in practice.":progress.keyEarnedToday?"Today’s Castle Key already earned · Next at midnight UK time.":"Next key: "+fmt(Math.max(0,KEY_SCORE-data.score))+" more points in one ranked show");
+        const key=node("span","",data.keyAwarded?"🗝 Castle Key added to Pinbook · Items!":!isRanked()?"Ranked shows only · No key in practice.":progress.keyEarnedToday?"Today’s Castle Key already earned · Next at midnight UK time.":"Next key: "+fmt(Math.max(0,KEY_SCORE-data.score))+" more points in one ranked show");
         resultProgress.append(best,key,node("small","",progress.keys+" key"+(progress.keys===1?"":"s")+" available · "+Math.min(progress.goldShows,10)+"/10 gold shows"));
         if(isRanked())resultProgress.append(node("small","fw-streak-result",progress.championHatOwned?"Fireworks Champion Hat · Unlocked":progress.perfectStreak+" / "+CHAMPION_HAT_STREAK+" consecutive perfect ranked shows"));
       }

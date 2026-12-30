@@ -12,7 +12,7 @@ const PATHS={
  back:'<path d="M61 20 32 50l29 30" stroke-width="11" stroke-linecap="round" stroke-linejoin="round" fill="none"/>',
  character:'<circle cx="50" cy="29" r="16"/><path d="M17 85v-9c0-17 14-29 33-29s33 12 33 29v9Z"/>',
  lanyard:'<path d="M24 13 43 56h14l19-43M40 13l10 25 10-25" fill="none" stroke-width="9"/><rect x="29" y="53" width="42" height="35" rx="8"/><circle cx="50" cy="72" r="7" fill="#182739" stroke="none"/>',
- backpack:'<rect x="20" y="29" width="60" height="58" rx="14"/><path d="M38 28v-8c0-12 24-12 24 0v8" fill="none" stroke-width="7"/><rect x="32" y="57" width="36" height="19" rx="5" fill="#182739" stroke="none"/>',
+ backpack:'<path d="M50 20C35 9 17 9 8 16v60c14-5 27-4 42 8 15-12 28-13 42-8V16c-9-7-27-7-42 4Z" fill="none" stroke-width="7" stroke-linejoin="round"/><path d="M50 20v64M19 32l12 12-12 12-10-12m52 0h21m-21 13h16" fill="none" stroke-width="6" stroke-linecap="round"/>',
  edit:'<circle cx="38" cy="27" r="15"/><path d="M10 76c0-19 12-29 28-29 10 0 18 4 23 11L38 87H10Z"/><path d="m52 80 24-37 12 9-25 36-14 3Z"/>',
  settings:'<circle cx="50" cy="50" r="14" fill="none" stroke-width="8"/><path d="M50 9v15m0 52v15M9 50h15m52 0h15M21 21l11 11m36 36 11 11M21 79l11-11m36-36 11-11" fill="none" stroke-width="10" stroke-linecap="round"/>',
  wardrobe:'<path d="M40 26c0-16 24-16 24-2 0 10-14 12-14 20L9 70q-6 9 5 9h72q11 0 5-9L50 44" fill="none" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>',
@@ -98,7 +98,7 @@ export function createCharacterProfile({host,onPreview,onClose,onEdit,onWardrobe
  const toggleLanyard=onLanyardToggle?button("vkcp-action","Hide wearable lanyard",()=>onLanyardToggle()):null;if(toggleLanyard)actions.append(toggleLanyard);
  frame.append(mast,stage,pinSection);if(!readOnly)frame.append(actions);scroll.append(header,frame);
  const nav=make("nav","vkcp-nav");nav.setAttribute("aria-label","Park menus");
- for(const [label,value] of [["Character","character"],["Lanyard","lanyard"],["Backpack","backpack"]]){
+ for(const [label,value] of [["Character","character"],["Lanyard","lanyard"],["Pinbook","backpack"]]){
   const b=button("vkcp-nav-btn","",()=>{if(value!=="character")navigate(value);});
   if(value==="character")b.setAttribute("aria-current","page");b.append(icon(value),make("span","",label));nav.append(b);
  }
