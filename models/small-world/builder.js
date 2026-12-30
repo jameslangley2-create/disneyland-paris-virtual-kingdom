@@ -1,6 +1,8 @@
 // Original material-batched, visitor-scale forms for the east Fantasyland.
 // All geometry and hand-painted motifs are local. No external media/audio.
 import {smallWorldBounds as bounds,smallWorldConnection,smallWorldFacade as F,smallWorldBoarding,smallWorldExit,smallWorldGlobe as G,smallWorldWater as W,smallWorldCanopies,smallWorldBeds,smallWorldPosts,smallWorldLamps,smallWorldQueueRails,smallWorldPaths} from './layout.js?v=wide2';
+import {createStorybookPaving} from '../fantasyland/art-surfaces.js?v=vmkland1';
+import {createStorybookGardens} from '../fantasyland/garden-art.js?v=vmkland1';
 const PI=Math.PI,TAU=PI*2;
 function createBuilder(scene,root,prefix){
  const B=BABYLON,V=B.Vector3,Q=B.Quaternion,compact=!!globalThis.window?.matchMedia?.('(pointer: coarse)')?.matches,groups=new Map(),mats={},cache=new Map();
@@ -55,18 +57,22 @@ export function buildSmallWorldDistrict(scene,shadows,{reducedMotion=()=>false}=
  const B=BABYLON,root=new B.TransformNode('fantasyland-small-world-district',scene),g=createBuilder(scene,root,'small-world-'),{compact,box,cyl,ball,rod,disk,ring,relief,diamond,star,paint,plane,ground,surface}=g;
  let seed=18499;const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296),motions=[];
  const w=bounds.maxX-bounds.minX,d=bounds.maxZ-bounds.minZ,cx=(bounds.maxX+bounds.minX)/2,cz=(bounds.maxZ+bounds.minZ)/2;
- // Formal warm plaza, flared promenade and delicate fan-paving lines.
- const pavement=paint('plaza-paving',compact?1024:1536,compact?1024:1536,(c,P,H)=>{
-  c.fillStyle='#bba995';c.fillRect(0,0,P,H);const tile=P/w*.65,th=H/d*.42;
-  for(let j=0,y=0;y<H;j++,y+=th)for(let i=-1,x=-tile;x<P;i++,x+=tile){const v=Math.floor(192+rand()*21),xx=x+(j%2)*tile/2;c.fillStyle='rgb('+v+','+(v-15)+','+(v-28)+')';c.fillRect(xx+.65,y+.65,tile-1.3,th-1.3);c.fillStyle='rgba(255,241,205,.20)';c.fillRect(xx+1,y+1,tile-2,.8);}
+ // The same true-scale courtyard cobbles continue over the seamless
+ // west/east boundary. Decorative wayfinding is a faint inlay, not a second
+ // bland replacement texture. The Small World pastel courtyard stays distinct.
+ const paving=createStorybookPaving(scene,'small-world-cobbles',compact,{warmth:.65,repeatU:w/5.2,repeatV:d/5.6});
+ ground('district-pavement',cx,cz,w,d,paving,.136);root.onDisposeObservable.addOnce(()=>paving.dispose(false,true));
+ const gardens=createStorybookGardens(scene,root,shadows,{compact,prefix:'small-world-storybook-gardens',seed:61503});
+ const pavement=paint('plaza-paving-inlay',compact?768:1024,compact?768:1024,(c,P,H)=>{
+  c.clearRect(0,0,P,H);
   const project=(x,z)=>[(x-bounds.minX)/w*P,(z-bounds.minZ)/d*H];
   function path(pts,width,col){c.beginPath();for(const [i,p] of pts.entries()){const a=project(...p);i?c.lineTo(...a):c.moveTo(...a);}c.lineJoin='round';c.lineCap='round';c.strokeStyle=col;c.lineWidth=width*P/w;c.stroke();}
-  for(const [id,p] of Object.entries(smallWorldPaths)){path(p,id==='arrival'?6.9:4.25,'rgba(232,217,189,.52)');path(p,id==='arrival'?6.4:3.76,'rgba(189,146,133,.34)');}
+  for(const [id,p] of Object.entries(smallWorldPaths)){path(p,id==='arrival'?6.9:4.25,'rgba(232,217,189,.22)');path(p,id==='arrival'?6.4:3.76,'rgba(189,146,133,.13)');}
   // Radial bands fan around the prominent globe rather than painting into it.
   const [X,Z]=project(G.x,G.z);for(const r of [3.45,3.75,4.15]){c.beginPath();c.ellipse(X,Z,r*P/w,r*H/d,0,0,TAU);c.strokeStyle=r===4.15?'rgba(173,119,104,.55)':'rgba(240,220,186,.72)';c.lineWidth=1.65;c.stroke();}
   for(const b of smallWorldBeds){const [x,z]=project(b.x,b.z);c.beginPath();c.ellipse(x,z,(b.rx+.16)*P/w,(b.rz+.16)*H/d,0,0,TAU);c.strokeStyle='#ceb795';c.lineWidth=2;c.stroke();}
- });
- ground('district-pavement',cx,cz,w,d,pavement,.136);
+ },{alpha:true,glow:.04});
+ pavement.disableDepthWrite=true;ground('district-pavement-inlay',cx,cz,w,d,pavement,.147);
  // Facade uses its own local u/v coordinates. Positive v is toward guests.
  // All scenic pieces stay on the shared building footprint or within its
  // existing player-radius collision margin.
@@ -300,27 +306,14 @@ export function buildSmallWorldDistrict(scene,shadows,{reducedMotion=()=>false}=
   for(const y of [.41,.86])rod('teal',[x-p.halfW,y,z],[x+p.halfW,y,z],.031);
   const n=Math.ceil(p.halfW*2/.45);for(let j=0;j<=n;j++){const X=x-p.halfW+j*p.halfW*2/n;rod('teal',[X,.12,z],[X,.87,z],j%5===0?.045:.018);if(j%5===0)ball('goldLight',X,.91,z,.055);}
  }
- // Decorative lanterns and raised flower beds. Shapes remain within the
- // shared collision ellipses, with layered foliage and tufts for depth.
- for(const p of smallWorldLamps){
-  const {x,z}=p;cyl('stone',x,.14,z,.235,.27,12);cyl('teal',x,.60,z,.12,.73,12,.66);cyl('teal',x,1.70,z,.064,1.90,12,.66);cyl('gold',x,2.60,z,.112,.12,12);cyl('teal',x,2.73,z,.19,.13,8,.62);ball('lamp',x,2.96,z,.18,.25,.18);cyl('teal',x,3.19,z,.18,.08,8);ball('gold',x,3.28,z,.065);
- }
- function shrub(x,y,z,rx,ry,rz,color='leaf'){
-  ball(color,x,y,z,rx,ry,rz);const N=compact?6:10;
-  for(let j=0;j<N;j++){const a=j*2.39996,v=(j+.5)/N*2-1,L=Math.sqrt(1-v*v);ball(j%4===0?'leaf2':j%3===0?'leaf3':color,x+rx*.63*L*Math.cos(a),y+ry*.54*v,z+rz*.63*L*Math.sin(a),rx*.39,ry*.43,rz*.39);}
- }
+ // Carefully clipped flowering ovals and warm cast-bronze lamps,
+ // within the exact original ellipse and lamp collision footprints.
+ for(const p of smallWorldLamps)gardens.lamp(p.x,p.z,{small:true,h:3.05});
  for(const b of smallWorldBeds){
-  cyl('stone',b.x,.13,b.z,1,.24,32,1,'y',0,b.rx,b.rz);cyl('cream',b.x,.27,b.z,1,.10,32,1,'y',0,b.rx+.035,b.rz+.035);cyl('grass',b.x,.33,b.z,1,.065,32,1,'y',0,b.rx-.10,b.rz-.10);
-  const count=compact?26:38;
-  for(let j=0;j<count;j++){const a=j*TAU/count,x=b.x+(b.rx-.30)*Math.cos(a),z=b.z+(b.rz-.30)*Math.sin(a);ball(j%3?'leaf':'leaf2',x,.55,z,.28,.24,.28);ball(j%3===0?'yellow':j%3===1?'flower':'white',x,.72+.07*rand(),z,.11,.09,.11);}
-  const tall=b.rx>=2.9&&b.rz>=2.0;
-  if(tall){const x=b.x,z=b.z,scale=Math.min(1.2,Math.min(b.rx,b.rz)*.42);
-   cyl('wood',x,1.08,z,.16*scale,1.46*scale,12,.7);
-   shrub(x,2.20*scale,z,1.17*scale,1.02*scale,1.14*scale);
-   shrub(x-.55*scale,2.85*scale,z+.34*scale,.81*scale,.85*scale,.84*scale);
-   shrub(x+.55*scale,2.70*scale,z-.29*scale,.82*scale,.89*scale,.81*scale);
-  }else shrub(b.x,.75,b.z,Math.min(.70,b.rx*.45),.65,Math.min(.8,b.rz*.43));
+   const tall=b.rx>=2.9&&b.rz>=2.0;
+   gardens.ovalBed(b,{treeKind:tall?(b.x<-68?'green':'pink'):(b.rx>1.8?'topiary':'low')});
  }
+ const flora=gardens.finish();
  // Perimeter rail only on the true exterior edges. The x=-31 opening and
  // the Imports plot remain unobstructed and entirely controlled by the owner.
  const segments=[[[-77.7,-149.65],[-77.7,-93.35]],[[-77.7,-93.35],[-31.35,-93.35]],[[-31.35,-93.35],[-31.35,smallWorldConnection.maxZ]],[[-31.35,smallWorldConnection.minZ],[-31.35,-149.65]]];
@@ -337,6 +330,6 @@ export function buildSmallWorldDistrict(scene,shadows,{reducedMotion=()=>false}=
  }waterTex.uOffset=reduce?0:.012*Math.sin(time*.44);};
  const observer=scene.onBeforeRenderObservable.add(()=>clockState(performance.now()*.001,reducedMotion()||!!globalThis.window?.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches));
  root.onDisposeObservable.addOnce(()=>scene.onBeforeRenderObservable.remove(observer));
- root.metadata={authored:true,district:'small-world',clock:'Paris sun and moon',rideAvailable:false,movingDecorations:motions.length,queueShelters:smallWorldCanopies.length,board:smallWorldBoarding,exit:smallWorldExit,clockState,...metrics};
+ root.metadata={authored:true,district:'small-world',clock:'Paris sun and moon',rideAvailable:false,movingDecorations:motions.length,queueShelters:smallWorldCanopies.length,storybookGarden:flora.metadata,board:smallWorldBoarding,exit:smallWorldExit,clockState,...metrics};
  return root;
 }
