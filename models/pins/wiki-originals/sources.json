@@ -1,0 +1,175 @@
+{
+  "page": "https://myvmks.fandom.com/wiki/Buyable_Pins",
+  "accessed": "2026-12-30",
+  "note": "Exact browser-download bytes from table-linked images. CDN/browser negotiated WebP; saved untouched. Original full card frames retained. No claim of copyright ownership.",
+  "items": {
+    "vmk-aladdin-pin": {
+      "name": "Aladdin",
+      "file": "aladdin.webp",
+      "width": 108,
+      "height": 132,
+      "sha256": "cd815d79e717c14003c5283b50038ba6dca35bd56127304ee2266f0793b5acb0",
+      "sourceImage": "https://static.wikia.nocookie.net/myvmks/images/c/c3/Aladdin.png/revision/latest?cb=20150716140524"
+    },
+    "vmk-alice-wonderland-pin": {
+      "name": "Alice in Wonderland",
+      "file": "alice-wonderland.webp",
+      "width": 108,
+      "height": 132,
+      "sha256": "2159ddf603eebaf4557fd1bde7661541ef2f421287865569a89d7380ae39dc7d",
+      "sourceImage": "https://static.wikia.nocookie.net/myvmks/images/9/99/Alice_in_Wonderland.jpg/revision/latest?cb=20150716140550"
+    },
+    "vmk-autopia-pin": {
+      "name": "Autopia",
+      "file": "autopia.webp",
+      "width": 108,
+      "height": 132,
+      "sha256": "417ca201cb98c1678e5c57922c145383ca57154819fd4fc4e3c212641af4aa2f",
+      "sourceImage": "https://static.wikia.nocookie.net/myvmks/images/9/91/Autopia.png/revision/latest?cb=20150716140611"
+    },
+    "vmk-blank-pin": {
+      "name": "Blank Pin",
+      "file": "blank.webp",
+      "width": 108,
+      "height": 132,
+      "sha256": "0a9bacaf8be973e47d58ff3e320a1c1c366fdf0d2608fbd1c587fd1d52526fd6",
+      "sourceImage": "https://static.wikia.nocookie.net/myvmks/images/c/c9/Blank_Pin.png/revision/latest?cb=20150716140627"
+    },
+    "vmk-cinderella-pin": {
+      "name": "Cinderella",
+      "file": "cinderella.webp",
+      "width": 108,
+      "height": 132,
+      "sha256": "2c79c0b0300a9ac158762ad0ac81414c8531059babc9cd5152e878520bb6fba2",
+      "sourceImage": "https://static.wikia.nocookie.net/myvmks/images/0/07/Cinderella.png/revision/latest?cb=20150716140645"
+    },
+    "vmk-disney-mgm-studio-pin": {
+      "name": "Disney-MGM Studio",
+      "file": "disney-mgm-studio.webp",
+      "width": 108,
+      "height": 132,
+      "sha256": "296aa1c8aebb3188ca842222e8bd37cab10c1e413813f168272e98497de1453b",
+      "sourceImage": "https://static.wikia.nocookie.net/myvmks/images/1/19/Disney-MGM_Studio.png/revision/latest?cb=20150716140655"
+    },
+    "vmk-animal-kingdom-pin": {
+      "name": "Disney’s Animal Kingdom",
+      "file": "animal-kingdom.webp",
+      "width": 110,
+      "height": 133,
+      "sha256": "15f36e8e7dfbd5f1abf91844f4f254e17a9d28eb92239eca50ab30e3e0b4a926",
+      "sourceImage": "https://static.wikia.nocookie.net/myvmks/images/2/2b/Disney%27s_Animal_Kingdom.png/revision/latest?cb=20150327121529"
+    },
+    "vmk-california-adventure-pin": {
+      "name": "Disney’s California Adventure",
+      "file": "california-adventure.webp",
+      "width": 108,
+      "height": 132,
+      "sha256": "3339612327847f204bac9acfd95a38c43d251253c2cf5bc984b172f2ea7e04ca",
+      "sourceImage": "https://static.wikia.nocookie.net/myvmks/images/a/a7/Disney%27s_California_Adventure.png/revision/latest?cb=20150716141836"
+    },
+    "vmk-dumbo-pin": {
+      "name": "Dumbo",
+      "file": "dumbo.webp",
+      "width": 108,
+      "height": 132,
+      "sha256": "43356988ca6508a3943d2481f068c9e83d8452861401d99959a7092e1b1afe89",
+      "sourceImage": "https://static.wikia.nocookie.net/myvmks/images/b/b8/Dumbo.png/revision/latest?cb=20150716142633"
+    },
+    "vmk-epcot-pin": {
+      "name": "Epcot",
+      "file": "epcot.webp",
+      "width": 108,
+      "height": 132,
+      "sha256": "2d35d8050aaddee8071cf2a34f178b109f4270eef53b5ee21659b3fce66cf591",
+      "sourceImage": "https://static.wikia.nocookie.net/myvmks/images/e/e8/Epcot.png/revision/latest?cb=20150716150442"
+    },
+    "vmk-fantasyland-castle-pin": {
+      "name": "Fantasyland Castle (2/9)",
+      "file": "fantasyland-castle.webp",
+      "width": 108,
+      "height": 132,
+      "sha256": "6c841a4c2290fa5e4b474e7efff82cd3d9cbcc0a63b22f7b32ede845f0f88e3a",
+      "sourceImage": "https://static.wikia.nocookie.net/myvmks/images/4/49/Fantasyland_Castle_Retro_Pin.png/revision/latest?cb=20150716150933"
+    },
+    "vmk-hong-kong-fantasyland-pin": {
+      "name": "Hong Kong – Fantasyland",
+      "file": "hong-kong-fantasyland.webp",
+      "width": 108,
+      "height": 132,
+      "sha256": "b9424dc257d845790b1b839f3df381baecb4f5f91d91d4b4a1ffaa483993f3fc",
+      "sourceImage": "https://static.wikia.nocookie.net/myvmks/images/8/85/Hong_Kong_Fantasyland_Pin.png/revision/latest?cb=20150716151854"
+    },
+    "vmk-hong-kong-main-street-pin": {
+      "name": "Hong Kong – Main Street USA",
+      "file": "hong-kong-main-street.webp",
+      "width": 108,
+      "height": 132,
+      "sha256": "d712d87b659f3070d21556f33b7f412a422cff47e3f5670ada9080452a79a0a6",
+      "sourceImage": "https://static.wikia.nocookie.net/myvmks/images/a/a7/Hong_Kong_Main_Street_USA_Pin.png/revision/latest?cb=20150716152204"
+    },
+    "vmk-nightmare-before-christmas-pin": {
+      "name": "Nightmare Before Christmas",
+      "file": "nightmare-before-christmas.webp",
+      "width": 110,
+      "height": 133,
+      "sha256": "32a9eaa7696b2c645c6b1d100cc0992f259616511c520965182412881cd1d16b",
+      "sourceImage": "https://static.wikia.nocookie.net/myvmks/images/c/c2/Nightmare_Before_Christmas.png/revision/latest?cb=20150327120938"
+    },
+    "vmk-rocketship-pin": {
+      "name": "Rocketship",
+      "file": "rocketship.webp",
+      "width": 110,
+      "height": 133,
+      "sha256": "87e108d31c75b9a01c2beee92369a5cef2f7f24ad36e6997634b7c4724294232",
+      "sourceImage": "https://static.wikia.nocookie.net/myvmks/images/2/2d/Rocketship.png/revision/latest?cb=20150327120944"
+    },
+    "vmk-snow-white-pin": {
+      "name": "Snow White",
+      "file": "snow-white.webp",
+      "width": 110,
+      "height": 133,
+      "sha256": "2316d663647da05b0fbd81ed077608d217cbea5e6851b7a05ce2840eed328fdf",
+      "sourceImage": "https://static.wikia.nocookie.net/myvmks/images/e/e6/Snow_White.png/revision/latest?cb=20150327120950"
+    },
+    "vmk-haunted-mansion-pin": {
+      "name": "The Haunted Mansion (1/9)",
+      "file": "haunted-mansion.webp",
+      "width": 110,
+      "height": 133,
+      "sha256": "8c8e14a4f930eb61a972d8ce737b6ce030967627971d43e570f9dc03e4aefebe",
+      "sourceImage": "https://static.wikia.nocookie.net/myvmks/images/6/6a/The_Haunted_Mansion_%281_9%29.png/revision/latest?cb=20150326140529"
+    },
+    "vmk-matterhorn-pin": {
+      "name": "The Matterhorn (7/9)",
+      "file": "matterhorn.webp",
+      "width": 110,
+      "height": 133,
+      "sha256": "ef4d4f239ec6f0d6818230475835add702559e055bfd758e654beaeda6ec6717",
+      "sourceImage": "https://static.wikia.nocookie.net/myvmks/images/1/16/The_Matterhorn_%287_9%29.png/revision/latest?cb=20150326140637"
+    },
+    "vmk-pirates-caribbean-pin": {
+      "name": "The Pirates of the Caribbean (6/9)",
+      "file": "pirates-caribbean.webp",
+      "width": 110,
+      "height": 133,
+      "sha256": "3ab7a18d029219cb375dc3f37c8109148a9927e97a2a36689d5133083f59190e",
+      "sourceImage": "https://static.wikia.nocookie.net/myvmks/images/7/75/The_Pirates_of_the_Caribbean_%286_9%29.png/revision/latest?cb=20150326140634"
+    },
+    "vmk-ring-box-blue-pin": {
+      "name": "Unopened Ring Box (Blue)",
+      "file": "ring-box-blue.webp",
+      "width": 110,
+      "height": 133,
+      "sha256": "8e1b22b58edf4b890b6e322f644b47036e51f26b64f536ab1208ff1510f46818",
+      "sourceImage": "https://static.wikia.nocookie.net/myvmks/images/c/cb/Unopened_Ring_Box_%28Blue%29.png/revision/latest?cb=20150327233350"
+    },
+    "vmk-ring-box-red-pin": {
+      "name": "Unopened Ring Box (Red)",
+      "file": "ring-box-red.webp",
+      "width": 110,
+      "height": 133,
+      "sha256": "cbeed69e884bd6b15a502968ef67aafd6c9d28a9fdf13498beb595133d45fb79",
+      "sourceImage": "https://static.wikia.nocookie.net/myvmks/images/5/59/Unopened_Ring_Box_%28Red%29.png/revision/latest?cb=20150327233358"
+    }
+  }
+}

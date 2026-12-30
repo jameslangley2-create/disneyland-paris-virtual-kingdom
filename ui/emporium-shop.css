@@ -163,3 +163,14 @@
  .vmk-catalogue .vkshop-preview .vkshop-art{width:min(90%,105px);height:min(90%,105px);padding:1px}
  .vmk-catalogue .vkshop-card .vkshop-art{padding:2px}
 }
+
+/* The imported wiki art already includes the original blue glow/gold frame.
+   Keep complete source card pixels inside the same allotted preview bounds.
+   The surrounding selection button still provides the gold active highlight. */
+.vmk-catalogue .vkshop-preview:has(.wiki-pin-art),
+.vmk-catalogue .vkshop-card .vkshop-art:has(.wiki-pin-art){
+ background:none;border-color:transparent;box-shadow:none;
+}
+.vmk-catalogue .vkshop-card .vkshop-art:has(.wiki-pin-art){padding:0}
+.vmk-catalogue .wiki-pin-art,.vmk-catalogue .wiki-pin-art svg{filter:none}
+.vmk-catalogue .vkshop-card[aria-pressed=true] .vkshop-art:has(.wiki-pin-art){border-color:transparent;box-shadow:none}

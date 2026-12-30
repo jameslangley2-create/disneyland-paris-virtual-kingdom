@@ -3,7 +3,7 @@
 import {clothing,slots} from "../wardrobe.js?v=character-master1";
 import {alphaTesterPin,ALPHA_TESTER_ON_SALE} from "../models/pins/alpha-tester.js?v=1";
 import {mainStreetPin,OPEN_EDITION_PIN_PRICE} from "../models/pins/main-street.js?v=1";
-import {buyableStock} from "../models/pins/buyable-collection.js?v=1";
+import {buyableStock} from "../models/pins/buyable-collection.js?v=wiki1";
 const openPrice=OPEN_EDITION_PIN_PRICE;
 const core=[
  ["castle-pin",openPrice,"A golden souvenir of Sleeping Beauty Castle.",true],
