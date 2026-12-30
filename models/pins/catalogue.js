@@ -9,7 +9,10 @@ import {fortunePin,fortuneArt} from '../emporium/fortune.js?v=1';
 import {buyablePinsById,buyablePinArt} from './buyable-collection.js?v=wiki1';
 import {alphaTesterPin,alphaTesterArt} from './alpha-tester.js?v=1';
 import {mainStreetPin,mainStreetPinArt,OPEN_EDITION_PIN_PRICE} from './main-street.js?v=card2';
+const safariPin=Object.freeze({id:"jungle-cruise-safari-pin",name:"Jungle Cruise",subtitle:"Photo Safari · First successful ranked expedition",series:"Adventureland Adventures",rarity:"Game Exclusive",tradeable:false,release:"Jungle Cruise Photo Safari",source:"Player-supplied pin artwork",acquisition:{kind:"game",location:"Jungle Cruise Photo Safari",unlock:"Complete your first ranked expedition with at least one successful wildlife photograph."}});
+const safariPinURL=new URL("./jungle-cruise-pin.webp?v=1",import.meta.url).href;
 export const pinCatalog=Object.freeze({
+ [safariPin.id]:safariPin,
  ...buyablePinsById,
  [alphaTesterPin.id]:alphaTesterPin,
  [mainStreetPin.id]:mainStreetPin,
@@ -40,6 +43,7 @@ export function pinArtwork(pin,size=""){
  if(Object.hasOwn(buyablePinsById,pin.id))return buyablePinArt(pin,size);
  if(pin.id===alphaTesterPin.id)return alphaTesterArt(size);
  if(pin.id===mainStreetPin.id)return mainStreetPinArt(size);
+ if(pin.id===safariPin.id){const uid="safari-card-"+(++artSequence);return '<div class="pin-art '+(size==="small"?"small":"")+'"><svg viewBox="0 0 100 100" role="img" aria-label="Jungle Cruise collectible enamel pin"><defs><radialGradient id="'+uid+'"><stop stop-color="#dcf9e8"/><stop offset=".30" stop-color="#70c5dd"/><stop offset=".63" stop-color="#367cb6"/><stop offset="1" stop-color="#193662"/></radialGradient></defs><rect x="2" y="2" width="96" height="96" rx="7" fill="url(#'+uid+')" stroke="#eed079" stroke-width="3"/><path d="M50 6L55 36L81 19L64 44L96 50L65 55L82 81L55 65L50 95L45 65L18 81L35 55L5 50L36 44L19 19L45 36Z" fill="#e7ffff" opacity=".24"/><image href="'+safariPinURL+'" x="9" y="9" width="82" height="82" preserveAspectRatio="xMidYMid meet"/></svg></div>';}
  const c=pin.colors||["#f5d58c","#a34b50","#263c60"];
  const id=pin.id;
  const shapes={

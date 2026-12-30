@@ -1,7 +1,7 @@
 // Public, static read-only view built from the same registry and shop
 // definitions the live game uses. No accounts, wallet, inventory, or RPCs.
 import {PIRATE_TREASURE_PIN_IDS} from '../pirates-treasure/protocol.js?v=1';
-import {pinCatalog,pinById} from './catalogue.js?v=pirates1';
+import {pinCatalog,pinById} from './catalogue.js?v=junglesafari1';
 import {catalogueFor,stores,shopFallbackOnly} from '../../ui/shop-catalogue.js?v=pinguide1';
 export const AVAILABILITY=Object.freeze({buyable:'In shops now',fallback:'Legacy / fallback shop',reward:'Earn in game',unavailable:'Not currently obtainable'});
 export function pinGuideEntries(){
@@ -20,7 +20,7 @@ export function pinGuideEntries(){
   const availability=offers.some(o=>!o.fallbackOnly)?'buyable':offers.length?'fallback':a?.kind&&a.kind!=='unavailable'?'reward':'unavailable';
   const prices=[...new Set(offers.map(o=>o.price))].sort((a,b)=>a-b);
   const places=[...new Set([...(offers.length?offers.map(o=>o.shop):a?.location?[a.location]:[]),...(treasureEligible?['Pirates Treasure Room']:[])])];
-  return {id:pin.id,pin,name:pin.name,rarity:pin.rarity,series:pin.series,release:pin.release,source:pin.artwork?.startsWith('./wiki-originals/')?'Wiki source artwork':'Virtual Kingdom artwork',availability,offers,prices,places,treasureEligible,
+  return {id:pin.id,pin,name:pin.name,rarity:pin.rarity,series:pin.series,release:pin.release,source:pin.source??(pin.artwork?.startsWith('./wiki-originals/')?'Wiki source artwork':'Virtual Kingdom artwork'),availability,offers,prices,places,treasureEligible,
    description:offers[0]?.detail??pin.subtitle??'',unlock:offers.length?null:a?.unlock??'No current shop or reward is listed.',rewardKind:availability==='reward'?a.kind:null};
  });
 }
