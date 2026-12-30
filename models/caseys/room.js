@@ -1,13 +1,13 @@
 // Original Victorian ballpark diner. Material batches share geometry and textures.
 import {caseysRoom,caseysBoxes,caseysTables} from './layout.js?v=caseysterrace1';
-export function builder(scene,root,prefix,colors){
+export function builder(scene,root,prefix,colors,sphereSegments=7){
  const B=BABYLON,V=B.Vector3,Q=B.Quaternion,materials={},batches=new Map(),cache=new Map();
  for(const [key,value] of Object.entries(colors)){
   const [hex,gloss=.10,emissive=0]=Array.isArray(value)?value:[value];const m=materials[key]=new B.StandardMaterial(prefix+key,scene);
   m.diffuseColor=B.Color3.FromHexString(hex);m.specularColor.set(gloss,gloss,gloss);m.specularPower=42;
   if(emissive)m.emissiveColor=m.diffuseColor.scale(emissive);
  }
- const boxUnit=B.VertexData.CreateBox({size:1}),sphereUnit=B.VertexData.CreateSphere({diameter:1,segments:7});
+ const boxUnit=B.VertexData.CreateBox({size:1}),sphereUnit=B.VertexData.CreateSphere({diameter:1,segments:sphereSegments});
  const vv=new V(),nn=new V(),out=new V(),zero=Q.Identity();
  function append(key,src,x,y,z,sx=1,sy=1,sz=1,q=zero){
   if(!batches.has(key))batches.set(key,{p:[],n:[],u:[],i:[]});

@@ -7,7 +7,7 @@ export function buildCaseysTerrace(scene,shadows){
  const d=builder(scene,root,'caseys-terrace-',{
  ivory:'#f2e6cd',cream:'#e5d3ad',stone:'#bca38a',paveA:'#c4ab90',paveB:'#d4bba0',paveC:'#ccaf94',red:['#963e32',.24],wine:'#6e2928',green:['#315245',.32],iron:['#264b40',.35],gold:['#bc9355',.45],
  wood:'#99784e',dark:'#574237',bat:'#d3b678',baseball:'#fff0d3',glass:['#ffedc3',.16,.58],paper:'#f9eac8',ketchup:'#b64730',mustard:'#dcb43c',bread:'#d9a45c',sausage:'#a44937',roof:['#667c70',.17],roofDark:'#405d52',roofHighlight:'#82968a',flower:'#bf6255',leaf:'#5e8248',black:'#30372a'
- });
+ },4);
  const {box,cylinder,rod,sphere,ring,plane,paint,floor}=d;
  // A small patterned stone patio; its floor is flush with existing plaza.
  const pavers=paint('patterned-paving',512,512,(c,w,h)=>{
