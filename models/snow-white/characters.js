@@ -34,7 +34,7 @@ export function createRideCharacterFactory(scene,{mat,textures,compact=!!globalT
   blue=C('snow-blue','#25497e',.21,.10),sleeve=C('snow-sleeve','#6590ce',.24,.11),red=C('snow-red','#b52e45',.21,.12),redLit=M('red-glaze','#da4a55',.24,.24),yellow=C('snow-yellow','#e7c65b',.24,.10),hem=C('snow-hem','#f1d984',.23,.08),purple=C('queen-purple','#65458d',.18,.09),lining=C('red-cape','#85344e',.16,.08),darkCape=C('dark-cape','#272136',.13,.08),steel=M('steel','#b0b0a9',.14,.30),apple=M('apple','#cc3945',.25,.32),leaf=M('leaf','#548b47',.22,.07);
  function build(parent,role,{x=0,y=0,z=0,scale=1,yaw=0,pose='default'}={}){
   const dwarf=role.startsWith('dwarf'),snow=role==='snow',queen=role==='queen',hag=role==='hag',ds=dwarf?dwarfSpec(role):null,key=dwarf?ds[0]:role;const root=new B.TransformNode('snow-sculpt-'+key,S);root.parent=parent;root.position.set(x,y,z);root.rotation.y=yaw;root.scaling.setAll(scale);
-  const buckets=new Map();
+  const buckets=new Map(),quality=compact?(scale<.64?.45:.56):(scale<.64?.59:.78),detail=(n,min=6)=>Math.max(min,Math.round(n*quality));
   const node=(name,p,x=0,y=0,z=0)=>{let n=new B.TransformNode('theatrical-'+name,S);n.parent=p;n.position.set(x,y,z);return n;};
   function bucket(p,m){const k=p.uniqueId+':'+m.uniqueId;if(!buckets.has(k))buckets.set(k,{parent:p,mat:m,p:[],i:[],n:[],u:[],c:[]});return buckets.get(k);}
   function append(p,m,d,o=[0,0,0],sc=[1,1,1],q=zero){const b=bucket(p,m),base=b.p.length/3;B.Matrix.FromQuaternionToRef(q,rot);
@@ -158,11 +158,11 @@ export function createRideCharacterFactory(scene,{mat,textures,compact=!!globalT
 
    if(ds[4]){
     const beard=H(key+'-beard',ds[4]),hi=H('beard-lit','#f6eed7'),len=key==='doc'?.31:key==='grumpy'?.29:key==='happy'?.23:.21;
-    const beardY=(t,u)=>-.105-.100*(1-t*t)-u*len*(.49+.51*Math.cos(t*PI/2))+.012*Math.cos(t*PI*7)*u;
-    const beardZ=(t,u)=>{const x=t*.299*size*(1-.46*u),y=beardY(t,u),base=.193+.10*Math.sqrt(Math.max(0,1-t*t))+.020*Math.sin(u*PI)-.075*u+.011*Math.cos(t*PI*8)*Math.sin(PI*u);return Math.max(fz(x,y)+.020,base);};
-    patch(head,beard,32,48,(u,v)=>{const t=v*2-1;return[t*.299*size*(1-.46*u),beardY(t,u),beardZ(t,u)];},{flip:false,color:(p,u,v)=>.93+.05*Math.cos(v*PI*13)});
+    const beardY=(t,u)=>-.105-.100*(1-t*t)-u*len*(.65+.35*Math.cos(t*PI/2))+.012*Math.cos(t*PI*7)*u;
+    const beardZ=(t,u)=>{const x=t*.299*size*(1-.34*u),y=beardY(t,u),base=.193+.10*Math.sqrt(Math.max(0,1-t*t))+.020*Math.sin(u*PI)-.075*u+.011*Math.cos(t*PI*8)*Math.sin(PI*u);return Math.max(fz(x,y)+.020,base);};
+    patch(head,beard,32,48,(u,v)=>{const t=v*2-1;return[t*.299*size*(1-.34*u),beardY(t,u),beardZ(t,u)];},{flip:false,color:(p,u,v)=>.93+.05*Math.cos(v*PI*13)});
     for(let k=0;k<15;k++){
-     const t=k/7-1; const pts=Array.from({length:6},(_,i)=>{const u=i/5,x=t*.299*size*(1-.46*u)+.016*Math.sin(u*PI)*(k%2?1:-1),z=beardZ(t,u)+.001;return[x,beardY(t,u),z,.003+.011*Math.sin(PI*u)**.63];});
+     const t=k/7-1; const pts=Array.from({length:6},(_,i)=>{const u=i/5,x=t*.299*size*(1-.34*u)+.016*Math.sin(u*PI)*(k%2?1:-1),z=beardZ(t,u)+.001;return[x,beardY(t,u),z,.003+.011*Math.sin(PI*u)**.63];});
      sweep(head,k%5===0?hi:beard,pts,{rows:20,sides:10,flat:.64,groove:.026});
     }
     for(let s of [-1,1])sweep(head,beard,[[s*.025,-.084,fz(s*.025,-.084)+.015,.021],[s*.074,-.103,fz(s*.074,-.103)+.022,.022],[s*.128,-.128,fz(s*.128,-.128)+.023,.027],[s*.172,-.156,fz(s*.172,-.156)+.013,.014]],{rows:20,sides:12,flat:.68});
@@ -217,8 +217,8 @@ export function createRideCharacterFactory(scene,{mat,textures,compact=!!globalT
   if(dwarf){
    if(pose==='music'&&key!=='dopey'){
     const p=node('instrument-'+key,root,0,.83,.345);
-    if(key==='doc'||key==='happy'){for(let j=0;j<11;j++)box(p,j%2?instDark:paper,(j-5)*.028,0,0,.020,.220,.165);for(let s of [-1,1]){box(p,inst,s*.177,0,0,.104,.255,.198);box(p,instLight,s*.183,0,.106,.098,.245,.018);for(let j=0;j<5;j++)for(let k=0;k<2;k++)ball(p,ivory,s*.183+(k-.5)*.034,(j-2)*.040,.122,.009,.010,.006,0,8);}}
-    else if(key==='grumpy'||key==='sneezy'){p.rotation.z=-.72;loft(p,inst,[[-.29,.026,.029,0,0],[-.23,.145,.075,0,0],[-.12,.15,.08,0,0],[-.04,.103,.065,0,0],[.04,.13,.055,0,0],[.13,.045,.028,0,0]],24,24);box(p,instDark,0,.205,.027,.053,.245,.035);box(p,brown,0,.34,.02,.079,.075,.044);box(p,instLight,0,-.06,.084,.10,.023,.013);for(let s of [-1,1]){line(p,instDark,[[s*.072,-.143,.071],[s*.05,-.12,.082],[s*.065,-.078,.073]],.008);for(let j=0;j<2;j++)ball(p,instLight,s*.044,.31+j*.035,.027,.026,.015,.018,0,8);}for(let j=0;j<4;j++)line(p,steel,[[(j-1.5)*.011,-.23,.075],[(j-1.5)*.007,.34,.056]],.0025);}
+    if(key==='doc'||key==='happy'){for(let side of [-1,1])line(root,leather,[[side*.18,1.10,.11],[side*.20,.99,.20],[side*.16,.84,.34]],.025);for(let j=0;j<11;j++)box(p,j%2?instDark:paper,(j-5)*.028,0,0,.020,.220,.165);for(let s of [-1,1]){box(p,inst,s*.177,0,0,.104,.255,.198);box(p,instLight,s*.183,0,.106,.098,.245,.018);for(let j=0;j<5;j++)for(let k=0;k<2;k++)ball(p,ivory,s*.183+(k-.5)*.034,(j-2)*.040,.122,.009,.010,.006,0,8);}}
+    else if(key==='grumpy'||key==='sneezy'){p.rotation.z=-.72;line(root,leather,[[-.16,1.10,.125],[-.06,1.00,.21],[.17,.80,.31]],.019);loft(p,inst,[[-.29,.026,.029,0,0],[-.23,.145,.075,0,0],[-.12,.15,.08,0,0],[-.04,.103,.065,0,0],[.04,.13,.055,0,0],[.13,.045,.028,0,0]],24,24);box(p,instDark,0,.205,.027,.053,.245,.035);box(p,brown,0,.34,.02,.079,.075,.044);box(p,instLight,0,-.06,.084,.10,.023,.013);for(let s of [-1,1]){line(p,instDark,[[s*.072,-.143,.071],[s*.05,-.12,.082],[s*.065,-.078,.073]],.008);for(let j=0;j<2;j++)ball(p,instLight,s*.044,.31+j*.035,.027,.026,.015,.018,0,8);}for(let j=0;j<4;j++)line(p,steel,[[(j-1.5)*.011,-.23,.075],[(j-1.5)*.007,.34,.056]],.0025);}
     else if(key==='sleepy'){p.rotation.z=-.50;loft(p,inst,[[-.22,.034,.034,0,0],[.22,.037,.037,0,0]],8,15);for(let j=0;j<7;j++)ball(p,instDark,0,-.13+j*.041,.042,.011,.010,.006,0,8);}
     else{ring(p,inst,0,0,.015,.19,.19,.031);patch(p,paper,5,26,(u,v)=>[u*.17*Math.cos(v*TAU),u*.17*Math.sin(v*TAU),.019],{wrap:true,flip:false});for(let j=0;j<8;j++){let a=j*TAU/8;ball(p,steel,.19*Math.cos(a),.19*Math.sin(a),.025,.033,.035,.012,0,8);}}
    }else if(key==='dopey'||pose==='garden'){const p=node('bouquet',root,0,.75,.385);for(let j=0;j<6;j++){let a=j*2.4,r=.054+j%3*.03;flower(p,Math.cos(a)*r,.12+Math.sin(a)*r,.035*Math.cos(a),.055,[redLit,hem,ivory][j%3]);}}

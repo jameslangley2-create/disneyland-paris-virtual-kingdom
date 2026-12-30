@@ -4,7 +4,7 @@
 import {createRideCharacterFactory} from "./characters.js?v=snowvisual2";
 import {createSnowWhiteDetails} from "./details.js?v=snowvisual2";
 import {sections,laneX} from "./layout.js";
-export function buildSnowWhiteScenery(scene,root){
+export function buildSnowWhiteScenery(scene,root,{defer=false}={}){
   const B=BABYLON,V=B.Vector3,C=B.Color3,TAU=Math.PI*2;
   const mats={},createdMaterials=[],createdTextures=[],lights=[],stages=[],effects=[];
   function mat(name,color,emit=.12,spec=.07){
@@ -40,16 +40,17 @@ export function buildSnowWhiteScenery(scene,root){
       if(kind==='rock'){tone=.72+.27*n+.055*value(u*11+v*1.4,v*3.1);}
       if(kind==='plaster'){tone=.91+.055*(n-.5)+.022*(hash(x,y)-.5);}
       if(kind==='foliage')tone=.79+.22*n+.06*(value(u*24,v*26)-.5);
+      if(kind==='water'){const flow=value(u*3,v*7);tone=.78+.13*Math.sin(v*44+flow*10)+.085*Math.sin(v*89+u*7+flow*5)+.065*n;}
       const i=4*(y*size+x),p=Math.max(0,Math.min(255,Math.round(tone*255)));pixels.set([p,p,p,255],i);
     }
     const t=B.RawTexture.CreateRGBATexture(pixels,size,size,scene,true,false,B.Texture.TRILINEAR_SAMPLINGMODE);t.name='snow-painted-'+kind;t.uScale=kind==='wood'?1.5:2.2;t.vScale=kind==='wood'?1.5:2.2;createdTextures.push(t);return t;
   }
-  const grain=surface('wood'),masonry=surface('stone'),rough=surface('rock'),plaster=surface('plaster'),leafTexture=surface('foliage');
+  const grain=surface('wood'),masonry=surface('stone'),rough=surface('rock'),plaster=surface('plaster'),leafTexture=surface('foliage'),waterColor=surface('water');
   for(const m of [M.wood,M.darkWood,M.plank])m.diffuseTexture=grain;
   for(const m of [M.stone,M.stone2,M.warmStone])m.diffuseTexture=masonry;
   for(const m of [M.stone3,M.mortar])m.diffuseTexture=rough;
   for(const m of [M.cream,M.pink])m.diffuseTexture=plaster;
-  for(const m of [M.green,M.darkGreen,M.leaf,M.lichen])m.diffuseTexture=leafTexture;
+  for(const m of [M.green,M.darkGreen,M.leaf,M.lichen])m.diffuseTexture=leafTexture;M.water.diffuseTexture=waterColor;
   // Soft, baked-style grounding under cast sculptures. No expensive shadow
   // map on low-power WebGL; a tiny shared radial opacity map does the work.
   const N=64,shadowData=new Uint8Array(N*N*4);for(let y=0;y<N;y++)for(let x=0;x<N;x++){const d=Math.hypot((x+.5-N/2)/(N/2),(y+.5-N/2)/(N/2)),a=Math.round(130*Math.max(0,1-d)**1.65);shadowData.set([10,9,16,a],4*(y*N+x));}
@@ -195,7 +196,7 @@ export function buildSnowWhiteScenery(scene,root){
     box(g,M.black,0,5.40,0,12.4,.25,L+.05);
     // End wings mask the next scene's set but leave the vehicle and
     // its sightline open through the center.
-    for(const z of [-L/2+.14,L/2-.14])for(const s of [-1,1])box(g,stageWing(back,section.id),s*4.15,2.48,z,3.48,4.96,.25);
+    for(const z of [-L/2+.14,L/2-.14])for(const s of [-1,1])box(g,stageWing(back,section.id),s*4.02,2.48,z,4.58,4.96,.25);
     const light=new B.PointLight("snow-scene-light-"+section.id,new V(laneX(section.lane),3.4,(section.to+section.from)/2),scene);
     const mid=(section.to+section.from)/2,dir=section.direction===1?1:-1;
     light.diffuse=C.FromHexString(tint);light.intensity=section.id==="cottage"?.25:.31;light.range=10;light.position.y=3.10;lights.push(light);
@@ -212,7 +213,17 @@ export function buildSnowWhiteScenery(scene,root){
     keyLight.diffuse=C.FromHexString(key);keyLight.intensity=section.id==="cottage"?1.47:1.54;keyLight.range=section.id==="cottage"?9.0:12.5;localLights.push(keyLight);lights.push(keyLight);
     const flood=new B.PointLight("snow-fill-"+section.id,new V(laneX(section.lane)-right*2.1*dir,2.65,mid+(heroZ+2.1)*dir),scene);flood.diffuse=C.FromHexString(fill);flood.intensity=.65;flood.range=10.4;localLights.push(flood);lights.push(flood);
     if(["forest","mine"].includes(section.id)){const color=section.id==="mine"?"#58e7d3":"#986bdc";const glow=new B.PointLight("snow-blacklight-"+section.id,new V(laneX(section.lane)+right*1.7*dir,1.7,mid+2.7*dir),scene);glow.diffuse=C.FromHexString(color);glow.intensity=.60;glow.range=8.6;localLights.push(glow);lights.push(glow);}
+    // Small selective pools of coloured reflected light on the authentic
+    // story beats; they only illuminate this stage, never the park.
+    if(section.id==="cottage"||section.id==="cauldron"){
+      const cottage=section.id==="cottage",colour=cottage?"#559be9":"#a6f991",xx=cottage?-4.65:-3.35,yy=cottage?2.67:1.42,zz=cottage?1.4:2.25;
+      const l=new B.PointLight("snow-reflected-glow-"+section.id,new V(laneX(section.lane)+xx*dir,yy,mid+zz*dir),scene);l.diffuse=C.FromHexString(colour);l.intensity=cottage?.39:.61;l.range=cottage?4.1:3.6;localLights.push(l);lights.push(l);
+    }
+
     const stage={...section,g,light,lights:localLights,L,effects:[],staticMeshes:[]};stages.push(stage);
+    // No unfinished backstage scenery or lights can appear while async
+    // preparation yields to the live park between show rooms.
+    g.setEnabled(false);for(const l of localLights)l.setEnabled(false);
     return {g,L,stage,count};
   }
   function finish({g,stage,count}){
@@ -259,7 +270,7 @@ export function buildSnowWhiteScenery(scene,root){
   }
 
   const detail=createSnowWhiteDetails(scene,{mat,M,mesh,box,ell,cylinder,poly,tube,beam,node,rock,rand,pick,textures:createdTextures,effects,lantern});
-  for(const section of sections){
+  function buildStage(section){
     const context=setup(section),{g,L}=context;
     switch(section.id){
       case "boarding":
@@ -275,11 +286,8 @@ export function buildSnowWhiteScenery(scene,root){
           box(g,M.wood,s*2.8,.85,0,.13,.12,L-.5);box(g,M.wood,s*2.8,.36,0,.12,.08,L-.5);
         }
         for(let z=-L/2+1;z<L/2;z+=3.7)box(g,M.darkWood,0,4.87,z,12,.25,.24);
-        const mural=node("storybook-mural",g,-5.42,1.75,0);mural.rotation.y=Math.PI/2;
-        box(mural,M.twilight,0,0,0,6.45,2.45,.10);box(mural,M.gold,0,1.28,.08,6.6,.08,.1);box(mural,M.gold,0,-1.28,.08,6.6,.08,.1);
-        for(let i=0;i<8;i++){const x=-2.85+i*.83;poly(mural,i%2?M.gold:M.roseGlow,x,.77,.10,.11,.16,.04);}
-        const sb=node("storybook",mural,0,-.8,.20);figure(sb,"snow",0,0,0,.58,0);for(let i=0;i<5;i++){const xx=-2.05+i*.82;ell(sb,M.gold,xx,.38,.09,.42,.67,.15,0,10);ell(sb,M.skin,xx,.76,.14,.26,.27,.12,0,8);poly(sb,[M.purpleCloth,M.red,M.royalBlue,M.green,M.yellow][i],xx,.96,.13,.30,.31,.14);}
-        sign(g,unload?"SORTIE\nFantasyland":"BLANCHE-NEIGE\nET LES SEPT NAINS",0,3.75,L/2-.75,2.6,.68);
+        detail.stationMural(g,L);
+        const title=node("station-facing-sign",g,0,3.75,L/2-.75);title.rotation.y=Math.PI;const label=sign(title,unload?"SORTIE\nFantasyland":"BLANCHE-NEIGE\nET LES SEPT NAINS",0,0,0,2.60,.68);if(label)label.rotation.y=Math.PI;
         break;
       }
       case "cottage":{
@@ -335,5 +343,11 @@ export function buildSnowWhiteScenery(scene,root){
     detail.transition(g,L,section.id);
     finish(context);
   }
-  return {stages,effects,materials:createdMaterials,textures:createdTextures,lights,mat,M,box,ell,cylinder,poly,tube,beam,node,sign};
+  let built=0;
+  function buildNext(){
+    if(built>=sections.length)return null;
+    const section=sections[built];buildStage(section);built++;return section;
+  }
+  if(!defer)while(buildNext()){}
+  return {stages,effects,materials:createdMaterials,textures:createdTextures,lights,extraLights:[],get built(){return built;},buildNext,mat,M,box,ell,cylinder,poly,tube,beam,node,sign};
 }
