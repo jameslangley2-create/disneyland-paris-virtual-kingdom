@@ -40,7 +40,7 @@ function catmull(points,steps=4){
 }
 export function buildCostumeActor(scene,g,mats){
  const compact=!!globalThis.window?.matchMedia?.("(pointer: coarse)")?.matches;
- const detail=n=>compact?Math.max(5,Math.round(n*.77)):n;
+ const detail=n=>compact?Math.max(5,Math.round(n*.62)):n;
  const B=BABYLON,V=B.Vector3,root=new B.TransformNode("meet-"+g.id,scene),joints=[],groups=new Map(),meshes=[];
  let serial=0;
  function pivot(name,parent,x,y,z){const p=new B.TransformNode("costume-"+g.id+"-"+name,scene);p.parent=parent;joints.push({p,x,y,z});return p;}
@@ -61,7 +61,7 @@ export function buildCostumeActor(scene,g,mats){
   const key=parent.uniqueId+":"+material;if(!groups.has(key))groups.set(key,{parent,material,parts:[]});groups.get(key).parts.push(m);return m;
  }
  function ell(parent,mat,x,y,z,w,h,d,rz=0,rx=0,ry=0,segments=10){
-  const m=B.MeshBuilder.CreateSphere("costume-shape-"+serial++,{diameter:1,segments:detail(segments)},scene);
+  const m=B.MeshBuilder.CreateSphere("costume-shape-"+serial++,{diameter:1,segments:detail(segments>=22?segments:Math.max(6,Math.round(segments*.86)))},scene);
   m.position.set(x,y,z);m.scaling.set(w,h,d);m.rotation.set(rx,ry,rz);return add(m,mat,parent);
  }
  function raw(parent,mat,positions,indices,normals,uvs){
@@ -102,7 +102,7 @@ export function buildCostumeActor(scene,g,mats){
   const m=B.MeshBuilder.CreateTube("costume-seam-"+serial++,{path:points.map(x=>new V(...x)),radius:r,tessellation:detail(tess),cap:B.Mesh.CAP_ALL},scene);return add(m,mat,parent);
  }
  function patch(parent,mat,boundary,center,surface,offset=.008,steps=4,rings=5){
-  steps=compact?Math.max(3,steps-1):steps;rings=compact?Math.max(3,rings-2):rings;
+  steps=compact?Math.max(2,steps-2):Math.max(2,steps-1);rings=compact?Math.max(3,Math.round(rings*.57)):Math.max(3,Math.round(rings*.80));
   const pts=catmull(boundary,steps),npts=pts.length,p=[],uv=[],ix=[];
   for(let j=0;j<=rings;j++){const t=j/rings;for(let i=0;i<npts;i++){
    const [x,y]=pts[i],u=lerp(center[0],x,t),v=lerp(center[1],y,t);
@@ -191,7 +191,7 @@ export function buildCostumeActor(scene,g,mats){
  }
  function skirtDot(theta,y,r=.075){
   // Flattened appliqué lies directly on the actual folded skirt surface.
-  const p=[],uv=[],ix=[],steps=compact?12:16;
+  const p=[],uv=[],ix=[],steps=compact?10:14;
   for(let j=0;j<=1;j++)for(let i=0;i<=steps;i++){
    const a=i*TAU/steps,tt=theta+Math.cos(a)*r*j/Math.max(.32,skirtRadius(y,theta)),yy=y+Math.sin(a)*r*j,rr=skirtRadius(yy,tt)+.008;
    p.push(Math.sin(tt)*rr,yy-1.25,Math.cos(tt)*rr*.78);uv.push(.5+.5*Math.cos(a)*j,.5+.5*Math.sin(a)*j);
@@ -210,7 +210,7 @@ export function buildCostumeActor(scene,g,mats){
   }
   if(minnie){
    // Full bell skirt, sculpted skirt panels and a contrasting petticoat rim.
-   const p=[],n=[],uv=[],ix=[],sides=compact?44:56,ys=[.98,1.03,1.10,1.20,1.35,1.49,1.60];
+   const p=[],n=[],uv=[],ix=[],sides=compact?36:52,ys=[.98,1.03,1.10,1.20,1.35,1.49,1.60];
    for(let j=0;j<ys.length;j++)for(let i=0;i<=sides;i++){
     const a=i*TAU/sides,y=ys[j],rr=skirtRadius(y,a),hem=(j===0?.052*Math.cos(a*9):j===1?.024*Math.cos(a*9):0);
     p.push(Math.sin(a)*rr,y-1.25+hem,Math.cos(a)*rr*.78);const nx=Math.sin(a),nz=Math.cos(a)/.78,ny=.48,l=Math.hypot(nx,nz,ny);n.push(nx/l,ny/l,nz/l);uv.push(i/sides,j/(ys.length-1));
@@ -319,7 +319,7 @@ export function buildCostumeActor(scene,g,mats){
   const mouthUpper=x=>.215+.133*Math.pow(Math.abs(x/width),1.85);
   const mouthLower=x=>.054+.294*Math.pow(Math.abs(x/width),2.5);
   function smileStrip(material,w,lower,upper,offset){
-   const p=[],n=[],uv=[],ix=[],cols=compact?32:48,rows=7,e=.0008;
+   const p=[],n=[],uv=[],ix=[],cols=compact?26:40,rows=compact?5:6,e=.0008;
    for(let i=0;i<=cols;i++){const x=-w+2*w*i/cols;for(let j=0;j<=rows;j++){
     const y=lerp(lower(x),upper(x),j/rows),z=mask(x,y)+offset;
     p.push(x,y,z);const dx=(mask(x+e,y)-mask(x-e,y))/(2*e),dy=(mask(x,y+e)-mask(x,y-e))/(2*e),l=Math.hypot(dx,dy,1);
