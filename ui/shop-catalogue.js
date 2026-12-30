@@ -1,6 +1,7 @@
 // Shop placement and existing merchandise; authoritative prices match the
 // previous stores and backend. Only the catalogue presentation changes.
 import {clothing,slots} from "../wardrobe.js?v=character-master1";
+import {alphaTesterPin,ALPHA_TESTER_ON_SALE} from "../models/pins/alpha-tester.js?v=1";
 const core=[
  ["castle-pin",100,"A golden souvenir of Sleeping Beauty Castle.",true],
  ["mouse-icon-pin",125,"A classic character collectible.",true],
@@ -8,7 +9,7 @@ const core=[
 ];
 export const stores=Object.freeze({
  emporium:{name:"The Emporium",location:"Main Street, U.S.A.",intro:"Rare treasures and park classics. Visit Esmeralda for her fortune reward.",pins:core,clothes:"all"},
- "pin-stall":{name:"Pin Shop",location:"Esplanade",intro:"Collect beautiful enamel souvenirs at the park's pin cart.",pins:core},
+ "pin-stall":{name:"Pin Shop",location:"Esplanade",intro:ALPHA_TESTER_ON_SALE?"Collect beautiful enamel souvenirs. The exclusive Alpha Tester pin is available only during alpha.":"Collect beautiful enamel souvenirs at the park’s pin cart.",pins:[...(ALPHA_TESTER_ON_SALE?[[alphaTesterPin.id,alphaTesterPin.price,"Founding Collection · Rare limited edition. Available only during the alpha period, one per player.",true]]:[]),...core]},
  hotel:{name:"Disneyland Hotel",location:"Disneyland Hotel · Reception",intro:"A limited edition hotel keepsake.",pins:[["disneyland-hotel-pin",200,"Limited edition hotel souvenir.",true]]},
  caseys:{name:"Casey’s Corner",location:"Main Street, U.S.A.",intro:"A colourful ballpark and hot dog souvenir.",pins:[["caseys-hotdog-pin",100,"Open edition Casey's Corner souvenir.",true]]},
  storybook:{name:"The Storybook Store",location:"Town Square",intro:"A little memory of the Victorian bookshop.",pins:[["storybook-store-pin",100,"Storybook Store enamel souvenir.",true]]},

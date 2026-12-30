@@ -55,8 +55,8 @@ import {room as lobbyRoom,roomSpawn,lobbyReturn,lobbyEntry,lobbyBlocks,lobbyEntr
 import { finishEsplanade } from "./esplanade-materials.js?v=03";
 import {attachRiggedGuest,getLanyardVisible,setLanyardVisible} from "./models/guest/rigged/actor.js?v=1";
 import {createExplorer,prepareClassic} from "./avatar.js?v=encounters2";
-import {parkNews} from "./models/esplanade/park-news.js?v=shopcatalogue1";
-import {pavilionClock,newsPoster,standards} from "./models/esplanade/details.js?v=shopcatalogue1";
+import {parkNews} from "./models/esplanade/park-news.js?v=alpha1";
+import {pavilionClock,newsPoster,standards} from "./models/esplanade/details.js?v=alpha1";
 import {amongFlowers} from "./models/esplanade/court.js";
 import {buildFountain,fountainRadius} from "./models/esplanade/fontaine.js?v=seats1";
 import {buildPinCart,cart} from "./models/pin-cart/cart.js?v=seats1";
@@ -79,7 +79,8 @@ import {createPeerAvatar} from "./online/peer-avatar.js?v=rigged-avatar1";
 import {createSocialUI} from "./online/social-ui.js?v=park-social-dock1";
 import {createCharacterProfile} from "./ui/character-profile.js?v=rigged-avatar1";
 import {renderShopCatalogue} from "./ui/emporium-shop.js?v=vmk-catalogue1";
-import {catalogueFor,shopForGuide} from "./ui/shop-catalogue.js?v=1";
+import {catalogueFor,shopForGuide} from "./ui/shop-catalogue.js?v=alpha1";
+import {alphaTesterPin,alphaTesterArt} from "./models/pins/alpha-tester.js?v=1";
 import {normalizeProfile,applyAccountEconomy,createOperationQueue} from "./online/progress.js?v=1";
 import {createMeetGreets,greetingIds} from "./models/meet-greets/meet-greets.js?v=rigged-avatar1";
 import {meetHandlers,meetQueues} from "./models/meet-greets/queues.js?v=encounters2";
@@ -413,6 +414,7 @@ function setupCharacterCreator(){
   el("click-to-play").textContent="Play as Guest";
 }
 const pinCatalog={
+ [alphaTesterPin.id]:alphaTesterPin,
  ...Object.fromEntries(FIREWORK_REWARDS.map(r=>[r.id,{id:r.id,name:r.label,subtitle:r.score?"Castle Fireworks · "+r.score.toLocaleString()+" points":r.golds?"Castle Fireworks · Ten gold shows":"Castle Fireworks · Treasure chest",series:"Castle Games",rarity:"Game Exclusive",glyph:r.glyph,shape:r.chest?"shield":"round",colors:[r.color,"#33476d","#17253a"],tradeable:false,release:"Castle Fireworks game"}])),
 
  "castle-fireworks-game-pin":{id:"castle-fireworks-game-pin",name:"Castle Fireworks",subtitle:"Castle Fireworks · First completed show",series:"Castle Games",rarity:"Game Exclusive",glyph:"✦",shape:"shield",colors:["#ffe7a7","#4e6eaf","#132444"],tradeable:false,release:"Castle Fireworks game"},
@@ -436,6 +438,7 @@ const pinCatalog={
 };
 function pinById(id){return pinCatalog[id]||null;}
 function pinArtwork(pin,size=""){
+ if(pin.id===alphaTesterPin.id)return alphaTesterArt(size);
  const c=pin.colors||["#f5d58c","#a34b50","#263c60"];
  const id=pin.id;
  const shapes={

@@ -1,0 +1,16 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {alphaTesterPin,ALPHA_TESTER_ON_SALE,alphaTesterArt} from '../models/pins/alpha-tester.js';
+import {catalogueFor,stores} from '../ui/shop-catalogue.js';
+const pinById=id=>id===alphaTesterPin.id?alphaTesterPin:{id,name:id,rarity:'Common'};
+const item=catalogueFor('pin-stall',pinById).items[0];
+assert.equal(ALPHA_TESTER_ON_SALE,true);
+assert.equal(item.id,'alpha-tester-pin');
+assert.equal(item.price,2000);
+assert.match(item.rarity,/Rare.*Limited Edition/);
+assert.equal(item.featured,true);
+for(const id of Object.keys(stores).filter(id=>id!=='pin-stall'))assert(!catalogueFor(id,pinById).items.some(i=>i.id===item.id),id);
+assert.match(alphaTesterArt('small'),/pin-art small/);
+assert.match(alphaTesterArt(),/alpha-tester\.webp/);
+assert.equal(readFileSync(new URL('../models/pins/alpha-tester.webp',import.meta.url)).subarray(8,12).toString(),'WEBP');
+console.log('PASS alpha-exclusive SKU, fixed price, rare/featured display, original art, Esplanade-only catalogue');

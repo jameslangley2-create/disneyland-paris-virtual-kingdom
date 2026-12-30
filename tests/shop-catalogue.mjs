@@ -4,7 +4,7 @@ const pinById=id=>({id,name:id,rarity:'Collectible'});
 const fortune={id:'esmeralda-pin',name:'Esmeralda’s Fortune'};
 const expected={
  emporium:[['castle-pin',100],['mouse-icon-pin',125],['fireworks-pin',110]],
- 'pin-stall':[['castle-pin',100],['mouse-icon-pin',125],['fireworks-pin',110]],
+ 'pin-stall':[['alpha-tester-pin',2000],['castle-pin',100],['mouse-icon-pin',125],['fireworks-pin',110]],
  hotel:[['disneyland-hotel-pin',200]],caseys:[['caseys-hotdog-pin',100]],storybook:[['storybook-store-pin',100]],
  disneyCo:[['disney-co-toy-pin',85]],candy:[['candy-palace-pin',80]],boutique:[['castle-holiday-pin',125]],
  cafe:[['cafe-pin',75]],arcade:[['arcade-pin',90]],gifts:[['gifts-pin',85]],bakery:[['bakery-pin',80]]
