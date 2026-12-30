@@ -25,10 +25,8 @@ export function buildMeetQueues(scene,shadows){
  function sphere(k,x,y,z,r){return put(M.CreateSphere('queue-post-top',{diameter:2*r,segments:5},scene),k,x,y,z);}
  function rod(k,a,b,r){const A=new V(...a),D=new V(...b).subtract(A),c=A.add(D.scale(.5)),o=put(M.CreateCylinder('queue-rope',{diameter:2*r,height:D.length(),tessellation:7},scene),k,c.x,c.y,c.z);o.rotationQuaternion=Q.FromUnitVectorsToRef(V.Up(),D.normalize(),new Q());}
  function box(k,x,y,z,w,h,d,yaw=0){const o=put(M.CreateBox('encounter-detail',{width:w,height:h,depth:d},scene),k,x,y,z);o.rotation.y=yaw;return o;}
- for(const p of encounterPads){
-  const tex=new B.DynamicTexture('meet-pad-'+p.id,{width:256,height:256},scene,true),c=tex.getContext();c.fillStyle='#a9846d';c.fillRect(0,0,256,256);for(let j=0;j<16;j++)for(let i=-1;i<8;i++){c.fillStyle=['#bf9c83','#b88e76','#c4a58e'][(i+j+12)%3];c.fillRect(i*32+(j%2)*16+1,j*16+1,30,14);}tex.update();tex.uScale=2;tex.vScale=2;
-  const mat=new B.StandardMaterial('meet-paving-'+p.id,scene);mat.diffuseTexture=tex;mat.specularColor.set(.035,.035,.035);const o=M.CreateGround('meet-pad-'+p.id,{width:p.halfW*2,height:p.halfD*2},scene);o.position.set(p.x,.183,p.z);o.parent=root;o.material=mat;o.isPickable=false;o.receiveShadows=true;
- }
+ // Both Town Square and Central Plaza already have continuous paving; no extra pad overlays.
+
  for(const s of [-1,1]){
   for(const x of [s*15.12,s*20.12]){cylinder('stone',x,.25,18.3,.21,.30,8);cylinder('green',x,1.95,18.3,.105,3.35,9);cylinder('gold',x,3.61,18.3,.16,.13,12);sphere('gold',x,3.79,18.3,.12);}
   box('green',s*17.62,3.27,18.3,5.05,.15,.20);box('ivory',s*17.62,3.43,18.3,5.03,.09,.23);

@@ -4,7 +4,7 @@ import {installBespokeAsset} from '../bespoke/assets.js?v=station3';
 import {townSquare,bandstand,bandstandSteps,flagGarden,cityHall,hallPorch,hallApproach,townLamps} from './layout.js?v=parismeets1';
 export function buildTownSquare(scene,shadows){
  const B=BABYLON,V=B.Vector3,Q=B.Quaternion,root=new B.TransformNode('paris-town-square',scene);
- const colors={ivory:'#f5e5cc',cream:'#dfc8a0',gold:'#c0a05d',stone:'#bcad96',stoneDark:'#8e7e6c',brick:'#ad6056',brickDark:'#82473e',green:'#285f52',roof:'#386e60',roofDark:'#274633',slate:'#3b5266',ink:'#283e3d',window:'#527488',dark:'#3b3733',earth:'#64513c',leaf:'#447448',leafLight:'#71934b',red:'#ae3f4b',rose:'#d86d91',yellow:'#efc767',flowerWhite:'#f8e7c3'};
+ const colors={ivory:'#f5e5cc',cream:'#dfc8a0',gold:'#c0a05d',stone:'#bcad96',stoneDark:'#8e7e6c',brick:'#ad6056',brickDark:'#82473e',green:'#285f52',roof:'#386e60',roofDark:'#274633',slate:'#3b5266',ink:'#283e3d',window:'#527488',dark:'#3b3733',earth:'#64513c',leaf:'#447448',leafLight:'#71934b',red:'#ae3f4b',rose:'#d86d91',yellow:'#efc767',flowerWhite:'#f8e7c3',paveA:'#b49680',paveB:'#bb9e87',paveC:'#bda28e',paveD:'#c2a38b',paveJoint:'#967b67'};
  const mats={},townBatches=new Map();let batches=townBatches;
  for(const [k,col] of Object.entries(colors)){const m=mats[k]=new B.StandardMaterial('town-'+k,scene);m.diffuseColor=B.Color3.FromHexString(col);m.specularColor=new B.Color3(.07,.07,.07);if(['gold','green','window'].includes(k)){m.specularColor.set(.26,.26,.26);m.specularPower=50;}if(k==='flowerWhite')m.emissiveColor.set(.16,.13,.07);}
  const unit=B.VertexData.CreateBox({size:1}),cylinders=new Map(),ball=B.VertexData.CreateSphere({diameter:1,segments:5});
@@ -39,7 +39,16 @@ export function buildTownSquare(scene,shadows){
  cx.fillStyle='#bb9580';cx.fillRect(0,0,512,512);for(let j=0;j<32;j++)for(let i=-1;i<16;i++){const hash=Math.abs(Math.sin((j+1)*173.29+(i+2)*53.98));cx.fillStyle=['#ac7d64','#b88a70','#c3947b','#b1836c','#c19a81'][Math.floor(hash*5)];cx.fillRect(i*32+(j%2)*16+1,j*16+1,30,14);cx.fillStyle='rgba(255,236,211,.17)';cx.fillRect(i*32+(j%2)*16+2,j*16+2,28,1);}
  brickTex.update();const pavers=new B.StandardMaterial('town-pavers',scene);pavers.diffuseTexture=brickTex;brickTex.uScale=3;brickTex.vScale=2;pavers.specularColor.set(.04,.04,.04);
  function ground(n,x,z,w,d,material,y=.091){const m=B.MeshBuilder.CreateGround(n,{width:w,height:d},scene);m.parent=root;m.position.set(x,y,z);m.material=material;m.isPickable=false;m.receiveShadows=true;return m;}
- ground('town-square-brick-forecourt',0,townSquare.z,townSquare.halfW*2,townSquare.halfD*2,pavers,.115);
+ ground('town-square-brick-forecourt',0,townSquare.z,townSquare.halfW*2,townSquare.halfD*2,mats.paveJoint,.115);
+ // Continuous staggered brick quads, batched by four subtle tones. Using
+ // actual flush planar bricks avoids texture stretching on the wider square
+ // and permits a coherent uninterrupted plaza on lower-end mobile builds.
+ const brickQuad=B.VertexData.CreateGround({width:1,height:1,subdivisions:1}),W=townSquare.halfW*2,D=townSquare.halfD*2,rows=Math.ceil(D/.43),cols=Math.ceil(W/.86),dz=D/rows,dx=W/cols;
+ for(let j=0;j<rows;j++)for(let i=-1;i<=cols;i++){
+   const left=-townSquare.halfW+i*dx+(j%2)*dx*.5,right=left+dx,lo=Math.max(left,-townSquare.halfW),hi=Math.min(right,townSquare.halfW);
+   if(hi-lo<.04)continue;const z=townSquare.z-townSquare.halfD+(j+.5)*dz,key=['paveA','paveB','paveC','paveD'][Math.abs((i*11+j*17)%4)];
+   append(key,brickQuad,(lo+hi)/2,.124,z,hi-lo-.019,1,dz-.019);
+ }
  ground('city-hall-side-approach',hallApproach.x,hallApproach.z,hallApproach.halfW*2,hallApproach.halfD*2,pavers,.095);
  ground('city-hall-forecourt',25.2,cityHall.z,4.6,13.15,pavers,.094);
  // Decorative, flush tramway lines curve around the bandstand and flag island.
