@@ -237,6 +237,32 @@ export function buildFantasylandForecourt(scene,shadows,reduced=()=>false){
   const walls=side<0?[[F.minZ,smallWorldConnection.minZ],[smallWorldConnection.maxZ,F.maxZ]]:[[F.minZ,F.maxZ]];
   for(const [a,b] of walls){const z=(a+b)/2,l=b-a;box('stone',x,.45,z,.55,.88,l);box('cream',x,.93,z,.70,.12,l);box('leaf',x,1.55,z,.82,1.2,l);for(let q=a+.75;q<b-.5;q+=3.4)tree(x,q,.13,3.6+rnd()*1.0);}
  }
+ // Retain the existing courtyard playable envelope, but close the exposed
+ // backstage view across its castle-facing edge. Stonework is entirely
+ // beyond zMax=-91, joining the castle's rear shoulders, not across the
+ // central portal or any of the return positions.
+ const retainingZ=F.maxZ+.34;
+ for(const side of [-1,1]){
+  const end=side<0?-F.minX:F.maxX;
+  const spans=[[13.55,17.6,3.15],[17.6,22.0,2.7],[22.0,end,2.35]];
+  for(const [ua,ub,h] of spans){
+   const x=side*(ua+ub)/2,w=ub-ua;
+   box('stone',x,h*.5,retainingZ,w+.02,h,.58);
+   box('darkstone',x,.21,retainingZ,w+.08,.40,.62);
+   box('cream',x,h-.11,retainingZ,w+.06,.20,.66);
+   box('cream',x,h-.62,retainingZ,w+.04,.11,.62);
+   for(let u=ua+.34;u<ub-.28;u+=.87){
+    const X=side*u;
+    box('cream',X,h-.41,retainingZ-.20,.24,.34,.19);
+    box('stone',X,h+.21,retainingZ,.48,.43,.54);
+    box('cream',X,h+.45,retainingZ,.57,.12,.65);
+   }
+   // Stone piers stay behind the invisible edge; no player obstruction.
+   const X=side*(ub-.14);
+   box('stone',X,h*.5,retainingZ+.045,.49,h,.67);
+   box('cream',X,h-.05,retainingZ+.05,.65,.18,.72);
+  }
+ }
  // Twenty-metre opening; the flat connecting paving physically traverses
  // the seam without a lip, rail or post in the walking strip.
  floor('east-promenade-join',smallWorldConnection.x-.05,smallWorldConnection.z,1.4,smallWorldConnection.maxZ-smallWorldConnection.minZ,pavers,.126);
@@ -285,5 +311,5 @@ export function buildFantasylandForecourt(scene,shadows,reduced=()=>false){
  buildFantasylandCarousel(scene,root,reduced);
  // A few hanging planter boxes and carved timber signs within building footprints.
  const batches=d.finish();for(const m of root.getChildMeshes()){if(/-(stone|roof|roof2|wood|plaster|redroof|roof3)-batch$/.test(m.name))shadows?.addShadowCaster(m);}
- root.metadata={authored:true,expandedCourt:fantasylandBounds,smallWorldOpening:smallWorldConnection,parisInspired:true,snowWhiteFacade:true,walkThroughCourtyard:true,lancelotScenery:true,courtyardBenches:2,staticBatches:batches};return root;
+ root.metadata={authored:true,castleRearCurtain:true,expandedCourt:fantasylandBounds,smallWorldOpening:smallWorldConnection,parisInspired:true,snowWhiteFacade:true,walkThroughCourtyard:true,lancelotScenery:true,courtyardBenches:2,staticBatches:batches};return root;
 }

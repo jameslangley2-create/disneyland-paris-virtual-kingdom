@@ -570,9 +570,97 @@ export function buildParisCastle(scene,shadows,{tourReady=false,walkThrough=fals
    box('trim',cream,X,8.10,rear-.02,2.54,.17,.44);
    for(let j=0;j<3;j++)box('trim',ivory,X+(j-1)*.78,7.89,rear-.12,.44,.38,.18);
   }
+  // Real Fantasyland-facing lower fortress is continuous masonry. The
+  // original central/hall Boolean carve left visible blue sky and the
+  // underside of the vault between the rear pavilion and the side
+  // towers. Permanently close those shoulders with structural ashlar
+  // foundations and stepped curtain walls; do NOT fill the hall itself.
+  // All work is inside the already-solid castle envelope. Keep the
+  // authentic Paris hillside above the wall, not exposed blocky rock feet.
+  const shoulderTop=7.15,sideRear=-90.52;
+  const supportTone='#b8b3a6',ashlarTone='#b5b3a7',copingTone='#d7c9b2';
+  for(const side of [-1,1]){
+   // Outboard foundations stop at x=6.45, outside the expanded hall.
+   // Tie the existing suspended lower pink turrets into the ground.
+   const coreX=side*(side<0?8.65:9.00),coreW=side<0?4.40:5.10;
+   const coreY=side<0?9.0:10.55;
+   box('stone',supportTone,coreX,coreY*.5,-83.2,coreW,coreY,10.35);
+   box('trim',copingTone,coreX,coreY-.12,-83.2,coreW+.14,.24,10.40);
+   // Inner upper support is entirely above the 7.15m hall ceiling.
+   // It fills the floating gap below the existing pink wing without
+   // placing any surface in the playable vaulted space.
+   const capTop=side<0?10.12:12.15;
+   const capBottom=castleHall.ceiling+.08;
+   box('stone','#afa89a',side*4.77,(capBottom+capTop)/2,-82.08,3.22,capTop-capBottom,9.78);
+   box('trim',copingTone,side*4.78,capTop-.055,-82.08,3.30,.13,9.88);
+   // Rear solid spandrels are beyond the wider hall end, with the
+   // central 5.18m Gothic opening preserved through every course.
+   box('stone',ashlarTone,side*5.11,4.19,-89.08,4.18,8.38,3.10);
+   box('trim',copingTone,side*5.11,8.34,-89.08,4.28,.18,3.14);
+   // Outer side curtain intersects the existing round towers. Its
+   // top follows the terrain in three masonry tiers like a retaining
+   // fortress, with no open void visible through to backstage.
+   const sideX=side*13.84;
+   const steps=[[-79.5,-82.25,5.25],[-82.25,-86.2,6.4],[-86.2,-90.55,6.0]];
+   for(const [za,zb,h] of steps){
+    const len=za-zb,zm=(za+zb)*.5;
+    box('stone',ashlarTone,sideX,h*.5,zm,.88,h,len+.04);
+    box('stone','#aaa89b',sideX,.32,zm,1.08,.60,len+.055);
+    box('trim',copingTone,sideX,h-.095,zm,1.03,.19,len+.09);
+    box('trim',copingTone,sideX,h-.58,zm,.97,.12,len+.045);
+    // Cream corbels and shallow crenellations reveal the wall's relief.
+    for(let z=zb+.36;z<za-.27;z+=.78){
+     box('trim','#cbbda8',sideX+side*.43,h-.42,z,.34,.38,.25);
+     box('stone',ashlarTone,sideX,h+.21,z,.83,.44,.45);
+     box('trim',copingTone,sideX,h+.44,z,.96,.12,.51);
+    }
+    // A taper-like stepped buttress at each section seam.
+    const z=zb+.20;
+    box('stone',supportTone,sideX+side*.48,h*.28,z,.68,h*.56,.88);
+    box('stone','#bdb8a8',sideX+side*.29,h*.70,z,.62,h*.28,.72);
+    box('trim',copingTone,sideX+side*.29,h*.84,z,.71,.16,.82);
+   }
+   // Rear cross-wall fills the low rocky side yard to the outside
+   // of the decorated pavilion. Lower than the gallery to retain the
+   // asymmetrical pink/blue spire skyline and rear stained-glass view.
+   const edge0=7.12,edge1=14.28,wallW=edge1-edge0,wallX=side*(edge0+edge1)*.5,wallH=side<0?5.89:5.35;
+   box('stone','#b6b3a6',wallX,wallH*.5,sideRear,wallW,wallH,.79);
+   box('stone','#a7a598',wallX,.28,sideRear-.03,wallW+.04,.52,.90);
+   box('trim',copingTone,wallX,wallH-.12,sideRear-.02,wallW+.09,.22,.94);
+   box('trim','#cec0a8',wallX,wallH-.66,sideRear-.03,wallW,.13,.87);
+   for(let u=edge0+.42;u<edge1-.32;u+=.81){
+    const x=side*u;
+    box('trim','#caba9f',x,wallH-.42,sideRear-.40,.29,.44,.31);
+    box('stone',ashlarTone,x,wallH+.28,sideRear,.48,.46,.74);
+    box('trim',copingTone,x,wallH+.53,sideRear,.56,.11,.86);
+   }
+   // Raised ashlar piers and narrow blind arrow slits break up large
+   // stone spans, borrowing the actual Paris retaining wall's language.
+   for(const u of [8.0,11.08,13.72]){
+    const x=side*u;
+    box('stone','#beb8a8',x,wallH*.26,sideRear-.34,.66,wallH*.52,.53);
+    box('stone',supportTone,x,wallH*.67,sideRear-.26,.53,wallH*.32,.39);
+    box('trim',copingTone,x,wallH*.84,sideRear-.29,.65,.14,.48);
+   }
+   const recessZ=sideRear-.417;
+   for(const u of [9.48,12.23]){
+    const x=side*u,y=wallH*.58,sh=.87,rise=.44,w=.57;
+    polygon('plain','#585955',archOutline(x,y-.78,w,sh,rise,compact?5:7),recessZ,[0,0,1,1],-1);
+    const P=archTop(x,w+.10,y+.09,rise+.05,compact?5:7);
+    for(let i=0;i<P.length-1;i++)rod('trim',copingTone,[P[i][0],P[i][1],recessZ-.018],[P[i+1][0],P[i+1][1],recessZ-.018],.039,5);
+    box('trim',copingTone,x,y-.80,recessZ-.02,.75,.12,.17);
+   }
+  }
+  // Individual stone tower drums underneath pink turrets replace the
+  // conspicuous hanging circular base rings in the player's photograph.
+  for(const [x,z,r,h] of [[-8.80,-84.11,1.36,8.66],[-7.11,-80.54,1.02,8.55],[7.93,-81.96,1.12,12.36],[8.72,-86.53,.92,11.91]]){
+   cyl('stone',supportTone,x,h*.5,z,r,h,compact?14:20,.96);
+   cyl('trim',copingTone,x,h-.085,z,r+.12,.21,compact?14:20);
+   cyl('trim','#c4b79d',x,Math.min(h-.54,h*.72),z,r+.055,.12,16);
+  }
   root.metadata={walkThrough:true};
  }
  let vertices=0,triangles=0,minX=Infinity,maxX=-Infinity,minZ=Infinity,maxZ=-Infinity,maxY=-Infinity;
  for(const [key,b] of groups){const vd=new B.VertexData();vd.positions=b.p;vd.normals=b.n;vd.uvs=b.uv;vd.colors=b.c;vd.indices=b.i;const m=new B.Mesh('paris-castle-'+key+'-batch',scene);vd.applyToMesh(m);m.material=mats[key];m.parent=root;m.isPickable=false;m.receiveShadows=false;vertices+=m.getTotalVertices();triangles+=m.getTotalIndices()/3;for(let i=0;i<b.p.length;i+=3){minX=Math.min(minX,b.p[i]);maxX=Math.max(maxX,b.p[i]);maxY=Math.max(maxY,b.p[i+1]);minZ=Math.min(minZ,b.p[i+2]);maxZ=Math.max(maxZ,b.p[i+2]);}if(shadows&&['stone','pink','roof','roofPattern','rock'].includes(key))shadows.addShadowCaster(m);}
- root.metadata={authored:true,detailPass:walkThrough?4:tourReady?2:1,closedInterior:!walkThrough,tourPortal:tourReady,walkThrough,rearGallery:walkThrough,roseWindow:true,asymmetric:true,highTower:43.3,staticBatches:groups.size,vertices,triangles,bounds:{minX,maxX,minZ,maxZ,maxY},frontZ:castleExteriorLayout.frontZ};return root;
+ root.metadata={authored:true,detailPass:walkThrough?5:tourReady?2:1,closedInterior:!walkThrough,tourPortal:tourReady,walkThrough,rearGallery:walkThrough,closedShoulders:walkThrough,roseWindow:true,asymmetric:true,highTower:43.3,staticBatches:groups.size,vertices,triangles,bounds:{minX,maxX,minZ,maxZ,maxY},frontZ:castleExteriorLayout.frontZ};return root;
 }
