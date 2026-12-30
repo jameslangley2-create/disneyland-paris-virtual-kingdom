@@ -10,7 +10,7 @@ function femalePattern(x,y,z){
  return [x*(1-.109*shoulder-.108*mid+.059*hip),y+.012*hip,z*(1-.114*mid-.071*shoulder+.055*hip)+.036*chest*bell(Math.abs(x)-.127,.187)];
 }
 export function createFantasyCollection(api){
- const {B,scene,meshes,simple:simpleRig,torso,torsoRig,legs,hips,skinHead,armPivots,legPivots,loft:avatarLoft,surface,ball:avatarBall,cord,node,frontAt,frontSampler,add,material:m}=api;
+ const {B,scene,meshes,simple:simpleRig,torso,torsoRig,legs,hips,skinHead,armPivots,elbowPivots,legPivots,loft:avatarLoft,surface,ball:avatarBall,cord,node,frontAt,frontSampler,add,material:m}=api;
  const simple=simpleRig||!!globalThis.window?.matchMedia?.("(pointer: coarse)")?.matches;
  // The guest fallback uses a fixed 18x20 loft and 12-segment balls even for
  // embroidery. Garment details use their own compact tessellation to avoid
@@ -165,9 +165,12 @@ export function createFantasyCollection(api){
  // Embroidered arm cuffs track the sleeve rig, in the same local
  // coordinate basis as the shoulder and tailored sleeves.
  function sleeveBraid(trim){
-  for(let i=0;i<2;i++){const side=i?1:-1,arm=armPivots[i];
-   loft("fantasy-cuff-braid",[[-.835,.101,.095,side*.125,.009],[-.825,.102,.097,side*.124,.009],[-.809,.104,.099,side*.122,.009]],trim,arm,null,22,4);
-   loft("fantasy-cuff-stitch",[[-.786,.108,.103,side*.117,.009],[-.778,.108,.103,side*.116,.009]],trim,arm,null,22,3);
+  for(let i=0;i<2;i++){const side=i?1:-1,elbow=elbowPivots[i];
+   // The cuff is on the elbow node, not the shoulder node. Matching the
+   // base cuff's local coordinates keeps embroidery attached when seated,
+   // waving, running or bending the forearm in the character preview.
+   loft("fantasy-cuff-braid",[[-.420,.097,.094,side*.035,.015],[-.413,.100,.097,side*.035,.015],[-.402,.101,.098,side*.034,.014]],trim,elbow,null,22,4);
+   loft("fantasy-cuff-stitch",[[-.354,.104,.100,side*.029,.011],[-.346,.103,.099,side*.029,.011]],trim,elbow,null,22,3);
   }
  }
  function shoulder(material,trim,puff=.18){

@@ -273,9 +273,10 @@ let accountSuspended=false,account=null,onlineMode=false,onlineProfile=null,onli
 let activePanelType=null,accountStatus="guest",candidateUserId=null,profileLoading=false,profileLoadPromise=null;
 const accountQueue=createOperationQueue(),pendingClaims=new Set(),claimRetry=new Map();
 
+const hasTallWearableHat=style=>["fireworks champion hat","pirate tricorn"].includes(style)||isFantasyTallHat(style);
 function focusPreview(close){
   framingFace=close;
-  const tallHat=["fireworks champion hat","pirate tricorn"].includes(state.avatar.hat)||isFantasyTallHat(state.avatar.hat);
+  const tallHat=hasTallWearableHat(state.avatar.hat);
   if(studio){
     el("zoom-face").setAttribute("aria-pressed",String(close));
     el("zoom-body").setAttribute("aria-pressed",String(!close));
@@ -335,7 +336,7 @@ function refreshCloset(){
     };
   }
   const copy=el("closet-copy");
-  copy.textContent=items.length+" items owned · Visit Disney & Co. on Main Street for more.";
+  copy.textContent=items.length+" items owned · Browse Disney & Co., Main Street Motors and Sir Mickey’s Boutique in Fantasyland for clothing.";
   const championNote=document.createElement("small");championNote.className="closet-champion-note";
   championNote.textContent=items.includes("fireworks-champion-hat")?"✦ Fireworks Champion Hat unlocked · Select it under Hat.":"✦ Fireworks Champion Hat · 5 consecutive perfect ranked Castle Fireworks shows (36,000 each).";
   copy.append(championNote);
@@ -1333,7 +1334,7 @@ function initAvatarPreview(profileCanvas=null,remoteLook=null){
       const shadows=new BABYLON.ShadowGenerator(512,key);shadows.useBlurExponentialShadowMap=true;shadows.blurKernel=12;
       root.getChildMeshes().filter(m=>m.getTotalVertices()>100).forEach(m=>shadows.addShadowCaster(m));
     }
-    previewEngine.resize();if(profileMode){const tall=["fireworks champion hat","pirate tricorn"].includes((remoteLook||state.avatar).hat);camera.setTarget(new BABYLON.Vector3(0,tall?1.68:1.55,0));camera.radius=Math.max(tall?6.12:5.6,(tall?2.35:2.15)/Math.max(.38,previewEngine.getAspectRatio(camera)));camera.alpha=Math.PI/2+.16;}else focusPreview(framingFace);
+    previewEngine.resize();if(profileMode){const tall=hasTallWearableHat((remoteLook||state.avatar).hat);camera.setTarget(new BABYLON.Vector3(0,tall?1.68:1.55,0));camera.radius=Math.max(tall?6.12:5.6,(tall?2.35:2.15)/Math.max(.38,previewEngine.getAspectRatio(camera)));camera.alpha=Math.PI/2+.16;}else focusPreview(framingFace);
     let jumpClock=0;
     previewEngine.runRenderLoop(()=>{
       if(!previewScene||(profileMode?!profileIsOpen():creator.classList.contains("hidden")))return;
@@ -1370,7 +1371,7 @@ window.addEventListener("resize",()=>{
   const fullProfile=characterProfile?.isOpen()||publicCharacterProfile?.isOpen();
   previewEngine.setHardwareScalingLevel(1/(fullProfile?Math.max(.85,renderScale()):renderScale()));
   previewEngine.resize();
-  if(fullProfile){const c=previewScene?.activeCamera;if(c)c.radius=Math.max(5.6,2.15/Math.max(.38,previewEngine.getAspectRatio(c)));}else if(studio&&!framingFace)focusPreview(false);
+  if(fullProfile){const c=previewScene?.activeCamera,look=publicCharacterProfile?.isOpen()?publicCharacterProfileData?.avatar:state.avatar,tall=hasTallWearableHat(look?.hat);if(c){c.setTarget(new BABYLON.Vector3(0,tall?1.68:1.55,0));c.radius=Math.max(tall?6.12:5.6,(tall?2.35:2.15)/Math.max(.38,previewEngine.getAspectRatio(c)));}}else if(studio&&!framingFace)focusPreview(false);
 });
 try{const progress=JSON.parse(readSave("vk-progress")||"null");if(progress){if(Number.isFinite(progress.coins))state.coins=Math.max(0,progress.coins);if(Array.isArray(progress.ownedItems))state.ownedItems=progress.ownedItems.filter(x=>typeof x==="string");state.meetGreetings=greetingIds(progress.meetGreetings);if(Number.isInteger(progress.fireworksBest)&&progress.fireworksBest>=0&&progress.fireworksBest<=36000)state.fireworksBest=progress.fireworksBest;state.fireworksPlayed=progress.fireworksPlayed===true;state.fireworksProgress=normalizeProgress({...progress.fireworksProgress,best:state.fireworksBest,hasPlayed:state.fireworksPlayed});if(Number.isFinite(progress.esmeraldaVisitAt)&&progress.esmeraldaVisitAt>0)state.esmeraldaVisitAt=progress.esmeraldaVisitAt;if(Array.isArray(progress.discoveries))progress.discoveries.forEach(x=>{if(["castle","emporium"].includes(x))state.discoveries.add(x);});ui.coins.textContent=state.coins;updateQuest();}}catch(_){}
 // An explicitly empty lanyard is a valid saved choice, not an old save.
