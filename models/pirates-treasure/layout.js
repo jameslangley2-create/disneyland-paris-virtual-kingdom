@@ -3,13 +3,13 @@ export const piratesRoom=Object.freeze({x:660,z:0,halfW:18,halfD:18,height:15});
 export const piratesRoomId="pirates-treasure-room";
 export const piratesSpawn=Object.freeze({x:660,z:10});
 export const piratesExit=Object.freeze({x:660,z:12.45});
-export const piratesPortal=Object.freeze({x:-6.0,z:-100.0,yaw:Math.PI/2,halfW:2.35,halfD:.52});
-export const piratesReturn=Object.freeze({x:-3.5,z:-100.0});
+export const piratesPortal=Object.freeze({x:9.3,z:-95.5,yaw:0,halfW:2.35,halfD:1.04});
+export const piratesReturn=Object.freeze({x:9.3,z:-92.8});
 export const piratesChests=Object.freeze([
  {id:1,roman:"I",x:669.6,z:-1.55},{id:2,roman:"II",x:665.6,z:-6.75},{id:3,roman:"III",x:660,z:-8.4},{id:4,roman:"IV",x:654.4,z:-6.75},{id:5,roman:"V",x:650.4,z:-1.55}
 ].map(c=>Object.freeze({...c,r:1.83,yaw:Math.atan2(piratesRoom.x-c.x,1.6-c.z)})));
 export const piratesFloorRadius=13.35;
-export const nearPiratesPortal=(x,z)=>x>-5.12&&x<-2.45&&Math.abs(z-piratesPortal.z)<2.0;
+export const nearPiratesPortal=(x,z)=>Math.abs(x-piratesPortal.x)<2.0&&z>piratesPortal.z+1.10&&z<piratesPortal.z+3.55;
 export const nearPiratesExit=(x,z)=>Math.abs(x-piratesExit.x)<2.6&&z>10.65&&z<13.35;
 export const piratesPortalBlocks=(x,z,pad=.34)=>boxBlocks(piratesPortal,x,z,pad);
 export const piratesRoomBlocks=(x,z,pad=.34)=>Math.hypot(x-piratesRoom.x,z)>piratesFloorRadius-pad||piratesChests.some(c=>circleBlocks(c,x,z,pad));

@@ -1,5 +1,5 @@
-import {dock,nearDock,dockBlocks,jungleDockRoom,jungleDockDecks,jungleDockBuildings,jungleDockStaff,jungleBoarding,jungleDockExit} from "./dock-layout.js?v=1";
-export {dock,nearDock,dockBlocks} from "./dock-layout.js?v=1";
+import {dock,nearDock,dockBlocks,jungleDockRoom,jungleDockDecks,jungleDockBuildings,jungleDockStaff,jungleBoarding,jungleDockExit} from "./dock-layout.js?v=wide2";
+export {dock,nearDock,dockBlocks} from "./dock-layout.js?v=wide2";
 import {safariCastLook,applySafariUniform} from "./dock-uniform.js?v=1";
 const TAU=Math.PI*2;
 const rngSeed=seed=>()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);

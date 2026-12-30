@@ -5,7 +5,7 @@ import {buildSmallWorldDistrict} from '../models/small-world/builder.js';
 const require=createRequire(import.meta.url),B=globalThis.BABYLON=require(process.env.VKBABYLON||'babylonjs');
 const canvas=require('@napi-rs/canvas');globalThis.OffscreenCanvas=class{constructor(w,h){return canvas.createCanvas(w,h);}};
 assert.deepEqual(smallWorldBounds,{minX:-78,maxX:-31,minZ:-150,maxZ:-93});
-assert.deepEqual(smallWorldConnection,{x:-31,z:-105,minZ:-111,maxZ:-99});
+assert.deepEqual(smallWorldConnection,{x:-31,z:-106,minZ:-116,maxZ:-96});
 for(const pos of [smallWorldFacade,smallWorldGlobe,smallWorldWater,...smallWorldBeds,...smallWorldPosts,...smallWorldLamps,...smallWorldQueueRails])assert(smallWorldObstacleBlocks(pos.x,pos.z),JSON.stringify(pos));
 assert(nearSmallWorldBoarding(smallWorldBoarding.x,smallWorldBoarding.z));assert(nearSmallWorldExit(smallWorldExit.x,smallWorldExit.z));
 assert(smallWorldWalks(smallWorldBoarding.x,smallWorldBoarding.z));assert(smallWorldWalks(smallWorldExit.x,smallWorldExit.z));

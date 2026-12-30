@@ -1,7 +1,7 @@
 // Le Carrousel de Lancelot: original custom 3D recreation informed by the
 // supplied Paris pavilion, antique decorated fascia and armored horses.
 // Scenic only: wholly solid footprint; never grants a ride reward.
-import {fantasylandCarousel} from './layout.js?v=lancelot2';
+import {fantasylandCarousel} from './layout.js?v=wide2';
 import {createCarouselMeshKit} from './carousel-mesh.js?v=1';
 import {addLancelotHorse} from './carousel-horses.js?v=1';
 const PI=Math.PI,TAU=2*PI;

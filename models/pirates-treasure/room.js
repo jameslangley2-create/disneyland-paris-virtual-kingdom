@@ -1,4 +1,4 @@
-import {piratesRoom,piratesChests,piratesFloorRadius,piratesPortal} from "./layout.js?v=1";
+import {piratesRoom,piratesChests,piratesFloorRadius,piratesPortal} from "./layout.js?v=wide2";
 const TAU=Math.PI*2;
 const randFactory=(seed=427)=>()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
 

@@ -19,13 +19,13 @@ for(const seed of [1,2,3,1337,2147483646,...Array.from({length:100},(_,i)=>i*129
 assert.deepEqual([0,5999,6000,10000,14000].map(award),[0,25,50,75,100]);
 console.log('Jungle rules: 105 deterministic five-scene, three-round courses, steering and replay validation passed');
 const {dock,dockBlocks,nearDock}=await import('../models/jungle-cruise/dock.js');
-const {fantasylandBlocks}=await import('../models/fantasyland/layout.js');
+const {fantasylandBounds,fantasylandBlocks}=await import('../models/fantasyland/layout.js');
 const {piratesPortalBlocks}=await import('../models/pirates-treasure/layout.js');
 const {parkBoundaryBlocks}=await import('../models/main-street/park-boundary.js');
 const blocked=(x,z)=>dockBlocks(x,z)||fantasylandBlocks(x,z)||piratesPortalBlocks(x,z)||parkBoundaryBlocks(x,z,.34,true);
-assert(dockBlocks(dock.x,dock.z));assert(nearDock(-4.8,-111.9));assert(!blocked(-4.8,-111.9));
+assert(dockBlocks(dock.x,dock.z));const {dockReturn}=await import('../models/jungle-cruise/dock-layout.js');assert(nearDock(dockReturn.x,dockReturn.z));assert(!blocked(dockReturn.x,dockReturn.z));
 const q=[[0,-93]],seen=new Set(['0,-93']);let reachable=false;
-while(q.length){const[x,z]=q.shift();if(nearDock(x,z))reachable=true;for(const[dx,dz]of [[.5,0],[-.5,0],[0,.5],[0,-.5]]){const a=x+dx,b=z+dz,k=a+','+b;if(a< -31||a>31||b< -120||b> -91||seen.has(k)||blocked(a,b))continue;seen.add(k);q.push([a,b]);}}
+while(q.length){const[x,z]=q.shift();if(nearDock(x,z))reachable=true;for(const[dx,dz]of [[.5,0],[-.5,0],[0,.5],[0,-.5]]){const a=x+dx,b=z+dz,k=a+','+b;if(a< fantasylandBounds.minX||a>fantasylandBounds.maxX||b< fantasylandBounds.minZ||b> fantasylandBounds.maxZ||seen.has(k)||blocked(a,b))continue;seen.add(k);q.push([a,b]);}}
 assert(reachable,'Safari board reachable from castle passage without overlapping other attractions');
 console.log('Safari dock: physical footprint, approach and complete fantasyland route validated.');
 {
