@@ -53,15 +53,15 @@ export function mountPortal({getAccount,news,doc=document}){
    const account=getAccount(),owner=account?.session?.user?.id;
    if(!owner||!account.status.profileReady){addText('Sign in and load your park account to view the ranked leaderboards.');addAction('Sign In',()=>{close();focusLogin();});return;}
    addText('Loading the latest verified scores…');
-   const results=await Promise.allSettled([account.jungleLeaderboard(),account.fireworksLeaderboard()]);
+   const results=await Promise.allSettled([account.jungleLeaderboard(),account.fireworksLeaderboard(),account.fireworksPerfectLeaderboard()]);
    if(!dialog.open||epoch!==dialogEpoch||getAccount()?.session?.user?.id!==owner)return;
    body.replaceChildren();
-   for(const [i,name] of ['Jungle Cruise','Castle Fireworks'].entries()){
-    body.append(node('h3',name));
+   for(const [i,name] of ['Jungle Cruise','Castle Fireworks · Best single show','Castle Fireworks · Lifetime perfect shows'].entries()){
+    body.append(node('h3',name));if(i===2)addText('Total verified 36,000-point ranked shows, not consecutive streaks.');
     if(results[i].status!=='fulfilled'){addText('Scores temporarily unavailable.');continue;}
     const entries=results[i].value;
     if(!entries.length){addText('No ranked scores yet.');continue;}
-    const list=node('ol','');for(const record of entries)list.append(node('li',record.nickname+' — '+record.score.toLocaleString('en-GB')));body.append(list);
+    const list=node('ol','');for(const record of entries)list.append(node('li',record.nickname+' — '+(i===2?record.perfectShows.toLocaleString('en-GB')+' perfect shows':record.score.toLocaleString('en-GB'))));body.append(list);
    }
   }
  }

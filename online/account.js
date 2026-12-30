@@ -384,12 +384,17 @@ export function createAccountController({
    return {status:a.status};
   });
  }
+ function checkedPerfectLeaderboard(data){
+  if(!Array.isArray(data)||data.length>20)throw Error("invalid_perfect_leaderboard");
+  const seen=new Set();return data.map((row,i)=>{if(!row||!validToken(row.id)||seen.has(row.id)||row.rank!==i+1||!Number.isSafeInteger(row.perfectShows)||row.perfectShows<1)throw Error("invalid_perfect_rank");seen.add(row.id);return {rank:row.rank,id:row.id,nickname:fireName(row.nickname),perfectShows:row.perfectShows};});
+ }
+ function fireworksPerfectLeaderboard(){if(!profile)return Promise.reject(Error("profile_required"));return rpc("vk_fireworks_perfect_leaderboard",{},checkedPerfectLeaderboard);}
  function fireworksLeaderboard(){if(!profile)return Promise.reject(Error("profile_required"));return rpc("vk_fireworks_leaderboard",{},checkedLeaderboard);}
  function setLocked(value){locked=!!value;if(locked){dialog?.close();}notify();}
  const openLogin=()=>open('login'),openRegister=()=>open('register');
  function dispose(){disposed=true;resetState();subscription?.unsubscribe();dialog?.element.remove();trigger?.removeEventListener('click',openLogin);registerTrigger?.removeEventListener('click',openRegister);}
  trigger?.addEventListener('click',openLogin);registerTrigger?.addEventListener('click',openRegister);
- return {bootstrap,open,openLogin,openRegister,close,signOut,loadProfile,saveProfile,economy,visitFortune,caseysBuyFood,caseysChallengeProgress,caseysChallengeStart,caseysChallengeFinish,caseysChallengeAbort,rideStart,rideComplete,rideAbort,jungleStart,jungleComplete,jungleAbort,jungleLeaderboard,fireworksStart,fireworksComplete,fireworksAbort,fireworksLeaderboard,fireworksProgress,fireworksChest,piratesTreasureProgress,piratesTreasureOpen,setLocked,dispose,
+ return {bootstrap,open,openLogin,openRegister,close,signOut,loadProfile,saveProfile,economy,visitFortune,caseysBuyFood,caseysChallengeProgress,caseysChallengeStart,caseysChallengeFinish,caseysChallengeAbort,rideStart,rideComplete,rideAbort,jungleStart,jungleComplete,jungleAbort,jungleLeaderboard,fireworksStart,fireworksComplete,fireworksAbort,fireworksLeaderboard,fireworksPerfectLeaderboard,fireworksProgress,fireworksChest,piratesTreasureProgress,piratesTreasureOpen,setLocked,dispose,
   // For UI-less tests and custom embedding; same validation and restrictions.
   login:(email,password)=>submit('login',{email,password}),register:(email,password)=>submit('register',{email,password}),requestReset:email=>submit('reset',{email}),updatePassword:password=>submit('recovery',{password}),
   get message(){return message;},get client(){return client;},get session(){return recovery?null:session;},get profile(){return profile&&structuredClone(profile);},get configured(){return configured;},get status(){return status();}};
