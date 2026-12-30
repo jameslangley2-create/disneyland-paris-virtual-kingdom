@@ -4,6 +4,7 @@ import {buildImportsExterior} from "./models/small-world-imports/exterior.js?v=1
 import {buildImportsRoom} from "./models/small-world-imports/room.js?v=1";
 import {importsRoom,importsSpawn,importsReturn,nearImportsEntry,nearImportsExit,importsAttendant,importsBlocks,drawImportsMap,importsExterior} from "./models/small-world-imports/layout.js?v=1";
 import {captureFrontScenery,createFantasylandStreaming} from "./models/fantasyland/zone-runtime.js?v=wholeland1";
+import {buildFantasylandPortalPreview,buildMainStreetPortalPreview} from "./models/fantasyland/portal-preview.js?v=castleviews1";
 import {loadShopRoom,unloadShopRoom,isolateShopMeshes,shopRenderScale} from "./models/shops/room-runtime.js?v=1";
 import {createCaseysChallenge} from "./models/caseys/challenge.js?v=1";
 import {planCaseysWalk,stepCaseysWalk,clearCaseysSegment,caseysTerraceRoutes} from "./models/caseys/challenge-walk.js?v=1";
@@ -1055,7 +1056,7 @@ for(const side of [-1,1]){
   if(fantasyland){
     pirates={portal:null,inside:false,model:null,cameraBackup:null};jungleDock={portal:null,inside:false,model:null,cameraBackup:null};
     smallWorldRoom={root:null};
-    fantasylandRoom={root:null,build:()=>{
+    fantasylandRoom={root:null,preview:null,mainStreetPreview:null,build:()=>{
       const rear=buildFantasylandForecourt(scene,shadows,()=>prefs.motion||!!window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches);
       if(!rear)throw Error("Fantasyland scenery unavailable");
       const pirate=buildPiratesPortal(scene,()=>piratesInteract()),jungle=buildJunglePortal(scene,()=>jungleDockInteract());
@@ -1065,6 +1066,8 @@ for(const side of [-1,1]){
       district.parent=rear;const ext=buildImportsExterior(scene);ext.parent=district;smallWorldRoom.root=district;
       buildLandscapeBelts(scene,"court",{parent:rear,compact});return rear;
     }};
+    try{fantasylandRoom.preview=buildFantasylandPortalPreview(scene);}catch(error){scene.getTransformNodeByName("fantasyland-portal-vista")?.dispose();console.warn("Fantasyland arch preview unavailable",error);}
+    try{fantasylandRoom.mainStreetPreview=buildMainStreetPortalPreview(scene);}catch(error){scene.getTransformNodeByName("main-street-portal-vista")?.dispose();console.warn("Main Street arch preview unavailable",error);}
 
   }
   try{buildLandscapeBelts(scene,"front",{compact,village:!!village});}catch(error){console.warn("Park planting unavailable",error);}
@@ -2972,7 +2975,8 @@ const castleLoading=document.getElementById("castle-zone-loading");
 const zonePaint=()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
 let fantasylandStreaming=null;
 if(world.fantasylandRoom){
- const front=captureFrontScenery(world.scene,world.player,[world.parisCastle,world.castleGroundFloor]);
+ const front=captureFrontScenery(world.scene,world.player,[world.parisCastle,world.castleGroundFloor,world.fantasylandRoom.preview,world.fantasylandRoom.mainStreetPreview]);
+ const syncPortalVistas=rear=>{world.fantasylandRoom.preview?.setEnabled(!rear);world.fantasylandRoom.mainStreetPreview?.setEnabled(rear);};
  fantasylandStreaming=createFantasylandStreaming(world.scene,world.fantasylandRoom,front,{
   before:rear=>{
     releaseAllControls();jumpQueued=false;heading=null;verticalVelocity=0;
@@ -2985,19 +2989,21 @@ if(world.fantasylandRoom){
   },
   paint:zonePaint,minimumMs:5000,
   onLoaded:()=>{
+    syncPortalVistas(true);
     castleLoading.querySelector(".castle-loading-caption > small").textContent="Preparing Fantasyland…";
     // Warm the newly assembled scene while the loading artwork still covers it.
     try{if(!document.hidden)world.scene.render();}catch(error){console.warn("Fantasyland render warmup deferred",error);}
     castleLoading.style.setProperty("--zone-progress","100%");
     castleLoading.querySelector(".castle-loading-caption > small").textContent="Ready";
   },
-  onUnloaded:()=>{world.pirates.portal=null;world.jungleDock.portal=null;if(world.smallWorldRoom)world.smallWorldRoom.root=null;castleLoading.style.setProperty("--zone-progress","100%");},
+  onUnloaded:()=>{syncPortalVistas(false);world.pirates.portal=null;world.jungleDock.portal=null;if(world.smallWorldRoom)world.smallWorldRoom.root=null;castleLoading.style.setProperty("--zone-progress","100%");},
   failed:(error,rear)=>{
     console.warn("Castle zone transition unavailable",error);
     if(rear){world.player.position.set(0,0,-84.4);world.camera.target.set(0,1.5,-84.4);}
     showToast("The courtyard is temporarily unavailable. Please try again.");
   },
-  after:()=>{
+  after:(_wanted,loaded)=>{
+    syncPortalVistas(loaded);
     castleLoading.classList.add("hidden");el("game-shell").classList.remove("zone-loading");releaseAllControls();canvas.focus({preventScroll:true});
   }
  });
