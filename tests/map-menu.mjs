@@ -1,0 +1,18 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {guideLayout} from '../models/park-guides/layout.js';
+const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
+const html=read('index.html'),game=read('game.js'),profile=read('ui/character-profile.js'),css=read('ui/character-profile.css');
+const toolbar=html.match(/<nav class="toolbar"[\s\S]*?<\/nav>/)?.[0];
+assert(toolbar);
+assert.deepEqual([...toolbar.matchAll(/data-panel="([^"]+)"/g)].map(m=>m[1]),['avatar','lanyard','backpack','quest']);
+assert.match(html,/id="mini-map-open"/);
+assert.match(game,/getElementById\("mini-map-open"\)\.addEventListener\("click",\(\)=>openPanel\("map"\)\)/);
+assert.doesNotMatch(profile,/\["Map","map"\]/);
+assert.match(css,/\.vkcp-nav\{display:grid;grid-template-columns:repeat\(4,/);
+const dialogue=html.match(/<div id="replies">[\s\S]*?<\/div>/)?.[0];
+assert(dialogue);
+assert.doesNotMatch(dialogue,/show map|guest-map-button/i);
+for(const guide of guideLayout)assert.doesNotMatch(guide.moreLabel??'',/\b(?:show|open|view) (?:the )?map\b/i,guide.id);
+assert.doesNotMatch(game.slice(game.indexOf('const replies='),game.indexOf('byId("close-panel").addEventListener("click",closePanel);')), /openPanel\(["']map["']\)/);
+console.log('PASS: toolbar and Character profile map shortcuts removed; mini-map retained; all '+guideLayout.length+' NPCs have no map reply.');

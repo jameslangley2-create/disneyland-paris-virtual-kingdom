@@ -64,8 +64,8 @@ import {room as lobbyRoom,roomSpawn,lobbyReturn,lobbyEntry,lobbyBlocks,lobbyEntr
 import { finishEsplanade } from "./esplanade-materials.js?v=03";
 import {getLanyardVisible,setLanyardVisible} from "./models/guest/rigged/actor.js?v=1";
 import {createExplorer,prepareClassic} from "./avatar.js?v=piratehat1";
-import {parkNews} from "./models/esplanade/park-news.js?v=garden7";
-import {pavilionClock,newsPoster,standards} from "./models/esplanade/details.js?v=garden7";
+import {parkNews} from "./models/esplanade/park-news.js?v=mapless1";
+import {pavilionClock,newsPoster,standards} from "./models/esplanade/details.js?v=mapless1";
 import {amongFlowers} from "./models/esplanade/court.js";
 import {buildAdvertisingBoards,advertisingBlocks,advertisingCameraRadius} from "./models/esplanade/advertising.js?v=piratead1";
 import {buildFountain,fountainRadius} from "./models/esplanade/fontaine.js?v=seats1";
@@ -91,7 +91,7 @@ import {roomForWorld,socialGroundY} from "./online/social-rooms.js?v=jungleDock1
 import {createPeerAvatar} from "./online/peer-avatar.js?v=piratestreasure1";
 import {createSocialUI} from "./online/social-ui.js?v=public-profile1";
 import {fetchPublicCharacter} from "./online/public-profile.js?v=piratestreasure1";
-import {createCharacterProfile} from "./ui/character-profile.js?v=piratestreasure1";
+import {createCharacterProfile} from "./ui/character-profile.js?v=mapless1";
 import {renderShopCatalogue} from "./ui/emporium-shop.js?v=vmk-catalogue1";
 import {catalogueFor,shopForGuide,outdoorShopPoints} from "./ui/shop-catalogue.js?v=anniversary1";
 import {pinById,pinArtwork} from "./models/pins/catalogue.js?v=anniversary1";
@@ -2485,7 +2485,7 @@ function beginInteraction(kind,guide=null){
   conversation.querySelector(".speech span").textContent=guide?(guide.lobby?"Disneyland Hotel · Reception":(guide.caseys||guide.storybook||guide.emporium||guide.boutique||guide.disneyCo||guide.candy||guide.meetHandler)?guide.role:"Park Guide · "+guide.role):"Guest Services";
   byId("line").textContent=guide?.anniversaryHost?anniversaryDialogue().greeting:guide?guide.greeting:phoebeDialogue.greeting;
   // The treasure topic is specific to Phoebe; no NPC offers the Map panel.
-  // Keep the Map in the HUD/toolbar, and leave every guide's utility intact.
+  // Keep map access in the minimap only; leave every guide's utility intact.
   replies[0].classList.toggle("hidden",kind!=="host");replies[0].disabled=kind!=="host";
   replies[0].textContent=phoebeDialogue.treasureLabel;
   replies[1].disabled=false;replies[1].textContent=guide?guide.moreLabel:"What quests do I have?";
