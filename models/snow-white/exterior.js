@@ -5,11 +5,11 @@
 import {snowWhiteBuilding as S,snowWhiteEntrance} from '../fantasyland/layout.js?v=wide2';
 const PI=Math.PI,TAU=PI*2;
 
-function meshKit(scene,root,compact,characterOnly=false){
+function meshKit(scene,root,compact,characterOnly=false,lowMemory=compact){
  const B=BABYLON,V=B.Vector3,Q=B.Quaternion,groups=new Map(),cache=new Map(),materials={},zero=Q.Identity();
  const palette={ashlar:'#d3d0c4',ashlarDark:'#b0aaa0',block:'#c8c1b3',trim:'#e9e2cf',ivory:'#f2e9d2',plaster:'#fff1d8',oak:'#c28d56',oakLight:'#d9a66b',oakDark:'#805b38',roof:'#6b9287',roofLight:'#79a697',roofDeep:'#50766b',iron:'#564a41',gold:'#c3a066',lamp:['#edc69a',.45,.42],blueGlass:['#4a92a7',.30,.11],dark:'#2d2a2b',window:'#474c50',leads:'#8a806f',curtain:'#64404e',stoneShadow:'#9b948a',sign:'#d9c8a8',queenBlack:'#242532',queenPurple:'#58356d',queenWhite:'#f6ecdb',queenSkin:'#e9bfab',queenLip:'#aa3950',queenBrow:'#28232b',queenGold:'#e6ba5a'};
  for(const [key,val] of Object.entries(palette)){if(characterOnly!==key.startsWith('queen'))continue;const [hex,spec=.08,em=0]=Array.isArray(val)?val:[val],m=materials[key]=new B.StandardMaterial('snow-paris-'+key,scene);m.diffuseColor=B.Color3.FromHexString(hex);m.specularColor.set(spec,spec,spec);m.specularPower=48;m.backFaceCulling=false;if(em)m.emissiveColor=m.diffuseColor.scale(em);}
- const unit=B.VertexData.CreateBox({size:1}),orb=B.VertexData.CreateIcoSphere({radius:.5,subdivisions:characterOnly?3:compact?1:2,flat:false});
+ const unit=B.VertexData.CreateBox({size:1}),orb=B.VertexData.CreateIcoSphere({radius:.5,subdivisions:characterOnly?(lowMemory?1:compact?2:3):compact?1:2,flat:false});
  const p=new V(),n=new V(),out=new V(),rot=new B.Matrix();
  let seed=29479;const rnd=()=>((seed=Math.imul(seed,1664525)+1013904223)>>>0)/4294967296;
  const bucket=k=>{if(!groups.has(k))groups.set(k,{p:[],n:[],uv:[],i:[]});return groups.get(k)};
@@ -38,7 +38,15 @@ function meshKit(scene,root,compact,characterOnly=false){
   for(let j=1;j<P.length-1;j++)b.i.push(i0,i0+j,i0+j+1);
  }
  function paint(name,w,h,draw,fallback='#ffffff',spec=.07){
-  let tex=null;try{tex=new B.DynamicTexture('snow-paris-'+name,{width:w,height:h},scene,true);const c=tex.getContext();if(!c)throw Error('canvas unavailable');draw(c,w,h);tex.update();tex.wrapU=tex.wrapV=B.Texture.WRAP_ADDRESSMODE;tex.anisotropicFilteringLevel=compact?2:4;}catch{tex?.dispose?.();tex=null;}
+  let tex=null;try{
+   // Keep original artistic coordinate system but allocate only the
+   // intended physical canvas size. POT dimensions avoid driver resizing.
+   const cap=n=>lowMemory?Math.min(256,2**Math.round(Math.log2(n))):n;
+   const pw=cap(w),ph=cap(h);tex=new B.DynamicTexture('snow-paris-'+name,{width:pw,height:ph},scene,!lowMemory);
+   const c=tex.getContext();if(!c)throw Error('canvas unavailable');
+   c.save();c.scale(pw/w,ph/h);draw(c,w,h);c.restore();tex.update();
+   tex.wrapU=tex.wrapV=B.Texture.WRAP_ADDRESSMODE;tex.anisotropicFilteringLevel=lowMemory?1:compact?2:4;
+  }catch{tex?.dispose?.();tex=null;}
   const m=new B.StandardMaterial('snow-paris-'+name+'-mat',scene);m.diffuseColor=B.Color3.FromHexString(tex?'#ffffff':fallback);m.specularColor.set(spec,spec,spec);m.backFaceCulling=false;if(tex)m.diffuseTexture=tex;materials[name]=m;return m;
  }
  if(!characterOnly){
@@ -81,7 +89,7 @@ function meshKit(scene,root,compact,characterOnly=false){
  }
  function finish(target=root,prefix='snow-paris-'){
   let triangles=0,vertices=0;
-  for(const [key,b] of groups){const m=new B.Mesh(prefix+key+'-batch',scene),vd=new B.VertexData();vd.positions=b.p;vd.normals=b.n;vd.uvs=b.uv;vd.indices=b.i;vd.applyToMesh(m);m.parent=target;m.material=materials[key];m.isPickable=false;m.receiveShadows=target===root;triangles+=b.i.length/3;vertices+=b.p.length/3;}
+  for(const [key,b] of groups){const m=new B.Mesh(prefix+key+'-batch',scene),vd=new B.VertexData();vd.positions=Float32Array.from(b.p);vd.normals=Float32Array.from(b.n);vd.uvs=Float32Array.from(b.uv);vd.indices=(b.p.length/3<65536?Uint16Array:Uint32Array).from(b.i);vd.applyToMesh(m);m.parent=target;m.material=materials[key];m.isPickable=false;m.receiveShadows=!compact&&target===root;triangles+=b.i.length/3;vertices+=b.p.length/3;b.p.length=b.n.length=b.uv.length=b.i.length=0;}
   const n=groups.size;groups.clear();return {triangles,vertices,batches:n};
  }
  return {box,cyl,ball,rod,beam,poly,paint,finish,sculptedTwist,materials,rnd};
@@ -97,10 +105,16 @@ export function queenPeekSample(seconds,reducedMotion=false){
  const p=(t-start)/DURATION,ease=x=>x*x*(3-2*x),enter=ease(Math.min(1,p/.21)),exit=ease(Math.min(1,(1-p)/.21)),reveal=Math.min(enter,exit);
  return {visible:true,offset:reducedMotion?0:-(1-reveal)*.48,turn:reducedMotion?0:.12*Math.sin((p-.2)*TAU)};
 }
-export function buildSnowWhiteExterior(scene,parent,shadows=null,{nearby=null,reduced=()=>false}={}){
- const B=BABYLON,root=new B.TransformNode('snow-white-paris-exterior',scene),compact=!!globalThis.window?.matchMedia?.('(pointer: coarse)')?.matches;
+export function snowWhiteExteriorProfile({compact:forceCompact,lowMemory:forceLowMemory}={}){
+ const nav=globalThis.navigator,ios=/iPhone|iPad|iPod/i.test(nav?.userAgent||'')||(/Mac/i.test(nav?.platform||'')&&(nav?.maxTouchPoints||0)>1);
+ const coarse=!!globalThis.window?.matchMedia?.('(pointer: coarse)')?.matches,automatic=ios||coarse;
+ const lowMemory=forceLowMemory??(forceCompact??automatic);
+ return {compact:!!(lowMemory||(forceCompact??automatic)),lowMemory:!!lowMemory};
+}
+export function buildSnowWhiteExterior(scene,parent,shadows=null,{nearby=null,reduced=()=>false,compact:forceCompact,lowMemory:forceLowMemory}={}){
+ const B=BABYLON,root=new B.TransformNode('snow-white-paris-exterior',scene),{compact,lowMemory}=snowWhiteExteriorProfile({compact:forceCompact,lowMemory:forceLowMemory});
  root.parent=parent||null;root.position.set(S.frontX,0,S.z);root.rotation.y=-PI/2;
- const k=meshKit(scene,root,compact),{box,cyl,ball,rod,beam,poly,paint}=k;
+ const k=meshKit(scene,root,compact,false,lowMemory),{box,cyl,ball,rod,beam,poly,paint}=k;
  const u0=snowWhiteEntrance.z-S.z; // .7, actual approach sign and prompt.
  // Thick, weathered rear mass behind the deliberately recessed entrance.
  // Keep every ground-level element on the existing attraction footprint.
@@ -376,7 +390,7 @@ export function buildSnowWhiteExterior(scene,parent,shadows=null,{nearby=null,re
  // collar, gold crown), without using a protected model or texture.
  const Q=new B.TransformNode('snow-white-evil-queen-window',scene);Q.parent=root;
  Q.position.set(u0,windowBottom+.19,.31);
- const qk=meshKit(scene,Q,true,true),qbox=qk.box,qball=qk.ball,qcyl=qk.cyl,qrod=qk.rod,qpoly=qk.poly;
+ const qk=meshKit(scene,Q,compact,true,lowMemory),qbox=qk.box,qball=qk.ball,qcyl=qk.cyl,qrod=qk.rod,qpoly=qk.poly;
  // Her local +Z direction faces the plaza. Negative depth moves toward the glass.
  qcyl('queenPurple',0,.46,.035,.37,.90,12,.74,.72);
  qcyl('queenBlack',0,.14,.06,.43,.30,12,.91,.69);
@@ -407,8 +421,16 @@ export function buildSnowWhiteExterior(scene,parent,shadows=null,{nearby=null,re
   const here=isNear();if(!here){if(lastNear)seconds=0;lastNear=false;Q.setEnabled(false);return;}
   lastNear=true;seconds+=Math.max(0,Math.min(.20,scene.getEngine().getDeltaTime()/1000));apply(seconds,true,!!reduced?.());
  });
- root.onDisposeObservable.addOnce(()=>{disposed=true;scene.onBeforeRenderObservable.remove(observer);});
- for(const m of root.getChildMeshes())if(m.parent===root&&/ashlar|roof|oak|block/.test(m.name))shadows?.addShadowCaster(m);
- root.metadata={authored:true,parisSnowWhite:true,actualBlueprint:true,queenWindow:true,queenPeek:(t,near=true,reduce=false)=>{seconds=t;lastNear=near;return apply(t,near,reduce);},queenNode:Q,queenMetrics,...architecture};
+ // Some paint-holder materials only supply a shared texture to the
+ // visible materials. Dispose all owned materials/textures on streaming
+ // unload, including holders, not the parent scenery assets.
+ const ownMaterials=[...Object.values(k.materials),...Object.values(qk.materials)];
+ const ownTextures=new Set(ownMaterials.map(m=>m.diffuseTexture).filter(Boolean));
+ root.onDisposeObservable.addOnce(()=>{disposed=true;scene.onBeforeRenderObservable.remove(observer);
+  for(const m of ownMaterials)if(scene.materials.includes(m))m.dispose(false,false);
+  for(const t of ownTextures)if(scene.textures.includes(t))t.dispose();
+ });
+ if(!compact)for(const m of root.getChildMeshes())if(m.parent===root&&/ashlar|roof|oak|block/.test(m.name))shadows?.addShadowCaster(m);
+ root.metadata={compact,lowMemory,authored:true,parisSnowWhite:true,actualBlueprint:true,queenWindow:true,queenPeek:(t,near=true,reduce=false)=>{seconds=t;lastNear=near;return apply(t,near,reduce);},queenNode:Q,queenMetrics,...architecture};
  return root;
 }

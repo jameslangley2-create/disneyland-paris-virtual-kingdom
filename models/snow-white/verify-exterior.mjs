@@ -5,11 +5,24 @@ const require=createRequire(import.meta.url),B=globalThis.BABYLON=require(resolv
 const makeContext=()=>new Proxy({createLinearGradient:()=>({addColorStop(){}}),createRadialGradient:()=>({addColorStop(){}}),measureText:s=>({width:String(s).length*16})},{get(o,k){return o[k]??(()=>{})},set(o,k,v){o[k]=v;return true;}});
 globalThis.OffscreenCanvas=class{constructor(w,h){this.width=w;this.height=h;this.ctx=makeContext()}getContext(){return this.ctx}};
 const engine=new B.NullEngine();engine.createCanvas=(w,h)=>new OffscreenCanvas(w,h);
-const {buildSnowWhiteExterior,queenPeekSample}=await import('./exterior.js');
+const {buildSnowWhiteExterior,queenPeekSample,snowWhiteExteriorProfile}=await import('./exterior.js');
+assert.deepEqual(snowWhiteExteriorProfile({compact:true}),{compact:true,lowMemory:true});
+assert.deepEqual(snowWhiteExteriorProfile({compact:false,lowMemory:true}),{compact:true,lowMemory:true});
+assert.deepEqual(snowWhiteExteriorProfile({compact:false,lowMemory:false}),{compact:false,lowMemory:false});
+const savedNav=Object.getOwnPropertyDescriptor(globalThis,'navigator');
+Object.defineProperty(globalThis,'navigator',{configurable:true,value:{userAgent:'iPhone',platform:'iPhone',maxTouchPoints:5}});
+assert.deepEqual(snowWhiteExteriorProfile(),{compact:true,lowMemory:true});
+Object.defineProperty(globalThis,'navigator',savedNav);
 for(const compact of [false,true]){
  globalThis.window={matchMedia:()=>({matches:compact}),addEventListener(){},removeEventListener(){}};
  const scene=new B.Scene(engine);let near=true,reduce=false;const parent=new B.TransformNode('Fantasyland',scene);
- const before=scene.onBeforeRenderObservable.observers.length,root=buildSnowWhiteExterior(scene,parent,null,{nearby:()=>near,reduced:()=>reduce}),m=root.metadata;
+ const before=scene.onBeforeRenderObservable.observers.length,matBefore=scene.materials.length,texBefore=scene.textures.length;
+ let casts=0;
+ const root=buildSnowWhiteExterior(scene,parent,{addShadowCaster(){casts++;}},{nearby:()=>near,reduced:()=>reduce}),m=root.metadata;
+ const texSizes=scene.textures.map(t=>t.getSize());
+ assert(m.compact===compact&&m.lowMemory===compact);
+ if(compact){assert(casts===0);assert(texSizes.every(t=>t.width<=256&&t.height<=256));assert(m.queenMetrics.triangles<1000);}
+ else assert(casts>0);
  assert(root.parent===parent&&m.parisSnowWhite&&m.queenWindow&&!m.queenNode.isEnabled());
  assert(scene.onBeforeRenderObservable.observers.length===before+1);
  let triangles=0,lo=Infinity,hi=-Infinity,mx=-Infinity,front=Infinity,frontLow=Infinity,zlo=Infinity,zhi=-Infinity;
@@ -37,7 +50,7 @@ for(const compact of [false,true]){
  for(const p of [snowWhiteEntrance,snowWhiteReturn])assert(!fantasylandBlocks(p.x,p.z));assert(nearSnowWhiteEntrance(snowWhiteEntrance.x,snowWhiteEntrance.z));
  for(let x=11.5;x<=15.2;x+=.1)assert(!fantasylandBlocks(x,snowWhiteEntrance.z),'queue central aisle');
  for(const r of snowWhiteQueueRails)assert(fantasylandBlocks(r.x,r.z),'existing queue collision');
- console.log('PASS',compact?'mobile':'desktop',{triangles,archTriangles:m.triangles,queen:m.queenMetrics.triangles,meshCount:root.getChildMeshes().length,textures:scene.textures.length,frontLow,front,mx,zlo,zhi,hi});
- root.dispose();await new Promise(r=>setTimeout(r,1));assert(scene.onBeforeRenderObservable.observers.length===before,'observer released on land unload');scene.dispose();
+ console.log('PASS',compact?'mobile':'desktop',{triangles,archTriangles:m.triangles,queen:m.queenMetrics.triangles,meshCount:root.getChildMeshes().length,textures:scene.textures.length,texSizes,casts,frontLow,front,mx,zlo,zhi,hi});
+ root.dispose();await new Promise(r=>setTimeout(r,1));assert(scene.onBeforeRenderObservable.observers.length===before,'observer released on land unload');assert(scene.materials.length===matBefore&&scene.textures.length===texBefore,'all owned materials and textures released on unload');scene.dispose();
 }
 delete globalThis.window;engine.dispose();
