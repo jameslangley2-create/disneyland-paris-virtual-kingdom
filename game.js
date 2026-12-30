@@ -1,3 +1,4 @@
+import {mountPortal} from "./ui/portal/portal.js?v=1";
 import {createJungleCruise} from "./models/jungle-cruise/game.js?v=3d1";
 import {buildJunglePortal,buildJungleDockRoom} from "./models/jungle-cruise/dock.js?v=dockroom1";
 import {dock,nearDock,dockReturn,dockBlocks,jungleDockRoom,jungleDockSpawn,jungleRoomBlocks,jungleDockCameraRadius,nearJungleDockExit,nearJungleBoarding,drawJungleDockMap} from "./models/jungle-cruise/dock-layout.js?v=1";
@@ -62,8 +63,8 @@ import {room as lobbyRoom,roomSpawn,lobbyReturn,lobbyEntry,lobbyBlocks,lobbyEntr
 import { finishEsplanade } from "./esplanade-materials.js?v=03";
 import {getLanyardVisible,setLanyardVisible} from "./models/guest/rigged/actor.js?v=1";
 import {createExplorer,prepareClassic} from "./avatar.js?v=piratehat1";
-import {parkNews} from "./models/esplanade/park-news.js?v=junglesafari3d1";
-import {pavilionClock,newsPoster,standards} from "./models/esplanade/details.js?v=junglesafari3d1";
+import {parkNews} from "./models/esplanade/park-news.js?v=retroportal1";
+import {pavilionClock,newsPoster,standards} from "./models/esplanade/details.js?v=retroportal1";
 import {amongFlowers} from "./models/esplanade/court.js";
 import {buildAdvertisingBoards,advertisingBlocks,advertisingCameraRadius} from "./models/esplanade/advertising.js?v=piratead1";
 import {buildFountain,fountainRadius} from "./models/esplanade/fontaine.js?v=seats1";
@@ -82,7 +83,7 @@ import {caseysRoom,caseysSpawn,caseysReturn,nearCaseysEntry,nearCaseysExit,casey
 import {caseysPin,caseysAttendant,purchaseCaseysPin} from "./models/caseys/attendant.js?v=price50";
 import {createWorldMusic,inMusicArea} from "./audio/room-music.js?v=3";
 import {onlineConfig} from "./online/config.js?v=social-profile1";
-import {createAccountController} from "./online/account.js?v=junglesafari3d1";
+import {createAccountController} from "./online/account.js?v=retroportal1";
 import {localGuestPreviewAllowed,canEnterPark,entryGateView} from "./online/entry-gate.js?v=1";
 import {createSocialPresence} from "./online/social-presence.js?v=jungleDock1";
 import {roomForWorld,socialGroundY} from "./online/social-rooms.js?v=jungleDock1";
@@ -1329,6 +1330,7 @@ if(!state.activePin&&state.displayedPins.length)state.activePin=state.displayedP
 if(localGuestPreview&&grantCharacterMaster(state))saveProgress();
 
 applySavedLook();setupCharacterCreator();applyAvatarAppearance();
+let titlePortal=null;
 function displayAccountStatus(){
   const entry=entryGateView({account,profile:onlineProfile,candidateUserId,suspended:accountSuspended,studio:studioRequested,localPreview:localGuestPreview,profileLoading});
   const title=el("click-to-play"),note=el("account-state"),action=el("account-action"),register=el("account-register");
@@ -1338,6 +1340,7 @@ function displayAccountStatus(){
     if(action){action.hidden=!!studioRequested;action.disabled=!account;action.textContent=entry.signedIn?"My Account":"Sign In";}
     if(register){register.hidden=!!studioRequested||entry.signedIn||!account?.configured;register.disabled=!account;}
     if(note)note.textContent=entry.note;
+    titlePortal?.update(entry);
   }
   const status=el("online-status");
   if(status){status.hidden=!onlineMode;status.textContent=onlineMode?(accountStatus||"Online"):"";}
@@ -1469,6 +1472,7 @@ function setupOnlineAccount(){
   displayAccountStatus();
   Promise.resolve(account.bootstrap()).then(session=>{if(session)loadCandidateProfile(session);displayAccountStatus();}).catch(displayAccountStatus);
 }
+titlePortal=mountPortal({getAccount:()=>account,news:parkNews});
 setupOnlineAccount();
 // Refresh canonical balances and detect a suspension during an active session.
 setInterval(()=>{if(onlineMode&&!accountSuspended&&account?.session&&!document.hidden)account.loadProfile().catch(()=>{});},45000);

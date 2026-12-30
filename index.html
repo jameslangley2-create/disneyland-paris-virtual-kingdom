@@ -3,10 +3,10 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#101827">
+  <meta name="theme-color" content="#007b9c">
   <meta name="description" content="Explore Disneyland Paris Virtual Kingdom, a browser-based 3D park world.">
   <title>Disneyland Paris Virtual Kingdom</title>
-  <link rel="preload" as="image" href="./park-title.webp">
+  <link rel="preload" as="image" href="./ui/portal/welcome.webp">
   <link rel="stylesheet" href="./style.css?v=championhat1">
   <link rel="stylesheet" href="./online/social.css?v=public-profile1">
   <link rel="stylesheet" href="./ui/character-profile.css?v=public-profile1">
@@ -17,28 +17,89 @@
   <link rel="stylesheet" href="./models/fireworks/fireworks.css?v=championhat1">
   <link rel="stylesheet" href="./online/account.css?v=2">
   <link rel="stylesheet" href="./online/active-player-count.css?v=1">
+  <link rel="stylesheet" href="./ui/portal/portal.css?v=1">
   <script src="https://cdn.babylonjs.com/babylon.js"></script>
 </head>
 <body>
   <main id="game-shell">
     <canvas id="renderCanvas" tabindex="-1" aria-label="3D Virtual Kingdom game world"></canvas>
-    <section class="splash-screen" id="splash-screen" aria-label="Virtual Kingdom title screen">
-      <div class="splash-content">
-        <div class="title-hero" role="img" aria-label="Disneyland Paris Virtual Kingdom illustrated title art"></div>
-        <div class="title-menu">
-          <p class="title-kicker">WELCOME TO VIRTUAL KINGDOM</p>
-          <h1 class="title-heading">Your adventure starts here</h1>
-          <div id="active-player-count" class="title-online-count" data-state="checking" role="status" aria-live="polite" aria-atomic="true" title="Signed-in players active in the last 18 seconds"><span class="title-online-count-dot" aria-hidden="true"></span><span data-count-label>Checking online players…</span></div>
-          <div class="account-title-options" id="account-title-options">
-            <button id="account-action" class="title-account-action title-secondary" type="button" aria-haspopup="dialog" disabled>Sign In</button>
-            <button id="account-register" class="title-account-action title-primary" type="button" aria-haspopup="dialog" disabled>Create Account</button>
+    <section class="splash-screen vk-portal" id="splash-screen" aria-label="Virtual Kingdom member portal">
+      <div class="portal-frame">
+        <header class="portal-header">
+          <a class="portal-logo" href="./" aria-label="Virtual Kingdom homepage">
+            <span class="portal-logo-star" aria-hidden="true">✦</span><span><strong>Virtual Kingdom</strong><small>DISNEYLAND PARIS</small></span>
+          </a>
+          <svg class="portal-castle" aria-hidden="true" viewBox="0 0 180 100"><path fill="currentColor" d="M1 100V75h12V60l9-30 9 30v15h13V49l12-28 12 28v20h12V38L94 0l14 38v31h12V53l13-31 13 31v22h12V57l10-26 10 26v43H107V83a13 13 0 0 0-26 0v17Z"/><path fill="#00788c" d="M89 41h10v16H89zM51 53h9v12h-9zM128 57h9v12h-9z"/></svg>
+          <span class="portal-tagline">Your adventure starts here <span aria-hidden="true">✧</span></span>
+        </header>
+        <div class="portal-layout">
+          <aside class="portal-sidebar">
+            <button id="portal-play" class="portal-play" type="button"><span>PLAY<br>NOW</span><small aria-hidden="true">✦ ✧ ✦</small></button>
+            <div id="active-player-count" class="title-online-count" data-state="checking" role="status" aria-live="polite" aria-atomic="true" title="Signed-in players active in the last 18 seconds"><span class="title-online-count-dot" aria-hidden="true"></span><span data-count-label>Checking online players…</span></div>
+            <div class="portal-divider" aria-hidden="true">✦</div>
+            <nav class="portal-nav" aria-label="Website menu">
+              <button type="button" data-portal="news"><span aria-hidden="true">▤</span>Park News</button>
+              <a href="./pins.html"><span aria-hidden="true">✺</span>Pin Guide</a>
+              <button type="button" data-portal="scores"><span aria-hidden="true">🏆</span>High Scores</button>
+              <button type="button" data-portal="help"><span aria-hidden="true">?</span>Help</button>
+              <button type="button" id="open-settings" aria-haspopup="dialog"><span aria-hidden="true">⚙</span>Settings</button>
+            </nav>
+            <div class="portal-side-decoration" aria-hidden="true">✧<br>♜<br>✦</div>
+          </aside>
+          <div class="portal-main">
+            <div class="portal-intro">
+              <div class="portal-hero">
+                <img src="./ui/portal/welcome.webp" alt="Illustration of a sunny park with a pink castle and cartoon guests">
+                <h1>Welcome to<br>Virtual Kingdom!</h1>
+                <span class="portal-hero-caption">Explore. Play. Collect.</span>
+              </div>
+              <section class="portal-account" aria-labelledby="portal-member-title">
+                <h2 id="portal-member-title"><span aria-hidden="true">✦</span> Member Login</h2>
+                <div class="portal-account-inner">
+                  <form id="portal-login" autocomplete="on">
+                    <label for="portal-email">Email address</label>
+                    <input id="portal-email" name="email" type="email" maxlength="254" autocomplete="username" required disabled>
+                    <label for="portal-password">Password</label>
+                    <input id="portal-password" name="password" type="password" maxlength="128" autocomplete="current-password" required disabled>
+                    <button id="portal-sign-in" class="portal-green" type="submit" disabled>Sign In</button>
+                    <button id="portal-forgot" class="portal-link" type="button" disabled>Forgot password?</button>
+                  </form>
+                  <button id="click-to-play" class="portal-green hidden" type="button" disabled hidden>Enter Online Park</button>
+                  <div class="account-title-options" id="account-title-options">
+                    <button id="account-action" class="portal-blue" type="button" aria-haspopup="dialog" disabled>Sign In</button>
+                    <button id="account-register" class="portal-blue" type="button" aria-haspopup="dialog" disabled>Create an Account</button>
+                  </div>
+                  <p id="account-state" role="status" aria-live="polite">Preparing the park…</p>
+                  <p id="portal-auth-message" role="status" aria-live="polite"></p>
+                </div>
+              </section>
+            </div>
+            <section class="portal-features" aria-labelledby="portal-news-title">
+              <h2 id="portal-news-title">What's new? <span aria-hidden="true">✧</span></h2>
+              <div class="portal-cards">
+                <article class="portal-card portal-card-jungle">
+                  <h3>Jungle Cruise</h3><img src="./ui/portal/jungle.webp" alt="In-game 3D Jungle Cruise photo safari">
+                  <div><p>Set sail and photograph wildlife. Earn credits and an exclusive pin!</p><button type="button" data-portal="jungle" aria-label="Learn about Jungle Cruise">➜</button></div>
+                </article>
+                <article class="portal-card portal-card-fireworks">
+                  <h3>Castle Fireworks</h3><img src="./models/esplanade/ads/fireworks-champion-hat.webp" alt="Fireworks Champion Hat campaign artwork">
+                  <div><p>Master the fireworks show, collect medals and chase your high score.</p><button type="button" data-portal="fireworks" aria-label="Learn about Castle Fireworks">➜</button></div>
+                </article>
+                <article class="portal-card portal-card-pins">
+                  <h3>Collect Pins</h3>
+                  <div class="portal-pin-art" aria-label="Collectible in-game pins"><img src="./models/pins/jungle-cruise-pin.webp" alt="Jungle Cruise"><img src="./models/pins/alpha-tester.webp" alt="Alpha Tester"><img src="./models/pins/main-street-usa-enamel.webp" alt="Main Street USA"></div>
+                  <div><p>Discover rare and limited pins, browse stores and display your collection.</p><a href="./pins.html" aria-label="Open Pin Guide">➜</a></div>
+                </article>
+              </div>
+            </section>
           </div>
-          <button id="click-to-play" class="title-action hidden" type="button" disabled hidden>Enter Online Park</button>
-          <small id="account-state" role="status">Preparing the park…</small>
-          <div class="title-footer"><button type="button" class="title-action" id="open-settings" aria-haspopup="dialog">Settings</button><a class="title-pin-guide" href="./pins.html">Pin Guide ↗</a><small class="park-credit">0.4 · By WEEZYJIM</small></div>
         </div>
-        <small id="splash-note" class="splash-footnote" role="status"></small>
+        <footer class="portal-footer"><span>Virtual Kingdom · 0.4 · By WEEZYJIM</span><span>Unofficial fan project · No real-money purchases</span></footer>
+        <small id="splash-note" class="portal-note" role="status"></small>
       </div>
+      <dialog id="portal-dialog" class="portal-dialog" aria-labelledby="portal-dialog-title">
+        <div class="portal-dialog-head"><h2 id="portal-dialog-title"></h2><button type="button" id="portal-dialog-close" aria-label="Close">×</button></div><div id="portal-dialog-content"></div>
+      </dialog>
     </section>
         <dialog id="settings" aria-labelledby="settings-title">
           <div class="settings-heading"><h2 id="settings-title">Settings</h2><button id="close-settings" aria-label="Cancel and close">×</button></div>
@@ -165,6 +226,6 @@
     <div class="loading" id="loading"><div class="loading-star">✦</div><strong>Welcome to Virtual Kingdom</strong><small>The Esplanade is waiting</small></div>
   </main>
   <script type="module" src="./online/active-player-count.js?v=1"></script>
-  <script type="module" src="./game.js?v=junglesafari3d1"></script>
+  <script type="module" src="./game.js?v=retroportal1"></script>
 </body>
 </html>

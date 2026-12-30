@@ -1,0 +1,88 @@
+/* Colorful classic online-world portal. Scoped to the title screen only. */
+.vk-portal{--sky:#00688e;--navy:#073962;--gold:#ffdc63;--green:#207900;color-scheme:light;display:block;background:radial-gradient(ellipse at 30% 0,#e1ff61,transparent 50%),linear-gradient(145deg,#a3de23,#71b521);padding:clamp(8px,1.6vw,24px);font-family:"Trebuchet MS",Arial,sans-serif;color:#163b51;overscroll-behavior:contain;overflow-y:auto;overflow-x:hidden}
+.vk-portal::before{display:none}
+.vk-portal *{box-sizing:border-box}
+.portal-frame{max-width:1350px;margin:0 auto;min-width:0;background:linear-gradient(155deg,#fff193 0%,#ffe045 60%,#f7bc2d 100%);border:2px solid #ffd67c;border-radius:38px 38px 28px 28px;box-shadow:0 8px 22px #4c8c3080,inset 0 0 0 3px #ffee9d;overflow:hidden}
+.portal-header{position:relative;isolation:isolate;display:flex;align-items:center;gap:16px;justify-content:space-between;min-height:99px;padding:15px clamp(16px,3vw,38px);color:#fff;background:linear-gradient(180deg,#35d7e8 0%,#0294b8 19%,#00718f 66%,#00486c 100%);border-radius:35px 35px 28% 5%/35px 35px 15% 15%;border-bottom:4px solid #ffe994;box-shadow:inset 0 3px 0 #e4feff91}
+.portal-logo{display:flex;align-items:center;gap:8px;text-decoration:none;color:#ffe14d;z-index:1;min-width:0}
+.portal-logo strong{display:block;font:bold italic clamp(27px,4vw,55px)/.98 Georgia,serif;letter-spacing:-.055em;text-shadow:2px 2px #001c53, -2px -1px #e8feff,0 5px 0 #003d70;white-space:normal}
+.portal-logo small{display:block;margin-top:9px;text-align:center;color:white;font:bold clamp(10px,1.4vw,18px)/1 Arial,sans-serif;letter-spacing:.24em;text-shadow:0 2px #004063}
+.portal-logo-star{font-size:clamp(27px,4vw,47px);text-shadow:0 0 9px #fff7be}
+.portal-castle{position:absolute;right:18%;bottom:0;width:160px;height:88px;color:#ffdc50;opacity:.77;z-index:-1}
+.portal-tagline{align-self:flex-end;font-weight:bold;font-size:clamp(12px,1.4vw,15px);text-shadow:0 2px #004b67;max-width:165px;text-align:right}
+.portal-layout{display:grid;grid-template-columns:minmax(155px,21%) minmax(0,1fr);align-items:stretch}
+.portal-sidebar{display:flex;flex-direction:column;align-items:center;gap:12px;padding:23px 13px 18px;background:linear-gradient(100deg,#ff7207,#ffad13 62%,#ff8215);box-shadow:inset -3px 0 #e99c16,inset 2px 0 #ffdf7d;border-radius:26px 0 28px 20px;border-right:3px solid #ffd474;color:#fff}
+.portal-play{display:grid;place-content:center;gap:5px;width:min(100%,178px);aspect-ratio:1;color:#fff;cursor:pointer;border-radius:50%;border:7px double #ffffa2;background:radial-gradient(ellipse at 48% 20%,#a7f72a 0%,#50c509 32%,#167400 69%,#034b00 100%);box-shadow:0 0 0 4px #c86f06,0 9px 12px #92460066,inset 0 2px 9px #fff6;text-shadow:0 3px 1px #154b00;transform:none}
+.portal-play span{font:bold italic clamp(22px,4vw,43px)/.92 "Trebuchet MS",Arial,sans-serif}
+.portal-play small{color:#ffe782;font-size:20px;letter-spacing:3px}
+.vk-portal .title-online-count{background:#a84f05;color:#fff7ce;border:1px solid #fff18b;max-width:100%;min-height:30px;margin:4px 0 0;padding:6px 8px;font:700 12px/1.3 Arial,sans-serif}
+.vk-portal .title-online-count[data-state=online]{background:#286d13;color:#fff}
+.portal-divider{color:#fff7be;display:flex;align-items:center;gap:8px;width:100%;justify-content:center;font-size:19px}.portal-divider::before,.portal-divider::after{content:"";height:2px;flex:1;background:#ffec9c}
+.portal-nav{display:grid;gap:7px;width:100%}
+.portal-nav button,.portal-nav a{min-height:45px;display:flex;align-items:center;gap:10px;text-align:left;text-decoration:none;border:1px solid #ffe264;border-radius:14px;color:white;background:linear-gradient(180deg,#ffc15a,#f29b15 45%,#de6600);box-shadow:inset 0 1px 0 #fff8,0 2px 2px #aa5e213b;font:bold clamp(13px,1.6vw,18px)/1.1 "Trebuchet MS",Arial,sans-serif;text-shadow:0 2px 1px #a34b00;padding:9px 11px;cursor:pointer}
+.portal-nav span{font-size:20px;color:#fff8bc;text-align:center;min-width:21px}
+.portal-side-decoration{text-align:center;color:#ffe47c;font-size:40px;line-height:1.1;margin:auto 0 5px;opacity:.9;transform:rotate(-8deg)}
+.portal-main{padding:clamp(12px,2vw,25px);min-width:0}
+.portal-intro{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(235px,1fr);gap:12px;align-items:stretch}
+.portal-hero{position:relative;isolation:isolate;overflow:hidden;min-height:320px;border-radius:19px 19px 28px 14px;border:2px solid #fff9ad;background:#8ddbf3;box-shadow:0 3px 7px #c7913d55}
+.portal-hero img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center;z-index:-1}
+.portal-hero h1{margin:16px 17px;color:#00519d;font:bold italic clamp(22px,3.6vw,48px)/.99 "Trebuchet MS",Arial,sans-serif;letter-spacing:-.035em;text-shadow:2px 2px #fff,-2px -2px #fff,2px -2px #fff,-2px 2px #fff,0 4px 5px #17507a55;max-width:90%}
+.portal-hero-caption{position:absolute;bottom:11px;left:12px;font-size:13px;background:#003b6ad9;color:white;padding:7px 10px;border:1px solid #d4f8ff;border-radius:10px}
+.portal-account{display:flex;flex-direction:column;gap:10px;min-width:0;border:3px double #c4f8ff;background:linear-gradient(155deg,#0aa8c9,#00799b 50%,#005c85);border-radius:28px;padding:13px;color:#fff;box-shadow:inset 0 0 0 2px #029fc2,0 4px 7px #9b881e60}
+.portal-account h2{font:bold italic clamp(19px,2.4vw,29px)/1.12 "Trebuchet MS",Arial,sans-serif;text-shadow:1px 2px #003568;margin:4px 0;text-align:center}
+.portal-account h2 span{color:#fff4ab}
+.portal-account-inner{background:linear-gradient(160deg,#d4f7ff,#8cddf4);border:1px solid #cbfcff;border-radius:17px;padding:12px;color:#11365e;flex:1;min-width:0}
+#portal-login{display:grid;gap:6px}
+#portal-login[hidden]{display:none}
+#portal-login label{font-weight:bold;font-size:14px}
+#portal-login input{min-width:0;width:100%;height:40px;border:2px solid #5e8eaa;border-radius:8px;background:#fff;color:#0d294b;padding:7px 10px;font:16px/1.1 Arial,sans-serif;box-shadow:inset 0 1px 4px #003b4b20}
+#portal-login input+label{margin-top:4px}
+.portal-green,.portal-blue,.portal-dialog .portal-blue{min-height:43px;width:100%;border-radius:24px;cursor:pointer;padding:8px 10px;font:bold clamp(14px,1.7vw,19px)/1.13 "Trebuchet MS",Arial,sans-serif;color:white;text-shadow:0 2px #004000;border:2px solid #74c12b;box-shadow:inset 0 2px 2px #fff7,0 2px 4px #174c4b30;background:linear-gradient(#a0ec31,#4fbd05 43%,#20840c 50%,#126000)}
+.portal-blue,.portal-dialog .portal-blue{background:linear-gradient(#52c6ff,#118ed3 43%,#0065aa 52%,#004b8d);border-color:#60d6fc;text-shadow:0 2px #00386a}
+#portal-sign-in{margin-top:6px}
+.portal-link{border:0;background:transparent;color:#06447b;text-decoration:underline;cursor:pointer;font-weight:700;min-height:34px;padding:4px;font-size:13px}
+.vk-portal .account-title-options{display:grid;grid-template-columns:1fr;gap:6px;margin-top:7px;padding-top:8px;border-top:1px solid #4397bf}
+.vk-portal #click-to-play,.vk-portal #click-to-play.online-title-action{color:#fff;border:2px solid #74c12b;text-shadow:0 2px #004000;background:linear-gradient(#a0ec31,#4fbd05 43%,#20840c 50%,#126000);border-radius:24px;min-height:45px;margin:5px 0;justify-content:center;padding:8px 10px;font:bold clamp(14px,1.7vw,19px) "Trebuchet MS",Arial,sans-serif}
+.vk-portal #account-state,.vk-portal #portal-auth-message{font:600 12px/1.35 Arial,sans-serif;color:#0b4165;margin:8px 0 0;min-height:0;text-align:center;overflow-wrap:anywhere}
+#portal-auth-message:not(:empty){background:#f8fbff;border-radius:8px;padding:8px}
+.vk-portal :is(button,a):hover:not(:disabled){filter:brightness(1.08)}
+.vk-portal :is(button,input):disabled{opacity:.57;cursor:wait}
+.vk-portal :focus-visible{outline:3px solid #18336a;outline-offset:3px}
+.portal-features h2{color:#075589;font:bold italic clamp(24px,3vw,34px)/1.1 "Trebuchet MS",Arial,sans-serif;margin:15px 0 8px;text-shadow:1px 1px #fff}
+.portal-features h2 span{color:#dea41b}
+.portal-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.portal-card{min-width:0;display:flex;flex-direction:column;border:2px solid #fff7be;border-radius:15px;overflow:hidden;box-shadow:0 3px 5px #be8a2180;background:#fff7ca}
+.portal-card h3{font:bold italic clamp(13px,1.7vw,21px)/1.15 "Trebuchet MS",Arial,sans-serif;margin:0;padding:9px 5px;text-align:center;color:white;text-shadow:0 2px #0006;background:linear-gradient(#63b820,#258022)}
+.portal-card-fireworks h3{background:linear-gradient(#bb69e5,#6d259b)}
+.portal-card-pins h3{background:linear-gradient(#13b5d8,#006aa5)}
+.portal-card>img,.portal-pin-art{width:100%;aspect-ratio:2.1/1;object-fit:cover;display:block;border-block:1px solid #fff8cf}
+.portal-card-fireworks>img{object-position:center 33%}
+.portal-card>div:not(.portal-pin-art){display:flex;align-items:center;gap:5px;flex:1;padding:8px}
+.portal-card p{color:#20434b;font:600 12px/1.3 "Trebuchet MS",Arial,sans-serif;flex:1;margin:0}
+.portal-card :is(button,a){flex:0 0 33px;width:33px;height:33px;background:linear-gradient(#8cda3a,#298019);border:2px solid #c4ed74;border-radius:50%;color:#fff;text-decoration:none;display:grid;place-items:center;font:bold 19px/1 Arial;cursor:pointer}
+.portal-card-fireworks button{background:linear-gradient(#c36bea,#732f9b);border-color:#f0b7ff}
+.portal-card-pins a{background:linear-gradient(#42d6fa,#006db4);border-color:#a6f0ff}
+.portal-pin-art{display:flex;align-items:center;justify-content:center;gap:3px;background:radial-gradient(#e7b570,#a97538);padding:7px}
+.portal-pin-art img{object-fit:contain;width:31%;height:100%;min-width:0;filter:drop-shadow(1px 3px 2px #0006)}
+.portal-footer{display:flex;justify-content:space-between;gap:8px;padding:12px 20px;color:#285127;font:bold 11px/1.25 Arial,sans-serif;background:#e5ee80;border-top:1px solid #adbc36}
+.portal-note{display:block;text-align:center;color:#17512d;font-size:12px;padding:6px}.portal-note:empty{display:none}
+.portal-dialog{width:min(680px,95vw);max-height:min(85dvh,740px);overflow:auto;color:#12375b;background:linear-gradient(145deg,#e0faff,#aee7f9);border:4px double #007da5;border-radius:18px;padding:20px;box-shadow:0 15px 60px #0007;overscroll-behavior:contain}
+.portal-dialog::backdrop{background:#17442d9c}
+.portal-dialog-head{display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:2px solid #73b5c6;margin-bottom:14px}
+.portal-dialog h2{font:bold italic 24px "Trebuchet MS",Arial,sans-serif;margin:0 0 8px;color:#00537d}
+.portal-dialog h3{color:#006287;font-size:17px}
+.portal-dialog-head button{min-width:40px;min-height:40px;border:1px solid #1c7c9c;background:#e6fbff;border-radius:12px;font-size:25px;color:#045476;cursor:pointer}
+.portal-dialog-content p,#portal-dialog-content p{white-space:pre-wrap;line-height:1.55;font-size:14px}
+.portal-dialog ol{padding-left:24px}.portal-dialog li{padding:4px 0;font-weight:600}
+@media(max-width:960px){.portal-layout{grid-template-columns:170px minmax(0,1fr)}.portal-intro{grid-template-columns:minmax(0,1.2fr) minmax(218px,1fr)}.portal-main{padding:12px}.portal-card>div:not(.portal-pin-art){align-items:flex-end}.portal-card p{font-size:11px}.portal-hero h1{font-size:clamp(24px,4vw,37px)}}
+@media(max-width:720px){.vk-portal{padding:8px}.portal-frame{border-radius:24px}.portal-header{min-height:78px;padding:13px;border-radius:22px 22px 10px 10px}.portal-castle{right:4%;height:70px;width:120px;opacity:.28}.portal-tagline{display:none}.portal-logo strong{font-size:clamp(25px,7.2vw,38px)}.portal-logo small{font-size:11px}.portal-layout{display:flex;flex-direction:column}.portal-sidebar{display:grid;grid-template-columns:88px minmax(0,1fr);gap:8px;padding:10px;border-radius:0;border-right:0;border-bottom:2px solid #ffdf7d}.portal-play{grid-row:span 2;width:78px;border:4px double #ffffa2;box-shadow:0 0 0 2px #c86f06,0 4px 6px #92460066}.portal-play span{font-size:22px}.portal-play small{font-size:10px}.vk-portal .title-online-count{justify-self:start;margin:0;min-height:24px;font-size:11px}.portal-divider,.portal-side-decoration{display:none}.portal-nav{display:flex;flex-wrap:wrap;gap:4px}.portal-nav button,.portal-nav a{min-height:33px;font-size:11px;flex:1 1 auto;gap:3px;justify-content:center;padding:5px 6px;border-radius:8px}.portal-nav span{font-size:13px;min-width:12px}.portal-main{padding:10px}.portal-intro{grid-template-columns:1fr;gap:10px}.portal-hero{min-height:0;aspect-ratio:2.05/1}.portal-hero img{object-position:center 56%}.portal-hero h1{font-size:clamp(22px,6vw,34px);margin:9px 11px}.portal-hero-caption{display:none}.portal-account{padding:8px 10px;gap:5px;border-radius:19px}.portal-account h2{font-size:22px}.portal-account-inner{padding:10px}.portal-login label{font-size:13px}.portal-cards{grid-template-columns:1fr}.portal-card{display:grid;grid-template-columns:42% 1fr;grid-template-rows:auto 1fr}.portal-card h3{grid-column:1/-1;font-size:18px}.portal-card>img,.portal-pin-art{aspect-ratio:1.5/1;height:100%;max-height:120px}.portal-card>div:not(.portal-pin-art){align-items:center}.portal-card p{font-size:13px}.portal-footer{flex-direction:column;text-align:center;font-size:10px}.portal-features h2{margin:12px 0 8px}}
+@media(prefers-reduced-motion:reduce){.vk-portal{transition:none}}
+/* The existing secure registration/recovery/account dialogs pick up the portal
+   palette only before the world is entered. Their behaviour is unchanged. */
+#game-shell:has(.vk-portal:not(.hidden):not(.splash-dismissed)) .vk-account-dialog{color:#153b63;background:linear-gradient(145deg,#dbfaff,#91def0);border:4px double #0083a9;border-radius:20px;color-scheme:light}
+#game-shell:has(.vk-portal:not(.hidden):not(.splash-dismissed)) .vk-account-head{border-color:#6cb9d2}
+#game-shell:has(.vk-portal:not(.hidden):not(.splash-dismissed)) .vk-account-head small,#game-shell:has(.vk-portal:not(.hidden):not(.splash-dismissed)) .vk-account-badge{color:#007395;border-color:#5baece}
+#game-shell:has(.vk-portal:not(.hidden):not(.splash-dismissed)) .vk-account-content :is(p,label),#game-shell:has(.vk-portal:not(.hidden):not(.splash-dismissed)) .vk-account-message{color:#153b63}
+#game-shell:has(.vk-portal:not(.hidden):not(.splash-dismissed)) .vk-account-content input{background:white;color:#153b63;border-color:#548aa9}
+#game-shell:has(.vk-portal:not(.hidden):not(.splash-dismissed)) .vk-account-primary{background:linear-gradient(#91e72d,#298705);color:#fff;text-shadow:0 1px #005100;border-color:#66a923}
+#game-shell:has(.vk-portal:not(.hidden):not(.splash-dismissed)) :is(.vk-account-secondary,.vk-account-close,.vk-account-link){color:#075181;border-color:#65a8c7}

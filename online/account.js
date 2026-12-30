@@ -141,7 +141,7 @@ export function createAccountController({
    }finally{bootstrapPromise=null;}
   })();return bootstrapPromise;
  }
- function open(requestedMode){if(disposed||locked)return false;if(!session&&!recovery&&!busy&&['login','register'].includes(requestedMode)){mode=requestedMode;message='';}if(!dialog&&mount&&typeof document!=='undefined')dialog=makeDialog(mount,{close,mode:m=>{if(!busy){mode=m;message='';notify();}},submit,signOut,load:()=>loadProfile().catch(()=>{}),retry:bootstrap});dialog?.open();notify();if(configured&&!client&&!bootstrapPromise)bootstrap();return true;}
+ function open(requestedMode){if(disposed||locked)return false;if(!session&&!recovery&&!busy&&['login','register','reset'].includes(requestedMode)){mode=requestedMode;message='';}if(!dialog&&mount&&typeof document!=='undefined')dialog=makeDialog(mount,{close,mode:m=>{if(!busy){mode=m;message='';notify();}},submit,signOut,load:()=>loadProfile().catch(()=>{}),retry:bootstrap});dialog?.open();notify();if(configured&&!client&&!bootstrapPromise)bootstrap();return true;}
  function close(){if(busy)return false;dialog?.close();return true;}
  async function submit(action,{email,password}){
   if(locked||busy||!client||!configured||disposed)return null;
@@ -366,5 +366,5 @@ export function createAccountController({
  return {bootstrap,open,openLogin,openRegister,close,signOut,loadProfile,saveProfile,economy,visitFortune,rideStart,rideComplete,rideAbort,jungleStart,jungleComplete,jungleAbort,jungleLeaderboard,fireworksStart,fireworksComplete,fireworksAbort,fireworksLeaderboard,fireworksProgress,fireworksChest,piratesTreasureProgress,piratesTreasureOpen,setLocked,dispose,
   // For UI-less tests and custom embedding; same validation and restrictions.
   login:(email,password)=>submit('login',{email,password}),register:(email,password)=>submit('register',{email,password}),requestReset:email=>submit('reset',{email}),updatePassword:password=>submit('recovery',{password}),
-  get client(){return client;},get session(){return recovery?null:session;},get profile(){return profile&&structuredClone(profile);},get configured(){return configured;},get status(){return status();}};
+  get message(){return message;},get client(){return client;},get session(){return recovery?null:session;},get profile(){return profile&&structuredClone(profile);},get configured(){return configured;},get status(){return status();}};
 }
