@@ -274,3 +274,30 @@
 .vk-social-rooftop.is-open[data-mode=chat] .vk-social-panel{bottom:auto;height:min(500px,calc(100% - 115px - var(--vk-chat-keyboard-inset,0px)))}
 
 #game-shell.jungle-open>.vk-social,#game-shell.fireworks-open>.vk-social:not(.vk-social-rooftop){display:none!important}
+
+/* Castle Fireworks is a different full-screen room, not the park HUD.
+   Override the narrow-phone bottom anchor as well as top, so the rail
+   cannot stretch to fill the rooftop. Keep the composer on demand only. */
+.vk-social.vk-social-rooftop .vk-social-rail,
+.vk-social.vk-social-rooftop:not(.is-open) .vk-social-rail{
+  top:max(8px,env(safe-area-inset-top));left:max(8px,env(safe-area-inset-left));
+  right:auto;bottom:auto;width:max-content;height:auto;max-width:calc(100% - 64px);
+  transform:none;align-items:center;gap:5px;
+}
+.vk-social.vk-social-rooftop .vk-social-launch{
+  flex:0 0 auto;flex-direction:row;width:auto;height:40px;min-height:40px;max-height:40px;
+  padding:5px 9px;gap:5px;white-space:nowrap;
+}
+.vk-social.vk-social-rooftop:not(.is-open) .vk-social-preview.vk-social-inline{display:none!important}
+.vk-social.vk-social-rooftop.is-open[data-mode=chat] .vk-social-preview.vk-social-inline{
+  display:flex;bottom:calc(8px + env(safe-area-inset-bottom) + var(--vk-chat-keyboard-inset,0px));
+}
+.vk-social.vk-social-rooftop.is-open[data-mode=chat] .vk-social-panel{
+  top:auto;bottom:calc(60px + env(safe-area-inset-bottom) + var(--vk-chat-keyboard-inset,0px));
+  height:min(500px,calc(100% - 120px - env(safe-area-inset-top) - env(safe-area-inset-bottom) - var(--vk-chat-keyboard-inset,0px)));
+}
+@media(max-width:600px) and (orientation:portrait){
+  .fw-lobby-open:has(.vk-social-rooftop:not([hidden])) .fw-lobby-banner{
+    top:max(65px,calc(57px + env(safe-area-inset-top)));
+  }
+}

@@ -200,8 +200,23 @@ export function buildCastleGroundFloor(scene,shadows){
  // mounted on a wood backing plate on the door rather than hovering at
  // the stair foot or interrupting the walkway.
  ball('gold',x,spring+rise+.08,doorZ+.105,.085,.13,.055);
- box('doorOak',x,sill+1.48,doorZ+.027,1.73,.43,.060);
- label('gallery-upstairs-direction','GALERIE DU CHÂTEAU','↑  CASTLE GALLERY',x,sill+1.48,doorZ+.061,1.67,.38,Math.PI);
+ // Gilded enamel attraction plaque, fitted to the existing door leaf.
+ // The title names the actual destination; the lower line retains the
+ // gallery's French name and upward direction. All trim is visual only.
+ const signY=sill+1.49,signZ=doorZ+.078;
+ box('doorOak',x,signY,doorZ+.043,1.88,.62,.095);
+ box('gold',x,signY,signZ,1.80,.56,.045);
+ label('gallery-upstairs-direction','CASTLE FIREWORKS','↑  GALERIE DU CHÂTEAU',x,signY,signZ+.026,1.75,.51,Math.PI,'#263e58');
+ for(const side of [-1,1]){
+  ball('gold',x+side*.90,signY,signZ+.045,.049,.049,.026);
+  ball('gold',x+side*.78,signY+.32,signZ,.055,.055,.032);
+ }
+ // Small central heraldic sunburst above the plaque.
+ for(let j=0;j<8;j++){
+  const a=j*Math.PI/4;
+  rod('gold',[x+.035*Math.cos(a),signY+.35+.035*Math.sin(a),signZ],[x+.105*Math.cos(a),signY+.35+.105*Math.sin(a),signZ],.012);
+ }
+ ball('gold',x,signY+.35,signZ,.045,.045,.028);
  // Heraldic banners and narrow ornamental pilasters dress the stone hall.
  for(const s of [-1,1])for(const Z of [-75.05,-86.32]){
   const X=s*6.025;
