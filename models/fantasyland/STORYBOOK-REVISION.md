@@ -68,7 +68,7 @@ portal/Imports/low-memory carousel mesh APIs are preserved.
 
 Conservative NullEngine without hardware instancing, including exact
 optimized portals/Imports, latest compact Sir Mickey and all new rear
-geometry: 264160 vertices, 229878 triangles, 350 nodes, 328 meshes,
+geometry: 259984 vertices, 227638 triangles, 350 nodes, 328 meshes,
 8851840 estimated texture bytes (8.44 MiB). Two complete load/unload
 cycles remove all room-owned meshes, nodes, materials, textures and lights;
 explicit GC heap after unload ~57/68 MiB. All geometry finite and indices
@@ -76,3 +76,5 @@ valid. Both 0.34 and 0.50 body-radius BFS reach 19 ride, seat, return and
 Sir Mickey points. Actual Chromium iPhone-UA/touch rendering is a desktop
 software proxy, not certification on physical iOS Safari. Final integrated
 portal/ride/retail checks are separate from these allocation measurements.
+
+Independent actual combined guest iPhone-UA Chromium app (latest live front/rear hotfix, before final smaller exterior correction) streamed the real rear at 150.73→159.25 MiB texture estimate (+8.52 MiB), 245665 rear vertices, 449 crown instances, 383 rear nodes; Sir Mickey room entry suspended twilight and exit restored it, real 220-credit purchase and duplicate block verified. Actual desktop software proxy, not physical iPhone Safari.
