@@ -35,8 +35,8 @@ import {parkMapBounds,parkMapProjection,mapZoneName,mapHeadingVector} from "./mo
 import {grantCharacterMaster,characterMasterJournal} from "./models/character-master/quest.js?v=1";
 import {clothing,kits,owned,equip,buyClothing,slots} from "./wardrobe.js?v=motors1";
 import {parkBoundaryBlocks,buildParkBoundaryFences} from "./models/main-street/park-boundary.js?v=wide2";
-import {buildParisCastle} from "./models/castle/castle.js?v=rearcastle1";
-import {buildFantasylandForecourt} from "./models/fantasyland/forecourt.js?v=carouselreverse1";
+import {buildParisCastle} from "./models/castle/castle.js?v=rearstone2";
+import {buildFantasylandForecourt} from "./models/fantasyland/forecourt.js?v=rearstone2";
 import {buildPiratesTreasureRoom,buildPiratesPortal} from "./models/pirates-treasure/room.js?v=wide2";
 import {piratesRoom,piratesSpawn,piratesReturn,piratesPortal,piratesChests,nearPiratesPortal,nearPiratesExit,piratesPortalBlocks,piratesRoomBlocks,nearestPiratesChest,piratesCameraRadius,drawPiratesMap} from "./models/pirates-treasure/layout.js?v=wide2";
 import {createPiratesTreasureUI} from "./ui/pirates-treasure.js?v=1";
