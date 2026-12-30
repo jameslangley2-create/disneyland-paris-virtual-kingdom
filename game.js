@@ -71,8 +71,8 @@ import {room as lobbyRoom,roomSpawn,lobbyReturn,lobbyEntry,lobbyBlocks,lobbyEntr
 import { finishEsplanade } from "./esplanade-materials.js?v=03";
 import {getLanyardVisible,setLanyardVisible} from "./models/guest/rigged/actor.js?v=1";
 import {createExplorer,prepareClassic} from "./avatar.js?v=motors1";
-import {parkNews,recentParkNews} from "./models/esplanade/park-news.js?v=storycourt1";
-import {pavilionClock,newsPoster,standards} from "./models/esplanade/details.js?v=storycourt1";
+import {parkNews,recentParkNews} from "./models/esplanade/park-news.js?v=vmkpromo1";
+import {pavilionClock,newsPoster,standards} from "./models/esplanade/details.js?v=vmkpromo1";
 import {amongFlowers} from "./models/esplanade/court.js";
 import {buildAdvertisingBoards,advertisingBlocks,advertisingCameraRadius} from "./models/esplanade/advertising.js?v=piratead1";
 import {buildFountain,fountainRadius} from "./models/esplanade/fontaine.js?v=seats1";
@@ -2959,7 +2959,7 @@ if(world.fantasylandRoom){
     world.player.position.y=0;
     castleLoading.dataset.zone=rear?"fantasyland":"main-street";castleLoading.style.setProperty("--zone-progress","12%");
     castleLoading.querySelector(".castle-loading-caption strong").textContent=rear?"Entering Fantasyland":"Returning to Main Street";
-    castleLoading.querySelector(".castle-loading-caption > small").textContent=rear?"A kingdom of fairy tales awaits…":"The park is waiting for you…";
+    castleLoading.querySelector(".castle-loading-caption > small").textContent="Loading area…";
     castleLoading.classList.remove("hidden");el("game-shell").classList.add("zone-loading");
     multiplayer?.update({visible:false});
   },
