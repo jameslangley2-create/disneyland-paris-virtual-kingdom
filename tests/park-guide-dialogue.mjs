@@ -77,8 +77,8 @@ const result=new Function("assert","B","shopForGuide","guideLayout","guideDirect
   assert.match(elements.line.textContent,/temporary pirate doorway.*Fantasyland/);assert.equal(replies[0].textContent,"What can I win?");
   replies[0].click();assert.match(elements.line.textContent,/five chests.*same odds/);assert.match(elements.line.textContent,/one key for one opening per UK day/);
   assert.match(elements.line.textContent,/80%.*100 coins/);assert.match(elements.line.textContent,/18%.*250 coins.*pin you don’t own/);assert.match(elements.line.textContent,/2%.*Pirate Treasure Hat/);
-  assert.match(replies[1].textContent,/quests/);replies[1].click();assert.equal(openedPanel,"quest");
-  closePanel();assert.equal(document.activeElement,replies[1]);replies[3].click();updateInteraction(.05);assert.equal(interaction,null);assert(camera.attached);
+  assert(replies[1].classList.contains("hidden"));assert(replies[1].disabled);replies[1].click();assert.notEqual(openedPanel,"quest");
+  replies[3].click();updateInteraction(.05);assert.equal(interaction,null);assert(camera.attached);
   beginInteraction("guide",admission);updateInteraction(.05);assert(replies[0].classList.contains("hidden"));assert(replies[0].disabled);exit();
   return releases;
 `)(assert,B,shopForGuide,guideLayout,guideDirections,atAdmission,()=>anniversaryDialogue(Date.parse("2027-01-01T12:00:00Z")));

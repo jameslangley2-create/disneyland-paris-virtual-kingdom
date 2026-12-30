@@ -1,0 +1,12 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8'),game=read('game.js'),html=read('index.html'),profile=read('ui/character-profile.js');
+assert.doesNotMatch(html,/data-panel="quest"/);
+assert.doesNotMatch(profile,/\["Quests","quests"\]/);
+assert.match(game,/function openPanel\(type\)\{if\(type==="quest"\|\|caseysChallengeActive\(\)\)return;/);
+assert.match(game,/replies\[1\]\.classList\.toggle\("hidden",!guide\);replies\[1\]\.disabled=!guide/);
+assert.doesNotMatch(game,/CreateTorus\("(?:castle-discovery-ring|emporium-discovery-ring|emergency-castle-marker|emergency-shop-marker|recovery-marker|recovery-shop-marker)"/);
+assert.match(game,/discover\("castle","Sleeping Beauty Castle"\)/);
+assert.match(game,/discover\("emporium","Main Street Emporium"\)/);
+assert.match(game,/grantCharacterMaster/);
+console.log('PASS no quest menus or gold discovery torus meshes; existing discovery and Character Master reward mechanisms remain.');

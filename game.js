@@ -68,8 +68,8 @@ import {room as lobbyRoom,roomSpawn,lobbyReturn,lobbyEntry,lobbyBlocks,lobbyEntr
 import { finishEsplanade } from "./esplanade-materials.js?v=03";
 import {getLanyardVisible,setLanyardVisible} from "./models/guest/rigged/actor.js?v=1";
 import {createExplorer,prepareClassic} from "./avatar.js?v=piratehat1";
-import {parkNews,recentParkNews} from "./models/esplanade/park-news.js?v=caseyswalk1";
-import {pavilionClock,newsPoster,standards} from "./models/esplanade/details.js?v=caseyswalk1";
+import {parkNews,recentParkNews} from "./models/esplanade/park-news.js?v=questpause1";
+import {pavilionClock,newsPoster,standards} from "./models/esplanade/details.js?v=questpause1";
 import {amongFlowers} from "./models/esplanade/court.js";
 import {buildAdvertisingBoards,advertisingBlocks,advertisingCameraRadius} from "./models/esplanade/advertising.js?v=piratead1";
 import {buildFountain,fountainRadius} from "./models/esplanade/fontaine.js?v=seats1";
@@ -98,7 +98,7 @@ import {roomForWorld,socialGroundY} from "./online/social-rooms.js?v=jungleDock1
 import {createPeerAvatar} from "./online/peer-avatar.js?v=caseysterrace1";
 import {createSocialUI} from "./online/social-ui.js?v=public-profile1";
 import {fetchPublicCharacter} from "./online/public-profile.js?v=piratestreasure1";
-import {createCharacterProfile} from "./ui/character-profile.js?v=mapless1";
+import {createCharacterProfile} from "./ui/character-profile.js?v=questpause1";
 import {renderShopCatalogue} from "./ui/emporium-shop.js?v=vmk-catalogue1";
 import {catalogueFor,shopForGuide,outdoorShopPoints} from "./ui/shop-catalogue.js?v=anniversary1";
 import {pinById,pinArtwork} from "./models/pins/catalogue.js?v=caseyschallenge1";
@@ -1171,8 +1171,8 @@ for(const side of [-1,1]){
     buildGallery:()=>buildCastleGallery(scene,shadows),buildCavern:()=>buildDragonCavern(scene,shadows)}:null;
   const parkGuides=[],pendingParkGuides=[...guideLayout,...(lobby?[hotelReceptionist]:[]),...(caseys?[caseysAttendant]:[]),...(storybook?[storyBookseller]:[]),...(emporium?[esmeralda,emporiumKeeper]:[]),...(boutique?[boutiqueKeeper]:[]),...(disneyCo?[{...disneyCoKeeper,disneyCo:true,shopkeeper:true}]:[]),...(candy?[{...candyAttendant,candy:true,shopkeeper:true}]:[]),...(town&&mainStreet?meetHandlers:[])];
   const camera=new BABYLON.ArcRotateCamera("third-person-camera",Math.PI/2,1.358,13,new BABYLON.Vector3(0,1.5,123),scene);camera.attachControl(canvas,true);camera.lowerRadiusLimit=7;camera.upperRadiusLimit=20;camera.lowerBetaLimit=.55;camera.upperBetaLimit=1.48;camera.wheelPrecision=45;camera.panningSensibility=0;camera.inertia=.82;camera.fov=1.04;scene.activeCamera=camera;
-  const castleMarker=BABYLON.MeshBuilder.CreateTorus("castle-discovery-ring",{diameter:5,thickness:.12,tessellation:32},scene);castleMarker.position.set(0,.16,mainStreet?street.castleZ+12:-11);castleMarker.rotation.x=Math.PI/2;castleMarker.material=gold;if(castlePlaza)castleMarker.setEnabled(false); // discovery is automatic; keep the landmark view clear
-  const shopMarker=BABYLON.MeshBuilder.CreateTorus("emporium-discovery-ring",{diameter:4,thickness:.12,tessellation:32},scene);shopMarker.position.set(mainStreet?11:-17,.16,mainStreet?7:11);shopMarker.rotation.x=Math.PI/2;shopMarker.material=gold;
+  const castleMarker=new BABYLON.TransformNode("castle-discovery-ring-hidden",scene);
+  const shopMarker=new BABYLON.TransformNode("emporium-discovery-ring-hidden",scene);
   // Receive soft contact shadows across the main walkable surfaces.
   [ground,plaza,path].forEach(m=>m.receiveShadows=true);
   // Hub floor is created inside the isolated hub block; retrieve it by name here.
@@ -1224,8 +1224,8 @@ function makeEmergencyScene(){
  const floor=BABYLON.MeshBuilder.CreateGround("emergency-ground",{width:100,height:100},scene);floor.material=mat(scene,"emergency-floor","#8b9c86");
  const player=new BABYLON.TransformNode("emergency-player",scene);player.position.set(0,0,10);const avatarParts=createFallbackAvatar(scene,player);
  const camera=new BABYLON.ArcRotateCamera("emergency-camera",-Math.PI/2,1.15,10,new BABYLON.Vector3(0,1.5,10),scene);camera.attachControl(canvas,true);scene.activeCamera=camera;
- const marker=BABYLON.MeshBuilder.CreateTorus("emergency-castle-marker",{diameter:2,thickness:.15},scene);marker.position.set(0,.2,-12);marker.material=mat(scene,"emergency-marker","#e8c77b");
- const shopMarker=BABYLON.MeshBuilder.CreateTorus("emergency-shop-marker",{diameter:2,thickness:.15},scene);shopMarker.position.set(-8,.2,0);shopMarker.material=mat(scene,"emergency-shop","#e8c77b");
+ const marker=new BABYLON.TransformNode("emergency-castle-marker-hidden",scene);
+ const shopMarker=new BABYLON.TransformNode("emergency-shop-marker-hidden",scene);
  const leftGatePivot=new BABYLON.TransformNode("emergency-left-gate",scene),rightGatePivot=new BABYLON.TransformNode("emergency-right-gate",scene);
  const jet=BABYLON.MeshBuilder.CreateCylinder("fountain-jet",{height:1,diameter:.1},scene);jet.position.y=2;
  const top=BABYLON.MeshBuilder.CreateSphere("fountain-top",{diameter:.4},scene);top.position.y=2.7;
@@ -1245,8 +1245,8 @@ function makeRecoveryScene(){
   const player=new BABYLON.TransformNode("player",scene);player.position.set(0,0,123);player.rotation.y=Math.PI;
   const avatarParts=createDetailedAvatar(scene,player);
   const camera=new BABYLON.ArcRotateCamera("recovery-third-person-camera",Math.PI/2,1.358,13,new BABYLON.Vector3(0,1.5,123),scene);camera.attachControl(canvas,true);camera.lowerRadiusLimit=7;camera.upperRadiusLimit=20;camera.lowerBetaLimit=.55;camera.upperBetaLimit=1.48;camera.panningSensibility=0;camera.inertia=.82;
-  const marker=BABYLON.MeshBuilder.CreateTorus("recovery-marker",{diameter:3,thickness:.25},scene);marker.position.set(0,.4,-18);marker.material=mat(scene,"recovery-marker-mat","#e8c77b");
-  const shopMarker=BABYLON.MeshBuilder.CreateTorus("recovery-shop-marker",{diameter:2,thickness:.2},scene);shopMarker.position.set(-17,.4,11);shopMarker.material=mat(scene,"recovery-shop-mat","#e8c77b");
+  const marker=new BABYLON.TransformNode("recovery-marker-hidden",scene);
+  const shopMarker=new BABYLON.TransformNode("recovery-shop-marker-hidden",scene);
   const leftGatePivot=new BABYLON.TransformNode("recovery-left-gate",scene),rightGatePivot=new BABYLON.TransformNode("recovery-right-gate",scene);
   return {scene,player,camera,castleMarker:marker,shopMarker,leftGatePivot,rightGatePivot,avatarParts};
 }
@@ -2461,7 +2461,7 @@ async function buyShopItem(item){
   if(activePanelType==="shop"&&!ui.panel.classList.contains("hidden")&&state.activeShop===id)showShopCatalogue();
  }
 }
-function openPanel(type){if(caseysChallengeActive())return;
+function openPanel(type){if(type==="quest"||caseysChallengeActive())return;
   if(admissionScan||jungleUI?.isOpen()||piratesUI?.isOpen||snowWhiteSession||fireworksUI?.isOpen())return;
   socialUI?.close();characterProfile?.close();
   activePanelType=type;
@@ -2738,7 +2738,7 @@ function beginInteraction(kind,guide=null){if(caseysChallengeActive())return;
   replies[0].classList.toggle("hidden",kind!=="host");replies[0].disabled=kind!=="host";
   replies[0].textContent=phoebeDialogue.treasureLabel;
   if(guide?.caseys){replies[0].classList.remove("hidden");replies[0].disabled=false;replies[0].textContent="View Casey’s Menu";}
-  replies[1].disabled=false;replies[1].textContent=guide?guide.moreLabel:"What quests do I have?";
+  replies[1].classList.toggle("hidden",!guide);replies[1].disabled=!guide;replies[1].textContent=guide?guide.moreLabel:"";
   replies[2].textContent=guide?(guide.admissionStaff&&!state.gateOpened?"Help me enter the park":"Where should I go now?"):"Tell me about the park";
   if(guide?.fortune)refreshFortuneOffer();else{byId("hotel-pin-offer")?.classList.add("hidden");if(shopForGuide(guide))replies[1].textContent="Browse Shop";if(guide?.anniversaryHost)replies[2].textContent="Tell me about the anniversary pins";}
   if(kind!=="host"&&kind!=="guide"){
@@ -2840,16 +2840,15 @@ replies[1].addEventListener("click",()=>{
     else if(interaction.guide.fortune)readEsmeraldaFortune();
     else if(interaction.guide.meetHandler){
       if(meetGreets?.checkIn(interaction.guide.meetId)){
-        byId("line").textContent="You’re checked in! Follow the golden queue markers to the photo spot and select Meet "+meetQueues.find(q=>q.id===interaction.guide.meetId).character+". Your first greeting earns 100 Park Coins.";
+        byId("line").textContent="You’re checked in! Follow the queue route to the photo spot and select Meet "+meetQueues.find(q=>q.id===interaction.guide.meetId).character+". Your first greeting earns 100 Park Coins.";
         replies[1].textContent="Checked in";
       }else byId("line").textContent="Come a little closer to the queue entrance to check in.";
     }
     else byId("line").textContent=interaction.guide.more;
     return;
   }
-  if(interaction.kind!=="host")return;
-  interaction.back=1;
-  conversation.classList.add("hidden");openPanel("quest");byId("close-panel").focus();
+  // Quest journal is temporarily hidden. Host quest progress remains saved.
+  return;
 });
 replies[2].addEventListener("click",()=>{
   if(!interaction||!interaction.ready||interaction.closing)return;
@@ -3281,7 +3280,6 @@ engine.runRenderLoop(()=>{
   }
   if(!indoorRoom()&&Math.hypot(p.x,p.z-(world.mainStreet?street.castleZ+12:18))<12){discover("castle","Sleeping Beauty Castle");}
   if(!indoorRoom()&&Math.hypot(p.x-(world.mainStreet?11:-17),p.z-(world.mainStreet?7:11))<10){discover("emporium","Main Street Emporium");}
-  world.castleMarker.rotation.z+=dt*.5;world.shopMarker.rotation.z-=dt*.5;
   if(prefs.fps&&(fpsTime+=dt)>.5){fpsTime=0;fpsLabel.textContent=Math.round(engine.getFps())+" FPS";}
   const mapNow=performance.now();
   if(mapNow-lastMapPaint>=100){
