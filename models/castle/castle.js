@@ -591,8 +591,9 @@ export function buildParisCastle(scene,shadows,{tourReady=false,walkThrough=fals
    // placing any surface in the playable vaulted space.
    const capTop=side<0?10.12:12.15;
    const capBottom=castleHall.ceiling+.08;
-   box('stone','#afa89a',side*4.77,(capBottom+capTop)/2,-82.08,3.22,capTop-capBottom,9.78);
-   box('trim',copingTone,side*4.78,capTop-.055,-82.08,3.30,.13,9.88);
+   const capX=side<0?-4.65:5.15,capZ=side<0?-82.26:-82.15,capW=side<0?5.4:5.5,capD=side<0?9.60:8.30;
+   box('stone','#afa89a',capX,(capBottom+capTop)/2,capZ,capW,capTop-capBottom,capD);
+   box('trim',copingTone,capX,capTop-.055,capZ,capW+.08,.13,capD+.08);
    // Rear solid spandrels are beyond the wider hall end, with the
    // central 5.18m Gothic opening preserved through every course.
    box('stone',ashlarTone,side*5.11,4.19,-89.08,4.18,8.38,3.10);
