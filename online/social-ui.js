@@ -109,7 +109,7 @@ export function createSocialUI({host,sendChat,friendAction,reportMessage,getPeer
   function chatNotice(message){inlineFeedback.textContent=message;}
   function refreshChatInputs(){submit.disabled=!enabled||chatConnection.state!=="online"||!chatConnection.zone||!chatText(search.value)||pending.has("chat");}
   search.addEventListener("input",()=>{chatNotice("");refreshChatInputs();});
-  search.addEventListener("focus",()=>{onTyping(true);updateKeyboardInset();if(chatConnection.state!=="online")chatNotice("Chat is disconnected or connecting. You may type a draft, then send when connected.");else if(!inlineFeedback.textContent)chatNotice("Filtered chat. Please be kind and do not share personal information or links.");});
+  search.addEventListener("focus",()=>{onTyping(true);updateKeyboardInset();if(chatConnection.state!=="online")chatNotice("Chat is disconnected or connecting. You may type a draft, then send when connected.");});
   search.addEventListener("blur",()=>{onTyping(false);updateKeyboardInset();});
   search.addEventListener("keydown",e=>{if(e.key==="Escape"){e.preventDefault();e.stopPropagation();search.blur();if(!mode)onLeaveComposer();}else if(e.key==="Enter"&&e.isComposing){e.preventDefault();e.stopPropagation();}});
   preview.addEventListener("submit",async event=>{

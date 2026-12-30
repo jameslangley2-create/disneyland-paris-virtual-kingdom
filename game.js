@@ -107,7 +107,7 @@ import {localGuestPreviewAllowed,canEnterPark,entryGateView} from "./online/entr
 import {createSocialPresence} from "./online/social-presence.js?v=widefantasy1";
 import {roomForWorld,socialGroundY} from "./online/social-rooms.js?v=wide2";
 import {createPeerAvatar} from "./online/peer-avatar.js?v=motors1";
-import {createSocialUI} from "./online/social-ui.js?v=favpins1";
+import {createSocialUI} from "./online/social-ui.js?v=quietfocus1";
 import {fetchPublicCharacter} from "./online/public-profile.js?v=favpins1";
 import {createCharacterProfile} from "./ui/character-profile.js?v=pinbook2";
 import {renderShopCatalogue} from "./ui/emporium-shop.js?v=motors1";
