@@ -133,5 +133,5 @@ export function groomedStyles(locks,scalp){
     waves.push([[x*.84,.212,z*.79,w*.35],[x,.146,z,w],[x+s*.038,-.035,z+.023,w*.94],
       [x-s*.012,-.25,z+.042,w*.83],[x+s*.043,-l+.115,z+.081,w*.62],[x+s*.014,-l,z+.071,.002]]);
   }
-  return {"textured crop":[locks("groom-textured-crop",crop)],"taper fade":[locks("groom-taper-fade",fade)],"slick back":[locks("groom-slick-back",slick)],"layered waves":[locks("groom-layered-waves",waves)],"buzz cut":[],"bald":[]};
+  return {"textured crop":[locks("groom-textured-crop",crop)],"taper fade":[locks("groom-taper-fade",fade)],"slick back":[locks("groom-slick-back",slick)],"layered waves":[],"buzz cut":[],"bald":[]};
 }

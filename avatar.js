@@ -1,3 +1,4 @@
+import {PORTRAIT_HAIR_STYLES,buildPortraitHair} from "./models/guest/portrait-hair.js?v=1";
 import {MOTORS_TOPS,MOTORS_BOTTOMS,isMotorsHat,createMainStreetCollection} from "./models/guest/main-street-collection.js?v=1";
 import {SORCERER_FLEECE_STYLE,buildSorcererFleece} from "./models/guest/sorcerer-fleece.js?v=1";
 import {PIRATE_TREASURE_HAT_STYLE,buildPirateTreasureHat} from "./models/guest/pirate-treasure-hat.js?v=1";
@@ -555,7 +556,7 @@ export function createExplorer(scene, player, appearance, simple = false, studio
   }
   const strands=(n,fn)=>Array.from({length:n},(_,i)=>fn(i,i/(n-1)));
   const sidesOf=fn=>[-1,1].flatMap(fn);
-  const classicLocks=[locks("swept-lock",strands(10,(i,t)=>[
+  const classicLocks=studio?[]:[locks("swept-lock",strands(10,(i,t)=>[
     [-.31,.21+.06*t,.144,.006],[-.238,.294+.080*t,.24-.1*t,.028],
     [-.083,.310+.132*t,.334-.17*t,.028],[.093,.286+.138*t,.348-.19*t,.029],
     [.22,.235+.126*t,.294-.17*t,.022],[.319,.148+.159*t,.141,.003]
@@ -566,7 +567,7 @@ export function createExplorer(scene, player, appearance, simple = false, studio
     [s*.356,.016+.165*t,.05-.13*t,.002]
   ])));
   groups.classic.push(...classicLocks);
-  groups.long.push(part);
+  if(!studio)groups.long.push(part);
   groups.bun.push(part);
   function cascade(name,length,curl){
     return locks(name,sidesOf(s=>strands(9,(i,t)=>{
@@ -581,7 +582,7 @@ export function createExplorer(scene, player, appearance, simple = false, studio
       });
     })));
   }
-  groups.long.push(cascade("long-lock",.941,false));
+  if(!studio)groups.long.push(cascade("long-lock",.941,false));
   const temples=studio?locks("temple",[-1,1].map(s=>[
     [s*.217,.238,.184,.009],[s*.295,.195,.183,.043],[s*.335,.125,.117,.041],
     [s*.349,.066,.080,.022],[s*.344,.007,.076,.004]
@@ -1026,11 +1027,11 @@ export function createExplorer(scene, player, appearance, simple = false, studio
     }
   });
   groups.crop=[temples];
-  groups.ponytail=[part,locks("pony",strands(9,(i,t)=>{
+  groups.ponytail=studio?[]:[part,locks("pony",strands(9,(i,t)=>{
     const a=t*5.8;
     return [[0,.242,-.302,.048],[.047*Math.cos(a),.21,-.43+.05*Math.sin(a),.043],[.095*Math.cos(a),-.054,-.498+.08*Math.sin(a),.065],[.081*Math.cos(a),-.406,-.473+.076*Math.sin(a),.057],[.11*Math.cos(a),-.652+.041*Math.sin(i),-.574,.003]];
   }))];
-  groups.bob=[part,cascade("bob",.618,false)];
+  groups.bob=studio?[]:[part,cascade("bob",.618,false)];
   groups["side part"]=[temples,locks("part",strands(9,(i,t)=>[
     [.19,.305+.09*t,.21-.09*t,.016],[.094,.34+.112*t,.309-.15*t,.044],
     [-.103,.292+.18*t,.343-.16*t,.05],[-.26,.207+.171*t,.268-.137*t,.045],
@@ -1038,11 +1039,22 @@ export function createExplorer(scene, player, appearance, simple = false, studio
   ]))];
   groups["twin buns"]=[part];
   for(const s of sides)groups["twin buns"].push(ball("double-bun",s*.295,.315,-.232,.317,.314,.325,hair,skinHead));
-  groups["curly bob"]=[curls,cascade("bob-wave",.612,true)];
-  groups["long curls"]=[curls,cascade("wave",.971,true)];
+  groups["curly bob"]=studio?[]:[curls,cascade("bob-wave",.612,true)];
+  groups["long curls"]=studio?[]:[curls,cascade("wave",.971,true)];
   if(studio?.groomedStyles){
     Object.assign(groups,studio.groomedStyles(locks,scalpPoint));
-    groups["layered waves"].unshift(part);
+    groups["layered waves"]=[];
+  }
+  const builtPortraitHair=new Set();
+  function ensurePortraitHair(style){
+    if(!studio||!PORTRAIT_HAIR_STYLES.includes(style)||builtPortraitHair.has(style))return;
+    builtPortraitHair.add(style);
+    const peerAction=root.getChildMeshes().find(m=>m.isPickable&&m.actionManager)?.actionManager;
+    const parts=buildPortraitHair({B,scene,skinHead,hair,add,simple:simple||!!globalThis.window?.matchMedia?.("(pointer:coarse)")?.matches,style});
+    for(const mesh of parts){if(peerAction){mesh.isPickable=true;mesh.actionManager=peerAction;}}
+    // Reuse the short temples with classic only. Other styles already
+    // carry their own continuous crown and lower fall.
+    groups[style]=style==="classic"?[temples,...parts]:parts;
   }
   root.scaling.set(simple?.84:.83,simple?1:.965,simple?.93:.94);
   skinHead.position.y=2.59;
@@ -1055,8 +1067,8 @@ export function createExplorer(scene, player, appearance, simple = false, studio
     textile(pants,a.bottoms==="jeans"?denim:wool);
     textile(pantsEdge,a.bottoms==="jeans"?denim:rib,.023);
     if(studio){
-      const buzz=a.hairStyle==="buzz cut",fade=a.hairStyle==="taper fade";
-      hairCap.setEnabled(a.hairStyle!=="bald");
+      const buzz=a.hairStyle==="buzz cut",fade=a.hairStyle==="taper fade",portrait=PORTRAIT_HAIR_STYLES.includes(a.hairStyle),hardHat=(a.hat?.endsWith("cap")||a.hat==="safari"||a.hat===PIRATE_TREASURE_HAT_STYLE||a.hat===FIREWORKS_CHAMPION_HAT_STYLE||isMotorsHat(a.hat));
+      hairCap.setEnabled(a.hairStyle!=="bald"&&(!portrait||hardHat));
       hairCap.scaling.set(buzz?.936:fade?.956:1,buzz?.945:fade?.974:1,buzz?.944:fade?.967:1);
     }
     for(const slot of slots)for(const part of slot.parts)part.setEnabled(slot.values.includes(a[slot.key]));
@@ -1097,8 +1109,9 @@ export function createExplorer(scene, player, appearance, simple = false, studio
       if(mesh.name==="avatar-cuff-button")mesh.setEnabled(!wearsSorcerer&&!["letter","varsity","hoodie","breton","sweater"].includes(a.outfitStyle));
       if(mesh.name==="avatar-thigh")mesh.material=["shorts","skirt"].includes(a.bottoms)?skin:pants;
       if(mesh.name==="avatar-trouser-crease")mesh.setEnabled(a.bottoms==="chinos");
-      if((a.hat?.endsWith("cap")||a.hat==="safari"||wearsPirate||wearsMotorsHat)&&/^avatar-(swept-quiff|swept-lock|part|soft-curl|high-curls|swept-coil|textured-tousle|double-bun|hair-bun|bun-wrap|groom-)/.test(mesh.name))mesh.setEnabled(false);
-      if(wearsChampion&&/^avatar-(high-curls|swept-coil|textured-tousle|double-bun|hair-bun|bun-wrap|groom-)/.test(mesh.name))mesh.setEnabled(false);
+      if((a.hat?.endsWith("cap")||a.hat==="safari"||wearsPirate||wearsMotorsHat)&&(/^avatar-(swept-quiff|swept-lock|part|soft-curl|high-curls|swept-coil|textured-tousle|double-bun|hair-bun|bun-wrap|groom-)/.test(mesh.name)||mesh.metadata?.crown))mesh.setEnabled(false);
+      if(mesh.metadata?.hatOnly&&!(a.hat?.endsWith("cap")||a.hat==="safari"||wearsPirate||wearsMotorsHat||wearsChampion))mesh.setEnabled(false);
+      if(wearsChampion&&(/^avatar-(high-curls|swept-coil|textured-tousle|double-bun|hair-bun|bun-wrap|groom-)/.test(mesh.name)||mesh.metadata?.crown))mesh.setEnabled(false);
     }
     if(!mainStreetCollection&&(MOTORS_TOPS.includes(a.outfitStyle)||MOTORS_BOTTOMS.includes(a.bottoms)||wearsMotorsHat)){
       mainStreetCollection=createMainStreetCollection({B,scene,meshes,simple,studio,torso,torsoRig,legs,hips,skinHead,armPivots,elbowPivots,legPivots,kneePivots,skin,coat,coatEdge,pants,pantsEdge,shirt,loft,surface,ball,cord,node,bindLimb,frontAt,frontSampler,add,material:m});
@@ -1283,7 +1296,7 @@ export function createExplorer(scene, player, appearance, simple = false, studio
     }
     syncPoseJoints();
   }
-  const result={wave,syncPoseJoints,canSit:true,simple,neck,ankles,wrists,grips,dress,root,updatePose,head:skinHead,torsoRig,torso,hips,armPivots,legPivots,elbowPivots,kneePivots,meshes,groups,outfits,materials:{nails,skin,complexion,inner,hair,brow,coat,coatEdge,pants,pantsEdge,lip,mouth},fill};
+  const result={wave,syncPoseJoints,ensurePortraitHair,canSit:true,simple,neck,ankles,wrists,grips,dress,root,updatePose,head:skinHead,torsoRig,torso,hips,armPivots,legPivots,elbowPivots,kneePivots,meshes,groups,outfits,materials:{nails,skin,complexion,inner,hair,brow,coat,coatEdge,pants,pantsEdge,lip,mouth},fill};
   if(lanyardRoot)result.setLanyard=visible=>lanyardRoot.setEnabled(!!visible);
   result.apply=avatar=>{
     applyExplorerAppearance(result,avatar);
@@ -1315,6 +1328,8 @@ export function applyExplorerAppearance(p,a) {
   m.hair.diffuseColor=h;m.brow.diffuseColor=tint(h,.78,.78,.78);
   m.coat.diffuseColor=o;m.coatEdge.diffuseColor=tint(o,.81,.85,.90);
   m.pants.diffuseColor=t;m.pantsEdge.diffuseColor=tint(t,.77,.8,.84);
+  // New authored hairstyles are generated only when selected.
+  p.ensurePortraitHair?.(a.hairStyle);
   // Shared details can be members of multiple hair options; enable their union exactly once.
   const activeHair=new Set(p.groups[a.hairStyle]||p.groups.classic);
   new Set(Object.values(p.groups).flat()).forEach(mesh=>mesh.setEnabled(activeHair.has(mesh)));
@@ -1322,7 +1337,7 @@ export function applyExplorerAppearance(p,a) {
   const feminine=a.gender==="female";
   p.torsoRig.scaling.x=feminine?.982:1;
   p.hips.scaling.set(feminine?.99:.981,1,.945);
-  p.head.scaling.set((feminine?.617:.644)*(a.face==="round"?1.09:a.face==="angular"?.96:1),a.face==="angular"?.675:a.face==="round"?.619:.649,.652);
+  p.head.scaling.set((feminine?.617:.644)*(a.face==="round"?1.09:a.face==="angular"?.96:a.face==="heart"?.95:a.face==="adventurer"?1.055:1),a.face==="angular"?.675:a.face==="round"?.619:a.face==="heart"?.665:a.face==="charming"?.635:.649,.652);
   if(!p.simple)p.head.scaling.scaleInPlace(.874);
   p.dress(a);
   p.armPivots.forEach((arm,i)=>{arm.position.x=(i===0?-1:1)*(feminine?.376:.392);arm.position.y=2.132;});
