@@ -32,7 +32,7 @@ export function createSnowWhiteRide(scene,{reducedMotion=false,onComplete=()=>{}
   for(const p of railSamples(.86)){const q=box(shell,tieMaterial,p.x,.015,p.z,1.53,.035,.13,p.yaw);ties.push(q);}
   if(ties.length>1){for(const q of ties)q.computeWorldMatrix(true);const batch=B.Mesh.MergeMeshes(ties,true,true);if(batch){batch.name="snow-batched-track-ties";batch.parent=shell;batch.isPickable=false;batch.material=tieMaterial;}}
   // Real Paris cars have three rows, a carved wooden hull and a dwarf name.
-  const cart=node("ride-mine-car",root),carWood=mat("car-oak","#95683e",.18),carTrim=mat("car-dark-wood","#5a3423",.18),seat=mat("seat-leather","#422d36",.16,.10);
+  const cart=node("ride-mine-car",root),carWood=mat("car-oak","#95683e",.18),carTrim=mat("car-dark-wood","#5a3423",.18),seat=mat("seat-leather","#422d36",.16,.10);carWood.diffuseTexture=M.wood.diffuseTexture;carTrim.diffuseTexture=M.darkWood.diffuseTexture;
   box(cart,carTrim,0,.28,0,1.57,.28,2.67);
   box(cart,carWood,0,.47,1.24,1.63,.64,.18);box(cart,carWood,0,.47,-1.24,1.63,.64,.18);
   for(const s of [-1,1]){
@@ -46,6 +46,13 @@ export function createSnowWhiteRide(scene,{reducedMotion=false,onComplete=()=>{}
     tube(cart,M.iron,[[-.66,.99,z+.25],[-.66,1.08,z+.37],[.66,1.08,z+.37],[.66,.99,z+.25]],.038,9);
   }
   box(cart,M.brass,0,.98,1.28,1.60,.10,.20);
+  // Rounded protective trim and authentic painted carved wood, confined to
+  // the existing vehicle body (no changes to its seated camera or path).
+  for(const s of [-1,1]){
+    tube(cart,carTrim,[[s*.81,.96,-1.31],[s*.83,.96,0],[s*.81,.96,1.31]],.065,10);
+    tube(cart,M.brass,[[s*.84,.87,-1.28],[s*.845,.87,0],[s*.84,.87,1.28]],.019,8);
+  }
+  for(const z of [-1.31,1.31]){tube(cart,carTrim,[[-.81,.94,z],[-.65,.98,z],[.65,.98,z],[.81,.94,z]],.048,10);for(let j=0;j<9;j++)ell(cart,M.brass,-.68+j*.17,.89,z,.033,.033,.024,0,8);}
   sign(cart,"SIMPLET",0,.64,1.35,1.04,.37,carTrim);
   // Local fill hits the vehicle even in dark scenes and is never global.
   const cartLight=new B.HemisphericLight("snow-cart-fill",new V(.3,1,.1),scene);

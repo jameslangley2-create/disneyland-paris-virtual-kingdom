@@ -198,7 +198,7 @@ export function buildSnowWhiteScenery(scene,root){
     for(const z of [-L/2+.14,L/2-.14])for(const s of [-1,1])box(g,stageWing(back,section.id),s*4.15,2.48,z,3.48,4.96,.25);
     const light=new B.PointLight("snow-scene-light-"+section.id,new V(laneX(section.lane),3.4,(section.to+section.from)/2),scene);
     const mid=(section.to+section.from)/2,dir=section.direction===1?1:-1;
-    light.diffuse=C.FromHexString(tint);light.intensity=.31;light.range=10;light.position.y=3.10;lights.push(light);
+    light.diffuse=C.FromHexString(tint);light.intensity=section.id==="cottage"?.25:.31;light.range=10;light.position.y=3.10;lights.push(light);
     const photometry={
       boarding:["#ffdfab","#b8b9e9"],unload:["#ffdfab","#b8b9e9"],cottage:["#ffd09a","#9e94e6"],"queen-window":["#ccaaed","#609acc"],
       mine:["#83b1ff","#66c4b3"],vultures:["#a4b4e3","#9279b2"],mirror:["#c4a5ef","#ffbd95"],dungeon:["#778add","#bda7df"],
@@ -208,8 +208,8 @@ export function buildSnowWhiteScenery(scene,root){
     const [key,fill]=photometry[section.id],localLights=[light];
     const right=["queen-window","vultures","boat","cliff"].includes(section.id)?1:-1,heroZ=section.id==="finale"?2.2:section.id==="cauldron"?2.5:section.id==="cottage"?2.5:.8;
     const keyPos=new V(laneX(section.lane)-right*.35*dir,3.7,mid+(heroZ-4.2)*dir),hero=new V(laneX(section.lane)+right*3.55*dir,1.53,mid+heroZ*dir);
-    const keyLight=new B.SpotLight("snow-key-"+section.id,keyPos,hero.subtract(keyPos).normalize(),Math.PI*.82,3,scene);
-    keyLight.diffuse=C.FromHexString(key);keyLight.intensity=1.54;keyLight.range=12.5;localLights.push(keyLight);lights.push(keyLight);
+    const keyLight=new B.SpotLight("snow-key-"+section.id,keyPos,hero.subtract(keyPos).normalize(),Math.PI*(section.id==="cottage"?.57:.72),section.id==="cottage"?4:3,scene);
+    keyLight.diffuse=C.FromHexString(key);keyLight.intensity=section.id==="cottage"?1.47:1.54;keyLight.range=section.id==="cottage"?9.0:12.5;localLights.push(keyLight);lights.push(keyLight);
     const flood=new B.PointLight("snow-fill-"+section.id,new V(laneX(section.lane)-right*2.1*dir,2.65,mid+(heroZ+2.1)*dir),scene);flood.diffuse=C.FromHexString(fill);flood.intensity=.65;flood.range=10.4;localLights.push(flood);lights.push(flood);
     if(["forest","mine"].includes(section.id)){const color=section.id==="mine"?"#58e7d3":"#986bdc";const glow=new B.PointLight("snow-blacklight-"+section.id,new V(laneX(section.lane)+right*1.7*dir,1.7,mid+2.7*dir),scene);glow.diffuse=C.FromHexString(color);glow.intensity=.60;glow.range=8.6;localLights.push(glow);lights.push(glow);}
     const stage={...section,g,light,lights:localLights,L,effects:[],staticMeshes:[]};stages.push(stage);
@@ -287,11 +287,7 @@ export function buildSnowWhiteScenery(scene,root){
         break;
       }
       case "queen-window":{
-        cottage(g,4.2,-.4,-Math.PI/2,false);
-        const n=node("queen-window",g,2.06,1.44,-.8);n.rotation.y=-Math.PI/2;figure(n,"queen",0,0,0,.72,0);
-        for(let i=0;i<4;i++)tree(g,-4.6,-3.6+i*2.1,4.0,false);
-        const n2=castle(g,-4.3,3.4,.66,M.stone2);n2.rotation.y=Math.PI/2;
-        sign(g,"CHÂTEAU",2.8,1.38,3.8,1.0,.35);
+        detail.queenWindowSet(g,L,figure,arch);
         break;
       }
       case "mine":{
@@ -299,12 +295,7 @@ export function buildSnowWhiteScenery(scene,root){
         break;
       }
       case "vultures":{
-        for(const s of [-1,1]){detail.paintedWall(g,"vultures-"+s,s,L,"night");detail.hauntedTree(g,s*4.3,-3.0,4.25,-s*Math.PI/2);for(let i=0;i<7;i++)rock(g,s*(3.5+rand()*1.5),.2+rand(),-L/2+rand()*L,1.4,1.3,1.4);}
-        tube(g,M.darkWood,[[-4.9,3.35,-2.2],[-2.1,4.1,-1.4],[1.8,4.0,-1.0],[4.6,3.4,-.7]],.20,10);
-        bird(g,-1.2,4.25,-1.2,true);bird(g,1.4,4.17,-1.05,true);
-        box(g,M.wood,0,.05,2.5,3.3,.13,4.0);for(let z=.6;z<4.6;z+=.24)box(g,M.darkWood,0,.12,z,3.3,.025,.025);
-        for(const s of [-1,1])tube(g,M.iron,[[s*1.55,.18,1.1],[s*2.0,2.6,4.3]],.035,6);
-        arch(g,0,L/2-.65,3.4,4.35,M.stone2);
+        detail.vulturesSet(g,L,arch);
         break;
       }
       case "mirror":{
@@ -316,16 +307,11 @@ export function buildSnowWhiteScenery(scene,root){
         break;
       }
       case "cauldron":{
-        detail.cauldronSet(g,L,figure,bird);arch(g,0,L/2-.4,3.4,3.85);
+        detail.cauldronSet(g,L,figure,detail.sculptBird);arch(g,0,L/2-.4,3.4,3.85);
         break;
       }
       case "boat":{
-        box(g,M.water,4.20,.04,0,3.0,.07,L-.3);
-        for(let i=0;i<12;i++)box(g,M.blueGlow,4.2+(rand()-.5)*2.9,.079,-L/2+rand()*L,.15+rand()*.7,.008,.025+rand()*.07,rand()*TAU);
-        const boat=node("witch-boat",g,3.8,.27,0);ell(boat,M.darkWood,0,.14,0,1.05,.38,2.35,0,10);box(boat,M.wood,0,.34,0,.9,.10,.33);
-        figure(boat,"hag",0,.35,0,.86,-1.45);effects.push({node:boat,run(t,reduce){boat.position.z=reduce?0:Math.sin(t*.6)*.55;boat.rotation.y=.08*Math.sin(t*.6);}});
-        for(let z=-L/2+.8;z<L/2;z+=2.0){rock(g,-4.5,.5,z,2.5,1.7,2.1);rock(g,5.35,1.5,z,1.6,3.3,2.1);}
-        arch(g,0,L/2-.45,3.4,3.9);
+        detail.boatSet(g,L,figure,arch);
         break;
       }
       case "forest":{
@@ -333,18 +319,12 @@ export function buildSnowWhiteScenery(scene,root){
         break;
       }
       case "apple":{
-        cottage(g,-4.05,.35,Math.PI/2,true);
-        detail.paintedWall(g,"apple-forest",1,L,"night");for(let i=0;i<4;i++){detail.hauntedTree(g,4.20,-4.0+i*2.5,3.9,-Math.PI/2);rock(g,3.4,.25,-3+i*1.55,1,.55,.85,M.darkGreen);}
-        lantern(g,-2.6,2.8,-1.2);break;
+        detail.appleSet(g,L,figure);
+        break;
       }
       case "cliff":{
-        for(let z=-L/2+.7;z<L/2;z+=2.0)for(const s of [-1,1]){
-          rock(g,s*(4.4+rand()),1.22+rand(),z,2.2+rand(),2.7+rand(),2.2);
-        }
-        for(let i=0;i<7;i++){const z=-3.8+i*1.05,y=.35+i*.28;rock(g,3.9,y,z,2.2,.70,1.44);figure(g,"dwarf"+i,3.25,y+.42,z,.50,-1.55);}
-        figure(g,"hag",4.0,3.0,3.1,.74,-1.35);const boulder=node("witch-boulder",g,3.0,3.28,3.18);rock(boulder,0,0,0,1.48,1.43,1.21,M.stone2);
-        effects.push({node:boulder,run(t,reduce,local){boulder.rotation.z=reduce?0:.20*Math.sin(t*1.5);boulder.position.y=local>.75?3.28-(local-.75)*.45:3.28;}});
-        arch(g,0,L/2-.55,3.4,3.95,M.stone3);break;
+        detail.cliffSet(g,L,figure,arch);
+        break;
       }
       case "finale":{
         detail.finaleSet(g,L,figure,arch);
