@@ -48,7 +48,7 @@ export function rewardTier(score){
   if(score>=27000)return {tier:"gold",coins:100};
   if(score>=19000)return {tier:"silver",coins:75};
   if(score>=11000)return {tier:"bronze",coins:50};
-  return {tier:"complete",coins:25};
+  return {tier:"complete",coins:score>0?25:0};
 }
 export function replayScore(seed,events){
   const shells=makeChallenge(seed);

@@ -34,7 +34,7 @@ replayScore(seed, events); reject invalid or duplicate events.
 Matching timing tolerance grades ≤100/250/450/700ms give 1000/800/500/200
 points. Wrong or early misses give zero. Maximum 36,000. Prize thresholds:
 gold 27,000+ →100 coins; silver 19,000+ →75; bronze 11,000+ →50; full
-completion →25. A first successfully completed show may award the pin.
+completion with at least one scored hit →25; zero score →0. A first successfully completed show may award the pin, even when no credits are earned.
 No prizes or leaderboard entries on abort. All actual account/economy
 changes belong to the caller and authenticated server; this module only
 submits the replay and displays the result.

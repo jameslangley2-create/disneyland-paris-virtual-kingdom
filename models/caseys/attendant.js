@@ -1,16 +1,17 @@
+import {OPEN_EDITION_PIN_PRICE} from "../pins/main-street.js?v=1";
 // A single souvenir, purchased with earned Park Coins at the counter.
 export const caseysPin=Object.freeze({
  id:"caseys-hotdog-pin",name:"Casey’s Hot Dogs",subtitle:"Main Street · Dining",
  series:"Main Street Memories",rarity:"Open Edition",glyph:"🌭",shape:"round",
- colors:["#f7e8c4","#b33d38","#243d69"],tradeable:true,release:"Main Street Collection",price:100
+ colors:["#f7e8c4","#b33d38","#243d69"],tradeable:true,release:"Main Street Collection",price:OPEN_EDITION_PIN_PRICE
 });
 export const caseysAttendant=Object.freeze({
  id:"caseys-attendant",name:"Charlie",role:"Casey's Corner · Counter",caseys:true,inside:true,
  x:210,z:-4,yaw:0,r:.42,range:4.1,
  look:{gender:"male",skin:"#bd8b66",hair:"#51352a",hairStyle:"side part",eyes:"brown",outfit:"#b73536",outfitStyle:"varsity",trousers:"#263c5d",bottoms:"chinos",hat:"navy cap",shoes:"trainers"},
- greeting:"Step right up! Welcome to Casey’s Corner. Enjoy the ballpark atmosphere and take a little piece of Main Street home: our hot dog pin is 100 Park Coins.",
+ greeting:"Step right up! Welcome to Casey’s Corner. Enjoy the ballpark atmosphere and take a little piece of Main Street home: our hot dog pin is 50 Park Coins.",
  directions:"Take your time and enjoy the restaurant. Select Return to Main Street when you're ready. Sleeping Beauty Castle is just along Main Street.",
- moreLabel:"Buy hot dog pin · 100 coins",more:"A colourful Casey’s Corner enamel souvenir."
+ moreLabel:"Buy hot dog pin · 50 coins",more:"A colourful Casey’s Corner enamel souvenir."
 });
 export function purchaseCaseysPin(state){
  const {id,price}=caseysPin;

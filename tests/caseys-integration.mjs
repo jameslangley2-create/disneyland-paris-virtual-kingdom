@@ -11,10 +11,10 @@ const start=source.indexOf("function toggleCaseys(){"),end=source.indexOf('casey
 assert(start>=0&&end>start);
 const toggle=source.slice(start,end);
 const state={coins:250,pins:[],ownedItems:[],displayedPins:[],activePin:null};
-assert.equal(purchaseCaseysPin(state).status,"purchased");assert.equal(state.coins,150);assert.equal(state.activePin,caseysPin.id);
-assert.equal(purchaseCaseysPin(state).status,"owned");assert.equal(state.coins,150);
-Object.assign(state,{coins:99,pins:[],ownedItems:[],displayedPins:[],activePin:null});assert.equal(purchaseCaseysPin(state).status,"insufficient");assert.equal(state.coins,99);
-Object.assign(state,{coins:100,displayedPins:Array.from({length:15},(_,i)=>"saved-"+i),activePin:"saved-1"});assert.deepEqual(purchaseCaseysPin(state),{status:"purchased",displayed:false});assert.equal(state.coins,0);assert.equal(state.displayedPins.length,15);assert.equal(state.activePin,"saved-1");assert(state.pins.includes(caseysPin.id));
+assert.equal(purchaseCaseysPin(state).status,"purchased");assert.equal(state.coins,200);assert.equal(state.activePin,caseysPin.id);
+assert.equal(purchaseCaseysPin(state).status,"owned");assert.equal(state.coins,200);
+Object.assign(state,{coins:49,pins:[],ownedItems:[],displayedPins:[],activePin:null});assert.equal(purchaseCaseysPin(state).status,"insufficient");assert.equal(state.coins,49);
+Object.assign(state,{coins:50,displayedPins:Array.from({length:15},(_,i)=>"saved-"+i),activePin:"saved-1"});assert.deepEqual(purchaseCaseysPin(state),{status:"purchased",displayed:false});assert.equal(state.coins,0);assert.equal(state.displayedPins.length,15);assert.equal(state.activePin,"saved-1");assert(state.pins.includes(caseysPin.id));
 assert(caseysPinArt.includes("HOT DOGS"));assert(!caseysPinArt.includes("<script"));
 assert(nearCaseysEntry(caseysReturn.x,caseysReturn.z));assert(!caseysBlocks(caseysSpawn.x,caseysSpawn.z));assert(!caseysBlocks(210,-.6));assert(caseysBlocks(210,-2));assert(guideInRange(caseysAttendant,{x:210,z:-.6,y:0},true));assert(!guideInRange(caseysAttendant,{x:210,z:-.6,y:0},false));assert(nearCaseysExit(caseysSpawn.x,caseysSpawn.z));
 const run=new Function("assert","BABYLON","caseysSpawn","caseysReturn","nearCaseysEntry","caseysCameraRadius",`

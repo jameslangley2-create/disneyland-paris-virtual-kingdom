@@ -3,9 +3,9 @@ export const storyRoom={x:260,z:0,halfW:8.5,halfD:8.6,height:6.3};
 export const storySpawn={x:260,z:4.25};
 export const storyBookseller={id:'storybook-bookseller',name:'Clara',role:'The Storybook Store · Bookseller',x:260,z:-4.6,yaw:0,r:.42,range:4.7,inside:true,storybook:true,
  look:{gender:'female',skin:'#f1c7a5',hair:'#5c3928',hairStyle:'bun',eyes:'brown',outfit:'#5f3948',outfitStyle:'classic',trousers:'#3c303b',bottoms:'skirt',shoes:'boots'},
- greeting:'Bonjour! Welcome to The Storybook Store. Come in and explore our little Victorian library. Our bookshop enamel pin is 100 Park Coins.',
+ greeting:'Bonjour! Welcome to The Storybook Store. Come in and explore our little Victorian library. Our bookshop enamel pin is 50 Park Coins.',
  directions:'Browse the shelves, stationery and park-history displays, and collect our exclusive bookshop pin. Return to Town Square whenever you are ready.',
- moreLabel:'Buy Storybook Store pin · 100 coins',more:'An original open-book enamel souvenir, exclusive to our counter.'};
+ moreLabel:'Buy Storybook Store pin · 50 coins',more:'An original open-book enamel souvenir, exclusive to our counter.'};
 export const storyBoxes=[
  {x:-7,z:0,halfW:.85,halfD:6.9},{x:7,z:0,halfW:.85,halfD:6.9},
  {x:0,z:-7.1,halfW:6.2,halfD:.65},{x:0,z:-3.15,halfW:3.3,halfD:.55},

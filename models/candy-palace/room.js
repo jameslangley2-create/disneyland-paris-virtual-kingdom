@@ -223,7 +223,7 @@ export function buildCandyPalace(scene){
  });box('wood',X-.30,3.1,5.80,.20,4.0,4.33);plane('seaside-window',X-.45,3.1,5.80,4.1,3.78,PI/2,view);
  // Souvenir enamel display: original candy pin artwork, no real-world price.
  const pin=paint('souvenir-pin',512,256,(c,w,h)=>{
-  label(c,w,h,'CANDY PALACE PIN','Exclusive souvenir · 80 coins','#427f7b');
+  label(c,w,h,'CANDY PALACE PIN','Exclusive souvenir · 50 coins','#427f7b');
   c.fillStyle='#fbe5ac';c.beginPath();c.arc(72,h/2,37,0,2*PI);c.fill();c.fillStyle='#d86d78';c.beginPath();c.arc(72,h/2,28,0,2*PI);c.fill();c.strokeStyle='#fff2ce';c.lineWidth=5;c.beginPath();c.arc(72,h/2,17,.5,5.8);c.stroke();c.strokeStyle='#dbb56e';c.lineWidth=4;c.beginPath();c.moveTo(72,h/2+34);c.lineTo(72,h/2+57);c.stroke();
  });box('wood',-2.20,1.67,-4.0,.68,.60,.13);plane('souvenir-pin',-2.20,1.67,-3.92,.63,.53,PI,pin);
  // Decorative floating balloons remain projected against far wall in overview.

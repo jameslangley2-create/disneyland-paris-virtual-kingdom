@@ -12,7 +12,7 @@ for(const a of [0,Math.PI/2,Math.PI,3*Math.PI/2])assert(storyCameraRadius(x,z,a,
 assert(counter,'counter reachable');assert(seen.size>300);console.log('PASS Storybook collision, camera, loop around displays and bookseller access',seen.size);
 
 const {storybookPin,purchaseStorybookPin}=await import('../models/storybook/attendant.js');
-const inventory={coins:100,pins:[],ownedItems:[],displayedPins:Array.from({length:15},(_,i)=>'pin'+i),activePin:'pin0'};
+const inventory={coins:50,pins:[],ownedItems:[],displayedPins:Array.from({length:15},(_,i)=>'pin'+i),activePin:'pin0'};
 assert.deepEqual(purchaseStorybookPin(inventory),{status:'purchased',displayed:false});
 assert.equal(inventory.coins,0);assert(inventory.pins.includes(storybookPin.id));assert.equal(inventory.displayedPins.length,15);assert.equal(inventory.activePin,'pin0');
 assert.equal(purchaseStorybookPin(inventory).status,'owned');

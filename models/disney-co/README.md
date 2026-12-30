@@ -27,7 +27,7 @@ visible in the cutaway to preserve the shop silhouette. Restore cutaway on exit.
 
 Instantiate `disneyCoKeeper` through the existing guest NPC rig and integrate
 the catalog into the authoritative game/backend shop. The canonical IDs are
-`disney-co-toy-pin` (85 Park Coins) plus existing purchasable clothing
+`disney-co-toy-pin` (50 Park Coins) plus existing purchasable clothing
 `ears`, `roses`, `crimson`, `royal`. This module does not grant currency or
 modify saved state. Existing player status, social isolation, map/HUD hiding,
 and purchase policy remain root game responsibilities.

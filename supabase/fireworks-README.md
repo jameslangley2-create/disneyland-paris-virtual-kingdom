@@ -45,3 +45,13 @@ purchase or random reward. RLS and revoked direct table access protect the
 private counters; authenticated RPCs retain the existing feature and identity
 guards. The database tests include duplicate completion and chest claims,
 tier boundaries, no keys below 30,000, repeated play, and the champion.
+
+## Participation rewards (2026-12-30)
+
+Apply `20261230134633_fireworks_reward_participation.sql` after the progression
+migration. The existing verified score controls the coins paid: zero score is
+0, any positive score below bronze is 25, and bronze/silver/gold remain
+50/75/100. At least one successful scored hit (200+ points) is required to
+earn coins. The attempt ledger accepts the new 0-credit result without
+rewriting historical awards. First-show pin, medals, chest, cooldown,
+authentication, timing validation, and replay idempotency are unchanged.

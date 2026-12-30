@@ -1,5 +1,6 @@
+import {OPEN_EDITION_PIN_PRICE} from "../pins/main-street.js?v=1";
 // An original enamel souvenir exclusive to the Storybook Store.
-export const storybookPin=Object.freeze({id:'storybook-store-pin',name:'The Storybook Store',subtitle:'Main Street · Bookshop',series:'Main Street Memories',rarity:'Open Edition',glyph:'📖',shape:'shield',colors:['#efd8a5','#793e49','#2d6b68'],tradeable:true,release:'Main Street Collection',price:100});
+export const storybookPin=Object.freeze({id:'storybook-store-pin',name:'The Storybook Store',subtitle:'Main Street · Bookshop',series:'Main Street Memories',rarity:'Open Edition',glyph:'📖',shape:'shield',colors:['#efd8a5','#793e49','#2d6b68'],tradeable:true,release:'Main Street Collection',price:OPEN_EDITION_PIN_PRICE});
 export function purchaseStorybookPin(state){
  const {id,price}=storybookPin;
  if(state.pins.includes(id))return {status:'owned'};

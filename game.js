@@ -2,7 +2,7 @@ import {buildStationPlaza} from "./models/admission/station-plaza.js?v=1";
 import {prepareBespokeAssets} from "./models/bespoke/assets.js?v=station3";
 import {buildDisneyCoRoom} from "./models/disney-co/room.js?v=1";
 import {disneyCoRoom,disneyCoSpawn,disneyCoReturn,nearDisneyCoEntry,nearDisneyCoExit,disneyCoKeeper,disneyCoBlocks,drawDisneyCoMap} from "./models/disney-co/layout.js?v=1";
-import {buildCandyPalace} from "./models/candy-palace/room.js?v=1";
+import {buildCandyPalace} from "./models/candy-palace/room.js?v=price50";
 import {candyRoom,candySpawn,candyReturn,nearCandyEntry,nearCandyExit,candyAttendant,candyBlocks,drawCandyMap} from "./models/candy-palace/layout.js?v=1";
 import {buildCastleGroundFloor} from "./models/castle/ground-floor.js?v=shopfront1";
 import {castleHall,dragonWestPath,dragonWestEntry,dragonWestReturn,castleRearReturn,nearDragonWestEntry,onDragonWestPath,westPathCameraRadius} from "./models/castle/ground-layout.js?v=hall1";
@@ -10,7 +10,7 @@ import {buildCastleGallery,buildDragonCavern} from "./models/castle/interior.js?
 import {buildCastleBoutique} from "./models/castle-boutique/room.js?v=1";
 import {buildBoutiqueEntrance} from "./models/castle-boutique/entrance.js?v=shopfront1";
 import {boutiqueRoom,boutiqueSpawn,boutiqueReturn,nearBoutiqueEntry,nearBoutiqueExit,boutiqueKeeper,boutiqueBlocks,drawBoutiqueMap,nearFireworksStair,atFireworksDoor,fireworksGalleryReturn,nearCastleUpstairs,castleUpstairsReturn} from "./models/castle-boutique/layout.js?v=hall1";
-import {createCastleFireworks,replayScore,FIREWORKS_DURATION} from "./models/fireworks/fireworks.js?v=progress1";
+import {createCastleFireworks,replayScore,FIREWORKS_DURATION} from "./models/fireworks/fireworks.js?v=reward2";
 import {FIREWORK_REWARDS,normalizeProgress,completeProgress,openTreasure} from "./models/fireworks/progression.js?v=progress1";
 import {castleGalleryRoom,castleGallerySpawn,nearCastleGalleryRearExit,dragonCavernRoom,dragonCavernSpawn,castleGalleryBlocks,castleGalleryFloorY,dragonCavernBlocks,castleGalleryCameraRadius,dragonCavernCameraRadius,drawCastleGalleryMap,drawDragonCavernMap} from "./models/castle/interior-layout.js?v=hall1";
 import {nearbyCastleStory} from "./models/castle/gallery-stories.js?v=1";
@@ -40,11 +40,11 @@ import {buildRailwayDetail} from "./models/admission/railway-detail.js?v=station
 import {buildTownSquare} from "./models/town-square/town-square.js?v=station3";
 import {buildTownSquareStreetscape,townSquareStreetscapeBlocks,storybookStore,transportationCompany} from "./models/town-square/streetscape.js?v=shopfront1";
 import {buildStorybookRoom} from "./models/storybook/room.js?v=2";
-import {storyRoom,storySpawn,storyBookseller,storyBlocks,storyCameraRadius,drawStoryMap} from "./models/storybook/layout.js?v=map2";
-import {storybookPin,storybookPinArt,purchaseStorybookPin} from "./models/storybook/attendant.js?v=1";
+import {storyRoom,storySpawn,storyBookseller,storyBlocks,storyCameraRadius,drawStoryMap} from "./models/storybook/layout.js?v=price50";
+import {storybookPin,storybookPinArt,purchaseStorybookPin} from "./models/storybook/attendant.js?v=price50";
 import {buildEmporiumRoom} from "./models/emporium/room.js?v=vmk2";
 import {emporiumRoom,emporiumEntry,emporiumSpawn,nearEmporiumEntry,emporiumBlocks,emporiumCameraRadius,drawEmporiumMap,esmeralda,emporiumKeeper} from "./models/emporium/layout.js?v=vmk2";
-import {SHOP_FOLLOW,enterShopFollow,updateShopFollow,leaveShopFollow} from "./models/shop-camera/follow.js?v=2";
+import {SHOP_FOLLOW,enterShopFollow,updateShopFollow,leaveShopFollow} from "./models/shop-camera/follow.js?v=price50";
 import {fortunePin,fortuneArt,claimGuestFortune,fortuneCopy} from "./models/emporium/fortune.js?v=1";
 
 const nearStoryEntry=(x,z)=>Math.abs(x-storybookStore.entry.x)<1.7&&Math.abs(z-storybookStore.entry.z)<1.9;
@@ -55,8 +55,8 @@ import {room as lobbyRoom,roomSpawn,lobbyReturn,lobbyEntry,lobbyBlocks,lobbyEntr
 import { finishEsplanade } from "./esplanade-materials.js?v=03";
 import {attachRiggedGuest,getLanyardVisible,setLanyardVisible} from "./models/guest/rigged/actor.js?v=1";
 import {createExplorer,prepareClassic} from "./avatar.js?v=encounters2";
-import {parkNews} from "./models/esplanade/park-news.js?v=alpha1";
-import {pavilionClock,newsPoster,standards} from "./models/esplanade/details.js?v=alpha1";
+import {parkNews} from "./models/esplanade/park-news.js?v=mainstreet50";
+import {pavilionClock,newsPoster,standards} from "./models/esplanade/details.js?v=mainstreet50";
 import {amongFlowers} from "./models/esplanade/court.js";
 import {buildFountain,fountainRadius} from "./models/esplanade/fontaine.js?v=seats1";
 import {buildPinCart,cart} from "./models/pin-cart/cart.js?v=seats1";
@@ -70,7 +70,7 @@ import {arcadeBlocks,arcadeAt,arcadeMap,arcadeCameraRadius} from "./models/main-
 import {hotelPin,hotelReceptionist,purchaseHotelPin} from "./models/hotel-lobby/reception.js?v=1";
 import {buildCaseysRoom} from "./models/caseys/room.js?v=1";
 import {caseysRoom,caseysSpawn,caseysReturn,nearCaseysEntry,nearCaseysExit,caseysBlocks,caseysCameraRadius,drawCaseysMap} from "./models/caseys/layout.js?v=map2";
-import {caseysPin,caseysAttendant,purchaseCaseysPin,caseysPinArt} from "./models/caseys/attendant.js?v=1";
+import {caseysPin,caseysAttendant,purchaseCaseysPin,caseysPinArt} from "./models/caseys/attendant.js?v=price50";
 import {createWorldMusic,inMusicArea} from "./audio/room-music.js?v=3";
 import {onlineConfig} from "./online/config.js?v=social-profile1";
 import {createAccountController} from "./online/account.js?v=progress1";
@@ -79,8 +79,9 @@ import {createPeerAvatar} from "./online/peer-avatar.js?v=rigged-avatar1";
 import {createSocialUI} from "./online/social-ui.js?v=park-social-dock1";
 import {createCharacterProfile} from "./ui/character-profile.js?v=rigged-avatar1";
 import {renderShopCatalogue} from "./ui/emporium-shop.js?v=vmk-catalogue1";
-import {catalogueFor,shopForGuide} from "./ui/shop-catalogue.js?v=alpha1";
+import {catalogueFor,shopForGuide} from "./ui/shop-catalogue.js?v=mainstreet50";
 import {alphaTesterPin,alphaTesterArt} from "./models/pins/alpha-tester.js?v=1";
+import {mainStreetPin,mainStreetPinArt,OPEN_EDITION_PIN_PRICE} from "./models/pins/main-street.js?v=1";
 import {normalizeProfile,applyAccountEconomy,createOperationQueue} from "./online/progress.js?v=1";
 import {createMeetGreets,greetingIds} from "./models/meet-greets/meet-greets.js?v=rigged-avatar1";
 import {meetHandlers,meetQueues} from "./models/meet-greets/queues.js?v=encounters2";
@@ -415,11 +416,12 @@ function setupCharacterCreator(){
 }
 const pinCatalog={
  [alphaTesterPin.id]:alphaTesterPin,
+ [mainStreetPin.id]:mainStreetPin,
  ...Object.fromEntries(FIREWORK_REWARDS.map(r=>[r.id,{id:r.id,name:r.label,subtitle:r.score?"Castle Fireworks · "+r.score.toLocaleString()+" points":r.golds?"Castle Fireworks · Ten gold shows":"Castle Fireworks · Treasure chest",series:"Castle Games",rarity:"Game Exclusive",glyph:r.glyph,shape:r.chest?"shield":"round",colors:[r.color,"#33476d","#17253a"],tradeable:false,release:"Castle Fireworks game"}])),
 
  "castle-fireworks-game-pin":{id:"castle-fireworks-game-pin",name:"Castle Fireworks",subtitle:"Castle Fireworks · First completed show",series:"Castle Games",rarity:"Game Exclusive",glyph:"✦",shape:"shield",colors:["#ffe7a7","#4e6eaf","#132444"],tradeable:false,release:"Castle Fireworks game"},
- "disney-co-toy-pin":{id:"disney-co-toy-pin",name:"Disney & Co. Toy Shop",subtitle:"Main Street · Toys & Fairground",series:"Main Street Memories",rarity:"Shop Exclusive",glyph:"🎈",shape:"shield",colors:["#f7d78d","#85494c","#305c67"],tradeable:true,release:"Disney & Co.",price:85},
- "candy-palace-pin":{id:"candy-palace-pin",name:"Boardwalk Candy Palace",subtitle:"Main Street · Confectionery",series:"Main Street Memories",rarity:"Shop Exclusive",glyph:"🍭",shape:"round",colors:["#f5deac","#c85c83","#3b817c"],tradeable:true,release:"Boardwalk Candy Palace",price:80},
+ "disney-co-toy-pin":{id:"disney-co-toy-pin",name:"Disney & Co. Toy Shop",subtitle:"Main Street · Toys & Fairground",series:"Main Street Memories",rarity:"Open Edition",glyph:"🎈",shape:"shield",colors:["#f7d78d","#85494c","#305c67"],tradeable:true,release:"Disney & Co.",price:OPEN_EDITION_PIN_PRICE},
+ "candy-palace-pin":{id:"candy-palace-pin",name:"Boardwalk Candy Palace",subtitle:"Main Street · Confectionery",series:"Main Street Memories",rarity:"Open Edition",glyph:"🍭",shape:"round",colors:["#f5deac","#c85c83","#3b817c"],tradeable:true,release:"Boardwalk Candy Palace",price:OPEN_EDITION_PIN_PRICE},
  "castle-holiday-pin":{id:"castle-holiday-pin",name:"Castle Christmas",subtitle:"La Boutique du Château · Festive Collection",series:"Seasonal Celebrations",rarity:"Shop Exclusive",glyph:"✧",shape:"round",colors:["#ffe1a4","#a93d52","#1b654e"],tradeable:true,release:"Castle Christmas",price:125},
  "character-master-pin":{id:"character-master-pin",name:"Character Master",subtitle:"Disneyland Park · Character Quest",series:"Character Classics",rarity:"Quest Exclusive",glyph:"★",shape:"shield",colors:["#e7d295","#3f79bc","#27395f"],tradeable:false,release:"Character Master Reward"},
  [hotelPin.id]:hotelPin,
@@ -439,6 +441,7 @@ const pinCatalog={
 function pinById(id){return pinCatalog[id]||null;}
 function pinArtwork(pin,size=""){
  if(pin.id===alphaTesterPin.id)return alphaTesterArt(size);
+ if(pin.id===mainStreetPin.id)return mainStreetPinArt(size);
  const c=pin.colors||["#f5d58c","#a34b50","#263c60"];
  const id=pin.id;
  const shapes={

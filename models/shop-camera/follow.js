@@ -1,7 +1,7 @@
 // Third-person camera settings shared across all enterable shops. The room
 // stays fully enclosed; no orthographic framing, cutaway, or camera prompt.
 import {caseysRoom,caseysCameraRadius} from "../caseys/layout.js?v=map2";
-import {storyRoom,storyCameraRadius} from "../storybook/layout.js?v=map2";
+import {storyRoom,storyCameraRadius} from "../storybook/layout.js?v=price50";
 import {emporiumRoom,emporiumCameraRadius} from "../emporium/layout.js?v=vmk2";
 import {boutiqueRoom,boutiqueCameraRadius} from "../castle-boutique/layout.js?v=hall1";
 import {disneyCoRoom,disneyCoCameraRadius} from "../disney-co/layout.js?v=1";
