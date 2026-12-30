@@ -106,26 +106,26 @@ export function createCaseysChallenge({host,start,finish,abort,progress,balance,
   if(next.status!=='playing'){void settle();return;}
   main.disabled=true;
  }
- async function abandon(note='Hot dog forfeited. The 100-coin charge is not refunded.'){
+ async function abandon(note='Hot dog forfeited. The 100-coin charge is not refunded.',leave=false){
   if(busy||!run)return;stopFrame();mode='aborting';toggleBusy(true);setAction('Leaving…');put('Closing your round…');
   try{
    const r=await abort(run.token);if(disposed)return;if(r?.progress)setProgress(r);refreshBalance();
    if(!r||!['aborted','expired','already_completed','failed','completed'].includes(r.status))throw Error('unconfirmed cancellation');
-   resetIntro(note);
+   resetIntro(note);if(leave)closeNow();
   }catch{if(disposed)return;mode='active';confirming=false;toggleBusy(false);setAction('Check cancellation again','Close');put('Cancellation not confirmed. Check again before buying another hot dog.');}
  }
  function closeNow(){if(busy||!dialog.open)return;stopFrame();dialog.close();stop();mode='idle';onClose?.();}
  function askClose(){
   if(busy)return;
   if(mode==='playing'||mode==='retry'){
-   if(confirming){confirming=false;void abandon();return;}
+   if(confirming){confirming=false;void abandon(undefined,true);return;}
    confirming=true;stopFrame();setAction('Forfeit hot dog','Keep playing');put('Leave this charged round? No refund. You can continue instead.');main.disabled=false;return;
   }
   closeNow();
  }
  main.addEventListener('click',()=>{
   if(busy)return;
-  if(confirming){confirming=false;void abandon();return;}
+  if(confirming){confirming=false;void abandon(undefined,true);return;}
   if(mode==='playing')bite();
   else if(mode==='retry')void settle();
   else if(mode==='active')void abandon();
@@ -147,7 +147,7 @@ export function createCaseysChallenge({host,start,finish,abort,progress,balance,
  async function open(){
   if(disposed||dialog.open)return;
   resetIntro();dialog.showModal();refreshBalance();main.focus();
-  try{const r=await progress?.();if(dialog.open&&r)setProgress(r);}catch{if(dialog.open&&!pinProgress)total.textContent='Progress unavailable';}
+  try{const r=await progress?.();if(dialog.open&&mode==='idle'&&r)setProgress(r);}catch{if(dialog.open&&!pinProgress)total.textContent='Progress unavailable';}
  }
  return {open,isOpen:()=>dialog.open,dispose(){disposed=true;stopFrame();dialog.close();dialog.remove();},close:askClose};
 }
