@@ -157,7 +157,7 @@ export function buildSnowWhiteScenery(scene,root){
     const stage=parent.name.replace(/^snow-/,"");
     const pose=stage==="cottage"?(role==="snow"?"cottage":"music"):stage==="mine"?"work":stage==="cliff"?"cliff":stage==="finale"?(role==="snow"?"finale":"garden"):"default";
     const actor=characterFactory.build(g,role,{x,y,z,scale:sy*(role.startsWith("dwarf")?.83:.90),yaw,pose});
-    if(['cottage','mine','mirror','cauldron','cliff','finale','apple'].includes(stage)){const shadow=mesh(g,shadowMat,x,y+.003,z,B.MeshBuilder.CreateGround('snow-contact-shadow',{width:role.startsWith('dwarf')?1.04:1.30,height:role.startsWith('dwarf')?.84:1.05},scene));shadow.rotation.y=yaw;}
+    if(['cottage','mine','mirror','cauldron','cliff','finale','apple'].includes(stage)&&!(stage==='mirror'&&role==='hag')){const shadow=mesh(g,shadowMat,x,y+.003,z,B.MeshBuilder.CreateGround('snow-contact-shadow',{width:role.startsWith('dwarf')?1.04:1.30,height:role.startsWith('dwarf')?.84:1.05},scene));shadow.rotation.y=yaw;}
     effects.push({stage:null,node:actor.root,run:actor.run});return actor.root;
   }
   function bird(g,x,y,z,vulture=false){
@@ -209,8 +209,8 @@ export function buildSnowWhiteScenery(scene,root){
     const right=["queen-window","vultures","boat","cliff"].includes(section.id)?1:-1,heroZ=section.id==="finale"?2.2:section.id==="cauldron"?2.5:section.id==="cottage"?2.5:.8;
     const keyPos=new V(laneX(section.lane)-right*.35*dir,3.7,mid+(heroZ-4.2)*dir),hero=new V(laneX(section.lane)+right*3.55*dir,1.53,mid+heroZ*dir);
     const keyLight=new B.SpotLight("snow-key-"+section.id,keyPos,hero.subtract(keyPos).normalize(),Math.PI*.82,3,scene);
-    keyLight.diffuse=C.FromHexString(key);keyLight.intensity=1.75;keyLight.range=12.5;localLights.push(keyLight);lights.push(keyLight);
-    const flood=new B.PointLight("snow-fill-"+section.id,new V(laneX(section.lane)-right*2.1*dir,2.65,mid+(heroZ+2.1)*dir),scene);flood.diffuse=C.FromHexString(fill);flood.intensity=.55;flood.range=10.4;localLights.push(flood);lights.push(flood);
+    keyLight.diffuse=C.FromHexString(key);keyLight.intensity=1.54;keyLight.range=12.5;localLights.push(keyLight);lights.push(keyLight);
+    const flood=new B.PointLight("snow-fill-"+section.id,new V(laneX(section.lane)-right*2.1*dir,2.65,mid+(heroZ+2.1)*dir),scene);flood.diffuse=C.FromHexString(fill);flood.intensity=.65;flood.range=10.4;localLights.push(flood);lights.push(flood);
     if(["forest","mine"].includes(section.id)){const color=section.id==="mine"?"#58e7d3":"#986bdc";const glow=new B.PointLight("snow-blacklight-"+section.id,new V(laneX(section.lane)+right*1.7*dir,1.7,mid+2.7*dir),scene);glow.diffuse=C.FromHexString(color);glow.intensity=.60;glow.range=8.6;localLights.push(glow);lights.push(glow);}
     const stage={...section,g,light,lights:localLights,L,effects:[],staticMeshes:[]};stages.push(stage);
     return {g,L,stage,count};
@@ -351,6 +351,7 @@ export function buildSnowWhiteScenery(scene,root){
         break;
       }
     }
+    detail.groundSet(g,L,section.id);
     detail.transition(g,L,section.id);
     finish(context);
   }
