@@ -45,6 +45,7 @@ import {hubBenches,promenadeBenches,gardenFootprints,gardenFixtures,promenadeBox
 import {buildFantasiaGardens} from "./models/fantasia-gardens/gardens.js?v=garden7";
 import {pond,floral,hotelApron,gardenApproachPaths,sideGalleryPaths,sideBeds,parterres,streamGardens,viewGazebos,hotel,admissionPosts,admissionLanes,gateLeafBlocks,station,stationBlocks,stationPlaza,stationPlazaPlanters,stationPlazaBlocks,stationPlazaCameraRadius,gardenBlocks,admissionBlocks,atAdmission,gardenCameraRadius} from "./models/fantasia-gardens/layout.js?v=garden7";
 import {buildAdmission} from "./models/admission/admission.js?v=station3";
+import {planAdmissionApproach,createPassScan,scanDuration,accessibleScanDuration} from "./models/admission/pass-scan.js?v=1";
 import {buildRailwayDetail} from "./models/admission/railway-detail.js?v=station3";
 import {buildTownSquare} from "./models/town-square/town-square.js?v=station3";
 import {buildTownSquareStreetscape,townSquareStreetscapeBlocks,storybookStore,transportationCompany} from "./models/town-square/streetscape.js?v=shopfront1";
@@ -64,8 +65,8 @@ import {room as lobbyRoom,roomSpawn,lobbyReturn,lobbyEntry,lobbyBlocks,lobbyEntr
 import { finishEsplanade } from "./esplanade-materials.js?v=03";
 import {getLanyardVisible,setLanyardVisible} from "./models/guest/rigged/actor.js?v=1";
 import {createExplorer,prepareClassic} from "./avatar.js?v=piratehat1";
-import {parkNews} from "./models/esplanade/park-news.js?v=mapless1";
-import {pavilionClock,newsPoster,standards} from "./models/esplanade/details.js?v=mapless1";
+import {parkNews} from "./models/esplanade/park-news.js?v=admissionpass1";
+import {pavilionClock,newsPoster,standards} from "./models/esplanade/details.js?v=admissionpass1";
 import {amongFlowers} from "./models/esplanade/court.js";
 import {buildAdvertisingBoards,advertisingBlocks,advertisingCameraRadius} from "./models/esplanade/advertising.js?v=piratead1";
 import {buildFountain,fountainRadius} from "./models/esplanade/fontaine.js?v=seats1";
@@ -185,7 +186,7 @@ function fillSettings(values){
     document.getElementById("pref-"+key)[options[key]?"value":"checked"]=values[key];
   }
 }
-function openGameSettings(){fillSettings(prefs);settings.showModal();}
+function openGameSettings(){if(admissionScan)return;fillSettings(prefs);settings.showModal();}
 document.getElementById("open-settings").addEventListener("click",openGameSettings);
 document.getElementById("close-settings").addEventListener("click",()=>settings.close());
 document.getElementById("reset-settings").addEventListener("click",()=>fillSettings(defaults));
@@ -343,6 +344,7 @@ function page(n){
   focusPreview(!!studio&&n===0&&editorMode!=="wardrobe");
 }
 function openCreator(mode="both"){
+  if(admissionScan)return;
   editing=!!state.avatar.starter;editorMode=editing?mode:"both";
   socialUI?.close();multiplayer?.update({visible:false});
   releaseAllControls();jumpQueued=false;
@@ -2140,13 +2142,73 @@ guestServicesButton.addEventListener("click",talkToHost);
 parkGuideButton.addEventListener("click",()=>talkToParkGuide());
 readNewsButton.addEventListener("click",()=>beginInteraction("news"));
 visitShopButton.addEventListener("click",()=>{if(state.nearStore&&!indoorRoom()&&worldControlsAvailable()){state.activeShop=state.nearStore;openPanel("shop");}});
-enterButton.addEventListener("click",()=>{
-  if(state.gateOpened)return;
-  state.gateOpened=true;
-  showToast("The gates are opening. Welcome to Disneyland Paris!");
+let admissionScan=null;
+function admissionEligible(){
+  const p=world.player.position;
+  return !state.gateOpened&&!seated&&!indoorRoom()&&p.y<=.03&&
+    (world.hasHotel?atAdmission(p.x,p.z):Math.hypot(p.x,p.z-49)<12);
+}
+function requestAdmissionScan(fromGuide=false){
+  if(admissionScan||!admissionEligible()||(!fromGuide&&!worldControlsAvailable())||
+     (fromGuide&&(!interaction?.guide?.admissionStaff||!interaction.ready||interaction.closing)))return false;
+  // Low-detail fallback has no reader mesh. Keep free access intact.
+  if(!world.admission){
+    state.gateOpened=true;enterButton.classList.add("hidden");showToast("The gates are opening. Welcome to Disneyland Paris!");return true;
+  }
+  const plan=planAdmissionApproach(world.player.position,admissionPosts,blocksWalking);
+  if(!plan){showToast("Walk closer to a ticket reader to scan your Park Pass.");return false;}
+  releaseAllControls();verticalVelocity=0;heading=null;
+  admissionScan={...plan,phase:"approach",time:0,pass:null,view:null,reduced:!!prefs.motion||!!window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches};
   enterButton.classList.add("hidden");
+  if(!fromGuide)canvas.focus({preventScroll:true});
+  return true;
+}
+function finishAdmissionScan(success){
+  const scan=admissionScan;if(!scan)return;
+  admissionScan=null;scan.pass?.dispose();
+  if(scan.view){world.scene.activeCamera=world.camera;scan.view.dispose();world.camera.attachControl(canvas,true);}
+  el("game-shell").classList.remove("interacting");
+  releaseAllControls();
+  if(success&&!state.gateOpened){state.gateOpened=true;showToast("Park Pass accepted! Welcome to Disneyland Paris.");}
+  else if(!success)showToast("The reader is blocked. Move closer and try again.");
   canvas.focus({preventScroll:true});
-});
+}
+function advanceAdmissionScan(dt){
+  const scan=admissionScan;if(!scan||interaction)return;
+  if(!admissionEligible()){finishAdmissionScan(false);return;}
+  const p=world.player.position;
+  el("game-shell").classList.add("interacting");
+  if(scan.phase==="approach"){
+    // Collision-checked walk to the actual reader; no teleport or closed-gate shortcut.
+    const next=scan.route[0];
+    if(next){
+      const dx=next.x-p.x,dz=next.z-p.z,d=Math.hypot(dx,dz),step=Math.min(d,dt*3.5);
+      if(d>.001){
+        const x=p.x+dx/d*step,z=p.z+dz/d*step;
+        if(blocksWalking(x,z)||multiplayer?.blocksMove({x:p.x,y:p.y,z:p.z},{x,y:p.y,z},{room:roomForWorld(world),gateOpened:false})){finishAdmissionScan(false);return;}
+        p.x=x;p.z=z;world.player.rotation.y=Math.atan2(dx,dz);
+      }
+      if(d<=step+.001)scan.route.shift();
+      return;
+    }
+    world.player.rotation.y=Math.atan2(scan.post.x-p.x,scan.post.z+.18-p.z);
+    scan.phase="swipe";scan.time=0;
+    try{scan.pass=createPassScan(world.scene,scan.post,scan.side,world.avatarParts,world.player,{reduced:scan.reduced});}
+    catch(error){console.warn("Park Pass visual fallback",error);finishAdmissionScan(true);return;}
+    if(!scan.reduced){
+      const B=BABYLON,c=world.camera;
+      scan.view=new B.ArcRotateCamera("park-pass-closeup",scan.side>0?.95:Math.PI-.95,1.22,3.4,new B.Vector3((scan.post.x+p.x)/2,1.55,scan.post.z+.52),world.scene);
+      scan.view.minZ=.05;scan.view.fov=.72;c.detachControl();c.inertialAlphaOffset=c.inertialBetaOffset=c.inertialRadiusOffset=0;world.scene.activeCamera=scan.view;
+      if(world.avatarParts.riggedActive)world.avatarParts.wave?.();
+    }
+  }else scan.time+=dt;
+}
+function renderAdmissionScan(){
+  const scan=admissionScan;if(!scan||scan.phase!=="swipe")return;
+  scan.pass.render(scan.time);
+  if(scan.time>=(scan.reduced?accessibleScanDuration:scanDuration))finishAdmissionScan(true);
+}
+enterButton.addEventListener("click",()=>requestAdmissionScan());
 function showToast(message){ui.toast.textContent=message;ui.toast.classList.remove("hidden");clearTimeout(state.toastTimer);state.toastTimer=setTimeout(()=>ui.toast.classList.add("hidden"),2300);}
 if(sceneRecoveryError)setTimeout(()=>showToast("Scenery recovery: "+String(sceneRecoveryError.message||sceneRecoveryError).slice(0,90)),1000);
 function updateQuest(){
@@ -2292,6 +2354,7 @@ function openPublicCharacterProfile(profile){
 }
 let publicCharacterProfileData=null;
 function openCharacterProfile(){
+  if(admissionScan)return;
   if(jungleUI?.isOpen()||snowWhiteSession||fireworksUI?.isOpen())return;
   if(!state.avatar.starter||!worldEntered)return openCreator();
   socialUI?.close();hidePanel();releaseAllControls();jumpQueued=false;
@@ -2355,7 +2418,7 @@ async function buyShopItem(item){
  }
 }
 function openPanel(type){
-  if(jungleUI?.isOpen()||piratesUI?.isOpen||snowWhiteSession||fireworksUI?.isOpen())return;
+  if(admissionScan||jungleUI?.isOpen()||piratesUI?.isOpen||snowWhiteSession||fireworksUI?.isOpen())return;
   socialUI?.close();characterProfile?.close();
   activePanelType=type;
   if(type==="avatar"){hidePanel();openCharacterProfile();return;}
@@ -2470,7 +2533,7 @@ async function readEsmeraldaFortune(){
  finally{fortunePending=false;if(interaction===a&&!a.closing)replies[1].disabled=false;}
 }
 function beginInteraction(kind,guide=null){
-  if(jungleUI?.isOpen()||snowWhiteSession||fireworksUI?.isOpen()||seated||interaction||meetGreets?.active||previewEngine||!ui.panel.classList.contains("hidden"))return;
+  if(admissionScan||jungleUI?.isOpen()||snowWhiteSession||fireworksUI?.isOpen()||seated||interaction||meetGreets?.active||previewEngine||!ui.panel.classList.contains("hidden"))return;
   releaseAllControls();jumpQueued=false;
   const B=BABYLON,c=world.camera;
   const view=new B.ArcRotateCamera("interaction",c.alpha,c.beta,c.radius,c.target.clone(),world.scene);
@@ -2605,12 +2668,12 @@ replies[2].addEventListener("click",()=>{
   // Admission staff can trigger the same free entry action as the gate
   // button, but only from within its existing valid admission footprint.
   if(guide?.admissionStaff&&!state.gateOpened&&atAdmission(p.x,p.z)){
-    enterButton.click();
-    replies[2].textContent="Where should I go now?";
-    byId("line").textContent="You're all set! The entrance lanes are opening. When you're ready, say goodbye and walk through any clear lane.";
+    const ready=requestAdmissionScan(true)||!!admissionScan;
+    replies[2].textContent=ready?"Where should I go now?":"Help me enter the park";
+    byId("line").textContent=ready?"Your Park Pass is ready! Say goodbye and we’ll scan it at a ticket reader. Then walk through any clear lane.":"Move closer to a free ticket reader, then scan your Park Pass.";
     replies[2].focus({preventScroll:true});return;
   }
-  byId("line").textContent=guide?.anniversaryHost?anniversaryDialogue().details:guide?guideDirections(guide,state.gateOpened):phoebeDialogue.park;
+  byId("line").textContent=guide?.anniversaryHost?anniversaryDialogue().details:guide?guideDirections(guide,state.gateOpened).replace("select Enter Disneyland Park","select Scan Park Pass"):phoebeDialogue.park;
   conversation.scrollTop=0;
 });
 replies[3].addEventListener("click",leaveInteraction);
@@ -2645,10 +2708,10 @@ byId("close-panel").addEventListener("click",closePanel);
 ui.panel.addEventListener("click",e=>{if(e.target===ui.panel)closePanel();});
 // Unified keyboard + multi-touch controls. Movement is camera-relative on every device.
 function waveToPark(){
-  if(!piratesUI?.isOpen&&!fireworksUI?.isOpen()&&!interaction&&!meetGreets?.active&&!previewEngine&&ui.panel.classList.contains("hidden")){world.avatarParts.wave?.();multiplayer?.wave?.();}
+  if(!admissionScan&&!piratesUI?.isOpen&&!fireworksUI?.isOpen()&&!interaction&&!meetGreets?.active&&!previewEngine&&ui.panel.classList.contains("hidden")){world.avatarParts.wave?.();multiplayer?.wave?.();}
 }
 let jumpQueued=false;
-const worldControlsAvailable=()=>!jungleUI?.isOpen()&&!piratesUI?.isOpen&&!fireworksUI?.isOpen()&&!snowWhiteSession&&!interaction&&!meetGreets?.active&&!previewEngine&&!settings.open&&!socialUI?.isOpen()&&!characterProfile?.isOpen()&&
+const worldControlsAvailable=()=>!admissionScan&&!jungleUI?.isOpen()&&!piratesUI?.isOpen&&!fireworksUI?.isOpen()&&!snowWhiteSession&&!interaction&&!meetGreets?.active&&!previewEngine&&!settings.open&&!socialUI?.isOpen()&&!characterProfile?.isOpen()&&
   el("splash-screen").classList.contains("splash-dismissed")&&
   creator.classList.contains("hidden")&&ui.panel.classList.contains("hidden");
 const isTypingTarget=target=>target instanceof HTMLElement && (target.isContentEditable || /INPUT|TEXTAREA|SELECT|BUTTON/.test(target.tagName));
@@ -2806,6 +2869,7 @@ engine.runRenderLoop(()=>{
   if(canMove&&seated&&(inputLength>.04||jumpQueued))standUp();
   const startX=world.player.position.x,startZ=world.player.position.z;
   const oldFloor=world.castleTour?.active==="gallery"?castleGalleryFloorY(startX,startZ):0;
+  advanceAdmissionScan(dt);
   if(canMove&&!seated&&inputLength>.04){
     const camera=world.camera;
     const viewForward=camera.getDirection(BABYLON.Axis.Z);
@@ -2856,9 +2920,9 @@ engine.runRenderLoop(()=>{
     world.player.position.y=Math.max(floor,world.player.position.y+verticalVelocity*dt);
     if(world.player.position.y===floor)verticalVelocity=0;
   }
-  const gateDistance=Math.hypot(world.player.position.x,world.player.position.z-49);
-  const canEnter=!indoorRoom()&&!state.gateOpened&&(world.hasHotel?atAdmission(world.player.position.x,world.player.position.z):gateDistance<12);
+  const canEnter=!admissionScan&&admissionEligible()&&canMove;
   enterButton.classList.toggle("hidden",!canEnter);
+  if(canEnter)enterButton.textContent=world.admission?"SCAN PARK PASS · FREE ENTRY":"ENTER DISNEYLAND PARK";
   if(lobbyButton){
     const inLobby=!!world.lobby?.inside,canLobby=!!world.lobby&&!world.castleTour?.active&&!world.caseys?.inside&&!world.storybook?.inside&&!world.emporium?.inside&&canMove&&(inLobby||nearLobbyEntry(world.player.position.x,world.player.position.z));
     lobbyButton.classList.toggle("hidden",!canLobby);lobbyButton.classList.toggle("inside-lobby",inLobby);
@@ -3075,6 +3139,7 @@ engine.runRenderLoop(()=>{
     parts.armPivots.forEach((arm,i)=>arm.rotation.x=i?-step:step);
   }
   updateInteraction(dt);
+  renderAdmissionScan();
   meetGreets?.update(dt);
   syncWorldSocial(dt);
   updateEntranceMusic(audioDt);
