@@ -1,3 +1,5 @@
+import {FANTASY_TOPS,FANTASY_BOTTOMS,isFantasyHat,isFantasyHardHat} from "./models/sir-mickeys/catalogue.js?v=1";
+import {createFantasyCollection} from "./models/guest/fantasyland-collection.js?v=1";
 import {MOTORS_TOPS,MOTORS_BOTTOMS,isMotorsHat,createMainStreetCollection} from "./models/guest/main-street-collection.js?v=1";
 import {SORCERER_FLEECE_STYLE,buildSorcererFleece} from "./models/guest/sorcerer-fleece.js?v=1";
 import {PIRATE_TREASURE_HAT_STYLE,buildPirateTreasureHat} from "./models/guest/pirate-treasure-hat.js?v=1";
@@ -1046,11 +1048,11 @@ export function createExplorer(scene, player, appearance, simple = false, studio
   }
   root.scaling.set(simple?.84:.83,simple?1:.965,simple?.93:.94);
   skinHead.position.y=2.59;
-  let championHat=null,pirateHat=null,mainStreetCollection=null,sorcererFleece=null,sorcererGender=null;
+  let championHat=null,pirateHat=null,mainStreetCollection=null,fantasyCollection=null,sorcererFleece=null,sorcererGender=null;
   function dress(a){
     // Restore base meshes/material assignments before ordinary wardrobe
     // logic applies a new look. Only build special pieces when first worn.
-    mainStreetCollection?.reset();
+    mainStreetCollection?.reset();fantasyCollection?.reset();
     face.apply(a);
     textile(pants,a.bottoms==="jeans"?denim:wool);
     textile(pantsEdge,a.bottoms==="jeans"?denim:rib,.023);
@@ -1072,7 +1074,7 @@ export function createExplorer(scene, player, appearance, simple = false, studio
       }
     }
     championHat?.setEnabled(wearsChampion);
-    const wearsPirate=a.hat===PIRATE_TREASURE_HAT_STYLE,wearsMotorsHat=isMotorsHat(a.hat);
+    const wearsPirate=a.hat===PIRATE_TREASURE_HAT_STYLE,wearsMotorsHat=isMotorsHat(a.hat),wearsFantasyHat=isFantasyHat(a.hat);
     if(wearsPirate&&!pirateHat){
       pirateHat=buildPirateTreasureHat(B,scene,skinHead,{simple});
       const peerAction=root.getChildMeshes().find(m=>m.isPickable&&m.actionManager)?.actionManager;
@@ -1097,13 +1099,17 @@ export function createExplorer(scene, player, appearance, simple = false, studio
       if(mesh.name==="avatar-cuff-button")mesh.setEnabled(!wearsSorcerer&&!["letter","varsity","hoodie","breton","sweater"].includes(a.outfitStyle));
       if(mesh.name==="avatar-thigh")mesh.material=["shorts","skirt"].includes(a.bottoms)?skin:pants;
       if(mesh.name==="avatar-trouser-crease")mesh.setEnabled(a.bottoms==="chinos");
-      if((a.hat?.endsWith("cap")||a.hat==="safari"||wearsPirate||wearsMotorsHat)&&/^avatar-(swept-quiff|swept-lock|part|soft-curl|high-curls|swept-coil|textured-tousle|double-bun|hair-bun|bun-wrap|groom-)/.test(mesh.name))mesh.setEnabled(false);
+      if((a.hat?.endsWith("cap")||a.hat==="safari"||wearsPirate||wearsMotorsHat||isFantasyHardHat(a.hat))&&/^avatar-(swept-quiff|swept-lock|part|soft-curl|high-curls|swept-coil|textured-tousle|double-bun|hair-bun|bun-wrap|groom-)/.test(mesh.name))mesh.setEnabled(false);
       if(wearsChampion&&/^avatar-(high-curls|swept-coil|textured-tousle|double-bun|hair-bun|bun-wrap|groom-)/.test(mesh.name))mesh.setEnabled(false);
     }
     if(!mainStreetCollection&&(MOTORS_TOPS.includes(a.outfitStyle)||MOTORS_BOTTOMS.includes(a.bottoms)||wearsMotorsHat)){
       mainStreetCollection=createMainStreetCollection({B,scene,meshes,simple,studio,torso,torsoRig,legs,hips,skinHead,armPivots,elbowPivots,legPivots,kneePivots,skin,coat,coatEdge,pants,pantsEdge,shirt,loft,surface,ball,cord,node,bindLimb,frontAt,frontSampler,add,material:m});
     }
     mainStreetCollection?.dress(a);
+    if(!fantasyCollection&&(FANTASY_TOPS.includes(a.outfitStyle)||FANTASY_BOTTOMS.includes(a.bottoms)||wearsFantasyHat)){
+      fantasyCollection=createFantasyCollection({B,scene,meshes,simple,studio,torso,torsoRig,legs,hips,skinHead,armPivots,elbowPivots,legPivots,kneePivots,skin,coat,coatEdge,pants,pantsEdge,shirt,loft,surface,ball,cord,node,bindLimb,frontAt,frontSampler,add,material:m});
+    }
+    fantasyCollection?.dress(a);
   }
   // Character-specific soft daylight fill keeps the facial features readable outdoors.
   const fill=new B.HemisphericLight("explorer-soft-fill",new V(0,.65,1),scene);
@@ -1130,7 +1136,7 @@ export function createExplorer(scene, player, appearance, simple = false, studio
     // Copy that transform to the head's unscaled parent every pose frame.
     headFollow.position.copyFrom(torsoRig.position);
     headFollow.rotation.copyFrom(torsoRig.rotation);
-    mainStreetCollection?.sync();
+    mainStreetCollection?.sync();fantasyCollection?.sync();
     for(const {bend,joint,waist} of limbBones){
       bend.setRotation(new V(joint.rotation.x,0,0),B.Space.LOCAL);
       if(waist)waist.setRotation(new V(-joint.parent.rotation.x,0,0),B.Space.LOCAL);

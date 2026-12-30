@@ -2,6 +2,7 @@
 // +x is the guest's LEFT when walking toward Fantasyland (-z).
 import {groundHallBlocks,hallHalfWidth,onDragonWestPath,galleryStairSolid,merlinDisplays} from '../castle/ground-layout.js?v=hall1';
 import {smallWorldContains,smallWorldObstacleBlocks} from '../small-world/layout.js?v=wide2';
+import {sirMickeysExterior} from '../sir-mickeys/layout.js?v=1';
 import {importsExteriorBoxes} from '../small-world-imports/layout.js?v=1';
 import {boxBlocks,circleBlocks} from '../../park-collision.js?v=2';
 export const fantasylandBounds=Object.freeze({minX:-31,maxX:40,minZ:-132,maxZ:-91});
@@ -11,7 +12,7 @@ export const snowWhiteEntrance=Object.freeze({x:14.1,z:-107.3});
 export const snowWhiteReturn=Object.freeze({x:11.1,z:-105.4});
 export const nearSnowWhiteEntrance=(x,z)=>Math.abs(x-snowWhiteEntrance.x)<1.6&&Math.abs(z-snowWhiteEntrance.z)<1.85;
 export const fantasylandBuildings=[
- snowWhiteBuilding,
+ snowWhiteBuilding,sirMickeysExterior,
  {id:'seven-dwarfs-cottage',x:27.7,z:-96.7,halfW:5.4,halfD:2.0}
 ];
 // Low, open queue sides leave a wide central approach and no timed barrier.

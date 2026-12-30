@@ -6,7 +6,7 @@ const mix=(a,b,t)=>a+(b-a)*t;
 const smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t)};
 const tau=Math.PI*2;
 export function isAdultOutdoorCast(p){
- return !!p&&!p.fortune&&p.id!=="phoebe"&&!(p.lobby||p.caseys||p.storybook||p.emporium||p.boutique||p.disneyCo||p.disneyco||p.candy||p.motors||p.imports);
+ return !!p&&!p.fortune&&p.id!=="phoebe"&&!(p.lobby||p.caseys||p.storybook||p.emporium||p.boutique||p.disneyCo||p.disneyco||p.candy||p.motors||p.imports||p.sirMickeys);
 }
 function garmentTools(scene,parts,label){
  const B=BABYLON;

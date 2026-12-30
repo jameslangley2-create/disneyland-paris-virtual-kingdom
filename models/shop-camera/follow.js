@@ -6,6 +6,7 @@ import {emporiumRoom,emporiumCameraRadius} from "../emporium/layout.js?v=vmk2";
 import {boutiqueRoom,boutiqueCameraRadius} from "../castle-boutique/layout.js?v=hall1";
 import {disneyCoRoom,disneyCoCameraRadius} from "../disney-co/layout.js?v=1";
 import {importsRoom,importsCameraRadius} from '../small-world-imports/layout.js?v=1';
+import {sirMickeysRoom,sirMickeysCameraRadius} from "../sir-mickeys/layout.js?v=1";
 import {motorsRoom,motorsCameraRadius} from "../motors/layout.js?v=motors1";
 import {candyRoom,candyCameraRadius} from "../candy-palace/layout.js?v=1";
 const config=(layout,bound,desired,max=desired)=>Object.freeze({layout,bound,desired,max});
@@ -17,6 +18,7 @@ export const SHOP_FOLLOW=Object.freeze({
  disneyCo:config(disneyCoRoom,disneyCoCameraRadius,4.6,6.5),
  candy:config(candyRoom,candyCameraRadius,4.0,5.2),
  motors:Object.freeze({...config(motorsRoom,motorsCameraRadius,11.8,15),wideRoom:true,entryBeta:1.28}),
+ sirMickeys:Object.freeze({...config(sirMickeysRoom,sirMickeysCameraRadius,12.2,15),wideRoom:true,entryBeta:1.25}),
  imports:Object.freeze({...config(importsRoom,importsCameraRadius,13.3,15),wideRoom:true,entryBeta:1.22})
 });
 export const SHOP_TARGET_Y=1.5;
