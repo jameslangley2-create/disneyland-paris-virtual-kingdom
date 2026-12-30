@@ -188,7 +188,7 @@ export function buildFantasylandCarousel(scene,parent,reduced=()=>false){
  // Parent collision radius is authoritative; radius-aware for old cached
  // layouts during rollout, avoids overhanging an older physical boundary.
  const scale=fantasylandCarousel.r/4.65;root.scaling.setAll(scale);
- const obs=scene.onBeforeRenderObservable.add(()=>{const c=scene.activeCamera?.position;if(c&&Math.abs(c.x)<40&&c.z<-88&&c.z>-130&&root.isEnabled()&&!reduced())rotor.rotation.y=(rotor.rotation.y+Math.min(scene.getEngine().getDeltaTime(),70)*.00023)%(TAU);});
+ const obs=scene.onBeforeRenderObservable.add(()=>{const c=scene.activeCamera?.position;if(c&&Math.abs(c.x)<40&&c.z<-88&&c.z>-130&&root.isEnabled()&&!reduced())rotor.rotation.y=(rotor.rotation.y-Math.min(scene.getEngine().getDeltaTime(),70)*.00023)%(TAU);});
  root.onDisposeObservable.add(()=>{scene.onBeforeRenderObservable.remove(obs);for(const m of Object.values(materials))m.dispose(false,false);for(const t of textures)t.dispose();});
  root.metadata={scenic:true,horses:outer+inner,animated:true,authored:true,parisReference:true,compact,solidRadius:fantasylandCarousel.r,brimRadius:4.72*scale,meshes:meshes.length,triangles:meshes.reduce((n,m)=>n+m.getTotalIndices()/3,0)};return root;
 }

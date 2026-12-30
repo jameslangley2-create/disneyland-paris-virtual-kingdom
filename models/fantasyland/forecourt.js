@@ -5,7 +5,7 @@
 // No reference photographs, illustrations or music are included.
 import {fantasylandBounds,fantasylandCarousel,fantasylandBuildings,fantasylandBeds,fantasylandFixtures,fantasylandBenches,snowWhiteBuilding,snowWhiteQueueRails} from './layout.js?v=wide2';
 import {smallWorldConnection} from '../small-world/layout.js?v=wide2';
-import {buildFantasylandCarousel} from './carrousel.js?v=wide2';
+import {buildFantasylandCarousel} from './carrousel.js?v=carouselreverse1';
 function builder(scene,root,prefix,colors){
  const B=BABYLON,V=B.Vector3,Q=B.Quaternion,materials={},batches=new Map(),cache=new Map();
  for(const [key,value] of Object.entries(colors)){

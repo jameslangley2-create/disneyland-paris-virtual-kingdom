@@ -36,7 +36,7 @@ import {grantCharacterMaster,characterMasterJournal} from "./models/character-ma
 import {clothing,kits,owned,equip,buyClothing,slots} from "./wardrobe.js?v=motors1";
 import {parkBoundaryBlocks,buildParkBoundaryFences} from "./models/main-street/park-boundary.js?v=wide2";
 import {buildParisCastle} from "./models/castle/castle.js?v=rearcastle1";
-import {buildFantasylandForecourt} from "./models/fantasyland/forecourt.js?v=wide2";
+import {buildFantasylandForecourt} from "./models/fantasyland/forecourt.js?v=carouselreverse1";
 import {buildPiratesTreasureRoom,buildPiratesPortal} from "./models/pirates-treasure/room.js?v=wide2";
 import {piratesRoom,piratesSpawn,piratesReturn,piratesPortal,piratesChests,nearPiratesPortal,nearPiratesExit,piratesPortalBlocks,piratesRoomBlocks,nearestPiratesChest,piratesCameraRadius,drawPiratesMap} from "./models/pirates-treasure/layout.js?v=wide2";
 import {createPiratesTreasureUI} from "./ui/pirates-treasure.js?v=1";
@@ -2983,7 +2983,7 @@ if(world.fantasylandRoom){
     castleLoading.classList.remove("hidden");el("game-shell").classList.add("zone-loading");
     multiplayer?.update({visible:false});
   },
-  paint:zonePaint,minimumMs:rear=>rear?2500:850,
+  paint:zonePaint,minimumMs:5000,
   onLoaded:()=>{
     castleLoading.querySelector(".castle-loading-caption > small").textContent="Preparing Fantasyland…";
     // Warm the newly assembled scene while the loading artwork still covers it.

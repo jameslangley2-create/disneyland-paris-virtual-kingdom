@@ -12,7 +12,7 @@ for(const compact of [false,true]){
  assert.equal(root.parent,parent);assert.equal(root.position.x,0);assert.equal(root.position.z,fantasylandCarousel.z);assert.equal(root.metadata.solidRadius,4.65);assert.equal(root.metadata.horses,compact?12:16);
  let verts=0,tris=0,R=0;for(const m of root.getChildMeshes()){const p=m.getVerticesData(B.VertexBuffer.PositionKind),n=m.getVerticesData(B.VertexBuffer.NormalKind),idx=m.getIndices();assert(p.every(Number.isFinite)&&n.every(Number.isFinite));assert(idx.every(i=>i>=0&&i<m.getTotalVertices()));for(let i=0;i<p.length;i+=3)R=Math.max(R,Math.hypot(p[i],p[i+2]));verts+=m.getTotalVertices();tris+=m.getTotalIndices()/3;}
  console.log('GEOMETRY',compact?'compact':'desktop',{meshes:root.getChildMeshes().length,verts,tris,maxRadius:R});assert(R<=4.72);assert(tris<(compact?120000:230000));assert(root.getChildMeshes().length<65);console.log(root.getChildMeshes().map(m=>[m.name,m.getTotalIndices()/3]).sort((a,b)=>b[1]-a[1]).slice(0,18));
- const old=rotor.rotation.y;engine.getDeltaTime=()=>16;scene.onBeforeRenderObservable.notifyObservers(scene);assert(rotor.rotation.y>old);reduced=true;const still=rotor.rotation.y;scene.onBeforeRenderObservable.notifyObservers(scene);assert.equal(rotor.rotation.y,still);
+ const old=rotor.rotation.y;engine.getDeltaTime=()=>16;scene.onBeforeRenderObservable.notifyObservers(scene);assert(rotor.rotation.y<old);reduced=true;const still=rotor.rotation.y;scene.onBeforeRenderObservable.notifyObservers(scene);assert.equal(rotor.rotation.y,still);
  root.dispose();await new Promise(r=>setTimeout(r,1));assert.equal(scene.onBeforeRenderObservable.observers.length,before);scene.dispose();engine.dispose();
 }
 assert.equal(fantasylandCarousel.r,4.65);
