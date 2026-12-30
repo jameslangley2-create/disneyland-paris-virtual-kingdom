@@ -82,10 +82,11 @@ import {arcadeBlocks,arcadeAt,arcadeMap,arcadeCameraRadius} from "./models/main-
 import {hotelPin,hotelReceptionist,purchaseHotelPin} from "./models/hotel-lobby/reception.js?v=1";
 import {buildCaseysRoom} from "./models/caseys/room.js?v=1";
 import {caseysRoom,caseysSpawn,caseysReturn,nearCaseysEntry,nearCaseysExit,caseysBlocks,caseysCameraRadius,drawCaseysMap} from "./models/caseys/layout.js?v=map2";
+import {renderCaseysMenu,purchaseGuestHotDog,createCaseysEating} from "./models/caseys/food.js?v=1";
 import {caseysPin,caseysAttendant,purchaseCaseysPin} from "./models/caseys/attendant.js?v=price50";
 import {createWorldMusic,inMusicArea} from "./audio/room-music.js?v=garden7";
 import {onlineConfig} from "./online/config.js?v=social-profile1";
-import {createAccountController} from "./online/account.js?v=retroportal1";
+import {createAccountController} from "./online/account.js?v=caseysfood1&prev=retroportal1";
 import {localGuestPreviewAllowed,canEnterPark,entryGateView} from "./online/entry-gate.js?v=1";
 import {createSocialPresence} from "./online/social-presence.js?v=jungleDock1";
 import {roomForWorld,socialGroundY} from "./online/social-rooms.js?v=jungleDock1";
@@ -2429,6 +2430,8 @@ function openPanel(type){
   ui.panel.classList.remove("map-panel","emporium-shop-panel","vmk-shop-panel");
   if(type==="shop"){
     ui.panel.classList.add("vmk-shop-panel");showShopCatalogue();
+  }else if(type==="caseys-food"){
+    showCaseysMenu();
   }else if(type==="lanyard"){
     ui.panelTitle.textContent="My Pin Lanyard";
     const slots=Array.from({length:15},(_,i)=>{const id=state.displayedPins[i],pin=pinById(id);return pin?'<div class="lanyard-slot '+(state.activePin===id?"pin-slot-active":"")+'">'+pinArtwork(pin,"small")+'<span class="pin-label">'+pin.name+'</span></div>':'<div class="lanyard-slot empty">+<br>Empty slot</div>';}).join("");
@@ -2508,6 +2511,37 @@ const phoebeDialogue=Object.freeze({
   park:"You’re in the Esplanade! There’s a lovely little pin stall by the fountain. Follow the promenade to the park gates, then Main Street takes you right up to the castle."
 });
 let interaction=null;
+let caseysFoodPending=false,caseysEating=null,caseysEatQueued=false;
+let pendingFoodOrder=null;
+function caseysOrderId(){
+ const key="vk-caseys-pending-order:"+onlineUserId;
+ try{const saved=sessionStorage.getItem(key);if(saved&&/^[0-9a-f-]{36}$/i.test(saved))pendingFoodOrder=saved;}catch(_){}
+ if(!pendingFoodOrder){pendingFoodOrder=crypto.randomUUID();try{sessionStorage.setItem(key,pendingFoodOrder);}catch(_){}}
+ return pendingFoodOrder;
+}
+function clearCaseysOrder(){try{sessionStorage.removeItem("vk-caseys-pending-order:"+onlineUserId);}catch(_){}pendingFoodOrder=null;}
+function showCaseysMenu(message=""){
+ ui.panelTitle.textContent="Casey’s Corner · Menu";
+ ui.panelContent.innerHTML=renderCaseysMenu({coins:state.coins,pending:caseysFoodPending,message});
+ ui.panelContent.querySelector("#caseys-buy-hot-dog")?.addEventListener("click",buyCaseysFood);
+}
+async function buyCaseysFood(){
+ const a=interaction;if(caseysFoodPending||!world.caseys?.inside||!a?.guide?.caseys||a.closing||!a.ready||!guideInRange(a.guide,world.player.position,state.gateOpened))return;
+ caseysFoodPending=true;showCaseysMenu();
+ try{
+  let r;if(onlineMode){const token=caseysOrderId();r=await onlineCall(()=>account.caseysBuyFood(token));if(!r?.profile||!acceptProfile(r.profile))throw Error("food receipt unavailable");clearCaseysOrder();}
+  else {r=purchaseGuestHotDog(state);ui.coins.textContent=state.coins;saveProgress();}
+  caseysFoodPending=false;
+  if(r.status==="purchased"||r.status==="already_purchased"){caseysEatQueued=true;leaveInteraction();showToast("Classic Hot Dog · Enjoy your meal!");}
+  else if(interaction===a&&!a.closing)showCaseysMenu(r.status==="insufficient"?"You need 100 Park Coins.":"This order is unavailable.");
+ }catch(_){caseysFoodPending=false;if(interaction===a&&!a.closing)showCaseysMenu("Order not confirmed. Select Buy & eat again to check this same order without a second charge.");}
+}
+function updateCaseysEating(dt){
+ if(caseysEatQueued&&!interaction){caseysEatQueued=false;releaseAllControls();jumpQueued=false;
+  caseysEating=createCaseysEating(world.scene,world.avatarParts,{reducedMotion:!!prefs.motion});
+ }
+ if(caseysEating&&!caseysEating.update(dt))caseysEating=null;
+}
 const replyAvailable=button=>!!button&&!button.disabled&&!button.classList.contains("hidden");
 function showReplies(index=0){
   conversation.classList.remove("hidden");
@@ -2551,6 +2585,7 @@ function beginInteraction(kind,guide=null){
   // Keep map access in the minimap only; leave every guide's utility intact.
   replies[0].classList.toggle("hidden",kind!=="host");replies[0].disabled=kind!=="host";
   replies[0].textContent=phoebeDialogue.treasureLabel;
+  if(guide?.caseys){replies[0].classList.remove("hidden");replies[0].disabled=false;replies[0].textContent="View Casey’s Menu";}
   replies[1].disabled=false;replies[1].textContent=guide?guide.moreLabel:"What quests do I have?";
   replies[2].textContent=guide?(guide.admissionStaff&&!state.gateOpened?"Help me enter the park":"Where should I go now?"):"Tell me about the park";
   if(guide?.fortune)refreshFortuneOffer();else{byId("hotel-pin-offer")?.classList.add("hidden");if(shopForGuide(guide))replies[1].textContent="Browse Shop";if(guide?.anniversaryHost)replies[2].textContent="Tell me about the anniversary pins";}
@@ -2563,7 +2598,7 @@ function beginInteraction(kind,guide=null){
   }
 }
 function leaveInteraction(){
-  if(!interaction)return;
+  if(!interaction||caseysFoodPending)return;
   interaction.closing=true;
   conversation.classList.add("hidden");reader.classList.add("hidden");
   hidePanel();
@@ -2574,6 +2609,7 @@ function hidePanel(){
   releaseAllControls();
 }
 function closePanel(){
+  if(caseysFoodPending)return;
   hidePanel();
   if((interaction?.kind==="host"||interaction?.kind==="guide")&&!interaction.closing)showReplies(interaction.back);
   else if(!interaction)canvas.focus({preventScroll:true});
@@ -2631,6 +2667,7 @@ function updateInteraction(dt){
   }
 }
 replies[0].addEventListener("click",()=>{
+  if(interaction?.guide?.caseys&&interaction.ready&&!interaction.closing&&replyAvailable(replies[0])){interaction.back=0;conversation.classList.add("hidden");openPanel("caseys-food");return;}
   if(interaction?.kind!=="host"||!interaction.ready||interaction.closing||!replyAvailable(replies[0]))return;
   if(interaction.treasurePage===0){
     byId("line").textContent=phoebeDialogue.treasure;
@@ -2711,7 +2748,7 @@ function waveToPark(){
   if(!admissionScan&&!piratesUI?.isOpen&&!fireworksUI?.isOpen()&&!interaction&&!meetGreets?.active&&!previewEngine&&ui.panel.classList.contains("hidden")){world.avatarParts.wave?.();multiplayer?.wave?.();}
 }
 let jumpQueued=false;
-const worldControlsAvailable=()=>!admissionScan&&!jungleUI?.isOpen()&&!piratesUI?.isOpen&&!fireworksUI?.isOpen()&&!snowWhiteSession&&!interaction&&!meetGreets?.active&&!previewEngine&&!settings.open&&!socialUI?.isOpen()&&!characterProfile?.isOpen()&&
+const worldControlsAvailable=()=>!caseysEatQueued&&!caseysEating&&!caseysFoodPending&&!admissionScan&&!jungleUI?.isOpen()&&!piratesUI?.isOpen&&!fireworksUI?.isOpen()&&!snowWhiteSession&&!interaction&&!meetGreets?.active&&!previewEngine&&!settings.open&&!socialUI?.isOpen()&&!characterProfile?.isOpen()&&
   el("splash-screen").classList.contains("splash-dismissed")&&
   creator.classList.contains("hidden")&&ui.panel.classList.contains("hidden");
 const isTypingTarget=target=>target instanceof HTMLElement && (target.isContentEditable || /INPUT|TEXTAREA|SELECT|BUTTON/.test(target.tagName));
@@ -3139,6 +3176,7 @@ engine.runRenderLoop(()=>{
     parts.armPivots.forEach((arm,i)=>arm.rotation.x=i?-step:step);
   }
   updateInteraction(dt);
+  updateCaseysEating(dt);
   renderAdmissionScan();
   meetGreets?.update(dt);
   syncWorldSocial(dt);

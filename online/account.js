@@ -239,6 +239,32 @@ export function createAccountController({
  }
  const validToken=t=>typeof t==="string"&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(t);
  const unwrapRide=data=>Array.isArray(data)&&data.length===1?data[0]:data;
+ function caseysBuyFood(requestId){
+  if(!profile||!validToken(requestId))return Promise.reject(Error("invalid_food_order"));
+  return rpc("vk_caseys_buy_food",{p_request_id:requestId,p_item_id:"caseys-classic-hot-dog"},data=>{
+   const a=unwrapRide(data);if(!a||!["purchased","already_purchased","insufficient","invalid"].includes(a.status)||a.itemId!=="caseys-classic-hot-dog"||a.cost!==100)throw Error("invalid_food_receipt");
+   return {status:a.status,itemId:a.itemId,cost:a.cost,profile:checkedProfile(a.profile)};
+  });
+ }
+ function checkedCaseysChallengeProgress(p){
+  if(!p||!Number.isSafeInteger(p.completed)||p.completed<0||p.completed>15||typeof p.pinOwned!=="boolean")throw Error("invalid_caseys_progress");return {completed:p.completed,pinOwned:p.pinOwned};
+ }
+ function caseysChallengeProgress(){return rpc("vk_caseys_challenge_progress",{},data=>checkedCaseysChallengeProgress(unwrapRide(data)));}
+ function caseysChallengeStart(requestId){
+  if(!profile||!validToken(requestId))return Promise.reject(Error("invalid_challenge_request"));
+  return rpc("vk_caseys_challenge_start",{p_request_id:requestId},data=>{
+   const a=unwrapRide(data);if(!a||!["started","active","already_completed","insufficient","invalid"].includes(a.status))throw Error("invalid_challenge_start");
+   const result={status:a.status,progress:checkedCaseysChallengeProgress(a.progress),profile:checkedProfile(a.profile)};
+   if(["started","active"].includes(a.status)){if(!validToken(a.token)||!Number.isInteger(a.seed)||a.seed<1||a.seed>2147483646||![a.startedAt,a.expiresAt,a.serverNow].every(v=>typeof v==="string"&&Number.isFinite(Date.parse(v))))throw Error("invalid_challenge_session");Object.assign(result,{token:a.token,seed:a.seed,startedAt:a.startedAt,expiresAt:a.expiresAt,serverNow:a.serverNow});}
+   return result;
+  });
+ }
+ function checkedCaseysFinish(data){const a=unwrapRide(data);if(!a||!["completed","already_completed","failed","too_early","expired","aborted","invalid"].includes(a.status)||typeof a.successful!=="boolean"||typeof a.pinAwarded!=="boolean")throw Error("invalid_challenge_result");return {status:a.status,successful:a.successful,pinAwarded:a.pinAwarded,progress:checkedCaseysChallengeProgress(a.progress),profile:checkedProfile(a.profile)};}
+ function caseysChallengeFinish(token,bites){
+  if(!profile||!validToken(token)||!Array.isArray(bites)||bites.length<3||bites.length>7||!bites.every(e=>e&&Number.isInteger(e.t)&&e.t>=0&&e.t<=120000))return Promise.reject(Error("invalid_challenge_replay"));
+  return rpc("vk_caseys_challenge_finish",{p_token:token,p_bites:bites.map(e=>({t:e.t}))},checkedCaseysFinish);
+ }
+ function caseysChallengeAbort(token){if(!profile||!validToken(token))return Promise.reject(Error("invalid_challenge_token"));return rpc("vk_caseys_challenge_abort",{p_token:token},checkedCaseysFinish);}
  function rideStart(){
   if(!profile)return Promise.reject(Error("profile_required"));
   return rpc("vk_ride_start",{p_ride_id:"snow-white"},data=>{
@@ -363,7 +389,7 @@ export function createAccountController({
  const openLogin=()=>open('login'),openRegister=()=>open('register');
  function dispose(){disposed=true;resetState();subscription?.unsubscribe();dialog?.element.remove();trigger?.removeEventListener('click',openLogin);registerTrigger?.removeEventListener('click',openRegister);}
  trigger?.addEventListener('click',openLogin);registerTrigger?.addEventListener('click',openRegister);
- return {bootstrap,open,openLogin,openRegister,close,signOut,loadProfile,saveProfile,economy,visitFortune,rideStart,rideComplete,rideAbort,jungleStart,jungleComplete,jungleAbort,jungleLeaderboard,fireworksStart,fireworksComplete,fireworksAbort,fireworksLeaderboard,fireworksProgress,fireworksChest,piratesTreasureProgress,piratesTreasureOpen,setLocked,dispose,
+ return {bootstrap,open,openLogin,openRegister,close,signOut,loadProfile,saveProfile,economy,visitFortune,caseysBuyFood,caseysChallengeProgress,caseysChallengeStart,caseysChallengeFinish,caseysChallengeAbort,rideStart,rideComplete,rideAbort,jungleStart,jungleComplete,jungleAbort,jungleLeaderboard,fireworksStart,fireworksComplete,fireworksAbort,fireworksLeaderboard,fireworksProgress,fireworksChest,piratesTreasureProgress,piratesTreasureOpen,setLocked,dispose,
   // For UI-less tests and custom embedding; same validation and restrictions.
   login:(email,password)=>submit('login',{email,password}),register:(email,password)=>submit('register',{email,password}),requestReset:email=>submit('reset',{email}),updatePassword:password=>submit('recovery',{password}),
   get message(){return message;},get client(){return client;},get session(){return recovery?null:session;},get profile(){return profile&&structuredClone(profile);},get configured(){return configured;},get status(){return status();}};
