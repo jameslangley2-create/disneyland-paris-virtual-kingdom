@@ -22,16 +22,16 @@ export function createFireworksLobbyScene(canvas){
   const stucco=texture('pink-stucco',256,(c,n)=>{c.fillStyle='#e8d9d8';c.fillRect(0,0,n,n);for(let i=0;i<1400;i++){const a=.014+rand()*.07;c.fillStyle=i%2?'rgba(92,63,99,'+a+')':'rgba(255,248,223,'+a+')';c.fillRect(rand()*n,rand()*n,1+rand()*2,1+rand()*5);}for(let i=0;i<75;i++){c.strokeStyle='rgba(110,72,94,.06)';c.beginPath();const x=rand()*n,y=rand()*n;c.moveTo(x,y);c.lineTo(x+rand()*18,y+rand()*5);c.stroke();}});
   const slate=texture('teal-slate',256,(c,n)=>{c.fillStyle='#a8cfd9';c.fillRect(0,0,n,n);for(let j=0;j<12;j++)for(let i=-1;i<8;i++){const w=40,h=22,x=i*w+j%2*w/2,y=j*h;c.fillStyle=['#80b9cc','#a2cbcf','#9ec0d0','#8ab7c7'][(i+j*7+24)%4];c.fillRect(x+1,y+1,w-2,h-2);c.strokeStyle='#4a7891';c.lineWidth=1;c.beginPath();c.moveTo(x+1,y+h-3);c.quadraticCurveTo(x+w/2,y+h+1,x+w-1,y+h-3);c.stroke();c.fillStyle='#c1dbdf';c.fillRect(x+2,y+2,w-4,1);}});
   const pavement=texture('terrace-paving',512,(c,n)=>{c.fillStyle='#aeb3be';c.fillRect(0,0,n,n);c.save();c.translate(n/2,n/2);c.rotate(Math.PI/4);const h=32;for(let y=-n;y<n;y+=h)for(let x=-n;x<n;x+=h){const tint=['#c8c9c0','#d6d4c9','#bfc5c8','#dddbd0','#bbc0c4'][Math.floor(rand()*5)];c.fillStyle=tint;c.fillRect(x+1,y+1,h-2,h-2);c.fillStyle='#e9e9da';c.fillRect(x+2,y+2,h-5,1);c.fillStyle='#8e98a8';c.fillRect(x+2,y+h-3,h-5,1);}c.restore();});
-  material('pink','#bf809c',{texture:stucco});material('pinkLight','#da9cb1',{texture:stucco});
+  material('pink','#bf839b',{texture:stucco});material('pinkLight','#d29bae',{texture:stucco});
   material('towerBase','#8f8ca2',{texture:stoneTexture});material('stone','#b8b8c8',{texture:stoneTexture});
   material('cream','#e0d7bc',{texture:stoneTexture});material('limestone','#b1a9bb',{texture:stoneTexture});
   material('mortar','#706a90');material('teal','#2d7795',{texture:slate,spec:.29});material('tealDark','#225575',{texture:slate,spec:.18});
-  material('roofEdge','#3c9bad',{spec:.30});material('gold','#dfa845',{spec:.75});material('goldLight','#f3c960',{spec:.52,em:.04});
+  material('roofEdge','#3d91a5',{spec:.30});material('gold','#dfa845',{spec:.75});material('goldLight','#f3c960',{spec:.52,em:.04});
   material('goldDark','#957038',{spec:.53});material('iron','#383653');material('shadow','#272244');material('doorDark','#473961');
-  material('violet','#6542c8',{em:.35,spec:.26});material('lavender','#9a87e1',{em:.18});material('violetLight','#d7baff',{em:.56});
+  material('violet','#6348c0',{em:.53,spec:.26});material('lavender','#9a87e1',{em:.24});material('violetLight','#d7baff',{em:.56});
   material('ivoryTile','#f0e9c7',{spec:.33});material('lilacTile','#9b9cd4',{spec:.25});material('periwinkleTile','#6a72b7',{spec:.24});
   material('paleTile','#bdc5df',{spec:.24});material('blueTile','#596abe',{spec:.24});material('grout','#777a96');material('step','#898ba8',{spec:.06});material('stepTread','#b9b6c4',{spec:.10});
-  material('deck','#a3abbf',{texture:pavement,spec:.18});material('wood','#71533f',{spec:.12});material('barrelHoop','#554450',{spec:.22});
+  material('deck','#b4b9c5',{texture:pavement,spec:.18});material('wood','#71533f',{spec:.12});material('barrelHoop','#554450',{spec:.22});
   material('roseDark','#9c5779');material('crystal','#eccaff',{spec:.64,em:.54});
   function add(o,k,x=0,y=0,z=0){o.parent=root;o.position.set(x,y,z);o.material=paint.get(k);o.isPickable=false;o.receiveShadows=true;if(!parts.has(k))parts.set(k,[]);parts.get(k).push(o);return o;}
   function box(k,x,y,z,w,h,d,rot=0){const m=add(M.CreateBox(k,{width:w,height:h,depth:d},scene),k,x,y,z);m.rotation.y=rot;return m;}
@@ -74,11 +74,15 @@ export function createFireworksLobbyScene(canvas){
   function post(x,z,y=.6,large=false){const r=large?.22:.15;box('goldDark',x,y+.07,z,r*2.6,.14,r*2.6);profile('gold',x,z,[[y+.12,r*1.1],[y+.24,r],[y+.32,r*.75],[y+.88,r*.80],[y+.97,r*1.13],[y+1.09,r*1.22]],12);sphere('goldLight',x,y+1.21,z,r*1.08);}
   function rail(coords,y=.6){for(let i=0;i<coords.length-1;i++){const [x,z]=coords[i],[X,Z]=coords[i+1],D=Math.hypot(X-x,Z-z);line('goldDark',[x,y+.16,z],[X,y+.16,Z],.06);line('goldLight',[x,y+1.00,z],[X,y+1.00,Z],.085);line('gold',[x,y+.88,z],[X,y+.88,Z],.043);for(let j=1;j<Math.ceil(D/.45);j++){const a=j/Math.ceil(D/.45),px=x+(X-x)*a,pz=z+(Z-z)*a;profile('gold',px,pz,[[y+.17,.042],[y+.29,.08],[y+.48,.056],[y+.58,.073],[y+.66,.04],[y+.87,.055]],8);}}for(const [x,z] of coords)post(x,z,y,true);}
   // Gold railing behind the mosaic, with a scenic central vista onto sky.
-  const back=[];for(let j=0;j<=9;j++){const a=.10+j*(Math.PI-.18)/9;back.push([mx+4.62*Math.cos(a),mz+4.62*Math.sin(a)]);}rail(back,.63);
-  rail([[-9.26,-2.1],[-7.0,-2.1],[-5.7,-2.75]],.45);
+  const back=[];for(let j=0;j<=9;j++){const a=.10+j*(1.83-.10)/9;back.push([mx+4.62*Math.cos(a),mz+4.62*Math.sin(a)]);}rail(back,.63);
+  // A real entrance-wide gap into stair 1, rather than a railing
+  // cutting across its lower landing. The shortened mosaic rail also
+  // leaves the upper-right stair route open.
+  rail([[-9.26,-2.1],[-8.75,-2.1]],.45);
+  rail([[-5.80,-2.1],[-5.70,-2.75]],.45);
   rail([[5.65,-1.8],[7.55,-1.8],[9.3,-1.8]],.45);
   rail([[-9.27,-7.92],[-6.5,-7.92],[-3.20,-7.92]],.45);rail([[3.18,-7.92],[6.5,-7.92],[9.28,-7.92]],.45);
-  for(const x of [-5.20,5.2])post(x,-1.40,.45,true);
+  post(-5.80,-1.82,.45,true);post(5.2,-1.40,.45,true);
   // Three Gothic castle tower stairs and portals on the left. The cylindrical
   // tower faces are sculpted and capped with separately layered slate tiles.
   function roof(x,z,y,r,h,accent=false){
@@ -88,9 +92,14 @@ export function createFireworksLobbyScene(canvas){
    // Coarse roof shingle courses follow the taper, individual eaves at
    // every row rather than a smooth token cone.
    for(let j=1;j<=10;j++){const t=j/11,Y=y+.40+t*h,R=r*.98*Math.pow(1-t,.74)+.065;arc(j%2?'tealDark':'roofEdge',x,Y,z,R+.015,0,Math.PI*2,.025,compact?22:32);}
-   for(let j=0;j<6;j++){const a=j*Math.PI/3;for(let i=0;i<8;i++){const t=i/8,u=(i+1)/8;const A=r*.98*Math.pow(1-t,.74)+.065,C=r*.98*Math.pow(1-u,.74)+.065;line(j===0?'gold':'roofEdge',[x+Math.cos(a)*A,y+.41+t*h,z+Math.sin(a)*A],[x+Math.cos(a)*C,y+.41+u*h,z+Math.sin(a)*C],.027,5);}}
+   for(let j=0;j<6;j++){const a=j*Math.PI/3;for(let i=0;i<8;i++){const t=i/8,u=(i+1)/8;const A=r*.98*Math.pow(1-t,.74)+.065,C=r*.98*Math.pow(1-u,.74)+.065;line((j===0||j===4||(accent&&j===5))?'gold':'roofEdge',[x+Math.cos(a)*A,y+.41+t*h,z+Math.sin(a)*A],[x+Math.cos(a)*C,y+.41+u*h,z+Math.sin(a)*C],.027,5);}}
    const fin=y+.41+h;profile('gold',x,z,[[fin-.06,.16],[fin+.10,.16],[fin+.16,.11],[fin+.27,.10],[fin+.32,.20],[fin+.51,.16],[fin+.71,.025],[fin+.86,.012]],16);sphere('goldLight',x,fin+.34,z,.125,.15);
    ring('gold',x,y+.20,z,r*1.08,.12);
+   // Slim raised copper/fluted eave band and darker alternating slate
+   // courses give the tower a little sculpted relief without heavy meshes.
+   ring('tealDark',x,y+.30,z,r*1.035,.085);
+   for(let j=0;j<12;j++){const a=j*Math.PI/6;const X=x+(r*1.065)*Math.cos(a),Z=z+(r*1.065)*Math.sin(a);const o=box(j%3?'roofEdge':'gold',X,y+.125,Z,.095,.093,.055,a+Math.PI/2);o.rotation.y=a+Math.PI/2;}
+
   }
   function windowArch(x,z,y,w,h,face='violet'){
    // The polygon plane faces the viewing camera, with real carved border
@@ -106,12 +115,23 @@ export function createFireworksLobbyScene(canvas){
    let prev=[x+w*.53,sy,z-.035];for(let i=1;i<=20;i++){const a=i*Math.PI/20,next=[x+w*.53*Math.cos(a),sy+(spr+.07)*Math.sin(a),z-.035];line(i%3?'stone':'cream',prev,next,.095,8);prev=next;}
    line('doorDark',[x,y+.06,z-.028],[x,y+h-.10,z-.028],.033);
    for(let j=0;j<4;j++){const Y=y+.28+j*h*.18;if(Y>=sy)continue;line('doorDark',[left+.08,Y,z-.025],[right-.08,Y,z-.025],.023);for(let i=0;i<2;i++){const X=x+(i-.5)*w*.44;line('lavender',[X-.12,Y,z-.041],[X,Y+.10,z-.041],.034);line('lavender',[X,Y+.10,z-.041],[X+.12,Y,z-.041],.034);}}
+   // A tiny luminous rose and diamond tracery within the recessed door.
+   if(face==='violet'){
+    const Y=sy+spr*.34,R=w*.135;
+    for(let j=0;j<16;j++){const a=j*Math.PI/8,b=(j+1)*Math.PI/8;line('violetLight',[x+R*Math.cos(a),Y+R*Math.sin(a),z-.042],[x+R*Math.cos(b),Y+R*Math.sin(b),z-.042],.017,6);}
+    line('lavender',[x-R,Y,z-.05],[x,Y+R,z-.05],.015,6);line('lavender',[x,Y+R,z-.05],[x+R,Y,z-.05],.015,6);
+    line('lavender',[x+R,Y,z-.05],[x,Y-R,z-.05],.015,6);line('lavender',[x,Y-R,z-.05],[x-R,Y,z-.05],.015,6);
+   }
    return m;
   }
   function tower(x,z,r,height,roofHeight,baseY=0,entry=null,tone='pink'){
    profile(tone,x,z,[[baseY,r*1.08],[baseY+.30,r*1.10],[baseY+.47,r],[baseY+height-1.12,r],[baseY+height-.80,r*1.03],[baseY+height-.43,r*1.08],[baseY+height,r*1.04]],compact?28:40);
    for(const [Y,R,H,k] of [[baseY+.25,r*1.12,.20,'towerBase'],[baseY+.53,r*1.03,.10,'cream'],[baseY+height-.78,r*1.10,.17,'stone'],[baseY+height-.22,r*1.15,.20,'cream']])ring(k,x,Y,z,R,H);
    for(let j=0;j<12;j++){const a=2*Math.PI*j/12;const R=r*1.06,X=x+R*Math.cos(a),Z=z+R*Math.sin(a);const o=box('stone',X,baseY+height-.47,Z,.17,.37,r*.19,a+Math.PI/2);o.rotation.y=a+Math.PI/2;}
+   // Narrow gold belt and cream collar sit on the sculpted shafts, not
+   // as floating flat embellishments.
+   ring('goldDark',x,baseY+height-.93,z,r*1.028,.043);
+   ring('cream',x,baseY+height-1.03,z,r*1.022,.07);
    // Narrow Gothic clerestory windows facing forward.
    if(!entry){windowArch(x,z-r-.018,baseY+height*.37,r*.57,1.42,'doorDark');}
    else windowArch(x,z-r-.025,entry.y,entry.w,entry.h,'violet');
@@ -163,10 +183,11 @@ export function createFireworksLobbyScene(canvas){
   line('goldDark',[4.04,1.99,4.83],[5.77,1.99,3.93],.065);line('goldLight',[4.04,2.65,4.83],[5.77,2.65,3.93],.067);
   // Original little props: barrels, iron lantern casings, and gold lamps.
   function barrel(x,z,r=.25){profile('wood',x,z,[[.50,r*.84],[.62,r*.99],[.87,r*1.06],[1.06,r*.96],[1.12,r*.84]],16);for(const y of [.63,.97])ring('barrelHoop',x,y,z,r*1.02,.075);ring('wood',x,1.12,z,r*.83,.05);for(let j=0;j<10;j++){const a=j*Math.PI*2/10;line('goldDark',[x+r*.90*Math.cos(a),.57,z+r*.90*Math.sin(a)],[x+r*.90*Math.cos(a),1.09,z+r*.90*Math.sin(a)],.012,5);}}
-  barrel(-7.1,-2.7);barrel(-6.63,-2.75,.23);barrel(2.88,4.22,.24);barrel(3.28,4.29,.24);
+  barrel(-8.80,-3.10);barrel(-8.30,-3.10,.23);barrel(2.88,4.22,.24);barrel(3.28,4.29,.24);
   for(let i=0;i<5;i++){const X=2.88+(i%2)*.40,Z=4.22+(i%3)*.07;line(i%2?'gold':'wood',[X,1.02,Z],[X+.09,1.79+(i%3)*.1,Z+.02],.033,6);sphere('crystal',X+.09,1.84+(i%3)*.1,Z+.02,.048,.075);}
   function lantern(x,z,y){box('goldDark',x,y+.07,z,.27,.14,.27);box('goldLight',x,y+.24,z,.16,.25,.16);for(const X of [-.105,.105])for(const Z of [-.105,.105])line('goldDark',[x+X,y+.13,z+Z],[x+X,y+.40,z+Z],.023,6);cyl('gold',x,y+.45,z,.22,.16,0,4);sphere('goldLight',x,y+.55,z,.052);}
-  for(const [x,z] of [[-5.1,-1.48],[5.1,-1.48],[-8.2,-2.0],[8.5,-2.0]])lantern(x,z,.65);
+  for(const [x,z,y] of [[-5.80,-1.82,1.57],[5.1,-1.48,.65],[-8.75,-2.10,1.57],[8.5,-2.0,.65]])lantern(x,z,y);
+
   // A few suspended masonry shoulders and ornate window mullions on far
   // sides complete the silhouette rather than exposing rigid plane edges.
   const geometry={vertices:0,triangles:0,batches:0};
@@ -174,17 +195,28 @@ export function createFireworksLobbyScene(canvas){
    const m=B.Mesh.MergeMeshes(items,true,true,undefined,false,true);
    if(!m)continue;m.name='fw-lobby-authored-'+k;m.parent=root;m.material=paint.get(k);m.isPickable=false;m.receiveShadows=true;geometry.vertices+=m.getTotalVertices();geometry.triangles+=m.getTotalIndices()/3;geometry.batches++;
   }
+  // Warm pools from the gold terrace lamps, painted as original radial
+  // gradients on horizontal non-pickable geometry. These give the walking
+  // surface distinct amber pools without another dynamic light per prop.
+  const glowTex=new B.DynamicTexture('fw-lobby-pool-of-lamplight',{width:128,height:128},scene,false),gc=glowTex.getContext();
+  gc.clearRect(0,0,128,128);const G=gc.createRadialGradient(64,64,0,64,64,64);
+  G.addColorStop(0,'rgba(255,211,120,.29)');G.addColorStop(.40,'rgba(242,188,92,.13)');G.addColorStop(1,'rgba(242,188,92,0)');
+  gc.fillStyle=G;gc.fillRect(0,0,128,128);glowTex.hasAlpha=true;glowTex.update();
+  const glowMat=new B.StandardMaterial('fw-lobby-warm-floor-light',scene);glowMat.emissiveTexture=glowTex;glowMat.opacityTexture=glowTex;glowMat.disableLighting=true;glowMat.alpha=.78;glowMat.backFaceCulling=false;glowMat.disableDepthWrite=true;
+  for(const [X,Z,S,Y] of [[-7.1,-2.5,4.5,.435],[6.3,-1.7,4.2,.435],[-5.3,-5.2,4.0,.435],[5.3,-5.0,4.0,.435],[2.6,2.0,3.5,.698]]){
+   const m=M.CreateGround('fw-lobby-gold-light-pool',{width:S,height:S},scene);m.parent=root;m.position.set(X,Y,Z);m.material=glowMat;m.isPickable=false;
+  }
   root.metadata={bespoke:true,roofTurrets:7,staircases:3,compassMosaic:true,real3D:true,...geometry};
   // Original sky texture on a background layer, with softly illuminated
   // violet clouds and small procedural stars. All architecture remains 3D.
   const sky=new B.DynamicTexture('fw-lobby-original-night-sky',{width:1024,height:768},scene,false),ctx=sky.getContext(),W=1024,H=768;
-  const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#080d30');g.addColorStop(.32,'#161942');g.addColorStop(.59,'#382363');g.addColorStop(.82,'#66387f');g.addColorStop(1,'#392549');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+  const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#060923');g.addColorStop(.32,'#12153d');g.addColorStop(.59,'#35215f');g.addColorStop(.82,'#673981');g.addColorStop(1,'#382449');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
   for(let i=0;i<270;i++){const x=rand()*W,y=rand()*H*.62,r=.35+rand()*1.18;ctx.fillStyle='rgba(210,212,255,'+(.20+rand()*.68)+')';ctx.beginPath();ctx.arc(x,y,r,0,2*Math.PI);ctx.fill();}
   for(let i=0;i<21;i++){const x=rand()*W,y=rand()*H*.49,r=1.3+rand()*1.15;ctx.strokeStyle='rgba(224,218,255,.65)';ctx.lineWidth=.85;ctx.beginPath();ctx.moveTo(x-r*2,y);ctx.lineTo(x+r*2,y);ctx.moveTo(x,y-r*2);ctx.lineTo(x,y+r*2);ctx.stroke();}
   for(let i=0;i<64;i++){const x=rand()*W,y=H*(.58+rand()*.35),rx=70+rand()*144,ry=14+rand()*43;ctx.save();ctx.translate(x,y);ctx.scale(rx,ry);const c=ctx.createRadialGradient(0,0,.06,0,0,1);c.addColorStop(0,i%3===0?'rgba(186,94,180,.22)':'rgba(119,53,171,.25)');c.addColorStop(.6,'rgba(116,59,164,.10)');c.addColorStop(1,'rgba(94,39,135,0)');ctx.fillStyle=c;ctx.beginPath();ctx.arc(0,0,1,0,Math.PI*2);ctx.fill();ctx.restore();}
   sky.update();const backdrop=new B.Layer('fw-lobby-twilight-background',null,scene,true);backdrop.texture=sky;
-  const hemi=new B.HemisphericLight('rooftop-moonlight',new V(.25,1,-.48),scene);hemi.diffuse=new B.Color3(.75,.79,1);hemi.groundColor=new B.Color3(.31,.28,.53);hemi.intensity=.59;
-  const key=new B.DirectionalLight('rooftop-warm-key',new V(.32,-.71,.54),scene);key.diffuse=new B.Color3(1,.79,.66);key.intensity=.66;
+  const hemi=new B.HemisphericLight('rooftop-moonlight',new V(.25,1,-.48),scene);hemi.diffuse=new B.Color3(.75,.79,1);hemi.groundColor=new B.Color3(.31,.28,.53);hemi.intensity=.64;
+  const key=new B.DirectionalLight('rooftop-warm-key',new V(.32,-.71,.54),scene);key.diffuse=new B.Color3(1,.79,.66);key.intensity=.74;
   const fill=new B.DirectionalLight('rooftop-blue-rim',new V(-.5,-.22,-.65),scene);fill.diffuse=new B.Color3(.44,.68,1);fill.intensity=.37;
   for(const [x,z] of [[-6.1,1.7],[6.09,-1.25],[0,-3.7]]){const l=new B.PointLight('rooftop-lantern-glow',new V(x,2.15,z),scene);l.diffuse=new B.Color3(1,.70,.27);l.range=5.5;l.intensity=1.22;l.specular.set(.05,.035,.02);}
   const camera=new B.FreeCamera('fw-lobby-fixed-camera',new V(.55,20.0,-26),scene);camera.setTarget(new V(.10,4.35,3.1));camera.mode=B.Camera.ORTHOGRAPHIC_CAMERA;camera.minZ=.1;camera.maxZ=120;scene.activeCamera=camera;
@@ -192,18 +224,26 @@ export function createFireworksLobbyScene(canvas){
   // help the room read as sculpted 3D, even in the fixed VMK-style camera.
   // A modest map is sufficient because the room redraws only on resize.
   if(!compact&&engine.getCaps().maxTextureSize>=2048){
-   key.position=new V(-12,24,-20);key.shadowMinZ=1;key.shadowMaxZ=62;key.autoCalcShadowZBounds=true;const shadows=new B.ShadowGenerator(1024,key);shadows.usePercentageCloserFiltering=true;shadows.filteringQuality=B.ShadowGenerator.QUALITY_MEDIUM;shadows.bias=.0015;shadows.normalBias=.025;for(const m of root.getChildMeshes())if(!/deck|tile|grout/.test(m.name))shadows.addShadowCaster(m);
+   key.position=new V(-12,24,-20);key.shadowMinZ=1;key.shadowMaxZ=62;key.autoCalcShadowZBounds=true;const shadows=new B.ShadowGenerator(1024,key);shadows.usePercentageCloserFiltering=true;shadows.filteringQuality=B.ShadowGenerator.QUALITY_MEDIUM;shadows.bias=.0015;shadows.normalBias=.025;shadows.getShadowMap().refreshRate=B.RenderTargetTexture.REFRESHRATE_RENDER_ONCE;for(const m of root.getChildMeshes())if(!/deck|tile|grout/.test(m.name))shadows.addShadowCaster(m);
   }
+  let framed=false;
   function frame(){if(disposed)return;engine.resize();const w=Math.max(1,engine.getRenderWidth()),h=Math.max(1,engine.getRenderHeight()),aspect=w/h;
    const portrait=aspect<.85;
-   camera.position.set(.55,portrait?30.0:20.0,-26);camera.setTarget(new V(.10,portrait?14.35:4.35,3.1));
-   const viewWidth=Math.max(portrait?17.5:19.5,16.0*aspect),viewHeight=viewWidth/aspect;camera.orthoLeft=-viewWidth/2;camera.orthoRight=viewWidth/2;camera.orthoBottom=-viewHeight/2;camera.orthoTop=viewHeight/2;
-   scene.render();
+   // Mobile uses a slightly higher isometric angle and a centered room;
+   // unlike the previous composition the terrace is not pushed to the
+   // bottom under half a screen of empty sky. Fit the entire deck width,
+   // not just the center of the mosaic, for tap-to-walk precision.
+   camera.position.set(.30,portrait?35.75:19.0,-26);camera.setTarget(new V(.10,portrait?9.15:2.95,3.1));
+   const viewWidth=Math.max(portrait?19.7:20.5,16.5*aspect),viewHeight=viewWidth/aspect;camera.orthoLeft=-viewWidth/2;camera.orthoRight=viewWidth/2;camera.orthoBottom=-viewHeight/2;camera.orthoTop=viewHeight/2;
+   framed=true;scene.render();
   }
+  // Walker animation redraws this already-framed scene without forcing a
+  // hardware resize/reprojection every frame.
+  function render(){if(!disposed){if(framed)scene.render();else frame();}}
   let timer=0;
   function resize(){if(disposed)return;clearTimeout(timer);timer=setTimeout(()=>{if(disposed)return;try{frame();}catch(e){console.warn('Castle Fireworks lobby resize',e);}},40);}
   scene.executeWhenReady(()=>{if(disposed)return;try{frame();requestAnimationFrame(()=>{if(disposed)return;frame();readyResolve(true);});}catch(e){readyResolve(false);console.warn('Castle Fireworks lobby unavailable',e);}});
   globalThis.window?.addEventListener('resize',resize,{passive:true});
-  return {engine,scene,root,ready,resize,render:frame,dispose(){if(disposed)return;disposed=true;readyResolve(false);clearTimeout(timer);globalThis.window?.removeEventListener('resize',resize);scene.dispose();engine.dispose();}};
+  return {engine,scene,root,camera,ready,resize,render,dispose(){if(disposed)return;disposed=true;readyResolve(false);clearTimeout(timer);globalThis.window?.removeEventListener('resize',resize);scene.dispose();engine.dispose();}};
  }catch(e){console.warn('Castle Fireworks rooftop unavailable',e);disposed=true;readyResolve(false);scene?.dispose();engine?.dispose();return null;}
 }

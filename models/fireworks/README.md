@@ -55,3 +55,14 @@ The 3D lobby renders on demand and disposes its separate engine upon Play or
 exit. Unsupported WebGL uses the existing scenic fallback. All original
 challenge, timing, score, leaderboard, prize, pin, abort and reward handling
 remains intact.
+
+### Walkable rooftop room
+
+The fixed-camera arrival room now renders the player's actual custom avatar
+and supports tap/click-to-walk (WASD or arrow keys on desktop). A shared
+rooftop layout defines deck limits, posts, railings, towers and stair treads.
+Route finding avoids fixtures and reaches all three violet-lit portals.
+The actual stair surface raises the model to each landing; all numbered doors
+offer the same existing solo fireworks show. Play on the banner remains
+available. The room is deliberately solo for now; it does not fake multiplayer
+queues or remote avatars. Game rules, rewards, pins and leaderboard are unchanged.

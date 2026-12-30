@@ -330,3 +330,11 @@ exits remain accessible. See [castle references and layout](models/castle/README
 headline, in-world poster teaser, and a concise player-facing description of
 the actual new features. Bump the import cache version for the board and game
 and verify the Gazette reader, so the board never advertises a stale release.
+
+### Walkable Castle Fireworks rooftop
+
+The bespoke rooftop is now an explorable fixed-camera 3D room with the guest's
+custom avatar, tap/click-to-walk, desktop controls, a navigable mosaic terrace,
+three traversable stairs and functional numbered game doors. A compact banner
+retains Play, Instructions and High Scores, while the existing five-round
+solo game and rewards remain exactly as before. The Park Gazette was refreshed.

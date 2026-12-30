@@ -12,7 +12,7 @@ const guestSeed=()=>{const a=new Uint32Array(1);if(globalThis.crypto?.getRandomV
 export function createCastleFireworks({
   host=document.getElementById("game-shell"),
   startRun,completeRun,abortRun,getLeaderboard,onOpen=()=>{},onClose=()=>{},reducedMotion=false,
-  ranked=true,now=()=>performance.now()
+  ranked=true,avatarFactory=null,avatarAppearance=null,now=()=>performance.now()
 }={}){
   if(!host)throw new Error("Fireworks requires a game host");
   const layer=node("section","vk-fireworks");layer.hidden=true;layer.setAttribute("role","dialog");layer.setAttribute("aria-modal","true");layer.setAttribute("aria-label","Castle Fireworks");layer.tabIndex=-1;
@@ -46,7 +46,7 @@ export function createCastleFireworks({
   // Fixed-camera bespoke rooftop room, with its UI separated from the
   // existing scoring and round controller. The gallery door opens here.
   const menu=node("div","fw-menu fw-rooftop-menu"),lobbyView=node("div","fw-lobby-view"),lobbyCanvas=node("canvas","fw-lobby-canvas"),lobbyFallback=node("canvas","fw-lobby-fallback");
-  lobbyCanvas.setAttribute("aria-label","Three-dimensional castle rooftop at twilight");lobbyFallback.hidden=true;lobbyView.append(lobbyCanvas,lobbyFallback);
+  lobbyCanvas.setAttribute("aria-label","Walkable three-dimensional castle rooftop. Tap the floor or use arrow keys to move.");lobbyCanvas.tabIndex=0;lobbyFallback.hidden=true;lobbyView.append(lobbyCanvas,lobbyFallback);
   const banner=node("section","fw-lobby-banner"),crest=node("div","fw-lobby-crest");
   crest.append(node("div","fw-lobby-stars","✦ ✧ ✦"),node("h2","fw-lobby-name","Castle Fireworks"),node("span","fw-lobby-edition","VIRTUAL KINGDOM"));
   const panels=node("div","fw-lobby-panels"),buttons=node("div","fw-lobby-buttons"),status=node("div","fw-lobby-ready");
@@ -56,7 +56,9 @@ export function createCastleFireworks({
   buttons.append(startButton,instructionsButton,highScoresButton);
   status.append(node("span","","Ready to play"),node("strong","","1"),node("span","","player · solo show"));
   panels.append(buttons,status);const menuStatus=node("p","fw-menu-status","");menuStatus.setAttribute("role","status");
-  banner.append(crest,panels,node("p","fw-lobby-mode","Classic five-round show"),menuStatus);
+  const walkTip=node("p","fw-lobby-walk-tip","Loading rooftop…");walkTip.setAttribute("role","status");
+  const doorAction=btn("PLAY AT DOOR","fw-lobby-door-action",()=>begin());doorAction.hidden=true;
+  banner.append(crest,panels,node("p","fw-lobby-mode","Classic five-round show"),walkTip,menuStatus);
   const details=node("div","fw-lobby-details");details.hidden=true;const detailsCard=node("section","fw-lobby-details-card"),detailBack=btn("‹ Back to rooftop","fw-secondary fw-lobby-back",()=>hideDetails());
   const how=node("section","fw-card"),leader=node("section","fw-card fw-board");
   how.append(node("span","fw-kicker","HOW TO PLAY"),node("h3","","Aim for flawless"));
@@ -72,9 +74,9 @@ export function createCastleFireworks({
   leader.append(node("span","fw-kicker","KINGDOM LEADERBOARD"),node("h3","","Top fireworks displays"));
   const boardLabel=node("p","fw-board-label","Loading scores…"),boardRows=node("div","fw-board-rows");leader.append(boardLabel,boardRows);
   const refreshBoard=btn("Refresh scores","fw-secondary fw-refresh",()=>loadLeaderboard());leader.append(refreshBoard);
-  detailsCard.append(detailBack,how,leader);details.append(detailsCard);menu.append(lobbyView,banner,details);
-  function showDetails(which){if(!opened||phase!=="menu")return;details.hidden=false;how.hidden=which!=="instructions";leader.hidden=which!=="scores";if(which==="scores")loadLeaderboard();detailBack.focus({preventScroll:true});}
-  function hideDetails(){details.hidden=true;startButton.focus({preventScroll:true});}
+  detailsCard.append(detailBack,how,leader);details.append(detailsCard);menu.append(lobbyView,banner,doorAction,details);
+  function showDetails(which){if(!opened||phase!=="menu")return;lobbyWalker?.stop();details.hidden=false;doorAction.hidden=true;how.hidden=which!=="instructions";leader.hidden=which!=="scores";if(which==="scores")loadLeaderboard();detailBack.focus({preventScroll:true});}
+  function hideDetails(){details.hidden=true;doorAction.hidden=!lobbyDoor;startButton.focus({preventScroll:true});}
   const result=node("section","fw-results");result.hidden=true;
   const resultCard=node("div","fw-result-card"),resultKicker=node("span","fw-kicker","FIREWORKS RESULTS"),resultHeading=node("h3","","Show complete"),resultScore=node("strong","fw-big-score","0"),resultMedal=node("div","fw-medal","✦"),resultStats=node("div","fw-result-stats"),resultReward=node("div","fw-result-reward","Checking your reward…"),resultPin=node("div","fw-result-pin","");
   resultReward.setAttribute("role","status");resultPin.hidden=true;const resultActions=node("div","fw-result-actions");
@@ -91,7 +93,7 @@ export function createCastleFireworks({
   layer.append(titlebar,menu,stage,result,confirmBox,pauseBox);host.append(layer);
 
   let opened=false,phase="closed",revision=0,boardRevision=0,raf=0,observer=null,previousFocus=null;
-  let lobbyScene=null,lobbyLoading=false,lobbyTried=false,lobbySerial=0;
+  let lobbyScene=null,lobbyWalker=null,lobbyPosition=null,lobbyDoor=null,lobbyLoading=false,lobbyTried=false,lobbySerial=0;
   let challenge=null,events=[],attempted=new Set(),elapsed=0,last=0,score=0,hits=0,flawless=0,selected=0,stageIndex=-1,bursts=[],pointer=null;
   let token=null,seed=null,practice=false,paused=false,submitting=false,completedLocal=false,resultValue=null;
   let w=0,h=0,dpr=1,backdrop=null,backdropStage=-1,reduced=typeof reducedMotion==="function"?!!reducedMotion():!!reducedMotion;
@@ -110,7 +112,7 @@ export function createCastleFireworks({
   }
   function drawLobbyFallback(){
     const r=lobbyView.getBoundingClientRect();lobbyFallback.width=Math.max(1,Math.round(r.width));lobbyFallback.height=Math.max(1,Math.round(r.height));
-    lobbyFallback.hidden=false;lobbyCanvas.hidden=true;paintBackdrop(lobbyFallback.getContext("2d"),lobbyFallback.width,lobbyFallback.height,4);
+    lobbyFallback.hidden=false;lobbyCanvas.hidden=true;walkTip.textContent="Rooftop movement requires 3D support.";paintBackdrop(lobbyFallback.getContext("2d"),lobbyFallback.width,lobbyFallback.height,4);
   }
   async function drawLobby(){
     if(!opened||menu.hidden)return;
@@ -119,18 +121,35 @@ export function createCastleFireworks({
     if(lobbyTried){drawLobbyFallback();return;}
     lobbyTried=true;lobbyLoading=true;const serial=++lobbySerial;
     try{
-      const {createFireworksLobbyScene}=await import("./lobby-scene.js?v=roof1");
+      const {createFireworksLobbyScene}=await import("./lobby-scene.js?v=walk1");
       if(serial!==lobbySerial||!opened||menu.hidden)return;
       lobbyScene=createFireworksLobbyScene(lobbyCanvas);
       if(!lobbyScene)drawLobbyFallback();else{
         lobbyFallback.hidden=true;lobbyCanvas.hidden=false;lobbyScene.resize?.();
         const built=lobbyScene;
-        if(built.ready&&!(await built.ready)&&serial===lobbySerial&&opened&&!menu.hidden){built.dispose?.();lobbyScene=null;drawLobbyFallback();}
+        const ready=built.ready?await built.ready:true;
+        if(serial!==lobbySerial||!opened||menu.hidden)return;
+        if(!ready){built.dispose?.();lobbyScene=null;drawLobbyFallback();return;}
+        const {createRooftopWalker}=await import("./lobby-walk.js?v=walk1");
+        if(serial!==lobbySerial||!opened||menu.hidden)return;
+        lobbyWalker=createRooftopWalker({scene:built.scene,engine:built.engine,camera:built.camera||built.scene.activeCamera,canvas:lobbyCanvas,avatarFactory,
+          appearance:typeof avatarAppearance==="function"?avatarAppearance():avatarAppearance,start:lobbyPosition,
+          canWalk:()=>opened&&phase==="menu"&&details.hidden,
+          onDoor:d=>{lobbyDoor=d;doorAction.hidden=!d||!details.hidden;if(d)doorAction.textContent="PLAY AT DOOR "+d.id;},
+          onMoving:m=>{lobbyView.classList.toggle("walking",m);}
+        });
+        walkTip.textContent=window.matchMedia?.("(pointer: coarse)")?.matches?"Tap the terrace to walk":"Click to walk · WASD / arrows";
+        lobbyView.dataset.walkable="true";
       }
-    }catch(error){if(serial===lobbySerial&&opened&&!menu.hidden){console.warn("Rooftop rendering fallback",error);drawLobbyFallback();}}
+    }catch(error){if(serial===lobbySerial&&opened&&!menu.hidden){console.warn("Rooftop rendering fallback",error);lobbyWalker?.dispose?.();lobbyWalker=null;lobbyScene?.dispose?.();lobbyScene=null;drawLobbyFallback();}}
     finally{if(serial===lobbySerial)lobbyLoading=false;}
   }
-  function disposeLobby(){lobbySerial++;lobbyLoading=false;lobbyTried=false;lobbyScene?.dispose?.();lobbyScene=null;lobbyCanvas.hidden=false;lobbyFallback.hidden=true;}
+  function disposeLobby(){
+    lobbySerial++;lobbyLoading=false;lobbyTried=false;
+    if(lobbyWalker){lobbyPosition=lobbyWalker.position();lobbyWalker.dispose();lobbyWalker=null;}
+    lobbyScene?.dispose?.();lobbyScene=null;lobbyDoor=null;doorAction.hidden=true;
+    delete lobbyView.dataset.walkable;lobbyCanvas.hidden=false;lobbyFallback.hidden=true;
+  }
   function background(index){
     if(backdrop&&backdropStage===index)return;
     backdrop=document.createElement("canvas");backdrop.width=canvas.width;backdrop.height=canvas.height;const c=backdrop.getContext("2d");c.scale(dpr,dpr);paintBackdrop(c,w,h,index);backdropStage=index;
@@ -211,11 +230,11 @@ export function createCastleFireworks({
   }
   function showMenu(){
     if(!opened)return;stopLoop();phase="menu";menu.hidden=false;stage.hidden=true;result.hidden=true;confirmBox.hidden=true;pauseBox.hidden=true;
-    menuStatus.textContent="";startButton.disabled=false;startButton.textContent="PLAY";details.hidden=true;layer.classList.add("fw-lobby-open");requestAnimationFrame(drawLobby);
+    menuStatus.textContent="";startButton.disabled=false;startButton.textContent="PLAY";walkTip.textContent="Loading rooftop…";doorAction.hidden=true;details.hidden=true;layer.classList.add("fw-lobby-open");requestAnimationFrame(drawLobby);
   }
   async function begin(){
     if(!opened||phase!=="menu")return;
-    const r=revision;phase="starting";startButton.disabled=true;startButton.textContent="PREPARING…";menuStatus.textContent="";
+    const r=revision;lobbyWalker?.stop();phase="starting";startButton.disabled=true;startButton.textContent="PREPARING…";menuStatus.textContent="";
     try{
       practice=!startRun;
       const data=startRun?await startRun():{status:"started",seed:guestSeed(),token:null};
@@ -278,7 +297,7 @@ export function createCastleFireworks({
   function close(){
     if(!opened)return;
     const old=token,shouldAbort=!!old&&!completedLocal;
-    opened=false;revision++;boardRevision++;stopLoop();disposeLobby();layer.classList.remove("fw-lobby-open");phase="closed";layer.hidden=true;token=null;challenge=null;events=[];attempted.clear();bursts=[];pointer=null;paused=false;completedLocal=false;submitting=false;
+    opened=false;revision++;boardRevision++;stopLoop();disposeLobby();lobbyPosition=null;layer.classList.remove("fw-lobby-open");phase="closed";layer.hidden=true;token=null;challenge=null;events=[];attempted.clear();bursts=[];pointer=null;paused=false;completedLocal=false;submitting=false;
     if(shouldAbort&&abortRun)Promise.resolve().then(()=>abortRun(old)).catch(()=>{});
     onClose();if(previousFocus?.isConnected)previousFocus.focus?.({preventScroll:true});previousFocus=null;
   }
