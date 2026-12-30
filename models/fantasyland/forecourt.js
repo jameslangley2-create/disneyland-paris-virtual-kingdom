@@ -5,15 +5,16 @@
 // No reference photographs, illustrations or music are included.
 import {fantasylandBounds,fantasylandCarousel,fantasylandBuildings,fantasylandBeds,fantasylandFixtures,fantasylandBenches,snowWhiteBuilding,snowWhiteQueueRails} from './layout.js?v=wide2';
 import {smallWorldConnection} from '../small-world/layout.js?v=wide2';
-import {buildFantasylandCarousel} from './carrousel.js?v=carouselreverse1';
-function builder(scene,root,prefix,colors){
+import {buildFantasylandCarousel} from './carrousel.js?v=iosmemory1';
+import {zonePaintTexture,compactVertexData} from './memory-tier.js?v=1';
+function builder(scene,root,prefix,colors,compact=false,lowMemory=false){
  const B=BABYLON,V=B.Vector3,Q=B.Quaternion,materials={},batches=new Map(),cache=new Map();
  for(const [key,value] of Object.entries(colors)){
   const [hex,gloss=.10,emissive=0]=Array.isArray(value)?value:[value];const m=materials[key]=new B.StandardMaterial(prefix+key,scene);
   m.diffuseColor=B.Color3.FromHexString(hex);m.specularColor.set(gloss,gloss,gloss);m.specularPower=42;
   if(emissive)m.emissiveColor=m.diffuseColor.scale(emissive);
  }
- const boxUnit=B.VertexData.CreateBox({size:1}),sphereUnit=B.VertexData.CreateSphere({diameter:1,segments:globalThis.window?.matchMedia?.('(pointer: coarse)')?.matches?3:5});
+ const boxUnit=B.VertexData.CreateBox({size:1}),sphereUnit=B.VertexData.CreateSphere({diameter:1,segments:lowMemory?2:compact?3:5});
  const vv=new V(),nn=new V(),out=new V(),zero=Q.Identity();
  function append(key,src,x,y,z,sx=1,sy=1,sz=1,q=zero){
   if(!batches.has(key))batches.set(key,{p:[],n:[],u:[],i:[]});
@@ -24,39 +25,39 @@ function builder(scene,root,prefix,colors){
    if(key==='stone'||key==='darkstone'||key==='castleAshlar'){const X=b.p[b.p.length-3],Y=b.p[b.p.length-2],Z=b.p[b.p.length-1],u=key==='castleAshlar'?2.3:3.4,v=key==='castleAshlar'?2.1:2.8;b.u.push((Math.abs(out.x)>.6?Z:X)/u,(Math.abs(out.y)>.6?Z:Y)/v);}else b.u.push(src.uvs?.[k/3*2]??0,src.uvs?.[k/3*2+1]??0);
   }for(const i of src.indices)b.i.push(base+i);
  }
- function cylinderSrc(n,top){const k=n+'/'+top;if(!cache.has(k))cache.set(k,B.VertexData.CreateCylinder({diameterTop:top,diameterBottom:1,height:1,tessellation:n}));return cache.get(k);}
+ function cylinderSrc(n,top){if(lowMemory)n=Math.max(5,Math.min(n,12));const k=n+'/'+top;if(!cache.has(k))cache.set(k,B.VertexData.CreateCylinder({diameterTop:top,diameterBottom:1,height:1,tessellation:n}));return cache.get(k);}
  function box(key,x,y,z,w,h,d,yaw=0){append(key,boxUnit,x,y,z,w,h,d,yaw?Q.RotationAxis(B.Axis.Y,yaw):zero);}
  function cylinder(key,x,y,z,r,h,n=14,top=1){append(key,cylinderSrc(n,top),x,y,z,2*r,h,2*r);}
  function sphere(key,x,y,z,r,sy=1){append(key,sphereUnit,x,y,z,2*r,2*r*sy,2*r);}
  function rod(key,a,b,r,n=6){const A=V.FromArray(a),D=V.FromArray(b).subtract(A),mid=A.add(D.scale(.5));append(key,cylinderSrc(n,1),mid.x,mid.y,mid.z,2*r,D.length(),2*r,Q.FromUnitVectorsToRef(V.Up(),D.normalizeToNew(),new Q()));}
- function arch(key,x,y,z,w,h,r=.07,yaw=0,n=24){
+ function arch(key,x,y,z,w,h,r=.07,yaw=0,n=24){if(lowMemory)n=Math.min(n,12);
   // Rectangular lower legs plus a softly arched crown; y = shoulder/spring.
   const p=t=>[x+Math.cos(yaw)*w*Math.cos(t),y+h*Math.sin(t),z-Math.sin(yaw)*w*Math.cos(t)];
   for(let i=0;i<n;i++)rod(key,p(i*Math.PI/n),p((i+1)*Math.PI/n),r,7);
  }
- function ring(key,x,y,z,r,width=.055,n=32){for(let i=0;i<n;i++){const p=t=>[x+r*Math.cos(t),y,z+r*Math.sin(t)];rod(key,p(i*2*Math.PI/n),p((i+1)*2*Math.PI/n),width,6);}}
+ function ring(key,x,y,z,r,width=.055,n=32){if(lowMemory)n=Math.min(n,18);for(let i=0;i<n;i++){const p=t=>[x+r*Math.cos(t),y,z+r*Math.sin(t)];rod(key,p(i*2*Math.PI/n),p((i+1)*2*Math.PI/n),width,6);}}
  function paint(name,w,h,draw){
-  const tex=new B.DynamicTexture(prefix+name,{width:w,height:h},scene,true),c=tex.getContext();draw(c,w,h);tex.update();tex.anisotropicFilteringLevel=4;
+  const tex=zonePaintTexture(scene,prefix+name,w,h,draw,lowMemory);
   const m=new B.StandardMaterial(prefix+name+'-mat',scene);m.diffuseTexture=tex;m.specularColor.set(.05,.05,.05);m.backFaceCulling=false;return m;
  }
  function plane(name,x,y,z,w,h,yaw,m){const p=B.MeshBuilder.CreatePlane(prefix+name,{width:w,height:h},scene);p.position.set(x,y,z);p.rotation.y=yaw;p.material=m;p.parent=root;p.isPickable=false;return p;}
  function floor(name,x,z,w,d,m,y=.02){const p=B.MeshBuilder.CreateGround(prefix+name,{width:w,height:d},scene);p.position.set(x,y,z);p.material=m;p.parent=root;p.isPickable=false;return p;}
  function finish(){
-  for(const [key,b] of batches){const mesh=new B.Mesh(prefix+key+'-batch',scene),data=new B.VertexData();data.positions=b.p;data.normals=b.n;data.uvs=b.u;data.indices=b.i;data.applyToMesh(mesh);
-   mesh.material=materials[key];mesh.parent=root;mesh.isPickable=false;mesh.receiveShadows=true;
+  for(const [key,b] of batches){const mesh=new B.Mesh(prefix+key+'-batch',scene),data=new B.VertexData();data.positions=b.p;data.normals=b.n;data.uvs=b.u;data.indices=b.i;compactVertexData(data,lowMemory).applyToMesh(mesh);
+   mesh.material=materials[key];mesh.parent=root;mesh.isPickable=false;mesh.receiveShadows=!lowMemory;
   }
-  return batches.size;
+  const count=batches.size;batches.clear();cache.clear();return count;
  }
- function surface(key,nu,nv,point){
+ function surface(key,nu,nv,point){if(lowMemory){nu=Math.max(2,Math.ceil(nu*.65));nv=Math.max(2,Math.ceil(nv*.65));}
   const p=[],n=[],u=[],i=[];for(let j=0;j<=nv;j++)for(let k=0;k<=nu;k++){p.push(...point(k/nu,j/nv));u.push(k/nu,j/nv);}
   for(let j=0;j<nv;j++)for(let k=0;k<nu;k++){let a=j*(nu+1)+k,b=a+nu+1;i.push(a,b,a+1,a+1,b,b+1);}
   B.VertexData.ComputeNormals(p,i,n);append(key,{positions:p,normals:n,uvs:u,indices:i},0,0,0);
  }
  return {materials,box,cylinder,sphere,rod,arch,ring,paint,plane,floor,surface,finish};
 }
-export function buildFantasylandForecourt(scene,shadows,reduced=()=>false){
- const B=BABYLON,root=new B.TransformNode('paris-fantasyland-forecourt',scene),compact=!!globalThis.window?.matchMedia?.('(pointer: coarse)')?.matches;
- const d=builder(scene,root,'fantasyland-',{stone:'#9a9a91',darkstone:'#73786e',castleAshlar:'#b5b3a7',castleCoping:'#d7c9b2',cream:'#e5d4ae',plaster:'#e0cba7',gold:['#cbb06b',.30],iron:'#414b46',wood:'#63452e',walnut:'#3c2b25',lightwood:'#8f6c48',roof:'#3a685d',roof2:'#52736d',roof3:'#967143',redroof:'#88534d',deepblue:'#365a72',dark:'#252e34',window:['#547989',.18,.11],glow:['#e5b76a',.15,.33],leaf:'#467149',leaf2:'#648554',grass:'#6d9055',soil:'#725843',pink:'#ca9295',rose:'#b34b56',yellow:'#e2bb5f',ivory:'#fff1c8',purple:'#81708a'});
+export function buildFantasylandForecourt(scene,shadows,reduced=()=>false,{compact=!!globalThis.window?.matchMedia?.("(pointer: coarse)")?.matches,lowMemory=false}={}){
+ const B=BABYLON,root=new B.TransformNode('paris-fantasyland-forecourt',scene);
+ const d=builder(scene,root,'fantasyland-',{stone:'#9a9a91',darkstone:'#73786e',castleAshlar:'#b5b3a7',castleCoping:'#d7c9b2',cream:'#e5d4ae',plaster:'#e0cba7',gold:['#cbb06b',.30],iron:'#414b46',wood:'#63452e',walnut:'#3c2b25',lightwood:'#8f6c48',roof:'#3a685d',roof2:'#52736d',roof3:'#967143',redroof:'#88534d',deepblue:'#365a72',dark:'#252e34',window:['#547989',.18,.11],glow:['#e5b76a',.15,.33],leaf:'#467149',leaf2:'#648554',grass:'#6d9055',soil:'#725843',pink:'#ca9295',rose:'#b34b56',yellow:'#e2bb5f',ivory:'#fff1c8',purple:'#81708a'},compact||lowMemory,lowMemory);
  const {box,cylinder,sphere,rod,arch,ring,paint,plane,floor,surface}=d,PI=Math.PI;
  let seed=419;const rnd=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};
  const tex=(name,draw)=>paint(name,512,512,draw).diffuseTexture;
@@ -229,12 +230,12 @@ export function buildFantasylandForecourt(scene,shadows,reduced=()=>false){
  }
  for(const q of fantasylandBuildings.slice(1))villageHouse(q,'cottage','roof3');
  // Floral courtyard urns, shaped evergreens, iron lamps and distant fence.
- function tree(x,z,y,height){cylinder('wood',x,y+height*.30,z,.105,height*.60,8,.75);for(let i=0;i<4;i++){const r=(.70-i*.14)*Math.min(1.6,height*.55),yy=y+height*(.44+.13*i);cylinder(i%2?'leaf':'leaf2',x,yy,z,r,height*.34,compact?12:18,.12);for(let j=0;j<(Math.abs(x)<28?(compact?4:6):0);j++){const a=j*2*PI/(compact?4:6)+i*.25;sphere(j%2?'leaf':'leaf2',x+Math.cos(a)*r*.69,yy-height*.06,z+Math.sin(a)*r*.69,r*.35,.65);}}}
+ function tree(x,z,y,height){cylinder('wood',x,y+height*.30,z,.105,height*.60,8,.75);for(let i=0;i<4;i++){const r=(.70-i*.14)*Math.min(1.6,height*.55),yy=y+height*(.44+.13*i);cylinder(i%2?'leaf':'leaf2',x,yy,z,r,height*.34,compact?12:18,.12);for(let j=0;j<(Math.abs(x)<28?(lowMemory?2:compact?4:6):0);j++){const a=j*2*PI/(lowMemory?2:compact?4:6)+i*.25;sphere(j%2?'leaf':'leaf2',x+Math.cos(a)*r*.69,yy-height*.06,z+Math.sin(a)*r*.69,r*.35,.65);}}}
  for(const q of fantasylandBeds){cylinder('darkstone',q.x,.10,q.z,q.r,.20,24);cylinder('cream',q.x,.24,q.z,q.r-.02,.13,24);cylinder('soil',q.x,.30,q.z,q.r-.13,.14,24);cylinder('grass',q.x,.39,q.z,q.r-.18,.08,24);
   if(q.id==="sword"){ // Sword in the Stone: future carousel precinct focal point
    sphere('stone',q.x,.60,q.z,.81,.53);box('iron',q.x,1.04,q.z,.65,.28,.33);box('iron',q.x,1.48,q.z,.075,.58,.07);box('gold',q.x,1.69,q.z,.44,.08,.10);sphere('gold',q.x,1.92,q.z,.12);
   }else if(q!==fantasylandBeds[3]){tree(q.x,q.z,.44,2.5);}
-  for(let i=0;i<24;i++){const a=i*PI/12,rx=q.r-.36,x=q.x+rx*Math.cos(a),z=q.z+rx*Math.sin(a);sphere(i%3?'leaf':'leaf2',x,.46,z,.21,.67);const key=['rose','yellow','ivory','purple'][i%4];for(let j=0;j<5;j++){const a=j*2*PI/5; sphere(key,x+.09*Math.cos(a),.64,z+.09*Math.sin(a),.07,.38);}sphere('gold',x,.67,z,.042,.66);}
+  const flowerCount=lowMemory?12:24;for(let i=0;i<flowerCount;i++){const a=i*2*PI/flowerCount,rx=q.r-.36,x=q.x+rx*Math.cos(a),z=q.z+rx*Math.sin(a);sphere(i%3?'leaf':'leaf2',x,.46,z,.21,.67);const key=['rose','yellow','ivory','purple'][i%4];for(let j=0;j<(lowMemory?3:5);j++){const a=j*2*PI/(lowMemory?3:5); sphere(key,x+.09*Math.cos(a),.64,z+.09*Math.sin(a),.07,.38);}sphere('gold',x,.67,z,.042,.66);}
  }
  for(const q of fantasylandFixtures.filter(q=>q.r<.5&&!q.id)){cylinder('cream',q.x,.13,q.z,.24,.26,12);cylinder('iron',q.x,1.33,q.z,.075,2.45,10,.75);cylinder('gold',q.x,2.36,q.z,.12,.13,10);box('glow',q.x,2.61,q.z,.25,.39,.25);box('iron',q.x,2.85,q.z,.38,.12,.38);cylinder('iron',q.x,2.99,q.z,.23,.19,8,.12);}
  // Perimeter follows the expanded courtyard. Both walls and the Small
@@ -315,7 +316,7 @@ export function buildFantasylandForecourt(scene,shadows,reduced=()=>false){
  for(const s of [-1,1]){const roof=B.MeshBuilder.CreateBox('court-well-roof',{width:1.13,height:.12,depth:1.45},scene);roof.rotation.z=-s*.55;roof.position.set(well.x+s*.45,2.51,well.z);roof.material=d.materials.redroof;roof.parent=root;roof.isPickable=false;}
  rod('wood',[well.x-.70,1.80,well.z],[well.x+.70,1.80,well.z],.06);
  rod('gold',[well.x,1.80,well.z],[well.x,1.27,well.z],.02);cylinder('wood',well.x,1.24,well.z,.15,.22,10,.9);
- buildFantasylandCarousel(scene,root,reduced);
+ buildFantasylandCarousel(scene,root,reduced,{compact:compact||lowMemory,lowMemory});
  // A few hanging planter boxes and carved timber signs within building footprints.
  const batches=d.finish();for(const m of root.getChildMeshes()){if(/-(stone|castleAshlar|roof|roof2|wood|plaster|redroof|roof3)-batch$/.test(m.name))shadows?.addShadowCaster(m);}
  root.metadata={authored:true,castleRearCurtain:true,expandedCourt:fantasylandBounds,smallWorldOpening:smallWorldConnection,parisInspired:true,snowWhiteFacade:true,walkThroughCourtyard:true,lancelotScenery:true,courtyardBenches:2,staticBatches:batches};return root;

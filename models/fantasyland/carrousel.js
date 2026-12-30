@@ -2,12 +2,13 @@
 // supplied Paris pavilion, antique decorated fascia and armored horses.
 // Scenic only: wholly solid footprint; never grants a ride reward.
 import {fantasylandCarousel} from './layout.js?v=wide2';
-import {createCarouselMeshKit} from './carousel-mesh.js?v=1';
+import {createCarouselMeshKit} from './carousel-mesh.js?v=iosmemory1';
+import {zonePaintTexture} from './memory-tier.js?v=1';
 import {addLancelotHorse} from './carousel-horses.js?v=1';
 const PI=Math.PI,TAU=2*PI;
-export function buildFantasylandCarousel(scene,parent,reduced=()=>false){
+export function buildFantasylandCarousel(scene,parent,reduced=()=>false,{compact=!!globalThis.window?.matchMedia?.("(pointer: coarse)")?.matches,lowMemory=false}={}){
  const B=BABYLON,root=new B.TransformNode('fantasyland-lancelot-carousel',scene),rotor=new B.TransformNode('lancelot-turntable',scene),materials={},textures=[];
- rotor.parent=root;const compact=!!globalThis.window?.matchMedia?.('(pointer: coarse)')?.matches;
+ rotor.parent=root;compact=compact||lowMemory;
  const palette={ivory:'#f3e8ca',cream:'#dfcbae',gold:'#dcb15f',goldDeep:'#a9782c',bronze:'#715124',red:'#a33c45',redDark:'#662b43',navy:'#252649',roofBlue:'#51457f',roofCream:'#f7e6b7',deepRoof:'#24223c',teal:'#2a6667',tealDark:'#234b52',blueCurtain:'#153a9a',blueFold:'#254da0',wood:'#906347',deck:'#c4a381',stone:'#a77867',stoneLight:'#c99d87',lamp:'#ffe4a3',leaf:'#447552',leafLight:'#72945e',flower:'#d592a8',flowerBlue:'#8a7cc1',flowerWhite:'#fff2c7',horseIvory:'#eadcc8',horseGrey:'#9dabb4',horseChestnut:'#a56c4d',horseBay:'#654038',horseBlack:'#37373b',maneGold:'#d6a449',maneDark:'#52382b',maneSilver:'#b5b9b1',horseWhite:'#faf0de',horseEye:'#261b1b',earInner:'#9e6e5a',horseNose:'#4e3b36',hoof:'#49382f',saddleLeather:'#613841',bridle:'#723e39',capBlue:'#235aa0',capTeal:'#28866e',capRed:'#a8424e',capPurple:'#69438b',capCream:'#eee2ba',mirror:'#74949f'};
  for(const [key,hex] of Object.entries(palette)){
   const mat=materials[key]=new B.StandardMaterial('lancelot-'+key,scene);mat.diffuseColor=B.Color3.FromHexString(hex);mat.specularColor.set(...(['gold','goldDeep','bronze'].includes(key)?[.31,.26,.18]:key.startsWith('horse')?[.13,.12,.11]:[.055,.055,.055]));mat.specularPower=key==='gold'?68:32;mat.backFaceCulling=false;
@@ -16,7 +17,7 @@ export function buildFantasylandCarousel(scene,parent,reduced=()=>false){
   if(['capBlue','capRed','capTeal','capPurple'].includes(key))mat.emissiveColor=mat.diffuseColor.scale(.06);
  }
  function painted(name,w,h,draw){
-  const tex=new B.DynamicTexture('lancelot-'+name,{width:w,height:h},scene,true),c=tex.getContext();draw(c,w,h);tex.update();tex.anisotropicFilteringLevel=4;textures.push(tex);
+  const tex=zonePaintTexture(scene,'lancelot-'+name,w,h,draw,lowMemory);textures.push(tex);
   const mat=materials[name]=new B.StandardMaterial('lancelot-'+name+'-mat',scene);mat.diffuseTexture=tex;mat.specularColor.set(.07,.06,.05);mat.backFaceCulling=false;return mat;
  }
  function path(c,points,fill,stroke='#d9b565',width=2){c.beginPath();points.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.closePath();c.fillStyle=fill;c.fill();if(stroke){c.strokeStyle=stroke;c.lineWidth=width;c.stroke();}}
@@ -56,15 +57,15 @@ export function buildFantasylandCarousel(scene,parent,reduced=()=>false){
   star(c,50,112,18,'#b58c47');star(c,974,112,18,'#b58c47');
   c.font='18px Georgia';c.fillStyle='#92734b';c.fillText('✦   CHEVAUX DE CHEVALERIE   ✦',512,180);
  });
- const d=createCarouselMeshKit(B,scene,materials,compact),{box,cyl,orb,rod,sweep,surface,mesh,ring}=d;
- const N=compact?56:88;
+ const d=createCarouselMeshKit(B,scene,materials,compact,lowMemory),{box,cyl,orb,rod,sweep,surface,mesh,ring}=d;
+ const N=lowMemory?36:compact?56:88;
  // Fixed raised circular stone podium, broad turned wood deck and discreet
  // flower edging. Max outer stone radius 4.65m, with all poles well inside.
  cyl('stone',0,.125,0,4.64,.25,1,N);cyl('stoneLight',0,.274,0,4.65,.07,1,N);cyl('stone',0,.325,0,4.56,.05,1,N);
  cyl('wood',0,.36,0,4.04,.12,1,N,true);cyl('deck',0,.43,0,4.00,.035,1,N,true);
  ring('goldDeep',4.02,.42,.027,true,N);
  for(let i=0;i<18;i++){const a=i*TAU/18;rod('wood',[.78*Math.cos(a),.45,.78*Math.sin(a)],[3.96*Math.cos(a),.45,3.96*Math.sin(a)],.014,true,5);}
- const flowerCount=compact?44:64;
+ const flowerCount=lowMemory?24:compact?44:64;
  for(let i=0;i<flowerCount;i++){
   const a=i*TAU/flowerCount,x=4.33*Math.cos(a),z=4.33*Math.sin(a);
   orb(i%2?'leaf':'leafLight',x,.39,z,.135,.075,.116,false,0,true);
@@ -96,9 +97,9 @@ export function buildFantasylandCarousel(scene,parent,reduced=()=>false){
  cyl('tealDark',0,4.43,0,4.65,.14,1,N);
  cyl('teal',0,4.55,0,4.64,.10,1,N);ring('gold',4.655,4.49,.025,false,N);ring('goldDeep',4.64,4.60,.023,false,N);
  ring('redDark',4.62,4.36,.040,false,N);ring('ivory',4.57,4.28,.023,false,N);
- for(let i=0;i<(compact?72:112);i++){const a=i*TAU/(compact?72:112);orb('lamp',4.652*Math.cos(a),4.36,4.652*Math.sin(a),.026,.026,.026,false,0,true);}
+ for(let i=0;i<(lowMemory?36:compact?72:112);i++){const a=i*TAU/(lowMemory?36:compact?72:112);orb('lamp',4.652*Math.cos(a),4.36,4.652*Math.sin(a),.026,.026,.026,false,0,true);}
  // Gold crenellated fleur-de-lis finials on the outer roof edge.
- const fleurN=compact?44:64;
+ const fleurN=lowMemory?22:compact?44:64;
  for(let i=0;i<fleurN;i++){
   const a=TAU*i/fleurN,c=Math.cos(a),s=Math.sin(a),P=(u,y,v=0)=>[(4.58+v)*c-u*s,y,(4.58+v)*s+u*c];
   rod('goldDeep',P(0,4.59),P(0,4.75),.024);
@@ -143,12 +144,12 @@ export function buildFantasylandCarousel(scene,parent,reduced=()=>false){
  const R=3.82,lobes=12,scallop=t=>Math.cos(TAU*lobes*t);
  const low=t=>3.22+.15*scallop(t),high=t=>3.87+.20*scallop(t);
  surface('fascia-art',12,compact?96:144,(u,v)=>{const a=TAU*v,y=low(v)+(high(v)-low(v))*u;return [R*Math.cos(a),y,R*Math.sin(a)];},true,null,true);
- ring('goldDeep',R+.012,3.22,.052,true,compact?144:216,t=>.15*scallop(t));
- ring('red',R+.016,3.30,.045,true,compact?144:216,t=>.15*scallop(t));
- ring('teal',R+.015,3.42,.036,true,compact?144:216,t=>.15*scallop(t));
- ring('gold',R+.005,3.87,.064,true,compact?144:216,t=>.20*scallop(t));
- ring('redDark',R+.010,3.81,.039,true,compact?144:216,t=>.19*scallop(t));
- const bulbN=compact?120:204;
+ ring('goldDeep',R+.012,3.22,.052,true,lowMemory?72:compact?144:216,t=>.15*scallop(t));
+ ring('red',R+.016,3.30,.045,true,lowMemory?72:compact?144:216,t=>.15*scallop(t));
+ ring('teal',R+.015,3.42,.036,true,lowMemory?72:compact?144:216,t=>.15*scallop(t));
+ ring('gold',R+.005,3.87,.064,true,lowMemory?72:compact?144:216,t=>.20*scallop(t));
+ ring('redDark',R+.010,3.81,.039,true,lowMemory?72:compact?144:216,t=>.19*scallop(t));
+ const bulbN=lowMemory?60:compact?120:204;
  for(let i=0;i<bulbN;i++){
   const t=i/bulbN,a=TAU*t;for(const y of [low(t)+.025,high(t)-.045])orb('lamp',(R+.052)*Math.cos(a),y,(R+.052)*Math.sin(a),.027,.027,.027,true,0,true);
  }
@@ -178,7 +179,7 @@ export function buildFantasylandCarousel(scene,parent,reduced=()=>false){
  }
  // Two circles of lavish individually coloured jousting horses; the
  // mobile version reduces only repeats and curve tessellation.
- const outer=compact?8:10,inner=compact?4:6;
+ const outer=lowMemory?6:compact?8:10,inner=lowMemory?2:compact?4:6;
  for(let row=0;row<2;row++){
   const count=row===0?outer:inner,r=row===0?3.0:1.78,scale=row===0?.93:.74;
   for(let i=0;i<count;i++){const a=(i+(row?.36:0))*TAU/count;addLancelotHorse(d,{x:r*Math.cos(a),z:r*Math.sin(a),yaw:-a,index:i+row*4,scale,offset:i%3===0?.065:0});}
@@ -190,5 +191,5 @@ export function buildFantasylandCarousel(scene,parent,reduced=()=>false){
  const scale=fantasylandCarousel.r/4.65;root.scaling.setAll(scale);
  const obs=scene.onBeforeRenderObservable.add(()=>{const c=scene.activeCamera?.position;if(c&&Math.abs(c.x)<40&&c.z<-88&&c.z>-130&&root.isEnabled()&&!reduced())rotor.rotation.y=(rotor.rotation.y-Math.min(scene.getEngine().getDeltaTime(),70)*.00023)%(TAU);});
  root.onDisposeObservable.add(()=>{scene.onBeforeRenderObservable.remove(obs);for(const m of Object.values(materials))m.dispose(false,false);for(const t of textures)t.dispose();});
- root.metadata={scenic:true,horses:outer+inner,animated:true,authored:true,parisReference:true,compact,solidRadius:fantasylandCarousel.r,brimRadius:4.72*scale,meshes:meshes.length,triangles:meshes.reduce((n,m)=>n+m.getTotalIndices()/3,0)};return root;
+ root.metadata={scenic:true,horses:outer+inner,animated:true,authored:true,parisReference:true,compact,lowMemory,solidRadius:fantasylandCarousel.r,brimRadius:4.72*scale,meshes:meshes.length,triangles:meshes.reduce((n,m)=>n+m.getTotalIndices()/3,0)};return root;
 }

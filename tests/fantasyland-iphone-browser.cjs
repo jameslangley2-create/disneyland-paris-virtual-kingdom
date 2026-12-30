@@ -1,0 +1,37 @@
+const {chromium}=require('playwright'),fs=require('fs'),path=require('path'),http=require('http'),assert=require('assert/strict');
+const root=path.resolve(__dirname,'..'),bundle=process.env.BABYLON_JS,artifact=path.resolve(process.env.QA_ARTIFACT_DIR||path.join(root,'qa-output'));
+if(!bundle||!fs.existsSync(bundle))throw Error('Set BABYLON_JS to a local Babylon bundle');fs.mkdirSync(artifact,{recursive:true});
+const mime={'.js':'text/javascript','.html':'text/html','.css':'text/css','.glb':'model/gltf-binary','.png':'image/png','.webp':'image/webp','.svg':'image/svg+xml','.json':'application/json'};
+const server=http.createServer((req,res)=>{let p=path.join(root,decodeURIComponent(new URL(req.url,'http://localhost').pathname));if(p.endsWith('/'))p+='index.html';if(!p.startsWith(root)||!fs.existsSync(p)){res.writeHead(404).end();return;}res.setHeader('Content-Type',mime[path.extname(p)]||'application/octet-stream');let bytes=fs.readFileSync(p);if(p===path.join(root,'game.js'))bytes=Buffer.concat([bytes,Buffer.from('\nwindow.__zoneQA={world,state,engine,stream:fantasylandStreaming,blocksWalking,availableNewShop,toggleNewShop,nearSnowWhiteEntrance,worldControlsAvailable,safeGraphics,releaseAllControls};')]);res.end(bytes);});
+const snapshot=()=>{const {world,engine,stream}=window.__zoneQA,s=world.scene;return {safe:window.__zoneQA.safeGraphics(),loaded:stream.loaded,busy:stream.busy,frame:s.getFrameId(),lost:!!engine._contextWasLost,meshes:s.meshes.length,materials:s.materials.length,textures:s.textures.length,geometries:s.geometries.length,vertices:s.meshes.reduce((v,m)=>v+m.getTotalVertices(),0),triangles:s.meshes.reduce((v,m)=>v+m.getTotalIndices()/3,0),textureMiB:+(s.textures.reduce((sum,t)=>{const sz=t.getSize();return sum+sz.width*sz.height*(t._texture?.generateMipMaps?4/3:1)*4},0)/1048576).toFixed(2)}};
+(async()=>{await new Promise(r=>server.listen(0,'127.0.0.1',r));const url='http://127.0.0.1:'+server.address().port+'/?guestLab=1',mode=process.argv[2]||'iphone';
+ const browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE||undefined,headless:true,args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--disable-dev-shm-usage']});
+ const context=await browser.newContext(mode==='iphone'?{viewport:{width:390,height:844},deviceScaleFactor:3,hasTouch:true,isMobile:true,userAgent:'Mozilla/5.0 (iPhone; CPU iPhone OS 17_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.6 Mobile/15E148 Safari/604.1'}:{viewport:{width:1280,height:800},deviceScaleFactor:1});
+ const guest={starter:'park',name:'Synthetic Zone QA',gender:'male',face:'oval',hairStyle:'classic'};
+ await context.addInitScript(v=>localStorage.setItem('vk-avatar',JSON.stringify(v)),guest);
+ await context.route('**/*',route=>{const u=route.request().url();if(u.startsWith('http://127.0.0.1'))return route.continue();if(u==='https://cdn.babylonjs.com/babylon.js')return route.fulfill({contentType:'text/javascript',body:fs.readFileSync(bundle)});if(u.includes('@supabase/supabase-js'))return route.fulfill({contentType:'text/javascript',body:'export function createClient(){return {auth:{getSession:async()=>({data:{session:null}}),onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}})},rpc:async()=>({data:0,error:null})}}'});if(u.includes('vk_active_player_count'))return route.fulfill({contentType:'application/json',body:'0'});return route.abort();});
+ const page=await context.newPage();page.setDefaultTimeout(120000);const errors=[];page.on('pageerror',e=>{errors.push(e.message);console.error('page error',e.message)});page.on('crash',()=>errors.push('page crash'));page.on('console',m=>{if(m.type()==='warning'&&m.text().match(/Fantasyland|WebGL|context/i))console.log(m.text().slice(0,200));});
+ const place=async(x,z,alpha=Math.PI/2)=>page.evaluate(({x,z,alpha})=>{const q=window.__zoneQA;q.releaseAllControls();q.state.gateOpened=true;q.world.player.position.set(x,0,z);q.world.camera.target.set(x,1.5,z);q.world.camera.alpha=alpha;q.world.camera.beta=1.36;q.world.camera.radius=8;},{x,z,alpha});
+ const waitFrame=async()=>{const f=await page.evaluate(()=>window.__zoneQA.world.scene.getFrameId());await page.waitForFunction(n=>window.__zoneQA.world.scene.getFrameId()>n+1,f,{timeout:120000});};
+ try{
+  console.log('Opening actual game',mode);await page.goto(url,{waitUntil:'domcontentloaded',timeout:180000});await page.waitForFunction(()=>!!window.__zoneQA,{},{timeout:180000});await page.locator('#portal-play').click();
+  await page.waitForFunction(()=>window.__zoneQA.worldControlsAvailable(),{},{timeout:180000});await place(0,-87.75);await waitFrame();const baseline=await page.evaluate(snapshot);assert.equal(baseline.safe,mode==='iphone');assert(!baseline.loaded);console.log('base',baseline);
+  for(let i=0;i<(mode==='iphone'?2:1);i++){
+   // Use real movement to cross the seam from the hall, not the streaming API.
+   await page.locator('#renderCanvas').focus();await page.keyboard.down('w');
+   await page.waitForFunction(()=>window.__zoneQA.stream.busy||window.__zoneQA.stream.loaded,{},{timeout:120000});await page.keyboard.up('w');
+   await page.waitForFunction(()=>window.__zoneQA.stream.loaded&&!window.__zoneQA.stream.busy,{},{timeout:180000});await waitFrame();
+   const rear=await page.evaluate(snapshot);assert(!rear.lost);assert(rear.vertices>baseline.vertices);console.log('rear crossing',i+1,rear);
+   const reachable=await page.evaluate(()=>{const q=window.__zoneQA;return [q.nearSnowWhiteEntrance(14.1,-107.3),!q.blocksWalking(14.1,-107.3),!q.blocksWalking(-31,-106),!q.blocksWalking(-64.5,-111.5),!!q.world.smallWorldRoom.root,!!q.world.pirates.portal,!!q.world.jungleDock.portal]});assert(reachable.every(Boolean),JSON.stringify(reachable));
+   await place(0,-94);await waitFrame();if(!i)await page.screenshot({path:path.join(artifact,'fantasyland-'+mode+'.png'),timeout:120000});
+   // Walk across the existing shared district seam, without second loading.
+   await place(-30.5,-106,0);await page.keyboard.down('w');await page.waitForFunction(()=>window.__zoneQA.world.player.position.x<-31,{},{timeout:120000});await page.keyboard.up('w');assert.equal(await page.evaluate(()=>window.__zoneQA.stream.busy),false);
+   await place(-64.5,-111.5);await waitFrame();assert.equal(await page.evaluate(()=>window.__zoneQA.availableNewShop()?.id),'imports');if(!i)await page.screenshot({path:path.join(artifact,'small-world-'+mode+'.png'),timeout:120000});
+   await place(0,-85.9,-Math.PI/2);await page.keyboard.down('w');await page.waitForFunction(()=>window.__zoneQA.stream.busy||!window.__zoneQA.stream.loaded,{},{timeout:120000});await page.keyboard.up('w');
+   await page.waitForFunction(()=>!window.__zoneQA.stream.loaded&&!window.__zoneQA.stream.busy,{},{timeout:180000});await waitFrame();const returned=await page.evaluate(snapshot);console.log('returned',returned);assert(!returned.lost);
+   for(const k of ['meshes','geometries','textures','materials','vertices'])assert.equal(returned[k],baseline[k],k+' not released');
+   await place(0,-87.75);await waitFrame();
+  }
+  assert.deepEqual(errors,[]);console.log('PASS actual '+mode+' game land seam, whole-land continuous travel, reachable attractions, exact resident release and no context loss');
+ }catch(e){console.error(e);await page.screenshot({path:path.join(artifact,'failure-'+mode+'.png'),timeout:20000}).catch(()=>{});process.exitCode=1;}finally{await browser.close();server.close();}
+})().catch(e=>{console.error(e);process.exit(1)});

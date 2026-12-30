@@ -1,10 +1,10 @@
 // Distinct, original Small World-inspired clock pavilion; front faces promenade.
 import {importsExterior} from './layout.js';
-import {builder} from './builder.js';
+import {builder} from './builder.js?v=iosmemory1';
 import {colors,clock,panel,star,tower,sign} from './motifs.js';
-export function buildImportsExterior(scene){
+export function buildImportsExterior(scene,{lowMemory=false}={}){
  const B=BABYLON,r=new B.TransformNode('small-world-imports-exterior',scene);r.position.set(importsExterior.x,0,importsExterior.z);r.rotation.y=Math.PI/2;
- const d=builder(scene,r,'imports-facade-',colors),{box,rod,cylinder,sphere,arch,plane}=d;
+ const d=builder(scene,r,'imports-facade-',colors,{lowMemory}),{box,rod,cylinder,sphere,arch,plane}=d;
  // Rectangular facade envelope (local X runs along promenade, front local +z).
  box('cream',0,3.15,-.35,12.8,6.3,9.3);
  box('ivory',0,.22,0,13,.44,9.92);

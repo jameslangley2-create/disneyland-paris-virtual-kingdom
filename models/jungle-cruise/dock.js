@@ -1,14 +1,14 @@
-import {safePortalCanvasTexture,portalLettering} from "../fantasyland/portal-sign-texture.js?v=1";
+import {safePortalCanvasTexture,portalLettering} from "../fantasyland/portal-sign-texture.js?v=iosmemory1";
 import {dock,nearDock,dockBlocks,jungleDockRoom,jungleDockDecks,jungleDockBuildings,jungleDockStaff,jungleBoarding,jungleDockExit} from "./dock-layout.js?v=wide2";
 export {dock,nearDock,dockBlocks} from "./dock-layout.js?v=wide2";
 import {safariCastLook,applySafariUniform} from "./dock-uniform.js?v=1";
 const TAU=Math.PI*2;
 const rngSeed=seed=>()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
-function toolkit(scene,root){
+function toolkit(scene,root,{portalLowMemory=false}={}){
  const B=BABYLON,M=B.MeshBuilder,V=B.Vector3;const batches=new Map(),rawBatches=new Map(),rng=rngSeed(903);
  function mat(n,hex,em=0,spec=.12){const m=new B.StandardMaterial("jungle-dock-"+n,scene);m.diffuseColor=B.Color3.FromHexString(hex);m.specularColor.set(spec,spec,spec);m.specularPower=40;m.emissiveColor=m.diffuseColor.scale(em);return m;}
  const wood=mat("plank","#a36b36"),dark=mat("dark-timber","#58351f"),trim=mat("golden-timber","#dc9d45"),thatch=mat("thatch","#b7a37a"),thatchShade=mat("thatch-dark","#716d50"),thatchSun=mat("thatch-sun","#d0be94"),rope=mat("hemp-rope","#d0b58a"),iron=mat("iron","#39403c"),brass=mat("brass","#dcb269",.05,.65),glass=mat("windows","#384b42",.025,.42),green=mat("enamel","#244d3f"),sand=mat("sand","#d3a96b"),earth=mat("earth","#886944"),leaf=[mat("leaf-forest","#34753e",.28,.035),mat("leaf-jade","#519d4b",.25,.035),mat("leaf-lime","#87bd4e",.24,.035),mat("leaf-deep","#236645",.30,.025)],bark=mat("palm-bark","#947350"),water=mat("water","#36b8b0",.13,.64),amber=mat("lamp-glow","#ffcf72",.8,.1),red=mat("red-cask","#a8442e"),ivory=mat("canvas","#e6d6b2"),rock=[mat("rock-a","#7c7250"),mat("rock-b","#928566"),mat("rock-c","#68644c")];
- function texture(n,w,h,draw){return safePortalCanvasTexture(scene,"jungle-"+n,w,h,draw);}
+ function texture(n,w,h,draw){if(portalLowMemory)return null;return safePortalCanvasTexture(scene,"jungle-"+n,w,h,draw);}
  const woodTex=texture("plank-grain",512,128,(c,w,h)=>{const r=rngSeed(44);c.fillStyle="#aa794c";c.fillRect(0,0,w,h);for(let i=0;i<65;i++){const y=r()*h;c.strokeStyle=i%3?"#6b45292d":"#ffdaa34c";c.lineWidth=.5+r()*2;c.beginPath();c.moveTo(0,y);c.bezierCurveTo(150,y+r()*7,340,y-r()*6,w,y+2);c.stroke();}for(let i=0;i<20;i++){c.fillStyle="#5d3b2440";c.fillRect(r()*w,r()*h,2+r()*6,1+r()*2);}});
  if(woodTex){wood.diffuseTexture=woodTex;wood.diffuseColor.set(1.0,.83,.61);}
  const roofTex=texture("thatch-lines",256,256,(c,w,h)=>{const r=rngSeed(173);c.fillStyle="#c0ac77";c.fillRect(0,0,w,h);for(let i=0;i<180;i++){let x=r()*w;c.strokeStyle=i%2?"#73663b75":"#f5dda080";c.lineWidth=1+r()*1.3;c.beginPath();c.moveTo(x,-2);c.lineTo(x+r()*8-4,h+3);c.stroke();}});if(roofTex){roofTex.wrapU=roofTex.wrapV=B.Texture.WRAP_ADDRESSMODE;roofTex.uScale=2.6;roofTex.vScale=1.25;thatch.diffuseTexture=roofTex;thatchShade.diffuseTexture=roofTex;thatchSun.diffuseTexture=roofTex;}
@@ -30,7 +30,7 @@ function toolkit(scene,root){
   const normals=[];B.VertexData.ComputeNormals(positions,indices,normals);const shape=new B.VertexData();shape.positions=positions;shape.indices=indices;shape.normals=normals;shape.uvs=uvs;const n=new B.Mesh("jungle-"+name,scene);shape.applyToMesh(n);return add(n,0,0,0,m,parent,batch);
  }
  function sign(name,title,subtitle,x,y,z,w,h,parent=root,action=null){
-  const t=portalLettering(scene,"jungle-"+name+"-lettering",1024,320,(c,W,H)=>{c.fillStyle="#244d3e";c.fillRect(0,0,W,H);c.strokeStyle="#d9b16c";c.lineWidth=12;c.strokeRect(16,16,W-32,H-32);c.fillStyle="#f7e0a1";c.textAlign="center";c.font="italic bold 102px Georgia";c.fillText(title,W/2,143,W-60);c.font="bold 45px Georgia";c.fillText(subtitle,W/2,248,W-65);},[title,subtitle],{background:[36,77,62],foreground:[247,224,161],border:[217,177,108]});
+  const t=portalLettering(scene,"jungle-"+name+"-lettering",1024,320,(c,W,H)=>{c.fillStyle="#244d3e";c.fillRect(0,0,W,H);c.strokeStyle="#d9b16c";c.lineWidth=12;c.strokeRect(16,16,W-32,H-32);c.fillStyle="#f7e0a1";c.textAlign="center";c.font="italic bold 102px Georgia";c.fillText(title,W/2,143,W-60);c.font="bold 45px Georgia";c.fillText(subtitle,W/2,248,W-65);},[title,subtitle],{background:[36,77,62],foreground:[247,224,161],border:[217,177,108],lowMemory:portalLowMemory});
   const mat=new B.StandardMaterial("jungle-"+name+"-paint",scene);mat.disableLighting=true;if(t)mat.emissiveTexture=t;else mat.emissiveColor=B.Color3.FromHexString("#244d3e");
   box(name+"-back",x,y,z-.04,w+.12,h+.10,.13,dark,parent,false);
   const p=add(M.CreatePlane("jungle-"+name+"-sign",{width:w,height:h},scene),x,y,z+.037,mat,parent,false);p.rotation.y=Math.PI;
@@ -62,9 +62,9 @@ function toolkit(scene,root){
  return {B,M,V,rng,mat,wood,dark,trim,thatch,thatchShade,thatchSun,rope,iron,brass,glass,green,sand,earth,leaf,bark,water,amber,red,ivory,rock,texture,waterTex,add,box,cyl,ball,beam,tube,mesh,sign,lantern,barrel,crate,hipRoof,flush};
 }
 // Decorated temporary Fantasyland entrance, distinct from the actual room.
-export function buildJunglePortal(scene,onEnter=()=>{}){
+export function buildJunglePortal(scene,onEnter=()=>{},{lowMemory=false}={}){
  const B=BABYLON,root=new B.TransformNode("jungle-cruise-dock",scene);root.position.set(dock.x,0,dock.z);
- const t=toolkit(scene,root),{box,cyl,ball,beam,tube,sign,lantern,hipRoof,dark,wood,trim,greens,green,leaf,rope,iron,brass}=t;
+ const t=toolkit(scene,root,{portalLowMemory:lowMemory}),{box,cyl,ball,beam,tube,sign,lantern,hipRoof,dark,wood,trim,greens,green,leaf,rope,iron,brass}=t;
  box("portal-interior",0,1.68,0,3.15,3.10,.25,green);
  for(const side of [-1,1]){
   const x=side*1.74;cyl("portal-bamboo-post",x,1.72,0,3.44,.31,.25,wood,10);

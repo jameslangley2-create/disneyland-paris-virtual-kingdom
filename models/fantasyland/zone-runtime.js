@@ -38,7 +38,7 @@ export function createFantasylandStreaming(scene,room,front,{before=()=>{},after
    try{
     // The loading overlay must be painted before CPU-heavy mesh generation.
     await paint();
-    if(wanted){loadShopRoom(scene,room);front.suspend();onLoaded(room.root);}
+    if(wanted){front.suspend();await paint();loadShopRoom(scene,room);onLoaded(room.root);}
     else{unloadShopRoom(scene,room);front.resume();onUnloaded();}
     await paint();
    }catch(error){

@@ -1,27 +1,29 @@
 // Original material-batched, visitor-scale forms for the east Fantasyland.
 // All geometry and hand-painted motifs are local. No external media/audio.
 import {smallWorldBounds as bounds,smallWorldConnection,smallWorldFacade as F,smallWorldBoarding,smallWorldExit,smallWorldGlobe as G,smallWorldWater as W,smallWorldCanopies,smallWorldBeds,smallWorldPosts,smallWorldLamps,smallWorldQueueRails,smallWorldPaths} from './layout.js?v=wide2';
+import {zonePaintTexture,compactVertexData} from '../fantasyland/memory-tier.js?v=1';
 const PI=Math.PI,TAU=PI*2;
-function createBuilder(scene,root,prefix){
- const B=BABYLON,V=B.Vector3,Q=B.Quaternion,compact=!!globalThis.window?.matchMedia?.('(pointer: coarse)')?.matches,groups=new Map(),mats={},cache=new Map();
+function createBuilder(scene,root,prefix,compact=!!globalThis.window?.matchMedia?.("(pointer: coarse)")?.matches,lowMemory=false){
+ const B=BABYLON,V=B.Vector3,Q=B.Quaternion,groups=new Map(),mats={},cache=new Map();
  const palette={cream:'#fae7c8',ivory:'#fff0d3',creamShadow:'#d6bb98',rose:'#cc8e9c',pink:'#e5b0bd',palePink:'#f0cbd3',coral:'#d97381',burgundy:'#986176',blue:'#79b2c5',aqua:'#9bced0',teal:'#518f8a',blueDark:'#476f91',mint:'#b3d7c0',lavender:'#b7a9ca',lilac:'#d5c6e4',gold:'#d4ae55',goldLight:'#f1d087',goldDark:'#a97e3a',shade:'#5d6273',window:'#568a9c',stone:'#cdbba3',stoneDark:'#999a89',dark:'#434d5e',water:'#78aeb1',leaf:'#427448',leaf2:'#65924f',leaf3:'#315944',grass:'#78a35d',soil:'#79614a',flower:'#db7297',yellow:'#eac45c',white:'#f4e6d5',lamp:'#ffe1a0',wood:'#956d49'};
- for(const [k,h] of Object.entries(palette)){const m=mats[k]=new B.StandardMaterial(prefix+k,scene);m.diffuseColor=B.Color3.FromHexString(h);const gloss=['gold','goldLight','goldDark','teal','water','window'].includes(k)?.30:.07;m.specularColor.set(gloss,gloss,gloss);m.specularPower=42;if(k==='lamp')m.emissiveColor=m.diffuseColor.scale(.45);if(k==='water')m.emissiveColor.set(.05,.12,.13);}
- const unit=B.VertexData.CreateBox({size:1}),sph=B.VertexData.CreateSphere({diameter:1,segments:compact?4:6}),tiny=B.VertexData.CreatePolyhedron({type:1,size:.5}),rodCache=new Map(),zero=Q.Identity(),a=new V(),n=new V(),o=new V();
+ function makeMaterial(k,h){const m=new B.StandardMaterial(prefix+k,scene);m.diffuseColor=B.Color3.FromHexString(h);const gloss=['gold','goldLight','goldDark','teal','water','window'].includes(k)?.30:.07;m.specularColor.set(gloss,gloss,gloss);m.specularPower=42;if(k==='lamp')m.emissiveColor=m.diffuseColor.scale(.45);if(k==='water')m.emissiveColor.set(.05,.12,.13);return m;}
+ for(const [k,h] of Object.entries(palette)){if(lowMemory){let material;Object.defineProperty(mats,k,{enumerable:true,get:()=>material||(material=makeMaterial(k,h))});}else mats[k]=makeMaterial(k,h);}
+ const unit=B.VertexData.CreateBox({size:1}),sph=B.VertexData.CreateSphere({diameter:1,segments:lowMemory?2:compact?4:6}),tiny=B.VertexData.CreatePolyhedron({type:1,size:.5}),rodCache=new Map(),zero=Q.Identity(),a=new V(),n=new V(),o=new V();
  function append(k,src,x,y,z,sx,sy,sz,q=zero){
   if(!groups.has(k))groups.set(k,{p:[],n:[],uv:[],i:[]});const g=groups.get(k),base=g.p.length/3,R=B.Matrix.FromQuaternionToRef(q,new B.Matrix());
   for(let j=0;j<src.positions.length;j+=3){a.set(src.positions[j]*sx,src.positions[j+1]*sy,src.positions[j+2]*sz);V.TransformCoordinatesToRef(a,R,o);g.p.push(x+o.x,y+o.y,z+o.z);n.set(src.normals[j]/sx,src.normals[j+1]/sy,src.normals[j+2]/sz);V.TransformNormalToRef(n,R,o);o.normalize();g.n.push(o.x,o.y,o.z);g.uv.push(src.uvs?.[j/3*2]??0,src.uvs?.[j/3*2+1]??0);}for(const i of src.indices)g.i.push(i+base);
  }
  const box=(k,x,y,z,w,h,d,yaw=0)=>append(k,unit,x,y,z,w,h,d,yaw?Q.RotationAxis(B.Axis.Y,yaw):zero);
  function cyl(k,x,y,z,r,h,n=compact?12:20,top=1,axis='y',yaw=0,sx=1,sz=1){
-  const id=n+'/'+top;if(!cache.has(id))cache.set(id,B.VertexData.CreateCylinder({height:1,diameterTop:top,diameterBottom:1,tessellation:n}));
+  if(lowMemory)n=Math.max(6,Math.min(n,16));const id=n+'/'+top;if(!cache.has(id))cache.set(id,B.VertexData.CreateCylinder({height:1,diameterTop:top,diameterBottom:1,tessellation:n}));
   const q=axis==='z'?Q.RotationAxis(B.Axis.X,PI/2):axis==='x'?Q.RotationAxis(B.Axis.Z,PI/2):Q.RotationAxis(B.Axis.Y,yaw);
   append(k,cache.get(id),x,y,z,r*2*sx,h,r*2*sz,q);
  }
  const ball=(k,x,y,z,rx,ry=rx,rz=rx)=>append(k,Math.max(rx,ry,rz)<.38?tiny:sph,x,y,z,rx*2,ry*2,rz*2);
- function rod(k,A,D,r=.035,seg=6){const p=V.FromArray(A),v=V.FromArray(D).subtract(p),len=v.length();if(len<1e-5)return;if(!rodCache.has(seg)){const positions=[],normals=[],uvs=[],indices=[];for(let j=0;j<seg;j++){const a=j*TAU/seg,x=Math.cos(a),z=Math.sin(a);for(const y of [-.5,.5]){positions.push(x*.5,y,z*.5);normals.push(x,0,z);uvs.push(j/seg,y+.5);}}for(let j=0;j<seg;j++){const a=j*2,b=((j+1)%seg)*2;indices.push(a,b,a+1,b,b+1,a+1);}rodCache.set(seg,{positions,normals,uvs,indices});}const m=p.add(v.scale(.5));append(k,rodCache.get(seg),m.x,m.y,m.z,2*r,len,2*r,Q.FromUnitVectorsToRef(V.Up(),v.normalize(),new Q()));}
+ function rod(k,A,D,r=.035,seg=6){if(lowMemory)seg=Math.max(4,Math.min(seg,5));const p=V.FromArray(A),v=V.FromArray(D).subtract(p),len=v.length();if(len<1e-5)return;if(!rodCache.has(seg)){const positions=[],normals=[],uvs=[],indices=[];for(let j=0;j<seg;j++){const a=j*TAU/seg,x=Math.cos(a),z=Math.sin(a);for(const y of [-.5,.5]){positions.push(x*.5,y,z*.5);normals.push(x,0,z);uvs.push(j/seg,y+.5);}}for(let j=0;j<seg;j++){const a=j*2,b=((j+1)%seg)*2;indices.push(a,b,a+1,b,b+1,a+1);}rodCache.set(seg,{positions,normals,uvs,indices});}const m=p.add(v.scale(.5));append(k,rodCache.get(seg),m.x,m.y,m.z,2*r,len,2*r,Q.FromUnitVectorsToRef(V.Up(),v.normalize(),new Q()));}
  function disk(k,x,y,z,r,depth=.10,n=compact?24:40){cyl(k,x,y,z,r,depth,n,1,'z');}
  function ring(k,x,y,z,rx,ry,r=.045,plane='xy',start=0,span=TAU,count=compact?16:28){
-  const p=t=>plane==='xz'?[x+rx*Math.cos(t),y,z+ry*Math.sin(t)]:[x+rx*Math.cos(t),y+ry*Math.sin(t),z];
+  if(lowMemory)count=Math.max(6,Math.ceil(count*.6));const p=t=>plane==='xz'?[x+rx*Math.cos(t),y,z+ry*Math.sin(t)]:[x+rx*Math.cos(t),y+ry*Math.sin(t),z];
   for(let j=0;j<count;j++)rod(k,p(start+j*span/count),p(start+(j+1)*span/count),r);
  }
  // Extruded planar convex fan with explicit front/back and flat side faces;
@@ -36,14 +38,14 @@ function createBuilder(scene,root,prefix){
  const diamond=(k,x,y,z,w,h,depth=.08)=>relief(k,x,y,z,[[0,h/2],[w/2,0],[0,-h/2],[-w/2,0]],depth);
  const star=(k,x,y,z,r,n=8,inner=.45,depth=.08)=>relief(k,x,y,z,Array.from({length:2*n},(_,i)=>{const a=PI/2+i*PI/n,L=r*(i%2?inner:1);return [L*Math.cos(a),L*Math.sin(a)]}),depth);
  function paint(name,w,h,draw,{alpha=false,glow=.10}={}){
-  const tex=new B.DynamicTexture(prefix+name,{width:w,height:h},scene,true),c=tex.getContext();draw(c,w,h);tex.update();tex.anisotropicFilteringLevel=compact?2:4;
+  const tex=zonePaintTexture(scene,prefix+name,w,h,draw,lowMemory);if(!lowMemory)tex.anisotropicFilteringLevel=compact?2:4;
   const m=new B.StandardMaterial(prefix+name+'-material',scene);m.diffuseTexture=tex;m.specularColor.set(.045,.045,.045);m.emissiveColor.set(glow,glow,glow);m.backFaceCulling=false;
   if(alpha){tex.hasAlpha=true;m.useAlphaFromDiffuseTexture=true;}return m;
  }
  function plane(name,x,y,z,w,h,yaw,m,parent=root){const p=B.MeshBuilder.CreatePlane(prefix+name,{width:w,height:h},scene);p.position.set(x,y,z);p.rotation.y=yaw;p.material=m;p.parent=parent;p.isPickable=false;return p;}
- function ground(name,x,z,w,d,m,y=.127){const p=B.MeshBuilder.CreateGround(prefix+name,{width:w,height:d},scene);p.position.set(x,y,z);p.material=m;p.parent=root;p.isPickable=false;p.receiveShadows=true;return p;}
- function surface(k,nu,nv,point){const p=[],n=[],u=[],i=[];for(let j=0;j<=nv;j++)for(let l=0;l<=nu;l++){p.push(...point(l/nu,j/nv));u.push(l/nu,j/nv);}for(let j=0;j<nv;j++)for(let l=0;l<nu;l++){const a=j*(nu+1)+l,b=a+nu+1;i.push(a,a+1,b,a+1,b+1,b);}B.VertexData.ComputeNormals(p,i,n);append(k,{positions:p,normals:n,uvs:u,indices:i},0,0,0,1,1,1);}
- function finish(){let vertices=0,triangles=0;for(const [k,g] of groups){if(!g.i.length)continue;const mesh=new B.Mesh(prefix+k+'-batch',scene),v=new B.VertexData();v.positions=g.p;v.normals=g.n;v.uvs=g.uv;v.indices=g.i;v.applyToMesh(mesh);mesh.material=mats[k];mesh.parent=root;mesh.isPickable=false;mesh.receiveShadows=true;vertices+=g.p.length/3;triangles+=g.i.length/3;}return {batches:groups.size,vertices,triangles};}
+ function ground(name,x,z,w,d,m,y=.127){const p=B.MeshBuilder.CreateGround(prefix+name,{width:w,height:d},scene);p.position.set(x,y,z);p.material=m;p.parent=root;p.isPickable=false;p.receiveShadows=!lowMemory;return p;}
+ function surface(k,nu,nv,point){if(lowMemory){nu=Math.max(2,Math.ceil(nu*.65));nv=Math.max(2,Math.ceil(nv*.65));}const p=[],n=[],u=[],i=[];for(let j=0;j<=nv;j++)for(let l=0;l<=nu;l++){p.push(...point(l/nu,j/nv));u.push(l/nu,j/nv);}for(let j=0;j<nv;j++)for(let l=0;l<nu;l++){const a=j*(nu+1)+l,b=a+nu+1;i.push(a,a+1,b,a+1,b+1,b);}B.VertexData.ComputeNormals(p,i,n);append(k,{positions:p,normals:n,uvs:u,indices:i},0,0,0,1,1,1);}
+ function finish(){let vertices=0,triangles=0;for(const [k,g] of groups){if(!g.i.length)continue;const mesh=new B.Mesh(prefix+k+'-batch',scene),v=new B.VertexData();v.positions=g.p;v.normals=g.n;v.uvs=g.uv;v.indices=g.i;compactVertexData(v,lowMemory).applyToMesh(mesh);mesh.material=mats[k];mesh.parent=root;mesh.isPickable=false;mesh.receiveShadows=!lowMemory;vertices+=g.p.length/3;triangles+=g.i.length/3;}const batches=groups.size;groups.clear();cache.clear();rodCache.clear();return {batches,vertices,triangles};}
  return {compact,mats,box,cyl,ball,rod,disk,ring,relief,diamond,star,paint,plane,ground,surface,finish};
 }
 function label(c,w,h,title,subtitle,bg='#53877d',fg='#fff0d2'){
@@ -51,8 +53,8 @@ function label(c,w,h,title,subtitle,bg='#53877d',fg='#fff0d2'){
  c.textAlign='center';c.textBaseline='middle';c.fillStyle=fg;c.font='bold '+Math.round(h*(subtitle?.38:.50))+'px Georgia';c.fillText(title,w/2,h*(subtitle?.40:.51),w-h*.20);
  if(subtitle){c.font='bold '+Math.round(h*.17)+'px Georgia';c.fillText(subtitle,w/2,h*.74,w-h*.22);}
 }
-export function buildSmallWorldDistrict(scene,shadows,{reducedMotion=()=>false}={}){
- const B=BABYLON,root=new B.TransformNode('fantasyland-small-world-district',scene),g=createBuilder(scene,root,'small-world-'),{compact,box,cyl,ball,rod,disk,ring,relief,diamond,star,paint,plane,ground,surface}=g;
+export function buildSmallWorldDistrict(scene,shadows,{reducedMotion=()=>false,compact:requestedCompact=!!globalThis.window?.matchMedia?.("(pointer: coarse)")?.matches,lowMemory=false}={}){
+ const B=BABYLON,root=new B.TransformNode('fantasyland-small-world-district',scene),g=createBuilder(scene,root,'small-world-',requestedCompact||lowMemory,lowMemory),{compact,box,cyl,ball,rod,disk,ring,relief,diamond,star,paint,plane,ground,surface}=g;
  let seed=18499;const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296),motions=[];
  const w=bounds.maxX-bounds.minX,d=bounds.maxZ-bounds.minZ,cx=(bounds.maxX+bounds.minX)/2,cz=(bounds.maxZ+bounds.minZ)/2;
  // Formal warm plaza, flared promenade and delicate fan-paving lines.
@@ -221,7 +223,7 @@ export function buildSmallWorldDistrict(scene,shadows,{reducedMotion=()=>false}=
  // individually batched into dynamic nodes instead of per-petal draw calls.
  function kinetic(u,Y,R,colour,dir=1){
   const pivot=new B.TransformNode('small-world-flower-pivot',scene);pivot.parent=root;pivot.position.set(fx+u,Y,fz+.19);
-  const k=createBuilder(scene,pivot,'small-world-kinetic-');k.disk('goldDark',0,0,-.03,R*.82,.07,24);
+  const k=createBuilder(scene,pivot,'small-world-kinetic-',compact,lowMemory);k.disk('goldDark',0,0,-.03,R*.82,.07,24);
   for(let j=0;j<8;j++){const a=j*TAU/8;k.ball(colour,Math.cos(a)*R*.57,Math.sin(a)*R*.57,.02,R*.32,R*.32,.075);k.ball('goldLight',Math.cos(a)*R*.74,Math.sin(a)*R*.74,.06,R*.10,R*.10,.045);}
   k.disk('cream',0,0,.10,R*.30,.10,18);k.disk('gold',0,0,.17,R*.14,.06,14);k.finish();motions.push({node:pivot,mode:'spin',speed:.38*dir});
  }
@@ -236,7 +238,7 @@ export function buildSmallWorldDistrict(scene,shadows,{reducedMotion=()=>false}=
  plane('main-attraction-label',fx,3.34,fz+.235,6.55,.98,PI,attractionSign);
  // Globe monument with a brightly coloured boat and original simple figures.
  cyl('stone',G.x,.16,G.z,G.r,.25,40);cyl('cream',G.x,.32,G.z,G.r-.04,.16,40);cyl('teal',G.x,.44,G.z,G.r-.20,.12,40);
- const globeRoot=new B.TransformNode('small-world-globe-monument',scene);globeRoot.parent=root;globeRoot.position.set(G.x,0,G.z);const gg=createBuilder(scene,globeRoot,'small-world-globe-');
+ const globeRoot=new B.TransformNode('small-world-globe-monument',scene);globeRoot.parent=root;globeRoot.position.set(G.x,0,G.z);const gg=createBuilder(scene,globeRoot,'small-world-globe-',compact,lowMemory);
  gg.cyl('cream',0,.66,0,1.65,.39,24,.88);gg.cyl('gold',0,.95,0,1.39,.22,24,.93);
  // A painted spherical globe rather than a flat sign; original simplified
  // land masses drawn as whimsical shapes around the whole object.
@@ -246,7 +248,7 @@ export function buildSmallWorldDistrict(scene,shadows,{reducedMotion=()=>false}=
   const land=[[[58,45],[91,34],[130,45],[119,74],[95,87],[100,112],[69,102],[54,69]],[[100,124],[134,125],[160,145],[143,176],[127,207],[104,188],[95,150]],[[225,39],[257,40],[268,68],[239,80],[228,62]],[[222,92],[267,89],[290,115],[269,160],[249,173],[232,132]],[[269,36],[321,33],[360,52],[406,79],[399,106],[357,110],[338,141],[305,123],[289,90]],[[381,165],[424,155],[449,177],[423,202],[382,192]]];
   for(const p of land){c.fillStyle='#9ab77c';c.strokeStyle='#e5e3b8';c.lineWidth=3;c.beginPath();p.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.closePath();c.fill();c.stroke();}
  });
- const sphere=B.MeshBuilder.CreateSphere('small-world-blue-globe',{diameter:2.62,segments:compact?18:28},scene);sphere.parent=globeRoot;sphere.position.set(0,2.29,0);sphere.material=map;sphere.isPickable=false;
+ const sphere=B.MeshBuilder.CreateSphere('small-world-blue-globe',{diameter:2.62,segments:lowMemory?12:compact?18:28},scene);sphere.parent=globeRoot;sphere.position.set(0,2.29,0);sphere.material=map;sphere.isPickable=false;
  gg.cyl('goldLight',0,3.57,0,.65,.10,20);gg.box('yellow',0,3.78,0,2.20,.46,.88);gg.ball('yellow',-1.10,3.80,0,.38,.23,.43);gg.ball('yellow',1.10,3.80,0,.38,.23,.43);gg.box('goldDark',0,4.02,0,2.16,.09,.72);
  // Original child-like wooden parade figures (small decorated sculpture,
  // not replacement meet-and-greet NPCs), visible from both paths.
@@ -306,12 +308,12 @@ export function buildSmallWorldDistrict(scene,shadows,{reducedMotion=()=>false}=
   const {x,z}=p;cyl('stone',x,.14,z,.235,.27,12);cyl('teal',x,.60,z,.12,.73,12,.66);cyl('teal',x,1.70,z,.064,1.90,12,.66);cyl('gold',x,2.60,z,.112,.12,12);cyl('teal',x,2.73,z,.19,.13,8,.62);ball('lamp',x,2.96,z,.18,.25,.18);cyl('teal',x,3.19,z,.18,.08,8);ball('gold',x,3.28,z,.065);
  }
  function shrub(x,y,z,rx,ry,rz,color='leaf'){
-  ball(color,x,y,z,rx,ry,rz);const N=compact?6:10;
+  ball(color,x,y,z,rx,ry,rz);const N=lowMemory?3:compact?6:10;
   for(let j=0;j<N;j++){const a=j*2.39996,v=(j+.5)/N*2-1,L=Math.sqrt(1-v*v);ball(j%4===0?'leaf2':j%3===0?'leaf3':color,x+rx*.63*L*Math.cos(a),y+ry*.54*v,z+rz*.63*L*Math.sin(a),rx*.39,ry*.43,rz*.39);}
  }
  for(const b of smallWorldBeds){
   cyl('stone',b.x,.13,b.z,1,.24,32,1,'y',0,b.rx,b.rz);cyl('cream',b.x,.27,b.z,1,.10,32,1,'y',0,b.rx+.035,b.rz+.035);cyl('grass',b.x,.33,b.z,1,.065,32,1,'y',0,b.rx-.10,b.rz-.10);
-  const count=compact?26:38;
+  const count=lowMemory?12:compact?26:38;
   for(let j=0;j<count;j++){const a=j*TAU/count,x=b.x+(b.rx-.30)*Math.cos(a),z=b.z+(b.rz-.30)*Math.sin(a);ball(j%3?'leaf':'leaf2',x,.55,z,.28,.24,.28);ball(j%3===0?'yellow':j%3===1?'flower':'white',x,.72+.07*rand(),z,.11,.09,.11);}
   const tall=b.rx>=2.9&&b.rz>=2.0;
   if(tall){const x=b.x,z=b.z,scale=Math.min(1.2,Math.min(b.rx,b.rz)*.42);
