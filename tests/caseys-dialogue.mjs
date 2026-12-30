@@ -4,24 +4,25 @@ import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
 import {resolve} from 'node:path';
 import {readFileSync} from 'node:fs';
+import {shopForGuide} from "../ui/shop-catalogue.js";
 import {guideLayout,guideDirections,guideInRange} from '../models/park-guides/layout.js';
 import {caseysPin,caseysAttendant,purchaseCaseysPin} from "../models/caseys/attendant.js";
 import {atAdmission} from '../models/fantasia-gardens/layout.js';
 const require=createRequire(import.meta.url),B=require(process.env.BABYLON_LOCAL_JS?resolve(process.env.BABYLON_LOCAL_JS):"babylonjs");
 const source=readFileSync(new URL("../game.js",import.meta.url),"utf8");
 const dialogue=source.slice(source.indexOf("const byId=id=>document.getElementById(id);"),source.indexOf('byId("close-panel").addEventListener("click",closePanel);'));
-const result=new Function("assert","B","guideLayout","guideDirections","atAdmission","caseysPin","caseysAttendant","purchaseCaseysPin","guideInRange",`
+const result=new Function("assert","B","shopForGuide","guideLayout","guideDirections","atAdmission","caseysPin","caseysAttendant","purchaseCaseysPin","guideInRange",`
   class FakeElement{
-    constructor(hidden=false){const names=new Set(hidden?["hidden"]:[]);this.listeners={};this.textContent="";this.classList={add:k=>names.add(k),remove:k=>names.delete(k),contains:k=>names.has(k)};}
+    constructor(hidden=false){const names=new Set(hidden?["hidden"]:[]);this.listeners={};this.textContent="";this.classList={add:k=>names.add(k),remove:k=>names.delete(k),contains:k=>names.has(k),toggle:(k,f)=>{if(f??!names.has(k))names.add(k);else names.delete(k)}};}
     addEventListener(k,fn){this.listeners[k]=fn;} click(){this.listeners.click?.();}
     focus(){document.activeElement=this;}
     querySelector(){return span;}
   }
   const span=new FakeElement(),elements={};
-  for(const id of ["conversation","board-reader","board-title","board-copy","board-close","speaker","line","guest-map-button","guest-quest-button","guest-info-button","goodbye","game-shell","close-panel","hotel-pin-offer"])elements[id]=new FakeElement(["conversation","board-reader"].includes(id));
+  for(const id of ["conversation","board-reader","board-title","board-copy","board-close","speaker","line","guest-treasure-button","guest-quest-button","guest-info-button","goodbye","game-shell","close-panel","hotel-pin-offer"])elements[id]=new FakeElement(["conversation","board-reader"].includes(id));
   const document={getElementById:id=>elements[id],activeElement:null},el=id=>elements[id],canvas=new FakeElement(),
     ui={panel:new FakeElement(true),coins:new FakeElement()},prefs={motion:true},window={innerHeight:844};
-  let releases=0,openedPanel="",seated=false,previewEngine=null,jumpQueued=false,meetGreets=null,onlineMode=false;
+  let releases=0,openedPanel="",seated=false,previewEngine=null,jumpQueued=false,meetGreets=null,onlineMode=false,snowWhiteSession=null,fireworksUI=null;
   const state={gateOpened:true,coins:250,pins:[],ownedItems:[],displayedPins:[],activePin:null};
   let saves=0; function saveProgress(){saves++;} function pinArtwork(){return "<svg>HOTDOG</svg>";}
   const engine={getRenderWidth:()=>390,getRenderHeight:()=>844};
@@ -44,22 +45,16 @@ const result=new Function("assert","B","guideLayout","guideDirections","atAdmiss
   const enter=()=>{beginInteraction("guide",guide);updateInteraction(.05);};
   const exit=()=>{leaveInteraction();updateInteraction(.05);};
   enter();assert.equal(elements.speaker.textContent,"Charlie");assert.match(span.textContent,/Counter/);
-  assert.match(elements["hotel-pin-offer"].innerHTML,/Open Edition/);assert.match(replies[1].textContent,/100/);
-  assert(!elements.conversation.classList.contains("hidden"));
+  assert(elements["hotel-pin-offer"].classList.contains("hidden"));assert.equal(replies[1].textContent,"Browse Shop");
+  assert(!elements.conversation.classList.contains("hidden"));assert(replies[0].classList.contains("hidden"));assert(replies[0].disabled);
+  replies[0].click();assert.equal(openedPanel,"");
   replies[2].click();assert.match(elements.line.textContent,/Return to Main Street/);
-  replies[1].click();assert.equal(state.coins,150);assert.equal(ui.coins.textContent,150);
-  assert.equal(saves,1);assert(state.pins.includes(caseysPin.id));assert.equal(state.activePin,caseysPin.id);
-  assert.match(elements.line.textContent,/lanyard/);assert.match(replies[1].textContent,/owned/);
-  replies[1].click();assert.equal(state.coins,150);assert.equal(saves,1);assert.match(elements.line.textContent,/already got/);
-  replies[0].click();assert.equal(openedPanel,"map");closePanel();assert(!elements.conversation.classList.contains("hidden"));
+  replies[1].click();assert.equal(openedPanel,"shop");assert.equal(state.activeShop,"caseys");assert(elements.conversation.classList.contains("hidden"));
+  // Opening a catalogue does not buy anything. Closing returns to the shopkeeper.
+  assert.equal(state.coins,250);assert.equal(saves,0);assert.equal(state.pins.length,0);
+  closePanel();assert(!elements.conversation.classList.contains("hidden"));assert.equal(document.activeElement,replies[1]);assert(replies[0].classList.contains("hidden"));
   exit();assert(camera.attached);assert(root.enabled);assert.equal(interaction,null);
-  // Insufficient earned coins must not change inventory or stored balance.
-  Object.assign(state,{coins:99,pins:[],ownedItems:[],displayedPins:[],activePin:null});enter();replies[1].click();
-  assert.equal(state.coins,99);assert.equal(state.pins.length,0);assert.equal(saves,1);assert.match(elements.line.textContent,/enough/);exit();
-  // A forged/stale dialogue cannot buy the lobby exclusive outdoors.
-  world.caseys.inside=false;state.coins=250;enter();replies[1].click();assert.equal(state.coins,250);assert.equal(saves,1);exit();
-  world.caseys.inside=true;state.gateOpened=false;enter();replies[1].click();assert.equal(state.coins,250);assert.equal(saves,1);exit();
-  beginInteraction("host");updateInteraction(.05);assert.equal(elements.speaker.textContent,"Phoebe");assert(elements["hotel-pin-offer"].classList.contains("hidden"));exit();
+  beginInteraction("host");updateInteraction(.05);assert.equal(elements.speaker.textContent,"Phoebe");assert(!replies[0].classList.contains("hidden"));assert(elements["hotel-pin-offer"].classList.contains("hidden"));exit();
   return releases;
-`)(assert,B,guideLayout,guideDirections,atAdmission,caseysPin,caseysAttendant,purchaseCaseysPin,guideInRange);
-console.log("PASS actual Casey’s dialogue: pin preview, purchase and persistence callback, duplicate/insufficient funds guard, outside guard, map/escape and host restore",result);
+`)(assert,B,shopForGuide,guideLayout,guideDirections,atAdmission,caseysPin,caseysAttendant,purchaseCaseysPin,guideInRange);
+console.log("PASS actual Casey’s dialogue: Browse Shop route and return, directions, no NPC Map reply, and Phoebe restore",result);

@@ -59,10 +59,10 @@ import {room as lobbyRoom,roomSpawn,lobbyReturn,lobbyEntry,lobbyBlocks,lobbyEntr
 import { finishEsplanade } from "./esplanade-materials.js?v=03";
 import {getLanyardVisible,setLanyardVisible} from "./models/guest/rigged/actor.js?v=1";
 import {createExplorer,prepareClassic} from "./avatar.js?v=piratehat1";
-import {parkNews} from "./models/esplanade/park-news.js?v=piratestreasure1";
-import {pavilionClock,newsPoster,standards} from "./models/esplanade/details.js?v=piratestreasure1";
+import {parkNews} from "./models/esplanade/park-news.js?v=piratehunt1";
+import {pavilionClock,newsPoster,standards} from "./models/esplanade/details.js?v=piratehunt1";
 import {amongFlowers} from "./models/esplanade/court.js";
-import {buildAdvertisingBoard,advertisingBlocks,advertisingCameraRadius} from "./models/esplanade/advertising.js?v=1";
+import {buildAdvertisingBoards,advertisingBlocks,advertisingCameraRadius} from "./models/esplanade/advertising.js?v=piratead1";
 import {buildFountain,fountainRadius} from "./models/esplanade/fontaine.js?v=seats1";
 import {buildPinCart,cart} from "./models/pin-cart/cart.js?v=seats1";
 import {buildParkGuides,updateParkGuides} from "./models/park-guides/guides.js?v=cartooncast1";
@@ -889,7 +889,7 @@ for(const side of [-1,1]){
   cap.position.set(side*14.8,14.03,0);cap.material=gold;cap.parent=welcomeSignRoot;
 }
    resortBackdrop(scene,!!village);
-   try{advertising=buildAdvertisingBoard(scene,shadows);}catch(error){scene.getTransformNodeByName("esplanade-advertising-board")?.dispose(false,true);console.warn("Park advertisement unavailable",error);}
+   try{advertising=buildAdvertisingBoards(scene,shadows);}catch(error){scene.getTransformNodeByName("esplanade-advertising-board")?.dispose(false,true);console.warn("Park advertisement unavailable",error);}
    buildGardens(scene,shadows,hubIron,hubBronze,dark,hubBorder);
    benches.push(...hubBenches);hasGardens=true;
    standards(scene,shadows,hubIron,gold);
@@ -2363,11 +2363,20 @@ toolbar.addEventListener("click",e=>{
 // The follow camera stays parked while a separate camera frames the conversation.
 const byId=id=>document.getElementById(id);
 const conversation=byId("conversation"),reader=byId("board-reader");
-const replies=["guest-map-button","guest-quest-button","guest-info-button","goodbye"].map(byId);
+const replies=["guest-treasure-button","guest-quest-button","guest-info-button","goodbye"].map(byId);
+const phoebeDialogue=Object.freeze({
+  greeting:"Hiya! I’m Phoebe! Ooh, have you heard about the pirate treasure? It sounds brilliant!",
+  treasureLabel:"How do I find pirate treasure?",
+  prizesLabel:"What can I win?",
+  treasure:"Ooh, treasure! Your first verified ranked Castle Fireworks score of 30,000 or more each UK day earns a Castle Key in your Backpack. Head through the park gates, along Main Street and through the castle. The temporary pirate doorway is just beyond it in Fantasyland!",
+  prizes:"Pick any of the five chests. They’ve all got the same odds! Spend one key for one opening per UK day (resetting at UK midnight). Normal (80%): 100 coins. Rare (18%): 250 coins and a random pin you don’t own, if one is available. Ultra rare (2%): the Pirate Treasure Hat! Already got the hat? You get the rare prize instead. Good luck!",
+  park:"You’re in the Esplanade! There’s a lovely little pin stall by the fountain. Follow the promenade to the park gates, then Main Street takes you right up to the castle."
+});
 let interaction=null;
+const replyAvailable=button=>!!button&&!button.disabled&&!button.classList.contains("hidden");
 function showReplies(index=0){
   conversation.classList.remove("hidden");
-  replies[index].focus({preventScroll:true});
+  (replyAvailable(replies[index])?replies[index]:replies.find(replyAvailable))?.focus({preventScroll:true});
 }
 let fortunePending=false;
 function refreshFortuneOffer(){
@@ -2397,12 +2406,16 @@ function beginInteraction(kind,guide=null){
   c.detachControl();
   c.inertialAlphaOffset=c.inertialBetaOffset=c.inertialRadiusOffset=0;
   world.scene.activeCamera=view;
-  interaction={kind,guide,view,t:0,closing:false,ready:false,back:0,
+  interaction={kind,guide,view,t:0,closing:false,ready:false,back:0,treasurePage:0,
     instant:prefs.motion||window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches};
   byId("game-shell").classList.add("interacting");byId("game-shell").classList.toggle("emporium-fortune",!!guide?.fortune);
   byId("speaker").textContent=guide?guide.name:"Phoebe";
   conversation.querySelector(".speech span").textContent=guide?(guide.lobby?"Disneyland Hotel · Reception":(guide.caseys||guide.storybook||guide.emporium||guide.boutique||guide.disneyCo||guide.candy||guide.meetHandler)?guide.role:"Park Guide · "+guide.role):"Guest Services";
-  byId("line").textContent=guide?guide.greeting:"Bonjour! How can I help you today?";
+  byId("line").textContent=guide?guide.greeting:phoebeDialogue.greeting;
+  // The treasure topic is specific to Phoebe; no NPC offers the Map panel.
+  // Keep the Map in the HUD/toolbar, and leave every guide's utility intact.
+  replies[0].classList.toggle("hidden",kind!=="host");replies[0].disabled=kind!=="host";
+  replies[0].textContent=phoebeDialogue.treasureLabel;
   replies[1].disabled=false;replies[1].textContent=guide?guide.moreLabel:"What quests do I have?";
   replies[2].textContent=guide?(guide.admissionStaff&&!state.gateOpened?"Help me enter the park":"Where should I go now?"):"Tell me about the park";
   if(guide?.fortune)refreshFortuneOffer();else{byId("hotel-pin-offer")?.classList.add("hidden");if(shopForGuide(guide))replies[1].textContent="Browse Shop";}
@@ -2482,28 +2495,41 @@ function updateInteraction(dt){
     else{reader.classList.remove("hidden");byId("board-close").focus({preventScroll:true});}
   }
 }
-for(const [i,type] of ["map","quest"].entries()){
-  replies[i].addEventListener("click",()=>{
-    if(!interaction||!interaction.ready||interaction.closing)return;
-    if(i===1&&interaction.guide){
-      const shop=shopForGuide(interaction.guide);
-      if(shop){state.activeShop=shop;interaction.back=i;conversation.classList.add("hidden");openPanel("shop");byId("close-panel").focus();}
-      else if(interaction.guide.fortune)readEsmeraldaFortune();
-      else if(interaction.guide.meetHandler){
-        if(meetGreets?.checkIn(interaction.guide.meetId)){
-          byId("line").textContent="You’re checked in! Follow the golden queue markers to the photo spot and select Meet "+meetQueues.find(q=>q.id===interaction.guide.meetId).character+". Your first greeting earns 100 Park Coins.";
-          replies[1].textContent="Checked in";
-        }else byId("line").textContent="Come a little closer to the queue entrance to check in.";
-      }
-      else byId("line").textContent=interaction.guide.more;
-      return;
+replies[0].addEventListener("click",()=>{
+  if(interaction?.kind!=="host"||!interaction.ready||interaction.closing||!replyAvailable(replies[0]))return;
+  if(interaction.treasurePage===0){
+    byId("line").textContent=phoebeDialogue.treasure;
+    replies[0].textContent=phoebeDialogue.prizesLabel;interaction.treasurePage=1;
+  }else{
+    byId("line").textContent=phoebeDialogue.prizes;
+    replies[0].textContent=phoebeDialogue.treasureLabel;interaction.treasurePage=0;
+  }
+  // Long explanations can scroll on a small screen. Start at the fresh
+  // dialogue instead of leaving the player at the bottom of the old reply.
+  conversation.scrollTop=0;
+});
+replies[1].addEventListener("click",()=>{
+  if(!interaction||!interaction.ready||interaction.closing||!replyAvailable(replies[1]))return;
+  if(interaction.guide){
+    const shop=shopForGuide(interaction.guide);
+    if(shop){state.activeShop=shop;interaction.back=1;conversation.classList.add("hidden");openPanel("shop");byId("close-panel").focus();}
+    else if(interaction.guide.fortune)readEsmeraldaFortune();
+    else if(interaction.guide.meetHandler){
+      if(meetGreets?.checkIn(interaction.guide.meetId)){
+        byId("line").textContent="You’re checked in! Follow the golden queue markers to the photo spot and select Meet "+meetQueues.find(q=>q.id===interaction.guide.meetId).character+". Your first greeting earns 100 Park Coins.";
+        replies[1].textContent="Checked in";
+      }else byId("line").textContent="Come a little closer to the queue entrance to check in.";
     }
-    interaction.back=i;
-    conversation.classList.add("hidden");openPanel(type);byId("close-panel").focus();
-  });
-}
+    else byId("line").textContent=interaction.guide.more;
+    return;
+  }
+  if(interaction.kind!=="host")return;
+  interaction.back=1;
+  conversation.classList.add("hidden");openPanel("quest");byId("close-panel").focus();
+});
 replies[2].addEventListener("click",()=>{
-  const guide=interaction?.guide,p=world.player.position;
+  if(!interaction||!interaction.ready||interaction.closing)return;
+  const guide=interaction.guide,p=world.player.position;
   // Admission staff can trigger the same free entry action as the gate
   // button, but only from within its existing valid admission footprint.
   if(guide?.admissionStaff&&!state.gateOpened&&atAdmission(p.x,p.z)){
@@ -2512,8 +2538,8 @@ replies[2].addEventListener("click",()=>{
     byId("line").textContent="You're all set! The entrance lanes are opening. When you're ready, say goodbye and walk through any clear lane.";
     replies[2].focus({preventScroll:true});return;
   }
-  byId("line").textContent=guide?guideDirections(guide,state.gateOpened):
-    "You’re in the Esplanade. Visit the pin stall by the fountain, then follow the promenade to the park gates.";
+  byId("line").textContent=guide?guideDirections(guide,state.gateOpened):phoebeDialogue.park;
+  conversation.scrollTop=0;
 });
 replies[3].addEventListener("click",leaveInteraction);
 byId("board-close").addEventListener("click",leaveInteraction);
@@ -2538,7 +2564,10 @@ function interactionKeys(e){
   e.preventDefault();
   if(interaction.kind!=="host"&&interaction.kind!=="guide")return;
   const direction=e.key==="ArrowUp"||e.shiftKey?-1:1;
-  replies[(replies.indexOf(document.activeElement)+direction+replies.length)%replies.length].focus();
+  const usable=replies.filter(replyAvailable);
+  if(!usable.length)return;
+  const current=usable.indexOf(document.activeElement);
+  usable[current<0?(direction<0?usable.length-1:0):(current+direction+usable.length)%usable.length].focus();
 }
 byId("close-panel").addEventListener("click",closePanel);
 ui.panel.addEventListener("click",e=>{if(e.target===ui.panel)closePanel();});

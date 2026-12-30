@@ -11,22 +11,40 @@ export const advertisingCampaigns=Object.freeze({
     footer:"CASTLE FIREWORKS • CHALLENGE",
     label:"Fireworks Champion Hat — five perfect shows in a row",
     ornament:"fireworksHat"
+  }),
+  piratesTreasure:Object.freeze({
+    id:"pirates-treasure-room",
+    poster:new URL("./ads/pirates-treasure-room.webp",import.meta.url).href,
+    pixelWidth:1672,pixelHeight:941,
+    header:"PARK SPOTLIGHT",
+    footer:"PIRATES TREASURE • DAILY CHALLENGE",
+    label:"Pirates Treasure Room — Earn your daily Castle Key at 30,000+ Fireworks points; find the portal beyond the castle",
+    ornament:"piratesChest",
+    style:"timber"
   })
 });
 export const activeAdvertisingCampaign=advertisingCampaigns.fireworksChampion;
 // Separate from the Park News board (27,113) and pin kiosk (27,91).
 // The poster's front faces the central walk; its rear is also readable.
 export const advertisingBoard=Object.freeze({x:27.3,z:147.0,yaw:0,halfW:7.75,halfD:2.55,top:17.2});
-export function advertisingBlocks(x,z,pad=.34){return boxBlocks(advertisingBoard,x,z,pad);}
+export const piratesAdvertisingBoard=Object.freeze({x:-27.3,z:147.0,yaw:0,halfW:7.9,halfD:2.75,top:17.7});
+export const advertisingPlacements=Object.freeze([
+ Object.freeze({placement:advertisingBoard,campaign:advertisingCampaigns.fireworksChampion,name:"esplanade-advertising-board"}),
+ Object.freeze({placement:piratesAdvertisingBoard,campaign:advertisingCampaigns.piratesTreasure,name:"esplanade-pirates-advertising-board"})
+]);
+export function advertisingBlocks(x,z,pad=.34){return advertisingPlacements.some(s=>boxBlocks(s.placement,x,z,pad));}
 // Clip the boom BEFORE entering the physical board, then the normal
 // third-person radius is restored as the player orbits away. A conservative
 // horizontal footprint also covers its cap and decorative base.
 export function advertisingCameraRadius(x,z,alpha,beta,desired=20){
-  const p=localPoint(advertisingBoard,x,z);
-  const d=localPoint(advertisingBoard,x+Math.cos(alpha)*Math.sin(beta),z+Math.sin(alpha)*Math.sin(beta));
+  return Math.min(...advertisingPlacements.map(slot=>slotRadius(slot.placement,x,z,alpha,beta,desired)));
+}
+function slotRadius(placement,x,z,alpha,beta,desired){
+  const p=localPoint(placement,x,z);
+  const d=localPoint(placement,x+Math.cos(alpha)*Math.sin(beta),z+Math.sin(alpha)*Math.sin(beta));
   const du=d.u-p.u,dv=d.v-p.v,pad=.10;
   let near=0,far=desired;
-  for(const [a,b,half] of [[p.u,du,advertisingBoard.halfW+pad],[p.v,dv,advertisingBoard.halfD+pad]]){
+  for(const [a,b,half] of [[p.u,du,placement.halfW+pad],[p.v,dv,placement.halfD+pad]]){
     if(Math.abs(b)<1e-8){if(Math.abs(a)>half)return desired;continue;}
     let t1=(-half-a)/b,t2=(half-a)/b;
     if(t2<t1)[t1,t2]=[t2,t1];
@@ -36,17 +54,18 @@ export function advertisingCameraRadius(x,z,alpha,beta,desired=20){
   return far>=near&&near<desired?Math.max(.12,near-.07):desired;
 }
 
-export function buildAdvertisingBoard(scene,shadows,campaign=activeAdvertisingCampaign){
+export function buildAdvertisingBoard(scene,shadows,campaign=activeAdvertisingCampaign,placement=advertisingBoard,name="esplanade-advertising-board"){
   const B=BABYLON,M=B.MeshBuilder;
-  const root=new B.TransformNode("esplanade-advertising-board",scene);
-  root.position.set(advertisingBoard.x,0,advertisingBoard.z);
-  root.rotation.y=advertisingBoard.yaw;
+  const root=new B.TransformNode(name,scene);
+  root.position.set(placement.x,0,placement.z);
+  root.rotation.y=placement.yaw;
   root.metadata={campaignId:campaign.id,label:campaign.label};
   function finish(name,diffuse,specular="#272e31",shine=48){
     const m=new B.StandardMaterial("advert-"+name,scene);
     m.diffuseColor=B.Color3.FromHexString(diffuse);m.specularColor=B.Color3.FromHexString(specular);m.specularPower=shine;return m;
   }
-  const navy=finish("navy","#173d4d"),iron=finish("iron","#243b40"),bronze=finish("bronze","#b08c4a","#e3ce93",80),gold=finish("gilt","#e3b95d","#f2d99d",80),stone=finish("limestone","#d9c39c","#544f40",12);
+  const timber=campaign.style==="timber";
+  const navy=finish("navy",timber?"#264e52":"#173d4d"),iron=finish("iron",timber?"#49332a":"#243b40"),bronze=finish("bronze","#b08c4a","#e3ce93",80),gold=finish("gilt","#e3b95d","#f2d99d",80),stone=finish("limestone","#d9c39c","#544f40",12);
   const batches=new Map();
   function add(mesh,x,y,z,m){
     mesh.position.set(x,y,z);mesh.material=m;mesh.isPickable=false;
@@ -78,6 +97,11 @@ export function buildAdvertisingBoard(scene,shadows,campaign=activeAdvertisingCa
   for(const dir of [-1,1]){
     beam("advert-cross-brace",[dir*5.85,1.1,.12],[-dir*5.85,5.17,.12],.32,.31,iron);
     for(const x of [-6.15,6.15])globe("advert-bolt",x,4.72,dir*.39,.105,gold);
+  }
+  if(timber){
+    box("pirate-center-foot",0,.26,0,1.58,.52,2.1,stone);
+    box("pirate-center-post",0,2.83,0,.68,4.75,.68,iron);
+    for(const side of [-1,1])beam("pirate-center-brace",[0,1.02,0],[side*3.28,5.04,0],.35,.38,iron);
   }
   box("advert-support-rail",0,5.04,0,13.85,.42,.68,iron);
   box("advert-panel",0,centerY,0,13.52,7.80,.48,navy);
@@ -147,6 +171,108 @@ export function buildAdvertisingBoard(scene,shadows,campaign=activeAdvertisingCa
     burst(hatX+1.0,hatBottom+2.10,hatZ-1.91,.40,pink);
     for(const [x,y,r] of [[-7.08,13.24,.42],[-4.58,15.56,.43],[3.72,15.74,.55],[7.01,13.17,.45],[.25,16.75,.37]])star("advert-floating-star",x,y,-.70,r,gold);
   }
+  if(campaign.ornament==="piratesChest"){
+    const wood=finish("pirate-chest-wood","#75432f","#514036",36),woodLight=finish("pirate-chest-panel","#a36140","#8c6b49",38),shadow=finish("pirate-lock-shadow","#382a23"),goldRim=finish("pirate-coin-edge","#f1c66e","#fce3ac",86);
+    const plankTex=new B.DynamicTexture("pirate-ad-woodgrain",{width:512,height:256},scene,true);
+    const c=plankTex.getContext();c.fillStyle="#98603c";c.fillRect(0,0,512,256);
+    for(let k=0;k<13;k++){
+      c.fillStyle=k%2?"#875233":"#9f6640";c.fillRect(0,k*20,512,19);
+      for(let j=0;j<6;j++){c.strokeStyle=j%2?"#d1a06b60":"#472c2150";c.lineWidth=1;const yy=k*20+2+j*2.5;c.beginPath();c.moveTo(0,yy);c.bezierCurveTo(150,yy+3,310,yy-3,512,yy);c.stroke();}
+    }
+    plankTex.update();plankTex.wrapU=plankTex.wrapV=B.Texture.WRAP_ADDRESSMODE;wood.diffuseTexture=plankTex;wood.diffuseColor.set(.93,.78,.68);iron.diffuseTexture=plankTex;iron.diffuseColor.set(.56,.38,.28);
+    // Ornate open barrel-top chest. All ornament surfaces fit above the main
+    // poster, and gold coins spill over the right-hand frame rather than text.
+    const cx=3.35,baseY=13.23,cz=-.20,W=5.15,D=2.62,H=1.72;
+    box("pirate-popup-chest-bracket",cx,13.18,.26,W-.48,.24,1.55,iron);
+    box("pirate-popup-chest-body",cx,baseY+H/2,cz,W,H,D,wood);
+    for(let j=0;j<4;j++)box("pirate-popup-mahogany-strake",cx,baseY+.22+j*.43,cz-D/2-.025,W-.34,.38,.07,j%2?woodLight:wood);
+    for(const sx of [-1,1]){
+      box("pirate-popup-corner-gilding",cx+sx*(W/2-.13),baseY+H/2,cz-D/2-.07,.22,H+.16,.18,gold);
+      box("pirate-popup-corner-side",cx+sx*(W/2+.015),baseY+H/2,cz,.10,H+.12,D,gold);
+      for(const y of [.22,.8,1.36])globe("pirate-popup-rivet",cx+sx*(W/2-.13),baseY+y,cz-D/2-.18,.10,goldRim);
+    }
+    for(const y of [.09,H-.08]){
+      box("pirate-popup-gold-front-rail",cx,baseY+y,cz-D/2-.08,W+.14,.16,.19,gold);
+      box("pirate-popup-gold-back-rail",cx,baseY+y,cz+D/2+.05,W+.14,.16,.13,gold);
+    }
+    box("pirate-popup-lock-plate",cx,baseY+1.05,cz-D/2-.19,.72,.84,.15,goldRim);
+    globe("pirate-popup-keyhole-round",cx,baseY+1.16,cz-D/2-.29,.14,shadow);
+    box("pirate-popup-keyhole-slot",cx,baseY+.99,cz-D/2-.30,.13,.29,.04,shadow);
+    function bentLid(name,x0,x1,a0,a1,r,mat,steps){
+      const pos=[],indices=[],uv=[],normals=[],tilt=.91,hingeY=baseY+H,hingeZ=cz+D/2;
+      for(let j=0;j<=steps;j++){
+        const a=a0+(a1-a0)*j/steps;
+        const by=r*Math.sin(a),bz=-D/2-r*Math.cos(a);
+        const yy=hingeY+by*Math.cos(tilt)-bz*Math.sin(tilt),zz=hingeZ+by*Math.sin(tilt)+bz*Math.cos(tilt);
+        for(const x of [x0,x1]){pos.push(cx+x,yy,zz);uv.push((x-x0)/(x1-x0),j/steps);}
+        if(j<steps){const k=j*2;indices.push(k,k+1,k+2,k+1,k+3,k+2);}
+      }
+      B.VertexData.ComputeNormals(pos,indices,normals);const data=new B.VertexData();data.positions=pos;data.indices=indices;data.normals=normals;data.uvs=uv;
+      const mesh=new B.Mesh(name,scene);data.applyToMesh(mesh);mat.backFaceCulling=false;return add(mesh,0,0,0,mat);
+    }
+    for(let j=0;j<11;j++)bentLid("pirate-popup-curved-lid",-W/2,W/2,j*Math.PI/11+.006,(j+1)*Math.PI/11-.006,D/2,j%2?wood:woodLight,4);
+    for(const x of [-W/2+.14,0,W/2-.14]){
+      bentLid("pirate-popup-brass-lid-band",x-.14,x+.14,0,Math.PI,D/2+.055,gold,24);
+      bentLid("pirate-popup-inner-brass-band",x-.11,x+.11,0,Math.PI,D/2-.067,goldRim,24);
+    }
+    const lipY=baseY+H+D*Math.sin(.91),lipZ=cz+D/2-D*Math.cos(.91);
+    box("pirate-popup-gilded-lid-lip",cx,lipY,lipZ,W+.12,.19,.22,goldRim).rotation.x=.91;
+    for(const x of [-W/2+.14,0,W/2-.14])globe("pirate-popup-lid-rivet",cx+x,lipY-.14,lipZ-.13,.12,gold);
+
+    // Lid caps join front to rear; these prevent hollow-looking side gaps.
+    for(const s of [-1,1]){
+      const v=[],idx=[],uv=[],norm=[],tilt=.91,hy=baseY+H,hz=cz+D/2;
+      function pv(a,r){const by=r*Math.sin(a),bz=-D/2-r*Math.cos(a);return[cx+s*W/2,hy+by*Math.cos(tilt)-bz*Math.sin(tilt),hz+by*Math.sin(tilt)+bz*Math.cos(tilt)];}
+      v.push(...pv(0,0));uv.push(.5,.5);
+      for(let j=0;j<=24;j++){const a=j*Math.PI/24;v.push(...pv(a,D/2));uv.push(.5+.5*Math.cos(a),.5+.5*Math.sin(a));if(j>0)idx.push(0,j,j+1);}
+      B.VertexData.ComputeNormals(v,idx,norm);const d=new B.VertexData();d.positions=v;d.indices=idx;d.normals=norm;d.uvs=uv;const mesh=new B.Mesh("pirate-popup-lid-side",scene);d.applyToMesh(mesh);add(mesh,0,0,0,wood);
+    }
+    // Gold coin piles are actual dimensional discs with embossed rims.
+    function coin(x,y,z,r,angle=0,tilt=0){
+      const coin=turn("pirate-popup-gold-coin",x,y,z,.10,r*2,r*2,gold,20);
+      coin.rotation.set(Math.PI/2+tilt,angle,0);
+      const rim=M.CreateTorus("pirate-popup-coin-rim",{diameter:r*1.58,thickness:.043,tessellation:20},scene);
+      add(rim,x,y,z-.057,goldRim).rotation.set(Math.PI/2+tilt,angle,0);
+    }
+    for(let i=0;i<26;i++){
+      const t=i/25,a=i*2.399,xx=cx+(t-.5)*4.55,zz=cz-.84+.45*Math.sin(a);
+      coin(xx,baseY+H+.09+.16*Math.sin(a),zz,.28+.055*Math.cos(a),Math.sin(a)*.55,Math.PI*.40+Math.cos(a)*.30);
+    }
+    for(let i=0;i<11;i++){
+      const t=i/10,xx=cx+(t-.5)*4.68;
+      coin(xx,baseY+H+.27+.10*Math.sin(i*2.31),cz-D/2+.06,.29+.05*Math.sin(i*1.6),Math.sin(i)*.4,.16+Math.cos(i)*.21);
+    }
+    for(let i=0;i<14;i++){
+      const t=i/13,x=6.1+1.03*Math.sin(t*Math.PI/2),y=baseY+H+.4-t*3.2,z=-1.72;
+      coin(x+.10*Math.sin(i*2),y,z,.27+.06*Math.sin(i*1.3),Math.sin(i)*.55,Math.sin(i*.85)*.27);
+    }
+    // A big Castle Key, formed by three interlocking circular bow loops,
+    // a turned shaft and sculpted gold teeth, mounted diagonally above left.
+    function ring(x,y,z,diameter,thickness,mat){
+      const m=M.CreateTorus("pirate-popup-key-ring",{diameter,thickness,tessellation:36},scene);
+      add(m,x,y,z,mat).rotation.x=Math.PI/2;
+    }
+    const kx=-5.68,ky=14.43,kz=-.88;
+    beam("pirate-key-mount",[-5.75,13.25,.22],[-5.68,14.1,-.72],.20,.20,iron);
+    beam("pirate-key-mount",[-2.2,13.25,.10],[-2.2,14.94,-.70],.16,.18,iron);
+    for(const [dx,dy,d] of [[0,.72,1.68],[-.60,-.26,1.47],[.60,-.26,1.47]]){
+      ring(kx+dx,ky+dy,kz,d,.30,gold);
+      ring(kx+dx,ky+dy,kz-.12,d-.11,.09,goldRim);
+    }
+    globe("pirate-key-bow-junction",kx+.73,ky-.08,kz,.34,gold);
+    beam("pirate-key-main-shaft",[kx+.78,ky-.06,kz],[-.43,15.28,kz],.42,.43,gold);
+    beam("pirate-key-shaft-highlight",[kx+.86,ky+.07,kz-.18],[-.48,15.39,kz-.18],.09,.12,goldRim);
+    for(const [x,y,d] of [[-4.38,14.72,.61],[-4.06,14.77,.53],[-.50,15.28,.53]]){
+      const collar=turn("pirate-key-collar",x,y,kz,.24,d,d,goldRim,16);collar.rotation.z=Math.PI/2-.145;
+    }
+    box("pirate-key-bit",-.91,14.92,kz,.79,.59,.40,gold).rotation.z=.14;
+    box("pirate-key-teeth",-1.14,14.54,kz,.33,.32,.37,goldRim).rotation.z=.14;
+    box("pirate-key-teeth",-.63,14.60,kz,.31,.39,.37,goldRim).rotation.z=.14;
+    // A small nautical compass medallion finishes the lower-right border.
+    const disc=turn("pirate-ad-compass-medallion",6.45,5.71,-.48,.13,.92,.92,bronze,32);disc.rotation.x=Math.PI/2;
+    ring(6.45,5.71,-.61,.84,.095,goldRim);
+    for(const a of [0,Math.PI/2,Math.PI,3*Math.PI/2]){const tip=box("pirate-ad-compass-point",6.45+.18*Math.cos(a),5.71+.18*Math.sin(a),-.68,.30,.06,.042,goldRim);tip.rotation.z=a;}
+  }
   for(const [material,parts] of batches){
     const mesh=B.Mesh.MergeMeshes(parts,true,true);mesh.name="advert-frame-"+material.name;mesh.parent=root;
     mesh.isPickable=false;mesh.receiveShadows=true;shadows?.addShadowCaster(mesh);
@@ -155,7 +281,7 @@ export function buildAdvertisingBoard(scene,shadows,campaign=activeAdvertisingCa
     const m=new B.StandardMaterial(name+"-ink",scene);
     m.disableLighting=true;m.emissiveTexture=texture;
     m.specularColor=B.Color3.Black();m.backFaceCulling=true;
-    const p=M.CreatePlane(name,{width,height},scene);p.parent=root;
+    const p=M.CreatePlane(campaign.ornament==="piratesChest"?"pirates-"+name:name,{width,height},scene);p.parent=root;
     p.position.set(0,y,z);p.rotation.y=z<0?0:Math.PI;p.material=m;p.isPickable=false;return p;
   }
   const poster=new B.Texture(campaign.poster,scene,false,true,B.Texture.TRILINEAR_SAMPLINGMODE);
@@ -170,4 +296,11 @@ export function buildAdvertisingBoard(scene,shadows,campaign=activeAdvertisingCa
   }
   plaque("footer",campaign.footer,5.03,7.17,.40);
   return root;
+}
+
+// Each campaign is independently recoverable; a failed second poster must
+// not prevent the first from rendering.
+export function buildAdvertisingBoards(scene,shadows){
+  const boards=[];for(const slot of advertisingPlacements){try{boards.push(buildAdvertisingBoard(scene,shadows,slot.campaign,slot.placement,slot.name));}catch(error){scene.getTransformNodeByName(slot.name)?.dispose(false,true);console.warn("Park campaign unavailable",slot.campaign.id,error);}}
+  return boards.length?boards:null;
 }
