@@ -26,28 +26,35 @@ export function buildSnowWhiteScenery(scene,root){
   // Original tileable painted texture maps. Small neutral maps modulate
   // material colour: grain, lines and stone joints remain legible in low
   // theatrical light without loading external photographs or assets.
+  // Procedural multiscale pigment noise instead of visible repetitive
+  // sine banding. All surfaces remain original lightweight textures.
   function surface(kind){
-    const size=128,pixels=new Uint8Array(size*size*4);
+    const size=192,pixels=new Uint8Array(size*size*4);
+    const hash=(x,y)=>{const a=Math.sin(x*127.1+y*311.7+17.73)*43758.5453;return a-Math.floor(a);};
+    const value=(x,y)=>{const i=Math.floor(x),j=Math.floor(y),u=x-i,v=y-j,a=u*u*(3-2*u),b=v*v*(3-2*v);return (hash(i,j)*(1-a)+hash(i+1,j)*a)*(1-b)+(hash(i,j+1)*(1-a)+hash(i+1,j+1)*a)*b;};
     for(let y=0;y<size;y++)for(let x=0;x<size;x++){
-      const n=Math.sin(x*38.928+y*19.173+Math.sin(y*.81)*2.5)*43758.5453,noise=n-Math.floor(n);let tone=1;
-      if(kind==="wood")tone=.86+.065*Math.sin(x*.33+Math.sin(y*.10)*1.25)+.038*Math.sin(x*.91+Math.sin(y*.047)*2)+.06*(noise-.5);
-      if(kind==="stone"){
-        const row=Math.floor(y/32),xx=(x+(row%2)*21)%43,yy=y%32,joint=xx<1.8||yy<1.8;
-        tone=joint?.65:.90+.055*Math.sin((row*7+Math.floor((x+(row%2)*21)/43))*4.2)+.055*(noise-.5)+.025*Math.sin(x*.19+y*.21);
-      }
-      if(kind==="rock")tone=.86+.055*Math.sin(x*.18+y*.13)+.045*Math.sin(x*.53-y*.37)+.07*(noise-.5);
-      if(kind==="plaster")tone=.90+.045*Math.sin(x*.14+y*.07)+.035*Math.sin(x*.43-y*.22)+.07*(noise-.5);
-      if(kind==="foliage")tone=.79+.11*Math.sin(x*.32+y*.40)+.07*Math.sin(x*.71-y*.43)+.06*(noise-.5);
-      const i=4*(y*size+x),v=Math.max(0,Math.min(255,Math.round(255*tone)));pixels.set([v,v,v,255],i);
+      const u=x/size,v=y/size,n=value(u*8,v*8)*.57+value(u*22+6,v*21+8)*.27+value(u*63+8,v*58+3)*.16;
+      let tone=.89+.14*(n-.5);
+      if(kind==='wood'){const k=value(u*8,v*2.5),grain=value(u*61+k*4.5,v*4);tone=.83+.19*grain+.08*(n-.5);}
+      if(kind==='stone'){const q=value(u*15,v*15);tone=.82+.17*n+.06*(q-.5);}
+      if(kind==='rock'){tone=.72+.27*n+.055*value(u*11+v*1.4,v*3.1);}
+      if(kind==='plaster'){tone=.91+.055*(n-.5)+.022*(hash(x,y)-.5);}
+      if(kind==='foliage')tone=.79+.22*n+.06*(value(u*24,v*26)-.5);
+      const i=4*(y*size+x),p=Math.max(0,Math.min(255,Math.round(tone*255)));pixels.set([p,p,p,255],i);
     }
-    const t=B.RawTexture.CreateRGBATexture(pixels,size,size,scene,true,false,B.Texture.TRILINEAR_SAMPLINGMODE);t.name="snow-painted-"+kind;t.uScale=2;t.vScale=2;createdTextures.push(t);return t;
+    const t=B.RawTexture.CreateRGBATexture(pixels,size,size,scene,true,false,B.Texture.TRILINEAR_SAMPLINGMODE);t.name='snow-painted-'+kind;t.uScale=kind==='wood'?1.5:2.2;t.vScale=kind==='wood'?1.5:2.2;createdTextures.push(t);return t;
   }
-  const grain=surface("wood"),masonry=surface("stone"),rough=surface("rock"),plaster=surface("plaster"),leafTexture=surface("foliage");
+  const grain=surface('wood'),masonry=surface('stone'),rough=surface('rock'),plaster=surface('plaster'),leafTexture=surface('foliage');
   for(const m of [M.wood,M.darkWood,M.plank])m.diffuseTexture=grain;
   for(const m of [M.stone,M.stone2,M.warmStone])m.diffuseTexture=masonry;
   for(const m of [M.stone3,M.mortar])m.diffuseTexture=rough;
   for(const m of [M.cream,M.pink])m.diffuseTexture=plaster;
   for(const m of [M.green,M.darkGreen,M.leaf,M.lichen])m.diffuseTexture=leafTexture;
+  // Soft, baked-style grounding under cast sculptures. No expensive shadow
+  // map on low-power WebGL; a tiny shared radial opacity map does the work.
+  const N=64,shadowData=new Uint8Array(N*N*4);for(let y=0;y<N;y++)for(let x=0;x<N;x++){const d=Math.hypot((x+.5-N/2)/(N/2),(y+.5-N/2)/(N/2)),a=Math.round(130*Math.max(0,1-d)**1.65);shadowData.set([10,9,16,a],4*(y*N+x));}
+  const st=B.RawTexture.CreateRGBATexture(shadowData,N,N,scene,true,false,B.Texture.TRILINEAR_SAMPLINGMODE);st.hasAlpha=true;createdTextures.push(st);
+  const shadowMat=mat('scenic-contact-shadow','#191520',.02,.01);shadowMat.diffuseTexture=st;shadowMat.useAlphaFromDiffuseTexture=true;shadowMat.transparencyMode=B.Material.MATERIAL_ALPHABLEND;shadowMat.disableLighting=true;shadowMat.backFaceCulling=false;
   let seed=62821;function rand(){seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;}
   const pick=xs=>xs[Math.floor(rand()*xs.length)];
   function node(name,parent,x=0,y=0,z=0){const n=new B.TransformNode("snow-"+name,scene);n.parent=parent;n.position.set(x,y,z);return n;}
@@ -150,6 +157,7 @@ export function buildSnowWhiteScenery(scene,root){
     const stage=parent.name.replace(/^snow-/,"");
     const pose=stage==="cottage"?(role==="snow"?"cottage":"music"):stage==="mine"?"work":stage==="cliff"?"cliff":stage==="finale"?(role==="snow"?"finale":"garden"):"default";
     const actor=characterFactory.build(g,role,{x,y,z,scale:sy*(role.startsWith("dwarf")?.83:.90),yaw,pose});
+    if(['cottage','mine','mirror','cauldron','cliff','finale','apple'].includes(stage)){const shadow=mesh(g,shadowMat,x,y+.003,z,B.MeshBuilder.CreateGround('snow-contact-shadow',{width:role.startsWith('dwarf')?1.04:1.30,height:role.startsWith('dwarf')?.84:1.05},scene));shadow.rotation.y=yaw;}
     effects.push({stage:null,node:actor.root,run:actor.run});return actor.root;
   }
   function bird(g,x,y,z,vulture=false){
@@ -190,17 +198,20 @@ export function buildSnowWhiteScenery(scene,root){
     for(const z of [-L/2+.14,L/2-.14])for(const s of [-1,1])box(g,stageWing(back,section.id),s*4.15,2.48,z,3.48,4.96,.25);
     const light=new B.PointLight("snow-scene-light-"+section.id,new V(laneX(section.lane),3.4,(section.to+section.from)/2),scene);
     const mid=(section.to+section.from)/2,dir=section.direction===1?1:-1;
-    light.diffuse=C.FromHexString(tint);light.intensity=.48;light.range=10;light.position.y=3.10;lights.push(light);
+    light.diffuse=C.FromHexString(tint);light.intensity=.31;light.range=10;light.position.y=3.10;lights.push(light);
     const photometry={
-      boarding:["#ffdfab","#b8b9e9"],unload:["#ffdfab","#b8b9e9"],cottage:["#ffca85","#9bbfff"],"queen-window":["#ccaaed","#609acc"],
+      boarding:["#ffdfab","#b8b9e9"],unload:["#ffdfab","#b8b9e9"],cottage:["#ffd09a","#9e94e6"],"queen-window":["#ccaaed","#609acc"],
       mine:["#83b1ff","#66c4b3"],vultures:["#a4b4e3","#9279b2"],mirror:["#c4a5ef","#ffbd95"],dungeon:["#778add","#bda7df"],
-      cauldron:["#baf5b2","#eea266"],boat:["#67b7d9","#867cba"],forest:["#82b4d3","#a25fc2"],apple:["#f4b584","#98a2f0"],
+      cauldron:["#baf5b2","#eea266"],boat:["#67b7d9","#867cba"],forest:["#719fe6","#af68c8"],apple:["#f4b584","#98a2f0"],
       cliff:["#94b9ed","#b697d6"],finale:["#ffdfb2","#94c8ff"]
     };
     const [key,fill]=photometry[section.id],localLights=[light];
-    for(const [name,x,y,z,color,intensity,range] of [["key",-1.45,2.75,-1.3,key,1.10,8.2],["fill",1.70,3.65,2.1,fill,.59,9.2]]){
-      const l=new B.PointLight("snow-scenic-"+section.id+"-"+name,new V(laneX(section.lane)+x*dir,y,mid+z*dir),scene);l.diffuse=C.FromHexString(color);l.intensity=intensity;l.range=range;localLights.push(l);lights.push(l);
-    }
+    const right=["queen-window","vultures","boat","cliff"].includes(section.id)?1:-1,heroZ=section.id==="finale"?2.2:section.id==="cauldron"?2.5:section.id==="cottage"?2.5:.8;
+    const keyPos=new V(laneX(section.lane)-right*.35*dir,3.7,mid+(heroZ-4.2)*dir),hero=new V(laneX(section.lane)+right*3.55*dir,1.53,mid+heroZ*dir);
+    const keyLight=new B.SpotLight("snow-key-"+section.id,keyPos,hero.subtract(keyPos).normalize(),Math.PI*.82,3,scene);
+    keyLight.diffuse=C.FromHexString(key);keyLight.intensity=1.75;keyLight.range=12.5;localLights.push(keyLight);lights.push(keyLight);
+    const flood=new B.PointLight("snow-fill-"+section.id,new V(laneX(section.lane)-right*2.1*dir,2.65,mid+(heroZ+2.1)*dir),scene);flood.diffuse=C.FromHexString(fill);flood.intensity=.55;flood.range=10.4;localLights.push(flood);lights.push(flood);
+    if(["forest","mine"].includes(section.id)){const color=section.id==="mine"?"#58e7d3":"#986bdc";const glow=new B.PointLight("snow-blacklight-"+section.id,new V(laneX(section.lane)+right*1.7*dir,1.7,mid+2.7*dir),scene);glow.diffuse=C.FromHexString(color);glow.intensity=.60;glow.range=8.6;localLights.push(glow);lights.push(glow);}
     const stage={...section,g,light,lights:localLights,L,effects:[],staticMeshes:[]};stages.push(stage);
     return {g,L,stage,count};
   }
@@ -340,6 +351,7 @@ export function buildSnowWhiteScenery(scene,root){
         break;
       }
     }
+    detail.transition(g,L,section.id);
     finish(context);
   }
   return {stages,effects,materials:createdMaterials,textures:createdTextures,lights,mat,M,box,ell,cylinder,poly,tube,beam,node,sign};
