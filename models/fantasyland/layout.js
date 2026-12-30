@@ -20,7 +20,7 @@ export const fantasylandBeds=[
  {x:3.8,z:-94.8,r:1.19},{x:-4.0,z:-95.0,r:1.20},
  {id:"sword",x:0,z:-99.3,r:1.36},{x:-10.7,z:-110.6,r:1.72}
 ];
-export const fantasylandCarousel=Object.freeze({x:0,z:-109.5,r:3.38});
+export const fantasylandCarousel=Object.freeze({x:0,z:-109.5,r:4.65});
 export const fantasylandBenches=Object.freeze([{id:"fantasy-court-east",x:8.2,z:-115.2,yaw:0,halfW:1.35,halfD:.48,height:.80,slots:[-.62,.62]},{id:"fantasy-court-west",x:-8.1,z:-107.6,yaw:Math.PI,halfW:1.35,halfD:.48,height:.80,slots:[-.62,.62]}]);
 export const fantasylandFixtures=[
  {x:8.75,z:-98.6,r:.29},{x:8.75,z:-109.9,r:.29},{x:-6.65,z:-103.5,r:.24},
