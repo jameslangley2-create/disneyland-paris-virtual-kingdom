@@ -1,6 +1,6 @@
 // Reference-led original formal gardens, paved forecourt and decorative
 // moat/bridge. All raised fixtures use the same layout as collision.
-import {installBespokeAsset} from '../bespoke/assets.js?v=1';
+import {installBespokeAsset} from '../bespoke/assets.js?v=station1';
 import {castleBridge,castlePlazaBeds,castlePlazaBenches,castlePlazaLamps} from './plaza-layout.js?v=1';
 export function buildCastlePlaza(scene,shadows){
  const B=BABYLON,M=B.MeshBuilder,V=B.Vector3,Q=B.Quaternion,root=new B.TransformNode('paris-central-plaza',scene),materials={},mainGroups=new Map(),compact=!!globalThis.window?.matchMedia?.('(pointer: coarse)')?.matches;

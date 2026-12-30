@@ -22,7 +22,7 @@ assert(!guideBlocks(guideLayout,0,53));
 for(let z=28.0;z<=84;z+=.25)assert(!guideBlocks(guideLayout,0,z),"guide must not block central circulation");
 for(const side of [-1,1]){
  const q=[[0,83]],seen=new Set(["0,83"]);let reached=false;
- while(q.length){const [x,z]=q.shift();if(Math.abs(x)<2&&z===49){reached=true;break;}
+ while(q.length){const [x,z]=q.shift();if(Math.abs(x)<2&&z===51){reached=true;break;}
   for(const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1]]){const a=x+dx,b=z+dz,k=a+","+b;
    if(a*side<0||Math.abs(a)>34||b<48||b>84||seen.has(k)||blocked(a,b)||guideBlocks(guideLayout,a,b))continue;
    seen.add(k);q.push([a,b]);}}

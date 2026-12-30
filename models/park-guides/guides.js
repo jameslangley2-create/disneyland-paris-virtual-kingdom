@@ -1,4 +1,4 @@
-import {guideLayout} from './layout.js?v=4';
+import {guideLayout} from './layout.js?v=station1';
 import {buildEsmeralda} from './esmeralda.js?v=1';
 // Build guides from the same joint-local explorer rig used by guests. Only
 // the visible neutral-pose mesh is retained, batched by material, avoiding a

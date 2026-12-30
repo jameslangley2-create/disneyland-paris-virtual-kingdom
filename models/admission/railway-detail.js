@@ -2,7 +2,7 @@
 // Paris station wraps around its elevated railway; our first playable-world
 // station is compressed and solid, so this visible southern rail deck depicts
 // the train alongside the station. No boarding or height-aware movement yet.
-import {station,stationPiers} from '../fantasia-gardens/layout.js?v=3';
+import {station,stationPiers} from '../fantasia-gardens/layout.js?v=station2';
 export const railwayDetailLayout=Object.freeze({
   z:station.z-3.35, minX:-15.5, maxX:15.5, deckY:4.68,
   trackY:5.08, gauge:1.12, clearanceY:3.50, operational:false

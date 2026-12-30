@@ -1,6 +1,8 @@
 // Original, material-batched Victorian park admission and elevated station.
 // Decorative ticket windows; free park entry uses the existing button.
-import {admissionPosts,admissionLanes,ticketBooths,station,stationPiers} from '../fantasia-gardens/layout.js?v=5';
+import {admissionPosts,admissionLanes,ticketBooths,station,stationPiers} from '../fantasia-gardens/layout.js?v=station2';
+import {installBespokeAsset} from '../bespoke/assets.js?v=station1';
+import {buildStationArt} from './station-plaza.js?v=1';
 export function buildAdmission(scene,shadows){
   const B=BABYLON,M=B.MeshBuilder,V=B.Vector3,root=new B.TransformNode('covered-park-admission',scene);
   const mats={};
@@ -11,7 +13,7 @@ export function buildAdmission(scene,shadows){
     if(key==='amber')m.emissiveColor.set(.42,.28,.12);
     if(key==='screen')m.emissiveColor.set(.10,.28,.20);
   }
-  const batches=new Map();
+  const admissionBatches=new Map();let batches=admissionBatches;
   function mesh(m,key,x,y,z,parent=root){m.position.set(x,y,z);m.material=mats[key];m.parent=parent;m.isPickable=false;if(parent===root){if(!batches.has(key))batches.set(key,[]);batches.get(key).push(m);}return m;}
   function box(name,x,y,z,w,h,d,key,parent=root){return mesh(M.CreateBox(name,{width:w,height:h,depth:d},scene),key,x,y,z,parent);}
   function cyl(name,x,y,z,r,h,key,parent=root,tessellation=12){return mesh(M.CreateCylinder(name,{diameter:2*r,height:h,tessellation},scene),key,x,y,z,parent);}
@@ -150,6 +152,7 @@ export function buildAdmission(scene,shadows){
   setOpen(false);
   // First vista inside the park: elevated Victorian railway station.
   // Three walk-through portals, with an open central axis towards Town Square.
+  const stationBatches=new Map(),priorMeshes=new Set(scene.meshes);batches=stationBatches;
   const sz=station.z;
   box('station-elevated-platform',0,4.62,sz,21.5,.58,5.50,'cream');
   box('station-brass-cornice',0,4.96,sz,21.55,.12,5.58,'gold');
@@ -249,9 +252,17 @@ export function buildAdmission(scene,shadows){
     const x=s*10.2;panelPlane('vintage-park-poster',x,2.3,sz+2.87,1.45,.78,posters[s<0?0:1]);
     for(const z of [sz-2.1,sz+2.1]){cyl('railway-pendant-glass',s*6.8,3.97,z,.17,.34,'amber');cyl('railway-pendant-cap',s*6.8,4.18,z,.20,.12,'green');}
   }
-  for(const [key,parts] of batches){
-    const o=B.Mesh.MergeMeshes(parts,true,true);if(!o)continue;o.name='admission-'+key+'-batch';o.parent=root;o.isPickable=false;o.receiveShadows=true;
+  function bakeBatch(batchMap,prefix){for(const [key,parts] of batchMap){
+    const o=B.Mesh.MergeMeshes(parts,true,true);if(!o)continue;o.name=prefix+key+'-batch';o.parent=root;o.isPickable=false;o.receiveShadows=true;
     if(shadows&&['slate','cream','green'].includes(key))shadows.addShadowCaster(o);
-  }
+  }}
+  bakeBatch(stationBatches,'station-fallback-');
+  const fallback=scene.meshes.filter(m=>!priorMeshes.has(m)&&m.parent===root&&m.name!=='station-portal-tile-floor'&&m.name!=='vintage-park-poster');
+  bakeBatch(admissionBatches,'admission-');
+  // Atomically lift out the previous station only; tickets, scanner gates,
+  // floor and poster frames remain intact if the new GLB is unavailable.
+  installBespokeAsset(scene,root,'station',[{x:0,z:station.z}],fallback,shadows).then(ok=>{
+   if(ok&&!scene.isDisposed&&!root.isDisposed()){try{buildStationArt(scene,root);root.metadata.stationDetailPass=3;}catch(e){console.warn('Station signage fallback',e);}}
+  });
   root.metadata={authored:true,lanes:gates.length,station:true,stationDetailPass:2,admissionDetailPass:3,modernScanners:true,freeEntry:true};return {root,gates,setOpen};
 }

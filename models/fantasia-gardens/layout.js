@@ -2,7 +2,8 @@
 // Guests split around the pond and Floral Mickey, then converge at admission.
 // The real approach has a central reflection pool, a separate near-round
 // floral portrait, then a generous paved forecourt before the hotel canopy.
-// Keep the entrance/station/original multiplayer world coordinates fixed.
+// Leave Fantasia Gardens and the hotel footprint in place. The scanners
+// are tucked into the hall and Station Plaza now separates the two landmarks.
 export const pond={x:0,z:76.2,rx:8.65,rz:3.45};
 export const floral={x:0,z:66.75,rx:5.25,rz:3.85};
 export const hotelApron={x:0,z0:56.85,z1:floral.z-floral.rz-.38,halfW:11.1};
@@ -26,11 +27,34 @@ export const parterres=[-1,1].flatMap(s=>[
 // the outer garden paths. This is compressed to the existing game site plan.
 export const streamGardens=[-1,1].map(s=>({x:s*26.8,z:73.2,rx:2.05,rz:1.90}));
 export const viewGazebos=[-1,1].map(s=>({x:s*32.4,z:79.2,rx:1.90,rz:1.90}));
-export const hotel={x:0,z:49.8,yaw:Math.PI,halfW:40,openingHalf:7.2,frontZ:54.95,backZ:45.4,admissionZ:47,canopyFrontZ:56.5};
-export const admissionPosts=[-6.55,-4.0,-1.50,1.50,4.0,6.55].map(x=>({x,z:47.0,r:.31}));
+export const hotel={x:0,z:49.8,yaw:Math.PI,halfW:40,openingHalf:7.2,frontZ:54.95,backZ:45.4,admissionZ:49.2,canopyFrontZ:56.5};
+export const admissionPosts=[-6.55,-4.0,-1.50,1.50,4.0,6.55].map(x=>({x,z:hotel.admissionZ,r:.31}));
 export const ticketBooths=[-1,1].map(s=>({x:s*5.9,z:52.35,halfW:1.02,halfD:1.15}));
 export const admissionLanes=admissionPosts.slice(0,-1).map((p,i)=>({x:p.x+.31,z:p.z,length:admissionPosts[i+1].x-p.x-.62}));
-export const station={z:34.5,halfW:10.8,halfD:2.75};
+export const station={z:32.5,halfW:10.8,halfD:2.75};
+// Separate open-air Station Plaza, inspired by the real entrance courtyard.
+// Gate-to-station grows from 9.75 to 13.95 game metres without relocating
+// Town Square, Main Street, the hotel, Fantasia Gardens or multiplayer zones.
+export const stationPlaza=Object.freeze({z0:station.z+station.halfD,z1:hotel.backZ,halfW:13.5});
+export const stationPlazaEdge=Object.freeze([
+  {z:stationPlaza.z0,w:station.halfW},{z:stationPlaza.z0+1.95,w:stationPlaza.halfW},
+  {z:stationPlaza.z1-1.6,w:stationPlaza.halfW},{z:stationPlaza.z1,w:station.halfW}
+]);
+export function stationPlazaHalfWidth(z){
+  for(let i=1;i<stationPlazaEdge.length;i++){const a=stationPlazaEdge[i-1],b=stationPlazaEdge[i];if(z<=b.z)return a.w+(b.w-a.w)*Math.max(0,(z-a.z)/(b.z-a.z));}
+  return station.halfW;
+}
+export const stationPlazaPlanters=Object.freeze([-1,1].map(s=>({x:s*11.7,z:40.3,rx:1.17,rz:1.92})));
+export function stationPlazaBlocks(x,z,pad=.34){return stationPlazaPlanters.some(b=>ellipseBlocks(b,x,z,pad));}
+export function stationPlazaCameraRadius(x,z,alpha,beta,desired=10){
+  const dx=Math.cos(alpha)*Math.sin(beta),dz=Math.sin(alpha)*Math.sin(beta);
+  for(let r=.95;r<=desired;r+=.15){
+    const X=x+dx*r,Z=z+dz*r;
+    const onHotel=Z>=hotel.backZ-.20||Z<=stationPlaza.z0+.20;
+    if(onHotel||Math.abs(X)>stationPlazaHalfWidth(Z)-.2||stationPlazaBlocks(X,Z,.08))return Math.max(.85,r-.25);
+  }
+  return desired;
+}
 export const stationPiers=[-10.2,-3.5,3.5,10.2].flatMap(x=>[station.z-2.34,station.z+2.34].map(z=>({x,z,r:.69})));
 export function gateLeafBlocks(lane,x,z,angle,pad=.34){
   const a=x-lane.x,b=z-lane.z,c=Math.cos(angle),s=Math.sin(angle);
@@ -47,7 +71,7 @@ export function admissionBlocks(x,z,pad=.34){
   if(z>=hotel.backZ-pad&&z<=hotel.frontZ+pad&&Math.abs(x)>hotel.openingHalf)return true;
   return [...admissionPosts,...canopyPosts].some(b=>Math.hypot(x-b.x,z-b.z)<b.r+pad)||ticketBooths.some(b=>boxFootprint(b,x,z,pad));
 }
-export function fantasiaBlocks(x,z,pad=.34){return gardenBlocks(x,z,pad)||admissionBlocks(x,z,pad)||stationBlocks(x,z,pad);}
+export function fantasiaBlocks(x,z,pad=.34){return gardenBlocks(x,z,pad)||admissionBlocks(x,z,pad)||stationBlocks(x,z,pad)||stationPlazaBlocks(x,z,pad);}
 export function atAdmission(x,z){return Math.abs(x)<hotel.openingHalf-.44&&z>hotel.admissionZ+.45&&z<hotel.canopyFrontZ+.35;}
 
 // A camera boom may cross a pond, clipped bed or the entrance arch even

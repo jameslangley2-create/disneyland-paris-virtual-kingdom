@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import {lobbyEntry,lobbyReturn,lobbyEntryBlocks,nearLobbyEntry,room,roomSpawn,lobbyBlocks,lobbyBoxes,lobbyCircles,nearLobbyExit,indoorCameraRadius,drawLobbyMap} from '../models/hotel-lobby/layout.js';
-import {gardenBlocks,admissionBlocks,stationBlocks} from '../models/fantasia-gardens/layout.js';
+import {hotel,gardenBlocks,admissionBlocks,stationBlocks} from '../models/fantasia-gardens/layout.js';
 import {hubBenches,promenadeBenches,gardenFootprints,gardenFixtures,promenadeBoxes,promenadeCircles,boxBlocks,circleBlocks} from '../park-collision.js';
 import {atBoundary} from '../perimeter.js';
 
 function externalBlocked(x,z){
- return z<47.5||atBoundary(x,z)||gardenBlocks(x,z)||admissionBlocks(x,z)||stationBlocks(x,z)||lobbyEntryBlocks(x,z)||
+ return z<hotel.admissionZ+.5||atBoundary(x,z)||gardenBlocks(x,z)||admissionBlocks(x,z)||stationBlocks(x,z)||lobbyEntryBlocks(x,z)||
  [...hubBenches,...promenadeBenches,...gardenFootprints,...promenadeBoxes].some(b=>boxBlocks(b,x,z))||
  [...gardenFixtures,...promenadeCircles].some(b=>circleBlocks(b,x,z));
 }

@@ -11,7 +11,7 @@ const source=readFileSync(new URL("../game.js",import.meta.url),"utf8");
 const dialogue=source.slice(source.indexOf("const byId=id=>document.getElementById(id);"),source.indexOf('byId("close-panel").addEventListener("click",closePanel);'));
 const result=new Function("assert","B","guideLayout","guideDirections","atAdmission",`
   class FakeElement{
-    constructor(hidden=false){const names=new Set(hidden?["hidden"]:[]);this.listeners={};this.textContent="";this.classList={add:k=>names.add(k),remove:k=>names.delete(k),contains:k=>names.has(k)};}
+    constructor(hidden=false){const names=new Set(hidden?["hidden"]:[]);this.listeners={};this.textContent="";this.classList={add:k=>names.add(k),remove:k=>names.delete(k),contains:k=>names.has(k),toggle:(k,f)=>{if(f??!names.has(k))names.add(k);else names.delete(k)}};}
     addEventListener(k,fn){this.listeners[k]=fn;} click(){this.listeners.click?.();}
     focus(){document.activeElement=this;}
     querySelector(){return span;}
@@ -20,7 +20,7 @@ const result=new Function("assert","B","guideLayout","guideDirections","atAdmiss
   for(const id of ["conversation","board-reader","board-title","board-copy","board-close","speaker","line","guest-map-button","guest-quest-button","guest-info-button","goodbye","game-shell","close-panel"])elements[id]=new FakeElement(["conversation","board-reader"].includes(id));
   const document={getElementById:id=>elements[id],activeElement:null},el=id=>elements[id],canvas=new FakeElement(),
     ui={panel:new FakeElement(true)},prefs={motion:true},window={innerHeight:844};
-  let releases=0,openedPanel="",seated=false,previewEngine=null,jumpQueued=false,meetGreets=null,onlineMode=false;
+  let releases=0,openedPanel="",seated=false,previewEngine=null,jumpQueued=false,meetGreets=null,onlineMode=false,snowWhiteSession=null,fireworksUI=null,characterProfile=null,socialUI=null;const activeShopOverview=()=>null;
   const state={gateOpened:false};
   const engine={getRenderWidth:()=>390,getRenderHeight:()=>844};
   function releaseAllControls(){releases++;}

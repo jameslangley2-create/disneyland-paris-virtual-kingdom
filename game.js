@@ -1,4 +1,5 @@
-import {prepareBespokeAssets} from "./models/bespoke/assets.js?v=1";
+import {buildStationPlaza} from "./models/admission/station-plaza.js?v=1";
+import {prepareBespokeAssets} from "./models/bespoke/assets.js?v=station1";
 import {buildDisneyCoRoom} from "./models/disney-co/room.js?v=1";
 import {disneyCoRoom,disneyCoSpawn,disneyCoReturn,nearDisneyCoEntry,nearDisneyCoExit,disneyCoKeeper,disneyCoBlocks,drawDisneyCoMap} from "./models/disney-co/layout.js?v=1";
 import {buildCandyPalace} from "./models/candy-palace/room.js?v=1";
@@ -11,15 +12,15 @@ import {createCastleFireworks,replayScore,FIREWORKS_DURATION} from "./models/fir
 import {castleGalleryRoom,castleGallerySpawn,castleGalleryReturnFromCavern,dragonCavernRoom,dragonCavernSpawn,castleGalleryBlocks,dragonCavernBlocks,castleGalleryCameraRadius,dragonCavernCameraRadius,drawCastleGalleryMap,drawDragonCavernMap} from "./models/castle/interior-layout.js?v=1";
 import {nearbyCastleStory} from "./models/castle/gallery-stories.js?v=1";
 import {castleExteriorReturn,castleTourAction} from "./models/castle/tour-navigation.js?v=1";
-import {parkMapBounds,parkMapProjection,mapZoneName,mapHeadingVector} from "./models/park-map.js?v=park04";
+import {parkMapBounds,parkMapProjection,mapZoneName,mapHeadingVector} from "./models/park-map.js?v=station1";
 import {grantCharacterMaster,characterMasterJournal} from "./models/character-master/quest.js?v=1";
 import {clothing,kits,owned,equip,buyClothing,slots} from "./wardrobe.js?v=character-master1";
-import {parkBoundaryBlocks,buildParkBoundaryFences} from "./models/main-street/park-boundary.js?v=fantasy1";
+import {parkBoundaryBlocks,buildParkBoundaryFences} from "./models/main-street/park-boundary.js?v=station1";
 import {buildParisCastle} from "./models/castle/castle.js?v=boutique1";
 import {buildFantasylandForecourt} from "./models/fantasyland/forecourt.js?v=1";
 import {fantasylandBounds,snowWhiteBuilding,snowWhiteEntrance,snowWhiteReturn,nearSnowWhiteEntrance,fantasylandBlocks,fantasylandCameraRadius,castlePassageCameraRadius,fantasylandBuildings,fantasylandBeds} from "./models/fantasyland/layout.js?v=2";
 import {createSnowWhiteRide} from "./models/snow-white/ride.js?v=1";
-import {buildCastlePlaza} from "./models/castle/plaza.js?v=bespoke1";
+import {buildCastlePlaza} from "./models/castle/plaza.js?v=station1";
 import {castleApproachBlocks,castlePlazaBeds,castlePlazaBenches,castleBridge} from "./models/castle/plaza-layout.js?v=fantasy1";
 import {buildPerimeter,atBoundary} from "./perimeter.js?v=2";
 import {buildDisneyVillage} from "./models/disney-village/village.js?v=1";
@@ -30,10 +31,10 @@ import { daylightSky, lanterns } from "./daylight.js?v=2";
 import { buildGardens } from "./gardens.js?v=park04";
 import {hubBenches,promenadeBenches,gardenFootprints,gardenFixtures,promenadeBoxes,promenadeCircles,boxBlocks,circleBlocks,nearestSeat,seatPosition,standPosition,worldPoint} from "./park-collision.js?v=2";
 import {buildFantasiaGardens} from "./models/fantasia-gardens/gardens.js?v=6";
-import {pond,floral,hotelApron,gardenApproachPaths,sideBeds,parterres,streamGardens,viewGazebos,hotel,admissionPosts,admissionLanes,gateLeafBlocks,station,stationBlocks,gardenBlocks,admissionBlocks,atAdmission,gardenCameraRadius} from "./models/fantasia-gardens/layout.js?v=6";
-import {buildAdmission} from "./models/admission/admission.js?v=3";
-import {buildRailwayDetail} from "./models/admission/railway-detail.js?v=1";
-import {buildTownSquare} from "./models/town-square/town-square.js?v=bespoke1";
+import {pond,floral,hotelApron,gardenApproachPaths,sideBeds,parterres,streamGardens,viewGazebos,hotel,admissionPosts,admissionLanes,gateLeafBlocks,station,stationBlocks,stationPlaza,stationPlazaPlanters,stationPlazaBlocks,stationPlazaCameraRadius,gardenBlocks,admissionBlocks,atAdmission,gardenCameraRadius} from "./models/fantasia-gardens/layout.js?v=station2";
+import {buildAdmission} from "./models/admission/admission.js?v=station1";
+import {buildRailwayDetail} from "./models/admission/railway-detail.js?v=station1";
+import {buildTownSquare} from "./models/town-square/town-square.js?v=station1";
 import {buildTownSquareStreetscape,townSquareStreetscapeBlocks,storybookStore,transportationCompany} from "./models/town-square/streetscape.js?v=1";
 import {buildStorybookRoom} from "./models/storybook/room.js?v=2";
 import {storyRoom,storySpawn,storyBookseller,storyBlocks,storyCameraRadius,drawStoryMap} from "./models/storybook/layout.js?v=map2";
@@ -54,9 +55,9 @@ import {pavilionClock,newsPoster,standards} from "./models/esplanade/details.js"
 import {amongFlowers} from "./models/esplanade/court.js";
 import {buildFountain,fountainRadius} from "./models/esplanade/fontaine.js?v=seats1";
 import {buildPinCart,cart} from "./models/pin-cart/cart.js?v=seats1";
-import {buildParkGuides,updateParkGuides} from "./models/park-guides/guides.js?v=park04";
+import {buildParkGuides,updateParkGuides} from "./models/park-guides/guides.js?v=station1";
 import {makeDetailTextures} from "./models/main-street/surface-detail.js?v=1";
-import {street,buildMainStreetGround,streetGroundBlocks} from "./models/main-street/street-ground.js?v=bespoke1";
+import {street,buildMainStreetGround,streetGroundBlocks} from "./models/main-street/street-ground.js?v=station1";
 import {mainStreetBuildings,mainStreetFacadeBlocks} from "./models/main-street/facade-layout.js?v=1";
 import {buildMainStreetFacades} from "./models/main-street/facades.js?v=3";
 import {buildMainStreetArcades} from "./models/main-street/arcades.js?v=2";
@@ -76,7 +77,7 @@ import {renderEmporiumShop} from "./ui/emporium-shop.js?v=1";
 import {normalizeProfile,applyAccountEconomy,createOperationQueue} from "./online/progress.js?v=1";
 import {createMeetGreets,greetingIds} from "./models/meet-greets/meet-greets.js?v=encounters2";
 import {meetHandlers,meetQueues} from "./models/meet-greets/queues.js?v=encounters2";
-import {guideLayout,guideBlocks,nearestGuide,guideDirections,guideInRange} from "./models/park-guides/layout.js?v=4";
+import {guideLayout,guideBlocks,nearestGuide,guideDirections,guideInRange} from "./models/park-guides/layout.js?v=station1";
 const shopLayouts={caseys:{...caseysRoom,id:"caseys"},storybook:{...storyRoom,id:"storybook"},emporium:{...emporiumRoom,id:"emporium"},boutique:{...boutiqueRoom,id:"boutique"},disneyCo:{...disneyCoRoom,id:"disneyCo"},candy:{...candyRoom,id:"candy"}};
 const newShopDefinitions={
   disneyCo:{name:"Disney & Co.",nearEntry:nearDisneyCoEntry,nearExit:nearDisneyCoExit,spawn:disneyCoSpawn,returnPoint:disneyCoReturn,blocks:disneyCoBlocks,map:drawDisneyCoMap,rootName:"disney-co-room",build:buildDisneyCoRoom},
@@ -969,7 +970,7 @@ for(const side of [-1,1]){
   // actual admission now operates five individual physical swing gates.
   let admission=null;
   try{admission=buildAdmission(scene,shadows);}catch(error){console.warn("Admission detail fallback",error);}
-  if(admission)try{buildRailwayDetail(scene,shadows);}catch(error){console.warn("Railroad detail fallback",error);}
+  if(admission)try{buildStationPlaza(scene,shadows);buildRailwayDetail(scene,shadows);}catch(error){console.warn("Railroad detail fallback",error);}
   if(!admission){
     const gateMetal=mat(scene,"entrance-metal","#205047");
     leftGatePivot.position.set(-8.8,0,hotel.admissionZ);rightGatePivot.position.set(8.8,0,hotel.admissionZ);
@@ -1096,7 +1097,7 @@ for(const side of [-1,1]){
     const t=BABYLON.MeshBuilder.CreateCylinder("tree-trunk",{height:3,diameter:.55},scene);t.position.set(side*(19+Math.sin(i)*2),1.5,z);t.material=trunk;
     const crown=BABYLON.MeshBuilder.CreateSphere("tree-crown",{diameter:4.3,segments:8},scene);crown.position.set(t.position.x,4,z);crown.material=leaves;
   }
-  for(let z=-8;z<65;z+=12){if(z===52)continue;for(const x of [-12,12]){const pole=BABYLON.MeshBuilder.CreateCylinder("lamp-post",{height:4,diameter:.22},scene);pole.position.set(x,2,z);pole.material=lampMat;const bulb=BABYLON.MeshBuilder.CreateSphere("lamp",{diameter:.8,segments:9},scene);bulb.position.set(x,4.2,z);bulb.material=gold;}}
+  for(let z=-8;z<65;z+=12){if(z===52||(admission&&z===40))continue;for(const x of [-12,12]){const pole=BABYLON.MeshBuilder.CreateCylinder("lamp-post",{height:4,diameter:.22},scene);pole.position.set(x,2,z);pole.material=lampMat;const bulb=BABYLON.MeshBuilder.CreateSphere("lamp",{diameter:.8,segments:9},scene);bulb.position.set(x,4.2,z);bulb.material=gold;}}
   // 0.4 world dressing: benches, formal flower beds and richer park edges.
   const benchWood=mat(scene,"bench-wood","#76513b"), benchMetal=mat(scene,"bench-metal","#263746"), planterStone=mat(scene,"garden-planter-stone","#b7a88e"), flowerPink=mat(scene,"flower-pink","#d77d91"), flowerGold=mat(scene,"flower-gold","#e6bd61"), flowerWhite=mat(scene,"flower-white","#f3ead5");
   function parkBench(b){
@@ -1659,10 +1660,10 @@ function insideHubObstacle(x,z){
   if(world.fantasyland&&fantasylandBlocks(x,z))return true;
   if(world.mainStreet&&!world.castlePlaza&&boxBlocks({x:0,z:street.castleZ,halfW:14,halfD:7},x,z))return true;
   if(world.parkGuides&&guideBlocks(world.parkGuides,x,z))return true;
-  if(world.admission&&(stationBlocks(x,z)||admissionLanes.some((lane,i)=>gateLeafBlocks(lane,x,z,world.admission.gates[i].rotation.y))))return true;
+  if(world.admission&&(stationBlocks(x,z)||stationPlazaBlocks(x,z)||admissionLanes.some((lane,i)=>gateLeafBlocks(lane,x,z,world.admission.gates[i].rotation.y))))return true;
   if(world.benches?.some(b=>boxBlocks(b,x,z)))return true;
   if(world.hasGardens&&(gardenFootprints.some(b=>boxBlocks(b,x,z))||gardenFixtures.some(b=>circleBlocks(b,x,z))))return true;
-  if(world.benches?.length&&(promenadeBoxes.some(b=>boxBlocks(b,x,z))||promenadeCircles.some(b=>!(world.town&&b.x>0&&b.z===30)&&!(world.mainStreet&&Math.abs(b.x)>15&&b.z<25)&&circleBlocks(b,x,z))))return true;
+  if(world.benches?.length&&(promenadeBoxes.some(b=>boxBlocks(b,x,z))||promenadeCircles.some(b=>!(world.admission&&b.z===40&&Math.abs(b.x)===12)&&!(world.town&&b.x>0&&b.z===30)&&!(world.mainStreet&&Math.abs(b.x)>15&&b.z<25)&&circleBlocks(b,x,z))))return true;
   if(world.benches?.length&&!world.admission){
     // The moving gate leaves follow their current visual rotation.
     for(const [pivot,sign] of [[world.leftGatePivot,1],[world.rightGatePivot,-1]]){
@@ -1685,7 +1686,7 @@ function blocksWalking(x,z){
   if(world.emporium?.inside)return emporiumBlocks(x,z)||guideBlocks((world.parkGuides||[]).filter(g=>g.emporium),x,z);
   if(world.boutique?.inside)return boutiqueBlocks(x,z)||guideBlocks((world.parkGuides||[]).filter(g=>g.boutique),x,z);
   for(const [id,def] of Object.entries(newShopDefinitions))if(world[id]?.inside)return def.blocks(x,z)||guideBlocks((world.parkGuides||[]).filter(g=>g[id]),x,z);
-  return (!state.gateOpened&&z<47.5)||atBoundary(x,z,!!world.village)||(world.mainStreet&&parkBoundaryBlocks(x,z,.34,!!world.fantasyland))||insideHubObstacle(x,z);
+  return (!state.gateOpened&&z<(world.admission?hotel.admissionZ+.5:47.5))||atBoundary(x,z,!!world.village)||(world.mainStreet&&parkBoundaryBlocks(x,z,.34,!!world.fantasyland))||insideHubObstacle(x,z);
 }
 function nearbySeat(){
   if(indoorRoom())return null;
@@ -2104,8 +2105,8 @@ function drawZoneMap(canvas,zoom=1,mini=false){
       if(!mini){label("DISNEY VILLAGE",86,122,12,"#fff1d5",4);if(scale<=1.6)label("HARD ROCK",76,106,9);}
     }else line([[40,143],[40,84]],"#d4c19d",2);
    block(-24,50,30,8,"#d29d9f","#f5e2c4");block(24,50,30,8,"#d29d9f","#f5e2c4");
-   line([[-8,47],[0,47],[8,47]],"#e4c77e",2);label(mini?"HOTEL":"DISNEYLAND HOTEL",0,52,10,"#f5d88f",4);if(world.lobby){dot(lobbyEntry.x,lobbyEntry.z,1.2,"#e2b96b");if(!mini)label("HOTEL LOBBY",lobbyEntry.x,59.2,8,"#f5d88f");}label(mini?"GATES":"PARK ADMISSION",0,45,8,"#f5d88f",3);
-   block(0,world.mainStreet?29:0,22,world.mainStreet?34:92,"#c4b69a","#e1d4bb");line([[-11,39],[-11,22],[-11,5]],"#dfd0b1",1.2);line([[11,39],[11,22],[11,5]],"#dfd0b1",1.2);if(!world.mainStreet)label("MAIN STREET U.S.A.",0,4,13);if(world.admission){block(0,station.z,21.5,5.5,"#b4b6af","#e0cb9e");label(mini?"STATION":"MAIN STREET STATION",0,station.z,9,"#fff1d5",3);}
+   line([[-8,hotel.admissionZ],[0,hotel.admissionZ],[8,hotel.admissionZ]],"#e4c77e",2);label(mini?"HOTEL":"DISNEYLAND HOTEL",0,52,10,"#f5d88f",4);if(world.lobby){dot(lobbyEntry.x,lobbyEntry.z,1.2,"#e2b96b");if(!mini)label("HOTEL LOBBY",lobbyEntry.x,59.2,8,"#f5d88f");}label(mini?"GATES":"PARK ADMISSION",0,45,8,"#f5d88f",3);
+   block(0,world.mainStreet?29:0,22,world.mainStreet?34:92,"#c4b69a","#e1d4bb");line([[-11,39],[-11,22],[-11,5]],"#dfd0b1",1.2);line([[11,39],[11,22],[11,5]],"#dfd0b1",1.2);if(!world.mainStreet)label("MAIN STREET U.S.A.",0,4,13);if(world.admission){block(0,(stationPlaza.z0+stationPlaza.z1)/2,stationPlaza.halfW*2,stationPlaza.z1-stationPlaza.z0,"#c7ac92","#e5d1b4");for(const b of stationPlazaPlanters){ctx.beginPath();ctx.ellipse(sx(b.x),sy(b.z),b.rx*scale,b.rz*scale,0,0,Math.PI*2);ctx.fillStyle="#66835a";ctx.fill();}if(!mini)label("STATION PLAZA",0,40.1,8,"#fff1d5",2);block(0,station.z,station.halfW*2,station.halfD*2,"#b4b6af","#e0cb9e");label(mini?"STATION":"MAIN STREET STATION",0,station.z,9,"#fff1d5",3);}
    if(world.town){block(townSquare.x,townSquare.z,townSquare.halfW*2,townSquare.halfD*2,"#bd9079");block(hallApproach.x,hallApproach.z,hallApproach.halfW*2,hallApproach.halfD*2,"#bd9079");dot(bandstand.x,bandstand.z,bandstand.r,"#477b69");dot(flagGarden.x,flagGarden.z,flagGarden.rx,"#68935d");block(cityHall.x,cityHall.z,cityHall.halfW*2,cityHall.halfD*2,"#a85e55");if(!mini)label("TOWN SQUARE",0,27.7,10,"#fff1d5",4);label("CITY HALL",cityHall.x,cityHall.z,9);}
    if(world.streetscape){for(const [b,name] of [[storybookStore,"STORYBOOK STORE"],[transportationCompany,"TRANSPORTATION CO."]]){if(!b)continue;block(b.x,b.z,b.halfW*2,b.halfD*2,"#a65d50");if(!mini&&scale>2)label(name,b.x,b.z,8);else if(mini&&b===storybookStore)label("BOOKSHOP",b.x,b.z,9);}dot(storybookStore.entry.x,storybookStore.entry.z,.9,"#d4b069");}
    if(world.mainStreet){
@@ -2829,7 +2830,7 @@ engine.runRenderLoop(()=>{
     // A short third-person camera under both roofed structures prevents the
     // ordinary 13m camera from climbing through a ceiling. Restore the
     // user's previous zoom and pitch immediately upon leaving this zone.
-    const c=world.camera,passageCamera=world.fantasyland&&!indoorRoom()&&Math.abs(p.x)<3&&p.z<=-68.45&&p.z>=-92,forecourtCamera=world.fantasyland&&!indoorRoom()&&p.z< -91,arcade=world.arcades&&!indoorRoom()?arcadeAt(p.x,p.z):null,gardenCamera=world.hasFantasia&&!indoorRoom()&&p.z>56.6&&p.z<85,villageCamera=world.village&&!indoorRoom()&&p.x>39.45,covered=!indoorRoom()&&(passageCamera||forecourtCamera||villageCamera||gardenCamera||arcade||(world.admission&&Math.abs(p.x)<10.8&&p.z>=28&&p.z<=56.6));
+    const c=world.camera,passageCamera=world.fantasyland&&!indoorRoom()&&Math.abs(p.x)<3&&p.z<=-68.45&&p.z>=-92,forecourtCamera=world.fantasyland&&!indoorRoom()&&p.z< -91,arcade=world.arcades&&!indoorRoom()?arcadeAt(p.x,p.z):null,gardenCamera=world.hasFantasia&&!indoorRoom()&&p.z>56.6&&p.z<85,villageCamera=world.village&&!indoorRoom()&&p.x>39.45,stationPlazaCamera=world.admission&&!indoorRoom()&&p.z>stationPlaza.z0+.12&&p.z<stationPlaza.z1-.12,arrivalCovered=world.admission&&Math.abs(p.x)<10.8&&((p.z>=hotel.backZ-.12&&p.z<=hotel.canopyFrontZ+.1)||(p.z>=station.z-4.7&&p.z<=stationPlaza.z0+.12)),covered=!indoorRoom()&&(passageCamera||forecourtCamera||villageCamera||gardenCamera||arcade||stationPlazaCamera||arrivalCovered);
     if(indoorRoom()){
       const tour=world.castleTour,castleInside=!!tour?.active;
       const l=castleInside?tour[tour.active]:world.emporium?.inside?world.emporium:world.storybook?.inside?world.storybook:world.caseys?.inside?world.caseys:world.lobby;
@@ -2860,6 +2861,12 @@ engine.runRenderLoop(()=>{
         else if(coveredCamera.gardenLast!==undefined&&Math.abs(c.radius-coveredCamera.gardenLast)>.08)coveredCamera.gardenDesired=Math.max(4.25,Math.min(8.5,c.radius));
         const upper=gardenCameraRadius(p.x,p.z,c.alpha,c.beta,8.5,(x,z)=>atBoundary(x,z)||gardenFootprints.some(b=>boxBlocks(b,x,z,.08))||gardenFixtures.some(b=>circleBlocks(b,x,z,.08)));
         c.lowerRadiusLimit=4.25;c.upperRadiusLimit=upper;c.lowerBetaLimit=.85;c.radius=Math.max(4.25,Math.min(coveredCamera.gardenDesired,upper));c.beta=Math.min(c.beta,1.31);coveredCamera.gardenLast=c.radius;
+      }else if(stationPlazaCamera){
+        if(coveredCamera.stationPlazaDesired===undefined)coveredCamera.stationPlazaDesired=Math.min(10,coveredCamera.radius);
+        else if(coveredCamera.stationPlazaLast!==undefined&&Math.abs(c.radius-coveredCamera.stationPlazaLast)>.08)coveredCamera.stationPlazaDesired=Math.max(.85,Math.min(10,c.radius));
+        const upper=stationPlazaCameraRadius(p.x,p.z,c.alpha,c.beta,10);
+        c.lowerRadiusLimit=Math.min(2.2,upper);c.upperRadiusLimit=upper;c.lowerBetaLimit=.82;c.radius=Math.min(coveredCamera.stationPlazaDesired,upper);coveredCamera.stationPlazaLast=c.radius;
+        c.target.y+=Math.min(.95,c.radius*.15);
       }else if(arcade){coveredCamera.gardenLast=undefined;
         // Limit camera boom by the distance to the arcade side walls so
         // a swipe can turn the view without moving the player.

@@ -11,7 +11,7 @@ export const guideLayout=Object.freeze([
     look:{gender:"male",skin:"#f1c7a5",hair:"#503a32",hairStyle:"side part",eyes:"hazel",outfit:"#1e5262"},
     greeting:"Bienvenue! I'm here to help you through the park entrance.",
     directions:"Walk beneath the hotel’s central canopy and select Enter Disneyland Park, or ask me or a cast member by a scanner to help. Admission is free in Virtual Kingdom. The entrance lanes will open.",
-    openedDirections:"The entrance lanes are open! Pass through any clear lane, then continue beneath Main Street Station.",
+    openedDirections:"The entrance lanes are open! Pass through any clear lane, enjoy the open Station Plaza and then continue beneath Main Street Station.",
     moreLabel:"Can I visit the hotel?",
     more:"Yes. The hotel lobby has its own entrance on the right-hand side of the hotel as you face it. Visiting the lobby does not require entering the park."},
   {id:"station",name:"Amélie",role:"Main Street Welcome",x:-6.1,z:30.2,yaw:0,r:.42,inside:true,
@@ -20,20 +20,20 @@ export const guideLayout=Object.freeze([
     directions:"Main Street Station is above you; you can see the Disneyland Railroad, which will open in a future update. Take either side of the gazebo and follow the tram tracks towards the castle. For covered routes, take Liberty Arcade on your left or Discovery Arcade on your right. Both lead towards Central Plaza.",
     moreLabel:"Where is City Hall?",
     more:"Face the castle: City Hall is on your left, near the station. It's the building with the clock tower."},
-  {id:"admission-left",name:"Sophie",role:"Park Admission · Ticket scanning",admissionStaff:true,x:-4.0,z:49.25,yaw:0,r:.42,
+  {id:"admission-left",name:"Sophie",role:"Park Admission · Ticket scanning",admissionStaff:true,x:-4.0,z:51.25,yaw:0,r:.42,
     look:{gender:"female",skin:"#f1c7a5",hair:"#a8753e",hairStyle:"bun",eyes:"green",outfit:"#1e5262"},
     greeting:"Bonjour! Welcome to the park. I can help you through the ticket gates.",
     directions:"Admission is free in Virtual Kingdom. Ask me to help you enter and all five lanes will open. The centre lane is especially spacious.",
     openedDirections:"Your entry is ready. Walk through the open gates towards Main Street Station.",
     moreLabel:"Which entrance lane should I use?",
     more:"Any clear lane is fine. Use the wider central entrance if you need extra room."},
-  {id:"admission-right",name:"Hugo",role:"Park Admission · Guest assistance",admissionStaff:true,x:4.0,z:49.25,yaw:0,r:.42,
+  {id:"admission-right",name:"Hugo",role:"Park Admission · Guest assistance",admissionStaff:true,x:4.0,z:51.25,yaw:0,r:.42,
     look:{gender:"male",skin:"#a96f4f",hair:"#241b18",hairStyle:"taper fade",eyes:"brown",outfit:"#1e5262"},
     greeting:"Bienvenue! Have your pass ready. I'll help you enter Disneyland Park.",
     directions:"You don't need to spend any Park Coins to enter. Ask me to open the gates, then walk straight ahead.",
-    openedDirections:"Enjoy your day! Main Street Station is just beyond the gates, with Town Square and the castle ahead.",
+    openedDirections:"Enjoy your day! Main Street Station stands across the courtyard beyond the gates, with Town Square and the castle ahead.",
     moreLabel:"What's inside the park?",
-    more:"You're entering Main Street, U.S.A. The railroad station is immediately ahead and the shops lead towards the castle."}
+    more:"You're entering Main Street, U.S.A. The railroad station is across Station Plaza and the shops lead towards the castle."}
 ]);
 export const guideRange=4.7;
 // Collision uses the player body radius and the actual uniform footprint.

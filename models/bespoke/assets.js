@@ -2,10 +2,10 @@
 // existing procedural geometry retained until an entire replacement is ready.
 // No third-party loaders, textures or downloaded reference art are required.
 export const bespokeAssets=Object.freeze({
- lantern:'victorian-lantern.glb',bench:'victorian-bench.glb',bandstand:'town-square-bandstand.glb'
+ lantern:'victorian-lantern.glb',bench:'victorian-bench.glb',bandstand:'town-square-bandstand.glb',station:'main-street-station.glb'
 });
 const cache=new Map();
-const allowed=new Set(['iron','iron-edge','bronze','brass','glass','glass-edge','stone','stone-shadow','ivory','cream','roof-0','roof-1','roof-2','roof-dark','wood','wood-light','wood-dark','enamel']);
+const allowed=new Set(['iron','iron-edge','bronze','brass','glass','glass-edge','stone','stone-shadow','ivory','cream','roof-0','roof-1','roof-2','roof-dark','wood','wood-light','wood-dark','enamel','station-sand','station-sand-dark','station-burgundy','station-slate','station-slate-light','stained-blue','stained-teal','stained-rose','stained-honey','stained-dark']);
 const finite=v=>Array.from(v).every(Number.isFinite);
 export function decodeBespokeGLB(bytes){
  const v=new DataView(bytes);
@@ -58,6 +58,7 @@ function finishMaterial(scene,part){
  const B=BABYLON,material=new B.StandardMaterial('bespoke-finish-'+part.key,scene);
  material.diffuseColor=new B.Color3(...part.color.map(gamma));const shine=.04+part.metal*.42+(1-part.rough)*.09;
  material.specularColor.set(shine,shine,shine);material.specularPower=18+(1-part.rough)*65;
+ if(part.key.startsWith('stained-')){material.backFaceCulling=false;material.emissiveColor=material.diffuseColor.scale(.085);material.specularPower=60;}
  if(part.key==='glass'){material.emissiveColor.set(.27,.17,.07);material.specularPower=80;}
  if(part.key.startsWith('wood')){
   // Original subtle wood-grain finish; not a stock photograph. Use local UVs

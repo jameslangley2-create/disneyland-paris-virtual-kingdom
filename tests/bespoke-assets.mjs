@@ -5,6 +5,7 @@ import {decodeBespokeGLB,buildBespokeMeshes,installBespokeAsset,bespokeAssets} f
 import {streetLamps,streetGroundBlocks} from '../models/main-street/street-ground.js';
 import {townLamps,bandstand,townSquareBlocks,bandstandSteps} from '../models/town-square/layout.js';
 import {castlePlazaBenches,castlePlazaLamps,castleApproachBlocks} from '../models/castle/plaza-layout.js';
+import {station,stationPiers} from '../models/fantasia-gardens/layout.js';
 import {seatPosition,standPosition} from '../park-collision.js';
 const B=globalThis.BABYLON=createRequire(import.meta.url)(process.env.VKBABYLON||'babylonjs');
 const bounds=parts=>{const min=[Infinity,Infinity,Infinity],max=[-Infinity,-Infinity,-Infinity];for(const p of parts)for(let i=0;i<p.positions.length;i+=3)for(let j=0;j<3;j++){min[j]=Math.min(min[j],p.positions[i+j]);max[j]=Math.max(max[j],p.positions[i+j]);}return {min,max};};
@@ -12,16 +13,17 @@ const parts={};
 for(const [key,name] of Object.entries(bespokeAssets)){
  const bytes=await readFile(new URL('../models/bespoke/'+name,import.meta.url));const buf=bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength);
  parts[key]=decodeBespokeGLB(buf);
- assert(parts[key].length>=5&&parts[key].length<=14);assert.throws(()=>decodeBespokeGLB(buf.slice(0,50)));
- let total=parts[key].reduce((n,p)=>n+p.indices.length/3,0);assert(total<({lantern:4600,bench:5600,bandstand:42000}[key]));
+ assert(parts[key].length>=5&&parts[key].length<=18);assert.throws(()=>decodeBespokeGLB(buf.slice(0,50)));
+ let total=parts[key].reduce((n,p)=>n+p.indices.length/3,0);assert(total<({lantern:4600,bench:5600,bandstand:42000,station:67000}[key]));
  assert(parts[key].every(p=>p.color.every(n=>n>=0&&n<=1)));
  const {min,max}=bounds(parts[key]);console.log('PASS GLB',key,'bytes',bytes.length,'triangles',total,'bounds',min,max);
  if(key==='lantern'){assert(min[1]>=0&&max[1]<4.02&&max[1]>3.9);assert(Math.max(...parts[key].flatMap(p=>Array.from(p.positions).filter((_,i)=>i%3===1)))<=4.02);}
  if(key==='bench'){assert(min[0]>=-1.8&&max[0]<=1.8&&min[2]>=-.58&&max[2]<=.58&&max[1]<1.65);const board=parts[key].find(p=>p.key==='wood');assert(Array.from(board.positions).some((y,i)=>i%3===1&&Math.abs(y-.8)<.003));}
+ if(key==='station'){assert(max[1]>=9.9&&max[1]<=10.05);assert(min[0]>=-10.85&&max[0]<=10.85);for(const p of parts[key])for(let i=0;i<p.positions.length;i+=3){const [x,y,z]=p.positions.slice(i,i+3);if(y<3.45)assert(stationPiers.some(q=>Math.hypot(x-q.x,z+station.z-q.z)<q.r+.015),'solid low station geometry outside pier');}}
  if(key==='bandstand'){assert(max[1]>7&&max[1]<7.2);assert(min[2]>-3.61&&max[2]<3.61);assert(min[0]>-2.92&&max[0]<2.92);}
 }
 const engine=new B.NullEngine(),scene=new B.Scene(engine),root=new B.TransformNode('asset-test-root',scene);
-const test=[['lantern',streetLamps],['lantern',townLamps.map(l=>({...l,scale:[.84,.96,.84]}))],['bench',castlePlazaBenches],['bandstand',[bandstand]]];
+const test=[['lantern',streetLamps],['lantern',townLamps.map(l=>({...l,scale:[.84,.96,.84]}))],['bench',castlePlazaBenches],['bandstand',[bandstand]],['station',[{x:0,z:station.z}]]];
 for(const [key,placement] of test){
  const meshes=buildBespokeMeshes(scene,root,key,parts[key],placement,null);
  assert.equal(meshes.length,parts[key].length);

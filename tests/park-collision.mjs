@@ -43,7 +43,7 @@ assert(atAdmission(0,53)&&!atAdmission(12,53)&&!atAdmission(0,61.5),'admission p
 // pond, floral mound, seating, flowers or hotel. No crossing into closed park.
 for(const side of [-1,1]){
 const todo=[[0,83]],seen=new Set(['0,83']);let found=false;
-while(todo.length){const [x,z]=todo.shift();if(Math.abs(x)<2&&z===49){found=true;break;}for(const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1]]){const a=x+dx,b=z+dz,key=a+','+b;if(a*side<0||Math.abs(a)>34||b<48||b>84||seen.has(key)||blocked(a,b))continue;seen.add(key);todo.push([a,b]);}}
+while(todo.length){const [x,z]=todo.shift();if(Math.abs(x)<2&&z===51){found=true;break;}for(const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1]]){const a=x+dx,b=z+dz,key=a+','+b;if(a*side<0||Math.abs(a)>34||b<48||b>84||seen.has(key)||blocked(a,b))continue;seen.add(key);todo.push([a,b]);}}
 assert(found,'walkable '+side+' garden route to admission');}
 
 for(let z=121;z<137;z+=.25)assert(!blocked(0,z),'arrival path '+z);
@@ -58,6 +58,6 @@ for(const side of [-1,1]){
 }
 // Approach City Hall via the preserved shop gap, without clipping a tree,
 // doorstep, old shop side wall or gazebo. The walk ends at the porch facade.
-for(let x=10.5;x<=23.5;x+=.25)assert(!blocked(x,30.60),'City Hall approach '+x);
+for(let x=10.5;x<=23.5;x+=.25)assert(!blocked(x,31.5),'City Hall approach '+x);
 for(let z=31;z<=38;z+=.25)assert(!townSquareBlocks(0,z),'station center remains open');
 console.log('PASS both Town Square promenades, City Hall approach and all shared footprints');

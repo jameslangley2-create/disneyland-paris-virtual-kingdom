@@ -263,4 +263,4 @@ def gazebo():
  a.orb('brass',0,6.92,0,.104,.12,.104,16,9)
  a.lathe('brass',0,0,[(7.025,.046),(7.095,.012),(7.12,.001)],16)
  a.export()
-lamp();bench();gazebo()
+if __name__=="__main__":lamp();bench();gazebo()

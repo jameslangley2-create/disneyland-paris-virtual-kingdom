@@ -5,7 +5,7 @@
 // use their own layout colliders (the caller checks indoor state first).
 import {street} from './street-ground.js?v=2';
 import {arcadeLimits} from './arcade-layout.js?v=1';
-import {station,hotel} from '../fantasia-gardens/layout.js?v=5';
+import {station,hotel,stationPlazaEdge,stationPlazaHalfWidth} from '../fantasia-gardens/layout.js?v=station2';
 import {cityHall} from '../town-square/layout.js?v=1';
 import {castlePassage,fantasylandBlocks} from '../fantasyland/layout.js?v=1';
 const BODY=.34;
@@ -15,7 +15,7 @@ export function parkBoundaryBlocks(x,z,pad=BODY,fantasylandOpen=false){
  // Forecourt + admission building: current hotel collision already spans its
  // width. The corridor on the park side narrows to the station portal.
  if(z>=hotel.backZ-pad)return false;
- if(z>station.z+station.halfD)return u>station.halfW-pad;
+ if(z>station.z+station.halfD)return u>stationPlazaHalfWidth(z)-pad;
  // Allow town square side entrances, City Hall and the arcade approaches.
  if(z>=arcadeLimits.zStart)return u>Math.max(cityHall.x+cityHall.halfW,arcadeLimits.outer)-pad;
  // The two covered arcades are the outermost traversable Main Street route.
@@ -43,7 +43,7 @@ export function buildParkBoundaryFences(scene,shadows,castlePlaza=false){
  function rod(n,key,a,b,r){const A=new V(...a),D=new V(...b),v=D.subtract(A),c=A.add(v.scale(.5));const m=put(M.CreateCylinder(n,{height:v.length(),diameter:2*r,tessellation:6},scene),key,c.x,c.y,c.z);m.rotationQuaternion=B.Quaternion.FromUnitVectorsToRef(V.Up(),v.normalize(),new B.Quaternion());return m;}
  const end=castlePlaza?-66.15:street.plazaZ-street.plazaHalfD;
  const lines=[];for(const side of [-1,1]){
-  lines.push([[side*station.halfW,station.z+station.halfD+.18],[side*station.halfW,hotel.backZ-.1]]);
+  for(let i=1;i<stationPlazaEdge.length;i++){const a=stationPlazaEdge[i-1],b=stationPlazaEdge[i];lines.push([[side*a.w,a.z+.02],[side*b.w,b.z-.02]]);}
   lines.push([[side*street.plazaHalfW,street.plazaZ+street.plazaHalfD-.15],[side*street.plazaHalfW,end]]);
   if(!castlePlaza)lines.push([[side*10,end],[side*street.plazaHalfW,end]]);
  }

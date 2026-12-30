@@ -1,6 +1,6 @@
 // Original, procedural Victorian architecture. Static pieces are assembled
 // directly into material-specific vertex buffers, avoiding a mesh per detail.
-import {installBespokeAsset} from '../bespoke/assets.js?v=1';
+import {installBespokeAsset} from '../bespoke/assets.js?v=station1';
 import {townSquare,bandstand,bandstandSteps,flagGarden,cityHall,hallPorch,hallApproach,townLamps} from './layout.js?v=1';
 export function buildTownSquare(scene,shadows){
  const B=BABYLON,V=B.Vector3,Q=B.Quaternion,root=new B.TransformNode('paris-town-square',scene);

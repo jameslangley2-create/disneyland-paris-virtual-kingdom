@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {parkBoundaryBlocks} from '../models/main-street/park-boundary.js';
 import {atBoundary} from '../perimeter.js';
-import {admissionBlocks,stationBlocks,gardenBlocks,hotel} from '../models/fantasia-gardens/layout.js';
+import {admissionBlocks,stationBlocks,stationPlazaBlocks,gardenBlocks,hotel} from '../models/fantasia-gardens/layout.js';
 import {townSquareBlocks} from '../models/town-square/layout.js';
 import {castleApproachBlocks} from '../models/castle/plaza-layout.js';
 import {townSquareStreetscapeBlocks,storybookStore} from '../models/town-square/streetscape.js';
@@ -12,7 +12,7 @@ import {lobbyEntryBlocks,lobbyReturn,roomSpawn,lobbyBlocks} from '../models/hote
 import {caseysReturn,caseysSpawn,caseysBlocks} from '../models/caseys/layout.js';
 import {boxBlocks,circleBlocks,promenadeBoxes,promenadeCircles,promenadeBenches} from '../park-collision.js';
 import {meetBlocks} from '../models/meet-greets/meet-greets.js';
-const blocked=(x,z)=> atBoundary(x,z)||parkBoundaryBlocks(x,z)||admissionBlocks(x,z)||stationBlocks(x,z)||gardenBlocks(x,z)
+const blocked=(x,z)=> atBoundary(x,z)||parkBoundaryBlocks(x,z)||admissionBlocks(x,z)||stationBlocks(x,z)||stationPlazaBlocks(x,z)||gardenBlocks(x,z)
  || townSquareBlocks(x,z)||townSquareStreetscapeBlocks(x,z)||arcadeBlocks(x,z)||streetGroundBlocks(x,z)||mainStreetFacadeBlocks(x,z)||lobbyEntryBlocks(x,z)||meetBlocks(x,z)
  || [...promenadeBoxes,...promenadeBenches].some(b=>boxBlocks(b,x,z))
  || promenadeCircles.some(b=>!(b.x>0&&b.z===30)&&!(Math.abs(b.x)>15&&b.z<25)&&circleBlocks(b,x,z))
