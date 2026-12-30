@@ -1,6 +1,6 @@
 // Original material-batched, visitor-scale forms for the east Fantasyland.
 // All geometry and hand-painted motifs are local. No external media/audio.
-import {smallWorldBounds as bounds,smallWorldConnection,smallWorldFacade as F,smallWorldBoarding,smallWorldExit,smallWorldGlobe as G,smallWorldWater as W,smallWorldCanopies,smallWorldBeds,smallWorldPosts,smallWorldLamps,smallWorldQueueRails,smallWorldPaths} from './layout.js?v=smallworld1';
+import {smallWorldBounds as bounds,smallWorldConnection,smallWorldFacade as F,smallWorldBoarding,smallWorldExit,smallWorldGlobe as G,smallWorldWater as W,smallWorldCanopies,smallWorldBeds,smallWorldPosts,smallWorldLamps,smallWorldQueueRails,smallWorldPaths} from './layout.js?v=wide2';
 const PI=Math.PI,TAU=PI*2;
 function createBuilder(scene,root,prefix){
  const B=BABYLON,V=B.Vector3,Q=B.Quaternion,compact=!!globalThis.window?.matchMedia?.('(pointer: coarse)')?.matches,groups=new Map(),mats={},cache=new Map();
@@ -323,7 +323,7 @@ export function buildSmallWorldDistrict(scene,shadows,{reducedMotion=()=>false}=
  }
  // Perimeter rail only on the true exterior edges. The x=-31 opening and
  // the Imports plot remain unobstructed and entirely controlled by the owner.
- const segments=[[[-77.7,-149.65],[-77.7,-93.35]],[[-77.7,-93.35],[-31.35,-93.35]],[[-31.35,-93.35],[-31.35,-99]],[[-31.35,-111],[-31.35,-149.65]]];
+ const segments=[[[-77.7,-149.65],[-77.7,-93.35]],[[-77.7,-93.35],[-31.35,-93.35]],[[-31.35,-93.35],[-31.35,smallWorldConnection.maxZ]],[[-31.35,smallWorldConnection.minZ],[-31.35,-149.65]]];
  for(const [a,b] of segments){const len=Math.hypot(b[0]-a[0],b[1]-a[1]),N=Math.ceil(len/1.4),p=(t,y)=>[a[0]+(b[0]-a[0])*t,y,a[1]+(b[1]-a[1])*t];for(const y of [.35,.77])rod('teal',p(0,y),p(1,y),.032);for(let j=0;j<=N;j++){const q=p(j/N,0);cyl('cream',q[0],.13,q[2],.14,.25,8);rod('teal',p(j/N,.11),p(j/N,.86),.044);ball('gold',...p(j/N,.91),.061);}}
  const metrics=g.finish();
  // Preserve normal park shadow behavior, but avoid registering hundreds of

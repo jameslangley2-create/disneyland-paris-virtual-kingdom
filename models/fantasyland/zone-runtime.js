@@ -28,12 +28,12 @@ export function captureFrontScenery(scene,player,sharedRoots=[]){
   get hiddenCount(){return hidden.size;}
  };
 }
-export function createFantasylandStreaming(scene,room,front,{before=()=>{},after=()=>{},failed=()=>{},paint=()=>Promise.resolve(),onLoaded=()=>{},onUnloaded=()=>{},decide=desiredFantasylandZone}={}){
+export function createFantasylandStreaming(scene,room,front,{before=()=>{},after=()=>{},failed=()=>{},paint=()=>Promise.resolve(),onLoaded=()=>{},onUnloaded=()=>{},decide=desiredFantasylandZone,minimumMs=0,now=()=>performance.now(),delay=ms=>new Promise(r=>setTimeout(r,ms))}={}){
  let busy=false,transition=null;
  function update(z,indoors=false){
   const wanted=decide(z,!!room.root,indoors);
   if(busy||wanted===!!room.root)return transition;
-  busy=true;before(wanted);
+  busy=true;const started=now();before(wanted);
   transition=(async()=>{
    try{
     // The loading overlay must be painted before CPU-heavy mesh generation.
@@ -44,7 +44,11 @@ export function createFantasylandStreaming(scene,room,front,{before=()=>{},after
    }catch(error){
     if(wanted){unloadShopRoom(scene,room);front.resume();onUnloaded();}
     failed(error,wanted);
-   }finally{busy=false;transition=null;after(wanted,!!room.root);}
+   }finally{
+    const elapsed=now()-started,min=typeof minimumMs==='function'?minimumMs(wanted):minimumMs;
+    if(min>elapsed)await delay(min-elapsed);
+    busy=false;transition=null;after(wanted,!!room.root);
+   }
   })();
   return transition;
  }

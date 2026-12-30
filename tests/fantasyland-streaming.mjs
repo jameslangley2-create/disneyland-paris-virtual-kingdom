@@ -4,7 +4,7 @@ import {buildFantasylandForecourt} from '../models/fantasyland/forecourt.js';
 import {buildPiratesPortal} from '../models/pirates-treasure/room.js';
 import {buildJunglePortal} from '../models/jungle-cruise/dock.js';
 import {captureFrontScenery,createFantasylandStreaming,desiredFantasylandZone} from '../models/fantasyland/zone-runtime.js';
-import {fantasylandCarousel,fantasylandBenches,fantasylandBlocks,snowWhiteEntrance} from '../models/fantasyland/layout.js';
+import {fantasylandBounds,fantasylandCarousel,fantasylandBenches,fantasylandBlocks,snowWhiteEntrance} from '../models/fantasyland/layout.js';
 import {piratesReturn,piratesPortalBlocks} from '../models/pirates-treasure/layout.js';
 import {dockReturn,dockBlocks} from '../models/jungle-cruise/dock-layout.js';
 import {standPosition} from '../park-collision.js';
@@ -38,6 +38,6 @@ for(const compact of [true,false]){
 const blocked=(x,z)=>fantasylandBlocks(x,z)||piratesPortalBlocks(x,z)||dockBlocks(x,z);
 assert(blocked(fantasylandCarousel.x,fantasylandCarousel.z));for(const p of [piratesReturn,dockReturn,snowWhiteEntrance])assert(!blocked(p.x,p.z));
 for(const b of fantasylandBenches)for(const slot of b.slots){const p=standPosition(b,slot);assert(!blocked(p.x,p.z),b.id);}
-const q=[[0,-92]],seen=new Set(['0,-92']);while(q.length){const [x,z]=q.shift();for(const [dx,dz] of [[.25,0],[-.25,0],[0,.25],[0,-.25]]){const a=x+dx,b=z+dz,key=a+','+b;if(a< -31||a>31||b> -91||b< -120||seen.has(key)||blocked(a,b))continue;seen.add(key);q.push([a,b]);}}
-assert(seen.has('-3.5,-100'));assert(seen.has('-4.75,-112'));assert(seen.has('8,-103.75'));for(const b of fantasylandBenches)assert(seen.has(Math.round(standPosition(b,0).x*4)/4+','+Math.round(standPosition(b,0).z*4)/4));
+const q=[[0,-92]],seen=new Set(['0,-92']);while(q.length){const [x,z]=q.shift();for(const [dx,dz] of [[.25,0],[-.25,0],[0,.25],[0,-.25]]){const a=x+dx,b=z+dz,key=a+','+b;if(a< fantasylandBounds.minX||a>fantasylandBounds.maxX||b> fantasylandBounds.maxZ||b< fantasylandBounds.minZ||seen.has(key)||blocked(a,b))continue;seen.add(key);q.push([a,b]);}}
+for(const p of [piratesReturn,dockReturn,snowWhiteEntrance])assert(seen.has(Math.round(p.x*4)/4+','+Math.round(p.z*4)/4));for(const b of fantasylandBenches)assert(seen.has(Math.round(standPosition(b,0).x*4)/4+','+Math.round(standPosition(b,0).z*4)/4));
 console.log('PASS reachable Snow White, pirates, safari dock, courtyard benches and preserved tunnel; load/rollback/release and hysteresis');

@@ -28,4 +28,6 @@ a.update({visible:false});await flush();assert(!players.has(A));assert.equal(vie
 assert.equal(normalizeSocialData({self:me(A),peers:[{...me(B),position:{x:0,y:0,z:-99},yaw:0}]},'esplanade').peers.length,0);
 a.destroy();b.destroy();console.log('PASS two-client presence, safe normalized packets, quick chat, friends, reporting, zone isolation, indoor leave and proxy disposal');
 assert.equal(socialZone({x:8,y:0,z:-119.5},true),'park');
-assert.equal(socialZone({x:8,y:0,z:-119.51},true),null);
+assert.equal(socialZone({x:8,y:0,z:-131.5},true),'park');
+assert.equal(socialZone({x:8,y:0,z:-132.01},true),null);
+assert.equal(socialZone({x:40.1,y:0,z:-131},true),null);

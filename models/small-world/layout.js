@@ -1,8 +1,8 @@
 // Fantasyland east extension. Right of the castle is NEGATIVE X.
 // The existing court and this district meet at x=-31 through a broad
-// opening centered at z=-105. No existing world coordinates are translated.
+// twenty-metre opening centered at z=-106. No existing world coordinates are translated.
 export const smallWorldBounds=Object.freeze({minX:-78,maxX:-31,minZ:-150,maxZ:-93});
-export const smallWorldConnection=Object.freeze({x:-31,z:-105,minZ:-111,maxZ:-99});
+export const smallWorldConnection=Object.freeze({x:-31,z:-106,minZ:-116,maxZ:-96});
 export const smallWorldImportsReserve=Object.freeze({minX:-76,maxX:-66,minZ:-118,maxZ:-105});
 export const smallWorldFacade=Object.freeze({id:'small-world-facade',x:-54,z:-141.7,halfW:18.7,halfD:7.3,frontZ:-134.4,height:13.8});
 export const smallWorldBoarding=Object.freeze({x:-42.7,z:-132.65,halfW:2.2,halfD:1.15});
@@ -14,11 +14,11 @@ export const smallWorldCanopies=Object.freeze([
  {id:'exit',x:-65.0,z:-127.7,halfW:4.5,halfD:3.45}
 ]);
 export const smallWorldBeds=Object.freeze([
- {x:-36.7,z:-96.9,rx:3.1,rz:2.3},
+ {x:-39.2,z:-96.2,rx:2.85,rz:2.3},
  {x:-46.3,z:-97.2,rx:3.55,rz:2.5},
  {x:-58.2,z:-98.2,rx:4.5,rz:2.85},
  {x:-73.2,z:-98.1,rx:3.3,rz:3.0},
- {x:-35.9,z:-117.7,rx:2.9,rz:4.5},
+ {x:-34.0,z:-123.1,rx:1.9,rz:3.4},
  {x:-74.35,z:-124.5,rx:2.4,rz:3.0},
  {x:-36.0,z:-130.1,rx:1.35,rz:2.3},
  {x:-73.35,z:-131.3,rx:1.3,rz:1.95}
@@ -36,7 +36,7 @@ export const smallWorldQueueRails=Object.freeze([
  {x:-65.0,z:-127.12,halfW:2.25,halfD:.065}
 ]);
 export const smallWorldPaths=Object.freeze({
- arrival:[[-31,-105],[-36.6,-105],[-42.7,-107.7],[-47.6,-112.7],[-50.0,-116.9]],
+ arrival:[[-31,-106],[-36.6,-106],[-42.7,-107.7],[-47.6,-112.7],[-50.0,-116.9]],
  boarding:[[-49.9,-116.9],[-46.9,-120.5],[-39.4,-123.4],[-39.4,-129.55],[-42.7,-132.65]],
  exit:[[-65.8,-132.65],[-68.25,-128.9],[-68.25,-123.2],[-63.2,-120.8],[-59.6,-116.7],[-60.6,-109.5]],
  crossPlaza:[[-62,-120.8],[-58.0,-121.8],[-54,-122.5],[-49.5,-121.0],[-46.8,-120.2]]

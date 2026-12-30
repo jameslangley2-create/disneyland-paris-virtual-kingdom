@@ -4,13 +4,13 @@
 import {publicNickname} from './multiplayer.js?v=character-master1';
 import {normalizePeerAppearance,createPeerAvatar} from "./peer-avatar.js?v=motors1";
 import {terraceSeatAt} from "../models/caseys/terrace-layout.js?v=caseystatue1";
-import {knownRoom,inSocialRoom,maxSocialY,socialGroundY,socialAvatarScale,peerBlocksStep} from "./social-rooms.js?v=eastworld1";
+import {knownRoom,inSocialRoom,maxSocialY,socialGroundY,socialAvatarScale,peerBlocksStep} from "./social-rooms.js?v=wide2";
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const idOK=v=>typeof v==='string'&&UUID.test(v);
 const finite=n=>typeof n==='number'&&Number.isFinite(n);
 const clamp=(n,a,b)=>Math.min(b,Math.max(a,n));
 const angle=n=>Math.atan2(Math.sin(n),Math.cos(n));
-const outdoorPark=(x,z)=>(x>=-40&&x<=40&&z>=-119.5&&z<=54)||(x>=-78&&x<=-31&&z>=-150&&z<=-93);
+const outdoorPark=(x,z)=>(x>=-40&&x<=40&&z>=-119.5&&z<=54)||(x>=-78&&x<=-31&&z>=-150&&z<=-93)||(x>=-31&&x<=40&&z>=-132&&z< -119.5);
 const TICK=1400,IDLE=2800,INDOOR=4200,RETRY=3500,TTL=18000;
 export function socialZone(position,gateOpened,visible=true,room=null){
  if(!visible||!position||![position.x,position.y,position.z].every(finite))return null;

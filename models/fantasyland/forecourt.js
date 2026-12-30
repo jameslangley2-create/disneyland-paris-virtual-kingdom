@@ -3,8 +3,9 @@
 // https://www.dlpguide.com/guidebook/disneyland-park/fantasyland/blanche-neige-et-les-sept-nains/
 // https://www.designingdisney.com/parks/disneyland-paris/disneyland-park/fantasyland/designing-fantasyland-seven-dwarfs-cottage-shop/
 // No reference photographs, illustrations or music are included.
-import {fantasylandBounds,fantasylandBuildings,fantasylandBeds,fantasylandFixtures,fantasylandBenches,snowWhiteBuilding} from './layout.js?v=lancelot2';
-import {buildFantasylandCarousel} from './carrousel.js?v=lancelot2';
+import {fantasylandBounds,fantasylandCarousel,fantasylandBuildings,fantasylandBeds,fantasylandFixtures,fantasylandBenches,snowWhiteBuilding,snowWhiteQueueRails} from './layout.js?v=wide2';
+import {smallWorldConnection} from '../small-world/layout.js?v=wide2';
+import {buildFantasylandCarousel} from './carrousel.js?v=wide2';
 function builder(scene,root,prefix,colors){
  const B=BABYLON,V=B.Vector3,Q=B.Quaternion,materials={},batches=new Map(),cache=new Map();
  for(const [key,value] of Object.entries(colors)){
@@ -68,11 +69,32 @@ export function buildFantasylandForecourt(scene,shadows,reduced=()=>false){
  for(const k of ['wood','walnut','lightwood'])d.materials[k].diffuseTexture=timber;
  const pavers=paint('courtyard-paving',512,512,(c,w,h)=>{c.fillStyle='#8b8070';c.fillRect(0,0,w,h);for(let j=0;j<12;j++)for(let i=-1;i<9;i++){const x=i*57+(j%2)*28.5,y=j*42.7,t=Math.floor(187+rnd()*36);c.fillStyle='rgb('+t+','+(t-13)+','+(t-25)+')';c.fillRect(x+1,y+1,55,40.7);c.fillStyle='#faf0d12e';c.fillRect(x+2,y+2,53,1);for(let q=0;q<5;q++){c.fillStyle='#7c6c5410';c.fillRect(x+3+rnd()*50,y+3+rnd()*36,3,2);}}});
  pavers.diffuseTexture.wrapU=pavers.diffuseTexture.wrapV=B.Texture.WRAP_ADDRESSMODE;
- const paving=floor('fantasyland-court',0,-105.5,62.6,29.2,pavers,.126);pavers.diffuseTexture.uScale=12;pavers.diffuseTexture.vScale=6;
+ const F=fantasylandBounds,fw=F.maxX-F.minX,fd=F.maxZ-F.minZ;
+ const paving=floor('fantasyland-court',(F.minX+F.maxX)/2,(F.minZ+F.maxZ)/2,fw+.4,fd+.18,pavers,.126);pavers.diffuseTexture.uScale=fw/5.2;pavers.diffuseTexture.vScale=fd/4.9;
  const mosaic=paint('castle-courtyard-floral',768,768,(c,w,h)=>{c.clearRect(0,0,w,h);c.translate(w/2,h/2);for(const [r,fill] of [[378,'#9a6959'],[364,'#e0d0a9'],[345,'#79918c'],[330,'#c8b997'],[290,'#ece0be'],[279,'#b99c83']]){c.fillStyle=fill;c.beginPath();c.arc(0,0,r,0,PI*2);c.fill();}
   for(let i=0;i<12;i++){c.save();c.rotate(i*PI/6);c.fillStyle=i%2?'#8b7562':'#557f7c';c.beginPath();c.moveTo(0,-267);c.quadraticCurveTo(43,-173,0,-65);c.quadraticCurveTo(-43,-173,0,-267);c.fill();c.fillStyle='#a85b68';c.beginPath();c.arc(0,-267,9,0,PI*2);c.fill();c.restore();}
   c.fillStyle='#af8b4f';c.beginPath();c.arc(0,0,48,0,PI*2);c.fill();c.fillStyle='#f0e0bd';c.beginPath();for(let i=0;i<12;i++){const a=i*PI/6,r=i%2?17:40;c.lineTo(Math.cos(a)*r,Math.sin(a)*r);}c.fill();
- });mosaic.diffuseTexture.hasAlpha=true;mosaic.useAlphaFromDiffuseTexture=true;floor('court-original-mosaic',0,-99.3,8.0,8.0,mosaic,.145);
+ });mosaic.diffuseTexture.hasAlpha=true;mosaic.useAlphaFromDiffuseTexture=true;floor('court-original-mosaic',0,-100.5,8.0,8.0,mosaic,.145);
+ // Ground-level original inlay: a gently flared east promenade, without
+ // curbs or extra obstacles. Its twin border lines signal the onward route.
+ const guidePaving=paint('small-world-promenade-inlay',1024,256,(c,w,h)=>{
+  c.clearRect(0,0,w,h);c.fillStyle='#c6b69b55';c.fillRect(0,0,w,h);
+  for(const yy of [17,28,h-28,h-17]){c.strokeStyle=yy===28||yy===h-28?'#987d6777':'#ead7b699';c.lineWidth=3;c.beginPath();c.moveTo(0,yy);c.lineTo(w,yy);c.stroke();}
+  for(let i=0;i<12;i++){const x=i*w/12+w/24;c.fillStyle='#977e6355';c.beginPath();c.moveTo(x,23);c.lineTo(x+9,31);c.lineTo(x,39);c.lineTo(x-9,31);c.closePath();c.fill();c.beginPath();c.moveTo(x,h-23);c.lineTo(x+9,h-31);c.lineTo(x,h-39);c.lineTo(x-9,h-31);c.closePath();c.fill();}
+ });guidePaving.diffuseTexture.hasAlpha=true;guidePaving.useAlphaFromDiffuseTexture=true;
+ floor('small-world-promenade-inlay',-19.25,smallWorldConnection.z,23.5,9.0,guidePaving,.136);
+ // Emphasise the blueprint carousel circulation loop using a flat, worn
+ // radial paving border. Its inner clearing and all paths stay walkable.
+ const loop=paint('lancelot-circulation-loop',768,768,(c,w,h)=>{
+  c.clearRect(0,0,w,h);c.translate(w/2,h/2);
+  c.strokeStyle='#c0b09766';c.lineWidth=108;c.beginPath();c.arc(0,0,306,0,PI*2);c.stroke();
+  for(const [r,col,width] of [[251,'#b49d80a0',5],[361,'#b49d80a0',5],[369,'#f1dfbd88',3]]){
+   c.strokeStyle=col;c.lineWidth=width;c.beginPath();c.arc(0,0,r,0,PI*2);c.stroke();
+  }
+  c.strokeStyle='#907b5e66';c.lineWidth=3;
+  for(let i=0;i<40;i++){const a=i*PI/20;c.beginPath();c.moveTo(275*Math.cos(a),275*Math.sin(a));c.lineTo(341*Math.cos(a),341*Math.sin(a));c.stroke();}
+ });loop.diffuseTexture.hasAlpha=true;loop.useAlphaFromDiffuseTexture=true;floor('lancelot-circulation-loop',fantasylandCarousel.x,fantasylandCarousel.z,17.9,17.9,loop,.137);
+
  // The real visual rhythm is a compact Germanic stone castle, glazed turquoise
  // turrets, dark wood half timber and a sinister upper queen's window.
  const S=snowWhiteBuilding,P=(u,y,v)=>[S.frontX+v,y,S.z+u],YAW=PI/2;
@@ -155,7 +177,15 @@ export function buildFantasylandForecourt(scene,shadows,reduced=()=>false){
  for(const u of [-2.3,3.66]){r('iron',[u,2.55,.07],[u,2.92,-.03],.045);b('iron',u,2.94,.08,.36,.12,.28);b('window',u,3.18,.09,.26,.40,.20);b('deepblue',u,3.18,.09,.22,.32,.19);b('iron',u,3.42,.09,.39,.13,.28);}
  // Decorative closed queue entrance visually reads as dark doorway; small entry
  // signs face the actual walkable approach, no physical rails cross the route.
- const entree=paint('ride-entry-placard',384,128,(c,w,h)=>{c.fillStyle='#334941';c.fillRect(0,0,w,h);c.strokeStyle='#d3b674';c.lineWidth=6;c.strokeRect(7,7,w-14,h-14);c.fillStyle='#fff0c0';c.textAlign='center';c.font='bold 37px Georgia';c.fillText('ENTRÉE',w/2,50);c.font='22px Georgia';c.fillText('Ride Entrance',w/2,93);});plane('snow-white-entry-sign',...P(.7,1.29,1.93),1.38,.51,YAW,entree);
+ const entree=paint('ride-entry-placard',384,128,(c,w,h)=>{c.fillStyle='#334941';c.fillRect(0,0,w,h);c.strokeStyle='#d3b674';c.lineWidth=6;c.strokeRect(7,7,w-14,h-14);c.fillStyle='#fff0c0';c.textAlign='center';c.font='bold 37px Georgia';c.fillText('ENTRÉE',w/2,50);c.font='22px Georgia';c.fillText('Ride Entrance',w/2,93);});plane('snow-white-entry-sign',...P(.7,1.29,-.11),1.38,.51,YAW,entree);
+ // Short medieval iron queue sides, not a gameplay queue requirement.
+ // Both lane ends are open; body collision matches the actual rails.
+ for(const q of snowWhiteQueueRails){
+  for(const y of [.36,.79])rod('iron',[q.x-q.halfW,y,q.z],[q.x+q.halfW,y,q.z],.040,6);
+  for(let x=q.x-q.halfW;x<=q.x+q.halfW+.01;x+=q.halfW){
+   cylinder('cream',x,.085,q.z,.10,.17,8);cylinder('iron',x,.49,q.z,.047,.89,8);sphere('gold',x,.97,q.z,.069);
+  }
+ }
  // Adjacent Castle Courtyard cottage façades, a contrasting Gothic inn and
  // distant scenic future frontages make the little square feel like a place.
  function villageHouse(bounds,style,roofKey='redroof'){
@@ -190,7 +220,7 @@ export function buildFantasylandForecourt(scene,shadows,reduced=()=>false){
   for(let zz=z-dep+.5;zz<z+dep-.4;zz+=1.5){box('wood',fs+sg*.06,base*.74,zz,.13,base*.51,.13);rod('wood',[fs+sg*.10,base*.50,zz],[fs+sg*.10,base*.96,Math.min(z+dep-.1,zz+1.38)],.06);}
   for(let zz=z-dep+1.2;zz<z+dep-.5;zz+=2.6){box('walnut',fs+sg*.09,base*.73,zz,.10,1.4,.85);box('window',fs+sg*.15,base*.73,zz,.05,1.21,.67);box('lightwood',fs+sg*.19,base*.73,zz,.07,.06,.69);}
  }
- for(const q of fantasylandBuildings.slice(1))villageHouse(q,q.id==='inn-scenic'?'inn':'cottage',q.id==='seven-dwarfs-cottage'?'roof3':q.id==='chateau-boutique'?'roof2':'redroof');
+ for(const q of fantasylandBuildings.slice(1))villageHouse(q,'cottage','roof3');
  // Floral courtyard urns, shaped evergreens, iron lamps and distant fence.
  function tree(x,z,y,height){cylinder('wood',x,y+height*.30,z,.105,height*.60,8,.75);for(let i=0;i<4;i++){const r=(.70-i*.14)*Math.min(1.6,height*.55),yy=y+height*(.44+.13*i);cylinder(i%2?'leaf':'leaf2',x,yy,z,r,height*.34,compact?12:18,.12);for(let j=0;j<(Math.abs(x)<28?(compact?4:6):0);j++){const a=j*2*PI/(compact?4:6)+i*.25;sphere(j%2?'leaf':'leaf2',x+Math.cos(a)*r*.69,yy-height*.06,z+Math.sin(a)*r*.69,r*.35,.65);}}}
  for(const q of fantasylandBeds){cylinder('darkstone',q.x,.10,q.z,q.r,.20,24);cylinder('cream',q.x,.24,q.z,q.r-.02,.13,24);cylinder('soil',q.x,.30,q.z,q.r-.13,.14,24);cylinder('grass',q.x,.39,q.z,q.r-.18,.08,24);
@@ -199,18 +229,42 @@ export function buildFantasylandForecourt(scene,shadows,reduced=()=>false){
   }else if(q!==fantasylandBeds[3]){tree(q.x,q.z,.44,2.5);}
   for(let i=0;i<24;i++){const a=i*PI/12,rx=q.r-.36,x=q.x+rx*Math.cos(a),z=q.z+rx*Math.sin(a);sphere(i%3?'leaf':'leaf2',x,.46,z,.21,.67);const key=['rose','yellow','ivory','purple'][i%4];for(let j=0;j<5;j++){const a=j*2*PI/5; sphere(key,x+.09*Math.cos(a),.64,z+.09*Math.sin(a),.07,.38);}sphere('gold',x,.67,z,.042,.66);}
  }
- for(const q of fantasylandFixtures.filter(q=>q.r<.5)){cylinder('cream',q.x,.13,q.z,.24,.26,12);cylinder('iron',q.x,1.33,q.z,.075,2.45,10,.75);cylinder('gold',q.x,2.36,q.z,.12,.13,10);box('glow',q.x,2.61,q.z,.25,.39,.25);box('iron',q.x,2.85,q.z,.38,.12,.38);cylinder('iron',q.x,2.99,q.z,.23,.19,8,.12);}
- // Perimeter closes the still-unbuilt routes with plausible storybook hedging,
- // timber doors and masonry instead of void beyond the flat generic ground.
+ for(const q of fantasylandFixtures.filter(q=>q.r<.5&&!q.id)){cylinder('cream',q.x,.13,q.z,.24,.26,12);cylinder('iron',q.x,1.33,q.z,.075,2.45,10,.75);cylinder('gold',q.x,2.36,q.z,.12,.13,10);box('glow',q.x,2.61,q.z,.25,.39,.25);box('iron',q.x,2.85,q.z,.38,.12,.38);cylinder('iron',q.x,2.99,q.z,.23,.19,8,.12);}
+ // Perimeter follows the expanded courtyard. Both walls and the Small
+ // World district rails use the *same* opening coordinates.
  for(const side of [-1,1]){
-  const walls=side<0?[[-120,-111],[-99,-91]]:[[-120,-91]];
-  for(const [a,b] of walls){const z=(a+b)/2,l=b-a;box('stone',side*31.1,.45,z,.55,.88,l);box('cream',side*31.1,.93,z,.70,.12,l);box('leaf',side*31.12,1.55,z,.82,1.2,l);for(let q=a+.75;q<b-.5;q+=3.0)tree(side*31.13,q,.13,3.6+rnd()*1.0);}
+  const x=side<0?F.minX-.10:F.maxX+.10;
+  const walls=side<0?[[F.minZ,smallWorldConnection.minZ],[smallWorldConnection.maxZ,F.maxZ]]:[[F.minZ,F.maxZ]];
+  for(const [a,b] of walls){const z=(a+b)/2,l=b-a;box('stone',x,.45,z,.55,.88,l);box('cream',x,.93,z,.70,.12,l);box('leaf',x,1.55,z,.82,1.2,l);for(let q=a+.75;q<b-.5;q+=3.4)tree(x,q,.13,3.6+rnd()*1.0);}
  }
- // The broad right-hand opening stays flush and leads to the next district.
- floor('east-promenade-join',-31.05,-105.0,1.3,12.0,pavers,.126);
- for(const a of [[-29.9,-13.5],[8,11.1]]){const x=(a[0]+a[1])/2,w=a[1]-a[0];box('stone',x,.58,-120.10,w,1.14,.60);box('leaf',x,1.53,-120.15,w,1.2,.95);}
- box('stone',7.8,1.20,-119.78,4.0,2.30,.41);box('wood',7.8,1.30,-119.50,3.5,2.41,.17);box('iron',7.8,1.32,-119.39,.08,2.40,.08);
- const next=paint('future-courtyard-sign',512,176,(c,w,h)=>{c.fillStyle='#4a6555';c.fillRect(0,0,w,h);c.strokeStyle='#d9b971';c.lineWidth=7;c.strokeRect(8,8,w-16,h-16);c.fillStyle='#f9e4b2';c.textAlign='center';c.font='bold 42px Georgia';c.fillText('FANTASYLAND',w/2,71);c.font='24px Georgia';c.fillText('More adventures to come',w/2,128);});plane('future-courtyard-sign',7.8,3.02,-119.42,3.40,1.12,PI,next);
+ // Twenty-metre opening; the flat connecting paving physically traverses
+ // the seam without a lip, rail or post in the walking strip.
+ floor('east-promenade-join',smallWorldConnection.x-.05,smallWorldConnection.z,1.4,smallWorldConnection.maxZ-smallWorldConnection.minZ,pavers,.126);
+ // The future blueprint plots remain open, not filled by generic houses.
+ // A low planted edge provides a finished backdrop until the real venues
+ // are built. Landscaping is kept outside the player envelope.
+ box('stone',(F.minX+F.maxX)/2,.58,F.minZ-.10,fw,1.14,.60);
+ box('leaf',(F.minX+F.maxX)/2,1.53,F.minZ-.15,fw,1.20,.95);
+ for(let x=F.minX+1.4;x<F.maxX-1.4;x+=4.2)tree(x,F.minZ-.16,.13,3.7+rnd()*.63);
+ const closedLink=paint('future-fantasyland-link',768,216,(c,w,h)=>{c.fillStyle='#40594e';c.fillRect(0,0,w,h);c.strokeStyle='#dec185';c.lineWidth=9;c.strokeRect(10,10,w-20,h-20);c.textAlign='center';c.fillStyle='#fce8bd';c.font='bold 51px Georgia';c.fillText('FANTASYLAND',w/2,92);c.font='26px Georgia';c.fillText('More adventures to come',w/2,159);});
+ box('wood',0,2.40,F.minZ+.12,3.8,1.03,.13);plane('future-fantasyland-link',0,2.40,F.minZ+.205,3.67,1.02,PI,closedLink);
+
+ // Visible, readable directional sign on an existing courtyard fixture.
+ // Facing +Z from the castle, arrow points to guests' right (world -X).
+ function wayfinderMaterial(name,arrow){return paint(name,1024,304,(c,w,h)=>{
+  c.fillStyle='#365b60';c.fillRect(0,0,w,h);c.strokeStyle='#e9cb85';c.lineWidth=14;c.strokeRect(11,11,w-22,h-22);c.lineWidth=3;c.strokeRect(30,30,w-60,h-60);
+  c.fillStyle='#f9edc9';c.textAlign='center';c.font='bold 79px Georgia';c.fillText("it’s a small world",w*.49,130,w*.76);
+  c.font='bold 37px Georgia';c.fillText('ATTRACTION · IMPORTS',w*.49,205,w*.76);
+  if(arrow){const x=w*.91,y=h*.5;c.strokeStyle='#f6d68b';c.lineWidth=11;c.beginPath();c.moveTo(x-58,y);c.lineTo(x+20,y);c.lineTo(x-6,y-27);c.moveTo(x+20,y);c.lineTo(x-6,y+27);c.stroke();}
+ });}
+ const wayfinder=wayfinderMaterial('small-world-direction',true),seamSign=wayfinderMaterial('small-world-arrival',false);
+ for(const [id,yaw,mat] of [['small-world-wayfinder',PI,wayfinder],['small-world-seam-sign',-PI/2,seamSign]]){
+  const f=fantasylandFixtures.find(q=>q.id===id);if(!f)continue;
+  const x=f.x,z=f.z,nx=-Math.sin(yaw),nz=-Math.cos(yaw);
+  cylinder('cream',x,.16,z,.32,.29,14);cylinder('iron',x,1.48,z,.106,2.64,12,.81);sphere('gold',x,3.32,z,.15,1.15);
+  box('wood',x,2.70,z,3.55,1.07,.16,yaw);for(const y of [2.19,3.21])box('gold',x,y,z,3.62,.08,.19,yaw);
+  plane(id,x+nx*.094,2.70,z+nz*.094,3.48,1.00,yaw,mat);
+ }
  // Two usable medieval courtyard benches, positioned off the main routes.
  for(const b of fantasylandBenches){
   const c=Math.cos(b.yaw),s=Math.sin(b.yaw),P=(u,y,v)=>[b.x+c*u+s*v,y,b.z-s*u+c*v];
@@ -231,5 +285,5 @@ export function buildFantasylandForecourt(scene,shadows,reduced=()=>false){
  buildFantasylandCarousel(scene,root,reduced);
  // A few hanging planter boxes and carved timber signs within building footprints.
  const batches=d.finish();for(const m of root.getChildMeshes()){if(/-(stone|roof|roof2|wood|plaster|redroof|roof3)-batch$/.test(m.name))shadows?.addShadowCaster(m);}
- root.metadata={authored:true,parisInspired:true,snowWhiteFacade:true,walkThroughCourtyard:true,lancelotScenery:true,courtyardBenches:2,staticBatches:batches};return root;
+ root.metadata={authored:true,expandedCourt:fantasylandBounds,smallWorldOpening:smallWorldConnection,parisInspired:true,snowWhiteFacade:true,walkThroughCourtyard:true,lancelotScenery:true,courtyardBenches:2,staticBatches:batches};return root;
 }

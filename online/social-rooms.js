@@ -5,7 +5,7 @@ import {castleGalleryFloorY} from '../models/castle/interior-layout.js?v=hall1';
 import {rooftopFloor} from '../models/fireworks/lobby-layout.js?v=walk1';
 import {importsRoom} from '../models/small-world-imports/layout.js?v=1';
 import {motorsRoom} from '../models/motors/layout.js?v=motors1';
-import {jungleDockWalks} from '../models/jungle-cruise/dock-layout.js?v=1';
+import {jungleDockWalks} from '../models/jungle-cruise/dock-layout.js?v=wide2';
 const box=(x,z,halfW,halfD,maxY=3.1)=>Object.freeze({minX:x-halfW,maxX:x+halfW,minZ:z-halfD,maxZ:z+halfD,maxY});
 export const SOCIAL_ROOMS=Object.freeze({
  'hotel-lobby':box(160,0,12.8,11),
