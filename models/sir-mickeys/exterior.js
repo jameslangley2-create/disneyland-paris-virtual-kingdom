@@ -59,9 +59,9 @@ function beanstalk(g,x,z){
   g.rod('vine',[x+.46*Math.cos(a),.3+i*.065,z+.46*Math.sin(a)],[x+.46*Math.cos(b),.3+(i+1)*.065,z+.46*Math.sin(b)],.052,7);}
  for(let i=0;i<5;i++){const a=i*2.4,r=.45+i*.17,c=[x+r*Math.cos(a),.30,z+r*Math.sin(a)];g.ball(i%2?'roofLight':'brass',...c,.29,.23,.28);g.rod('vine',c,[c[0]+.045,c[1]+.30,c[2]],.04,6);leaf(g,[c[0],.36,c[2]],[Math.cos(a),.15,Math.sin(a)],.65,true);}
 }
-export function buildSirMickeysExterior(scene,parent=null){
+export function buildSirMickeysExterior(scene,parent=null,options={}){
  const B=BABYLON,root=new B.TransformNode('sir-mickeys-exterior',scene);root.parent=parent;root.position.set(sirMickeysExterior.x,0,sirMickeysExterior.z);root.rotation.y=Math.PI/2;
- const g=boutiqueBuilder(scene,root,'sir-mickeys-ext-');
+ const g=boutiqueBuilder(scene,root,'sir-mickeys-ext-',options);
  // front local z=+6.3 faces world +X. Main body leaves a sculpted
  // recessed arched entry and the small open beanstalk garden.
  g.box('stone',0,.18,-.22,10.8,.36,11.8);

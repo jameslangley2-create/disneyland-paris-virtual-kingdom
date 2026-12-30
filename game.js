@@ -1069,7 +1069,7 @@ for(const side of [-1,1]){
       const district=buildSmallWorldDistrict(scene,shadows,{reducedMotion:()=>prefs.motion||!!window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches});
       if(!district)throw Error("Small World scenery unavailable");
       district.parent=rear;const ext=buildImportsExterior(scene);ext.parent=district;smallWorldRoom.root=district;
-      buildSirMickeysExterior(scene,rear);buildLandscapeBelts(scene,"court",{parent:rear,compact});return rear;
+      buildSirMickeysExterior(scene,rear,{compact,lowMemory:compact});buildLandscapeBelts(scene,"court",{parent:rear,compact});return rear;
     }};
     try{fantasylandRoom.preview=buildFantasylandPortalPreview(scene);}catch(error){scene.getTransformNodeByName("fantasyland-portal-vista")?.dispose();console.warn("Fantasyland arch preview unavailable",error);}
     try{fantasylandRoom.mainStreetPreview=buildMainStreetPortalPreview(scene);}catch(error){scene.getTransformNodeByName("main-street-portal-vista")?.dispose();console.warn("Main Street arch preview unavailable",error);}
@@ -1203,7 +1203,7 @@ for(const side of [-1,1]){
   const disneyCo=mainStreet?{root:null,inside:false,cameraBackup:null,build:()=>buildDisneyCoRoom(scene)}:null;
   const candy=mainStreet?{root:null,inside:false,cameraBackup:null,build:()=>buildCandyPalace(scene)}:null;
   const imports=fantasyland?{root:null,inside:false,cameraBackup:null,build:()=>buildImportsRoom(scene)}:null;
-  const sirMickeys=fantasyland?{root:null,inside:false,cameraBackup:null,build:()=>buildSirMickeysRoom(scene)}:null;
+  const sirMickeys=fantasyland?{root:null,inside:false,cameraBackup:null,build:()=>buildSirMickeysRoom(scene,{compact,lowMemory:compact})}:null;
   const motors=mainStreet?{root:null,inside:false,cameraBackup:null,build:()=>buildMotorsRoom(scene)}:null;
   // Both attractions are lazy, isolated rooms. Keep the external bridge
   // boundary intact and reuse the same avatar, wallet, controls and camera.

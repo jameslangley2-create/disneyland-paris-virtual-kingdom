@@ -150,9 +150,9 @@ function tent(g){
  g.rod('iron',[0,10.63,0],[0,6.74,0],.055,7);g.ring('gold',[0,6.55,0],1.32,.07,'y',30);
  for(let i=0;i<10;i++){const a=i*TAU/10,x=1.32*Math.cos(a),z=1.32*Math.sin(a);g.rod('gold',[0,6.98,0],[x,6.55,z],.035,6);g.cylinder('brass',[x,6.57,z],.19,.09,'y',1,12);g.cylinder('ivory',[x,6.75,z],.055,.34,'y',1,12);g.ball('lamp',x,6.97,z,.045,.08,.045);}
 }
-export function buildSirMickeysRoom(scene){
+export function buildSirMickeysRoom(scene,options={}){
  const B=BABYLON,root=new B.TransformNode('sir-mickeys-room',scene);root.position.set(sirMickeysRoom.x,0,0);
- const g=boutiqueBuilder(scene,root,'sir-mickeys-room-');
+ const g=boutiqueBuilder(scene,root,'sir-mickeys-room-',options);
  floor(g);
  // Warm plaster and ashlar, exposed beams, tall festival tent roof.
  g.box('plaster',0,4.25,-12.32,26,8.5,.35);g.box('plaster',-12.83,4.25,0,.35,8.5,25);g.box('plaster',12.83,4.25,0,.35,8.5,25);
