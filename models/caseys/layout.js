@@ -20,18 +20,29 @@ export function facingCaseysExit(x,z,yaw){
  const dx=caseysRoom.x-x,dz=caseysVisual.exitZ-z,d=Math.hypot(dx,dz);
  return d>.001&&(Math.sin(yaw)*dx+Math.cos(yaw)*dz)/d>=.64;
 }
+// Rounded central service island, sampled into conservative physical boxes
+// shared with the model. Front bows toward the dining room, both side wings
+// meet the island, and the cashier remains reachable from the clear centre.
+export const caseysCounterHalfW=6.4;
+export const caseysCounterFront=x=>-1.30-.034*x*x;
+export const caseysCounterSections=Array.from({length:24},(_,i)=>{
+ const a=-caseysCounterHalfW+i*2*caseysCounterHalfW/24,b=-caseysCounterHalfW+(i+1)*2*caseysCounterHalfW/24;
+ const fa=caseysCounterFront(a),fb=caseysCounterFront(b);
+ return {x:(a+b)/2,z:(fa+fb)/2-.65,halfW:(b-a)/2,halfD:.65+Math.abs(fa-fb)/2,front:(fa+fb)/2,yaw:Math.atan2(fa-fb,b-a),length:Math.hypot(b-a,fb-fa)};
+});
+export const caseysQueueRails=[-1,1].map(s=>({id:'queue-'+s,x:s*3.85,z:2.05,halfW:.13,halfD:1.74}));
 export const caseysBoxes=[
- {id:'counter',x:0,z:-2,halfW:4.4,halfD:.65},
- {id:'left-counter',x:-7.25,z:-2,halfW:2.85,halfD:.65},
- {id:'right-counter',x:7.25,z:-2,halfW:2.85,halfD:.65},
+ {id:'left-counter',x:-8.14,z:-2.78,halfW:1.77,halfD:.76},
+ {id:'right-counter',x:8.14,z:-2.78,halfW:1.77,halfD:.76},
  {id:'banquette-left',x:-9.25,z:4.1,halfW:.66,halfD:4.3},
  {id:'banquette-right',x:9.25,z:4.1,halfW:.66,halfD:4.3},
+ ...caseysQueueRails
 ];
 export const caseysTables=[-1,1].flatMap(s=>[1.5,4.7,7.5].map(z=>({x:s*7.1,z,r:1.30})));
 export function caseysBlocks(x,z,pad=.34){
  const u=x-caseysRoom.x,v=z-caseysRoom.z;
  if(Math.abs(u)>caseysRoom.halfW-pad-1.1||v>caseysRoom.halfD-pad-.71||v<-2.7)return true;
- return caseysBoxes.some(b=>boxBlocks(b,u,v,pad))||caseysTables.some(b=>circleBlocks(b,u,v,pad));
+ return caseysCounterSections.some(b=>boxBlocks(b,u,v,pad))||caseysBoxes.some(b=>boxBlocks(b,u,v,pad))||caseysTables.some(b=>circleBlocks(b,u,v,pad));
 }
 export function caseysCameraRadius(x,z,alpha,desired){
  const u=x-caseysRoom.x,v=z-caseysRoom.z,dx=Math.cos(alpha),dz=Math.sin(alpha),m=.65;
@@ -50,7 +61,7 @@ export function drawCaseysMap(canvas,p,zoom=1,mini=false){
  c.clearRect(0,0,w,h);c.fillStyle='#3d552e';c.fillRect(0,0,w,h);
  rect(0,0,2*caseysRoom.halfW,2*caseysRoom.halfD,'#e9d6a7');
  rect(0,-6.3,20.8,6.7,'#b48d6d');
- for(const b of caseysBoxes)rect(b.x,b.z,b.halfW*2,b.halfD*2,'#8b302d');
+ for(const b of [...caseysCounterSections,...caseysBoxes])rect(b.x,b.z,b.halfW*2,b.halfD*2,b.id?.startsWith('queue')?'#a07e43':'#bdab8a');
  for(const t of caseysTables)circ(t.x,t.z,t.r,'#8a583e');
  label('CASEY’S CORNER',0,3.9,14);label('COUNTER',0,-2,12);label('EXIT',0,8.9);circ(0,-4,.38,'#bf7b45');
  circ(p.x-caseysRoom.x,p.z-caseysRoom.z,.38,'#ffe296');circ(p.x-caseysRoom.x,p.z-caseysRoom.z,.17,'#fff');
