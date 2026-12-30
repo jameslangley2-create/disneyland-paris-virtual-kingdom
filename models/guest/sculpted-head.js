@@ -1,4 +1,4 @@
-import {facePreset} from './face-presets.js?v=1';
+import {facePreset} from './face-presets.js?v=2';
 const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),g=(x,y,w,h)=>Math.exp(-((x/w)**2+(y/h)**2)),mix=(a,b,t)=>a+(b-a)*t;
 const baseSkull=[[-.352,.008,.155,-.123],[-.341,.092,.234,-.077],[-.308,.171,.274,.036],[-.252,.237,.284,.143],[-.200,.273,.289,.212],[-.133,.293,.294,.281],[-.067,.321,.303,.322],[-.005,.341,.312,.344],[.070,.340,.326,.350],[.172,.34,.330,.346],[.258,.322,.306,.321],[.341,.261,.250,.276],[.404,.163,.145,.189],[.431,.072,.051,.103],[.436,.006,-.016,.035]];
 const jawY=[-.341,-.308,-.252,-.20,-.133,-.067,-.005];
@@ -9,7 +9,7 @@ function sample(profile,t){
 }
 export function sculptMouthLine(p,x){
  const t=clamp(Math.abs(x)/p.mouthWidth);
- return p.mouthY+p.smile*t*t+.0018*Math.sin(5*t)**2-.005*x/p.mouthWidth*t;
+ const sig=x<0?-1:1;return p.mouthY+p.smile*t*t+p.cupid*(Math.exp(-(((t-.22)/.17)**2))-.45*Math.exp(-((t/.1)**2)))*.25+sig*(p.smileAsym||0)*t*t;
 }
 function skullControls(p){return [baseSkull[0],...jawY.map((Y,i)=>[Y,p.jaw[i],...sample(baseSkull,Y).slice(1)]),...baseSkull.slice(8)];}
 function point(a,y,p,look,dimensions){
@@ -25,24 +25,30 @@ function point(a,y,p,look,dimensions){
  let Y=y+p.chin*chinMask;
  if(c<=0)return [x,Y,Z];
  const u=Math.abs(x),mask=clamp(c/.65)**1.8;
- const orbit=g(u-p.eyeCentre,y-.047,.103,.077),brow=g(u-.132,y-.132,.123,.055);
- const cheek=g(u-.195,y+.055+p.cheekLift,.108,.102),temple=g(u-.25,y-.073,.12,.214);
- const hollow=g(u-.225,y+.177,.115,.078),chin=g(x,y+.294,.123,.082);
+ const orbit=g(u-p.eyeCentre,y-p.eyeY,.102,.074),brow=g(u-.132,y-p.browY,.121,.052);
+ const cheek=g(u-.201,y+.055+p.cheekLift,.102,.091),temple=g(u-.25,y-.073,.12,.214);
+ const hollow=g(u-.225,y+.177,.107,.076),chin=g(x,y+.294,.123,.082),jawPlane=g(u-.195,y+.235,.126,.109),malar=g(u-.215,y+.040+p.cheekLift,.095,.059);
  const mY=sculptMouthLine(p,x),mouthDist=y-mY,mt=clamp(u/p.mouthWidth),lipMask=(1-mt*mt)**.78;
- const lip=p.lip*(female?1.13:1),noseWidth=p.noseWidth*(look.nose==='broad'?1.15:look.nose==='button'?.90:1),tipY=-.055+p.noseLength+(look.nose==='button'?.009:0);
+ const lip=p.lip*(female?1.10:1),noseWidth=p.noseWidth*(look.nose==='broad'?1.15:look.nose==='button'?.90:1),tipY=-.055+p.noseLength+(look.nose==='button'?.009:0);
  // Broad orbit transitions, smooth diamond cheek plane, attenuated
  // nasolabial fold. Lips form the model, not floating primitives.
- Z+=mask*(.022*temple-.018*orbit+.015*brow+p.cheek*cheek-.0045*hollow+(p.chinFront+.008)*chin
-   +.014*g(x,y-p.mouthY-.015,.153,.092)-.004*g(x,y-p.mouthY-.066,.024,.029)
-   +lipMask*(lip*.78*g(0,mouthDist-.012,1,.016)+lip*.92*g(0,mouthDist+.016,1,.020)-.0037*g(0,mouthDist,1,.0045))
+ Z+=mask*((.019+p.temple)*temple-.022*orbit+.013*brow+p.cheek*cheek+p.cheekPlane*malar-.007*hollow+(p.chinFront+.006)*chin+p.jawDepth*jawPlane
+   +.010*g(x,y-p.mouthY-.015,.151,.082)-.007*g(x,y-p.mouthY-.064,.022,.027)
+   +lipMask*(lip*p.upperLip*(.68+.18*Math.exp(-(((mt-.22)/.18)**2)))*g(0,mouthDist-.012,1,.014)+lip*p.lowerLip*.84*g(0,mouthDist+.014,1,.018)-.0039*g(0,mouthDist,1,.0039))
    -.0048*g(u-p.mouthWidth,mouthDist,.022,.017));
  // Continuous sculpted nasal pyramid: narrower bridge, well-defined but
  // soft tip, alae and shallow undercut as a natural silhouette.
- Z+=mask*(p.noseBridge*g(x,y-.027,noseWidth*.76,.107)
-   +p.noseTip*(look.nose==='button'?.84:1)*g(x,y-tipY,noseWidth,.046)
-   +p.ala*g(u-noseWidth*.79,y-tipY+.021,noseWidth*.47,.025)
-   -.006*g(u-noseWidth*.73,y-tipY+.038,.014,.010)
-   +.009*g(x,y-tipY+.037,.020,.019)-.004*g(u-noseWidth*1.3,y-tipY+.034,.015,.021));
+ const curvedBridge=p.noseShape==='aquiline'?.015*g(x,y-.000,noseWidth*.74,.065):p.noseShape==='broad'?.008*g(x,y-.013,noseWidth*.92,.080):0;
+ const tipWidth=noseWidth*(p.noseShape==='button'?1.15:p.noseShape==='upturned'?.88:p.noseShape==='aquiline'?.90:1);
+ const bridgeX=Math.exp(-((x/(noseWidth*.77))**4)),bridgeY=Math.exp(-(((y-.028)/.105)**2));
+ const shapedTip=p.noseTip*(look.nose==='button'?.84:1)*g(x,y-tipY,tipWidth,.039);
+ Z+=mask*(p.noseBridge*bridgeX*bridgeY+curvedBridge+shapedTip
+   +p.ala*g(u-noseWidth*.82,y-tipY+.020,noseWidth*.50,.023)
+   -.008*g(u-noseWidth*.73,y-tipY+.038,.013,.010)
+   +.008*g(x,y-tipY+.037,.019,.016)-.0045*g(u-noseWidth*1.33,y-tipY+.032,.016,.024));
+ // Shape cheek and nostril planes continuously, with modest under-eye
+ // and smile crease accents rather than a diffuse nose blob.
+ Y+=mask*(p.cheekLift*.16*malar+.006*g(u-noseWidth*.54,y-tipY+.036,.035,.024));
  // Curve mouth loop topology smoothly around the authored expression.
  Y+=mask*g(0,y-p.mouthY,1,.073)*(.007*mt*mt-.006*x/p.mouthWidth*mt)*g(Math.max(0,u-p.mouthWidth),0,.075,1);
  return [x,Y,Z];

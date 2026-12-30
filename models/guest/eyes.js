@@ -1,25 +1,26 @@
-import {facePreset} from "./face-presets.js?v=1";
+import {facePreset} from "./face-presets.js?v=2";
+import {skinSurface} from "./portrait-materials.js?v=1";
 // A curved window over one painted iris per eye. The lids move over a fixed
 // eye-space UV field so neither the pupil nor the catchlights squash in a blink.
 const clamp=x=>Math.min(1,Math.max(0,x));
 const mix=(a,b,u)=>a+(b-a)*u;
 const g=(x,y,s,t)=>Math.exp(-(x*x/(s*s)+y*y/(t*t)));
-const irises={hazel:[151,101,38],brown:[128,66,29],green:[79,133,82],blue:[65,139,199],grey:[131,148,163]};
+const irises={hazel:[137,95,47],brown:[105,63,39],green:[83,124,88],blue:[64,132,183],grey:[122,140,153]};
 const maps=new Map();
 function eyeMap(name){
   if(maps.has(name))return maps.get(name);
   const size=256,pixels=new Uint8Array(size*size*4);
   const tint=irises[name]||irises.brown;
   for(let j=0;j<size;j++)for(let i=0;i<size;i++){
-    const x=(i-128)/43,y=(j-128)/43,r=Math.sqrt(x*x+y*y),a=Math.atan2(y,x);
-    const iris=clamp((1-r)*45),edge=.38+.62*clamp((.965-r)*10);
-    const spokes=1+.03*Math.sin(48*a+5*r)+.035*Math.sin(65*a-3*r)+.016*Math.cos(105*a);
-    const brightness=edge*spokes*(.82-.46*y+.12*Math.cos(r*14));
-    const pupil=clamp((.43-r)*35);
-    const white=clamp((.105-Math.hypot(x-.30,y-.35))*35)+.66*g(x+.41,y+.29,.060,.052);
-    const gloss=.17*g(x-.08,y-.61,.58,.24)+.12*g(x+.18,y+.77,.54,.105);
+    const x=(i-128)/38.2,y=(j-128)/38.2,r=Math.sqrt(x*x+y*y),a=Math.atan2(y,x);
+    const iris=clamp((1-r)*34),edge=.47+.53*clamp((.957-r)*11);
+    const spokes=1+.052*Math.sin(38*a+6*r)+.032*Math.sin(61*a-4*r)+.018*Math.cos(93*a+3*r);
+    const brightness=edge*spokes*(.93-.26*y+.11*Math.cos(r*13));
+    const pupil=clamp((.445-r)*32);
+    const white=clamp((.127-Math.hypot(x-.27,y-.38))*38)+.65*g(x+.38,y+.24,.069,.059);
+    const gloss=.10*g(x-.08,y-.63,.55,.22)+.068*g(x+.18,y+.77,.54,.105);
     for(let c=0;c<3;c++){
-      const rgb=mix([235,232,222][c],mix(tint[c]*brightness,[22,14,18][c],pupil),iris);
+      const rgb=mix([241,239,232][c],mix(tint[c]*brightness,[22,18,17][c],pupil),iris);
       pixels[4*(j*size+i)+c]=Math.min(255,Math.round(mix(rgb,255,clamp(white+gloss))));
     }
     pixels[4*(j*size+i)+3]=255;
@@ -29,7 +30,7 @@ function eyeMap(name){
 }
 
 export function makeEyes({B,scene,skinHead,add,material}){
-  const mat=material("cornea","#ffffff",.02,96),lid=material("orbit","#ffffff",.03);
+  const mat=material("cornea","#ffffff",.10,112),lid=material("orbit","#ffffff",.016,42);
   const liner=material("lash","#281514",.012),brows=material("arch","#241b18",.035);
   const texture=B.RawTexture.CreateRGBATexture(eyeMap("brown"),256,256,scene,true,false,B.Texture.TRILINEAR_SAMPLINGMODE);
   texture.wrapU=texture.wrapV=B.Texture.CLAMP_ADDRESSMODE;
@@ -67,9 +68,9 @@ export function makeEyes({B,scene,skinHead,add,material}){
         }
       }
       if(material===mat){
-        for(let k=0;k<p.length;k+=3){
-          normals[k]*=.45;normals[k+1]*=.30;normals[k+2]=.92;
-        }
+        // Real convex window normals, not a flattened billboard. Preserve
+        // the anatomical globe curvature and force outward normals.
+        for(let k=0;k<p.length;k+=3){if(normals[k+2]<0){normals[k]*=-1;normals[k+1]*=-1;normals[k+2]*=-1;}const len=Math.hypot(normals[k],normals[k+1],normals[k+2]);if(len>.001){normals[k]/=len;normals[k+1]/=len;normals[k+2]/=len;}}
       }
       mesh.updateVerticesData(B.VertexBuffer.PositionKind,p,true);
       mesh.updateVerticesData(B.VertexBuffer.NormalKind,normals);
@@ -90,38 +91,45 @@ export function makeEyes({B,scene,skinHead,add,material}){
       flourish=false;
       wing.mesh.setEnabled(false);
       const scale=({small:.92,large:1.08})[a.eyeSize]||1;
-      const width=preset.eyeWidth*(feminine?1.035:1)*scale;
+      const width=preset.eyeWidth*(feminine?1.018:1)*scale;
       const lift=preset.eyeLift+(({soft:-.005,lifted:.006})[a.eyeShape]??0);
       const openness=preset.eyeOpen*((({soft:1.07,lifted:.95})[a.eyeShape])||1);
       const thick=({fine:.63,bold:1.22})[a.brows]||1;
-      const cy=.047,centre=preset.eyeCentre;
+      const cy=preset.eyeY,centre=preset.eyeCentre;
+      const globeR=Math.max(.108,width*1.28),globeZ=depth(side*centre,cy)+.018-globeR;
+      function globe(x,y){
+        const dx=x-side*centre,dy=y-cy;
+        return globeZ+Math.sqrt(Math.max(.00001,globeR*globeR-dx*dx-dy*dy));
+      }
       function normalAt(x,y){
         const n=new B.Vector3(depth(x-.006,y)-depth(x+.006,y),depth(x,y-.006)-depth(x,y+.006),.012);
         return n.normalize().asArray();
       }
       for(let i=0;i<=columns;i++){
-        const t=2*i/columns-1,q=Math.max(0,1-t*t),arcH=q**.72;
+        const t=2*i/columns-1,q=Math.max(0,1-t*t),arcH=q**preset.eyeCurve;
         const x=side*(centre+t*width);
-        const base=cy+(lift+(feminine?.005:0))*t;
-        const top=base+(feminine?.044:.041)*arcH*(1-.16*t)*scale*openness;
-        const bottom=base-(feminine?.032:.029)*arcH*(1-.07*t)*scale*openness;
-        const zt=depth(x,top)+.002+.004*arcH,zb=depth(x,bottom)+.002+.0035*arcH;
-        const outerTop=top+.020*arcH,outerBottom=bottom-.014*arcH;
+        const base=cy+(lift+(feminine?.003:0))*t;
+        const arch=arcH*(1-preset.innerRound*.62*t);
+        const top=base+preset.eyeTop*1.16*(feminine?1.035:1)*arch*scale*openness;
+        const bottom=base-preset.eyeBottom*1.09*(feminine?1.026:1)*arcH*(1-.08*t)*scale*openness;
+        const zt=Math.min(depth(x,top)+.003+.022*q,Math.max(depth(x,top)+.0018,globe(x,top))+.0015*arcH),zb=Math.min(depth(x,bottom)+.003+.021*q,Math.max(depth(x,bottom)+.0015,globe(x,bottom))+.0012*arcH);
+        const outerTop=top+(.016+(preset.expression==='confident'?.004:0))*arcH,outerBottom=bottom-.012*arcH;
         upper.edgeNormals[i]=normalAt(x,outerTop);
         lower.edgeNormals[i]=normalAt(x,outerBottom);
-        const size=.274*scale*(feminine?1.07:1);
+        const size=.258*scale*preset.iris*(feminine?1.03:1);
         arc[i]={x,top,bottom,zt,zb,arcH,q,outerTop,outerBottom,
           zTop:depth(x,outerTop)-.001,zBottom:depth(x,outerBottom)-.001,
-          line:(feminine?.0065:.0055)*arcH*(1+t*.49),
-          u:.5+(x-side*(centre-.006))/size,cy,size};
+          line:(feminine?.0082:.0052)*arcH*(1+t*.53),
+          u:.5+(x-side*(centre-.002))/size,cy:cy+.007,size,globeZ,globeR,centre:side*centre,faceDepth:depth,sideT:t};
         // Broad inner brow, a higher arch on one side, then a tapered tail.
-        const v=.5-.5*Math.cos(i/columns*Math.PI),bx=side*(.048+.213*v);
-        const arch=preset.browArch+(feminine?.004:0)+(side===1?.003:0)+(a.brows==="arched"?.009:0);
-        const by=preset.browY+arch*Math.sin(v**1.33*3.43)-.010*v+.002*side+(feminine?.003:0);
-        const w=preset.brow*(feminine?.82:1)*thick*(1-v**2.1)*Math.min(1,(v*11)**.4);
+        const v=.5-.5*Math.cos(i/columns*Math.PI),bStart=centre-width-.006,bEnd=centre+width+.026,bx=side*mix(bStart,bEnd,v);
+        const browArch=preset.browArch+(feminine?.003:0)+(a.brows==="arched"?.009:0);
+        const by=preset.browY+browArch*Math.sin(v**1.17*Math.PI)+preset.browSlope*v
+          +preset.browInner*Math.exp(-(((v-.1)/.19)**2))+preset.browTail*v**3+side*preset.browAsym*(.67-.35*v)+(feminine?.003:0);
+        const w=preset.brow*(feminine?.83:1)*thick*(1-v**1.7)*Math.min(1,(v*10)**.45);
         for(let j=0;j<=brow.rows;j++){
-          const h=j/brow.rows,yy=by+w*(h-.5),shade=.73+.21*Math.sin(Math.PI*h)+.06*Math.sin(i*6+h*3);
-          brow.vertex(i,j,bx,yy,depth(bx,yy)+.001+.009*Math.sin(Math.PI*h)*Math.sin(Math.PI*v)**.4,shade);
+          const h=j/brow.rows,yy=by+w*(h-.5),shade=.87+.105*Math.sin(Math.PI*h)+.025*Math.sin(i*3+h*2);
+          brow.vertex(i,j,bx,yy,depth(bx,yy)+.001+.0045*Math.sin(Math.PI*h)*Math.sin(Math.PI*v)**.4,shade);
         }
       }
       brow.upload();
@@ -132,30 +140,32 @@ export function makeEyes({B,scene,skinHead,add,material}){
       if(Math.abs(lastBlink-b)<.0001)return;
       lastBlink=b;
       for(let i=0;i<=columns;i++){
-        const {x,top,bottom,zt,zb,arcH,q,outerTop,outerBottom,zTop,zBottom,line,u,cy,size}=arc[i];
+        const {x,top,bottom,zt,zb,arcH,q,outerTop,outerBottom,zTop,zBottom,line,u,cy,size,globeZ,globeR,centre,faceDepth,sideT}=arc[i];
         const lo=.24*b,hi=1-.76*b;
-        const depth=v=>mix(zb,zt,v)+.011*q*4*v*(1-v);
+        const depth=v=>{const y=mix(bottom,top,v),G=globeZ+Math.sqrt(Math.max(.00001,globeR*globeR-(x-centre)**2-(y-(cy-.007))**2));
+          const F=faceDepth(x,y);return Math.min(F+.0022+.024*q,Math.max(F+.0012,mix(zb,zt,v),G+.0014*q));};
         for(let j=0;j<=cornea.rows;j++){
           const h=j/cornea.rows,v=mix(lo,hi,h),y=mix(bottom,top,v);
-          const shade=1-.27*h**3-.022*(1-h)**5-.21*(1-q)**3;
-          cornea.vertex(i,j,x,y,depth(v),shade,shade*.99,shade*.985,u,.5+(y-cy-.004)/size);
+          const upperShadow=.17*h**3,corner=.07*(1-q)**3,inner=.045*Math.exp(-(((sideT+1)/.18)**2));
+          const shade=1-upperShadow-corner-.015*(1-h)**4;
+          cornea.vertex(i,j,x,y,depth(v),shade,shade*(1-inner),shade*(1-inner*.84),u,.5+(y-cy)/size);
         }
         const up=mix(bottom,top,hi),down=mix(bottom,top,lo);
         for(let j=0;j<=upper.rows;j++){
           const h=j/upper.rows,bulge=Math.sin(Math.PI*h)*arcH;
-          const tone=.93+.035*h-.006*bulge;
-          upper.vertex(i,j,x,mix(up,outerTop,h),mix(depth(hi),zTop,h)+.002*bulge,
+          const tone=.934+.050*h-.048*Math.exp(-(((h-.56)/.13)**2))*arcH;
+          upper.vertex(i,j,x,mix(up,outerTop,h),mix(depth(hi),zTop,h)+.004*bulge,
             tone,tone*(.96+.04*h),tone*(.98+.02*h));
         }
         for(let j=0;j<=lower.rows;j++){
           const h=j/lower.rows,bulge=Math.sin(Math.PI*h)*arcH;
-          const tone=.95+.045*Math.min(1,h*3);
+          const tone=.95+.042*Math.min(1,h*3)-.014*Math.sin(h*Math.PI)*arcH;
           lower.vertex(i,j,x,mix(down,outerBottom,h),mix(depth(lo),zBottom,h)+.001*bulge,
             tone,tone*(.97+.03*h),tone*(.98+.02*h));
         }
         for(let j=0;j<=lash.rows;j++){
           const h=j/lash.rows;
-          lash.vertex(i,j,x,up+(h-.46)*line,depth(hi)+arcH*(.004+.003*Math.sin(h*Math.PI)));
+          lash.vertex(i,j,x,up+(h-.46)*line,depth(hi)+arcH*(.0018+.0021*Math.sin(h*Math.PI)));
         }
       }
       if(flourish){
@@ -189,10 +199,10 @@ export function makeEyes({B,scene,skinHead,add,material}){
   let shade="brown",lastFit="",next=2.24,count=0;
   function apply(a,depth,key){
     if(a.eyes!==shade){shade=a.eyes;texture.update(eyeMap(shade));}
-    const base=B.Color3.FromHexString(a.skin);
-    lid.diffuseColor=base.scale(.826);lid.emissiveColor=base.scale(.117);
-    mat.diffuseColor.set(.91,.91,.91);mat.emissiveColor.set(.013,.011,.010);
-    brows.diffuseColor=B.Color3.FromHexString(a.hair).scale(.76);
+    const base=B.Color3.FromHexString(a.skin),tone=skinSurface(B,base,scene.imageProcessingConfiguration.toneMappingEnabled);
+    lid.diffuseColor=tone.diffuse;lid.emissiveColor=tone.emissive;
+    const park=scene.imageProcessingConfiguration.toneMappingEnabled,energy=park?.76:.96;mat.diffuseColor.set(energy,energy,energy);mat.emissiveColor.set(park?.038:.026,park?.037:.025,park?.035:.024);
+    const h=B.Color3.FromHexString(a.hair);brows.diffuseColor=h.scale(.73);liner.diffuseColor=B.Color3.Lerp(new B.Color3(.18,.10,.08),h,.30).scale(a.gender==="female"?.78:.90);
     const fitKey=[key,a.eyeSize,a.eyeShape,a.brows].join('/');
     if(fitKey!==lastFit){for(const e of pair)e.fit(a,depth);lastFit=fitKey;}
   }
@@ -202,8 +212,8 @@ export function makeEyes({B,scene,skinHead,add,material}){
     if(t>.23)next=time+3.5+1.1*Math.cos(++count*2.57);
     const rest=1-walk;
     // Gaze shifts between small fixation points, with a slower head follow.
-    texture.uOffset=.037*Math.tanh(4*Math.sin(time*1.42))*rest;
-    texture.vOffset=.012*Math.sin(time*1.89)*rest-.016*flight;
+    texture.uOffset=.025*Math.tanh(4*Math.sin(time*1.42))*rest;
+    texture.vOffset=.008*Math.sin(time*1.89)*rest-.012*flight;
     for(let i=0;i<pair.length;i++){
       pair[i].blink(.5-.5*Math.cos(Math.PI*closed));
       pair[i].brow.position.y=.0020*Math.sin(time*2.7+i)*rest+.006*flight;

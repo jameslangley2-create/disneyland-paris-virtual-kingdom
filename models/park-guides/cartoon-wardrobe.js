@@ -105,11 +105,11 @@ export function applyCartoonPhoebe(scene,parts){
  // Real childlike proportions within the stylised visual style: smaller
  // overall height, narrow slim torso, larger rounded head, no adult sculpt.
  parts.root.scaling.scaleInPlace(.74);
- parts.head.scaling.scaleInPlace(1.24);
+ parts.head.scaling.scaleInPlace(1.24/.955);
  parts.head.position.y-=.065;
  // Existing centre-parted hair cap and scalp detail remain, replace only the
  // single ponytail bundle with two original flowing pigtails and satin bows.
- for(const m of parts.meshes)if(/^avatar-pony$/.test(m.name))m.setEnabled(false);
+ for(const m of parts.meshes)if(/^avatar-pony$/.test(m.name)||(m.metadata?.portraitHair==="ponytail"&&!m.metadata.crown))m.setEnabled(false);
  const {B,material,mesh,grid,ball}=garmentTools(scene,parts,"phoebe-cartoon");
  const hair=parts.materials.hair,bow=material("forest-green-bow","#174c37",.12),bowFold=material("bow-knot","#103627",.07);
  const parent=parts.head;

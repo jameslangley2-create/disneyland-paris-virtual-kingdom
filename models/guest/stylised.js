@@ -1,13 +1,17 @@
-import {loadExplorer} from "../../avatar.js?v=portrait6";
+import {loadExplorer} from "../../avatar.js?v=portrait7";
 export {fittingRoom,lightRoom,contactShadow} from "./fitting.js?v=facepreset1";
 export {backCrest} from "./tailoring.js";
 import {tailor} from "./tailoring.js";
-export {curls,puff,hairChoices,groomedStyles} from "./hair.js?v=portrait6";
-import {makeEyes} from "./eyes.js?v=portrait6";
-import {facePreset,normalizeFacePreset} from "./face-presets.js?v=1";
-import {headTopology,sculptPresetPositions,sculptMouthLine} from "./sculpted-head.js?v=1";
+export {curls,puff,hairChoices,groomedStyles} from "./hair.js?v=portrait7";
+import {makeEyes} from "./eyes.js?v=portrait7";
+import {facePreset,normalizeFacePreset} from "./face-presets.js?v=2";
+import {headTopology,sculptPresetPositions,sculptMouthLine} from "./sculpted-head.js?v=2";
+import {prepareBakedPortraits} from "./portrait-baked.js?v=art2";
+import {portraitSkinColor,skinSurface} from "./portrait-materials.js?v=1";
+export {portraitSkinColor} from "./portrait-materials.js?v=1";
 
-export const model=await loadExplorer(new URL("./stylised.glb",import.meta.url));
+const compactPortrait=!!globalThis.window?.matchMedia?.("(pointer:coarse)")?.matches;
+export const [model]=await Promise.all([loadExplorer(new URL("./stylised.glb",import.meta.url)),prepareBakedPortraits({compact:compactPortrait})]);
 for(const name of ["head","torso","arm","sleeve","leg"]){
   if(!model[name]?.positions.length || !model[name].indices.length)throw Error("Missing avatar geometry: "+name);
 }
@@ -92,6 +96,9 @@ export function fitBody(p,a){
   p.neck.position.y=-.028;
   p.head.scaling.set(female?(real?.641:.652):(real?.652:.667),
     female?(real?.633:.626):(real?.641:.630),real?.626:.642);
+  // Slightly more mature cartoon head-to-body proportion; all existing
+  // hats, eyes, hair and earrings remain in the same common head rig.
+  p.head.scaling.scaleInPlace(.955);
   p.armPivots.forEach((arm,i)=>{
     arm.position.set((i?1:-1)*(female?(real?.339:.344):(real?.375:.386))*width,2.123,0);
     arm.scaling.set(limb*(female?.854:1)*(real?.918:1),1,limb*(female?.898:1)*(real?.941:1));
@@ -102,29 +109,31 @@ export function fitBody(p,a){
     p.ankles[i].scaling.x=(female?.931:1)*(real?.933:1)/leg.scaling.x;
   });
   for(const mesh of p.meshes){
-    if(mesh.name==="avatar-headband")mesh.scaling.set(.937,.94,1);
+    if(mesh.name==="avatar-headband"){mesh.scaling.set(.937,.94,1);mesh.position.y=a.hairStyle==="curly"?.042:0;}
     if(mesh.name==="avatar-ear-stud")mesh.setEnabled(a.earrings==="studs");
     if(mesh.name==="avatar-hoop")mesh.setEnabled(a.earrings==="hoops");
     if(mesh.name==="avatar-skirt")mesh.scaling.x=hips*(female?1.07:1);
-    if(mesh.name==="avatar-round-ear")mesh.position.y=a.hairStyle==="high curls"?.492:.459;
+    if(mesh.name==="avatar-round-ear")mesh.position.y=a.hairStyle==="curly"?.515:a.hairStyle==="high curls"?.492:.459;
     if(mesh.name==="avatar-bow-knot"||mesh.name==="avatar-bow-wing"){
       mesh.position.z=a.hairStyle==="curly"?.327:.206;
-      mesh.position.y=a.hairStyle==="curly"?.54:.51;
+      mesh.position.y=a.hairStyle==="curly"?.565:.51;
     }
   }
   p.root.metadata={stylised:true,detailPass:real?5:4};
   finishPlayerClothing(p,a);
   const outdoors=p.root.getScene().imageProcessingConfiguration.toneMappingEnabled;
-  p.fill.intensity=outdoors?(real?.63:.82):(real?.40:.31);
-  if(!outdoors)p.fill.direction.set(.04,.14,1);
+  p.fill.intensity=outdoors?(real?.65:.82):(real?.39:.31);
+  if(!outdoors)p.fill.direction.set(.06,.13,1);
   if(outdoors){
-    p.fill.groundColor.set(.44,.40,.42);
-    p.fill.direction.set(-.16,.20,1);
-    const {coat,coatEdge,pants,pantsEdge,hair,skin,complexion}=p.materials;
-    for(const m of [coat,coatEdge,pants,pantsEdge,hair,skin,complexion]){
+    p.fill.groundColor.set(.56,.53,.55);
+    p.fill.direction.set(-.12,.16,1);
+    const {coat,coatEdge,pants,pantsEdge,hair,skin,complexion,nails}=p.materials;
+    const swatch=BABYLON.Color3.FromHexString(a.skin),skinTone=skinSurface(BABYLON,swatch,true,true);
+    nails.diffuseColor=skinTone.diffuse.scale(1.035);nails.emissiveColor=skinTone.emissive;
+    for(const m of [coat,coatEdge,pants,pantsEdge,hair]){
       const c=m.diffuseColor;
-      const isSkin=m===skin||m===complexion,cap=real?(isSkin?.16:.112):.198;
-      const gain=real?(isSkin?.105+.21*Math.max(0,1-Math.max(c.r,c.g,c.b)):.04+.31*Math.max(0,1-Math.max(c.r,c.g,c.b)))
+      const cap=real?.112:.175;
+      const gain=real?(.04+.31*Math.max(0,1-Math.max(c.r,c.g,c.b)))
         :.065+.66*Math.max(0,1-Math.max(c.r,c.g,c.b));
       m.emissiveColor.set(Math.min(cap,c.r*gain),Math.min(cap,c.g*gain),Math.min(cap,c.b*gain));
     }
@@ -174,6 +183,23 @@ export function createFace(api){
   const blend=new B.MorphTargetManager(api.scene);
   blend.useTextureToStoreTargets=false;
   const smilePoints=base.slice(),smileNormals=new Float32Array(base.length);
+  let fittedPreset=facePreset("oval");
+  function softenFacialNormals(p,n){
+    const recipe=fittedPreset;
+    for(let i=0;i<p.length;i+=3){
+      const x=p[i],y=p[i+1],z=p[i+2];if(z<.12)continue;
+      const front=clamp((z-.12)/.125);
+      const nose=g(x,y+.077-recipe.noseLength,.088,.058);
+      const eye=g(Math.abs(x)-recipe.eyeCentre,y-recipe.eyeY,.095,.069);
+      const lips=g(x,y-recipe.mouthY,.135,.051);
+      // Edited shading normals are a traditional stylised character
+      // technique: smooth nasal/ocular bounce, preserving real silhouette
+      // and headwear/eyelid geometry rather than flattening the mesh.
+      const w=front*(.42*nose+.17*eye+.18*lips);
+      const X=n[i]*(1-w)+x*.58*w,Y=n[i+1]*(1-w)+.07*w,Z=n[i+2]*(1-w)+.98*w,L=Math.hypot(X,Y,Z)||1;
+      n[i]=X/L;n[i+1]=Y/L;n[i+2]=Z/L;
+    }
+  }
   function setSmile(){
     // Bind smile offsets to each newly shaped jaw. Babylon interpolates
     // positions and normals on the GPU while the lip colour follows the skin.
@@ -185,7 +211,7 @@ export function createFace(api){
       smilePoints[i+1]=positions[i+1]+.011*corner+.003*cheek;
       smilePoints[i+2]=positions[i+2]-.004*corner+.006*cheek;
     }
-    B.VertexData.ComputeNormals(smilePoints,head.getIndices(),smileNormals);
+    B.VertexData.ComputeNormals(smilePoints,head.getIndices(),smileNormals);softenFacialNormals(smilePoints,smileNormals);
     smile.setPositions(smilePoints);smile.setNormals(smileNormals);
     if(!blend.numTargets){blend.addTarget(smile);head.morphTargetManager=blend;}
   }
@@ -266,9 +292,9 @@ export function createFace(api){
   // Each preset is an independent authored lower skull, nose, cheek
   // and lip geometry with fixed ear/hat bind anchors.
   function sculpt(a){
-    const shaped=sculptPresetPositions(a);
+    fittedPreset=facePreset(a.face);const shaped=sculptPresetPositions(a);
     for(let i=0;i<positions.length;i++)positions[i]=shaped[i];
-    B.VertexData.ComputeNormals(positions,head.getIndices(),normals);
+    B.VertexData.ComputeNormals(positions,head.getIndices(),normals);softenFacialNormals(positions,normals);
     head.updateVerticesData(P,positions,true);head.updateVerticesData(N,normals);
     depth=frontSampler(head);fitNostrils(a,depth);setSmile();
   }
@@ -281,27 +307,29 @@ export function createFace(api){
       const x=positions[i],y=positions[i+1],z=positions[i+2],u=Math.abs(x);
       const front=clamp(z/.18),mouth=y-sculptMouthLine(preset,x),t=clamp(u/preset.mouthWidth);
       const taper=(1-t*t)**.68;
-      const lipWidth=mouth>0?.018+.004*Math.sin(t*5)**2:.023;
+      const lipWidth=mouth>0?(.015+.003*Math.sin(t*5)**2)*preset.upperLip:.020*preset.lowerLip;
       const lip=clamp((lipWidth*taper-Math.abs(mouth))/.006+.37)*clamp((preset.mouthWidth-u)/.012)*front;
       const slit=g(0,mouth,1,.0038)*clamp((preset.mouthWidth+.001-u)/.012)*front;
       const pit=g(u-preset.noseWidth*.73,y+.092-preset.noseLength,.011,.0045)*front;
-      const cheeks=g(u-.19,y+.038,.115,.072)*front;
-      const socket=g(u-.151,y-.081,.106,.065)*front;
-      const flush=cheeks+.88*g(x,y+.059,.062,.050)*front;
-      const corners=g(u-.125,mouth,.013,.010)*front;
-      const ao=1-.045*socket-.10*g(0,y-.289,1,.065)-.065*g(u-.32,y-.13,.054,.133)
-        -.043*g(x,y+.224,.087,.023)*front-.025*g(x,y+.092,.063,.022)*front-.075*corners;
+      const cheeks=g(u-.193,y+.040+preset.cheekLift*.35,.116,.067)*front;
+      const socket=g(u-preset.eyeCentre,y-preset.eyeY-.026,.097,.047)*front;
+      const blush=cheeks*.82+.45*g(x,y+.052-preset.noseLength,.055,.037)*front;
+      const coolUnderEye=.45*g(u-preset.eyeCentre,y-preset.eyeY+.044,.082,.035)*front;
+      const corners=g(u-preset.mouthWidth,mouth,.012,.011)*front;
+      const forehead=g(x,y-.215,.268,.108)*front,temple=g(u-.284,y-.14,.074,.127);
+      const ao=1-.027*socket-.033*forehead-.034*temple-.034*g(u-.32,y-.13,.054,.133)
+        -.034*g(x,y+.224,.087,.023)*front-.018*g(x,y+.092,.063,.022)*front-.063*corners;
       const beardMask=beardCoverage(beard,x,y);
       const fuzz=beardMask*clamp((z+.06)/.085)*(1-lip)*
         (beard==="stubble"?.20:beard==="heavy stubble"?.43:beard==="full beard"?.86:beard==="short boxed beard"?.79:beard?.includes("moustache")?.85:.73)*
         (.92+.08*Math.sin(Math.sin(i*1245.64)*498));
-      const tipLight=.035*g(x,y+.053-preset.noseLength,.052,.041)*front;
-      const tone=(ao+tipLight)*(1-.51*slit-.17*pit)*(1+.025*g(x,y+.055,.070,.040)*front);
+      const tipLight=.009*g(x,y+.053-preset.noseLength,.052,.041)*front;
+      const tone=(ao+tipLight)*(1-.49*slit-.15*pit)*(1+.012*g(x,y+.055,.070,.040)*front);
       const j=i/3*4;
       const pigment=lip*(mouth>0?1:.78)*(a.gender==="female"?1.35:.87);
-      colours[j]=tone*(1+.025*flush-.037*pigment)*(1-fuzz)+hairTone[0]*fuzz;
-      colours[j+1]=tone*(1-.016*flush-.025*socket-.144*pigment)*(1-fuzz)+hairTone[1]*fuzz;
-      colours[j+2]=tone*(1-.016*flush-.024*socket-.12*pigment)*(1-fuzz)+hairTone[2]*fuzz;
+      colours[j]=tone*(1+.030*blush-.008*pigment-.012*coolUnderEye)*(1-fuzz)+hairTone[0]*fuzz;
+      colours[j+1]=tone*(1-.032*blush-.016*socket-.165*pigment-.015*coolUnderEye)*(1-fuzz)+hairTone[1]*fuzz;
+      colours[j+2]=tone*(1-.007*blush+.016*coolUnderEye-.014*socket-.135*pigment)*(1-fuzz)+hairTone[2]*fuzz;
       colours[j+3]=1;
     }
     head.updateVerticesData(C,colours);
@@ -309,14 +337,15 @@ export function createFace(api){
   function apply(a){
     const tint=B.Color3.FromHexString(a.skin);
     complexion.diffuseTexture=a.freckles==="light"?flecks:pores;
-    complexion.diffuseColor=tint.scale(.828);complexion.emissiveColor=tint.scale(.114);
-    complexion.specularColor.set(.016,.014,.012);complexion.specularPower=48;
-    skin.diffuseColor=tint.scale(.842);skin.emissiveColor=tint.scale(.101);
-    skin.specularColor.set(.017,.015,.013);
-    inner.diffuseColor.set(tint.r*.75,tint.g*.63,tint.b*.58);
-    nostrilMat.diffuseColor=tint.multiply(new B.Color3(.62,.54,.49));nostrilMat.emissiveColor=tint.scale(.035);nostrilMat.backFaceCulling=false;
-    hair.specularColor.set(.14,.12,.105);hair.specularPower=39;
-    hair.diffuseColor.scaleInPlace(.94);hair.emissiveColor=hair.diffuseColor.scale(.105);
+    const outdoors=scene.imageProcessingConfiguration.toneMappingEnabled,faceTone=skinSurface(B,tint,outdoors),neckTone=skinSurface(B,tint,outdoors,true);
+    complexion.diffuseColor=faceTone.diffuse;complexion.emissiveColor=faceTone.emissive;
+    complexion.specularColor.set(.012,.011,.010);complexion.specularPower=54;
+    skin.diffuseColor=neckTone.diffuse;skin.emissiveColor=neckTone.emissive;
+    skin.specularColor.set(.014,.012,.011);
+    inner.diffuseColor.set(neckTone.diffuse.r*.86,neckTone.diffuse.g*.79,neckTone.diffuse.b*.75);inner.emissiveColor=neckTone.emissive.scale(.72);
+    nostrilMat.diffuseColor=faceTone.diffuse.multiply(new B.Color3(.70,.63,.61));nostrilMat.emissiveColor=faceTone.emissive.scale(.28);nostrilMat.backFaceCulling=false;
+    hair.specularColor.set(.18,.155,.132);hair.specularPower=62;
+    hair.diffuseColor.scaleInPlace(.91);hair.emissiveColor=hair.diffuseColor.scale(.095);
     const key=[a.face,a.gender,a.nose].join("/");
     if(last!==key){sculpt(a);last=key;}
     const tone=[a.beard,a.hair,a.skin,a.gender,key].join("/");
@@ -325,7 +354,7 @@ export function createFace(api){
   }
   function pose(time,walk,flight,breath){
     eyes.pose(time,walk,flight);
-    skinHead.position.y=2.605+.006*breath;
+    skinHead.position.y=2.596+.006*breath;
     skinHead.rotation.z=.021*Math.sin(time*.91)*(1-walk);
     skinHead.rotation.y+=.029*Math.tanh(3*Math.sin(time*1.42-.46))*(1-walk);
     skinHead.rotation.x+=.002;
@@ -351,10 +380,11 @@ function skinTexture(B,scene,freckles){
     for(let i=0;i<n*n;i++){
       const x=i%n/n-.5,y=Math.floor(i/n)/n-.5;
       const pore=random()<.038?2+random()*11:0;
-      const grain=252+(random()-.5)*5-pore;
-      const islands=(Math.sin(x*97+y*59)*Math.sin(y*129-x*71))*.65;
+      const grain=252+(random()-.5)*3-pore*.55;
+      const islands=(Math.sin(x*61+y*38)*Math.sin(y*85-x*47))*.75;
+      const cheekColour=2.7*g(Math.abs(x)-.187,y+.042,.105,.075),softPatch=1.5*Math.sin(x*23+y*17)*Math.cos(y*15-x*21);
       const spot=freckles&&random()<.026*g(Math.abs(x)-.148,y+.038,.142,.038)?7+random()*34:0;
-      pixels.set([grain+islands-spot*.58,grain-islands*.4-spot,grain-islands*.8-spot*1.08,255],4*i);
+      pixels.set([grain+islands+cheekColour*.21+softPatch-spot*.58,grain-islands*.4-cheekColour-softPatch*.25-spot,grain-islands*.8-cheekColour*.28-softPatch*.33-spot*1.08,255],4*i);
     }
     skinPixels.set(key,pixels);
   }

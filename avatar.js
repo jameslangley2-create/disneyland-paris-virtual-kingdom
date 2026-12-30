@@ -1,4 +1,4 @@
-import {PORTRAIT_HAIR_STYLES,buildPortraitHair} from "./models/guest/portrait-hair.js?v=1";
+import {PORTRAIT_HAIR_STYLES,buildPortraitHair} from "./models/guest/portrait-hair.js?v=art2";
 import {MOTORS_TOPS,MOTORS_BOTTOMS,isMotorsHat,createMainStreetCollection} from "./models/guest/main-street-collection.js?v=1";
 import {SORCERER_FLEECE_STYLE,buildSorcererFleece} from "./models/guest/sorcerer-fleece.js?v=1";
 import {PIRATE_TREASURE_HAT_STYLE,buildPirateTreasureHat} from "./models/guest/pirate-treasure-hat.js?v=1";
@@ -502,6 +502,16 @@ export function createExplorer(scene, player, appearance, simple = false, studio
   }
   const fibreMap=B.RawTexture.CreateRGBATexture(fibres,128,128,scene,true,false,B.Texture.TRILINEAR_SAMPLINGMODE);
   hair.diffuseTexture=fibreMap;
+  if(studio&&!simple){
+    // Original neutral strand relief follows each lock's longitudinal UV
+    // flow. One tiny mipmapped normal map, no expensive shader or external
+    // photographs. The larger sculpted volumes carry primary highlights.
+    const n=128,h=new Float32Array(n*n),rgba=new Uint8Array(n*n*4);
+    for(let y=0;y<n;y++)for(let x=0;x<n;x++){const u=x/n,v=y/n,flow=u+.018*Math.sin(v*2*Math.PI)+.006*Math.sin(v*6*Math.PI);
+      h[y*n+x]=.014*Math.sin(flow*(Math.PI*2)*23)+.010*Math.sin(flow*(Math.PI*2)*41+.6*Math.sin(v*5))+.004*Math.cos(flow*(Math.PI*2)*57-v*8);}
+    for(let y=0;y<n;y++)for(let x=0;x<n;x++){const dx=h[y*n+(x+1)%n]-h[y*n+(x+n-1)%n],dy=h[((y+1)%n)*n+x]-h[((y+n-1)%n)*n+x],r=Math.sqrt(1+dx*dx+dy*dy);rgba.set([128-127*dx/r,128-127*dy/r,128+127/r,255],4*(y*n+x));}
+    const tex=B.RawTexture.CreateRGBATexture(rgba,n,n,scene,true,false,B.Texture.TRILINEAR_SAMPLINGMODE);tex.name="guest-hair-strand-relief";tex.gammaSpace=false;tex.level=.23;hair.bumpTexture=tex;
+  }
   // A sculpted cap follows the head and the actual front/side/back hairline.
   const hairProfile=[[-.23,.301,.279,0,.012],[-.12,.369,.330,0,-.004],[.015,.404,.366,0,-.010],[.16,.390,.370,0,-.014],[.28,.35,.335,0,-.018],[.37,.29,.284,0,-.023],[.43,.19,.195,0,-.023],[.465,.07,.077,0,-.025],[.475,.003,.003,0,-.025]];
   const scalpPoint=(u,v)=>{
@@ -596,14 +606,14 @@ export function createExplorer(scene, player, appearance, simple = false, studio
     const a=t*5.96,x=.279*Math.cos(a),z=.247*Math.sin(a);
     return [[x,.226,z,.043],[x*.94,.346,z,.073],[x*.82+.035,.447,z*.83,.058],[x*.91+.094,.484+.064*Math.sin(4*i),z*.65-.071,.002]];
   })));
-  const curls=studio?studio.curls(locks):locks("soft-curl",strands(26,(i,t)=>{
+  const curls=studio?null:locks("soft-curl",strands(26,(i,t)=>{
     const a=2.4*i,r=.339*Math.sqrt(t);
     return strands(9,(j,u)=>{
       const twist=6.7*u+i;
       return [r*Math.cos(a)+.064*Math.sin(twist),.456-.208*t+.061*Math.cos(twist),r*Math.sin(a)+.047*Math.sin(twist+.8),j===8?.005:.058];
     });
   }));
-  groups.curly.push(curls);
+  if(curls)groups.curly.push(curls);
   const puff=studio?.puff(locks);
   if(puff)groups["high curls"]=[temples,...puff.parts];
   // Shirt insert hugs the front surface; jacket edges and actual seam geometry.
@@ -1032,7 +1042,7 @@ export function createExplorer(scene, player, appearance, simple = false, studio
     return [[0,.242,-.302,.048],[.047*Math.cos(a),.21,-.43+.05*Math.sin(a),.043],[.095*Math.cos(a),-.054,-.498+.08*Math.sin(a),.065],[.081*Math.cos(a),-.406,-.473+.076*Math.sin(a),.057],[.11*Math.cos(a),-.652+.041*Math.sin(i),-.574,.003]];
   }))];
   groups.bob=studio?[]:[part,cascade("bob",.618,false)];
-  groups["side part"]=[temples,locks("part",strands(9,(i,t)=>[
+  groups["side part"]=studio?[]:[temples,locks("part",strands(9,(i,t)=>[
     [.19,.305+.09*t,.21-.09*t,.016],[.094,.34+.112*t,.309-.15*t,.044],
     [-.103,.292+.18*t,.343-.16*t,.05],[-.26,.207+.171*t,.268-.137*t,.045],
     [-.348,.056+.17*t,.139-.11*t,.003]
@@ -1046,15 +1056,33 @@ export function createExplorer(scene, player, appearance, simple = false, studio
     groups["layered waves"]=[];
   }
   const builtPortraitHair=new Set();
+  // On a phone retain only the two most recently selected authored
+  // hairstyles. A fitting-room user can cycle all styles without retaining
+  // every GPU vertex buffer; the shared packed CPU asset remains reusable.
+  const compactPortraitCache=!!globalThis.window?.matchMedia?.("(pointer:coarse)")?.matches;
   function ensurePortraitHair(style){
-    if(!studio||!PORTRAIT_HAIR_STYLES.includes(style)||builtPortraitHair.has(style))return;
+    if(!studio||!PORTRAIT_HAIR_STYLES.includes(style))return;
+    if(builtPortraitHair.has(style)){
+      builtPortraitHair.delete(style);builtPortraitHair.add(style);return;
+    }
+    if(compactPortraitCache&&builtPortraitHair.size>=2){
+      const oldest=builtPortraitHair.values().next().value;
+      for(const mesh of groups[oldest]||[]){
+        if(mesh.metadata?.portraitHair!==oldest)continue;
+        // The action manager is shared with all parts of a remote player.
+        // Disposing a cached hair part must not dispose that shared picker.
+        mesh.actionManager=null;const i=meshes.indexOf(mesh);if(i>=0)meshes.splice(i,1);mesh.dispose(false,false);
+      }
+      groups[oldest]=[];builtPortraitHair.delete(oldest);
+    }
     builtPortraitHair.add(style);
     const peerAction=root.getChildMeshes().find(m=>m.isPickable&&m.actionManager)?.actionManager;
     const parts=buildPortraitHair({B,scene,skinHead,hair,add,simple:simple||!!globalThis.window?.matchMedia?.("(pointer:coarse)")?.matches,style});
     for(const mesh of parts){if(peerAction){mesh.isPickable=true;mesh.actionManager=peerAction;}}
     // Reuse the short temples with classic only. Other styles already
     // carry their own continuous crown and lower fall.
-    groups[style]=style==="classic"?[temples,...parts]:parts;
+    for(const mesh of groups[style]||[])mesh.setEnabled(false);
+    groups[style]=style==="classic"||style==="side part"?[temples,...parts]:parts;
   }
   root.scaling.set(simple?.84:.83,simple?1:.965,simple?.93:.94);
   skinHead.position.y=2.59;

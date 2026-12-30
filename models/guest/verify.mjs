@@ -108,7 +108,7 @@ for(const face of ["oval","angular","round"])for(const kit of kits)for(const ski
   assert.equal(find("avatar-jacket-embroidery")[0].isEnabled(),kit.id==="park");
   assert.equal(find("avatar-high-curls")[0].isEnabled(),a.hairStyle==="high curls"&&kit.id==="park");
   assert.equal(head.material.diffuseTexture.name,a.freckles==="light"?"guest-skin-freckles":"guest-skin-plain");
-  assert.equal(head.material.diffuseColor.toHexString(),B.Color3.FromHexString(skin).scale(.828).toHexString());
+  assert.equal(head.material.diffuseColor.toHexString(),studio.portraitSkinColor(B,B.Color3.FromHexString(skin)).toHexString());
   assert(vertices(head).every(Number.isFinite));
   assert(head.morphTargetManager.getTarget(0).getPositions().every(Number.isFinite));
   assert(eyes.every(m=>vertices(m).every(Number.isFinite)));

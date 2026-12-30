@@ -8,7 +8,7 @@ import {FACE_PRESET_IDS,FACE_PRESET_LABELS,normalizeFacePreset} from '../models/
 import {PORTRAIT_HAIR_STYLES} from '../models/guest/portrait-hair.js';
 const B=globalThis.BABYLON=createRequire(import.meta.url)(process.env.BABYLON_LOCAL_JS?resolve(process.env.BABYLON_LOCAL_JS):'babylonjs');
 const oldFetch=globalThis.fetch;globalThis.fetch=async u=>new Response(await readFile(u));
-const {createExplorer}=await import('../avatar.js?v=portrait6');const studio=await import('../models/guest/stylised.js?v=portrait6');
+const {createExplorer}=await import('../avatar.js?v=portrait7');const studio=await import('../models/guest/stylised.js?v=portrait7');
 globalThis.fetch=oldFetch;
 const {applyGuestMeetPose,meetLocations}=await import('../models/meet-greets/meet-greets.js');
 const {createCaseysEating}=await import('../models/caseys/food.js');
@@ -29,7 +29,8 @@ function spanAt(mesh,p){
  return Math.min(p.x-left,right-p.x);
 }
 function localPoint(from,to,p){return B.Vector3.TransformCoordinates(B.Vector3.TransformCoordinates(p,from.computeWorldMatrix(true)),to.computeWorldMatrix(true).clone().invert());}
-const counters={looks:0,hats:0,poses:0};
+const counters={looks:0,hats:0,poses:0,baked:0};
+const bakedStyles=['classic','curly','long','layered waves','long curls','bob','curly bob'];
 for(const compact of [false,true]){
  globalThis.window={matchMedia:()=>({matches:compact}),addEventListener(){},removeEventListener(){},devicePixelRatio:1};
  const engine=new B.NullEngine();engine.createCanvas=(w,h)=>new OffscreenCanvas(w,h);const scene=new B.Scene(engine);
@@ -48,8 +49,9 @@ for(const compact of [false,true]){
  // Warm all lazy portrait styles, then ensure repeating selections reuse
  // mesh/material buffers rather than appending duplicates.
  for(const hairStyle of Object.keys(p.groups))p.apply({...base,hairStyle});
+ for(const hairStyle of bakedStyles){p.apply({...base,hairStyle,hat:'none'});const baked=p.meshes.find(m=>m.isEnabled()&&m.metadata?.portraitHair===hairStyle&&m.metadata?.bakedByBlender);assert(baked,hairStyle+' actual fused Blender asset');assert.equal(baked.metadata.lod,compact?'compact':'desktop');assert(baked.getTotalIndices()/3<=(compact?11200:18800));counters.baked++;}
  p.apply(base);let warm=p.meshes.length;
- for(let i=0;i<3;i++)for(const hairStyle of PORTRAIT_HAIR_STYLES){p.apply({...base,hairStyle});assert.equal(p.meshes.length,warm);}
+ for(let i=0;i<3;i++)for(const hairStyle of PORTRAIT_HAIR_STYLES){p.apply({...base,hairStyle});if(compact){assert(new Set(p.meshes.map(m=>m.metadata?.portraitHair).filter(Boolean)).size<=2);assert(p.meshes.length<=warm+5);}else assert.equal(p.meshes.length,warm);}
  const slots=['average','slim','athletic','muscular'];let index=0,maxTriangles=0;
  const meet=meetLocations.find(m=>m.id==='donald');
  for(const gender of ['male','female'])for(const face of FACE_PRESET_IDS)for(const build of slots){
