@@ -216,8 +216,11 @@ export function createExplorer(scene, player, appearance, simple = false, studio
   const upper=node("upper-body",spine,0,-1.29,0);
   const wrists=[],grips=[],ankles=[],soleRings=[];
   const nails=m("nails",appearance.skin,.16,66);
-  const skinHead=node("head-rig",upper,0,2.62,0);
   const torsoRig=node("torso-rig",upper,0,0,0);
+  // Keep the head and headwear attached to torso posing without inheriting
+  // body-build width/depth scaling (which would distort the face/hats).
+  const headFollow=node("head-torso-follow",upper,0,0,0);
+  const skinHead=node("head-rig",headFollow,0,2.62,0);
   const armPivots=[],legPivots=[],elbowPivots=[],kneePivots=[];
   // Stylised human silhouette: taller limbs, natural waist, rounded jaw and softly sculpted face.
   const jacketProfile=[
@@ -241,8 +244,8 @@ export function createExplorer(scene, player, appearance, simple = false, studio
   const neck=loft("neck",studio?[
     [2.19,.145,.12,0,.003],[2.26,.181,.145,0,.003],[2.30,.151,.127,0,-.003],
     [2.365,.124,.118,0,-.009],[2.42,.129,.118,0,-.008],[2.46,.142,.123,0,-.004],
-    [2.50,.066,.060,0,.001]
-  ]:[[2.19,.125,.108,0,.006],[2.27,.15,.124,0,.006],[2.43,.131,.12,0,.006],[2.50,.038,.042,0,.006]],skin,torsoRig,
+    [2.50,.120,.110,0,.001],[2.555,.071,.068,0,.001]
+  ]:[[2.19,.125,.108,0,.006],[2.27,.15,.124,0,.006],[2.43,.131,.12,0,.006],[2.50,.105,.099,0,.006],[2.555,.062,.061,0,.006]],skin,torsoRig,
     studio?(x,y,z,a)=>[x,y,z+.004*Math.cos(a*2)*Math.exp(-(((y-2.36)/.072)**2))]:null,32,20);
   function frontSampler(mesh,sign=1){
     const triangles=mesh.getIndices(),positions=mesh.getVerticesData(B.VertexBuffer.PositionKind);
@@ -1112,6 +1115,10 @@ export function createExplorer(scene, player, appearance, simple = false, studio
   }
   let previousY=0,airTime=0,landTime=1,impact=0,lean=0;
   function syncPoseJoints(){
+    // Meet-and-greet emotes rotate torsoRig (rather than the common spine).
+    // Copy that transform to the head's unscaled parent every pose frame.
+    headFollow.position.copyFrom(torsoRig.position);
+    headFollow.rotation.copyFrom(torsoRig.rotation);
     for(const {bend,joint,waist} of limbBones){
       bend.setRotation(new V(joint.rotation.x,0,0),B.Space.LOCAL);
       if(waist)waist.setRotation(new V(-joint.parent.rotation.x,0,0),B.Space.LOCAL);
