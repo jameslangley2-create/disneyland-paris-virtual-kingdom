@@ -8,7 +8,7 @@ globalThis.OffscreenCanvas=class{constructor(w,h){this.width=w;this.height=h;thi
 const engine=new B.NullEngine();engine.createCanvas=(w,h)=>new OffscreenCanvas(w,h);
 const scene=new B.Scene(engine),{buildCaseysRoom}=await import('./room.js');
 const root=buildCaseysRoom(scene);assert(!root.isEnabled());assert(root.metadata.caseysCorner);
-const meshes=root.getChildMeshes();assert(meshes.length>=12&&meshes.length<40);
+const meshes=root.getChildMeshes();assert(meshes.length>=12&&meshes.length<70);
 let triangles=0,verts=0;
 for(const mesh of meshes){
  assert(Array.from(mesh.getVerticesData(B.VertexBuffer.PositionKind)).every(Number.isFinite),mesh.name);

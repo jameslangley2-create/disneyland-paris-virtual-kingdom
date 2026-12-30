@@ -1,3 +1,4 @@
+import {createCaseysChallenge} from "./models/caseys/challenge.js?v=1";
 import {anniversaryDialogue} from "./models/pins/anniversary.js?v=1";
 import {mountPortal} from "./ui/portal/portal.js?v=2";
 import {createJungleCruise} from "./models/jungle-cruise/game.js?v=3d1";
@@ -41,7 +42,7 @@ import {villageStreet,villageBuildings,villageBenches,villageBlocks,villageCamer
 import { resortBackdrop } from "./resort.js?v=5";
 import { daylightSky, lanterns } from "./daylight.js?v=2";
 import { buildGardens } from "./gardens.js?v=park04";
-import {hubBenches,promenadeBenches,gardenFootprints,gardenFixtures,promenadeBoxes,promenadeCircles,boxBlocks,circleBlocks,nearestSeat,seatPosition,standPosition,worldPoint} from "./park-collision.js?v=2";
+import {hubBenches,promenadeBenches,gardenFootprints,gardenFixtures,promenadeBoxes,promenadeCircles,boxBlocks,circleBlocks,nearestSeat,seatPosition,standPosition,worldPoint} from "./park-collision.js?v=caseysterrace1";
 import {buildFantasiaGardens} from "./models/fantasia-gardens/gardens.js?v=garden7";
 import {pond,floral,hotelApron,gardenApproachPaths,sideGalleryPaths,sideBeds,parterres,streamGardens,viewGazebos,hotel,admissionPosts,admissionLanes,gateLeafBlocks,station,stationBlocks,stationPlaza,stationPlazaPlanters,stationPlazaBlocks,stationPlazaCameraRadius,gardenBlocks,admissionBlocks,atAdmission,gardenCameraRadius} from "./models/fantasia-gardens/layout.js?v=garden7";
 import {buildAdmission} from "./models/admission/admission.js?v=station3";
@@ -65,8 +66,8 @@ import {room as lobbyRoom,roomSpawn,lobbyReturn,lobbyEntry,lobbyBlocks,lobbyEntr
 import { finishEsplanade } from "./esplanade-materials.js?v=03";
 import {getLanyardVisible,setLanyardVisible} from "./models/guest/rigged/actor.js?v=1";
 import {createExplorer,prepareClassic} from "./avatar.js?v=piratehat1";
-import {parkNews} from "./models/esplanade/park-news.js?v=admissionpass1";
-import {pavilionClock,newsPoster,standards} from "./models/esplanade/details.js?v=admissionpass1";
+import {parkNews} from "./models/esplanade/park-news.js?v=caseysrelease1";
+import {pavilionClock,newsPoster,standards} from "./models/esplanade/details.js?v=caseysrelease1";
 import {amongFlowers} from "./models/esplanade/court.js";
 import {buildAdvertisingBoards,advertisingBlocks,advertisingCameraRadius} from "./models/esplanade/advertising.js?v=piratead1";
 import {buildFountain,fountainRadius} from "./models/esplanade/fontaine.js?v=seats1";
@@ -80,22 +81,25 @@ import {buildMainStreetFacades} from "./models/main-street/facades.js?v=shopfron
 import {buildMainStreetArcades} from "./models/main-street/arcades.js?v=2";
 import {arcadeBlocks,arcadeAt,arcadeMap,arcadeCameraRadius} from "./models/main-street/arcade-layout.js?v=2";
 import {hotelPin,hotelReceptionist,purchaseHotelPin} from "./models/hotel-lobby/reception.js?v=1";
-import {buildCaseysRoom} from "./models/caseys/room.js?v=1";
+import {buildCaseysRoom} from "./models/caseys/room.js?v=caseysterrace1";
+import {buildCaseysTerrace} from "./models/caseys/terrace.js?v=caseysterrace1";
+import {terraceBounds,terraceTables,terraceSeats,terraceBlocks,peerAtTerraceSeat,terraceSeatLoser} from "./models/caseys/terrace-layout.js?v=caseysterrace1";
 import {caseysRoom,caseysSpawn,caseysReturn,nearCaseysEntry,nearCaseysExit,caseysBlocks,caseysCameraRadius,drawCaseysMap} from "./models/caseys/layout.js?v=map2";
-import {caseysPin,caseysAttendant,purchaseCaseysPin} from "./models/caseys/attendant.js?v=price50";
-import {createWorldMusic,inMusicArea} from "./audio/room-music.js?v=garden7";
+import {renderCaseysMenu,purchaseGuestHotDog,createCaseysEating} from "./models/caseys/food.js?v=1";
+import {caseysPin,caseysAttendant,purchaseCaseysPin} from "./models/caseys/attendant.js?v=caseysfood1";
+import {createWorldMusic,inMusicArea} from "./audio/room-music.js?v=caseysmusic1";
 import {onlineConfig} from "./online/config.js?v=social-profile1";
-import {createAccountController} from "./online/account.js?v=retroportal1";
+import {createAccountController} from "./online/account.js?v=caseysfood1&prev=retroportal1";
 import {localGuestPreviewAllowed,canEnterPark,entryGateView} from "./online/entry-gate.js?v=1";
-import {createSocialPresence} from "./online/social-presence.js?v=jungleDock1";
+import {createSocialPresence} from "./online/social-presence.js?v=caseysterrace1";
 import {roomForWorld,socialGroundY} from "./online/social-rooms.js?v=jungleDock1";
-import {createPeerAvatar} from "./online/peer-avatar.js?v=piratestreasure1";
+import {createPeerAvatar} from "./online/peer-avatar.js?v=caseysterrace1";
 import {createSocialUI} from "./online/social-ui.js?v=public-profile1";
 import {fetchPublicCharacter} from "./online/public-profile.js?v=piratestreasure1";
 import {createCharacterProfile} from "./ui/character-profile.js?v=mapless1";
 import {renderShopCatalogue} from "./ui/emporium-shop.js?v=vmk-catalogue1";
 import {catalogueFor,shopForGuide,outdoorShopPoints} from "./ui/shop-catalogue.js?v=anniversary1";
-import {pinById,pinArtwork} from "./models/pins/catalogue.js?v=anniversary1";
+import {pinById,pinArtwork} from "./models/pins/catalogue.js?v=caseyschallenge1";
 import {normalizeProfile,applyAccountEconomy,createOperationQueue} from "./online/progress.js?v=1";
 import {createMeetGreets,greetingIds} from "./models/meet-greets/meet-greets.js?v=rigged-avatar1";
 import {meetHandlers,meetQueues} from "./models/meet-greets/queues.js?v=encounters2";
@@ -186,7 +190,7 @@ function fillSettings(values){
     document.getElementById("pref-"+key)[options[key]?"value":"checked"]=values[key];
   }
 }
-function openGameSettings(){if(admissionScan)return;fillSettings(prefs);settings.showModal();}
+function openGameSettings(){if(caseysChallengeActive())return;if(admissionScan)return;fillSettings(prefs);settings.showModal();}
 document.getElementById("open-settings").addEventListener("click",openGameSettings);
 document.getElementById("close-settings").addEventListener("click",()=>settings.close());
 document.getElementById("reset-settings").addEventListener("click",()=>fillSettings(defaults));
@@ -343,7 +347,7 @@ function page(n){
   }
   focusPreview(!!studio&&n===0&&editorMode!=="wardrobe");
 }
-function openCreator(mode="both"){
+function openCreator(mode="both"){if(caseysChallengeActive())return;
   if(admissionScan)return;
   editing=!!state.avatar.starter;editorMode=editing?mode:"both";
   socialUI?.close();multiplayer?.update({visible:false});
@@ -990,7 +994,7 @@ for(const side of [-1,1]){
     const tex=new BABYLON.DynamicTexture("sign-texture",{width:512,height:128},scene,false); tex.uScale=-1; tex.uOffset=1; tex.hasAlpha=true; tex.drawText(sign, null, 88, "bold 58px Georgia", "#35271d", "transparent", true); const tm=new BABYLON.StandardMaterial("sign-mat",scene); tm.diffuseTexture=tex; tm.emissiveColor=new BABYLON.Color3(.5,.4,.25); tm.backFaceCulling=false; label.material=tm;
     return root;
   }
-  let mainStreet=null,arcades=null;
+  let mainStreet=null,arcades=null,caseysTerrace=null;
   // All decorative buildings and the two covered arcades share the walkable
   // outside world. No scene changes, teleporting or purchase required.
   try{
@@ -1007,6 +1011,7 @@ for(const side of [-1,1]){
     building(-17,39,12,13,"#c7a47d","#f2dfc2","GIFTS");
     building(17,39,12,13,"#b77e68","#ead2b5","BAKERY");
   }
+  if(mainStreet)try{caseysTerrace=buildCaseysTerrace(scene,shadows);if(caseysTerrace)benches.push(...terraceSeats);}catch(error){scene.getTransformNodeByName("caseys-outdoor-terrace")?.dispose(false,true);caseysTerrace=null;console.warn("Casey terrace unavailable",error);}
   // Paris focal point: original detailed castle and formal plaza/bridge.
   if(mainStreet)try{
     parisCastle=buildParisCastle(scene,shadows,{tourReady:true,walkThrough:true,boutiqueReady:true});
@@ -1177,7 +1182,7 @@ for(const side of [-1,1]){
     const joint=BABYLON.MeshBuilder.CreateBox("paving-joint",{width:21.7,height:.018,depth:.035},scene);
     joint.position.set(0,.065,z); joint.material=jointMat;
   }
-  return {scene,player,camera,castleMarker,shopMarker,leftGatePivot,rightGatePivot,avatarParts,benches,hasGardens,hasFantasia,hasHotel,advertising,village,parisCastle,castlePlaza,fantasyland,pirates,jungleDock,castleGroundFloor,admission,town,streetscape,lobby,caseys,storybook,emporium,boutique,disneyCo,candy,castleTour,parkGuides,pendingParkGuides,mainStreet,arcades};
+  return {scene,player,camera,castleMarker,shopMarker,leftGatePivot,rightGatePivot,avatarParts,benches,hasGardens,hasFantasia,hasHotel,advertising,village,parisCastle,castlePlaza,fantasyland,pirates,jungleDock,castleGroundFloor,admission,town,streetscape,lobby,caseys,storybook,emporium,boutique,disneyCo,candy,castleTour,parkGuides,pendingParkGuides,mainStreet,arcades,caseysTerrace};
 }
 
 function createFallbackAvatar(scene,player){
@@ -1751,6 +1756,7 @@ function insideHubObstacle(x,z){
   if(world.streetscape&&townSquareStreetscapeBlocks(x,z))return true;
   if(world.mainStreet&&(mainStreetFacadeBlocks(x,z)||streetGroundBlocks(x,z)))return true;
   if(world.arcades&&arcadeBlocks(x,z))return true;
+  if(world.caseysTerrace&&terraceBlocks(x,z))return true;
   if(world.castlePlaza&&castleApproachBlocks(x,z,.34,!!world.fantasyland))return true;
   if(world.fantasyland&&fantasylandBlocks(x,z))return true;
   if(world.mainStreet&&!world.castlePlaza&&boxBlocks({x:0,z:street.castleZ,halfW:14,halfD:7},x,z))return true;
@@ -1789,7 +1795,9 @@ function nearbySeat(){
   if(indoorRoom())return null;
   if(!world.avatarParts.canSit||!world.benches?.length||world.player.position.y>.001)return null;
   const p=world.player.position;
-  return nearestSeat(world.benches,p.x,p.z,blocksWalking);
+  const peers=multiplayer?.getState()?.data?.peers||[];
+  const seats=world.benches.filter(b=>!b.terrace||!peerAtTerraceSeat(peers,b));
+  return nearestSeat(seats,p.x,p.z,blocksWalking);
 }
 function standUp(){
   if(!seated)return false;
@@ -1812,6 +1820,7 @@ function toggleBench(){
   canvas.focus({preventScroll:true});
 }
 benchButton.addEventListener("click",toggleBench);
+el("caseys-terrace-challenge")?.addEventListener("click",()=>launchCaseysChallenge(true));
 function toggleHotelLobby(){
   const lobby=world.lobby,p=world.player.position,c=world.camera;
   if(!lobby||world.castleTour?.active||world.caseys?.inside||world.storybook?.inside||world.emporium?.inside||!worldControlsAvailable()||(!lobby.inside&&!nearLobbyEntry(p.x,p.z)))return;
@@ -2289,6 +2298,7 @@ function drawZoneMap(canvas,zoom=1,mini=false){
      block(0,(street.startZ+street.endZ)/2,26,street.startZ-street.endZ,"#bd9079","#dfd3ba");
      block(0,street.plazaZ,street.plazaHalfW*2,street.plazaHalfD*2,"#b7a88f");
      for(const s of [-1,1]){block(s*23,17.5,21.5,11,"#b7a88f");block(s*21.5,-17,18,6,"#bd9079");}
+     if(world.caseysTerrace){block(terraceBounds.x,terraceBounds.z,terraceBounds.halfW*2,terraceBounds.halfD*2,"#c8ae91","#e8cfa7");for(const t of terraceTables)block(t.x,t.z,1.48,1.48,"#587451");if(!mini)label("CASEY’S TERRACE",terraceBounds.x,terraceBounds.z,8,"#fff1d5",2);}
      for(const b of mainStreetBuildings){block(b.x,b.z,b.halfW*2,b.halfD*2,b.base||"#d7b987");if(mini&&b.id==="caseys")label("CASEY’S",b.x,b.z,10);if(!mini&&scale>3.4&&b.halfD>2){const short=b.name.split(" · ")[0].split(" – ")[0].replace("Fine China & Porcelains","");label(short.toUpperCase(),b.x,b.z,8,"#fff1d5");}}
      if(world.arcades) for(const a of arcadeMap){
        block(a.x,(a.zStart+a.zEnd)/2,a.halfW*2,a.zStart-a.zEnd,"#73948b","#d6c291");
@@ -2353,7 +2363,7 @@ function openPublicCharacterProfile(profile){
   publicCharacterProfile.open({avatar:profile.avatar,displayedPins:profile.displayedPins});
 }
 let publicCharacterProfileData=null;
-function openCharacterProfile(){
+function openCharacterProfile(){if(caseysChallengeActive())return;
   if(admissionScan)return;
   if(jungleUI?.isOpen()||snowWhiteSession||fireworksUI?.isOpen())return;
   if(!state.avatar.starter||!worldEntered)return openCreator();
@@ -2417,7 +2427,7 @@ async function buyShopItem(item){
   if(activePanelType==="shop"&&!ui.panel.classList.contains("hidden")&&state.activeShop===id)showShopCatalogue();
  }
 }
-function openPanel(type){
+function openPanel(type){if(caseysChallengeActive())return;
   if(admissionScan||jungleUI?.isOpen()||piratesUI?.isOpen||snowWhiteSession||fireworksUI?.isOpen())return;
   socialUI?.close();characterProfile?.close();
   activePanelType=type;
@@ -2429,6 +2439,8 @@ function openPanel(type){
   ui.panel.classList.remove("map-panel","emporium-shop-panel","vmk-shop-panel");
   if(type==="shop"){
     ui.panel.classList.add("vmk-shop-panel");showShopCatalogue();
+  }else if(type==="caseys-food"){
+    showCaseysMenu();
   }else if(type==="lanyard"){
     ui.panelTitle.textContent="My Pin Lanyard";
     const slots=Array.from({length:15},(_,i)=>{const id=state.displayedPins[i],pin=pinById(id);return pin?'<div class="lanyard-slot '+(state.activePin===id?"pin-slot-active":"")+'">'+pinArtwork(pin,"small")+'<span class="pin-label">'+pin.name+'</span></div>':'<div class="lanyard-slot empty">+<br>Empty slot</div>';}).join("");
@@ -2508,6 +2520,62 @@ const phoebeDialogue=Object.freeze({
   park:"You’re in the Esplanade! There’s a lovely little pin stall by the fountain. Follow the promenade to the park gates, then Main Street takes you right up to the castle."
 });
 let interaction=null;
+let caseysFoodPending=false,caseysEating=null,caseysEatQueued=false;
+let pendingFoodOrder=null;
+function caseysOrderId(){
+ const key="vk-caseys-pending-order:"+onlineUserId;
+ try{const saved=sessionStorage.getItem(key);if(saved&&/^[0-9a-f-]{36}$/i.test(saved))pendingFoodOrder=saved;}catch(_){}
+ if(!pendingFoodOrder){pendingFoodOrder=crypto.randomUUID();try{sessionStorage.setItem(key,pendingFoodOrder);}catch(_){}}
+ return pendingFoodOrder;
+}
+function clearCaseysOrder(){try{sessionStorage.removeItem("vk-caseys-pending-order:"+onlineUserId);}catch(_){}pendingFoodOrder=null;}
+function showCaseysMenu(message=""){
+ ui.panelTitle.textContent="Casey’s Corner · Menu";
+ ui.panelContent.innerHTML=renderCaseysMenu({coins:state.coins,pending:caseysFoodPending,message});
+ ui.panelContent.querySelector("#caseys-buy-hot-dog")?.addEventListener("click",buyCaseysFood);
+ const challenge=document.createElement("button");challenge.type="button";challenge.className="pin-action";challenge.id="caseys-challenge-menu";challenge.textContent="Hot Dog Challenge · 100 coins";challenge.disabled=caseysFoodPending;challenge.addEventListener("click",launchCaseysChallenge);ui.panelContent.querySelector("section")?.append(challenge);
+}
+async function buyCaseysFood(){
+ const a=interaction;if(caseysFoodPending||!world.caseys?.inside||!a?.guide?.caseys||a.closing||!a.ready||!guideInRange(a.guide,world.player.position,state.gateOpened))return;
+ caseysFoodPending=true;showCaseysMenu();
+ try{
+  let r;if(onlineMode){const token=caseysOrderId();r=await onlineCall(()=>account.caseysBuyFood(token));if(!r?.profile||!acceptProfile(r.profile))throw Error("food receipt unavailable");clearCaseysOrder();}
+  else {r=purchaseGuestHotDog(state);ui.coins.textContent=state.coins;saveProgress();}
+  caseysFoodPending=false;
+  if(r.status==="purchased"||r.status==="already_purchased"){caseysEatQueued=true;leaveInteraction();showToast("Classic Hot Dog · Enjoy your meal!");}
+  else if(interaction===a&&!a.closing)showCaseysMenu(r.status==="insufficient"?"You need 100 Park Coins.":"This order is unavailable.");
+ }catch(_){caseysFoodPending=false;if(interaction===a&&!a.closing)showCaseysMenu("Order not confirmed. Select Buy & eat again to check this same order without a second charge.");}
+}
+function updateCaseysEating(dt){
+ if(caseysEatQueued&&!interaction){caseysEatQueued=false;releaseAllControls();jumpQueued=false;
+  caseysEating=createCaseysEating(world.scene,world.avatarParts,{reducedMotion:!!prefs.motion});
+ }
+ if(caseysEating&&!caseysEating.update(dt))caseysEating=null;
+}
+var caseysChallengeUI=null,caseysChallengeQueued=false,caseysBiteAnimation=null;
+function caseysChallengeActive(){return !!caseysChallengeQueued||!!caseysChallengeUI?.isOpen();}
+function launchCaseysChallenge(fromTerrace=false){
+ const a=interaction, outdoor=fromTerrace===true;
+ if(caseysFoodPending||caseysChallengeActive())return;
+ if(outdoor){if(!world.caseysTerrace||!seated?.bench?.terrace||!worldControlsAvailable())return;}
+ else if(!world.caseys?.inside||!a?.guide?.caseys||a.closing||!a.ready||!guideInRange(a.guide,world.player.position,state.gateOpened))return;
+ if(!onlineMode){showToast("Sign in to play the ranked Hot Dog Challenge.");return;}
+ caseysChallengeQueued=true;if(!outdoor)leaveInteraction();releaseAllControls();jumpQueued=false;
+}
+async function caseysChallengeRPC(call){
+ const result=await onlineCall(call);if(result?.profile&&!acceptProfile(result.profile)){const latest=await onlineCall(()=>account.loadProfile());if(!acceptProfile(latest))throw Error("Profile sync unavailable");}return result;
+}
+function updateCaseysChallenge(dt){
+ if(caseysChallengeQueued&&!interaction){
+  caseysChallengeQueued=false;releaseAllControls();jumpQueued=false;
+  caseysChallengeUI??=createCaseysChallenge({host:el("game-shell"),storageKey:"vk-caseys-challenge-order:"+onlineUserId,balance:()=>state.coins,
+   start:id=>caseysChallengeRPC(()=>account.caseysChallengeStart(id)),finish:(token,bites)=>caseysChallengeRPC(()=>account.caseysChallengeFinish(token,bites)),abort:token=>caseysChallengeRPC(()=>account.caseysChallengeAbort(token)),progress:()=>onlineCall(()=>account.caseysChallengeProgress()),
+   onBite:perfect=>{if(!perfect)return;caseysBiteAnimation?.dispose();caseysBiteAnimation=createCaseysEating(world.scene,world.avatarParts,{reducedMotion:!!prefs.motion});},
+   onClose:()=>{caseysBiteAnimation?.dispose();caseysBiteAnimation=null;releaseAllControls();canvas.focus({preventScroll:true});}});
+  caseysChallengeUI.open().catch(()=>{caseysChallengeUI?.dispose();caseysChallengeUI=null;showToast("Challenge unavailable. Please try again.");});
+ }
+ if(caseysBiteAnimation&&!caseysBiteAnimation.update(dt*3.5))caseysBiteAnimation=null;
+}
 const replyAvailable=button=>!!button&&!button.disabled&&!button.classList.contains("hidden");
 function showReplies(index=0){
   conversation.classList.remove("hidden");
@@ -2532,7 +2600,7 @@ async function readEsmeraldaFortune(){
  }catch(_){if(interaction===a&&!a.closing)byId("line").textContent="My crystal is resting. Please try again in a moment.";}
  finally{fortunePending=false;if(interaction===a&&!a.closing)replies[1].disabled=false;}
 }
-function beginInteraction(kind,guide=null){
+function beginInteraction(kind,guide=null){if(caseysChallengeActive())return;
   if(admissionScan||jungleUI?.isOpen()||snowWhiteSession||fireworksUI?.isOpen()||seated||interaction||meetGreets?.active||previewEngine||!ui.panel.classList.contains("hidden"))return;
   releaseAllControls();jumpQueued=false;
   const B=BABYLON,c=world.camera;
@@ -2551,6 +2619,7 @@ function beginInteraction(kind,guide=null){
   // Keep map access in the minimap only; leave every guide's utility intact.
   replies[0].classList.toggle("hidden",kind!=="host");replies[0].disabled=kind!=="host";
   replies[0].textContent=phoebeDialogue.treasureLabel;
+  if(guide?.caseys){replies[0].classList.remove("hidden");replies[0].disabled=false;replies[0].textContent="View Casey’s Menu";}
   replies[1].disabled=false;replies[1].textContent=guide?guide.moreLabel:"What quests do I have?";
   replies[2].textContent=guide?(guide.admissionStaff&&!state.gateOpened?"Help me enter the park":"Where should I go now?"):"Tell me about the park";
   if(guide?.fortune)refreshFortuneOffer();else{byId("hotel-pin-offer")?.classList.add("hidden");if(shopForGuide(guide))replies[1].textContent="Browse Shop";if(guide?.anniversaryHost)replies[2].textContent="Tell me about the anniversary pins";}
@@ -2563,7 +2632,7 @@ function beginInteraction(kind,guide=null){
   }
 }
 function leaveInteraction(){
-  if(!interaction)return;
+  if(!interaction||caseysFoodPending)return;
   interaction.closing=true;
   conversation.classList.add("hidden");reader.classList.add("hidden");
   hidePanel();
@@ -2574,6 +2643,7 @@ function hidePanel(){
   releaseAllControls();
 }
 function closePanel(){
+  if(caseysFoodPending)return;
   hidePanel();
   if((interaction?.kind==="host"||interaction?.kind==="guide")&&!interaction.closing)showReplies(interaction.back);
   else if(!interaction)canvas.focus({preventScroll:true});
@@ -2631,6 +2701,7 @@ function updateInteraction(dt){
   }
 }
 replies[0].addEventListener("click",()=>{
+  if(interaction?.guide?.caseys&&interaction.ready&&!interaction.closing&&replyAvailable(replies[0])){interaction.back=0;conversation.classList.add("hidden");openPanel("caseys-food");return;}
   if(interaction?.kind!=="host"||!interaction.ready||interaction.closing||!replyAvailable(replies[0]))return;
   if(interaction.treasurePage===0){
     byId("line").textContent=phoebeDialogue.treasure;
@@ -2707,15 +2778,16 @@ function interactionKeys(e){
 byId("close-panel").addEventListener("click",closePanel);
 ui.panel.addEventListener("click",e=>{if(e.target===ui.panel)closePanel();});
 // Unified keyboard + multi-touch controls. Movement is camera-relative on every device.
-function waveToPark(){
+function waveToPark(){if(caseysChallengeActive())return;
   if(!admissionScan&&!piratesUI?.isOpen&&!fireworksUI?.isOpen()&&!interaction&&!meetGreets?.active&&!previewEngine&&ui.panel.classList.contains("hidden")){world.avatarParts.wave?.();multiplayer?.wave?.();}
 }
 let jumpQueued=false;
-const worldControlsAvailable=()=>!admissionScan&&!jungleUI?.isOpen()&&!piratesUI?.isOpen&&!fireworksUI?.isOpen()&&!snowWhiteSession&&!interaction&&!meetGreets?.active&&!previewEngine&&!settings.open&&!socialUI?.isOpen()&&!characterProfile?.isOpen()&&
+const worldControlsAvailable=()=>!caseysChallengeActive()&&!caseysEatQueued&&!caseysEating&&!caseysFoodPending&&!admissionScan&&!jungleUI?.isOpen()&&!piratesUI?.isOpen&&!fireworksUI?.isOpen()&&!snowWhiteSession&&!interaction&&!meetGreets?.active&&!previewEngine&&!settings.open&&!socialUI?.isOpen()&&!characterProfile?.isOpen()&&
   el("splash-screen").classList.contains("splash-dismissed")&&
   creator.classList.contains("hidden")&&ui.panel.classList.contains("hidden");
 const isTypingTarget=target=>target instanceof HTMLElement && (target.isContentEditable || /INPUT|TEXTAREA|SELECT|BUTTON/.test(target.tagName));
 window.addEventListener("keydown",e=>{
+ if(caseysChallengeActive())return;
   if(jungleUI?.isOpen()||fireworksUI?.isOpen())return;
   if(snowWhiteSession){if(e.key==="Escape"&&snowWhiteSession.phase==="riding"){e.preventDefault();abortSnowWhite();}return;}
   if(piratesUI?.isOpen||socialUI?.isOpen()||characterProfile?.isOpen())return;
@@ -2845,6 +2917,7 @@ function syncWorldSocial(dt,renderLobby=true){
  const p=world.player.position,room=roomForWorld(world);
  const visible=onlineMode&&worldEntered&&!meetGreets?.active&&(!interaction||!!room)&&creator.classList.contains("hidden")&&!document.hidden;
  multiplayer.update({room,gateOpened:state.gateOpened,position:{x:p.x,y:p.y,z:p.z},yaw:world.player.rotation.y,avatar:state.avatar,dt,visible});
+ if(seated?.bench.terrace&&terraceSeatLoser(multiplayer.getState().data?.peers,seated.bench,multiplayer.getState().data?.self?.id)){if(standUp())showToast("This chair is taken. Try another seat.");}
 }
 const gravity=-24,jumpImpulse=9;
 let lastMapPaint=-Infinity;
@@ -2994,7 +3067,7 @@ engine.runRenderLoop(()=>{
     // A short third-person camera under both roofed structures prevents the
     // ordinary 13m camera from climbing through a ceiling. Restore the
     // user's previous zoom and pitch immediately upon leaving this zone.
-    const c=world.camera,westernCamera=world.castleGroundFloor&&!indoorRoom()&&onDragonWestPath(p.x,p.z),passageCamera=world.fantasyland&&!indoorRoom()&&!westernCamera&&Math.abs(p.x)<6.25&&p.z<=-68.45&&p.z>=-92,forecourtCamera=world.fantasyland&&!indoorRoom()&&p.z< -91,arcade=world.arcades&&!indoorRoom()?arcadeAt(p.x,p.z):null,gardenCamera=world.hasFantasia&&!indoorRoom()&&p.z>56.6&&p.z<85,villageCamera=world.village&&!indoorRoom()&&p.x>39.45,stationPlazaCamera=world.admission&&!indoorRoom()&&p.z>stationPlaza.z0+.12&&p.z<stationPlaza.z1-.12,advertisingCamera=!!world.advertising&&!indoorRoom()&&p.z>119&&advertisingCameraRadius(p.x,p.z,c.alpha,c.beta,20)<20,arrivalCovered=world.admission&&Math.abs(p.x)<10.8&&((p.z>=hotel.backZ-.12&&p.z<=hotel.canopyFrontZ+.1)||(p.z>=station.z-4.7&&p.z<=stationPlaza.z0+.12)),covered=!indoorRoom()&&(westernCamera||passageCamera||forecourtCamera||villageCamera||gardenCamera||arcade||stationPlazaCamera||arrivalCovered||advertisingCamera);
+    const c=world.camera,westernCamera=world.castleGroundFloor&&!indoorRoom()&&onDragonWestPath(p.x,p.z),passageCamera=world.fantasyland&&!indoorRoom()&&!westernCamera&&Math.abs(p.x)<6.25&&p.z<=-68.45&&p.z>=-92,forecourtCamera=world.fantasyland&&!indoorRoom()&&p.z< -91,arcade=world.arcades&&!indoorRoom()?arcadeAt(p.x,p.z):null,gardenCamera=world.hasFantasia&&!indoorRoom()&&p.z>56.6&&p.z<85,villageCamera=world.village&&!indoorRoom()&&p.x>39.45,stationPlazaCamera=world.admission&&!indoorRoom()&&p.z>stationPlaza.z0+.12&&p.z<stationPlaza.z1-.12,advertisingCamera=!!world.advertising&&!indoorRoom()&&p.z>119&&advertisingCameraRadius(p.x,p.z,c.alpha,c.beta,20)<20,arrivalCovered=world.admission&&Math.abs(p.x)<10.8&&((p.z>=hotel.backZ-.12&&p.z<=hotel.canopyFrontZ+.1)||(p.z>=station.z-4.7&&p.z<=stationPlaza.z0+.12)),terraceCamera=!!world.caseysTerrace&&!indoorRoom()&&Math.abs(p.x-terraceBounds.x)<terraceBounds.halfW+.5&&Math.abs(p.z-terraceBounds.z)<terraceBounds.halfD+.5,covered=!indoorRoom()&&(terraceCamera||westernCamera||passageCamera||forecourtCamera||villageCamera||gardenCamera||arcade||stationPlazaCamera||arrivalCovered||advertisingCamera);
     if(world.jungleDock?.inside){
       const room=world.jungleDock;
       if(Math.abs(c.radius-room.lastCameraRadius)>.08)room.desiredRadius=Math.max(.8,Math.min(12,c.radius));
@@ -3022,6 +3095,10 @@ engine.runRenderLoop(()=>{
         if(coveredCamera.advertisingLast!==undefined&&Math.abs(c.radius-coveredCamera.advertisingLast)>.08)coveredCamera.advertisingDesired=Math.max(.12,Math.min(20,c.radius));
         const upper=advertisingCameraRadius(p.x,p.z,c.alpha,c.beta,20);
         c.lowerRadiusLimit=Math.min(coveredCamera.lower,upper);c.upperRadiusLimit=upper;c.radius=Math.min(coveredCamera.advertisingDesired??desired,upper);coveredCamera.advertisingLast=c.radius;
+      }else if(terraceCamera){
+        if(coveredCamera.terraceDesired===undefined)coveredCamera.terraceDesired=Math.min(4.65,coveredCamera.radius);
+        else if(coveredCamera.terraceLast!==undefined&&Math.abs(c.radius-coveredCamera.terraceLast)>.08)coveredCamera.terraceDesired=Math.max(1.4,Math.min(4.65,c.radius));
+        c.lowerBetaLimit=1.20;c.beta=Math.max(1.20,c.beta);c.lowerRadiusLimit=1.4;c.upperRadiusLimit=4.65;c.radius=Math.min(coveredCamera.terraceDesired,4.65);coveredCamera.terraceLast=c.radius;
       }else if(westernCamera){
         const upper=westPathCameraRadius(p.x,p.z,c.alpha,c.beta,7);c.lowerRadiusLimit=Math.min(1.5,upper);c.upperRadiusLimit=upper;c.lowerBetaLimit=.90;c.radius=Math.min(coveredCamera.radius,upper);
       }else if(passageCamera){
@@ -3099,7 +3176,8 @@ engine.runRenderLoop(()=>{
   const fountainTop=world.scene.getMeshByName("fountain-top");if(fountainTop)fountainTop.position.y=4.45+Math.sin(performance.now()*.003)*.08;
   const seat=canMove&&(seated||nearbySeat());
   benchButton.classList.toggle("hidden",!seat);
-  const benchLabel=seated?"STAND UP · E":"SIT ON BENCH · E";
+  el("caseys-terrace-challenge")?.classList.toggle("hidden",!(canMove&&seated?.bench?.terrace&&world.caseysTerrace));
+  const benchLabel=seated?"STAND UP · E":seat?.bench?.terrace?"SIT AT TABLE · E":"SIT ON BENCH · E";
   if(benchButton.textContent!==benchLabel)benchButton.textContent=benchLabel;
   const nearNews=!indoorRoom()&&!seated&&Math.hypot(p.x-27,p.z-113)<12;
    const nearServices=!indoorRoom()&&!seated&&atServiceHatch(p)&&ui.panel.classList.contains("hidden");
@@ -3139,6 +3217,8 @@ engine.runRenderLoop(()=>{
     parts.armPivots.forEach((arm,i)=>arm.rotation.x=i?-step:step);
   }
   updateInteraction(dt);
+  updateCaseysEating(dt);
+  updateCaseysChallenge(dt);
   renderAdmissionScan();
   meetGreets?.update(dt);
   syncWorldSocial(dt);

@@ -1,13 +1,13 @@
 // Original Victorian ballpark diner. Material batches share geometry and textures.
-import {caseysRoom,caseysBoxes,caseysTables} from './layout.js';
-function builder(scene,root,prefix,colors){
+import {caseysRoom,caseysBoxes,caseysTables} from './layout.js?v=caseysterrace1';
+export function builder(scene,root,prefix,colors,sphereSegments=7){
  const B=BABYLON,V=B.Vector3,Q=B.Quaternion,materials={},batches=new Map(),cache=new Map();
  for(const [key,value] of Object.entries(colors)){
   const [hex,gloss=.10,emissive=0]=Array.isArray(value)?value:[value];const m=materials[key]=new B.StandardMaterial(prefix+key,scene);
   m.diffuseColor=B.Color3.FromHexString(hex);m.specularColor.set(gloss,gloss,gloss);m.specularPower=42;
   if(emissive)m.emissiveColor=m.diffuseColor.scale(emissive);
  }
- const boxUnit=B.VertexData.CreateBox({size:1}),sphereUnit=B.VertexData.CreateSphere({diameter:1,segments:7});
+ const boxUnit=B.VertexData.CreateBox({size:1}),sphereUnit=B.VertexData.CreateSphere({diameter:1,segments:sphereSegments});
  const vv=new V(),nn=new V(),out=new V(),zero=Q.Identity();
  function append(key,src,x,y,z,sx=1,sy=1,sz=1,q=zero){
   if(!batches.has(key))batches.set(key,{p:[],n:[],u:[],i:[]});
@@ -43,13 +43,13 @@ function builder(scene,root,prefix,colors){
  }
  return {materials,box,cylinder,sphere,rod,arch,ring,paint,plane,floor,finish};
 }
-function border(c,w,h,bg='#eee0b7',line='#8c251e'){
+export function border(c,w,h,bg='#eee0b7',line='#8c251e'){
  c.fillStyle=bg;c.fillRect(0,0,w,h);c.strokeStyle=line;c.lineWidth=9;c.strokeRect(9,9,w-18,h-18);c.lineWidth=2;c.strokeRect(22,22,w-44,h-44);
 }
-function title(c,text,x,y,size,color='#822d29',weight='bold'){
+export function title(c,text,x,y,size,color='#822d29',weight='bold'){
  c.fillStyle=color;c.font=weight+' '+size+'px Georgia';c.textAlign='center';c.textBaseline='middle';c.fillText(text,x,y);
 }
-function ball(c,x,y,r){c.fillStyle='#fff4d6';c.strokeStyle='#643b27';c.lineWidth=3;c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fill();c.stroke();
+export function ball(c,x,y,r){c.fillStyle='#fff4d6';c.strokeStyle='#643b27';c.lineWidth=3;c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fill();c.stroke();
  c.strokeStyle='#b12f29';c.lineWidth=3;
  for(const s of [-1,1]){c.beginPath();c.moveTo(x+s*r*.65,y-r*.76);c.quadraticCurveTo(x+s*r*.22,y,x+s*r*.65,y+r*.76);c.stroke();
  for(let q=-.55;q<=.56;q+=.21){c.beginPath();c.moveTo(x+s*r*.35,y+r*q);c.lineTo(x+s*r*.56,y+r*q-r*.09);c.stroke();}}
@@ -58,7 +58,7 @@ function hotdog(c,x,y,s=1){c.save();c.translate(x,y);c.rotate(-.09);c.scale(s,s)
 export function buildCaseysRoom(scene,shadows){
  const B=BABYLON,root=new B.TransformNode('caseys-corner-room',scene);root.position.set(caseysRoom.x,0,caseysRoom.z);
  const d=builder(scene,root,'caseys-',{
-  cream:'#f1e4c6',plaster:'#d5bf98',red:['#8f332b',.2],bright:'#b14635',green:['#31543b',.23],greenDark:'#203c2c',
+  cream:'#faf0d9',plaster:'#e4d0aa',red:['#9d372d',.22],bright:'#c2503a',green:['#41624a',.23],greenDark:'#243e32',
   gold:['#bd9756',.4],wood:'#865136',dark:'#4c3126',white:'#fff1d6',black:'#33332c',glass:['#92b4bb',.3,.11],
   globe:['#ffedbd',.12,.64],steel:['#a8a79b',.38],bread:'#dbaa61',sausage:'#a55237',paper:'#f5e8c6',drink:'#7a3125'
  });
@@ -67,7 +67,7 @@ export function buildCaseysRoom(scene,shadows){
  const tile=paint('floor',512,512,(c,w,h)=>{
   c.fillStyle='#52483d';c.fillRect(0,0,w,h);
   for(let j=0;j<8;j++)for(let i=0;i<8;i++){
-   const x=i*64,y=j*64;c.fillStyle=(i+j)%2===0?'#e6d6b5':'#3e4035';c.fillRect(x+2,y+2,60,60);
+   const x=i*64,y=j*64;c.fillStyle=(i+j)%2===0?'#eedfc0':'#913f34';c.fillRect(x+2,y+2,60,60);
    if((i+j)%2===0){c.fillStyle='#a84a39';c.beginPath();c.moveTo(x+32,y+23);c.lineTo(x+41,y+32);c.lineTo(x+32,y+41);c.lineTo(x+23,y+32);c.closePath();c.fill();}
   }
  });tile.diffuseTexture.wrapU=tile.diffuseTexture.wrapV=B.Texture.WRAP_ADDRESSMODE;tile.diffuseTexture.uScale=5;tile.diffuseTexture.vScale=5;floor('tiles',0,0,2*X,2*Z,tile,.018);
@@ -88,6 +88,22 @@ export function buildCaseysRoom(scene,shadows){
  for(const x of [-7.2,0,7.2])for(const z of [-5.0,3.1,7.2]){
   cylinder('gold',x,H-.34,z,.26,.18,12);rod('gold',[x,H-.4,z],[x,H-1.02,z],.045,8);
   cylinder('gold',x,H-1.01,z,.2,.13,12);sphere('globe',x,H-1.22,z,.24,1.04);
+ }
+ // Warm paper-striped walls, small red ceramic border and framed pilasters.
+ const wallPaper=paint('fine-striped-paper',256,256,(c,w,h)=>{
+  c.fillStyle='#f0e3c5';c.fillRect(0,0,w,h);for(let x=0;x<w;x+=32){c.fillStyle='#d5c5a1';c.fillRect(x,0,8,h);c.fillStyle='#bba982';c.fillRect(x+11,0,2,h);}
+ });wallPaper.diffuseTexture.uScale=4;
+ for(const s of [-1,1]){
+  plane('paper-sides',s*(X-.18),3.07,0,2*Z-.7,3.18,s>0?Math.PI/2:-Math.PI/2,wallPaper);
+  plane('paper-end',0,3.07,s*(Z-.18),2*X-.7,3.18,s>0?0:Math.PI,wallPaper);
+  for(let i=-9;i<=9;i+=.48){box('dark',s*(X-.31),.67,i,.055,1.05,.034);box('dark',i,.67,s*(Z-.31),.034,1.05,.055);}
+ }
+ // Stained glass bowl pendants in Casey's colours, with brass fittings.
+ for(const x of [-6.6,6.6])for(const z of [1.5,6.25]){
+  rod('gold',[x,H-.2,z],[x,3.84,z],.035);cylinder('gold',x,3.78,z,.18,.12,16);
+  sphere('globe',x,3.49,z,.38,.62);
+  for(let k=0;k<10;k++){const a=k*Math.PI/5;rod(k%2?'green':'bright',[x+.12*Math.cos(a),3.72,z+.12*Math.sin(a)],[x+.37*Math.cos(a),3.49,z+.37*Math.sin(a)],.035,6);}
+  d.ring('gold',x,3.47,z,.386,.025,24);sphere('gold',x,3.23,z,.052);
  }
  // Window panels use original soft streetscape silhouettes, no external photographs.
  const window=paint('window',384,512,(c,w,h)=>{
@@ -154,9 +170,43 @@ export function buildCaseysRoom(scene,shadows){
   rod('wood',[s*5.05+1.12,2.20,Z-.59],[s*5.05-1.12,3.94,Z-.59],.13,12);
   sphere('white',s*5.05,3.1,Z-.79,.25);rod('red',[s*5.05-.12,3.04,Z-1.0],[s*5.05+.12,3.18,Z-1.0],.018,8);
  }
+ // A vintage scoreboard and original period team portraits, framed cards,
+ // baseball bats, caps and enamel pennants make the restaurant distinct.
+ const score=paint('scoreboard',1024,512,(c,w,h)=>{
+  border(c,w,h,'#244332','#c7a564');title(c,'MUDVILLE BALL CLUB',w/2,75,62,'#ffedc2');title(c,'INNING    1   2   3   4   5   6   7   8   9',w/2,155,33,'#e7c985');
+  title(c,'HOME      0   1   0   2   0   1   0   0   3',w/2,244,34,'#f8e1ae');title(c,'VISITORS  0   0   1   0   0   0   1   0   0',w/2,321,34,'#f8e1ae');ball(c,w/2,419,55);
+ });
+ box('dark',0,4.70,Z-.32,4.15,1.14,.15);plane('scoreboard',0,4.70,Z-.41,3.95,1.02,0,score);
+ for(const s of [-1,1]){
+  for(let j=0;j<3;j++){const x=s*(7.3+j*.85),y=2.28+(j%2)*.57;
+   const card=paint('team-card'+s+j,128,170,(c,w,h)=>{border(c,w,h,'#dfc99b','#784b32');c.fillStyle='#7d6650';c.fillRect(24,32,80,93);c.fillStyle='#ddbd89';c.beginPath();c.arc(64,68,21,0,Math.PI*2);c.fill();c.fillStyle='#7a3328';c.fillRect(39,47,49,14);c.fillStyle='#c8b28b';c.beginPath();c.ellipse(64,115,31,27,0,0,2*Math.PI);c.fill();title(c,'BALL CLUB',64,143,13,'#503b29');});
+   plane('team-card',x,y,Z-.39,.58,.8,0,card);
+  }
+ }
+ // Equipment displays and pennants above cafe banquettes, scaled to
+ // nearby guests. Original illustrated baseball graphics, not copied photos.
+ for(const s of [-1,1]){
+  for(const z of [1.9,5.3,8.0]){
+   const pennant=paint('pennant'+s+z,256,128,(c,w,h)=>{c.clearRect(0,0,w,h);c.fillStyle='#983a30';c.beginPath();c.moveTo(5,5);c.lineTo(w-5,h/2);c.lineTo(5,h-5);c.closePath();c.fill();c.strokeStyle='#d6b46c';c.lineWidth=5;c.stroke();title(c,'MUDVILLE',80,64,24,'#fff0ce');});
+   pennant.diffuseTexture.hasAlpha=true;pennant.useAlphaFromDiffuseTexture=true;plane('pennant',s*(X-.49),4.48,z,1.35,.65,s>0?Math.PI/2:-Math.PI/2,pennant);
+  }
+  const x=s*(X-.50),z=-.10;
+  box('dark',x,2.60,z,.19,1.83,1.7);
+  box('gold',x-s*.12,2.60,z,.06,1.72,1.57);
+  box('greenDark',x-s*.16,2.60,z,.06,1.60,1.46);
+  rod('wood',[x-s*.24,1.94,z-.53],[x-s*.24,3.21,z+.51],.10,12);
+  rod('wood',[x-s*.26,1.94,z+.53],[x-s*.26,3.21,z-.51],.10,12);
+  sphere('white',x-s*.36,2.60,z,.22);
+  d.ring('red',x-s*.36,2.60,z,.20,.018,16);
+ }
+ // Counter corner glassless display trays and folded vintage baseball caps.
+ for(const x of [-7.6,7.45]){
+  box('dark',x,1.43,-2.04,.78,.055,.43);
+  sphere('red',x,1.58,-2.07,.20,.61);box('red',x,1.50,-1.87,.37,.035,.22);sphere('gold',x,1.66,-2.07,.035);
+ }
  // Clearly marked French/English exit at same physical end as spawn.
  box('dark',0,1.75,Z-.26,3.45,3.50,.20);for(const s of [-1,1]){box('red',s*.78,1.6,Z-.40,1.42,3.07,.13);box('glass',s*.78,2.05,Z-.49,1.2,1.9,.05);box('gold',s*.25,1.37,Z-.54,.13,.10,.12);}
  const exit=paint('exit',512,128,(c,w,h)=>{border(c,w,h,'#31543b','#e2c48a');title(c,'EXIT  •  SORTIE',w/2,h/2,47,'#fff3d0');});plane('exit',0,3.83,Z-.47,3.45,.69,0,exit);
- root.metadata={authored:true,walkable:true,caseysCorner:true,baseballDiner:true,batches:d.finish()};
+ root.metadata={authored:true,walkable:true,caseysCorner:true,baseballDiner:true,caseysTerraceUpgrade:true,batches:d.finish()};
  root.setEnabled(false);return root;
 }
