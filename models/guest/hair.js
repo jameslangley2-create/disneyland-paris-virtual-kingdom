@@ -1,31 +1,54 @@
 // Tapered, overlapping locks share the same transported frame and tint as
 // the existing hairstyles. The lower hairline is visible under hats.
 export function curls(locks){
+  // Sweep textured curls from overlapping roots on a shaped crown. The curls
+  // follow one dominant flow instead of a regular array of raised coils.
   const paths=[];
-  for(let ring=0;ring<3;ring++){
-    const count=[11,18,24][ring];
+  for(let ring=0;ring<4;ring++){
+    const count=[9,15,19,25][ring],reach=[.070,.154,.240,.308][ring];
     for(let i=0;i<count;i++){
-      const a=(i+.31*ring)*Math.PI*2/count,phase=i*5.427+ring;
-      const front=Math.max(0,Math.cos(a)),r=[.081,.218,.315][ring];
-      const h=[.456,.391,.257][ring]+.017*Math.sin(phase)+.024*front;
-      const size=[.052,.061,.048][ring]+.007*Math.sin(phase+.8);
-      const dir=Math.sin(phase)>.42?-1:1;
+      const a=(i+ring*.39)*Math.PI*2/count,phase=i*4.789+ring*1.61;
+      const front=Math.max(0,Math.cos(a));
+      const x0=reach*Math.sin(a),z0=reach*Math.cos(a)-.020;
+      const y0=[.424,.401,.345,.245][ring]+.021*front+.021*Math.sin(phase);
+      const r=[.043,.047,.042,.034][ring]*(.91+.23*Math.sin(phase));
+      const dir=ring<3?1:(Math.sin(a+.8)>0?1:-1);
       const path=[];
-      for(let j=0;j<=8;j++){
-        const t=j/8,angle=(t-.24)*4.99+.44*Math.sin(phase*.61);
-        const x=size*(dir*Math.cos(angle)*1.14+.39*Math.sin(phase*2));
-        const y=h+size*(1.08*Math.sin(angle)-.34*t);
-        const z=r+size*(2.38*t-1.12+.3*Math.sin(angle));
-        const radius=size*[.3,.68,.91,1,.94,.79,.61,.36,.024][j];
-        path.push([z*Math.sin(a)+x*Math.cos(a),y,z*Math.cos(a)-x*Math.sin(a),radius]);
+      for(let j=0;j<=12;j++){
+        const t=j/12,ang=-1.14+t*(5.3+.85*Math.sin(phase));
+        const curl=r*(.72+.36*Math.sin(t*Math.PI));
+        const sideways=dir*(curl*Math.sin(ang)+.020*t);
+        const outward=.016+t*.059+curl*Math.cos(ang)*.41;
+        const y=y0+.013+.035*Math.sin(Math.PI*t)+curl*Math.cos(ang)*.88-.038*t*t;
+        const radius=r*(.35+.51*Math.sin(Math.PI*t)**.62)*(1-.98*t**7);
+        path.push([x0+sideways*Math.cos(a)+outward*Math.sin(a),y,
+          z0-sideways*Math.sin(a)+outward*Math.cos(a),Math.max(.001,radius)]);
       }
       paths.push(path);
     }
   }
-  // An off-centre S curl over the forehead breaks the regular silhouette.
-  paths.push([[-.17,.363,.208,.021],[-.142,.405,.292,.043],[-.081,.393,.353,.047],
-    [-.042,.33,.38,.044],[.02,.293,.379,.036],[.055,.253,.375,.029],
-    [.037,.239,.364,.019],[.012,.245,.357,.012],[-.009,.260,.358,.002]]);
+  // Sculpt a loose asymmetric forelock with two finer companions.
+  paths.push([[-.16,.373,.285,.017],[-.137,.416,.326,.032],[-.087,.410,.366,.037],
+    [-.03,.371,.381,.038],[.015,.315,.378,.033],[.052,.275,.362,.023],
+    [.04,.252,.358,.015],[.014,.258,.361,.010],[-.005,.275,.365,.001]]);
+  paths.push([[-.23,.317,.262,.009],[-.212,.36,.302,.027],[-.167,.356,.344,.030],
+    [-.143,.31,.359,.032],[-.166,.274,.343,.021],[-.191,.28,.32,.001]]);
+  // Take the crisp cap edge away with fine tapered curls across the fringe
+  // and temple. They arise from the existing roots, not detached spheres.
+  for(let i=0;i<13;i++){
+    const t=i/12,x=-.278+.545*t,y=.171+.094*Math.sin(Math.PI*t),z=.21+.156*Math.sin(Math.PI*t);
+    const h=.038+.021*Math.sin(i*2.62),sway=.018*Math.cos(i*5.83);
+    paths.push([[x-.018,y+.099,z-.019,.013],[x-.021,y+.058,z+.025,.025],
+      [x+sway,y+.024,z+.027,.026],[x+.020,y-h*.49,z+.020,.019],
+      [x+.006,y-h,z+.003,.006],[x-.007,y-h*.85,z-.002,.001]]);
+  }
+  for(const side of [-1,1])for(let i=0;i<10;i++){
+    const t=i/9,a=.64+t*1.30,rr=.324-.018*t;
+    const x=side*rr*Math.sin(a),z=rr*Math.cos(a)-.028,y=.159-.114*t;
+    paths.push([[x*.88,y+.091,z*.92,.009],[x*.97,y+.057,z+.032,.022],
+      [x*1.01,y+.028,z+.021,.024],[x*.994,y-.015,z-.003,.014],
+      [x*.97,y-.042,z-.018,.001]]);
+  }
   return locks("soft-curl",paths);
 }
 

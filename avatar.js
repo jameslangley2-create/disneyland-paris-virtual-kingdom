@@ -499,7 +499,7 @@ export function createExplorer(scene, player, appearance, simple = false, studio
   const scalpPoint=(u,v)=>{
     const a=v*Math.PI*2,front=Math.sin(a);
     const hairline=studio?(front>0?
-      -.039+.302*front**.53+.032*Math.cos(2*a)*front-.049*Math.exp(-(((front-.34)/.11)**2))
+      -.026+.260*front**.53+.022*Math.cos(2*a)*front-.049*Math.exp(-(((front-.34)/.11)**2))
       :-.039-.19*(-front)**.72):front>0?-.047+.350*front**.39+.034*Math.cos(a)*front**.6:-.047-.16*(-front)**.70;
     const y=mix(hairline,.475,u);
     const [rx,rz,,cz]=sample(hairProfile,y);
@@ -514,9 +514,9 @@ export function createExplorer(scene, player, appearance, simple = false, studio
   // shoulder without twisting its highlights. Batch each style into one mesh.
   function locks(name,paths){
     const vd=new B.VertexData(),pos=[],indices=[],colors=[],uv=[];
-    const cols=simple?7:studio?(name==="soft-curl"?16:10):14;
+    const cols=simple?7:studio?(name==="soft-curl"?20:10):14;
     paths.forEach((path,k)=>{
-      const start=pos.length/3,rows=path.length*(name==="soft-curl"&&!simple?4:simple||(studio&&path.length>8)?2:studio?3:4);
+      const start=pos.length/3,rows=path.length*(name==="soft-curl"&&!simple?3:simple||(studio&&path.length>8)?2:studio?3:4);
       const knots=path.map((point,i)=>[i/(path.length-1),...point]);
       let normal=new V(0,0,1);
       for(let j=0;j<=rows;j++){
@@ -527,11 +527,11 @@ export function createExplorer(scene, player, appearance, simple = false, studio
         const lateral=V.Cross(dir,normal).normalize();
         normal=V.Cross(lateral,dir).normalize();
         for(let i=0;i<cols;i++){
-          const theta=i*2*Math.PI/cols,groove=Math.cos(5*theta+.71*k+.52*t);
-          const width=Math.max(.001,r)*(1+(studio ? .033:.013)*groove);
+          const theta=i*2*Math.PI/cols,groove=Math.cos(7*theta+.71*k+.52*t);
+          const width=Math.max(.001,r)*(1+(studio ? .022:.013)*groove);
           const offset=normal.scale(.76*width*Math.cos(theta)).add(lateral.scale(width*Math.sin(theta)));
           pos.push(x+offset.x,y+offset.y,z+offset.z);uv.push(i/cols,t);
-          const light=studio ? .80+.11*groove+.115*Math.sin(k*5.3)+.157*Math.sin(t*Math.PI)
+          const light=studio ? .88+.055*groove+.095*Math.sin(k*5.3)+.14*Math.sin(t*Math.PI)
             :.94+.025*groove+.037*Math.sin(k*5.3)+.024*Math.sin(t*Math.PI);
           colors.push(light,light,light,1);
           if(j){
@@ -983,10 +983,11 @@ export function createExplorer(scene, player, appearance, simple = false, studio
   variant("outfitStyle",["hoodie"],()=>ball("hood",0,2.177,-.147,.646,.337,.409,coatEdge,torsoRig));
   variant("outfitStyle",["varsity"],()=>{
     if(studio){
-      studio.varsityDetail({loft,ball,surface,torsoRig,elbowPivots,frontAt,shirt,gold,coatEdge});
+      studio.varsityDetail({loft,ball,surface,cord,material:m,torsoRig,elbowPivots,frontAt,shirt,gold,coatEdge});
       studio.backCrest({B,scene,add,material:m,torso,torsoRig,frontSampler});
     }
     const zipper=m("zipper","#c7c8c0",.21,75),crest=m("crest","#e8c67d",.02,35);
+    if(!studio){
     const collar=loft("varsity-collar",[[2.260,.270,.182,0,0],[2.281,.219,.164,0,0],[2.304,.174,.148,0,0],[2.333,.158,.138,0,.006],[2.339,.153,.133,0,.006]],coatEdge,torsoRig,null,40,12);
     collar.material.backFaceCulling=false;
     loft("collar-stripe",[[2.316,.166,.148,0,.005],[2.322,.163,.145,0,.006],[2.328,.162,.142,0,.006]],shirt,torsoRig,null,40,10);
@@ -996,7 +997,8 @@ export function createExplorer(scene, player, appearance, simple = false, studio
     },coatEdge,torsoRig,false,true);
     track.material.backFaceCulling=false;
     if(!studio)cord("zip",Array.from({length:19},(_,i)=>{const y=1.32+i*.051;return [0,y,frontAt(0,y,.011)]}),.0043,zipper,torsoRig);
-    if(!studio)box("zip-pull",.009,2.176,frontAt(.009,2.176,.017),.024,.050,.009,zipper,torsoRig);
+    box("zip-pull",.009,2.176,frontAt(.009,2.176,.017),.024,.050,.009,zipper,torsoRig);
+    }
     // A stitched, flat three-tower crest instead of oversized gold blocks.
     crest.backFaceCulling=false;
     crest.emissiveColor=new B.Color3(.10,.075,.035);

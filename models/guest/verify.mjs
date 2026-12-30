@@ -34,6 +34,8 @@ assert.equal(eyes.length,2);
 assert.equal(find("avatar-ear-stud").length,2);
 assert.equal(find("avatar-hoop").length,2);
 assert.equal(find("avatar-jacket-embroidery").length,1);
+assert.equal(find("avatar-varsity-undershirt").length,1);
+assert.equal(find("avatar-varsity-open-edge").length,2);
 assert.equal(head.material.bumpTexture.name,"guest-skin-pore-normal");
 assert.equal(p.materials.coat.diffuseTexture.name,"guest-wool-weave");
 p.apply({...a,bottoms:"jeans"});assert.equal(p.materials.pants.diffuseTexture.name,"guest-denim-weave");
@@ -110,7 +112,7 @@ for(const face of ["oval","angular","round"])for(const kit of kits)for(const ski
   assert.equal(find("avatar-jacket-embroidery")[0].isEnabled(),kit.id==="park");
   assert.equal(find("avatar-high-curls")[0].isEnabled(),a.hairStyle==="high curls"&&kit.id==="park");
   assert.equal(head.material.diffuseTexture.name,a.freckles==="light"?"guest-skin-freckles":"guest-skin-plain");
-  assert.equal(head.material.diffuseColor.toHexString(),B.Color3.FromHexString(skin).scale(.828).toHexString());
+  assert.equal(head.material.diffuseColor.toHexString(),B.Color3.FromHexString(skin).scale(.80).toHexString());
   assert(vertices(head).every(Number.isFinite));
   assert(head.morphTargetManager.getTarget(0).getPositions().every(Number.isFinite));
   assert(eyes.every(m=>vertices(m).every(Number.isFinite)));

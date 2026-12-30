@@ -48,16 +48,30 @@ export function fittingRoom(el,focus){
     });
     sets.push(()=>samples.forEach((button,i)=>button.setAttribute("aria-pressed",String(i===select.selectedIndex))));
   }
+  // Actual rendered avatar examples (neutral brown, same geometry as the game).
+  // Atlas cells are stable across future option reordering.
+  const hairPreviewStyles=["classic","long","bun","spiky","curly","crop","bob","ponytail","side part","twin buns","curly bob","long curls","high curls","textured crop","taper fade","slick back","layered waves","buzz cut","bald"];
   // Native selects are retained for keyboard and screen-reader users. Cards
   // offer direct one-tap selection and show the result on the live model.
   for(const id of ["gender","build","face","hair-style","beard","lanyard"]){
     const select=get(id),label=select.parentElement;
     const cards=document.createElement("div");cards.className="guest-choice-cards";
     cards.setAttribute("role","group");cards.setAttribute("aria-label",label.firstChild.textContent);
+    if(id==="hair-style"){cards.classList.add("guest-hair-cards");label.classList.add("guest-native-hair");}
     label.after(cards);
     const choices=[...select.options].map(opt=>{
       const button=document.createElement("button");button.type="button";
-      button.textContent=opt.text;button.title=opt.text;
+      button.title=opt.text;
+      if(id==="hair-style"){
+        const n=hairPreviewStyles.indexOf(opt.value);
+        if(n>=0){
+          const preview=document.createElement("span");
+          preview.className="guest-hair-preview";
+          preview.style.backgroundPosition=`${(n%5)*25}% ${Math.floor(n/5)*100/3}%`;
+          preview.setAttribute("aria-hidden","true");button.append(preview);
+        }
+        const caption=document.createElement("span");caption.className="guest-hair-caption";caption.textContent=opt.text;button.append(caption);
+      }else button.textContent=opt.text;
       button.onclick=()=>{select.value=opt.value;select.dispatchEvent(new Event("change",{bubbles:true}));};
       cards.append(button);return button;
     });

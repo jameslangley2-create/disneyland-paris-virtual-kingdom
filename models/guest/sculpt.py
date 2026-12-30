@@ -2,6 +2,9 @@
 from pathlib import Path
 from math import cos, exp, pi, sin
 import bpy
+import json
+from mathutils import Vector
+from mathutils.bvhtree import BVHTree
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 
@@ -51,20 +54,42 @@ def surface(name, rings, subdivide=False):
 
 # Height, half-width, front depth, back depth. The chin is set ahead of the neck.
 skull = [
-    (-.352, .036, .154, -.118), (-.341, .117, .237, -.065),
-    (-.308, .180, .279, .047), (-.252, .238, .288, .151),
-    (-.200, .280, .287, .222), (-.133, .300, .289, .281),
-    (-.067, .319, .293, .322), (-.005, .339, .305, .344),
-    (.070, .340, .326, .350), (.172, .34, .330, .346),
-    (.258, .322, .306, .321), (.341, .261, .250, .276),
-    (.404, .163, .145, .189), (.431, .072, .051, .103), (.436, .006, -.016, .035)
+    (-.365, .050, .180, -.080), (-.353, .123, .241, -.028),
+    (-.334, .178, .274, .063), (-.278, .234, .282, .144),
+    (-.230, .272, .273, .214), (-.160, .289, .270, .269),
+    (-.087, .304, .281, .313), (-.011, .333, .302, .342),
+    (.070, .335, .317, .350), (.172, .322, .316, .346),
+    (.258, .310, .292, .321), (.341, .253, .240, .276),
+    (.404, .155, .141, .189), (.431, .068, .050, .103), (.436, .006, -.016, .035)
 ]
 
 
+# Retopologise the central facial planes against the existing CC0 MakeHuman
+# anatomical reference. Ray sampling preserves the production mesh's eye,
+# smile and beard coordinate system. The original model remains in experiments.
+reference = json.loads((Path(__file__).parents[2] / "experiments/anatomical-avatar/head.json").read_text())
+refv = [Vector(reference["positions"][i:i+3]) for i in range(0,len(reference["positions"]),3)]
+reff = [reference["indices"][i:i+3] for i in range(0,len(reference["indices"]),3)]
+ref_bvh=BVHTree.FromPolygons(refv,reff,all_triangles=True)
+def anatomy_z(x,y):
+    # Align brow, nose and lip landmarks to the production rig.
+    mx=x*.89
+    my=y+.032+.014*bell(y-.04,.080)
+    samples=[]
+    for ox,oy,weight in [(0,0,4),(-.006,0,1),(.006,0,1),(0,-.005,1),(0,.005,1)]:
+        hit,_,_,_=ref_bvh.ray_cast(Vector((mx+ox,my+oy,.65)),Vector((0,0,-1)),.9)
+        if hit is not None and hit.z>.09:
+            samples.append((hit.z,weight))
+    if not samples:
+        return None
+    return sum(v*k for v,k in samples)/sum(k for _,k in samples)
+
 def sculpt_face(a, y, w, front, back):
     c = cos(a)
-    x = w*sin(a)
+    x = w*sin(a)*(1 + .04*bell(y+.255,.092)*bell(abs(sin(a))-.91,.24))
     z = (front-back)/2 + (front+back)*c/2
+    # Broader facial planes at the jaw and cheekbone; round skull remains unchanged.
+    z += .029*bell(y+.21,.14)*bell(abs(sin(a))-.72,.24)*max(0,c)
     if c <= 0:
         return x, y, z
     u = abs(x)
@@ -73,36 +98,48 @@ def sculpt_face(a, y, w, front, back):
     # Flatten the midface slightly and give each eye a broad orbital rim.
     mask = min(1, c/.68)**2
     z += mask * (
-        .019*g(.213, .065, .093, .143)
-        - .029*g(.148, .045, .099, .068)
-        + .027*g(.127, .130, .128, .050)
-        + .015*g(.213, -.035, .093, .075)
-        - .002*g(.214, -.149, .096, .069)
-        + .012*g(0, -.285, .137, .061)
-        + .014*g(0, -.163, .153, .072)
-        - .004*g(0, -.122, .016, .023)
-        - .002*g(0, -.229, .088, .021)
+        .021*g(.219, -.005, .118, .094)
+        - .032*g(.148, .045, .097, .055)
+        + .036*g(.123, .124, .127, .047)
+        + .013*g(.181, -.039, .100, .056)
+        - .021*g(.223, -.136, .094, .073)
+        + .018*g(0, -.319, .148, .065)
+        + .020*g(0, -.168, .128, .067)
+        - .007*g(0, -.116, .020, .022)
+        - .009*g(0, -.239, .086, .022)
     )
-    # Continuous alae, bridge and rounded tip. Under-cut the base of the nose.
+    # Form a readable nasal bridge, wider alae and a projecting tip.
+    # Softer underside transition than a deeply occluded black nostril.
     z += mask * (
-        .043*g(0, .025, .051, .124) + .064*g(0, -.054, .062, .045)
-        + .024*g(.049, -.073, .027, .026) - .011*g(.038, -.086, .013, .008)
-        + .005*g(0, -.091, .024, .023) - .002*g(.077, -.086, .018, .02)
+        .055*g(0, .030, .060, .142) + .076*g(0, -.052, .072, .052)
+        + .024*g(.049, -.073, .038, .032) - .004*g(.038, -.086, .016, .009)
+        + .007*g(0, -.087, .024, .023) - .004*g(.081, -.071, .022, .028)
     )
     # Bend the whole lip loop into a smile, including the adjacent cheek.
     t = min(1, u/.129)
     f = max(0, 1-t*t)
     d = y+.18
     z += mask * (f**.8 * (
-        .013*bell(d-.012, .022) + .012*bell(d+.016, .023)
+        .022*bell(d-.012, .017) + .020*bell(d+.016, .022)
         - .005*bell(d, .004)) - .003*g(.128, -.18, .026, .024))
     y += mask * bell(d, .070) * (.012*t*t + .001*sin(5*t)**2
                                 - .004*x/.129*t) * bell(max(0, u-.13), .07)
+    # Bring the original anatomical reference into the sculpt gradually,
+    # keeping the closed eye/mouth topology and designed stylised silhouette.
+    target=anatomy_z(x,y)
+    if target is not None:
+        centre_weight=.68*bell(x,.218)*bell(y+.05,.255)*mask
+        centre_weight*=max(0,min(1,(y+.285)/.095))*max(0,min(1,(.258-u)/.080))
+        # Never bring the reference eye sockets into the fitted lid surfaces.
+        centre_weight*=1-.67*g(.145,.043,.095,.061)
+        centre_weight*=1-.62*g(.0,-.18,.128,.037)
+        desired=target+.025+.012*bell(x,.11)*bell(y+.02,.13)
+        z+=centre_weight*max(-.078,min(.078,desired-z))
     return x, y, z
 
 
 angles = [(-1.25+i*2.5/84) for i in range(84)] + [1.25+i*(2*pi-2.5)/28 for i in range(28)]
-rows = [(-.352, 8), (-.25, 6), (-.217, 20), (-.143, 5), (-.108, 12),
+rows = [(-.365, 12), (-.25, 6), (-.217, 20), (-.143, 5), (-.108, 12),
         (-.045, 10), (.016, 16), (.149, 12), (.32, 8), (.414, 4), (.436, 0)]
 head = []
 for (lo, steps), (hi, _) in zip(rows, rows[1:]):

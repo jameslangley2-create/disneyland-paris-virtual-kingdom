@@ -1,11 +1,11 @@
-import {loadExplorer} from "../../avatar.js?v=avatar-prototype1";
-export {fittingRoom,lightRoom,contactShadow} from "./fitting.js?v=avatar-prototype1";
+import {loadExplorer} from "../../avatar.js?v=avatar-prototype2";
+export {fittingRoom,lightRoom,contactShadow} from "./fitting.js?v=avatar-prototype2";
 export {backCrest} from "./tailoring.js";
 import {tailor} from "./tailoring.js";
-export {curls,puff,hairChoices,groomedStyles} from "./hair.js?v=avatar-prototype1";
-import {makeEyes} from "./eyes.js?v=avatar-prototype1";
+export {curls,puff,hairChoices,groomedStyles} from "./hair.js?v=avatar-prototype2";
+import {makeEyes} from "./eyes.js?v=avatar-prototype2";
 
-export const model=await loadExplorer(new URL("./stylised.glb?v=avatar-prototype1",import.meta.url));
+export const model=await loadExplorer(new URL("./stylised.glb?v=avatar-prototype2",import.meta.url));
 for(const name of ["head","torso","arm","sleeve","leg"]){
   if(!model[name]?.positions.length || !model[name].indices.length)throw Error("Missing avatar geometry: "+name);
 }
@@ -82,14 +82,14 @@ export function fitBody(p,a){
   // A relaxed, human-looking silhouette: modestly closer shoulder seams,
   // slimmer sleeve/trouser volume and less wide square mannequin hips.
   // Never change bone lengths, seat solver or ankle contact in Y/Z.
-  const width=Math.max(hips*.994,chest*(female?.949:1))*(real?.985:1);
+  const width=Math.max(hips*.994,chest*(female?.949:1))*(real?.957:1);
   p.torsoRig.scaling.set(width,1,(.97+(chest-1)*.64)*(real?.965:1));
   p.hips.scaling.set(hips*(female?1.036:.971)*(real?.965:1),1,(female?1.046:.97)*(real?.976:1));
   p.hips.position.y=.019;
   p.neck.scaling.set((female?(real?.678:.693):(real?.735:.767))/width,female?1.048:1.026,female?(real?.688:.706):(real?.753:.790));
   p.neck.position.y=-.028;
-  p.head.scaling.set((female?(real?.625:.652):(real?.62:.667))*(a.face==="round"?1.04:a.face==="angular"?.97:1),
-    female?(real?.607:.626):(real?.607:.630),real?.608:.642);
+  p.head.scaling.set((female?(real?.625:.652):(real?.605:.667))*(a.face==="round"?1.04:a.face==="angular"?.97:1),
+    female?(real?.607:.626):(real?.617:.630),real?.625:.642);
   p.armPivots.forEach((arm,i)=>{
     arm.position.set((i?1:-1)*(female?(real?.35:.344):(real?.393:.386))*width,2.123,0);
     arm.scaling.set(limb*(female?.854:1)*(real?.975:1),1,limb*(female?.898:1)*(real?.968:1));
@@ -113,7 +113,7 @@ export function fitBody(p,a){
   p.root.metadata={stylised:true,detailPass:real?6:4};
   finishPlayerClothing(p,a);
   const outdoors=p.root.getScene().imageProcessingConfiguration.toneMappingEnabled;
-  p.fill.intensity=outdoors?(real?.59:.82):(real?.27:.29);
+  p.fill.intensity=outdoors?(real?.66:.82):(real?.36:.29);
   if(outdoors){
     p.fill.groundColor.set(.44,.40,.42);
     p.fill.direction.set(-.25,.47,1);
@@ -121,7 +121,7 @@ export function fitBody(p,a){
     for(const m of [coat,coatEdge,pants,pantsEdge,hair,skin,complexion]){
       const c=m.diffuseColor;
       const isSkin=m===skin||m===complexion,cap=real?(isSkin?.16:.112):.198;
-      const gain=real?(isSkin?.105+.21*Math.max(0,1-Math.max(c.r,c.g,c.b)):.04+.31*Math.max(0,1-Math.max(c.r,c.g,c.b)))
+      const gain=real?(isSkin?.135+.17*Math.max(0,1-Math.max(c.r,c.g,c.b)):.04+.31*Math.max(0,1-Math.max(c.r,c.g,c.b)))
         :.065+.66*Math.max(0,1-Math.max(c.r,c.g,c.b));
       m.emissiveColor.set(Math.min(cap,c.r*gain),Math.min(cap,c.g*gain),Math.min(cap,c.b*gain));
     }
@@ -277,7 +277,7 @@ export function createFace(api){
       const x=base[i],y=base[i+1],z=base[i+2],u=Math.abs(x);
       const front=clamp(z/.18),mouth=y-mouthLine(x),t=clamp(u/.130);
       const taper=(1-t*t)**.68;
-      const lipWidth=mouth>0?.026+.005*Math.sin(t*5)**2:.031;
+      const lipWidth=mouth>0?.018+.005*Math.sin(t*5)**2:.024;
       const lip=clamp((lipWidth*taper-Math.abs(mouth))/.006+.37)*clamp((.132-u)/.012)*front;
       const slit=g(0,mouth,1,.0027)*clamp((.133-u)/.012)*front;
       const pit=g(u-.042,y+.086,.012,.005)*front;
@@ -285,18 +285,18 @@ export function createFace(api){
       const socket=g(u-.151,y-.081,.106,.065)*front;
       const flush=cheeks+.88*g(x,y+.059,.062,.050)*front;
       const corners=g(u-.125,mouth,.013,.010)*front;
-      const ao=1-.065*socket-.20*g(0,y-.289,1,.065)-.09*g(u-.32,y-.13,.054,.133)
-        -.13*g(x,y+.224,.087,.023)*front-.08*g(x,y+.092,.063,.022)*front-.12*corners;
+      const ao=1-.065*socket-.12*g(0,y-.32,1,.060)-.09*g(u-.32,y-.13,.054,.133)
+        -.13*g(x,y+.224,.087,.023)*front-.025*g(x,y+.092,.063,.022)*front-.12*corners;
       const beardMask=beardCoverage(beard,x,y);
       const fuzz=beardMask*clamp((z+.06)/.085)*(1-lip)*
         (beard==="stubble"?.20:beard==="heavy stubble"?.43:beard==="full beard"?.86:beard==="short boxed beard"?.79:beard?.includes("moustache")?.85:.73)*
         (.92+.08*Math.sin(Math.sin(i*1245.64)*498));
-      const tone=ao*(1-.33*slit-.27*pit)*(1+.09*g(x,y+.085,.080,.027)*front);
+      const tone=ao*(1-.44*slit-.09*pit)*(1+.09*g(x,y+.085,.080,.027)*front);
       const j=i/3*4;
-      const pigment=lip*(mouth>0?1:.78)*(a.gender==="female"?1.25:.79);
+      const pigment=lip*(mouth>0?1.07:.68)*(a.gender==="female"?1.25:.88);
       colours[j]=tone*(1+.034*flush-.063*pigment)*(1-fuzz)+hairTone[0]*fuzz;
-      colours[j+1]=tone*(1-.029*flush-.060*socket-.156*pigment)*(1-fuzz)+hairTone[1]*fuzz;
-      colours[j+2]=tone*(1-.022*flush-.053*socket-.122*pigment)*(1-fuzz)+hairTone[2]*fuzz;
+      colours[j+1]=tone*(1-.029*flush-.060*socket-.205*pigment)*(1-fuzz)+hairTone[1]*fuzz;
+      colours[j+2]=tone*(1-.022*flush-.053*socket-.166*pigment)*(1-fuzz)+hairTone[2]*fuzz;
       colours[j+3]=1;
     }
     head.updateVerticesData(C,colours);
@@ -304,12 +304,12 @@ export function createFace(api){
   function apply(a){
     const tint=B.Color3.FromHexString(a.skin);
     complexion.diffuseTexture=a.freckles==="light"?flecks:pores;
-    complexion.diffuseColor=tint.scale(.828);complexion.emissiveColor=tint.scale(.114);
+    complexion.diffuseColor=tint.scale(.80);complexion.emissiveColor=tint.scale(.19);
     complexion.specularColor.set(.023,.020,.018);complexion.specularPower=52;
     skin.diffuseColor=tint.scale(.86);skin.emissiveColor=tint.scale(.085);
     skin.specularColor.set(.030,.024,.020);
     inner.diffuseColor.set(tint.r*.75,tint.g*.63,tint.b*.58);
-    hair.specularColor.set(.18,.145,.115);hair.specularPower=37;
+    hair.specularColor.set(.12,.095,.075);hair.specularPower=42;
     hair.diffuseColor.scaleInPlace(.91);
     const key=[a.face,a.gender,a.nose].join("/");
     if(last!==key){sculpt(a);last=key;}
@@ -377,21 +377,51 @@ function skinRelief(B,scene){
 
 // Snap fasteners, ribbed edges and an embroidered three-spire silhouette
 // are fitted in garment space, so all widths follow the same animation.
-export function varsityDetail({loft,ball,surface,torsoRig,elbowPivots,frontAt,shirt,gold,coatEdge}){
-  loft("collar-lining",[[2.304,.155,.135,0,0],[2.33,.149,.129,0,0],[2.338,.098,.082,0,0]],
-    coatEdge,torsoRig,null,32,8);
-  for(const h of [1.254,1.291]){
-    loft("waist-trim",[[h,.369,.235,0,0],[h+.012,.369,.235,0,0]],shirt,torsoRig,null,30,2);
+export function varsityDetail({loft,ball,surface,cord,material,torsoRig,elbowPivots,frontAt,shirt,gold,coatEdge}){
+  // An open varsity silhouette: fitted cream cotton beneath the jacket
+  // with independent plackets, folded collar and separated waistband.
+  const cotton=material("varsity-cotton","#ece1cd",.025,35);
+  const lining=material("varsity-placket-shadow","#28303b",.018,30);
+  const edgeAt=y=>.103+.040*Math.sin(Math.PI*Math.max(0,Math.min(1,(y-1.26)/1.00)))+.034*Math.max(0,(y-2.09)/.22);
+  surface("varsity-undershirt",44,20,(u,v)=>{
+    const x=(v*2-1)*edgeAt(1.235+1.072*u);
+    const y=1.235+1.063*u-.018*u**8*(1-(v*2-1)**2);
+    const hem=.235*Math.sqrt(Math.max(.08,1-(x/.368)**2));
+    const z=frontAt(x,Math.max(y,1.29),.011)+.002*Math.sin(24*y+8*x);
+    return [x,y,y<1.411?Math.max(z,hem+.010):z];
+  },cotton,torsoRig,false,true);
+  for(const side of [-1,1]){
+    surface("varsity-open-edge",40,10,(u,v)=>{
+      const y=1.238+1.038*u,x=side*(edgeAt(y)+.030*v);
+      const z=frontAt(x,y,.020+.009*Math.sin(Math.PI*v)),hem=.235*Math.sqrt(Math.max(.08,1-(x/.368)**2));
+      return [x,y,y<1.411?Math.max(z,hem+.014):z];
+    },coatEdge,torsoRig,false,true);
+    cord("varsity-placket-piping",Array.from({length:27},(_,i)=>{
+      const y=1.238+1.038*i/26,x=side*edgeAt(y);
+      return [x,y,Math.max(frontAt(x,y,.024),y<1.411?.235*Math.sqrt(1-(x/.368)**2)+.018:0)];
+    }),.004,lining,torsoRig);
+    // Slanted fold runs from the shoulder into the centre placket.
+    surface("varsity-collar-fold",14,10,(u,v)=>{
+      const y=2.14+.140*u,x=side*(edgeAt(y)+.029*Math.sin(Math.PI*u)*(1-v)+.022*v);
+      return [x,y,frontAt(x,y,.024+.004*Math.sin(Math.PI*v))];
+    },coatEdge,torsoRig,false,true);
+    for(let i=0;i<5;i++){
+      const y=1.42+i*.165,x=side*(edgeAt(y)+.018);
+      ball("varsity-snap",x,y,frontAt(x,y,.028),.024,.024,.011,side>0?gold:lining,torsoRig,10);
+    }
+  }
+  for(const h of [1.264,1.294]){
+    surface("waist-trim",3,44,(u,v)=>{
+      const a=.43+(2*Math.PI-.86)*v+Math.PI/2;
+      const y=h+.009*u;
+      return [.369*Math.cos(a),y,.235*Math.sin(a)];
+    },shirt,torsoRig,false,false);
   }
   for(const [i,elbow] of elbowPivots.entries()){
     const side=i?1:-1;
     for(const y of [-.407,-.378]){
       loft("wrist-trim",[[y,.101,.098,side*.032,.015],[y+.012,.103,.1,side*.032,.015]],shirt,elbow,null,20,2);
     }
-  }
-  for(let i=0;i<6;i++){
-    const y=1.395+i*.155;
-    ball("varsity-snap",0,y,frontAt(0,y,.013),.03,.03,.015,gold,torsoRig,8);
   }
   for(let i=-1;i<=1;i++){
     const h=i===0?.106:.065;

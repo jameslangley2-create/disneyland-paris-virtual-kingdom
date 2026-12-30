@@ -53,7 +53,7 @@ import {buildHotel,prepareHotel} from "./models/fantasia-hotel/hotel.js?v=3";
 import {buildHotelLobby,buildLobbyEntrance} from "./models/hotel-lobby/lobby.js?v=1";
 import {room as lobbyRoom,roomSpawn,lobbyReturn,lobbyEntry,lobbyBlocks,lobbyEntryBlocks,nearLobbyEntry,nearLobbyExit,indoorCameraRadius,drawLobbyMap} from "./models/hotel-lobby/layout.js?v=map2";
 import { finishEsplanade } from "./esplanade-materials.js?v=03";
-import {createExplorer,prepareClassic} from "./avatar.js?v=avatar-prototype1";
+import {createExplorer,prepareClassic} from "./avatar.js?v=avatar-prototype2";
 import {parkNews} from "./models/esplanade/park-news.js?v=shopfront1";
 import {pavilionClock,newsPoster,standards} from "./models/esplanade/details.js?v=shopfront1";
 import {amongFlowers} from "./models/esplanade/court.js";
@@ -73,8 +73,8 @@ import {caseysPin,caseysAttendant,purchaseCaseysPin,caseysPinArt} from "./models
 import {createWorldMusic,inMusicArea} from "./audio/room-music.js?v=1";
 import {onlineConfig} from "./online/config.js?v=social-profile1";
 import {createAccountController} from "./online/account.js?v=progress1";
-import {createSocialPresence} from "./online/social-presence.js?v=avatar-prototype1";
-import {createPeerAvatar} from "./online/peer-avatar.js?v=avatar-prototype1";
+import {createSocialPresence} from "./online/social-presence.js?v=avatar-prototype2";
+import {createPeerAvatar} from "./online/peer-avatar.js?v=avatar-prototype2";
 import {createSocialUI} from "./online/social-ui.js?v=park-social-dock1";
 import {createCharacterProfile} from "./ui/character-profile.js?v=social-profile1";
 import {renderEmporiumShop} from "./ui/emporium-shop.js?v=1";
@@ -100,7 +100,7 @@ if(useGuest||avatarLab==="1"){
   let timer;
   try{
     const mod=await Promise.race([
-      useGuest?import("./models/guest/stylised.js?v=avatar-prototype1")
+      useGuest?import("./models/guest/stylised.js?v=avatar-prototype2")
               :import("./experiments/anatomical-avatar/anatomical.js"),
       new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error("Avatar loading timed out")),6000);})
     ]);
