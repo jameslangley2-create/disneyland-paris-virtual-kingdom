@@ -55,8 +55,8 @@ import {room as lobbyRoom,roomSpawn,lobbyReturn,lobbyEntry,lobbyBlocks,lobbyEntr
 import { finishEsplanade } from "./esplanade-materials.js?v=03";
 import {attachRiggedGuest,getLanyardVisible,setLanyardVisible} from "./models/guest/rigged/actor.js?v=1";
 import {createExplorer,prepareClassic} from "./avatar.js?v=encounters2";
-import {parkNews} from "./models/esplanade/park-news.js?v=roomshared1";
-import {pavilionClock,newsPoster,standards} from "./models/esplanade/details.js?v=roomshared1";
+import {parkNews} from "./models/esplanade/park-news.js?v=goldcards1";
+import {pavilionClock,newsPoster,standards} from "./models/esplanade/details.js?v=goldcards1";
 import {amongFlowers} from "./models/esplanade/court.js";
 import {buildFountain,fountainRadius} from "./models/esplanade/fontaine.js?v=seats1";
 import {buildPinCart,cart} from "./models/pin-cart/cart.js?v=seats1";
@@ -85,7 +85,7 @@ import {createCharacterProfile} from "./ui/character-profile.js?v=public-profile
 import {renderShopCatalogue} from "./ui/emporium-shop.js?v=vmk-catalogue1";
 import {catalogueFor,shopForGuide} from "./ui/shop-catalogue.js?v=mainstreet50";
 import {alphaTesterPin,alphaTesterArt} from "./models/pins/alpha-tester.js?v=1";
-import {mainStreetPin,mainStreetPinArt,OPEN_EDITION_PIN_PRICE} from "./models/pins/main-street.js?v=1";
+import {mainStreetPin,mainStreetPinArt,OPEN_EDITION_PIN_PRICE} from "./models/pins/main-street.js?v=card2";
 import {normalizeProfile,applyAccountEconomy,createOperationQueue} from "./online/progress.js?v=1";
 import {createMeetGreets,greetingIds} from "./models/meet-greets/meet-greets.js?v=rigged-avatar1";
 import {meetHandlers,meetQueues} from "./models/meet-greets/queues.js?v=encounters2";

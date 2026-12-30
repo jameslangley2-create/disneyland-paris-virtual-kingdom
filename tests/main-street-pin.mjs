@@ -17,6 +17,6 @@ for(const [pin,buy] of [[caseysPin,purchaseCaseysPin],[storybookPin,purchaseStor
  assert.equal(buy(state).status,'insufficient');state.coins=100;
  assert.equal(buy(state).status,'purchased');assert.equal(state.coins,50);assert.equal(state.activePin,pin.id);assert.equal(buy(state).status,'owned');assert.equal(state.coins,50);
 }
-assert.match(mainStreetPinArt(),/main-street-usa\.png/);
-assert.equal(readFileSync(new URL('../models/pins/main-street-usa.png',import.meta.url)).subarray(0,8).toString('hex'),'89504e470d0a1a0a');
+assert.match(mainStreetPinArt(),/main-street-usa-enamel\.webp/);
+assert.equal(readFileSync(new URL('../models/pins/main-street-usa-enamel.webp',import.meta.url)).subarray(8,12).toString(),'WEBP');
 console.log('PASS main-street art, Emporium-only, all standard/limited prices and guest helper wallet safeguards');
