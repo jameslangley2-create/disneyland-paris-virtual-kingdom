@@ -2,7 +2,7 @@
 // The individual controllers remain lazy and keep their playback cursors.
 import {createAreaMusic,inEntranceMusicArea} from './area-music.js?v=3';
 export const inEmporiumMusicArea=(z={})=>!!(z.entered&&!z.creating&&!z.hidden&&z.indoors&&z.room==='emporium');
-export const inFireworksMusicArea=(z={})=>!!(z.entered&&!z.creating&&!z.hidden&&z.indoors&&z.room==='fireworks-lobby');
+export const inFireworksMusicArea=(z={})=>!!(z.entered&&!z.creating&&!z.hidden&&z.indoors&&['fireworks-lobby','fireworks-game'].includes(z.room));
 // Town Square begins behind the station; the castle passage ends at z=-91.
 export const inMainStreetMusicArea=(z={})=>{
  if(!z.entered||z.creating||z.hidden)return false;
@@ -19,7 +19,7 @@ export function createWorldMusic({outdoorOptions={},shopOptions={},fireworksOpti
  });
  const fireworks=createAreaMusic({
   url:new URL('./fireworks-lobby-loop.mp3?v=1',import.meta.url).href,
-  fadeSeconds:1.0,eligible:inFireworksMusicArea,gainScale:()=>1,hardStop:zone=>zone?.room==='fireworks-game',
+  fadeSeconds:1.0,eligible:inFireworksMusicArea,gainScale:()=>1,hardStop:()=>false,
   ...fireworksOptions
  });
  const mainStreet=createAreaMusic({
