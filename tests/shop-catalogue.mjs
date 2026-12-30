@@ -1,0 +1,23 @@
+import assert from 'node:assert/strict';
+import {catalogueFor,shopForGuide,stores} from '../ui/shop-catalogue.js';
+const pinById=id=>({id,name:id,rarity:'Collectible'});
+const fortune={id:'esmeralda-pin',name:'Esmeralda’s Fortune'};
+const expected={
+ emporium:[['castle-pin',100],['mouse-icon-pin',125],['fireworks-pin',110]],
+ 'pin-stall':[['castle-pin',100],['mouse-icon-pin',125],['fireworks-pin',110]],
+ hotel:[['disneyland-hotel-pin',200]],caseys:[['caseys-hotdog-pin',100]],storybook:[['storybook-store-pin',100]],
+ disneyCo:[['disney-co-toy-pin',85]],candy:[['candy-palace-pin',80]],boutique:[['castle-holiday-pin',125]],
+ cafe:[['cafe-pin',75]],arcade:[['arcade-pin',90]],gifts:[['gifts-pin',85]],bakery:[['bakery-pin',80]]
+};
+for(const [id,list] of Object.entries(expected)){
+ const c=catalogueFor(id,pinById,fortune);assert.deepEqual(c.items.filter(i=>i.kind==='pin').map(i=>[i.id,i.price]),list,id);
+ assert(!c.items.some(i=>!['pin','clothing','reward'].includes(i.kind)));
+ assert.equal(c.items.filter(i=>i.kind==='reward').length,id==='emporium'?1:0);
+}
+assert.equal(catalogueFor('unknown',pinById,fortune),null);
+assert.deepEqual(catalogueFor('disneyCo',pinById,fortune).items.filter(i=>i.kind==='clothing').map(i=>i.id).sort(),['ears','roses','crimson','royal'].sort());
+assert.deepEqual(catalogueFor('boutique',pinById,fortune).items.filter(i=>i.kind==='clothing').map(i=>i.id).sort(),['knit','royal','coat','roses'].sort());
+assert.equal(shopForGuide({fortune:true,emporium:true,shopkeeper:true}),null);
+for(const [g,id] of [[{lobby:true},'hotel'],[{caseys:true},'caseys'],[{storybook:true},'storybook'],[{shopkeeper:true,boutique:true},'boutique'],[{shopkeeper:true,disneyCo:true},'disneyCo'],[{shopkeeper:true,candy:true},'candy'],[{shopkeeper:true,emporium:true},'emporium']])assert.equal(shopForGuide(g),id);
+assert.equal(shopForGuide({admissionStaff:true}),null);
+console.log('PASS existing merchant inventory and prices, clothing permissions, fortune reward and NPC routes');

@@ -55,8 +55,8 @@ import {room as lobbyRoom,roomSpawn,lobbyReturn,lobbyEntry,lobbyBlocks,lobbyEntr
 import { finishEsplanade } from "./esplanade-materials.js?v=03";
 import {attachRiggedGuest,getLanyardVisible,setLanyardVisible} from "./models/guest/rigged/actor.js?v=1";
 import {createExplorer,prepareClassic} from "./avatar.js?v=encounters2";
-import {parkNews} from "./models/esplanade/park-news.js?v=rigged-avatar1";
-import {pavilionClock,newsPoster,standards} from "./models/esplanade/details.js?v=rigged-avatar1";
+import {parkNews} from "./models/esplanade/park-news.js?v=shopcatalogue1";
+import {pavilionClock,newsPoster,standards} from "./models/esplanade/details.js?v=shopcatalogue1";
 import {amongFlowers} from "./models/esplanade/court.js";
 import {buildFountain,fountainRadius} from "./models/esplanade/fontaine.js?v=seats1";
 import {buildPinCart,cart} from "./models/pin-cart/cart.js?v=seats1";
@@ -78,7 +78,8 @@ import {createSocialPresence} from "./online/social-presence.js?v=peer-avatar1";
 import {createPeerAvatar} from "./online/peer-avatar.js?v=rigged-avatar1";
 import {createSocialUI} from "./online/social-ui.js?v=park-social-dock1";
 import {createCharacterProfile} from "./ui/character-profile.js?v=rigged-avatar1";
-import {renderEmporiumShop} from "./ui/emporium-shop.js?v=1";
+import {renderShopCatalogue} from "./ui/emporium-shop.js?v=vmk-catalogue1";
+import {catalogueFor,shopForGuide} from "./ui/shop-catalogue.js?v=1";
 import {normalizeProfile,applyAccountEconomy,createOperationQueue} from "./online/progress.js?v=1";
 import {createMeetGreets,greetingIds} from "./models/meet-greets/meet-greets.js?v=rigged-avatar1";
 import {meetHandlers,meetQueues} from "./models/meet-greets/queues.js?v=encounters2";
@@ -2212,36 +2213,52 @@ function openCharacterProfile(){
   });
   characterProfile.open(characterProfileData());
 }
-const emporiumSelection={tab:"specials",id:"esmeralda-pin"};
-let emporiumPurchasePending=false;
-function emporiumCatalogue(){
- const featuredPins=[
-  {id:"castle-pin",price:100,detail:"A golden souvenir of Sleeping Beauty Castle.",featured:true},
-  {id:"mouse-icon-pin",price:125,detail:"A classic character collectible.",featured:true},
-  {id:"fireworks-pin",price:110,detail:"A sparkling keepsake of park fireworks.",featured:false}
- ];
- const featuredClothes=new Set(["royal","letter","roses","coat"]);
- return [{id:fortunePin.id,name:fortunePin.name,kind:"reward",featured:true,detail:"Esmeralda’s first-visit reward. Her fortune grants 40 Park Coins and this exclusive enamel pin."},
-  ...featuredPins.map(item=>({...item,kind:"pin",name:pinById(item.id).name})),
-  ...Object.entries(clothing).filter(([,item])=>item[3]>0).map(([id,[slot,style,name,price,color]])=>({id,kind:"clothing",slot,style,name,price,color,featured:featuredClothes.has(id),detail:slots[slot]+" · Wear it in Character after purchasing."}))];
+const shopSelections=new Map();
+let shopPurchasePending=false;
+function currentCatalogue(){return catalogueFor(state.activeShop,pinById,fortunePin);}
+function shopOwned(item){return item.kind==="clothing"?owned(state).includes(item.id):state.pins.includes(item.id);}
+function shopAllowed(id){
+ const guide=interaction?.guide;
+ if(guide&&shopForGuide(guide)===id){
+  if(!interaction.ready||interaction.closing||!guideInRange(guide,world.player.position,state.gateOpened))return false;
+  const inside={hotel:world.lobby?.inside,caseys:world.caseys?.inside,storybook:world.storybook?.inside,emporium:world.emporium?.inside,boutique:world.boutique?.inside,disneyCo:world.disneyCo?.inside,candy:world.candy?.inside};
+  return !!inside[id]&&(id==="hotel"||state.gateOpened);
+ }
+ if(interaction||indoorRoom())return false;
+ if(id==="pin-stall")return Math.hypot(world.player.position.x-(cart.x-2.9),world.player.position.z-cart.z)<7;
+ return state.nearStore===id;
 }
-function emporiumOwned(item){return item.kind==="clothing"?owned(state).includes(item.id):state.pins.includes(item.id);}
-function showEmporiumCatalogue(){
- ui.panelTitle.textContent="The Emporium";
- renderEmporiumShop({host:ui.panelContent,items:emporiumCatalogue(),coins:state.coins,selection:emporiumSelection,owned:emporiumOwned,renderPin:id=>pinById(id)?pinArtwork(pinById(id)):"",pending:emporiumPurchasePending,onBuy:buyEmporiumItem});
+function showShopCatalogue(){
+ const store=currentCatalogue();if(!store){ui.panelContent.textContent="No shop is available.";return;}
+ if(!shopSelections.has(state.activeShop))shopSelections.set(state.activeShop,{tab:"pins",id:null,page:0});
+ ui.panelTitle.textContent=store.name;
+ renderShopCatalogue({host:ui.panelContent,items:store.items,coins:state.coins,shopName:store.name,location:store.location,intro:store.intro,selection:shopSelections.get(state.activeShop),owned:shopOwned,renderPin:id=>pinById(id)?pinArtwork(pinById(id)):"",pending:shopPurchasePending,onBuy:buyShopItem});
 }
-async function buyEmporiumItem(item){
- if(emporiumPurchasePending||activePanelType!=="shop"||state.activeShop!=="emporium"||!world.emporium?.inside||ui.panel.classList.contains("hidden"))return;
- const canonical=emporiumCatalogue().find(i=>i.id===item?.id&&i.kind===item?.kind);
- if(!canonical||canonical.kind==="reward"||emporiumOwned(canonical)||state.coins<canonical.price)return;
- emporiumPurchasePending=true;showEmporiumCatalogue();
+async function buyShopItem(item){
+ const id=state.activeShop,store=currentCatalogue();
+ if(shopPurchasePending||activePanelType!=="shop"||ui.panel.classList.contains("hidden")||!store||!shopAllowed(id))return;
+ const canonical=store.items.find(i=>i.id===item?.id&&i.kind===item?.kind);
+ if(!canonical||canonical.kind==="reward"||shopOwned(canonical)||state.coins<canonical.price)return;
+ shopPurchasePending=true;showShopCatalogue();
  try{
-  let purchased=false;
-  if(onlineMode){const r=await onlineEconomy(canonical.kind==="pin"?"buy_pin":"buy_clothing",canonical.id);purchased=r?.status==="purchased";if(r?.status==="insufficient")showToast("Not enough Park Coins.");}
-  else if(canonical.kind==="clothing"){purchased=buyClothing(state,canonical.id);if(purchased){ui.coins.textContent=state.coins;saveProgress();}}
-  else{state.coins-=canonical.price;state.pins.push(canonical.id);state.ownedItems.push(canonical.id);if(state.displayedPins.length<15){state.displayedPins.push(canonical.id);state.activePin??=canonical.id;}ui.coins.textContent=state.coins;saveProgress();purchased=true;}
-  if(purchased)showToast(canonical.name+" added to your collection!");
- }finally{emporiumPurchasePending=false;if(activePanelType==="shop"&&state.activeShop==="emporium"&&!ui.panel.classList.contains("hidden"))showEmporiumCatalogue();}
+  let result={status:"unavailable"};
+  if(onlineMode){result=await onlineEconomy(canonical.kind==="pin"?"buy_pin":"buy_clothing",canonical.id)||result;}
+  else if(canonical.kind==="clothing"){if(buyClothing(state,canonical.id))result={status:"purchased"};}
+  else if(id==="hotel")result=purchaseHotelPin(state);
+  else if(id==="caseys")result=purchaseCaseysPin(state);
+  else if(id==="storybook")result=purchaseStorybookPin(state);
+  else{
+   state.coins-=canonical.price;state.pins.push(canonical.id);if(!state.ownedItems.includes(canonical.id))state.ownedItems.push(canonical.id);
+   if(state.displayedPins.length<15){state.displayedPins.push(canonical.id);state.activePin??=canonical.id;}
+   result={status:"purchased"};
+  }
+  if(result.status==="purchased"){if(!onlineMode){ui.coins.textContent=state.coins;saveProgress();}showToast(canonical.name+" added to your collection!");}
+  else if(result.status==="insufficient")showToast("Not enough Park Coins.");
+  else if(result.status!=="owned")showToast("Purchase could not be completed. Try again.");
+ }finally{
+  shopPurchasePending=false;
+  if(activePanelType==="shop"&&!ui.panel.classList.contains("hidden")&&state.activeShop===id)showShopCatalogue();
+ }
 }
 function openPanel(type){
   if(snowWhiteSession||fireworksUI?.isOpen())return;
@@ -2252,41 +2269,9 @@ function openPanel(type){
   const wasHidden=ui.panel.classList.contains("hidden");
   ui.panel.classList.remove("hidden");
   el("game-shell").classList.add("panel-open");
-  ui.panel.classList.remove("map-panel","emporium-shop-panel");
-  if(type==="shop"&&state.activeShop==="emporium"&&world.emporium?.inside){ui.panel.classList.add("emporium-shop-panel");showEmporiumCatalogue();}
-  else if(type==="shop"){
-    const stores={
-      disneyCo:{name:"Disney & Co.",intro:"Take a piece of the old-fashioned toy fair home. Browse a colourful souvenir pin and themed clothing.",items:[{id:"disney-co-toy-pin",name:"Disney & Co. Toy Shop",detail:"A golden fairground balloon enamel pin.",price:85}]},
-      candy:{name:"Boardwalk Candy Palace",intro:"Sweet treats and colourful confectionery fill the shop. Collect our candy-themed souvenir pin.",items:[{id:"candy-palace-pin",name:"Boardwalk Candy Palace",detail:"A bright candy swirl enamel pin.",price:80}]},
-      boutique:{name:"La Boutique du Château",intro:"A little Christmas magic all year round. Discover our seasonal collection.",items:[{id:"castle-holiday-pin",name:"Castle Christmas",detail:"An exclusive castle holiday enamel pin.",price:125}]},
-      "pin-stall":{name:"Pin Shop",intro:"Browse collectible enamel pins at the Esplanade cart. Collect now; player-to-player trading arrives with multiplayer.",items:[{id:"castle-pin",name:"Sleeping Beauty Castle",detail:"A golden park icon pin.",price:100},{id:"mouse-icon-pin",name:"Classic Mouse Icon",detail:"A character collection pin.",price:125},{id:"fireworks-pin",name:"Castle Fireworks Spectacular",detail:"A night-time spectacular pin.",price:110}]},
-      emporium:{name:"The Emporium",intro:"Find classic park souvenirs and clothing. Visit Esmeralda in the fortune booth for her exclusive reward pin.",items:[{id:"castle-pin",name:"Sleeping Beauty Castle",detail:"A golden park icon pin.",price:100},{id:"mouse-icon-pin",name:"Classic Mouse Icon",detail:"A character collection pin.",price:125},{id:"fireworks-pin",name:"Castle Fireworks Spectacular",detail:"A night-time spectacular pin.",price:110}]},
-      cafe:{name:"Café Belle",intro:"A little Main Street memory, finished in colourful enamel.",items:[{id:"cafe-pin",name:"Café Belle",detail:"A Main Street dining pin.",price:75}]},
-      arcade:{name:"Discovery Arcade",intro:"A collectible from the charm of Main Street.",items:[{id:"arcade-pin",name:"Discovery Arcade",detail:"A limited launch celebration pin.",price:90}]},
-      gifts:{name:"Castle Gifts",intro:"Bring home a royal park keepsake.",items:[{id:"gifts-pin",name:"Castle Gifts",detail:"A castle courtyard pin.",price:85}]},
-      bakery:{name:"Market Street Bakery",intro:"A sweet little souvenir from Main Street.",items:[{id:"bakery-pin",name:"Market Street Bakery",detail:"A Main Street dining pin.",price:80}]}
-    };
-    const store=stores[state.activeShop]||stores.emporium;const facadeTitles={cafe:"Casey's Corner",gifts:"Disney & Co.",bakery:"Boardwalk Candy Palace",arcade:"Discovery Arcade"};
-    ui.panelTitle.textContent=world.mainStreet?(facadeTitles[state.activeShop]||store.name):store.name;
-    ui.panelContent.innerHTML='<p class="empty-note">'+store.intro+'</p>'+store.items.map(item=>{const pin=pinById(item.id);return '<div class="shop-item">'+pinArtwork(pin,"small")+'<div class="item-info"><strong>'+item.name+'</strong><small>'+item.detail+' · '+item.price+' Park Coins</small></div><button class="gold-button" data-buy-item="'+item.id+'">'+(state.pins.includes(item.id)?"OWNED":item.price+' ✧')+'</button></div>';}).join('')+'<p class="empty-note">Your balance: <strong>'+state.coins+' Park Coins</strong></p>';
-    store.items.forEach(item=>{const button=ui.panelContent.querySelector('[data-buy-item="'+item.id+'"]');button.disabled=state.pins.includes(item.id)||state.coins<item.price;button.addEventListener("click",async()=>{if(state.pins.includes(item.id)||state.coins<item.price)return;
-      if(onlineMode){button.disabled=true;const r=await onlineEconomy("buy_pin",item.id);if(r?.status==="purchased"){showToast(item.name+" added to your pin collection!");if(activePanelType==="shop"&&!ui.panel.classList.contains("hidden"))openPanel("lanyard");}else{if(r?.status==="insufficient")showToast("Not enough Park Coins.");if(activePanelType==="shop"&&!ui.panel.classList.contains("hidden"))openPanel("shop");}return;}
-      state.coins-=item.price;state.ownedItems.push(item.id);state.pins.push(item.id);if(state.displayedPins.length<15)state.displayedPins.push(item.id);if(!state.activePin)state.activePin=item.id;ui.coins.textContent=state.coins;saveProgress();showToast(item.name+" added to your pin collection!");openPanel("lanyard");});});
-    if(["gifts","emporium","boutique","disneyCo"].includes(state.activeShop)){
-      const have=owned(state);
-      ui.panelContent.insertAdjacentHTML("beforeend","<h3>Clothing</h3>"+Object.entries(clothing).filter(([id,item])=>item[3]&&(state.activeShop!=="boutique"||["knit","royal","coat","roses"].includes(id))&&(state.activeShop!=="disneyCo"||["ears","roses","crimson","royal"].includes(id))).map(([id,[slot,,name,price]])=>
-        '<div class="shop-item"><div class="item-info"><strong>'+name+'</strong><small>'+slots[slot]+' · '+price+' Park Coins</small></div><button class="gold-button" data-wear="'+id+'" '+(have.includes(id)||state.coins<price?"disabled":"")+'>'+(have.includes(id)?"OWNED":price+" ✧")+'</button></div>'
-      ).join(""));
-      ui.panelContent.querySelectorAll("[data-wear]").forEach(button=>button.onclick=async()=>{
-        const id=button.dataset.wear;
-        if(onlineMode){button.disabled=true;const r=await onlineEconomy("buy_clothing",id);if(r?.status==="purchased")showToast(clothing[id][2]+" added to Character");else if(r?.status==="insufficient")showToast("Not enough Park Coins.");if(activePanelType==="shop"&&!ui.panel.classList.contains("hidden"))openPanel("shop");return;}
-        if(!buyClothing(state,id))return;
-        ui.coins.textContent=state.coins;saveProgress();
-        const panel=ui.panelContent.closest(".panel"),position=panel.scrollTop;
-        openPanel("shop");panel.scrollTop=position;
-        showToast(clothing[id][2]+" added to Character");
-      });
-    }
+  ui.panel.classList.remove("map-panel","emporium-shop-panel","vmk-shop-panel");
+  if(type==="shop"){
+    ui.panel.classList.add("vmk-shop-panel");showShopCatalogue();
   }else if(type==="lanyard"){
     ui.panelTitle.textContent="My Pin Lanyard";
     const slots=Array.from({length:15},(_,i)=>{const id=state.displayedPins[i],pin=pinById(id);return pin?'<div class="lanyard-slot '+(state.activePin===id?"pin-slot-active":"")+'">'+pinArtwork(pin,"small")+'<span class="pin-label">'+pin.name+'</span></div>':'<div class="lanyard-slot empty">+<br>Empty slot</div>';}).join("");
@@ -2362,83 +2347,6 @@ function showReplies(index=0){
   conversation.classList.remove("hidden");
   replies[index].focus({preventScroll:true});
 }
-let onlineGuidePurchase=false;
-async function buyOnlineGuidePin(guide,pin,refresh){
- if(onlineGuidePurchase)return;onlineGuidePurchase=true;
- try{
-  const r=await onlineEconomy("buy_pin",pin.id);
-  if(interaction?.guide!==guide||interaction.closing)return;
-  if(r?.status==="purchased")byId("line").textContent=state.displayedPins.includes(pin.id)?"Your pin is now on your lanyard!":"Your pin is safely in your backpack.";
-  else if(r?.status==="owned")byId("line").textContent="You already own this pin.";
-  else if(r?.status==="insufficient")byId("line").textContent="You don't have enough Park Coins.";
-  else byId("line").textContent="The online purchase didn't complete. Please try again.";
-  refresh();
- }finally{onlineGuidePurchase=false;}
-}
-function refreshHotelPinOffer(){
-  const offer=byId("hotel-pin-offer");
-  const owned=state.pins.includes(hotelPin.id);
-  if(offer){
-    offer.classList.remove("hidden");
-    offer.innerHTML=pinArtwork(hotelPin,"small")+'<div><strong>Disneyland Hotel</strong><small>Limited Edition · '+hotelPin.price+' Park Coins</small><small>'+(owned?"Already in your collection":"Your balance: "+state.coins+" Park Coins")+'</small></div>';
-  }
-  replies[1].textContent=owned?"Hotel pin already owned":"Buy hotel pin · "+hotelPin.price+" coins";
-}
-function buyReceptionPin(){
-  const guide=interaction?.guide;
-  if(!interaction?.ready||interaction.closing||!guide?.lobby||!world.lobby?.inside||
-    !guideInRange(guide,world.player.position,state.gateOpened))return;
-  if(onlineMode){buyOnlineGuidePin(guide,hotelPin,refreshHotelPinOffer);return;}
-  const result=purchaseHotelPin(state);
-  if(result.status==="purchased"){
-    ui.coins.textContent=state.coins;saveProgress();
-    byId("line").textContent=result.displayed?"Merci! Your limited edition hotel pin is now on your lanyard. Have a wonderful stay!":"Merci! Your lanyard is full, so your limited edition hotel pin is safely in your backpack. Have a wonderful stay!";
-  }else if(result.status==="owned")byId("line").textContent="You already own our limited edition pin. I hope it reminds you of your visit!";
-  else byId("line").textContent="This hotel exclusive costs "+hotelPin.price+" Park Coins. You have "+state.coins+". Please come back when you have enough.";
-  refreshHotelPinOffer();
-}
-function refreshCaseysPinOffer(){
-  const offer=byId("hotel-pin-offer"),owned=state.pins.includes(caseysPin.id);
-  if(offer){
-    offer.classList.remove("hidden");
-    offer.innerHTML=pinArtwork(caseysPin,"small")+'<div><strong>Casey’s Hot Dogs</strong><small>Open Edition · '+caseysPin.price+' Park Coins</small><small>'+(owned?"Already in your collection":"Your balance: "+state.coins+" Park Coins")+'</small></div>';
-  }
-  replies[1].textContent=owned?"Hot dog pin already owned":"Buy hot dog pin · "+caseysPin.price+" coins";
-}
-function buyCaseysPin(){
-  const guide=interaction?.guide;
-  if(!interaction?.ready||interaction.closing||guide?.id!=="caseys-attendant"||!world.caseys?.inside||!state.gateOpened||
-    !guideInRange(guide,world.player.position,state.gateOpened))return;
-  if(onlineMode){buyOnlineGuidePin(guide,caseysPin,refreshCaseysPinOffer);return;}
-  const result=purchaseCaseysPin(state);
-  if(result.status==="purchased"){
-    ui.coins.textContent=state.coins;saveProgress();
-    byId("line").textContent=result.displayed?"Thanks, slugger! Your Casey’s hot dog pin is now on your lanyard.":"Thanks, slugger! Your lanyard is full, so your hot dog pin is safely in your backpack.";
-  }else if(result.status==="owned")byId("line").textContent="You've already got our hot dog pin. Thanks for stopping by!";
-  else byId("line").textContent="Our hot dog pin costs "+caseysPin.price+" Park Coins. You have "+state.coins+". Come back when you have enough.";
-  refreshCaseysPinOffer();
-}
-function refreshStorybookPinOffer(){
-  const offer=byId("hotel-pin-offer"),owned=state.pins.includes(storybookPin.id);
-  if(offer){
-    offer.classList.remove("hidden");
-    offer.innerHTML=pinArtwork(storybookPin,"small")+'<div><strong>The Storybook Store</strong><small>Open Edition · '+storybookPin.price+' Park Coins</small><small>'+(owned?"Already in your collection":"Your balance: "+state.coins+" Park Coins")+'</small></div>';
-  }
-  replies[1].textContent=owned?"Storybook pin already owned":"Buy Storybook pin · "+storybookPin.price+" coins";
-}
-function buyStorybookPin(){
-  const guide=interaction?.guide;
-  if(!interaction?.ready||interaction.closing||guide?.id!=="storybook-bookseller"||!world.storybook?.inside||world.emporium?.inside||!state.gateOpened||
-    !guideInRange(guide,world.player.position,state.gateOpened))return;
-  if(onlineMode){buyOnlineGuidePin(guide,storybookPin,refreshStorybookPinOffer);return;}
-  const result=purchaseStorybookPin(state);
-  if(result.status==="purchased"){
-    ui.coins.textContent=state.coins;saveProgress();
-    byId("line").textContent=result.displayed?"Merci! Your Storybook Store pin is now on your lanyard.":"Merci! Your lanyard is full, so your Storybook pin is safely in your backpack.";
-  }else if(result.status==="owned")byId("line").textContent="You've already got our Storybook pin. Thank you for visiting!";
-  else byId("line").textContent="Our bookshop pin costs "+storybookPin.price+" Park Coins. You have "+state.coins+". Come back when you have enough.";
-  refreshStorybookPinOffer();
-}
 let fortunePending=false;
 function refreshFortuneOffer(){
  const offer=byId("hotel-pin-offer");if(!offer)return;
@@ -2475,7 +2383,7 @@ function beginInteraction(kind,guide=null){
   byId("line").textContent=guide?guide.greeting:"Bonjour! How can I help you today?";
   replies[1].disabled=false;replies[1].textContent=guide?guide.moreLabel:"What quests do I have?";
   replies[2].textContent=guide?(guide.admissionStaff&&!state.gateOpened?"Help me enter the park":"Where should I go now?"):"Tell me about the park";
-  if(guide?.fortune)refreshFortuneOffer();else if(guide?.lobby)refreshHotelPinOffer();else if(guide?.caseys)refreshCaseysPinOffer();else if(guide?.storybook)refreshStorybookPinOffer();else byId("hotel-pin-offer")?.classList.add("hidden");
+  if(guide?.fortune)refreshFortuneOffer();else{byId("hotel-pin-offer")?.classList.add("hidden");if(shopForGuide(guide))replies[1].textContent="Browse Shop";}
   if(kind!=="host"&&kind!=="guide"){
     const welcome=kind==="welcome";
     byId("board-title").textContent=welcome?"Welcome to Virtual Kingdom":"Virtual Kingdom News · "+parkNews.headline;
@@ -2535,10 +2443,10 @@ function updateInteraction(dt){
       pos.y=eyeLine-2.55;
       if(root.parent)root.parent=null;
       root.position.copyFrom(pos);root.rotation.y=Math.atan2(forward.x,forward.z);
-      root.setEnabled(true);
+      root.setEnabled(!world.avatarParts.riggedActive);
     }else{
       if(!root.parent){root.parent=world.player;root.position.setAll(0);root.rotation.y=0;}
-      root.setEnabled(a.t<.27);
+      root.setEnabled(a.t<.27&&!world.avatarParts.riggedActive);
     }
   }
   if(closing&&a.t===0){
@@ -2556,11 +2464,9 @@ for(const [i,type] of ["map","quest"].entries()){
   replies[i].addEventListener("click",()=>{
     if(!interaction||!interaction.ready||interaction.closing)return;
     if(i===1&&interaction.guide){
-      if(interaction.guide.lobby)buyReceptionPin();
-      else if(interaction.guide.caseys)buyCaseysPin();
-      else if(interaction.guide.storybook)buyStorybookPin();
+      const shop=shopForGuide(interaction.guide);
+      if(shop){state.activeShop=shop;interaction.back=i;conversation.classList.add("hidden");openPanel("shop");byId("close-panel").focus();}
       else if(interaction.guide.fortune)readEsmeraldaFortune();
-      else if(interaction.guide.shopkeeper){state.activeShop=interaction.guide.boutique?"boutique":interaction.guide.disneyCo?"disneyCo":interaction.guide.candy?"candy":"emporium";interaction.back=i;conversation.classList.add("hidden");openPanel("shop");byId("close-panel").focus();}
       else if(interaction.guide.meetHandler){
         if(meetGreets?.checkIn(interaction.guide.meetId)){
           byId("line").textContent="You’re checked in! Follow the golden queue markers to the photo spot and select Meet "+meetQueues.find(q=>q.id===interaction.guide.meetId).character+". Your first greeting earns 100 Park Coins.";

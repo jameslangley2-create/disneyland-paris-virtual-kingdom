@@ -62,3 +62,76 @@
 /* Music has its own top-left control; keep both independently tappable. */
 .emporium-view{top:calc(130px + env(safe-area-inset-top))}
 @media(max-width:520px){.emporium-view{top:calc(129px + env(safe-area-inset-top))}}
+/* Universal VMK-inspired Shopping window, original Virtual Kingdom artwork. */
+#panel-backdrop.vmk-shop-panel{padding:10px;background:#020718bd;backdrop-filter:blur(2px)}
+#panel-backdrop.vmk-shop-panel .panel{width:min(980px,96vw);max-height:94dvh;padding:12px 14px;overflow:auto;border:2.5px solid #c1ddeb;border-radius:16px;background:linear-gradient(144deg,#286786,#103965 58%,#102a51);box-shadow:inset 0 0 0 3px #5bacc5a0,0 18px 45px #000b;color:#edfaff}
+#panel-backdrop.vmk-shop-panel .eyebrow{display:none}
+#panel-backdrop.vmk-shop-panel #panel-title{position:absolute;left:-10000px;width:1px;height:1px;overflow:hidden}
+#panel-backdrop.vmk-shop-panel .close{top:10px;right:15px;min-width:42px;min-height:42px;border:1px solid #70bfd2;border-radius:8px;background:linear-gradient(#268aa1,#125575);color:#eafcff;font-size:25px;z-index:2}
+.vmk-catalogue{background:linear-gradient(#143d68,#0c254b);padding:6px;border:2px solid #72aacd;border-radius:12px}
+.vmk-catalogue .vkshop-banner{min-height:70px;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:18px 28px 17px;padding:6px 52px 6px 12px;border:1px solid #91d6df;border-radius:10px;background:radial-gradient(ellipse at 0% 0%,#28a4ac80,transparent 55%),linear-gradient(100deg,#17667e,#1a93a9 53%,#17476d)}
+.vmk-catalogue .vkshop-tag{font:700 9px system-ui;letter-spacing:2px;color:#a9e8ed;grid-column:1;grid-row:1}
+.vmk-catalogue .vkshop-title{font:800 italic clamp(24px,4vw,38px)/1 system-ui;letter-spacing:-1px;grid-column:1;grid-row:2;text-shadow:0 2px 4px #021d3d;color:#f2fbff}
+.vmk-catalogue .vkshop-intro{grid-row:3;font:600 11px system-ui;color:#d1f5fa}
+.vmk-catalogue .vkshop-wallet{grid-row:1/4;grid-column:2;border:1px solid #bbdef2;background:#0b2b55;padding:5px 8px}
+.vmk-catalogue .vkshop-tabs{grid-template-columns:repeat(6,minmax(0,1fr));gap:3px;margin:6px 0}
+.vmk-catalogue .vkshop-tab{font:700 clamp(10px,1.8vw,14px) system-ui;min-height:40px;white-space:normal;line-height:1.05;border:1px solid #a1e9ed;border-radius:6px 6px 2px 2px;background:linear-gradient(#23b9bd,#168696);color:#ecfeff;text-transform:uppercase}
+.vmk-catalogue .vkshop-tab[aria-pressed=true]{background:linear-gradient(#235a8f,#122e64);border-color:#d5f1f2;border-bottom:3px solid #e2c270;color:#ffe8a0}
+.vmk-catalogue .vkshop-body{display:grid;grid-template-columns:minmax(125px,.8fr) minmax(180px,1.1fr) minmax(225px,1.35fr);gap:6px;padding:5px;border:1px solid #5284bf;border-radius:9px;background:linear-gradient(#153e75,#102b59);min-height:360px}
+.vmk-catalogue .vkshop-directory,.vmk-catalogue .vkshop-detail,.vmk-catalogue .vkshop-browse{border:2px solid #5faed1;border-radius:8px;background:linear-gradient(#102d5b,#092248);min-width:0;box-shadow:inset 0 0 0 1px #183f7a}
+.vmk-catalogue .vkshop-directory{padding:8px;display:flex;flex-direction:column;gap:7px;text-align:left}
+.vmk-catalogue .vkshop-directory-label{font:700 9px system-ui;color:#9bd8e5;letter-spacing:1px}
+.vmk-catalogue .vkshop-store-name{display:block;background:linear-gradient(#197daf,#0d588a);color:#eefcff;border:1px solid #71c5e7;border-radius:6px;padding:8px 7px;font:700 13px/1.15 system-ui}
+.vmk-catalogue .vkshop-store-intro{font:500 12px/1.45 system-ui;color:#c1ddeb;margin:5px 2px}
+.vmk-catalogue .vkshop-location{font:600 10px/1.4 system-ui;color:#78bbd9;margin-top:auto}
+.vmk-catalogue .vkshop-detail{text-align:center;padding:10px;display:flex;flex-direction:column;align-items:center;gap:4px;min-height:0}
+.vmk-catalogue .vkshop-preview{height:clamp(145px,22vw,230px);width:100%;background:radial-gradient(circle,#eee2a6aa 0,#41afc9 25%,#235c91 57%,#0b2d6c 100%);border:2px solid #4fc1d7;box-shadow:inset 0 0 15px #102348;border-radius:9px}
+.vmk-catalogue .vkshop-preview .vkshop-art{width:clamp(126px,19vw,195px);height:clamp(126px,19vw,195px);padding:4px;overflow:visible}
+.vmk-catalogue .vkshop-category{font:700 9px system-ui;color:#91d5eb;text-transform:uppercase;letter-spacing:1px;margin-top:3px}
+.vmk-catalogue .vkshop-detail h3{position:static;font:700 clamp(16px,2vw,21px)/1.12 Georgia,serif;color:#fce9a3;margin:0;overflow-wrap:anywhere}
+.vmk-catalogue .vkshop-description{font:500 12px/1.35 system-ui;color:#c9dfef;margin:1px 0 6px}
+.vmk-catalogue .vkshop-selected-price{width:100%;margin-top:auto;min-height:29px;display:grid;place-items:center;font:700 13px system-ui;color:#e9f9ff;border:1px solid #54a4cb;border-radius:5px;background:linear-gradient(#1b679d,#134477)}
+.vmk-catalogue .vkshop-buy{margin:2px 0 0;width:100%;min-height:43px;border:2px solid #adf4f1;border-radius:7px;background:linear-gradient(#34d9ce,#0b939f);color:#063744;box-shadow:0 2px 0 #0c5279;font:800 15px system-ui;letter-spacing:1px}
+.vmk-catalogue .vkshop-buy:disabled{opacity:.66;box-shadow:none;cursor:default}
+.vmk-catalogue .vkshop-browse{display:flex;flex-direction:column;padding:7px;gap:7px;min-height:0}
+.vmk-catalogue .vkshop-collection{text-align:center;font:800 italic 13px system-ui;color:#f1f9fd;background:linear-gradient(#248e87,#175662);border:1px solid #61bcba;border-radius:5px;padding:8px 3px}
+.vmk-catalogue .vkshop-items{padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-content:start;gap:5px;max-height:none;overflow:visible;border:0;background:none}
+.vmk-catalogue .vkshop-card{min-height:91px;padding:3px;border:2px solid #4987bb;border-radius:4px;background:linear-gradient(#235d92,#122d5e);color:#f4f8ff;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.vmk-catalogue .vkshop-card[aria-pressed=true]{border:2px solid #ffe078;box-shadow:inset 0 0 0 1px #fff2b8,0 0 10px #ffe07a6b;background:linear-gradient(#387ba9,#25527e);padding:3px}
+.vmk-catalogue .vkshop-card .vkshop-art{width:clamp(42px,6.6vw,70px);height:clamp(42px,6.6vw,70px)}
+.vmk-catalogue .vkshop-card-name{color:#e5f4fb;font-size:10px;line-height:1.15;min-height:0;margin:2px;overflow-wrap:anywhere}
+.vmk-catalogue .vkshop-card-price{font:700 10px system-ui;color:#f5d98d;white-space:nowrap}
+.vmk-catalogue .vkshop-pager{margin-top:auto;display:flex;align-items:center;justify-content:center;gap:9px;color:#cbe5f1;font:700 12px system-ui}
+.vmk-catalogue .vkshop-page-button{border:1px solid #74bee6;border-radius:6px;background:linear-gradient(#357cac,#164f82);color:#ebfaff;font:900 24px/1 system-ui;width:36px;height:36px;cursor:pointer}
+.vmk-catalogue .vkshop-page-button:disabled{opacity:.4;cursor:default}
+.vmk-catalogue .vkshop-empty-preview{color:#a1cfe4;font-size:60px}
+.vmk-catalogue .vkshop-footer{display:flex;justify-content:space-between;align-items:center;gap:5px;padding:8px 7px;color:#b8d8e8;font:600 10px system-ui}
+.vmk-catalogue .vkshop-credit{color:#f7dda0;border:1px solid #548bc2;border-radius:13px;background:#0a224c;padding:6px 9px;white-space:nowrap}
+@media(max-width:680px){
+ #panel-backdrop.vmk-shop-panel{padding:6px}
+ #panel-backdrop.vmk-shop-panel .panel{width:100%;padding:8px 7px;max-height:96dvh;border-radius:12px}
+ #panel-backdrop.vmk-shop-panel .close{right:10px;min-width:40px;min-height:40px}
+ .vmk-catalogue{padding:4px}.vmk-catalogue .vkshop-banner{padding-left:8px}
+ .vmk-catalogue .vkshop-tabs{grid-template-columns:repeat(3,minmax(0,1fr));gap:3px}
+ .vmk-catalogue .vkshop-tab{min-height:34px;font-size:11px;padding:6px 3px}
+ .vmk-catalogue .vkshop-body{grid-template-columns:1fr;gap:5px;padding:3px}
+ .vmk-catalogue .vkshop-directory{padding:4px;flex-direction:row;align-items:center}
+ .vmk-catalogue .vkshop-directory-label{font-size:8px;max-width:52px}
+ .vmk-catalogue .vkshop-store-name{flex:1;padding:5px 7px;font-size:12px}
+ .vmk-catalogue .vkshop-store-intro,.vmk-catalogue .vkshop-location{display:none}
+ .vmk-catalogue .vkshop-detail{display:grid;grid-template-columns:minmax(92px,.8fr) minmax(0,1.2fr);grid-template-rows:auto auto auto auto auto;align-items:center;text-align:left;gap:3px 7px;padding:6px;min-height:128px}
+ .vmk-catalogue .vkshop-preview{grid-column:1;grid-row:1/6;height:125px}
+ .vmk-catalogue .vkshop-preview .vkshop-art{width:105px;height:105px}
+ .vmk-catalogue .vkshop-category,.vmk-catalogue .vkshop-detail h3,.vmk-catalogue .vkshop-description,.vmk-catalogue .vkshop-selected-price,.vmk-catalogue .vkshop-buy,.vmk-catalogue .vkshop-reward{grid-column:2;margin:0}
+ .vmk-catalogue .vkshop-description{font-size:10px}
+ .vmk-catalogue .vkshop-selected-price{min-height:22px;font-size:11px}
+ .vmk-catalogue .vkshop-buy{min-height:35px;font-size:13px}
+ .vmk-catalogue .vkshop-browse{padding:5px;gap:4px}
+ .vmk-catalogue .vkshop-collection{padding:5px;font-size:11px}
+ .vmk-catalogue .vkshop-card,.vmk-catalogue .vkshop-card[aria-pressed=true]{min-height:70px;padding:2px}
+ .vmk-catalogue .vkshop-card .vkshop-art{width:42px;height:42px}
+ .vmk-catalogue .vkshop-card-name{font-size:9px;line-height:1.1}
+ .vmk-catalogue .vkshop-card-price{font-size:9px}
+ .vmk-catalogue .vkshop-page-button{width:31px;height:31px}
+ .vmk-catalogue .vkshop-footer{padding:4px 2px;font-size:9px}
+}

@@ -2,7 +2,7 @@
 // Purchases delegate to the game's existing authoritative economy.
 const E=(tag,cls,txt)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(txt!==undefined)n.textContent=String(txt);return n;};
 const B=(cls,txt,fn)=>{const b=E('button',cls,txt);b.type='button';b.addEventListener('click',fn);return b;};
-const categories=[['specials','Specials','✦'],['pins','Pins','◈'],['clothing','Clothing','♧'],['furnishings','Furnishings','⌂']];
+const categories=[['rooms','Rooms'],['furnishings','Furnishings'],['pins','Pins'],['clothing','Clothing'],['posters','Posters'],['specials','Specials']];
 const color=x=>/^#[a-f0-9]{6}$/i.test(x||'')?x:'#446c8c';
 function clothingArt(item){
  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 100 100');svg.setAttribute('class','vkshop-clothing-art');svg.setAttribute('aria-hidden','true');
@@ -28,30 +28,49 @@ function art(item,renderPin){
  else if(item.kind==='clothing')box.append(clothingArt(item));else box.textContent='✧';
  return box;
 }
-export function renderEmporiumShop({host,items,coins,selection,owned,renderPin,onBuy,pending=false}){
- if(!host||!Array.isArray(items))throw Error('Emporium catalogue missing');
- const root=E('section','vkshop');const banner=E('header','vkshop-banner');
- banner.append(E('span','vkshop-tag','✦  SHOP OF FORTUNES  ✦'),E('div','vkshop-intro','Rare treasures • Park classics • Magical keepsakes'));
- const wallet=E('div','vkshop-wallet');wallet.append(E('span','vkshop-coin','✧'),E('strong','',Math.max(0,Math.floor(coins)).toLocaleString('en-GB')),E('small','','Park Coins'));banner.append(wallet);root.append(banner);
- const tabs=E('nav','vkshop-tabs');tabs.setAttribute('aria-label','Emporium shop categories');for(const [id,label,icon] of categories){const b=B('vkshop-tab',icon+'  '+label,()=>{selection.tab=id;selection.id=null;draw();});b.dataset.category=id;tabs.append(b);}
+// Common physical shop catalogue. The UI never invents inventory or prices.
+export function renderShopCatalogue({host,items,coins,selection,owned,renderPin,onBuy,pending=false,shopName="The Emporium",intro="",location="Main Street, U.S.A."}){
+ if(!host||!Array.isArray(items)||!selection)throw Error("Shop catalogue missing");
+ const root=E("section","vkshop vmk-catalogue"),banner=E("header","vkshop-banner");
+ banner.append(E("span","vkshop-tag","VIRTUAL KINGDOM"),E("strong","vkshop-title","Shopping"),E("span","vkshop-intro",location));
+ const wallet=E("div","vkshop-wallet");wallet.append(E("span","vkshop-coin","✧"),E("strong","",Math.max(0,Math.floor(coins)).toLocaleString("en-GB")),E("small","","Park Coins"));banner.append(wallet);root.append(banner);
+ const tabs=E("nav","vkshop-tabs");tabs.setAttribute("aria-label","Shop categories");
+ for(const [id,label] of categories){const b=B("vkshop-tab",label,()=>{selection.tab=id;selection.id=null;selection.page=0;draw();b.focus({preventScroll:true});});b.dataset.category=id;tabs.append(b);}
  root.append(tabs);
- const body=E('div','vkshop-body'),grid=E('div','vkshop-items'),detail=E('div','vkshop-detail');grid.setAttribute('aria-label','Shop items');body.append(grid,detail);root.append(body);
+ const body=E("div","vkshop-body"),directory=E("aside","vkshop-directory"),detail=E("section","vkshop-detail"),browse=E("section","vkshop-browse"),grid=E("div","vkshop-items"),pager=E("div","vkshop-pager");
+ directory.append(E("div","vkshop-directory-label","CURRENT SHOP"),E("strong","vkshop-store-name",shopName),E("p","vkshop-store-intro",intro),E("span","vkshop-location",location));
+ grid.setAttribute("aria-label","Shop items");browse.append(E("div","vkshop-collection","MERCHANDISE"),grid,pager);body.append(directory,detail,browse);root.append(body);
+ const footer=E("footer","vkshop-footer");footer.append(E("span","","Collect your favourite souvenirs."),E("span","vkshop-credit","YOUR CREDIT  ✧ "+Math.max(0,Math.floor(coins)).toLocaleString("en-GB")));root.append(footer);
  function draw(){
-  for(const b of tabs.children)b.setAttribute('aria-pressed',String(b.dataset.category===selection.tab));
-  const filtered=items.filter(i=>selection.tab==='specials'?i.featured:selection.tab==='pins'?i.kind==='pin':selection.tab==='clothing'?i.kind==='clothing':false);
-  if(!filtered.some(i=>i.id===selection.id))selection.id=filtered[0]?.id??null;
-  grid.replaceChildren();detail.replaceChildren();
-  if(!filtered.length){const empty=E('div','vkshop-empty');empty.append(E('span','','♜'),E('strong','','Guest room furnishings'),E('p','','Collect furniture and decorate your own room when guest rooms open.'));grid.append(empty);detail.append(E('div','vkshop-empty','Future collection · Coming soon'));return;}
-  for(const item of filtered){const card=B('vkshop-card','',()=>{selection.id=item.id;draw();[...grid.children].find(c=>c.dataset.item===item.id)?.focus({preventScroll:true});});
-   card.setAttribute('aria-pressed',String(item.id===selection.id));card.setAttribute('aria-label',item.name);card.dataset.item=item.id;
-   card.append(art(item,renderPin),E('span','vkshop-card-name',item.name),E('small','vkshop-card-price',owned(item)?'Owned':item.kind==='reward'?'Visit reward':item.price+' ✧'));grid.append(card);
+  for(const b of tabs.children)b.setAttribute("aria-pressed",String(b.dataset.category===selection.tab));
+  const filtered=items.filter(i=>selection.tab==="specials"?i.featured:selection.tab==="pins"?i.kind==="pin":selection.tab==="clothing"?i.kind==="clothing":false);
+  const pages=Math.max(1,Math.ceil(filtered.length/9));
+  selection.page=Math.min(pages-1,Math.max(0,Number.isInteger(selection.page)?selection.page:0));
+  const current=filtered.slice(selection.page*9,(selection.page+1)*9);
+  if(!current.some(i=>i.id===selection.id))selection.id=current[0]?.id??null;
+  grid.replaceChildren();detail.replaceChildren();pager.replaceChildren();
+  browse.querySelector(".vkshop-collection").textContent=categories.find(c=>c[0]===selection.tab)[1].toUpperCase()+" · "+filtered.length+" ITEM"+(filtered.length===1?"":"S");
+  if(!filtered.length){const future=["rooms","furnishings","posters"].includes(selection.tab);
+   const empty=E("div","vkshop-empty");empty.append(E("span","","✧"),E("strong","",future?"Coming soon":"No items in this category"),E("p","",future?"This collection will open in a future update.":"Try another category at this shop."));grid.append(empty);
+   detail.append(E("div","vkshop-preview vkshop-empty-preview","✦"),E("span","vkshop-category",future?"FUTURE COLLECTION":"CURRENT SHOP"),E("h3","",categories.find(c=>c[0]===selection.tab)[1]),E("p","vkshop-description",future?"Not for purchase yet.":"Choose Pins or another category."));
+   return;
   }
-  const item=filtered.find(i=>i.id===selection.id);if(!item)return;
-  const preview=E('div','vkshop-preview');preview.append(art(item,renderPin));detail.append(preview,E('span','vkshop-category',item.kind==='reward'?'FIRST VISIT REWARD':item.kind==='pin'?'COLLECTIBLE PIN':'CLOTHING'),E('h3','',item.name),E('p','vkshop-description',item.detail||'A magical keepsake for your Virtual Kingdom collection.'));
-  if(item.kind==='reward'){detail.append(E('div','vkshop-reward',owned(item)?'Already in your collection':'Speak to Esmeralda in the central fortune cabinet to receive this pin and 40 Park Coins.'));return;}
-  const status=owned(item)?'OWNED':pending?'Purchasing…':coins<item.price?'Not enough coins':'BUY · '+item.price+' ✧';
-  const buy=B('vkshop-buy',status,()=>onBuy(item));buy.disabled=owned(item)||pending||coins<item.price;buy.dataset.buy=item.id;if(item.kind==='clothing')buy.dataset.wear=item.id;else buy.dataset.buyItem=item.id;detail.append(buy);
- };
- if(!categories.some(c=>c[0]===selection.tab))selection.tab='specials';
+  for(const item of current){const card=B("vkshop-card","",()=>{selection.id=item.id;draw();[...grid.children].find(c=>c.dataset.item===item.id)?.focus({preventScroll:true});});
+   card.setAttribute("aria-pressed",String(item.id===selection.id));card.setAttribute("aria-label",item.name);card.dataset.item=item.id;
+   card.append(art(item,renderPin),E("span","vkshop-card-name",item.name),E("small","vkshop-card-price",owned(item)?"Owned":item.kind==="reward"?"Visit reward":item.price+" ✧"));grid.append(card);
+  }
+  const prev=B("vkshop-page-button","‹",()=>{selection.page--;selection.id=null;draw();});prev.disabled=selection.page===0;prev.setAttribute("aria-label","Previous page");
+  const next=B("vkshop-page-button","›",()=>{selection.page++;selection.id=null;draw();});next.disabled=selection.page===pages-1;next.setAttribute("aria-label","Next page");
+  pager.append(prev,E("span","vkshop-page-label","Page "+(selection.page+1)+" / "+pages),next);
+  const item=current.find(i=>i.id===selection.id);if(!item)return;
+  const preview=E("div","vkshop-preview");preview.dataset.preview=item.id;preview.append(art(item,renderPin));
+  detail.append(preview,E("span","vkshop-category",item.kind==="reward"?"FIRST VISIT REWARD":item.kind==="pin"?(item.rarity||"COLLECTIBLE PIN"):"CLOTHING"),E("h3","vkshop-selected-name",item.name),E("p","vkshop-description",item.detail||"A keepsake for your Virtual Kingdom collection."));
+  if(item.kind==="reward"){detail.append(E("div","vkshop-reward",owned(item)?"Already in your collection":"Speak to Esmeralda at the fortune cabinet for this pin and 40 Park Coins."));return;}
+  detail.append(E("div","vkshop-selected-price",item.price.toLocaleString("en-GB")+" Park Coins"));
+  const status=owned(item)?"OWNED":pending?"Purchasing…":coins<item.price?"NOT ENOUGH COINS":"BUY";
+  const buy=B("vkshop-buy",status,()=>onBuy(item));buy.disabled=owned(item)||pending||coins<item.price;buy.dataset.buy=item.id;if(item.kind==="clothing")buy.dataset.wear=item.id;else buy.dataset.buyItem=item.id;detail.append(buy);
+ }
+ if(!categories.some(c=>c[0]===selection.tab))selection.tab="pins";
  host.replaceChildren(root);draw();
 }
+export function renderEmporiumShop(options){return renderShopCatalogue({...options,shopName:"The Emporium",intro:"Rare treasures · Park classics · Magical keepsakes",location:"Main Street, U.S.A."});}
