@@ -11,7 +11,7 @@ import {planCaseysWalk,stepCaseysWalk,clearCaseysSegment,caseysTerraceRoutes} fr
 import {anniversaryDialogue} from "./models/pins/anniversary.js?v=1";
 import {mountPortal} from "./ui/portal/portal.js?v=perfectrank1";
 import {createJungleCruise} from "./models/jungle-cruise/game.js?v=3d1";
-import {buildJunglePortal,buildJungleDockRoom} from "./models/jungle-cruise/dock.js?v=wide2";
+import {buildJunglePortal,buildJungleDockRoom} from "./models/jungle-cruise/dock.js?v=portal-safe1";
 import {dock,nearDock,dockReturn,dockBlocks,jungleDockRoom,jungleDockSpawn,jungleRoomBlocks,jungleDockCameraRadius,nearJungleDockExit,nearJungleBoarding,drawJungleDockMap} from "./models/jungle-cruise/dock-layout.js?v=wide2";
 import {buildStationPlaza} from "./models/admission/station-plaza.js?v=1";
 import {prepareBespokeAssets} from "./models/bespoke/assets.js?v=station3";
@@ -38,12 +38,12 @@ import {clothing,kits,owned,equip,buyClothing,slots} from "./wardrobe.js?v=motor
 import {parkBoundaryBlocks,buildParkBoundaryFences} from "./models/main-street/park-boundary.js?v=wide2";
 import {buildParisCastle} from "./models/castle/castle.js?v=rearstone2";
 import {buildFantasylandForecourt} from "./models/fantasyland/forecourt.js?v=rearstone2";
-import {buildPiratesTreasureRoom,buildPiratesPortal} from "./models/pirates-treasure/room.js?v=wide2";
+import {buildPiratesTreasureRoom,buildPiratesPortal} from "./models/pirates-treasure/room.js?v=portal-safe1";
 import {piratesRoom,piratesSpawn,piratesReturn,piratesPortal,piratesChests,nearPiratesPortal,nearPiratesExit,piratesPortalBlocks,piratesRoomBlocks,nearestPiratesChest,piratesCameraRadius,drawPiratesMap} from "./models/pirates-treasure/layout.js?v=wide2";
 import {createPiratesTreasureUI} from "./ui/pirates-treasure.js?v=1";
 import {pirateHatThumb} from "./models/guest/pirate-treasure-hat-art.js?v=1";
 import {fantasylandBounds,snowWhiteBuilding,snowWhiteEntrance,snowWhiteReturn,nearSnowWhiteEntrance,fantasylandBlocks,fantasylandCameraRadius,castlePassageCameraRadius,fantasylandBuildings,fantasylandBeds,fantasylandBenches,fantasylandCarousel} from "./models/fantasyland/layout.js?v=wide2";
-import {createSnowWhiteRide} from "./models/snow-white/ride.js?v=1";
+import {createSnowWhiteRideAsync} from "./models/snow-white/ride.js?v=snowvisual2";
 import {buildCastlePlaza} from "./models/castle/plaza.js?v=hall1";
 import {castleApproachBlocks,castlePlazaBeds,castlePlazaBenches,castleBridge} from "./models/castle/plaza-layout.js?v=wide2";
 import {buildLandscapeGround,buildLandscapeBelts,landscapeCameraRadius} from "./models/park-landscape/landscape.js?v=1";
@@ -1562,12 +1562,36 @@ function restoreSnowWhite(s){
  }
  el("game-shell").classList.remove("snow-white-riding");snowWhiteHUD.classList.add("hidden");snowWhiteExit.disabled=false;snowWhiteButton.disabled=false;releaseAllControls();jumpQueued=false;heading=null;verticalVelocity=0;canvas.focus({preventScroll:true});
 }
+async function prepareSnowWhite(s,sc){
+ const overlay=el("castle-zone-loading"),caption=overlay?.querySelector(".castle-loading-caption"),title=caption?.querySelector("strong"),subtitle=caption?.querySelector("small");
+ const shell=el("game-shell"),wasHidden=overlay?.classList.contains("hidden"),wasZone=shell.classList.contains("zone-loading"),oldZone=overlay?.dataset.zone,oldTitle=title?.textContent,oldSub=subtitle?.textContent,oldProgress=overlay?.style.getPropertyValue("--zone-progress");
+ const controller=new AbortController();s.prepareAbort=controller;
+ let cancel=null;
+ if(overlay&&caption){
+  overlay.dataset.zone="fantasyland";overlay.style.setProperty("--zone-progress","0%");if(title)title.textContent="Preparing Snow White";if(subtitle)subtitle.textContent="Loading show rooms…";
+  cancel=document.createElement("button");cancel.type="button";cancel.textContent="Cancel";cancel.setAttribute("aria-label","Cancel Snow White preparation");cancel.style.cssText="margin-top:12px;border:1px solid rgba(255,222,166,.8);border-radius:999px;background:rgba(14,26,40,.9);color:#ffe7b0;padding:10px 24px;font:600 14px system-ui;pointer-events:auto;cursor:pointer;";
+  cancel.addEventListener("click",()=>{cancel.disabled=true;cancel.textContent="Cancelling…";controller.abort();});caption.appendChild(cancel);
+  overlay.classList.remove("hidden");shell.classList.add("zone-loading");cancel.focus({preventScroll:true});
+ }
+ try{
+  const prepared=await createSnowWhiteRideAsync(sc,{signal:controller.signal,onComplete:()=>finishSnowWhite(),onAbort:()=>{},onProgress:p=>{
+   if(overlay)overlay.style.setProperty("--zone-progress",Math.round(p.progress*100)+"%");
+   if(subtitle)subtitle.textContent=(p.phase==="ready"?"Ready to board":p.title+" · "+p.completed+"/"+p.total);
+  }});
+  if(controller.signal.aborted||snowWhiteSession!==s||onlineMode!==s.online||onlineUserId!==s.userId){prepared.dispose();const error=Error("Snow White preparation cancelled");error.name="AbortError";throw error;}
+  return prepared;
+ }finally{
+  cancel?.remove();delete s.prepareAbort;
+  if(overlay){if(wasHidden)overlay.classList.add("hidden");if(oldZone===undefined)delete overlay.dataset.zone;else overlay.dataset.zone=oldZone;if(oldProgress)overlay.style.setProperty("--zone-progress",oldProgress);else overlay.style.removeProperty("--zone-progress");}
+  if(title)title.textContent=oldTitle;if(subtitle)subtitle.textContent=oldSub;if(!wasZone)shell.classList.remove("zone-loading");
+ }
+}
 async function startSnowWhite(){
- if(!canBoardSnowWhite())return;
+ if(snowWhiteSession||!canBoardSnowWhite())return;
  const s={phase:"starting",online:onlineMode,userId:onlineUserId,token:null},sc=world.scene;
  snowWhiteSession=s;snowWhiteButton.disabled=true;releaseAllControls();jumpQueued=false;
  try{
-  if(!snowWhiteRide)snowWhiteRide=createSnowWhiteRide(sc,{onComplete:()=>finishSnowWhite(),onAbort:()=>{}});
+  if(!snowWhiteRide)snowWhiteRide=await prepareSnowWhite(s,sc);
   if(s.online){
    let a=await onlineCall(()=>account.rideStart());if(a.status==="cooldown"){showToast("Next ride available in "+a.remainingSeconds+" seconds.");snowWhiteSession=null;snowWhiteButton.disabled=false;return;}
    if(!["started","active"].includes(a.status))throw Error("ride unavailable");
@@ -1579,19 +1603,19 @@ async function startSnowWhite(){
   const sky=sc.getMeshByName("park-sky"),lights=["sky-light","sun"].map(n=>sc.getLightByName(n)).filter(Boolean).map(l=>[l,l.intensity]);
   s.backup={fog:sc.fogMode,clear:sc.clearColor.clone(),sky,skyEnabled:sky?.isEnabled(),lights};
   for(const [l,i] of lights)l.intensity=i*(l.name==="sun"?.04:.18);if(sky)sky.setEnabled(false);sc.fogMode=BABYLON.Scene.FOGMODE_NONE;sc.clearColor=new BABYLON.Color4(.012,.012,.027,1);
-  const pose=snowWhiteRide.pose();s.camera=new BABYLON.FreeCamera("snow-white-ride-camera",pose.cameraPosition.clone(),sc);s.camera.minZ=.05;s.camera.maxZ=120;s.camera.fov=1.1;s.camera.fovMode=engine.getAspectRatio(s.camera)<1?BABYLON.Camera.FOVMODE_HORIZONTAL_FIXED:BABYLON.Camera.FOVMODE_VERTICAL_FIXED;s.camera.setTarget(pose.cameraTarget);
+  const pose=snowWhiteRide.pose();s.camera=new BABYLON.FreeCamera("snow-white-ride-camera",pose.cameraPosition.clone(),sc);s.camera.minZ=.05;s.camera.maxZ=120;s.camera.fov=engine.getAspectRatio(s.camera)<1?.86:1.1;s.camera.fovMode=engine.getAspectRatio(s.camera)<1?BABYLON.Camera.FOVMODE_HORIZONTAL_FIXED:BABYLON.Camera.FOVMODE_VERTICAL_FIXED;s.camera.setTarget(pose.cameraTarget);
   world.camera.detachControl(canvas);sc.activeCamera=s.camera;world.player.setEnabled(false);multiplayer?.update({visible:false});
   snowWhiteButton.classList.add("hidden");el("game-shell").classList.add("snow-white-riding");snowWhiteHUD.classList.remove("hidden");snowWhiteExit.disabled=false;s.phase="riding";paintSnowWhite(pose);snowWhiteExit.focus({preventScroll:true});
  }catch(error){
-  console.warn("Snow White could not start",error);snowWhiteRide?.abort();restoreSnowWhite(s);
+  if(error?.name!=="AbortError")console.warn("Snow White could not start",error);snowWhiteRide?.abort();restoreSnowWhite(s);
   if(s.online&&s.token)onlineCall(()=>account.rideAbort(s.token)).catch(()=>{});
-  if(snowWhiteSession===s)snowWhiteSession=null;showToast("Ride unavailable. Please try again.");
+  if(snowWhiteSession===s)snowWhiteSession=null;showToast(error?.name==="AbortError"?"Snow White preparation cancelled.":"Ride unavailable. Please try again.");
  }
 }
 function updateSnowWhite(dt){
  const s=snowWhiteSession;if(s?.phase!=="riding")return;
  snowWhiteRide.update(dt);if(snowWhiteSession!==s||s.phase!=="riding")return;
- const p=snowWhiteRide.pose();s.camera.fovMode=engine.getAspectRatio(s.camera)<1?BABYLON.Camera.FOVMODE_HORIZONTAL_FIXED:BABYLON.Camera.FOVMODE_VERTICAL_FIXED;s.camera.position.copyFrom(p.cameraPosition);s.camera.setTarget(p.cameraTarget);paintSnowWhite(p);
+ const p=snowWhiteRide.pose();s.camera.fovMode=engine.getAspectRatio(s.camera)<1?BABYLON.Camera.FOVMODE_HORIZONTAL_FIXED:BABYLON.Camera.FOVMODE_VERTICAL_FIXED;s.camera.fov=engine.getAspectRatio(s.camera)<1?.86:1.1;s.camera.position.copyFrom(p.cameraPosition);s.camera.setTarget(p.cameraTarget);paintSnowWhite(p);
 }
 function abortSnowWhite(){
  const s=snowWhiteSession;if(s?.phase!=="riding")return;s.phase="aborting";snowWhiteRide.abort();restoreSnowWhite(s);snowWhiteSession=null;
@@ -3025,7 +3049,7 @@ window.addEventListener("keydown",e=>{
    return;
  }
   if(jungleUI?.isOpen()||fireworksUI?.isOpen())return;
-  if(snowWhiteSession){if(e.key==="Escape"&&snowWhiteSession.phase==="riding"){e.preventDefault();abortSnowWhite();}return;}
+  if(snowWhiteSession){if(e.key==="Escape"&&snowWhiteSession.phase==="riding"){e.preventDefault();abortSnowWhite();}else if(e.key==="Escape"&&snowWhiteSession.prepareAbort){e.preventDefault();snowWhiteSession.prepareAbort.abort();}return;}
   if(piratesUI?.isOpen||socialUI?.isOpen()||characterProfile?.isOpen())return;
   if(interaction){interactionKeys(e);return;}
   const key=e.key.toLowerCase();

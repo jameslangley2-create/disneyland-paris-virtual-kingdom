@@ -1,13 +1,15 @@
 // Procedural, original theatrical scenery and painted animatronic figures.
 // Scene geometry is built once; pieces are batched by material per scene,
 // with a handful of moving figures and effects retained as local nodes.
+import {createRideCharacterFactory} from "./characters.js?v=snowvisual2";
+import {createSnowWhiteDetails} from "./details.js?v=snowvisual2";
 import {sections,laneX} from "./layout.js";
-export function buildSnowWhiteScenery(scene,root){
+export function buildSnowWhiteScenery(scene,root,{defer=false}={}){
   const B=BABYLON,V=B.Vector3,C=B.Color3,TAU=Math.PI*2;
   const mats={},createdMaterials=[],createdTextures=[],lights=[],stages=[],effects=[];
   function mat(name,color,emit=.12,spec=.07){
     if(mats[name])return mats[name];
-    const m=new B.StandardMaterial("snow-"+name,scene);m.diffuseColor=C.FromHexString(color);m.emissiveColor=m.diffuseColor.scale(emit);m.specularColor=new C(spec,spec,spec);m.specularPower=42;createdMaterials.push(m);return mats[name]=m;
+    const m=new B.StandardMaterial("snow-"+name,scene);m.diffuseColor=C.FromHexString(color);m.emissiveColor=m.diffuseColor.scale(emit);m.specularColor=new C(spec,spec,spec);m.specularPower=42;m.maxSimultaneousLights=6;createdMaterials.push(m);return mats[name]=m;
   }
   const M={
     black:mat("backstage","#080912",.10,.01),stone:mat("stone","#4d5261",.16),stone2:mat("stone2","#697079",.12),stone3:mat("stone3","#343b49",.16),
@@ -24,28 +26,36 @@ export function buildSnowWhiteScenery(scene,root){
   // Original tileable painted texture maps. Small neutral maps modulate
   // material colour: grain, lines and stone joints remain legible in low
   // theatrical light without loading external photographs or assets.
+  // Procedural multiscale pigment noise instead of visible repetitive
+  // sine banding. All surfaces remain original lightweight textures.
   function surface(kind){
-    const size=128,pixels=new Uint8Array(size*size*4);
+    const size=192,pixels=new Uint8Array(size*size*4);
+    const hash=(x,y)=>{const a=Math.sin(x*127.1+y*311.7+17.73)*43758.5453;return a-Math.floor(a);};
+    const value=(x,y)=>{const i=Math.floor(x),j=Math.floor(y),u=x-i,v=y-j,a=u*u*(3-2*u),b=v*v*(3-2*v);return (hash(i,j)*(1-a)+hash(i+1,j)*a)*(1-b)+(hash(i,j+1)*(1-a)+hash(i+1,j+1)*a)*b;};
     for(let y=0;y<size;y++)for(let x=0;x<size;x++){
-      const n=Math.sin(x*38.928+y*19.173+Math.sin(y*.81)*2.5)*43758.5453,noise=n-Math.floor(n);let tone=1;
-      if(kind==="wood")tone=.86+.065*Math.sin(x*.33+Math.sin(y*.10)*1.25)+.038*Math.sin(x*.91+Math.sin(y*.047)*2)+.06*(noise-.5);
-      if(kind==="stone"){
-        const row=Math.floor(y/32),xx=(x+(row%2)*21)%43,yy=y%32,joint=xx<1.8||yy<1.8;
-        tone=joint?.65:.90+.055*Math.sin((row*7+Math.floor((x+(row%2)*21)/43))*4.2)+.055*(noise-.5)+.025*Math.sin(x*.19+y*.21);
-      }
-      if(kind==="rock")tone=.86+.055*Math.sin(x*.18+y*.13)+.045*Math.sin(x*.53-y*.37)+.07*(noise-.5);
-      if(kind==="plaster")tone=.90+.045*Math.sin(x*.14+y*.07)+.035*Math.sin(x*.43-y*.22)+.07*(noise-.5);
-      if(kind==="foliage")tone=.79+.11*Math.sin(x*.32+y*.40)+.07*Math.sin(x*.71-y*.43)+.06*(noise-.5);
-      const i=4*(y*size+x),v=Math.max(0,Math.min(255,Math.round(255*tone)));pixels.set([v,v,v,255],i);
+      const u=x/size,v=y/size,n=value(u*8,v*8)*.57+value(u*22+6,v*21+8)*.27+value(u*63+8,v*58+3)*.16;
+      let tone=.89+.14*(n-.5);
+      if(kind==='wood'){const k=value(u*8,v*2.5),grain=value(u*61+k*4.5,v*4);tone=.83+.19*grain+.08*(n-.5);}
+      if(kind==='stone'){const q=value(u*15,v*15);tone=.82+.17*n+.06*(q-.5);}
+      if(kind==='rock'){tone=.72+.27*n+.055*value(u*11+v*1.4,v*3.1);}
+      if(kind==='plaster'){tone=.91+.055*(n-.5)+.022*(hash(x,y)-.5);}
+      if(kind==='foliage')tone=.79+.22*n+.06*(value(u*24,v*26)-.5);
+      if(kind==='water'){const flow=value(u*3,v*7);tone=.78+.13*Math.sin(v*44+flow*10)+.085*Math.sin(v*89+u*7+flow*5)+.065*n;}
+      const i=4*(y*size+x),p=Math.max(0,Math.min(255,Math.round(tone*255)));pixels.set([p,p,p,255],i);
     }
-    const t=B.RawTexture.CreateRGBATexture(pixels,size,size,scene,true,false,B.Texture.TRILINEAR_SAMPLINGMODE);t.name="snow-painted-"+kind;t.uScale=2;t.vScale=2;createdTextures.push(t);return t;
+    const t=B.RawTexture.CreateRGBATexture(pixels,size,size,scene,true,false,B.Texture.TRILINEAR_SAMPLINGMODE);t.name='snow-painted-'+kind;t.uScale=kind==='wood'?1.5:2.2;t.vScale=kind==='wood'?1.5:2.2;createdTextures.push(t);return t;
   }
-  const grain=surface("wood"),masonry=surface("stone"),rough=surface("rock"),plaster=surface("plaster"),leafTexture=surface("foliage");
+  const grain=surface('wood'),masonry=surface('stone'),rough=surface('rock'),plaster=surface('plaster'),leafTexture=surface('foliage'),waterColor=surface('water');
   for(const m of [M.wood,M.darkWood,M.plank])m.diffuseTexture=grain;
   for(const m of [M.stone,M.stone2,M.warmStone])m.diffuseTexture=masonry;
   for(const m of [M.stone3,M.mortar])m.diffuseTexture=rough;
   for(const m of [M.cream,M.pink])m.diffuseTexture=plaster;
-  for(const m of [M.green,M.darkGreen,M.leaf,M.lichen])m.diffuseTexture=leafTexture;
+  for(const m of [M.green,M.darkGreen,M.leaf,M.lichen])m.diffuseTexture=leafTexture;M.water.diffuseTexture=waterColor;
+  // Soft, baked-style grounding under cast sculptures. No expensive shadow
+  // map on low-power WebGL; a tiny shared radial opacity map does the work.
+  const N=64,shadowData=new Uint8Array(N*N*4);for(let y=0;y<N;y++)for(let x=0;x<N;x++){const d=Math.hypot((x+.5-N/2)/(N/2),(y+.5-N/2)/(N/2)),a=Math.round(130*Math.max(0,1-d)**1.65);shadowData.set([10,9,16,a],4*(y*N+x));}
+  const st=B.RawTexture.CreateRGBATexture(shadowData,N,N,scene,true,false,B.Texture.TRILINEAR_SAMPLINGMODE);st.hasAlpha=true;createdTextures.push(st);
+  const shadowMat=mat('scenic-contact-shadow','#191520',.02,.01);shadowMat.diffuseTexture=st;shadowMat.useAlphaFromDiffuseTexture=true;shadowMat.transparencyMode=B.Material.MATERIAL_ALPHABLEND;shadowMat.disableLighting=true;shadowMat.backFaceCulling=false;
   let seed=62821;function rand(){seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;}
   const pick=xs=>xs[Math.floor(rand()*xs.length)];
   function node(name,parent,x=0,y=0,z=0){const n=new B.TransformNode("snow-"+name,scene);n.parent=parent;n.position.set(x,y,z);return n;}
@@ -142,53 +152,14 @@ export function buildSnowWhiteScenery(scene,root){
     }
     ell(n,M.hair,0,deer?.62:.35,.32,.06,.04,.04,0,5);return n;
   }
+  const characterFactory=createRideCharacterFactory(scene,{mat,textures:createdTextures});
   function figure(g,role,x,y,z,sy=.9,yaw=0){
-    const n=node(role,g,x,y,z);n.scaling.setAll(sy);n.rotation.y=yaw;
-    const dwarf=role.startsWith("dwarf"),queen=role==="queen",hag=role==="hag",snow=role==="snow";
-    const hat=dwarf?pick([M.purpleCloth,M.red,M.royalBlue,M.green,M.yellow]):queen?M.gold:M.blackCloth;
-    const garment=dwarf?pick([M.wood,M.green,M.royalBlue,M.red,M.purpleCloth]):queen?M.purpleCloth:hag?M.blackCloth:M.royalBlue;
-    const headY=dwarf?1.18:hag?1.67:1.82,headW=dwarf?.48:.43;
-    if(dwarf){
-      ell(n,garment,0,.59,0,.69,.76,.47,0,9);ell(n,M.darkWood,-.18,.11,.15,.30,.24,.36);ell(n,M.darkWood,.18,.11,.15,.30,.24,.36);
-      box(n,M.darkWood,0,.49,.225,.53,.10,.08);box(n,M.gold,0,.49,.277,.13,.13,.036);
-    }else{
-      cylinder(n,snow?M.yellow:garment,0,.55,0,.24,.49,1.01,0,0,16);
-      ell(n,garment,0,1.24,0,.52,.69,.36,0,9);
-      if(queen||hag){const cape=ell(n,M.blackCloth,0,.96,-.14,.78,1.81,.25,0,9);}
-    }
-    const skin=hag?M.pale:M.skin;
-    ell(n,skin,0,headY,.01,headW,dwarf?.49:.56,.40,0,10);
-    ell(n,skin,0,headY-.03,.198,hag?.10:dwarf?.14:.09,hag?.16:.10,hag?.19:.13,0,7);
-    if(hag)ell(n,skin,0,headY-.096,.261,.089,.106,.14,0,7);
-    for(const s of [-1,1]){
-      ell(n,M.white,s*.105,headY+.035,.192,.105,.072,.035,0,7);ell(n,M.eye,s*.104,headY+.039,.217,.040,.045,.021,0,6);
-      ell(n,skin,s*headW*.49,headY-.025,0,.095,.13,.095,0,7);
-      if(queen){ell(n,M.white,s*.09,1.57,.06,.23,.32,.15,s*.72,8);}
-      if(dwarf)ell(n,M.grayHair,s*.14,headY-.16,.15,.18,.22,.12,s*.2,7);
-    }
-    ell(n,hag?M.eye:M.red,0,headY-.105,.20,.14,.028,.025,0,7);
-    if(dwarf){
-      ell(n,M.grayHair,0,headY-.23,.115,.31,.29,.20,0,8);
-      const h=cylinder(n,hat,0,headY+.26,-.023,.055,.27,.40,0,.17,12);ell(n,hat,.05,headY+.39,-.03,.21,.23,.24,.3,8);
-    }else if(queen){
-      ell(n,M.blackCloth,0,headY+.025,-.069,.51,.63,.36,0,9);
-      cylinder(n,M.gold,0,headY+.31,0,.19,.23,.14,0,0,12);for(let i=0;i<5;i++){const a=i*TAU/5;poly(n,M.gold,.16*Math.cos(a),headY+.436,.16*Math.sin(a),.10,.19,.10);}
-    }else if(hag){
-      ell(n,M.blackCloth,0,headY+.04,-.075,.62,.72,.45,0,10);ell(n,M.grayHair,-.19,headY-.12,.025,.13,.35,.15,-.18,7);ell(n,M.grayHair,.19,headY-.12,.025,.13,.35,.15,.18,7);
-    }else{
-      ell(n,M.hair,0,headY+.11,-.07,.53,.43,.41,0,10);for(const s of [-1,1])ell(n,M.hair,s*.195,headY-.06,-.01,.17,.36,.29,s*.12,8);
-      ell(n,M.red,0,headY+.305,.02,.24,.055,.12,0,8);
-    }
-    const armNodes=[];
-    for(const s of [-1,1]){
-      const shoulderY=dwarf?.83:1.44,arm=node("arm",n,s*(dwarf?.27:.22),shoulderY,0);arm.rotation.z=s*.28;
-      ell(arm,snow?M.royalBlue:garment,0,-.14,0,dwarf?.21:.19,.34,.23,0,7);
-      ell(arm,skin,0,-.32,.025,.16,.18,.16,0,7);armNodes.push(arm);
-    }
-    if(hag){armNodes[1].rotation.x=-1.15;ell(armNodes[1],M.red,0,-.44,.02,.18,.18,.18,0,8);tube(armNodes[1],M.green,[[0,-.39,.02],[.03,-.34,.03]],.022,5);}
-    if(snow)armNodes[0].rotation.z=.70;
-    const phase=rand()*TAU;effects.push({stage:null,node:n,run(t,reduce){if(reduce)return;n.rotation.y=yaw+.045*Math.sin(t*.65+phase);if(!hag)armNodes.forEach((a,i)=>{a.rotation.x=.12*Math.sin(t*1.2+phase+i);});}});
-    return n;
+    let parent=g;while(parent.parent&&parent.parent!==root)parent=parent.parent;
+    const stage=parent.name.replace(/^snow-/,"");
+    const pose=stage==="cottage"?(role==="snow"?"cottage":"music"):stage==="mine"?"work":stage==="cliff"?"cliff":stage==="finale"?(role==="snow"?"finale":"garden"):"default";
+    const actor=characterFactory.build(g,role,{x,y,z,scale:sy*(role.startsWith("dwarf")?.83:.90),yaw,pose});
+    if(['cottage','mine','mirror','cauldron','cliff','finale','apple'].includes(stage)&&!(stage==='mirror'&&role==='hag')){const shadow=mesh(g,shadowMat,x,y+.003,z,B.MeshBuilder.CreateGround('snow-contact-shadow',{width:role.startsWith('dwarf')?1.04:1.30,height:role.startsWith('dwarf')?.84:1.05},scene));shadow.rotation.y=yaw;}
+    effects.push({stage:null,node:actor.root,run:actor.run});return actor.root;
   }
   function bird(g,x,y,z,vulture=false){
     ell(g,vulture?M.blackCloth:M.royalBlue,x,y,z,.28,.37,.32,0,7);ell(g,vulture?M.pale:M.blueGlow,x,y+.24,z+.05,.19,.21,.19,0,7);poly(g,M.gold,x,y+.22,z+.18,.10,.07,.18);
@@ -225,10 +196,34 @@ export function buildSnowWhiteScenery(scene,root){
     box(g,M.black,0,5.40,0,12.4,.25,L+.05);
     // End wings mask the next scene's set but leave the vehicle and
     // its sightline open through the center.
-    for(const z of [-L/2+.14,L/2-.14])for(const s of [-1,1])box(g,stageWing(back,section.id),s*4.15,2.48,z,3.48,4.96,.25);
+    for(const z of [-L/2+.14,L/2-.14])for(const s of [-1,1])box(g,stageWing(back,section.id),s*4.02,2.48,z,4.58,4.96,.25);
     const light=new B.PointLight("snow-scene-light-"+section.id,new V(laneX(section.lane),3.4,(section.to+section.from)/2),scene);
-    light.diffuse=C.FromHexString(tint);light.intensity=.95;light.range=12;lights.push(light);
-    const stage={...section,g,light,L,effects:[],staticMeshes:[]};stages.push(stage);
+    const mid=(section.to+section.from)/2,dir=section.direction===1?1:-1;
+    light.diffuse=C.FromHexString(tint);light.intensity=section.id==="cottage"?.25:.31;light.range=10;light.position.y=3.10;lights.push(light);
+    const photometry={
+      boarding:["#ffdfab","#b8b9e9"],unload:["#ffdfab","#b8b9e9"],cottage:["#ffd09a","#9e94e6"],"queen-window":["#ccaaed","#609acc"],
+      mine:["#83b1ff","#66c4b3"],vultures:["#a4b4e3","#9279b2"],mirror:["#c4a5ef","#ffbd95"],dungeon:["#778add","#bda7df"],
+      cauldron:["#baf5b2","#eea266"],boat:["#67b7d9","#867cba"],forest:["#719fe6","#af68c8"],apple:["#f4b584","#98a2f0"],
+      cliff:["#94b9ed","#b697d6"],finale:["#ffdfb2","#94c8ff"]
+    };
+    const [key,fill]=photometry[section.id],localLights=[light];
+    const right=["queen-window","vultures","boat","cliff"].includes(section.id)?1:-1,heroZ=section.id==="finale"?2.2:section.id==="cauldron"?2.5:section.id==="cottage"?2.5:.8;
+    const keyPos=new V(laneX(section.lane)-right*.35*dir,3.7,mid+(heroZ-4.2)*dir),hero=new V(laneX(section.lane)+right*3.55*dir,1.53,mid+heroZ*dir);
+    const keyLight=new B.SpotLight("snow-key-"+section.id,keyPos,hero.subtract(keyPos).normalize(),Math.PI*(section.id==="cottage"?.57:.72),section.id==="cottage"?4:3,scene);
+    keyLight.diffuse=C.FromHexString(key);keyLight.intensity=section.id==="cottage"?1.47:1.54;keyLight.range=section.id==="cottage"?9.0:12.5;localLights.push(keyLight);lights.push(keyLight);
+    const flood=new B.PointLight("snow-fill-"+section.id,new V(laneX(section.lane)-right*2.1*dir,2.65,mid+(heroZ+2.1)*dir),scene);flood.diffuse=C.FromHexString(fill);flood.intensity=.65;flood.range=10.4;localLights.push(flood);lights.push(flood);
+    if(["forest","mine"].includes(section.id)){const color=section.id==="mine"?"#58e7d3":"#986bdc";const glow=new B.PointLight("snow-blacklight-"+section.id,new V(laneX(section.lane)+right*1.7*dir,1.7,mid+2.7*dir),scene);glow.diffuse=C.FromHexString(color);glow.intensity=.60;glow.range=8.6;localLights.push(glow);lights.push(glow);}
+    // Small selective pools of coloured reflected light on the authentic
+    // story beats; they only illuminate this stage, never the park.
+    if(section.id==="cottage"||section.id==="cauldron"){
+      const cottage=section.id==="cottage",colour=cottage?"#559be9":"#a6f991",xx=cottage?-4.65:-3.35,yy=cottage?2.67:1.42,zz=cottage?1.4:2.25;
+      const l=new B.PointLight("snow-reflected-glow-"+section.id,new V(laneX(section.lane)+xx*dir,yy,mid+zz*dir),scene);l.diffuse=C.FromHexString(colour);l.intensity=cottage?.39:.61;l.range=cottage?4.1:3.6;localLights.push(l);lights.push(l);
+    }
+
+    const stage={...section,g,light,lights:localLights,L,effects:[],staticMeshes:[]};stages.push(stage);
+    // No unfinished backstage scenery or lights can appear while async
+    // preparation yields to the live park between show rooms.
+    g.setEnabled(false);for(const l of localLights)l.setEnabled(false);
     return {g,L,stage,count};
   }
   function finish({g,stage,count}){
@@ -271,10 +266,11 @@ export function buildSnowWhiteScenery(scene,root){
         if(!batch)continue;batch.bakeTransformIntoVertices(parentInv);batch.parent=parent;batch.position.set(0,0,0);batch.rotation.set(0,0,0);batch.scaling.setAll(1);batch.material=material;batch.isPickable=false;
       }
     }
-    stage.light.includedOnlyMeshes=g.getChildMeshes();
+    for(const l of stage.lights)l.includedOnlyMeshes=g.getChildMeshes();
   }
 
-  for(const section of sections){
+  const detail=createSnowWhiteDetails(scene,{mat,M,mesh,box,ell,cylinder,poly,tube,beam,node,rock,rand,pick,textures:createdTextures,effects,lantern});
+  function buildStage(section){
     const context=setup(section),{g,L}=context;
     switch(section.id){
       case "boarding":
@@ -290,173 +286,68 @@ export function buildSnowWhiteScenery(scene,root){
           box(g,M.wood,s*2.8,.85,0,.13,.12,L-.5);box(g,M.wood,s*2.8,.36,0,.12,.08,L-.5);
         }
         for(let z=-L/2+1;z<L/2;z+=3.7)box(g,M.darkWood,0,4.87,z,12,.25,.24);
-        const mural=node("storybook-mural",g,-5.42,1.75,0);mural.rotation.y=Math.PI/2;
-        box(mural,M.twilight,0,0,0,6.45,2.45,.10);box(mural,M.gold,0,1.28,.08,6.6,.08,.1);box(mural,M.gold,0,-1.28,.08,6.6,.08,.1);
-        for(let i=0;i<8;i++){const x=-2.85+i*.83;poly(mural,i%2?M.gold:M.roseGlow,x,.77,.10,.11,.16,.04);}
-        const sb=node("storybook",mural,0,-.8,.20);figure(sb,"snow",0,0,0,.58,0);for(let i=0;i<5;i++)figure(sb,"dwarf"+i,-2.05+i*.82,0,.08,.37,0);
-        sign(g,unload?"SORTIE\nFantasyland":"BLANCHE-NEIGE\nET LES SEPT NAINS",0,3.75,L/2-.75,2.6,.68);
+        detail.stationMural(g,L);
+        const title=node("station-facing-sign",g,0,3.75,L/2-.75);title.rotation.y=Math.PI;const label=sign(title,unload?"SORTIE\nFantasyland":"BLANCHE-NEIGE\nET LES SEPT NAINS",0,0,0,2.60,.68);if(label)label.rotation.y=Math.PI;
         break;
       }
       case "cottage":{
-        // Open-sided timber dwelling: washing, little chairs, long table,
-        // climbing staircase and the seven dancing figures.
-        const side=-1;
-        for(let z=-L/2+.8;z<L/2;z+=2.1){box(g,M.darkWood,-5.6,2.5,z,.23,4.75,.23);box(g,M.darkWood,0,4.72,z,12,.21,.23);box(g,M.cream,-5.62,2.3,z,.18,3.9,1.92);}
-        for(let z=-L/2+1.7;z<L/2;z+=3.0){
-          box(g,M.darkWood,-5.49,1.95,z,.09,.13,2.7);
-          beam(g,M.darkWood,[-5.43,2.08,z-1.0],[-5.43,4.22,z+.90],.13);
-          box(g,M.darkWood,-5.34,2.89,z,.15,1.18,1.05);
-          box(g,M.warm,-5.24,2.89,z,.055,.97,.83);
-          box(g,M.darkWood,-5.18,2.89,z,.035,.97,.055);box(g,M.darkWood,-5.18,2.89,z,.035,.05,.83);
-        }
-        box(g,M.red,-3.82,.378,3.43,2.8,.024,3.55);box(g,M.gold,-3.82,.393,3.43,2.58,.012,3.32);box(g,M.red,-3.82,.406,3.43,2.38,.012,3.12);
-        for(let i=0;i<8;i++){const z=-5.0+i*.52,y=.24+i*.23;box(g,M.plank,-4.7,y,z,1.65,.23,.59);box(g,M.darkWood,-5.45,y+.70,z,.07,.88,.07);}
-        figure(g,"snow",-4.4,1.36,-1.7,.95,1.65);
-        box(g,M.wood,-3.75,.96,3.6,2.4,.15,1.36);
-        for(const x of [-4.66,-2.86])for(const z of [3.10,4.10])box(g,M.darkWood,x,.48,z,.16,.96,.16);
-        for(let i=0;i<7;i++){const x=-4.55+(i%3)*.94,z=1.9+Math.floor(i/3)*1.55;figure(g,"dwarf"+i,x,.36,z,.72,1.2+(i%3)*.28);}
-        for(let i=0;i<5;i++){box(g,M.wood,3.85,.52,-4.9+i*.98,.72,.13,.72);box(g,M.darkWood,3.85,.85,-4.59+i*.98,.72,.60,.09);}
-        box(g,M.stone2,4.95,1.2,3.8,1.4,2.4,2.25);box(g,M.black,4.18,.72,3.8,.08,1.05,1.13);ell(g,M.fire,4.07,.36,3.8,.23,.63,.70,0,7);
-        for(let i=0;i<4;i++){ell(g,M.chalk,3.7,.55,-5+i*.55,.29,.11,.29,0,6);animal(g,4.1,-4.7+i*.6);}
-        for(let z of [-5.5,0,5.8])lantern(g,-5.1,3.35,z);
+        detail.cottageSet(g,L,figure);
         break;
       }
       case "queen-window":{
-        cottage(g,4.2,-.4,-Math.PI/2,false);
-        const n=node("queen-window",g,2.06,1.44,-.8);n.rotation.y=-Math.PI/2;figure(n,"queen",0,0,0,.72,0);
-        for(let i=0;i<4;i++)tree(g,-4.6,-3.6+i*2.1,4.0,false);
-        const n2=castle(g,-4.3,3.4,.66,M.stone2);n2.rotation.y=Math.PI/2;
-        sign(g,"CHÂTEAU",2.8,1.38,3.8,1.0,.35);
+        detail.queenWindowSet(g,L,figure,arch);
         break;
       }
       case "mine":{
-        for(let z=-L/2+.7;z<L/2;z+=2.9){
-          box(g,M.wood,-2.05,1.65,z,.26,3.3,.30);box(g,M.wood,2.05,1.65,z,.26,3.3,.30);box(g,M.darkWood,0,3.36,z,4.4,.28,.32);
-          for(const s of [-1,1]){for(let i=0;i<3;i++)rock(g,s*(4.2+rand()*1.1),.45+rand()*2.2,z+(rand()-.5)*2.3,1.2+rand(),1.1+rand()*1.3,1.0+rand());glowGems(g,s*3.5,z,8);}
-        }
-        figure(g,"dwarf-doc",-3.9,.36,-3.7,.82,1.4);figure(g,"dwarf-dopey",3.8,.36,2.3,.84,-1.4);
-        const gemCart=node("runaway-gem-cart",g,-3.2,.16,4);
-        box(gemCart,M.wood,0,.37,0,1.0,.62,.95);for(const s of [-1,1])for(const z of [-.3,.3])cylinder(gemCart,M.iron,s*.57,.12,z,.19,.19,.13,0,Math.PI/2,8);
-        for(let i=0;i<12;i++)poly(gemCart,pick([M.blueGlow,M.greenGlow,M.roseGlow,M.violetGlow]),(rand()-.5)*.8,.72+rand()*.22,(rand()-.5)*.75,.22,.4,.25,rand()*TAU);
-        effects.push({node:gemCart,run(t,reduce){gemCart.position.x=reduce?-3.2:-3.2+.48*(1+Math.sin(t*.70));}});
+        detail.mineSet(g,L,figure);
         break;
       }
       case "vultures":{
-        for(const s of [-1,1]){tree(g,s*4.3,-3.0,4.5,true);for(let i=0;i<7;i++)rock(g,s*(3.5+rand()*1.5),.2+rand(),-L/2+rand()*L,1.4,1.3,1.4);}
-        tube(g,M.darkWood,[[-4.9,3.35,-2.2],[-2.1,4.1,-1.4],[1.8,4.0,-1.0],[4.6,3.4,-.7]],.20,10);
-        bird(g,-1.2,4.25,-1.2,true);bird(g,1.4,4.17,-1.05,true);
-        box(g,M.wood,0,.05,2.5,3.3,.13,4.0);for(let z=.6;z<4.6;z+=.24)box(g,M.darkWood,0,.12,z,3.3,.025,.025);
-        for(const s of [-1,1])tube(g,M.iron,[[s*1.55,.18,1.1],[s*2.0,2.6,4.3]],.035,6);
-        arch(g,0,L/2-.65,3.4,4.35,M.stone2);
+        detail.vulturesSet(g,L,arch);
         break;
       }
       case "mirror":{
-        for(let z=-L/2+1;z<L/2;z+=2.6){box(g,M.stone2,-5.5,2.5,z,.46,4.7,.75);box(g,M.stone2,5.5,2.5,z,.46,4.7,.75);}
-        const mirror=node("magic-mirror",g,-3.52,0,1.10);mirror.rotation.y=Math.PI/2;
-        ell(mirror,M.gold,0,2.07,-.12,2.63,3.42,.27,0,14);ell(mirror,M.twilight,0,2.08,.04,2.25,2.94,.11,0,15);
-        ell(mirror,M.purple,0,2.12,.105,1.75,2.40,.055,0,14);
-        for(let i=0;i<12;i++){const a=i*TAU/12;ell(mirror,M.gold,1.15*Math.cos(a),2.08+1.48*Math.sin(a),.12,.15,.15,.05,0,7);}
-        ell(mirror,M.twilight,0,2.12,.16,1.1,1.6,.038,0,10);
-        for(const s of [-1,1])ell(mirror,M.violetGlow,s*.23,2.23,.19,.24,.085,.025,0,8);
-        ell(mirror,M.violetGlow,0,1.88,.19,.25,.048,.025,0,8);
-        // Opposed figures rotate in a controlled theatrical reveal, no flashes.
-        const queen=figure(g,"queen",-3.02,.36,.80,1.06,1.5),hag=figure(g,"hag",-3.02,.36,.80,1.06,1.5);
-        hag.setEnabled(false);
-        effects.push({node:queen,run(t,reduce,local){const transformed=local>.47;queen.setEnabled(!transformed);hag.setEnabled(transformed);}});
-        for(const s of [-1,1]){cylinder(g,M.stone2,4.3,1.5,s*3.1,.25,.30,3.0);lantern(g,4.2,3.2,s*3.1,M.violetGlow);}
-        box(g,M.darkWood,-4.8,.97,3.4,1.72,.14,1.1);bird(g,-4.55,1.26,3.4,true);
-        arch(g,0,L/2-.35,3.4,3.9,M.stone2);
+        detail.mirrorSet(g,L,figure);arch(g,0,L/2-.35,3.4,3.9,M.stone2);
         break;
       }
       case "dungeon":{
-        for(let z=-L/2+1;z<L/2;z+=2.35){
-          for(const s of [-1,1]){
-            box(g,M.stone2,s*4.7,2.25,z,.55,4.5,.55);box(g,M.mortar,s*5.5,1.3,z,.3,2.55,1.8);
-            for(let i=-2;i<=2;i++)cylinder(g,M.iron,s*4.95,1.38,z+i*.28,.035,.035,2.55);
-            lantern(g,s*4.45,2.95,z,M.violetGlow);
-          }
-          arch(g,0,z,3.35,3.8,M.stone3);
-        }
-        for(const s of [-1,1])for(let z of [-2.6,2.2]){
-          const x=s*3.85;ell(g,M.bone,x,1.77,z,.31,.33,.30,0,8);ell(g,M.black,x+s*.09,1.79,z+.13,.08,.08,.035,0,6);ell(g,M.black,x+s*.09,1.67,z+.13,.065,.07,.033,0,6);
-          tube(g,M.bone,[[x,1.52,z],[x,1.20,z],[x,.91,z]],.06,6);
-          for(let i=0;i<5;i++){const y=1.48-i*.11;ell(g,M.bone,x,y,z,.38,.075,.22,0,7);}
-          for(const q of [-1,1]){beam(g,M.bone,[x,1.45,z],[x+q*.25,1.07,z],.07);beam(g,M.bone,[x+q*.25,1.07,z],[x+q*.36,1.45,z],.06);beam(g,M.bone,[x,1.02,z],[x+q*.14,.40,z],.07);}
-        }
-        for(let i=0;i<6;i++)tube(g,M.chalk,[[4.7,3.5,-3.4],[4.7,2.9,-3.4+i*.30],[4.7,2.35,-2.5]],.007,5);
+        detail.dungeonSet(g,L,arch);
         break;
       }
       case "cauldron":{
-        for(let z=-L/2+1;z<L/2;z+=2.9){box(g,M.darkWood,-5.6,2.7,z,.17,.16,2.7);box(g,M.darkWood,-5.6,1.65,z,.17,.16,2.7);
-          for(let i=0;i<4;i++){const yy=1.76+(i%2)*1.06,zz=z-.85+i*.48;cylinder(g,pick([M.greenGlow,M.roseGlow,M.violetGlow,M.blueGlow]),-5.38,yy+.19,zz,.12,.17,.38);cylinder(g,M.iron,-5.38,yy+.42,zz,.08,.08,.11);}
-        }
-        const x=-3.9,z=.3;
-        ell(g,M.iron,x,.74,z,1.43,1.16,1.34,0,13);cylinder(g,M.iron,x,1.18,z,.69,.69,.10,0,0,24);cylinder(g,M.greenGlow,x,1.25,z,.58,.58,.035,0,0,24);
-        for(const s of [-1,1])for(let k=0;k<2;k++)box(g,M.wood,x+s*.50,.16,z+(k-.5)*.75,.86,.16,.16,s*.30);
-        for(let k=0;k<5;k++)ell(g,M.fire,x+(k-2)*.17,.35,z,.2,.64,.22,0,6);
-        figure(g,"hag",-3.85,.36,-1.65,1.08,1.05);
-        for(let i=0;i<9;i++){const bubble=node("potion-bubble",g,x+(rand()-.5)*.9,1.35+rand()*.35,z+(rand()-.5)*.85);ell(bubble,M.greenGlow,0,0,0,.10,.10,.10,0,6);const offset=i*.21;effects.push({node:bubble,run(t,reduce){bubble.position.y=reduce?1.45:1.30+(t*.5+offset)%1*.48;}});}
-        box(g,M.darkWood,4.3,.80,1.9,2.1,.15,1.1);box(g,M.chalk,4.3,.90,1.9,.70,.07,.54);bird(g,4.6,1.12,1.9,true);
-        lantern(g,-4.9,3.25,2.8,M.greenGlow);arch(g,0,L/2-.4,3.4,3.85);
+        detail.cauldronSet(g,L,figure,detail.sculptBird);arch(g,0,L/2-.4,3.4,3.85);
         break;
       }
       case "boat":{
-        box(g,M.water,4.20,.04,0,3.0,.07,L-.3);
-        for(let i=0;i<12;i++)box(g,M.blueGlow,4.2+(rand()-.5)*2.9,.079,-L/2+rand()*L,.15+rand()*.7,.008,.025+rand()*.07,rand()*TAU);
-        const boat=node("witch-boat",g,3.8,.27,0);ell(boat,M.darkWood,0,.14,0,1.05,.38,2.35,0,10);box(boat,M.wood,0,.34,0,.9,.10,.33);
-        figure(boat,"hag",0,.35,0,.86,-1.45);effects.push({node:boat,run(t,reduce){boat.position.z=reduce?0:Math.sin(t*.6)*.55;boat.rotation.y=.08*Math.sin(t*.6);}});
-        for(let z=-L/2+.8;z<L/2;z+=2.0){rock(g,-4.5,.5,z,2.5,1.7,2.1);rock(g,5.35,1.5,z,1.6,3.3,2.1);}
-        arch(g,0,L/2-.45,3.4,3.9);
+        detail.boatSet(g,L,figure,arch);
         break;
       }
       case "forest":{
-        for(let z=-L/2+.7;z<L/2;z+=2.3){
-          for(const s of [-1,1]){
-            tree(g,s*(3.75+rand()*.9),z,3.5+rand()*.9,true);
-            rock(g,s*(2.7+rand()),.14,z+.4,1,.54,.9,M.darkGreen);
-          }
-          // Looming branches from the sides, well above the rider.
-          tube(g,M.darkWood,[[-3.8,2.85,z],[-1.1,3.52,z+.3],[.2,3.65,z+.55]],.11,7);
-        }
-        for(const s of [-1,1]){
-          const log=node("crocodile-log",g,s*2.55,.37,s*3.15);
-          ell(log,M.darkWood,0,0,0,.43,.39,1.33,0,8);ell(log,M.darkWood,0,.14,.43,.41,.27,.54,0,8);
-          for(const q of [-1,1])ell(log,M.greenGlow,q*.13,.27,.45,.063,.055,.08,0,6);
-          effects.push({node:log,run(t,reduce){log.rotation.y=reduce?0:.25*Math.sin(t*1.25+s);}});
-        }
-        for(let i=0;i<8;i++){const x=(rand()-.5)*3.5,z=-L/2+rand()*L,y=3.75+rand()*.45;ell(g,M.black,x,y,z,.17,.17,.14);for(const s of [-1,1])poly(g,M.black,x+s*.18,y,z,.30,.12,.26);}
+        detail.forestSet(g,L);
         break;
       }
       case "apple":{
-        cottage(g,-4.05,.35,Math.PI/2,true);
-        for(let i=0;i<4;i++){tree(g,4.0,-4.0+i*2.5,4.0,true);rock(g,3.4,.25,-3+i*1.55,1,.55,.85,M.darkGreen);}
-        lantern(g,-2.6,2.8,-1.2);break;
+        detail.appleSet(g,L,figure);
+        break;
       }
       case "cliff":{
-        for(let z=-L/2+.7;z<L/2;z+=2.0)for(const s of [-1,1]){
-          rock(g,s*(4.4+rand()),1.22+rand(),z,2.2+rand(),2.7+rand(),2.2);
-        }
-        for(let i=0;i<7;i++){const z=-3.8+i*1.05,y=.35+i*.28;rock(g,3.9,y,z,2.2,.70,1.44);figure(g,"dwarf"+i,3.25,y+.42,z,.50,-1.55);}
-        figure(g,"hag",4.0,3.0,3.1,.74,-1.35);const boulder=node("witch-boulder",g,3.0,3.28,3.18);rock(boulder,0,0,0,1.48,1.43,1.21,M.stone2);
-        effects.push({node:boulder,run(t,reduce,local){boulder.rotation.z=reduce?0:.20*Math.sin(t*1.5);boulder.position.y=local>.75?3.28-(local-.75)*.45:3.28;}});
-        arch(g,0,L/2-.55,3.4,3.95,M.stone3);break;
+        detail.cliffSet(g,L,figure,arch);
+        break;
       }
       case "finale":{
-        for(let z=-L/2+1;z<L/2;z+=3.1){tree(g,-5.0,z,4.3,false);tree(g,5.0,z,4.0,false);for(let i=0;i<4;i++){const s=i%2?1:-1;ell(g,pick([M.pink,M.yellow,M.roseGlow]),s*(2.7+rand()),.14,z+(rand()-.5)*2,.20,.26,.20,0,6);}}
-        const n=castle(g,-4.2,3.2,.88,M.pink);n.rotation.y=Math.PI/2;
-        // July 2026 Paris finale: Snow White figure, Prince with white horse
-        // as an original flat scenic silhouette on the restored backdrop.
-        const bridge=node("finale-bridge",g,-3.65,0,-1.8);bridge.rotation.y=Math.PI/2;
-        box(bridge,M.warmStone,0,.40,0,4.2,.8,1.2);for(const s of [-1,1]){box(bridge,M.warmStone,0,1.08,s*.53,4.2,.14,.13);for(let i=0;i<8;i++)box(bridge,M.warmStone,-1.9+i*.54,.79,s*.53,.10,.55,.10);}
-        figure(bridge,"snow",.05,.85,.33,1.06,0);
-        const painted=node("painted-prince-horse",bridge,.95,.85,-.48);box(painted,M.royalBlue,0,.84,0,.26,.85,.065);ell(painted,M.skin,0,1.44,.01,.26,.32,.08);ell(painted,M.white,.75,.45,.01,.92,.50,.075);
-        ell(painted,M.white,1.15,.79,.01,.36,.43,.075);for(const i of [-.29,.29])box(painted,M.white,.75+i,.15,0,.11,.30,.055);tube(painted,M.gold,[[.31,1.0,.02],[.64,.83,.02],[1.14,.83,.02]],.023,5);
-        for(let i=0;i<6;i++){animal(g,3.2+(i%2)*.9,-5+i*1.4,i===2?"deer":"rabbit");}
-        for(let i=0;i<3;i++)figure(g,"dwarf"+i,3.8,.36,1+i*1.6,.70,-1.45);
-        arch(g,0,L/2-.60,3.6,4.15,M.warmStone);break;
+        detail.finaleSet(g,L,figure,arch);
+        break;
       }
     }
+    detail.groundSet(g,L,section.id);
+    detail.transition(g,L,section.id);
     finish(context);
   }
-  return {stages,effects,materials:createdMaterials,textures:createdTextures,lights,mat,M,box,ell,cylinder,poly,tube,beam,node,sign};
+  let built=0;
+  function buildNext(){
+    if(built>=sections.length)return null;
+    const section=sections[built];buildStage(section);built++;return section;
+  }
+  if(!defer)while(buildNext()){}
+  return {stages,effects,materials:createdMaterials,textures:createdTextures,lights,extraLights:[],get built(){return built;},buildNext,mat,M,box,ell,cylinder,poly,tube,beam,node,sign};
 }

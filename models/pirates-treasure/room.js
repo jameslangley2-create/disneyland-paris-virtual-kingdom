@@ -1,3 +1,4 @@
+import {portalLettering} from "../fantasyland/portal-sign-texture.js?v=1";
 import {piratesRoom,piratesChests,piratesFloorRadius,piratesPortal} from "./layout.js?v=wide2";
 const TAU=Math.PI*2;
 const randFactory=(seed=427)=>()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
@@ -260,9 +261,17 @@ export function buildPiratesPortal(scene,onEnter=()=>{}){
    cyl("pirate-portal-lamp",s*1.9,2.65,.69,.55,.34,.45,amber);cyl("pirate-portal-lamp-roof",s*1.9,3.00,.69,.25,.62,.08,black);
  }
  box("pirate-portal-top",0,4.26,0,4.49,.64,.74,wood);box("pirate-portal-plaque",0,3.56,.22,3.66,.75,.15,black);
- const tex=new B.DynamicTexture("pirate-portal-label",{width:1024,height:224},scene,true);tex.drawText("PIRATES TREASURE ROOM",null,118,"bold 60px Georgia","#f8d990","#183747",true);const ctx=tex.getContext();ctx.font="32px Georgia";ctx.textAlign="center";ctx.fillStyle="#e8c987";ctx.fillText("TEMPORARY ENTRANCE",512,176);tex.update();
- const sign=box("pirate-portal-label",0,3.58,.311,3.56,.66,.012,black);const pm=new B.StandardMaterial("pirate-portal-lettering",scene);pm.disableLighting=true;pm.emissiveTexture=tex; const face=M.CreatePlane("pirate-portal-readable",{width:3.56,height:.66},scene);face.parent=root;face.position.set(0,3.58,.33);face.rotation.y=Math.PI;face.material=pm;face.isPickable=false;
- const t=new B.DynamicTexture("pirate-portal-symbol",256,256,scene,true);const c=t.getContext();c.fillStyle="#143d50";c.fillRect(0,0,256,256);c.strokeStyle="#e1b85e";c.lineWidth=9;c.beginPath();c.arc(128,128,103,0,TAU);c.stroke();
- for(let k=0;k<8;k++){c.save();c.translate(128,128);c.rotate(k*Math.PI/4);c.beginPath();c.moveTo(0,-90);c.lineTo(16,0);c.lineTo(-16,0);c.closePath();c.fillStyle=k%2?"#c18e46":"#f6d385";c.fill();c.restore();}t.update();const symbol=new B.StandardMaterial("portal-compass",scene);symbol.disableLighting=true;symbol.emissiveTexture=t;const p=M.CreatePlane("portal-compass",{width:1.72,height:1.72},scene);p.parent=root;p.position.set(0,2.15,.19);p.rotation.y=Math.PI;p.material=symbol;p.isPickable=true;p.actionManager=new B.ActionManager(scene);p.actionManager.registerAction(new B.ExecuteCodeAction(B.ActionManager.OnPickTrigger,onEnter));
+ const tex=portalLettering(scene,"pirate-portal-label",1024,224,(ctx,w,h)=>{
+  ctx.fillStyle="#183747";ctx.fillRect(0,0,w,h);ctx.textAlign="center";ctx.fillStyle="#f8d990";ctx.font="bold 60px Georgia";ctx.fillText("PIRATES TREASURE ROOM",w/2,118,w-30);ctx.font="32px Georgia";ctx.fillStyle="#e8c987";ctx.fillText("TEMPORARY ENTRANCE",512,176);
+ },["PIRATES TREASURE ROOM","TEMPORARY ENTRANCE"]);
+ const sign=box("pirate-portal-label",0,3.58,.311,3.56,.66,.012,black);const pm=new B.StandardMaterial("pirate-portal-lettering",scene);pm.disableLighting=true;if(tex)pm.emissiveTexture=tex;else pm.emissiveColor=B.Color3.FromHexString("#183747");const face=M.CreatePlane("pirate-portal-readable",{width:3.56,height:.66},scene);face.parent=root;face.position.set(0,3.58,.33);face.rotation.y=Math.PI;face.material=pm;face.isPickable=false;
+ // Correct DynamicTexture constructor is (name,{width,height},scene,mipmaps).
+ // The former (name,256,256,scene,true) treated 256 as the Scene and gave
+ // an undefined 2D context, aborting the entire Fantasyland room build.
+ const t=portalLettering(scene,"pirate-portal-symbol",256,256,(c,W,H)=>{
+  c.fillStyle="#143d50";c.fillRect(0,0,W,H);c.strokeStyle="#e1b85e";c.lineWidth=9;c.beginPath();c.arc(128,128,103,0,TAU);c.stroke();
+  for(let k=0;k<8;k++){c.save();c.translate(128,128);c.rotate(k*Math.PI/4);c.beginPath();c.moveTo(0,-90);c.lineTo(16,0);c.lineTo(-16,0);c.closePath();c.fillStyle=k%2?"#c18e46":"#f6d385";c.fill();c.restore();}
+ },["PIRATES","ENTER"]);
+ const symbol=new B.StandardMaterial("portal-compass",scene);symbol.disableLighting=true;if(t)symbol.emissiveTexture=t;else symbol.emissiveColor=B.Color3.FromHexString("#143d50");const p=M.CreatePlane("portal-compass",{width:1.72,height:1.72},scene);p.parent=root;p.position.set(0,2.15,.19);p.rotation.y=Math.PI;p.material=symbol;p.isPickable=true;p.actionManager=new B.ActionManager(scene);p.actionManager.registerAction(new B.ExecuteCodeAction(B.ActionManager.OnPickTrigger,onEnter));
  return root;
 }
