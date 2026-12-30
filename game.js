@@ -64,8 +64,8 @@ import {room as lobbyRoom,roomSpawn,lobbyReturn,lobbyEntry,lobbyBlocks,lobbyEntr
 import { finishEsplanade } from "./esplanade-materials.js?v=03";
 import {getLanyardVisible,setLanyardVisible} from "./models/guest/rigged/actor.js?v=1";
 import {createExplorer,prepareClassic} from "./avatar.js?v=piratehat1";
-import {parkNews} from "./models/esplanade/park-news.js?v=anniversary1";
-import {pavilionClock,newsPoster,standards} from "./models/esplanade/details.js?v=anniversary1";
+import {parkNews} from "./models/esplanade/park-news.js?v=gardenfade1";
+import {pavilionClock,newsPoster,standards} from "./models/esplanade/details.js?v=gardenfade1";
 import {amongFlowers} from "./models/esplanade/court.js";
 import {buildAdvertisingBoards,advertisingBlocks,advertisingCameraRadius} from "./models/esplanade/advertising.js?v=piratead1";
 import {buildFountain,fountainRadius} from "./models/esplanade/fontaine.js?v=seats1";
@@ -82,7 +82,7 @@ import {hotelPin,hotelReceptionist,purchaseHotelPin} from "./models/hotel-lobby/
 import {buildCaseysRoom} from "./models/caseys/room.js?v=1";
 import {caseysRoom,caseysSpawn,caseysReturn,nearCaseysEntry,nearCaseysExit,caseysBlocks,caseysCameraRadius,drawCaseysMap} from "./models/caseys/layout.js?v=map2";
 import {caseysPin,caseysAttendant,purchaseCaseysPin} from "./models/caseys/attendant.js?v=price50";
-import {createWorldMusic,inMusicArea} from "./audio/room-music.js?v=3";
+import {createWorldMusic,inMusicArea} from "./audio/room-music.js?v=gardenfade1";
 import {onlineConfig} from "./online/config.js?v=social-profile1";
 import {createAccountController} from "./online/account.js?v=retroportal1";
 import {localGuestPreviewAllowed,canEnterPark,entryGateView} from "./online/entry-gate.js?v=1";

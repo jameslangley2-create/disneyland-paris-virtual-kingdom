@@ -17,6 +17,7 @@ export function createAreaMusic({
  url=new URL('./village-arrival-loop.mp3?v=1',import.meta.url).href,
  createAudio=src=>new Audio(src),
  createContext=()=>{const A=globalThis.AudioContext||globalThis.webkitAudioContext;return A?new A():null;},
+ ownsContext=true,
  fadeSeconds=1.5,
  eligible=inEntranceMusicArea,
  gainScale=zone=>zone?.cutoffZ!==undefined&&zone.x<=39.45?clamp((zone.z-zone.cutoffZ)/5,0,1):1,
@@ -32,6 +33,7 @@ export function createAreaMusic({
    media.addEventListener?.('error',()=>{failed=true;});
    try{ctx=createContext();if(ctx){gain=ctx.createGain();ctx.createMediaElementSource(media).connect(gain);gain.connect(ctx.destination);media.volume=1;gain.gain.value=0;}}
    catch{ctx=null;gain=null;media.volume=0;}
+   setGain(current);
   }catch{failed=true;}
  }
  function resumeContext(){if(ctx?.state==='suspended')Promise.resolve(ctx.resume()).catch(()=>{});}
@@ -65,6 +67,13 @@ export function createAreaMusic({
   setGain(next);
   if(!wanted&&current<=0&&!media?.paused)media?.pause();
  }
- function dispose(){disposed=true;suspend();if(media){media.removeAttribute?.('src');media.load?.();}ctx?.close?.().catch?.(()=>{});}
- return {unlock,setVolume,update,suspend,dispose,get state(){return {wanted,level,current,playing:!!media&&!media.paused,blocked,failed}}};
+ // World mixer supplies complementary, smoothly changing per-track gains.
+ // A newly selected track may be primed at zero volume during a real gesture.
+ function mix(volume,keepPlaying=false){
+  if(disposed)return;
+  wanted=!!keepPlaying;setGain(volume);
+  if(wanted)attemptPlay();else media?.pause();
+ }
+ function dispose(){disposed=true;suspend();if(media){media.removeAttribute?.('src');media.load?.();}if(ownsContext)ctx?.close?.().catch?.(()=>{});}
+ return {unlock,setVolume,update,mix,suspend,dispose,get state(){return {wanted,level,current,playing:!!media&&!media.paused,blocked,failed}}};
 }
