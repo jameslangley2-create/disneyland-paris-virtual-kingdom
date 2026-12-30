@@ -91,18 +91,18 @@ import {renderCaseysMenu,purchaseGuestHotDog,createCaseysEating} from "./models/
 import {caseysPin,caseysAttendant,purchaseCaseysPin} from "./models/caseys/attendant.js?v=caseysfood1";
 import {createWorldMusic,inMusicArea} from "./audio/room-music.js?v=caseysmusic1";
 import {onlineConfig} from "./online/config.js?v=social-profile1";
-import {createAccountController} from "./online/account.js?v=perfectrank1";
+import {createAccountController} from "./online/account.js?v=favpins1";
 import {localGuestPreviewAllowed,canEnterPark,entryGateView} from "./online/entry-gate.js?v=1";
 import {createSocialPresence} from "./online/social-presence.js?v=neckseams1";
 import {roomForWorld,socialGroundY} from "./online/social-rooms.js?v=jungleDock1";
 import {createPeerAvatar} from "./online/peer-avatar.js?v=neckseams1";
-import {createSocialUI} from "./online/social-ui.js?v=public-profile1";
-import {fetchPublicCharacter} from "./online/public-profile.js?v=piratestreasure1";
-import {createCharacterProfile} from "./ui/character-profile.js?v=parismeets1";
+import {createSocialUI} from "./online/social-ui.js?v=favpins1";
+import {fetchPublicCharacter} from "./online/public-profile.js?v=favpins1";
+import {createCharacterProfile} from "./ui/character-profile.js?v=favpins1";
 import {renderShopCatalogue} from "./ui/emporium-shop.js?v=vmk-catalogue1";
 import {catalogueFor,shopForGuide,outdoorShopPoints} from "./ui/shop-catalogue.js?v=anniversary1";
 import {pinById,pinArtwork} from "./models/pins/catalogue.js?v=caseyschallenge1";
-import {normalizeProfile,applyAccountEconomy,createOperationQueue} from "./online/progress.js?v=1";
+import {normalizeProfile,applyAccountEconomy,createOperationQueue} from "./online/progress.js?v=favpins1";
 import {createMeetGreets,greetingIds} from "./models/meet-greets/meet-greets.js?v=neckseams1";
 import {meetHandlers,meetQueues} from "./models/meet-greets/queues.js?v=parismeets1";
 import {gazebo as meetGazebo} from "./models/meet-greets/encounter-layout.js?v=parismeets1";
@@ -224,7 +224,7 @@ const ui = {
   panelContent: document.getElementById("panel-content"),
   toast: document.getElementById("toast")
 };
-const state = { mapZoom:1,mapPan:null, coins: 250, fireworksPlayed:false,fireworksBest:0,fireworksProgress:normalizeProgress(),esmeraldaVisitAt:null, discoveries: new Set(), meetGreetings: new Set(), pins: [], displayedPins: [], activePin: null, inventoryItems: [], purchased: false, ownedItems: [], activeShop: "emporium", nearStore: null, near: null, toastTimer: 0, moveX: 0, moveZ: 0, running: false, gateOpened: false, avatar: { face:"oval",eyes:"hazel",starter:null,name: "Park Guest", gender:"male", skin: "#f1c7a5", hair: "#503a32", outfit: "#385b78", trousers: "#303b4a", hairStyle: "classic", outfitStyle:"varsity", hat:"none", glasses:"none", beard:"none", bottoms:"jeans", shoes:"trainers" } };
+const state = { mapZoom:1,mapPan:null, coins: 250, fireworksPlayed:false,fireworksBest:0,fireworksProgress:normalizeProgress(),esmeraldaVisitAt:null, discoveries: new Set(), meetGreetings: new Set(), pins: [], displayedPins: [], favoritePins: [], activePin: null, inventoryItems: [], purchased: false, ownedItems: [], activeShop: "emporium", nearStore: null, near: null, toastTimer: 0, moveX: 0, moveZ: 0, running: false, gateOpened: false, avatar: { face:"oval",eyes:"hazel",starter:null,name: "Park Guest", gender:"male", skin: "#f1c7a5", hair: "#503a32", outfit: "#385b78", trousers: "#303b4a", hairStyle: "classic", outfitStyle:"varsity", hat:"none", glasses:"none", beard:"none", bottoms:"jeans", shoes:"trainers" } };
 
 const hairStyles=["classic","long","bun","spiky","curly","crop","bob","ponytail","side part","twin buns","curly bob","long curls"];
 const appearance={
@@ -1335,7 +1335,7 @@ window.addEventListener("resize",()=>{
 });
 try{const progress=JSON.parse(readSave("vk-progress")||"null");if(progress){if(Number.isFinite(progress.coins))state.coins=Math.max(0,progress.coins);if(Array.isArray(progress.ownedItems))state.ownedItems=progress.ownedItems.filter(x=>typeof x==="string");state.meetGreetings=greetingIds(progress.meetGreetings);if(Number.isInteger(progress.fireworksBest)&&progress.fireworksBest>=0&&progress.fireworksBest<=36000)state.fireworksBest=progress.fireworksBest;state.fireworksPlayed=progress.fireworksPlayed===true;state.fireworksProgress=normalizeProgress({...progress.fireworksProgress,best:state.fireworksBest,hasPlayed:state.fireworksPlayed});if(Number.isFinite(progress.esmeraldaVisitAt)&&progress.esmeraldaVisitAt>0)state.esmeraldaVisitAt=progress.esmeraldaVisitAt;if(Array.isArray(progress.discoveries))progress.discoveries.forEach(x=>{if(["castle","emporium"].includes(x))state.discoveries.add(x);});ui.coins.textContent=state.coins;updateQuest();}}catch(_){}
 // An explicitly empty lanyard is a valid saved choice, not an old save.
-let hasSavedPins=false;
+let hasSavedPins=false,hasSavedFavorites=false;
 try{
   const inv=JSON.parse(readSave("vk-inventory")||"null");
   if(inv){
@@ -1344,10 +1344,12 @@ try{
       ? [...new Set(inv.displayedPins.filter(id=>state.pins.includes(id)))].slice(0,15)
       : state.pins.slice(0,3);
     if(state.displayedPins.includes(inv.activePin))state.activePin=inv.activePin;
+    if(Array.isArray(inv.favoritePins)){hasSavedFavorites=true;state.favoritePins=[...new Set(inv.favoritePins.filter(id=>state.pins.includes(id)))].slice(0,5);}
     if(Array.isArray(inv.items))state.inventoryItems=inv.items;
   }
 }catch(_){}
 if(!hasSavedPins){const legacy={"Castle Discovery Pin":"castle-pin","Café Belle Pin":"cafe-pin","Discovery Arcade Pin":"arcade-pin","Castle Gifts Pin":"gifts-pin","Bakery Treat Pin":"bakery-pin"};try{const old=JSON.parse(readSave("vk-progress")||"null");if(Array.isArray(old?.pins)){state.pins=old.pins.map(x=>legacy[x]).filter(Boolean);state.displayedPins=state.pins.slice(0,Math.min(3,state.pins.length));}}catch(_){}}
+if(!hasSavedFavorites)state.favoritePins=state.displayedPins.slice(0,5);
 if(!state.activePin&&state.displayedPins.length)state.activePin=state.displayedPins[0];
 if(localGuestPreview&&grantCharacterMaster(state))saveProgress();
 
@@ -1412,6 +1414,7 @@ function startOnlineWorld(){
       reportMessage:id=>multiplayer?.reportMessage(id)??Promise.resolve({status:"unavailable"}),
       getPeerProfile:id=>onlineMode&&account?.session?.user?.id===onlineUserId?fetchPublicCharacter(account.client,id):Promise.resolve(null),
       viewCharacter:openPublicCharacterProfile,
+      renderPin:id=>pinById(id)?pinArtwork(pinById(id),"small"):"",pinName:id=>pinById(id)?.name||id,
       toast:showToast,
       onOpen:()=>{if(piratesUI?.isOpen||snowWhiteSession||(fireworksUI?.isOpen()&&!fireworksUI.isSocialLobby())||characterProfile?.isOpen()||!creator.classList.contains("hidden")||interaction||meetGreets?.active){return false;}hidePanel();releaseAllControls();jumpQueued=false;el("game-shell").classList.add("social-open");},
       onClose:()=>{publicCharacterProfile?.close();el("game-shell").classList.remove("social-open");releaseAllControls();jumpQueued=false;if(fireworksUI?.isSocialLobby())fireworksUI.focusLobby();else if(!characterProfile?.isOpen()&&creator.classList.contains("hidden"))canvas.focus({preventScroll:true});}
@@ -2274,7 +2277,7 @@ function discover(id,label){
 }
 function saveAvatar(){if(onlineMode)return onlineSaveLook();try{localStorage.setItem(saveKey("vk-avatar"),JSON.stringify({...originalDetails,...state.avatar}));return true;}catch(_){return false;}}
 function saveProgress(){if(onlineMode)return;try{localStorage.setItem(saveKey("vk-progress"),JSON.stringify({coins:state.coins,ownedItems:state.ownedItems,discoveries:[...state.discoveries],meetGreetings:[...state.meetGreetings],esmeraldaVisitAt:state.esmeraldaVisitAt,fireworksBest:state.fireworksBest,fireworksPlayed:state.fireworksPlayed,fireworksProgress:state.fireworksProgress}));}catch(_){}saveInventory();}
-function saveInventory(){if(onlineMode){onlineSaveLanyard();return;}try{localStorage.setItem(saveKey("vk-inventory"),JSON.stringify({pins:state.pins,displayedPins:state.displayedPins,activePin:state.activePin,items:state.inventoryItems}));}catch(_){}}
+function saveInventory(){if(onlineMode){onlineSaveLanyard();return;}try{localStorage.setItem(saveKey("vk-inventory"),JSON.stringify({pins:state.pins,displayedPins:state.displayedPins,favoritePins:state.favoritePins,activePin:state.activePin,items:state.inventoryItems}));}catch(_){}}
 
 // Illustrated park-facing plan, with a moving local minimap and a fit/zoom/pan overview.
 function drawZoneMap(canvas,zoom=1,mini=false){
@@ -2384,7 +2387,21 @@ function drawZoneMap(canvas,zoom=1,mini=false){
    }
 
 }
-function characterProfileData(){return {avatar:{...state.avatar},coins:state.coins,displayedPins:[...state.displayedPins],activePin:state.activePin,items:owned(state),lanyardVisible:getLanyardVisible()};}
+function getFavorites(){return [...state.favoritePins];}
+let favoriteWritePending=false;
+async function onToggleFavorite(id){
+ const fallback=status=>({status,favoritePins:getFavorites()});
+ if(favoriteWritePending)return fallback("unavailable");
+ if(!state.pins.includes(id)||!pinById(id))return fallback("unowned");
+ const next=getFavorites(),index=next.indexOf(id);
+ if(index>=0)next.splice(index,1);else if(next.length>=5)return fallback("full");else next.push(id);
+ favoriteWritePending=true;
+ try{
+  if(onlineMode){const result=await onlineCall(()=>account.saveFavoritePins(next));if(!result?.profile||!acceptProfile(result.profile))return fallback("unavailable");return fallback(result.status);}
+  state.favoritePins=next;saveInventory();if(characterProfile?.isOpen())characterProfile.update(characterProfileData());return fallback("saved");
+ }catch(_){return fallback("unavailable");}finally{favoriteWritePending=false;}
+}
+function characterProfileData(){return {avatar:{...state.avatar},coins:state.coins,displayedPins:[...state.displayedPins],favoritePins:[...state.favoritePins],activePin:state.activePin,items:owned(state),lanyardVisible:getLanyardVisible()};}
 function openPublicCharacterProfile(profile){
   if(!socialUI?.isOpen()||!onlineMode||!profile?.avatar||previewEngine)return;
   releaseAllControls();jumpQueued=false;el("game-shell").classList.add("profile-open");
@@ -2395,7 +2412,7 @@ function openPublicCharacterProfile(profile){
     renderPin:id=>pinById(id)?pinArtwork(pinById(id),"small"):""
   });
   publicCharacterProfileData=profile;
-  publicCharacterProfile.open({avatar:profile.avatar,displayedPins:profile.displayedPins});
+  publicCharacterProfile.open({avatar:profile.avatar,displayedPins:profile.displayedPins,favoritePins:profile.favoritePins});
 }
 let publicCharacterProfileData=null;
 function openCharacterProfile(){if(caseysChallengeActive())return;

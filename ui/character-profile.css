@@ -84,4 +84,4 @@
 .vkcp-public .vkcp-pin{max-width:78px}
 .vkcp-public .vkcp-pin-empty{opacity:.38}
 .vkcp-public .vkcp-frame{padding-bottom:18px}
-@media(min-width:700px){.vkcp-public .vkcp-pin-board{grid-template-columns:repeat(15,minmax(0,1fr))}}
+@media(min-width:700px){.vkcp-public .vkcp-pin-board{grid-template-columns:repeat(5,minmax(0,1fr))}}

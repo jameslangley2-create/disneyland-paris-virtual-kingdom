@@ -44,6 +44,7 @@ const client={
    if(name==='vk_fireworks_progress')return {data:fireProgress};
    if(name==='vk_fireworks_complete')return {data:fireResult};
    if(name==='vk_get_profile')return {data:{...profile,unexpected_secret:'never forward'}};
+   if(name==='vk_set_favorite_pins'){const ids=args.p_pin_ids;if(!ids.every(id=>profile.pins.includes(id)))return {data:{status:'unowned',profile}};profile={...profile,favoritePins:ids,version:profile.version+1};return {data:{status:'saved',profile,unexpected_private:'never forward'}};}
    if(name==='vk_save_profile'){profile={...profile,avatar:args.p_avatar,displayedPins:args.p_displayed_pins,activePin:args.p_active_pin,version:profile.version+1};return {data:profile};}
    if(name==='vk_esmeralda_visit'){profile={...profile,coins:profile.coins+40,pins:[...profile.pins,'esmeralda-pin'],version:profile.version+1};return {data:{status:'first',nextAt:'2026-12-30T10:15:00.000Z',profile,private_field:'ignore'}};}
    if(name==='vk_economy_action'){profile={...profile,coins:profile.coins-30,pins:['pin1'],version:profile.version+1};return {data:{status:'ok',profile}};}
@@ -82,6 +83,7 @@ assert.deepEqual(rpcCalls.at(-1),{name:'vk_pirates_treasure_open',args:{p_chest:
 pirateResult={...pirateResult,status:'already_opened'};assert.equal((await controller.piratesTreasureOpen(4)).reward.chestNumber,3);
 pirateResult={...pirateResult,reward:{...treasureReward,pinId:'alpha-tester-pin'}};
 await assert.rejects(controller.piratesTreasureOpen(4),/online_request_failed/);
+const fav=await controller.saveFavoritePins(['castle-pin']);assert.equal(fav.status,'saved');assert.deepEqual(fav.profile.favoritePins,['castle-pin']);assert.deepEqual(rpcCalls.at(-1),{name:'vk_set_favorite_pins',args:{p_pin_ids:['castle-pin']}});assert(!('unexpected_private'in fav));assert.equal((await controller.saveFavoritePins(['unowned'])).status,'unowned');await assert.rejects(controller.saveFavoritePins(['castle-pin','castle-pin']),/invalid_favorite_pins/);await assert.rejects(controller.saveFavoritePins(['a','b','c','d','e','f']),/invalid_favorite_pins/);assert.deepEqual((await controller.saveFavoritePins([])).profile.favoritePins,[]);assert.deepEqual((await controller.loadProfile()).favoritePins,[]);
 controller.setLocked(true);assert(!controller.open());assert(!await controller.signOut());assert.equal(await controller.login('sample@example.invalid','password123'),null);controller.setLocked(false);
 let resolve;
 defer=new Promise(r=>resolve=r);const stale=controller.loadProfile();await tick();const count=seen.length;
