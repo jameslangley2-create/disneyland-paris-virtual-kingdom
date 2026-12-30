@@ -35,11 +35,11 @@ function turret(g,x,z,r,base,roofH,roof='roof'){
  g.cylinder('sand',[x,base*.5,z],r,base,'y',1,28);
  for(const [yy,w,h,k] of [[.26,.08,.46,'stone'],[base-.48,.08,.13,'mortar'],[base-.24,.13,.23,'stone'],[base-.06,.15,.12,'gold']])g.cylinder(k,[x,yy,z],r+w,h,'y',1,28);
  // Masonry corner/joint marks around rounded tower.
- for(let row=0;row<5;row++)for(let i=0;i<12;i++){
+ if(!g.compact)for(let row=0;row<5;row++)for(let i=0;i<12;i++){
   const a=TAU*(i+(row%2?.5:0))/12,xx=x+(r+.012)*Math.sin(a),zz=z+(r+.012)*Math.cos(a);
   g.box('mortar',xx,.73+row*.65,zz,.018,.48,.03,a);
  }
- for(let row=0;row<4;row++){const y=.55+(row+1)*.65;if(g.compact)g.surface('mortar',1,24,(u,v)=>[x+(r+.013)*Math.sin(TAU*v),y+(u-.5)*.021,z+(r+.013)*Math.cos(TAU*v)],true);else g.ring('mortar',[x,y,z],r+.012,.011,'y',24);}
+ if(!g.compact)for(let row=0;row<4;row++){const y=.55+(row+1)*.65;g.ring('mortar',[x,y,z],r+.012,.011,'y',24);}
  const points=[[x,base,z,r+.18,r+.18],[x,base+.12,z,r+.13,r+.13],[x,base+roofH*.37,z,r*.79,r*.79],[x,base+roofH*.72,z,r*.40,r*.40],[x,base+roofH,z,.012,.012]];
  g.tapered(roof,points,48);
  for(let i=1;i<10;i++){const yy=base+roofH*i/10;let j=0;while(j<points.length-2&&yy>points[j+1][1])j++;const a=points[j],b=points[j+1],rr=a[3]+(b[3]-a[3])*((yy-a[1])/(b[1]-a[1]))+.015;if(g.compact)g.surface(i%3===0?'roofLight':'roofDark',1,24,(u,v)=>[x+(rr+.008)*Math.sin(TAU*v),yy+(u-.5)*.028,z+(rr+.008)*Math.cos(TAU*v)],true);else g.ring(i%3===0?'roofLight':'roofDark',[x,yy,z],rr,.022,'y',32);}
@@ -86,7 +86,7 @@ export function buildSirMickeysExterior(scene,parent=null,options={}){
   for(const zz of [-4.6,-1.0,2.5]){g.box('oakDark',xx,4.24,zz,.13,.99,.12);g.rod('oak',[xx,3.90,zz-.43],[xx,4.67,zz+.43],.058,6);}
  }
  // Ashlar blocks around doorway and pilasters; stone joints understated.
- for(let row=0;row<5;row++)for(let i=0;i<12;i++){const x=-4.83+i*.84+(row%2?.34:0),y=.77+row*.59;
+ if(!g.compact)for(let row=0;row<5;row++)for(let i=0;i<12;i++){const x=-4.83+i*.84+(row%2?.34:0),y=.77+row*.59;
   if(x>4.87||Math.abs(x-.85)<1.52)continue;
   g.box((i+row)%5===0?'stone':'sand',x,y,faceZ+.035,.76,.52,.12);
  }
@@ -108,7 +108,7 @@ export function buildSirMickeysExterior(scene,parent=null,options={}){
  // transfers at the threshold, preserving outdoor collision envelope.
  const x=.85,z=6.195,wide=1.33,base=2.9;
  g.box('black',x,1.52,z+.035,wide*2,3.04,.10);
- const fan=[[x,base,z+.02]];for(let i=0;i<=30;i++){const a=Math.PI*i/30;fan.push([x+wide*Math.cos(a),base+1.38*Math.sin(a),z+.02]);}
+ const fan=[[x,base,z+.15]];for(let i=0;i<=30;i++){const a=Math.PI*i/30;fan.push([x+wide*Math.cos(a),base+1.38*Math.sin(a),z+.15]);}
  const tris=[];for(let i=1;i<=30;i++)tris.push(0,i,i+1,0,i+1,i);
  g.poly('black',fan,tris);g.arch('stone',x,base,z+.09,1.38,wide,.25,.26);g.arch('sand',x,base,z+.26,1.38,wide,.095,.08);
  for(const s of [-1,1]){
