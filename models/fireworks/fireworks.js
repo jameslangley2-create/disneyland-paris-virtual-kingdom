@@ -13,7 +13,7 @@ const guestSeed=()=>{const a=new Uint32Array(1);if(globalThis.crypto?.getRandomV
 
 export function createCastleFireworks({
   host=document.getElementById("game-shell"),
-  startRun,completeRun,abortRun,getLeaderboard,getProgress,onOpen=()=>{},onClose=()=>{},reducedMotion=false,
+  startRun,completeRun,abortRun,getLeaderboard,getPerfectLeaderboard,getProgress,onOpen=()=>{},onClose=()=>{},reducedMotion=false,
   ranked=true,avatarFactory=null,avatarAppearance=null,canUseLobby=()=>true,blocksLobbyPeer=()=>false,now=()=>performance.now()
 }={}){
   if(!host)throw new Error("Fireworks requires a game host");
@@ -75,8 +75,15 @@ export function createCastleFireworks({
     const a=node("div","fw-prize "+name.toLowerCase());a.append(node("strong","",name),node("small","",points),node("b","",coins+" coins"));prizes.append(a);
   });
   how.append(prizes,node("p","fw-pin-note","Successfully burst at least one firework to earn credits. A completed zero-score show earns 0 coins. ✦ Complete your first show to earn the Castle Fireworks pin. Earn medal pins at 11,000 / 19,000 / 27,000 points. Five consecutive perfect ranked shows (36,000 points each) unlock the Fireworks Champion Hat. Nonperfect, abandoned or expired ranked shows reset the streak; practice does not count. Earn a Castle Key on your first qualifying ranked 30,000+ show of each UK calendar day. Keys are stored in Backpack. Choose one chest per day at the Pirates Treasure Room; both limits reset at midnight UK time."));
-  leader.append(node("span","fw-kicker","KINGDOM LEADERBOARD"),node("h3","","Top fireworks displays"));
-  const boardLabel=node("p","fw-board-label","Loading scores…"),boardRows=node("div","fw-board-rows");leader.append(boardLabel,boardRows);
+  leader.append(node("span","fw-kicker","KINGDOM LEADERBOARD"));
+  const rankTabs=node("div","fw-ranking-tabs"),bestTab=btn("Best single show","fw-secondary",()=>selectRanking(false)),perfectTab=btn("Lifetime perfect shows","fw-secondary",()=>selectRanking(true));
+  rankTabs.style.cssText="display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 8px";bestTab.style.flex="1 1 auto";perfectTab.style.flex="1 1 auto";rankTabs.setAttribute("aria-label","Fireworks ranking type");rankTabs.append(bestTab,perfectTab);leader.append(rankTabs);
+  const bestPanel=node("section",""),perfectPanel=node("section","");
+  const boardLabel=node("p","fw-board-label","Loading scores…"),boardRows=node("div","fw-board-rows");bestPanel.append(node("h3","","Best single show"),boardLabel,boardRows);
+  const perfectLabel=node("p","fw-board-label","Loading perfect shows…"),perfectRows=node("div","fw-board-rows");perfectPanel.append(node("h3","","Lifetime perfect shows"),perfectLabel,perfectRows);
+  perfectRows.setAttribute("aria-label","Lifetime perfect ranked shows");leader.append(bestPanel,perfectPanel);
+  function selectRanking(perfect){bestPanel.hidden=perfect;perfectPanel.hidden=!perfect;bestTab.setAttribute("aria-pressed",String(!perfect));perfectTab.setAttribute("aria-pressed",String(perfect));bestTab.style.borderColor=perfect?"":"#e8c77b";perfectTab.style.borderColor=perfect?"#e8c77b":"";}
+  selectRanking(false);
   const refreshBoard=btn("Refresh scores","fw-secondary fw-refresh",()=>loadLeaderboard());leader.append(refreshBoard);
   rewards.append(node("span","fw-kicker","CASTLE GAMES COLLECTION"),node("h3","","Medals & Castle Keys"));
   const progressSummary=node("div","fw-progress-summary"),medalList=node("div","fw-medal-list");
@@ -266,19 +273,22 @@ export function createCastleFireworks({
   canvas.addEventListener("pointermove",e=>{if(e.pointerType==="touch"){pointer=null;return;}const b=canvas.getBoundingClientRect();pointer={x:(e.clientX-b.left)*w/b.width,y:(e.clientY-b.top)*h/b.height};});
   canvas.addEventListener("pointerleave",()=>{pointer=null;});
   async function loadLeaderboard(){
-    const r=++boardRevision;boardRows.replaceChildren();boardLabel.textContent="Loading scores…";refreshBoard.disabled=true;
-    if(!getLeaderboard){boardLabel.textContent="Leaderboard available to signed-in guests.";refreshBoard.disabled=false;return;}
-    try{
-      const data=await getLeaderboard();if(r!==boardRevision||!opened)return;
-      const entries=Array.isArray(data)?data:data?.entries;
-      if(!Array.isArray(entries)){boardLabel.textContent="Scores are unavailable right now.";return;}
-      boardLabel.textContent=isRanked()?"Top completed ranked shows":"Your local best score · not shared";
-      if(!entries.length){boardRows.append(node("div","fw-board-empty",isRanked()?"Be the first to light up the leaderboard.":"Finish a show to set your personal best."));return;}
-      entries.slice(0,10).forEach((entry,index)=>{
-        const row=node("div","fw-board-row");row.append(node("span","fw-rank",String(Number.isInteger(entry.rank)&&entry.rank>0?entry.rank:index+1)),node("strong","fw-player",safeName(entry.nickname||entry.name)),node("b","",fmt(entry.score)));boardRows.append(row);
-      });
-    }catch{if(r===boardRevision&&opened)boardLabel.textContent="Could not load scores. Try again.";}
-    finally{if(r===boardRevision)refreshBoard.disabled=false;}
+    const r=++boardRevision;boardRows.replaceChildren();perfectRows.replaceChildren();boardLabel.textContent="Loading scores…";perfectLabel.textContent="Loading perfect shows…";refreshBoard.disabled=true;
+    const paint=async(fetch,rows,label,perfect)=>{
+      if(!fetch||perfect&&!isRanked()){label.textContent=perfect?"Sign in for lifetime ranked perfect-show counts. Practice does not count.":"Leaderboard available to signed-in guests.";return;}
+      try{
+        const data=await fetch();if(r!==boardRevision||!opened)return;
+        const entries=Array.isArray(data)?data:data?.entries;
+        if(!Array.isArray(entries)){label.textContent="Scores are unavailable right now.";return;}
+        label.textContent=perfect?"Total verified ranked shows scoring exactly 36,000 · not a streak":isRanked()?"Top completed ranked shows":"Your local best score · not shared";
+        if(!entries.length){rows.append(node("div","fw-board-empty",perfect?"No perfect ranked shows yet.":isRanked()?"Be the first to light up the leaderboard.":"Finish a show to set your personal best."));return;}
+        entries.slice(0,10).forEach((entry,index)=>{
+          const row=node("div","fw-board-row");row.append(node("span","fw-rank",String(Number.isInteger(entry.rank)&&entry.rank>0?entry.rank:index+1)),node("strong","fw-player",safeName(entry.nickname||entry.name)),node("b","",perfect?fmt(entry.perfectShows)+" perfect":fmt(entry.score)));rows.append(row);
+        });
+      }catch{if(r===boardRevision&&opened)label.textContent="Could not load scores. Try again.";}
+    };
+    await Promise.all([paint(getLeaderboard,boardRows,boardLabel,false),paint(getPerfectLeaderboard,perfectRows,perfectLabel,true)]);
+    if(r===boardRevision)refreshBoard.disabled=false;
   }
   function showMenu(){
     if(!opened)return;stopLoop();phase="menu";menu.hidden=false;stage.hidden=true;result.hidden=true;confirmBox.hidden=true;pauseBox.hidden=true;
