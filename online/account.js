@@ -24,8 +24,12 @@ function checkedProfile(data){
   if(!p||typeof p!=='object'||Array.isArray(p))throw Error('invalid_profile');
   const pins=asList(p.pins),displayedPins=asList(p.displayedPins),ownedItems=asList(p.ownedItems),discoveries=asList(p.discoveries),meetGreetings=asList(p.meetGreetings);
   if(!pins||!displayedPins||!ownedItems||!discoveries||!meetGreetings||!Number.isSafeInteger(p.coins)||p.coins<0||!Number.isSafeInteger(p.version)||p.version<0||!(p.avatar===null||typeof p.avatar==='object'&&!Array.isArray(p.avatar))||!(p.activePin===null||typeof p.activePin==='string'))throw Error('invalid_profile');
+  // Missing favoritePins denotes an older server. Explicit empty is not a
+  // missing value and must not resurrect displayed pins after a clear.
+  const favoritePins=Object.hasOwn(p,'favoritePins')?asList(p.favoritePins):[...new Set(displayedPins.filter(id=>pins.includes(id)))].slice(0,5);
+  if(!favoritePins||favoritePins.length>5||new Set(favoritePins).size!==favoritePins.length||!favoritePins.every(id=>pins.includes(id)))throw Error('invalid_favorite_pins');
   // Explicit whitelist: never expose unexpected columns or sensitive fields.
-  return {avatar:p.avatar===null?null:structuredClone(p.avatar),coins:p.coins,pins,displayedPins,activePin:p.activePin,ownedItems,discoveries,meetGreetings,version:p.version};
+  return {avatar:p.avatar===null?null:structuredClone(p.avatar),coins:p.coins,pins,displayedPins,favoritePins,activePin:p.activePin,ownedItems,discoveries,meetGreetings,version:p.version};
 }
 function makeDialog(mount,actions){
  const d=document.createElement('dialog');d.id='vk-account-dialog';d.className='vk-account-dialog';d.setAttribute('aria-labelledby','vk-account-title');
@@ -220,6 +224,10 @@ export function createAccountController({
   if(!avatar||typeof avatar!=='object'||Array.isArray(avatar)||!asList(displayedPins)||displayedPins.length>64||!(activePin===null||validId(activePin))||!displayedPins.every(validId))return Promise.reject(Error('invalid_profile_fields'));
   return rpc('vk_save_profile',{p_avatar:structuredClone(avatar),p_displayed_pins:[...displayedPins],p_active_pin:activePin},checkedProfile);
  }
+ function saveFavoritePins(ids){
+  if(!profile||!Array.isArray(ids)||ids.length>5||new Set(ids).size!==ids.length||!ids.every(validId))return Promise.reject(Error('invalid_favorite_pins'));
+  return rpc('vk_set_favorite_pins',{p_pin_ids:[...ids]},data=>{const a=Array.isArray(data)&&data.length===1?data[0]:data;if(!a||!['saved','invalid','unowned'].includes(a.status))throw Error('invalid_favorite_result');return {status:a.status,profile:checkedProfile(a.profile)};});
+ }
  function economy(kind,id){
   if(!profile)return Promise.reject(Error('profile_required'));
   if(!KINDS.has(kind)||!validId(id))return Promise.reject(Error('invalid_economy_action'));
@@ -394,7 +402,7 @@ export function createAccountController({
  const openLogin=()=>open('login'),openRegister=()=>open('register');
  function dispose(){disposed=true;resetState();subscription?.unsubscribe();dialog?.element.remove();trigger?.removeEventListener('click',openLogin);registerTrigger?.removeEventListener('click',openRegister);}
  trigger?.addEventListener('click',openLogin);registerTrigger?.addEventListener('click',openRegister);
- return {bootstrap,open,openLogin,openRegister,close,signOut,loadProfile,saveProfile,economy,visitFortune,caseysBuyFood,caseysChallengeProgress,caseysChallengeStart,caseysChallengeFinish,caseysChallengeAbort,rideStart,rideComplete,rideAbort,jungleStart,jungleComplete,jungleAbort,jungleLeaderboard,fireworksStart,fireworksComplete,fireworksAbort,fireworksLeaderboard,fireworksPerfectLeaderboard,fireworksProgress,fireworksChest,piratesTreasureProgress,piratesTreasureOpen,setLocked,dispose,
+ return {bootstrap,open,openLogin,openRegister,close,signOut,loadProfile,saveProfile,saveFavoritePins,economy,visitFortune,caseysBuyFood,caseysChallengeProgress,caseysChallengeStart,caseysChallengeFinish,caseysChallengeAbort,rideStart,rideComplete,rideAbort,jungleStart,jungleComplete,jungleAbort,jungleLeaderboard,fireworksStart,fireworksComplete,fireworksAbort,fireworksLeaderboard,fireworksPerfectLeaderboard,fireworksProgress,fireworksChest,piratesTreasureProgress,piratesTreasureOpen,setLocked,dispose,
   // For UI-less tests and custom embedding; same validation and restrictions.
   login:(email,password)=>submit('login',{email,password}),register:(email,password)=>submit('register',{email,password}),requestReset:email=>submit('reset',{email}),updatePassword:password=>submit('recovery',{password}),
   get message(){return message;},get client(){return client;},get session(){return recovery?null:session;},get profile(){return profile&&structuredClone(profile);},get configured(){return configured;},get status(){return status();}};

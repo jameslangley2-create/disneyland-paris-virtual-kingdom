@@ -12,7 +12,7 @@ const PATHS={
  back:'<path d="M61 20 32 50l29 30" stroke-width="11" stroke-linecap="round" stroke-linejoin="round" fill="none"/>',
  character:'<circle cx="50" cy="29" r="16"/><path d="M17 85v-9c0-17 14-29 33-29s33 12 33 29v9Z"/>',
  lanyard:'<path d="M24 13 43 56h14l19-43M40 13l10 25 10-25" fill="none" stroke-width="9"/><rect x="29" y="53" width="42" height="35" rx="8"/><circle cx="50" cy="72" r="7" fill="#182739" stroke="none"/>',
- backpack:'<rect x="20" y="29" width="60" height="58" rx="14"/><path d="M38 28v-8c0-12 24-12 24 0v8" fill="none" stroke-width="7"/><rect x="32" y="57" width="36" height="19" rx="5" fill="#182739" stroke="none"/>',
+ backpack:'<path d="M50 20C35 9 17 9 8 16v60c14-5 27-4 42 8 15-12 28-13 42-8V16c-9-7-27-7-42 4Z" fill="none" stroke-width="7" stroke-linejoin="round"/><path d="M50 20v64M19 32l12 12-12 12-10-12m52 0h21m-21 13h16" fill="none" stroke-width="6" stroke-linecap="round"/>',
  edit:'<circle cx="38" cy="27" r="15"/><path d="M10 76c0-19 12-29 28-29 10 0 18 4 23 11L38 87H10Z"/><path d="m52 80 24-37 12 9-25 36-14 3Z"/>',
  settings:'<circle cx="50" cy="50" r="14" fill="none" stroke-width="8"/><path d="M50 9v15m0 52v15M9 50h15m52 0h15M21 21l11 11m36 36 11 11M21 79l11-11m36-36 11-11" fill="none" stroke-width="10" stroke-linecap="round"/>',
  wardrobe:'<path d="M40 26c0-16 24-16 24-2 0 10-14 12-14 20L9 70q-6 9 5 9h72q11 0 5-9L50 44" fill="none" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>',
@@ -97,32 +97,32 @@ export function createCharacterProfile({host,onPreview,onClose,onEdit,onWardrobe
   text.append(labelEl,detail);b.append(art,text);col.append(b);return {id,label,key,b,art,detail};
  });
  stage.append(left,preview,right);
- const pinSection=make("section","vkcp-pin-section"), pinHeading=make("div","vkcp-pin-heading"), pinTitle=make("h2","","Pin Lanyard"), pinCount=make("span","vkcp-pin-count"), pinBoard=make("div","vkcp-pin-board");
- pinHeading.append(pinTitle,pinCount);pinSection.append(pinHeading,pinBoard);
+ const pinSection=make("section","vkcp-pin-section"), pinHeading=make("div","vkcp-pin-heading"), pinTitle=make("h2","","Top five favorite pins"), pinCount=make("span","vkcp-pin-count"), pinBoard=make("div","vkcp-pin-board");
+ pinHeading.append(pinTitle,pinCount);pinSection.append(pinHeading,pinBoard);if(!readOnly)pinSection.append(button("vkcp-action","Choose favorites in Pinbook",()=>navigate("backpack")));
  const actions=make("div","vkcp-actions");
  for(const [label,i,fn] of [["Edit appearance","edit",onEdit],["Wardrobe","wardrobe",onWardrobe],...onSettings?[["Settings","settings",onSettings]]:[]]){const b=button("vkcp-action","",()=>action(fn));b.append(icon(i),make("span","",label));actions.append(b);}
  const toggleLanyard=onLanyardToggle?button("vkcp-action","Hide wearable lanyard",()=>onLanyardToggle()):null;if(toggleLanyard)actions.append(toggleLanyard);
  frame.append(mast,stage,pinSection);if(!readOnly)frame.append(actions);scroll.append(header,frame);
  const nav=make("nav","vkcp-nav");nav.setAttribute("aria-label","Park menus");
- for(const [label,value] of [["Character","character"],["Lanyard","lanyard"],["Backpack","backpack"]]){
+ for(const [label,value] of [["Character","character"],["Lanyard","lanyard"],["Pinbook","backpack"]]){
   const b=button("vkcp-nav-btn","",()=>{if(value!=="character")navigate(value);});
   if(value==="character")b.setAttribute("aria-current","page");b.append(icon(value),make("span","",label));nav.append(b);
  }
  root.append(scroll);if(!readOnly)root.append(nav);host.append(root);
  function update(next={}){
-  if(destroyed)return;data={...data,...next};const a=data.avatar||{}, pins=Array.isArray(data.displayedPins)?data.displayedPins.filter(id=>typeof id==="string"):[];
+  if(destroyed)return;data={...data,...next};const a=data.avatar||{}, pins=Array.isArray(data.displayedPins)?data.displayedPins.filter(id=>typeof id==="string"):[],favorites=[...new Set((Array.isArray(data.favoritePins)?data.favoritePins:pins).filter(id=>typeof id==="string"))].slice(0,5);
   if(toggleLanyard)toggleLanyard.textContent=data.lanyardVisible===false?"Show wearable lanyard":"Hide wearable lanyard";
   name.textContent=clean(a.name)||"Park Guest";coinsValue.textContent=Number.isFinite(data.coins)?Math.max(0,Math.floor(data.coins)).toLocaleString("en-GB"):"—";
   for(const s of slotElements){
    const detail=s.id==="face"?title(a.face||"Face")+(a.beard&&a.beard!=="none"?" · "+title(a.beard):""):s.id==="lanyard"?pins.length+" displayed":slotName(a,s.key);
    s.detail.textContent=detail;s.b.setAttribute("aria-label",s.label+": "+detail);s.art.replaceChildren(thumb(s.id,a,detail==="Not equipped"));
   }
-  pinCount.textContent=pins.length+" / 15 displayed"+(!readOnly&&pins.length>5?" · +"+(pins.length-5)+" more":"");
+  pinCount.textContent=favorites.length+" / 5 favorites";
   pinBoard.replaceChildren();
-  for(let i=0;i<(readOnly?15:5);i++){
-   const id=pins[i], cls="vkcp-pin"+(!id?" vkcp-pin-empty":"")+(!readOnly&&id&&id===data.activePin?" vkcp-pin-active":"");
-   const b=readOnly?make("div",cls):button(cls,"",()=>navigate("lanyard"));
-   b.setAttribute("aria-label",id?(id===data.activePin?"Active pin: ":"Displayed pin: ")+title(id.replace(/-/g," ")):readOnly?"Empty pin slot":"Empty pin slot, open lanyard");
+  for(let i=0;i<5;i++){
+   const id=favorites[i], cls="vkcp-pin"+(!id?" vkcp-pin-empty":"");
+   const b=readOnly?make("div",cls):button(cls,"",()=>navigate("backpack"));
+   b.setAttribute("aria-label",id?"Favorite pin: "+title(id.replace(/-/g," ")):readOnly?"Empty favorite pin slot":"Empty favorite pin slot, open Pinbook");
    let art; if(id){try{art=renderPin?.(id);}catch{}}
    if(typeof art==="string"&&art.trim())b.innerHTML=art;else if(art instanceof Node)b.append(art);else b.textContent=id?"✦":readOnly?"—":"+";
    pinBoard.append(b);

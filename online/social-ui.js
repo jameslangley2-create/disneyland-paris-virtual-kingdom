@@ -1,12 +1,8 @@
-// Social presentation only. The authenticated database remains authoritative
-// for allowed phrases, public player codes, friendships and block/report rules.
-export const QUICK_CHAT_PHRASES=Object.freeze([
-  "Hello!","Hi!","Welcome to the park!","Good morning!","Good evening!",
-  "How are you?","Great to see you!","Thank you!","You're welcome!",
-  "Let's explore!","Meet me at the castle!","Nice pin!","I like your outfit!",
-  "Shall we take a photo?","Have fun!","See you later!","Goodbye!"
-]);
-const phraseFor=value=>QUICK_CHAT_PHRASES.find(p=>p.toLowerCase()===String(value||"").trim().toLowerCase());
+import {makeFavoritePinCard} from "../ui/favorite-pins.js?v=1";
+// PostgreSQL validates free-text, room, rate limits, and block/report rules.
+// All incoming chat is rendered as plain text, never as HTML.
+export const CHAT_MAX_LENGTH=64;
+const chatText=value=>typeof value==='string'&&value.trim().length&&value.length<=CHAT_MAX_LENGTH?value.trim():null;
 const validCode=value=>/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(value||""));
 const cleanName=value=>{
   const name=typeof value==="string"?value.normalize("NFKC").trim().replace(/\s+/g," "):"";
@@ -20,22 +16,28 @@ const svg=(kind)=>{
   const path=document.createElementNS(s.namespaceURI,"path");path.setAttribute("d",d);s.append(path);return s;
 };
 const safeTime=value=>{const date=new Date(value);return Number.isNaN(+date)?"":date.toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"});};
-const statuses={sent:"Sent.",requested:"Friend request sent.",request_sent:"Friend request sent.",accepted:"You’re now friends.",declined:"Friend request declined.",removed:"Friend removed.",blocked:"Player blocked.",unblocked:"Player unblocked.",reported:"Message reported.",already_reported:"You’ve already reported this message.",rate_limited:"Please wait a moment before trying again.",not_found:"This guest or item is no longer available. To add a friend, both guests must be in the same zone.",invalid:"This action is unavailable; check your request.",unavailable:"Social features are unavailable here.",already_friends:"You’re already friends.",already_requested:"A friend request is already pending.",not_allowed:"This action is unavailable.",invalid_phrase:"Choose a park-approved phrase.",invalid_player:"Check the player code and try again.",offline:"Connect to the park to use this feature.",error:"Something went wrong. Please try again."};
+const statuses={sent:"Sent.",requested:"Friend request sent.",request_sent:"Friend request sent.",accepted:"You’re now friends.",declined:"Friend request declined.",removed:"Friend removed.",blocked:"Player blocked.",unblocked:"Player unblocked.",reported:"Message reported.",already_reported:"You’ve already reported this message.",rate_limited:"Please wait a moment before trying again.",not_found:"This guest or item is no longer available. To add a friend, both guests must be in the same zone.",invalid:"This action is unavailable; check your request.",unavailable:"Social features are unavailable here.",already_friends:"You’re already friends.",already_requested:"A friend request is already pending.",not_allowed:"This action is unavailable.",invalid_phrase:"Message was not accepted. Try a friendly message.",blocked_text:"That message contains disallowed language. Please rephrase.",private_information:"Please do not share contact details, personal information or links.",unsupported_text:"Use standard letters, numbers and punctuation.",invalid_player:"Check the player code and try again.",offline:"Connect to the park to use this feature.",error:"Something went wrong. Please try again."};
 function resultMessage(result,fallback){return statuses[result?.status]||fallback;}
 
-export function createSocialUI({host,sendChat,friendAction,reportMessage,getPeerProfile,viewCharacter,onOpen=()=>{},onClose=()=>{},toast=()=>{}}){
+export function createSocialUI({host,sendChat,friendAction,reportMessage,getPeerProfile,viewCharacter,renderPin,pinName,onOpen=()=>{},onClose=()=>{},onTyping=()=>{},onLeaveComposer=()=>{},toast=()=>{}}){
   if(!host)throw Error("Social UI requires a host");
   let enabled=false,mode=null,activeTab="friends",selectedPeer=null,lastFocus=null,unread=0,revision=0,rooftopHost=null,priorRooftopInert=false;
+  let selectedProfile=null,peerLoading=false,peerUnavailable=false,peerEpoch=0;
   let self=null,peers=[],messages=[],friends=[],latest=new Set(),started=false,chatSignature="",friendsSignature="";
   const pending=new Set(),reports=new Set();
+  let chatConnection={state:"connecting",zone:null},chatRevision=0;
   const wrapper=el("section","vk-social");wrapper.hidden=true;wrapper.setAttribute("aria-label","Park social");
   const rail=el("div","vk-social-rail");rail.setAttribute("role","group");rail.setAttribute("aria-label","Social menu");rail.hidden=true;
   // Integrated dock navigation: guests retain the original five game controls.
   const dock=host.querySelector(".toolbar");
   if(dock){rail.classList.add("vk-social-dock");dock.append(rail);}
-  const preview=button("","vk-social-preview",()=>openChat(),"Open park chat");
-  const previewMark=svg("chat"),previewText=el("span","vk-social-preview-text","Say hello to the park"),previewStatus=el("small","vk-social-preview-status","Zone chat");
-  preview.append(previewMark,previewText,previewStatus);
+  // One persistent inline composer; the Chat panel is history only.
+  const preview=el("form","vk-social-preview vk-social-inline");preview.setAttribute("aria-label","Send a zone chat message");
+  const previewMark=svg("chat"),search=el("input","vk-social-inline-input"),submit=el("button","vk-social-inline-send","Send"),previewStatus=el("small","vk-social-preview-status","Connecting…");
+  search.type="text";search.maxLength=CHAT_MAX_LENGTH;search.placeholder="Say hello to the park";search.setAttribute("aria-label","Zone chat message");search.autocomplete="off";search.autocapitalize="sentences";search.enterKeyHint="send";search.spellcheck=true;search.id="vk-social-inline-message";
+  submit.type="submit";submit.disabled=true;submit.setAttribute("aria-label","Send zone chat message");previewStatus.setAttribute("aria-live","polite");
+  const inlineFeedback=el("div","vk-social-inline-feedback");inlineFeedback.setAttribute("role","status");inlineFeedback.setAttribute("aria-live","polite");inlineFeedback.id="vk-social-inline-feedback";search.setAttribute("aria-describedby",inlineFeedback.id);
+  preview.append(previewMark,search,previewStatus,submit,inlineFeedback);
   const chatBtn=button("", "vk-social-launch",()=>mode==="chat"?close():openChat(),"Park chat");
   const friendsBtn=button("", "vk-social-launch",()=>mode==="friends"?close():openFriends(),"Friends list");
   const chatBadge=el("span","vk-social-badge"),friendBadge=el("span","vk-social-badge");
@@ -56,29 +58,14 @@ export function createSocialUI({host,sendChat,friendAction,reportMessage,getPeer
   const panelChat=button("Chat","vk-social-mode-tab",()=>openChat()),panelFriends=button("Friends","vk-social-mode-tab",()=>openFriends());
   panelChat.prepend(svg("chat"));panelFriends.prepend(svg("friends"));panelTabs.append(panelChat,panelFriends);
   const log=el("div","vk-social-log");log.setAttribute("role","log");log.setAttribute("aria-label","Recent zone messages");
-  const composer=el("form","vk-social-compose");
-  const field=el("label","vk-social-label","Choose a friendly phrase");
-  const choices=el("select","vk-social-select");choices.setAttribute("aria-label","Choose quick chat phrase");
-  const placeholder=el("option","","Choose a phrase…");placeholder.value="";choices.append(placeholder);
-  QUICK_CHAT_PHRASES.forEach(phrase=>{const option=el("option","",phrase);option.value=phrase;choices.append(option);});
-  field.append(choices);
-  const search=el("input","vk-social-input");search.type="text";search.maxLength=80;search.placeholder="Or type an approved phrase";search.setAttribute("aria-label","Type an approved quick-chat phrase");search.autocomplete="off";
-  const submit=el("button","vk-social-primary","Send");submit.type="submit";submit.disabled=true;
-  const composerRow=el("div","vk-social-compose-row");composerRow.append(search,submit);
-  const chips=el("div","vk-social-quick-chips");chips.setAttribute("aria-label","Popular quick chat phrases");
-  for(const phrase of ["Hello!","Thank you!","Let's explore!","Nice pin!"]){
-    const chip=button(phrase,"vk-social-chip",()=>{choices.value=phrase;search.value="";refreshChatInputs();say("");});
-    chip.setAttribute("aria-label","Choose "+phrase);chip.dataset.phrase=phrase;chips.append(chip);
-  }
-  const chatHelp=el("small","vk-social-help","Quick chat uses approved phrases only. Private messages aren't available.");
+  const chatHelp=el("small","vk-social-help vk-social-chat-policy","Zone chat is filtered. Be kind. Never share personal information, contact details or links. No private messages; use Report or Block if needed.");
   const friendSummary=el("div","vk-social-friend-summary");
   const feedback=el("div","vk-social-feedback");feedback.setAttribute("role","status");feedback.setAttribute("aria-live","polite");
-  composer.append(chips,field,composerRow,chatHelp);
-  chatView.append(context,log,composer);
+  chatView.append(context,log,chatHelp);
   const tabs=el("nav","vk-social-tabs");tabs.setAttribute("aria-label","Friend list sections");
   const tabButtons={};
   for(const [id,label] of [["friends","Friends"],["requests","Requests"],["nearby","Nearby"],["blocked","Blocked"]]){
-    const t=button(label,"vk-social-tab",()=>{selectedPeer=null;activeTab=id;renderFriends(true);});t.setAttribute("aria-pressed","false");tabs.append(t);tabButtons[id]=t;
+    const t=button(label,"vk-social-tab",()=>{clearPeerFavorites();selectedPeer=null;activeTab=id;renderFriends(true);});t.setAttribute("aria-pressed","false");tabs.append(t);tabButtons[id]=t;
   }
   const friendList=el("div","vk-social-friend-list");
   const codeArea=el("details","vk-social-codes"),yourLabel=el("div","vk-social-code-label","Your player code"),codeRow=el("div","vk-social-code-row"),codeDisplay=el("input","vk-social-input vk-social-code");
@@ -113,30 +100,31 @@ export function createSocialUI({host,sendChat,friendAction,reportMessage,getPeer
     friendsBtn.setAttribute("aria-label",incoming?"Friends list, "+incoming+" requests":"Friends list");
     nearbyCount.textContent=nearby+" nearby";
     friendSummary.replaceChildren(el("strong","",connected+" online"),el("span","",accepted.length+" friends"),el("span","",nearby+" nearby"));
-    const last=messages.filter(m=>phraseFor(m.text)&&!blocked.has(m.senderId)).at(-1);
-    previewText.textContent=last?(last.senderId===self?.id?"You":cleanName(last.nickname))+": "+phraseFor(last.text):"Say hello to the park";
-    previewStatus.textContent=unread?unread+" new":"Zone chat";
-    preview.title="Open park quick chat";
+    previewStatus.textContent=chatConnection.state!=="online"?chatConnection.state==="connecting"?"Connecting…":chatConnection.state==="reconnecting"?"Reconnecting…":"Chat offline":unread?unread+" new":"Zone chat";
+    preview.title="Send filtered zone chat";
   }
-  function refreshChatInputs(){
-    const phrase=phraseFor(search.value)||phraseFor(choices.value);
-    submit.disabled=!phrase||pending.has("chat");
-    for(const chip of chips.children){chip.setAttribute("aria-pressed",String(chip.dataset.phrase===phrase));chip.disabled=pending.has("chat");}
-  }
-  choices.addEventListener("change",()=>{search.value="";refreshChatInputs();});
-  search.addEventListener("input",()=>{if(search.value)choices.value="";refreshChatInputs();});
-  composer.addEventListener("submit",async event=>{
-    event.preventDefault();
-    const phrase=phraseFor(search.value)||(!search.value&&phraseFor(choices.value));
-    if(!phrase||pending.has("chat")){say("Choose an approved quick-chat phrase.");return;}
-    const token=revision;pending.add("chat");refreshChatInputs();say("");
+  const viewport=globalThis.window?.visualViewport;
+  function updateKeyboardInset(){const focused=document.activeElement===search;const inset=focused&&viewport?Math.max(0,Math.round(window.innerHeight-viewport.height-viewport.offsetTop)):0;wrapper.style.setProperty("--vk-chat-keyboard-inset",inset+"px");}
+  viewport?.addEventListener("resize",updateKeyboardInset);viewport?.addEventListener("scroll",updateKeyboardInset);
+  function chatNotice(message){inlineFeedback.textContent=message;}
+  function refreshChatInputs(){submit.disabled=!enabled||chatConnection.state!=="online"||!chatConnection.zone||!chatText(search.value)||pending.has("chat");}
+  search.addEventListener("input",()=>{chatNotice("");refreshChatInputs();});
+  search.addEventListener("focus",()=>{onTyping(true);updateKeyboardInset();if(chatConnection.state!=="online")chatNotice("Chat is disconnected or connecting. You may type a draft, then send when connected.");else if(!inlineFeedback.textContent)chatNotice("Filtered chat. Please be kind and do not share personal information or links.");});
+  search.addEventListener("blur",()=>{onTyping(false);updateKeyboardInset();});
+  search.addEventListener("keydown",e=>{if(e.key==="Escape"){e.preventDefault();e.stopPropagation();search.blur();if(!mode)onLeaveComposer();}else if(e.key==="Enter"&&e.isComposing){e.preventDefault();e.stopPropagation();}});
+  preview.addEventListener("submit",async event=>{
+    event.preventDefault();if(event.isComposing)return;
+    const text=chatText(search.value);if(!text||pending.has("chat"))return;
+    if(chatConnection.state!=="online"||!chatConnection.zone){chatNotice("Chat is disconnected or connecting. Your draft is kept.");return;}
+    const token=revision,roomToken=chatRevision,draft=search.value,wasFocused=document.activeElement===search||document.activeElement===submit;
+    pending.add("chat");refreshChatInputs();chatNotice("Sending…");
     try{
-      const result=await sendChat(phrase);if(token!==revision)return;
+      const result=await sendChat(text);if(token!==revision||roomToken!==chatRevision)return;
       const success=["sent","ok","created"].includes(result?.status);
-      if(success){search.value="";choices.value="";say("Message sent.");}
-      else say(resultMessage(result,"Your message wasn't sent. Please try again."));
-    }catch{if(token===revision)say("Chat is unavailable. Please try again.");}
-    finally{if(token===revision){pending.delete("chat");refreshChatInputs();}}
+      if(success){if(search.value===draft)search.value="";chatNotice("Message sent.");if(wasFocused&&!search.value&&(document.activeElement===search||document.activeElement===submit)){search.blur();submit.blur();if(!mode)onLeaveComposer();}}
+      else chatNotice(result?.status==="invalid"?"Message was not accepted. Try a short, friendly message.":resultMessage(result,"Your message wasn't sent. Please try again."));
+    }catch{if(token===revision&&roomToken===chatRevision)chatNotice("Chat is unavailable. Your draft is kept.");}
+    finally{if(token===revision&&roomToken===chatRevision){pending.delete("chat");refreshChatInputs();}}
   });
   addInput.addEventListener("input",()=>{addButton.disabled=!validCode(addInput.value.trim())||pending.has("code");});
   addForm.addEventListener("submit",async event=>{
@@ -161,7 +149,7 @@ export function createSocialUI({host,sendChat,friendAction,reportMessage,getPeer
     if(!validCode(id)||id===self?.id||pending.has("friend:"+id))return;
     const token=revision;pending.add("friend:"+id);renderFriends(true);say("");
     try{const result=await friendAction(id,action);if(token!==revision)return;say(resultMessage(result,"Friend action could not be completed."));
-      if(action==="block"&&["blocked","ok"].includes(result?.status)){selectedPeer=null;activeTab="blocked";}
+      if(action==="block"&&["blocked","ok"].includes(result?.status)){clearPeerFavorites();selectedPeer=null;activeTab="blocked";}
     }catch{if(token===revision)say("This friend action is unavailable. Please try again.");}
     finally{if(token===revision){pending.delete("friend:"+id);renderFriends(true);renderChat();}}
   }
@@ -187,6 +175,18 @@ export function createSocialUI({host,sendChat,friendAction,reportMessage,getPeer
     }
     row.append(avatar,detail,controls);return row;
   }
+  function clearPeerFavorites(){peerEpoch++;selectedProfile=null;peerLoading=false;peerUnavailable=false;}
+  async function loadPeerFavorites(id){
+    const epoch=++peerEpoch;selectedProfile=null;peerLoading=true;peerUnavailable=false;renderFriends(true);
+    try{
+      if(!getPeerProfile||!peers.some(p=>p.id===id)||friends.some(f=>f.id===id&&f.status==="blocked"))throw Error("not nearby");
+      const profile=await getPeerProfile(id);
+      if(epoch!==peerEpoch||mode!=="friends"||selectedPeer?.id!==id)return;
+      if(!profile||profile.id!==id||!peers.some(p=>p.id===id)||friends.some(f=>f.id===id&&f.status==="blocked"))throw Error("not nearby");
+      selectedProfile=profile;
+    }catch{if(epoch===peerEpoch&&mode==="friends"&&selectedPeer?.id===id)peerUnavailable=true;}
+    finally{if(epoch===peerEpoch&&mode==="friends"&&selectedPeer?.id===id){peerLoading=false;renderFriends(true);}}
+  }
   async function openPeerCharacter(id){
     if(!enabled||mode!=="friends"||selectedPeer?.id!==id||!validCode(id)||!peers.some(p=>p.id===id)||pending.has("profile:"+id))return;
     const token=revision;pending.add("profile:"+id);renderFriends(true);say("Loading character…");
@@ -199,7 +199,7 @@ export function createSocialUI({host,sendChat,friendAction,reportMessage,getPeer
     finally{if(token===revision){pending.delete("profile:"+id);if(mode==="friends")renderFriends(true);}}
   }
   function renderFriends(force=false){
-    const sig=JSON.stringify([self?.id,activeTab,selectedPeer,peers,friends,[...pending]]);
+    const sig=JSON.stringify([self?.id,activeTab,selectedPeer,selectedProfile?.favoritePins,peerLoading,peerUnavailable,peers,friends,[...pending]]);
     if(!force&&sig===friendsSignature)return;friendsSignature=sig;
     const scroll=friendList.scrollTop;friendList.replaceChildren();
     const incoming=friends.filter(f=>f.status==="incoming"),known=new Map(friends.map(f=>[f.id,f]));
@@ -207,14 +207,16 @@ export function createSocialUI({host,sendChat,friendAction,reportMessage,getPeer
     if(selectedPeer){
       const knownPeer=known.get(selectedPeer.id),peer=knownPeer||peers.find(p=>p.id===selectedPeer.id)||selectedPeer;
       const nearby=peers.some(p=>p.id===peer.id);
-      friendList.append(el("div","vk-social-section-label","Player menu"),rowFor(peer,nearby));
+      const visibleProfile=nearby&&peer.status!=="blocked"?selectedProfile:null;
+      friendList.append(el("div","vk-social-section-label","Player menu"),rowFor({...peer,nickname:visibleProfile?.avatar?.name||peer.nickname},nearby));
+      friendList.append(makeFavoritePinCard({favorites:visibleProfile?.favoritePins,renderPin,pinName,loading:nearby&&peerLoading,unavailable:!nearby||peer.status==="blocked"||peerUnavailable}));
       if(getPeerProfile&&viewCharacter&&peer.status!=="blocked"){
         const view=button(pending.has("profile:"+peer.id)?"Loading character…":"View Character","vk-social-secondary vk-social-character-button",()=>openPeerCharacter(peer.id),"View Character: "+cleanName(peer.nickname));
         view.disabled=!nearby||pending.has("profile:"+peer.id);friendList.append(view);
         if(!nearby)friendList.append(el("small","vk-social-help","Character details are available when this player is nearby."));
       }
       const code=el("p","vk-social-help","Public code: "+(validCode(peer.id)?peer.id:"Unavailable"));friendList.append(code);
-      friendList.append(button("Back to nearby players","vk-social-secondary",()=>{selectedPeer=null;activeTab="nearby";renderFriends(true);}));
+      friendList.append(button("Back to nearby players","vk-social-secondary",()=>{clearPeerFavorites();selectedPeer=null;activeTab="nearby";renderFriends(true);}));
     }else if(activeTab==="friends"){
       const list=friends.filter(f=>f.status==="accepted").sort((a,b)=>Number(!!b.online)-Number(!!a.online)||cleanName(a.nickname).localeCompare(cleanName(b.nickname)));
       if(!list.length)friendList.append(empty("Your park friends","Add a nearby player or share your player code."));
@@ -252,7 +254,7 @@ export function createSocialUI({host,sendChat,friendAction,reportMessage,getPeer
       const row=el("article","vk-social-message"+(m.senderId===self?.id?" self":""));
       const meta=el("div","vk-social-message-meta"),sender=el("strong","",m.senderId===self?.id?"You":cleanName(m.nickname));
       meta.append(sender,el("time","",safeTime(m.createdAt)));
-      const copy=el("p","",phraseFor(m.text)||"Message unavailable");row.append(meta,copy);
+      const copy=el("p","",chatText(m.text)||"Message unavailable");row.append(meta,copy);
       if(m.senderId!==self?.id){
         const controls=el("div","vk-social-message-actions");
         const profile=button("Player","vk-social-text-button",()=>showPeer({id:m.senderId,nickname:m.nickname}),"View player "+cleanName(m.nickname));
@@ -268,18 +270,18 @@ export function createSocialUI({host,sendChat,friendAction,reportMessage,getPeer
   function open(next){
     if(!enabled)return false;
     if(!mode){lastFocus=document.activeElement;if(onOpen(next)===false){lastFocus=null;return false;}}
-    mode=next;wrapper.classList.add("is-open");panel.hidden=false;chatView.hidden=next!=="chat";friendsView.hidden=next!=="friends";
+    mode=next;wrapper.dataset.mode=next;wrapper.classList.add("is-open");panel.hidden=false;chatView.hidden=next!=="chat";friendsView.hidden=next!=="friends";
     chatBtn.setAttribute("aria-expanded",String(next==="chat"));friendsBtn.setAttribute("aria-expanded",String(next==="friends"));
     title.textContent=next==="chat"?"Park Chat":"Park Friends";panelChat.setAttribute("aria-current",next==="chat"?"page":"false");panelFriends.setAttribute("aria-current",next==="friends"?"page":"false");say("");
     if(next==="chat"){unread=0;refreshBadges();renderChat(true);}else renderFriends(true);
     panel.focus({preventScroll:true});return true;
   }
   function openChat(){return open("chat");}
-  function openFriends(){selectedPeer=null;activeTab=friends.some(f=>f.status==="incoming")?"requests":friends.some(f=>f.status==="accepted")?"friends":"nearby";return open("friends");}
-  function showPeer(peer){if(!enabled||!validCode(peer?.id)||peer.id===self?.id)return false;selectedPeer={id:peer.id,nickname:cleanName(peer.nickname)};activeTab="nearby";return open("friends");}
+  function openFriends(){clearPeerFavorites();selectedPeer=null;activeTab=friends.some(f=>f.status==="incoming")?"requests":friends.some(f=>f.status==="accepted")?"friends":"nearby";return open("friends");}
+  function showPeer(peer){if(!enabled||!validCode(peer?.id)||peer.id===self?.id)return false;clearPeerFavorites();selectedPeer={id:peer.id,nickname:cleanName(peer.nickname)};activeTab="nearby";const opened=open("friends");if(opened)loadPeerFavorites(peer.id);return opened;}
   function close(){
     if(!mode)return;
-    mode=null;panel.hidden=true;wrapper.classList.remove("is-open");chatBtn.setAttribute("aria-expanded","false");friendsBtn.setAttribute("aria-expanded","false");onClose();
+    clearPeerFavorites();mode=null;delete wrapper.dataset.mode;panel.hidden=true;wrapper.classList.remove("is-open");chatBtn.setAttribute("aria-expanded","false");friendsBtn.setAttribute("aria-expanded","false");onClose();
     if(lastFocus?.isConnected&&(wrapper.contains(lastFocus)||rail.contains(lastFocus)))lastFocus.focus({preventScroll:true});
     lastFocus=null;
   }
@@ -292,10 +294,18 @@ export function createSocialUI({host,sendChat,friendAction,reportMessage,getPeer
     if(next){wrapper.inert=false;rail.classList.remove("vk-social-dock");wrapper.prepend(rail);next.append(wrapper);context.children[1].textContent="Rooftop chat";}
     else{wrapper.inert=priorRooftopInert;if(dock){rail.classList.add("vk-social-dock");dock.append(rail);}host.append(wrapper);context.children[1].textContent="Zone chat";}
   }
+  function setConnection(status={}){
+    const next={state:typeof status.state==="string"?status.state:"offline",zone:typeof status.zone==="string"?status.zone:null};
+    const changedRoom=chatConnection.zone!==next.zone;
+    if(changedRoom){chatRevision++;pending.delete("chat");if(chatConnection.zone&&search.value){search.value="";chatNotice("You changed chat rooms. Type a new message for this zone.");}}
+    if(!changedRoom&&chatConnection.state==="online"&&next.state!=="online")chatNotice("Chat is disconnected or connecting. Your draft is kept.");
+    if(!changedRoom&&chatConnection.state!=="online"&&next.state==="online"&&inlineFeedback.textContent.includes("disconnected"))chatNotice("Connected. You can send your draft now.");
+    chatConnection=next;refreshBadges();refreshChatInputs();
+  }
   function setEnabled(value){
     const next=!!value;if(next===enabled)return;
-    if(!next){revision++;close();self=null;peers=[];messages=[];friends=[];latest.clear();started=false;unread=0;reports.clear();pending.clear();chatSignature=friendsSignature="";refreshBadges();search.value="";choices.value="";addInput.value="";codeDisplay.value="";codeArea.open=false;selectedPeer=null;activeTab="friends";refreshChatInputs();addButton.disabled=true;say("");}
-    enabled=next;wrapper.hidden=!enabled;rail.hidden=!enabled;if(dock)dock.classList.toggle("vk-social-enabled",enabled);
+    if(!next){revision++;close();self=null;peers=[];messages=[];friends=[];latest.clear();started=false;unread=0;reports.clear();pending.clear();chatSignature=friendsSignature="";refreshBadges();search.value="";search.blur();chatRevision++;chatConnection={state:"connecting",zone:null};chatNotice("");addInput.value="";codeDisplay.value="";codeArea.open=false;selectedPeer=null;activeTab="friends";refreshChatInputs();addButton.disabled=true;say("");}
+    enabled=next;wrapper.hidden=!enabled;rail.hidden=!enabled;if(dock)dock.classList.toggle("vk-social-enabled",enabled);refreshChatInputs();
   }
   function setData(update={}){
     if(Object.hasOwn(update,"self")){
@@ -304,6 +314,7 @@ export function createSocialUI({host,sendChat,friendAction,reportMessage,getPeer
     }
     if(Array.isArray(update.peers))peers=update.peers.slice(0,100);
     if(Array.isArray(update.friends))friends=update.friends.slice(0,400);
+    if(selectedPeer&&(!peers.some(p=>p.id===selectedPeer.id)||friends.some(f=>f.id===selectedPeer.id&&f.status==="blocked"))){clearPeerFavorites();peerUnavailable=true;}
     if(Array.isArray(update.messages)){
       messages=update.messages.slice(-80);const next=new Set(messages.map(m=>m.id));
       if(started&&mode!=="chat"){
@@ -318,7 +329,7 @@ export function createSocialUI({host,sendChat,friendAction,reportMessage,getPeer
     if(!mode)return;
     if(e.key==="Escape"){e.preventDefault();e.stopPropagation();close();return;}
     if(e.key==="Tab"){
-      const controls=[...panel.querySelectorAll("button:not(:disabled),input:not(:disabled),select:not(:disabled),summary")].filter(n=>n.getClientRects().length);
+      const controls=[...panel.querySelectorAll("button:not(:disabled),input:not(:disabled),select:not(:disabled),summary"),...(mode==="chat"?[search,submit].filter(n=>!n.disabled):[])].filter(n=>n.getClientRects().length);
       if(!controls.length)return;
       const first=controls[0],last=controls.at(-1);
       if(e.shiftKey&&(document.activeElement===first||document.activeElement===panel)){e.preventDefault();last.focus();}
@@ -329,5 +340,5 @@ export function createSocialUI({host,sendChat,friendAction,reportMessage,getPeer
   for(const type of ["pointerdown","pointerup","click","touchstart","touchmove","wheel"]){
     wrapper.addEventListener(type,e=>e.stopPropagation(),{passive:true});rail.addEventListener(type,e=>e.stopPropagation(),{passive:true});
   }
-  return {setEnabled,setData,setRooftopHost,openFriends,openChat,showPeer,focusPeerMenu:()=>{if(mode==="friends")(friendList.querySelector(".vk-social-character-button:not(:disabled)")||panel).focus({preventScroll:true});},close,isOpen:()=>mode!==null,destroy(){close();setEnabled(false);rail.remove();wrapper.remove();}};
+  return {setEnabled,setConnection,setData,setRooftopHost,isTyping:()=>enabled&&document.activeElement===search,openFriends,openChat,showPeer,focusPeerMenu:()=>{if(mode==="friends")(friendList.querySelector(".vk-social-character-button:not(:disabled)")||panel).focus({preventScroll:true});},close,isOpen:()=>mode!==null,destroy(){close();setEnabled(false);viewport?.removeEventListener("resize",updateKeyboardInset);viewport?.removeEventListener("scroll",updateKeyboardInset);rail.remove();wrapper.remove();}};
 }

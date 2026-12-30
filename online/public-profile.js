@@ -7,7 +7,8 @@ const pinOK=id=>typeof id==="string"&&/^[a-z0-9][a-z0-9-]{0,63}$/.test(id);
 export function normalizePublicCharacter(input,expectedId){
  if(input?.status!=="ok"||!idOK(expectedId)||!idOK(input.id)||input.id.toLowerCase()!==expectedId.toLowerCase())return null;
  const displayedPins=[...new Set((Array.isArray(input.displayedPins)?input.displayedPins.slice(0,15):[]).filter(pinOK))];
- return {id:input.id.toLowerCase(),avatar:{...normalizePeerAppearance(input.look),name:publicNickname(input.nickname)},displayedPins};
+ const favoritePins=[...new Set((Object.hasOwn(input,"favoritePins")?(Array.isArray(input.favoritePins)?input.favoritePins:[]):displayedPins).filter(pinOK))].slice(0,5);
+ return {id:input.id.toLowerCase(),avatar:{...normalizePeerAppearance(input.look),name:publicNickname(input.nickname)},displayedPins,favoritePins};
 }
 export async function fetchPublicCharacter(client,id){
  if(!client?.rpc||!idOK(id))return null;

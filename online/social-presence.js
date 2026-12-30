@@ -123,7 +123,7 @@ export function createSocialPresence({client,user,world,onStatus=()=>{},onPeer=(
   if(destroyed||!initialized)return {status:'unavailable'};
   try{const r=await rpc(name,args);if(destroyed||r?.error)return {status:'unavailable'};nextAt=-Infinity;return r?.data&&typeof r.data.status==='string'?{status:r.data.status}:{status:'unavailable'};}catch(_){return {status:'unavailable'};}
  }
- function sendChat(text){if(typeof text!=='string'||text.length>64)return Promise.resolve({status:'invalid'});return action('vk_social_chat',{p_text:text});}
+ function sendChat(text){if(typeof text!=='string'||!text.trim()||text.length>64)return Promise.resolve({status:'invalid'});if(!desired||lastSent?.zone!==desired||now()-lastSuccess>=TTL||JSON.parse(lastStatus||'{}').state!=='online')return Promise.resolve({status:'unavailable'});return action('vk_social_chat',{p_text:text.trim()});}
  function friendAction(id,op){if(!idOK(id)||!['request','accept','decline','remove','block','unblock'].includes(op))return Promise.resolve({status:'invalid'});return action('vk_social_friend',{p_player_id:id,p_action:op});}
  function reportMessage(id){if(!idOK(id))return Promise.resolve({status:'not_found'});return action('vk_social_report',{p_message_id:id});}
  function destroy({leave=false}={}){if(destroyed)return;destroyed=true;generation++;clearPeers();lastData=null;if(leave&&client.auth?.getSession)client.auth.getSession().then(r=>{if(r?.data?.session?.user?.id===user.id)return client.rpc('vk_social_leave',{});}).catch(()=>{});emit('offline');}
