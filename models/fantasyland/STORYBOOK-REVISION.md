@@ -78,3 +78,44 @@ software proxy, not certification on physical iOS Safari. Final integrated
 portal/ride/retail checks are separate from these allocation measurements.
 
 Independent actual combined guest iPhone-UA Chromium app (latest live front/rear hotfix, before final smaller exterior correction) streamed the real rear at 150.73→159.25 MiB texture estimate (+8.52 MiB), 245665 rear vertices, 449 crown instances, 383 rear nodes; Sir Mickey room entry suspended twilight and exit restored it, real 220-credit purchase and duplicate block verified. Actual desktop software proxy, not physical iPhone Safari.
+
+## Integrated guest application QA (compact)
+
+The exact combined latest-live 97bff61d front/rear safety foundation, original
+storybook models, Snow White façade, Sir Mickey retail and the compact
+Snow White release hook were run in actual iPhone-UA Chromium guest UI at
+390×844. Initial outdoor front scene: 150.73 MiB estimate, 2,372,362 vertices.
+Real WASD castle traversal streamed 241,489 rear vertices +449 crown thin
+instances, total textures 159.25 MiB (+8.52). The actual Small World corridor
+walk crossed the district boundary with no second loading screen. Actual
+Snow White UI preparation cancellation preserved 250 guest credits, normal
+controls, the exact dusk lighting/camera and zero resident ride geometry.
+A new ride was entered and tested in portrait FOV .86; active ride geometry
+966,643 vertices, 191.83 MiB estimated total textures. Actual Exit restored
+camera/player/dusk and discarded all ride geometry and resources, returning
+to the exact 159.25 MiB rear baseline; a fresh preparation successfully
+cancelled, with zero reward/inventory changes. Two complete actual forward /
+reverse castle transitions restored daylight values exactly, no rear or ride
+vertices and no context loss. Final front textures 150.85 MiB (+0.12 vs initial;
+all geometry/nodes restored). Acknowledge desktop software WebGL is not a
+physical Safari test; an iPhone hardware test remains required.
+
+Independent actual Sir Mickey repeat-shop guest test passed two complete
+purchase/exit/re-entry/exit cycles on the same compact scene. The room and its
+owned merchant resources removed on each exit; rear exact baseline restored
+(247 textures, 159.25 MiB, 2,613,851 total vertices, 4 lights, 2,128 meshes).
+The first real 220-credit purchase was saved; duplicate purchase disabled,
+wardrobe equip/save and exact product-icon slot verified. Returning through
+castle discarded the entire rear and restored the outdoor front baseline.
+
+On the exact candidate game blob `c4fc28bb954586a764b89f24872d2a4539103b93`,
+opaque compact Snow White preparation also proved actual world render
+counter held exactly 21 during progress 0% to 19%; Cancel restored controls,
+unchanged credits and exact rear resources. This only suppresses the hidden
+world draw call under the black cover, not its render-loop scheduling,
+ongoing audio, social/update logic, or asynchronous builder progress.
+The same guarded candidate then successfully boarded, restored portrait FOV
+.86 and eight active ride lights, exited to the exact rear baseline and
+return position, and entered a fresh preparation again; there were no guest
+credit changes. Current UI/backend integration by the parent may add other
+independent fixes; no production deployment was performed from this branch.
