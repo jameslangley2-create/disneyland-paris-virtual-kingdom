@@ -26,7 +26,7 @@ import {buildCastleGallery,buildDragonCavern} from "./models/castle/interior.js?
 import {buildCastleBoutique} from "./models/castle-boutique/room.js?v=1";
 import {buildBoutiqueEntrance} from "./models/castle-boutique/entrance.js?v=shopfront1";
 import {boutiqueRoom,boutiqueSpawn,boutiqueReturn,nearBoutiqueEntry,nearBoutiqueExit,boutiqueKeeper,boutiqueBlocks,drawBoutiqueMap,nearFireworksStair,atFireworksDoor,fireworksGalleryReturn,nearCastleUpstairs,castleUpstairsReturn} from "./models/castle-boutique/layout.js?v=hall1";
-import {createCastleFireworks,replayScore,FIREWORKS_DURATION} from "./models/fireworks/fireworks.js?v=perfectrank1-pinbook1";
+import {createCastleFireworks,replayScore,FIREWORKS_DURATION} from "./models/fireworks/fireworks.js?v=nightshow1";
 import {normalizeProgress,completeProgress} from "./models/fireworks/progression.js?v=piratestreasure1";
 import {castleGalleryRoom,castleGallerySpawn,nearCastleGalleryRearExit,dragonCavernRoom,dragonCavernSpawn,castleGalleryBlocks,castleGalleryFloorY,dragonCavernBlocks,castleGalleryCameraRadius,dragonCavernCameraRadius,drawCastleGalleryMap,drawDragonCavernMap} from "./models/castle/interior-layout.js?v=hall1";
 import {nearbyCastleStory} from "./models/castle/gallery-stories.js?v=1";
@@ -101,7 +101,7 @@ import {renderCaseysMenu,purchaseGuestHotDog,createCaseysEating} from "./models/
 import {caseysPin,caseysAttendant,purchaseCaseysPin} from "./models/caseys/attendant.js?v=caseysfood1";
 import {createWorldMusic,inMusicArea} from "./audio/room-music.js?v=fantasytheme1";
 import {onlineConfig} from "./online/config.js?v=social-profile1";
-import {createAccountController} from "./online/account.js?v=favpins1";
+import {createAccountController} from "./online/account.js?v=nightshow1";
 import {localGuestPreviewAllowed,canEnterPark,entryGateView} from "./online/entry-gate.js?v=1";
 import {createSocialPresence} from "./online/social-presence.js?v=widefantasy1";
 import {roomForWorld,socialGroundY} from "./online/social-rooms.js?v=wide2";
@@ -2119,6 +2119,14 @@ let fireworksInert=[];
 function openFireworks(){
  if(!canPlayFireworks())return;
  if(!fireworksUI)fireworksUI=createCastleFireworks({host:el("game-shell"),ranked:()=>onlineMode,avatarFactory:(scene,actor)=>createDetailedAvatar(scene,actor),avatarAppearance:()=>({...state.avatar}),canUseLobby:()=>!socialUI?.isOpen()&&!socialUI?.isTyping(),blocksLobbyPeer:(from,to,scene)=>multiplayer?.blocksMove(from,to,{room:"fireworks-rooftop",gateOpened:state.gateOpened,scene})||false,reducedMotion:()=>!!prefs.motion||!!window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches,
+  // Additive staged match transport. Solo remains available; no client
+  // invents scores or rewards, and the server owns the shared show clock.
+  matchTransport:{
+   join:id=>onlineCall(()=>account.fireworksMatchJoin(id)),status:id=>onlineCall(()=>account.fireworksMatchStatus(id)),
+   checkpoint:(id,token,round,events)=>onlineCall(()=>account.fireworksMatchCheckpoint(id,token,round,events)),
+   finish:async(id,token,events)=>{const r=await onlineCall(()=>account.fireworksMatchFinish(id,token,events));if(r.profile)acceptProfile(r.profile);if(r.progress)accountFireworksProgress=r.progress;return {...r,reward:r.coinsAwarded,firstPin:r.firstPinAwarded};},
+   leave:(id,token)=>onlineCall(()=>account.fireworksMatchLeave(id,token))
+  },
   startRun:async()=>{
    if(!onlineMode)return guestFireworksStart();
    const result=await onlineCall(()=>account.fireworksStart());

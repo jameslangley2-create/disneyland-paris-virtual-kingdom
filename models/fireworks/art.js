@@ -134,26 +134,41 @@ export function drawShell(ctx,shell,pose,time,w,h,reduced=false){
   }
   ctx.restore();
 }
-export function makeBurst(shell,x,y,now,grade,reduced){
-  const rng=seeded(3371+shell.id*711+shell.type*13),count=reduced?14:grade.points?54:12,particles=[];
-  const c=FIREWORK_TYPES[shell.type].color;
+// Decorative fireworks: petal, chrysanthemum, mouse-shaped triple burst,
+// ringed planet and spiral. All effects are purely visual; grade and hit
+// positions remain exactly the original rule system.
+export const BURST_LIFE=2450;
+export function makeBurst(shell,x,y,now,grade,reduced,compact=false,scale=1){
+  const rng=seeded(3371+shell.id*711+shell.type*13),count=reduced?12:grade.points?(compact?54:86):10,particles=[],color=FIREWORK_TYPES[shell.type].color;
+  const s=Math.max(.65,Math.min(1.35,scale)),quality=grade.quality==="flawless"?1:grade.points?.78:.43;
   for(let i=0;i<count;i++){
-    const angle=TAU*i/count+(rng()-.5)*.15,velocity=45+rng()*96;
-    particles.push({vx:Math.cos(angle)*velocity,vy:Math.sin(angle)*velocity,life:.75+rng()*.55,color:i%4===0?"#fff2d0":c,size:.8+rng()*1.8});
+    const a=TAU*i/count+(rng()-.5)*.15;let speed=(75+rng()*140)*s*quality,offsetX=0,offsetY=0,delay=rng()*.12,gravity=36*s,kind='petal';
+    if(shell.type===0){speed*=.78+.27*Math.cos(5*a);kind='star';}
+    else if(shell.type===1){speed*=.90+rng()*.22;gravity*=1.25;kind='chrysanthemum';}
+    else if(shell.type===2){const group=i%3,theta=TAU*Math.floor(i/3)/Math.ceil(count/3);if(group){offsetX=(group===1?-1:1)*38*s;offsetY=-37*s;speed*=.58;}else speed*=.88;kind='triple';}
+    else if(shell.type===3){speed*=i%3===0?.7:1.07;gravity*=.65;kind='ring';}
+    else {delay+=i/count*.24;speed*=.67+i/count*.48;kind='spiral';}
+    const theta=shell.type===2?TAU*Math.floor(i/3)/Math.ceil(count/3):a;
+    let vx=Math.cos(theta)*speed,vy=Math.sin(theta)*speed;if(shell.type===3&&i%3!==0){vx*=1.1;vy*=.38;const ax=vx*.94-vy*.34;vy=vx*.34+vy*.94;vx=ax;}
+    particles.push({vx,vy,offsetX,offsetY,delay,gravity,kind,life:1.05+rng()*.95,color:i%5===0?"#fff4d2":i%7===0?"#d4eeff":color,size:(.62+rng()*1.48)*s,twinkle:rng()*TAU});
   }
-  return {x,y,now,grade,particles,type:shell.type,reduced};
+  return {x,y,now,grade,particles,type:shell.type,reduced,compact,scale:s,color};
+}
+function particlePoint(b,p,t){const travel=(1-Math.exp(-t*1.5))/1.5;return {x:b.x+p.offsetX*Math.min(1,t*3)+p.vx*travel,y:b.y+p.offsetY*Math.min(1,t*3)+p.vy*travel+p.gravity*t*t*.47};}
+const starRng=seeded(31701);const starField=Array.from({length:96},()=>[starRng(),starRng()*.59,.30+starRng()*.69,.18+starRng()*.46,starRng()*TAU]);
+export function drawAtmosphere(ctx,w,h,time,reduced,stage=0,lamps=[]){
+  ctx.save();for(const [x,y,r,alpha,phase] of starField){if(stage===4&&(x<.11||x>.89))continue;const twinkle=reduced?1:.80+.20*Math.sin(time*.0011+phase);ctx.globalAlpha=alpha*twinkle;circle(ctx,x*w,y*h,r,"#b8cfff");}ctx.globalAlpha=.34;for(const p of lamps){const r=p.r*2.7,g=ctx.createRadialGradient(p.x,p.y,0,p.x,p.y,r);g.addColorStop(0,"#ffe9b988");g.addColorStop(.32,"#ffdc8f55");g.addColorStop(1,"#ffc47700");ctx.fillStyle=g;ctx.fillRect(p.x-r,p.y-r,r*2,r*2);}ctx.restore();
 }
 export function drawBursts(ctx,bursts,time){
-  for(const b of bursts){
-    const t=(time-b.now)/1000;if(t<0||t>1.55)continue;
+  for(const b of bursts){const t=(time-b.now)/1000;if(t<0||t>BURST_LIFE/1000)continue;
     ctx.save();ctx.globalCompositeOperation=b.reduced?"source-over":"lighter";
-    for(const p of b.particles){
-      if(t>p.life)continue;const fade=(1-t/p.life)**1.5;
-      const travel=b.reduced?.28:Math.min(t,1.15),xx=b.x+p.vx*travel,yy=b.y+p.vy*travel+24*travel*travel;
-      ctx.globalAlpha=fade;circle(ctx,xx,yy,p.size,p.color);
-      if(!b.reduced&&t>.06){line(ctx,[[xx-p.vx*.075,yy-p.vy*.075],[xx,yy]],p.color,p.size*.7);}
+    if(!b.reduced&&b.grade.points){const halo=Math.max(0,1-t/.75),radius=Math.max(25,100*b.scale);if(halo>0){const glow=ctx.createRadialGradient(b.x,b.y,0,b.x,b.y,radius);glow.addColorStop(0,b.color+"55");glow.addColorStop(.25,b.color+"25");glow.addColorStop(1,b.color+"00");ctx.globalAlpha=halo*.40;ctx.fillStyle=glow;ctx.fillRect(b.x-radius,b.y-radius,2*radius,2*radius);}}
+    for(const p of b.particles){const age=t-p.delay;if(age<0||age>p.life)continue;const fade=(1-age/p.life)**1.27,travel=b.reduced?.24:age,point=particlePoint(b,p,travel),prior=particlePoint(b,p,Math.max(0,travel-.13));
+      const twinkle=b.reduced?1:.78+.22*Math.sin(p.twinkle+age*19);ctx.globalAlpha=fade*.20;circle(ctx,point.x,point.y,p.size*3.0,p.color);
+      if(!b.reduced&&age>.035){ctx.globalAlpha=fade*.56;line(ctx,[[prior.x,prior.y],[point.x,point.y]],p.color,Math.max(.7,p.size*1.3));}
+      ctx.globalAlpha=fade*twinkle;circle(ctx,point.x,point.y,p.size,p.color);if(!b.reduced&&p.size>1.05){ctx.globalAlpha=fade*.78;circle(ctx,point.x,point.y,p.size*.42,"#fff8e8");}
     }
-    ctx.globalCompositeOperation="source-over";ctx.globalAlpha=Math.max(0,1-t/1.35);
+    ctx.globalCompositeOperation="source-over";ctx.globalAlpha=Math.max(0,1-t/1.5);
     ctx.font="700 15px system-ui,sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";ctx.lineWidth=3;ctx.strokeStyle="#0b1023";ctx.fillStyle=b.grade.points?"#ffe4a1":"#efc5ca";
     const message=b.grade.label+(b.grade.points?" +"+b.grade.points:"");ctx.strokeText(message,b.x,b.y-33-t*10);ctx.fillText(message,b.x,b.y-33-t*10);ctx.restore();
   }
