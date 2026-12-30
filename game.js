@@ -1,5 +1,6 @@
 import {loadShopRoom,unloadShopRoom,isolateShopMeshes,shopRenderScale} from "./models/shops/room-runtime.js?v=1";
 import {createCaseysChallenge} from "./models/caseys/challenge.js?v=1";
+import {planCaseysWalk,stepCaseysWalk,clearCaseysSegment,caseysTerraceRoutes} from "./models/caseys/challenge-walk.js?v=1";
 import {anniversaryDialogue} from "./models/pins/anniversary.js?v=1";
 import {mountPortal} from "./ui/portal/portal.js?v=2";
 import {createJungleCruise} from "./models/jungle-cruise/game.js?v=3d1";
@@ -67,8 +68,8 @@ import {room as lobbyRoom,roomSpawn,lobbyReturn,lobbyEntry,lobbyBlocks,lobbyEntr
 import { finishEsplanade } from "./esplanade-materials.js?v=03";
 import {getLanyardVisible,setLanyardVisible} from "./models/guest/rigged/actor.js?v=1";
 import {createExplorer,prepareClassic} from "./avatar.js?v=piratehat1";
-import {parkNews,recentParkNews} from "./models/esplanade/park-news.js?v=maptoggle1";
-import {pavilionClock,newsPoster,standards} from "./models/esplanade/details.js?v=maptoggle1";
+import {parkNews,recentParkNews} from "./models/esplanade/park-news.js?v=caseyswalk1";
+import {pavilionClock,newsPoster,standards} from "./models/esplanade/details.js?v=caseyswalk1";
 import {amongFlowers} from "./models/esplanade/court.js";
 import {buildAdvertisingBoards,advertisingBlocks,advertisingCameraRadius} from "./models/esplanade/advertising.js?v=piratead1";
 import {buildFountain,fountainRadius} from "./models/esplanade/fontaine.js?v=seats1";
@@ -1850,7 +1851,7 @@ function toggleBench(){
   canvas.focus({preventScroll:true});
 }
 benchButton.addEventListener("click",toggleBench);
-el("caseys-terrace-challenge")?.addEventListener("click",()=>launchCaseysChallenge(true));
+el("caseys-terrace-challenge")?.addEventListener("click",()=>{if(caseysAutoWalk){abortCaseysAutoWalk("Walk cancelled.");return;}launchCaseysChallenge(true);});
 function toggleHotelLobby(){
   const lobby=world.lobby,p=world.player.position,c=world.camera;
   if(!lobby||world.castleTour?.active||world.caseys?.inside||world.storybook?.inside||world.emporium?.inside||!worldControlsAvailable()||(!lobby.inside&&!nearLobbyEntry(p.x,p.z)))return;
@@ -1876,9 +1877,12 @@ function toggleHotelLobby(){
   lobbyButton.classList.add("hidden");canvas.focus({preventScroll:true});
 }
 lobbyButton?.addEventListener("click",toggleHotelLobby);
-function toggleCaseys(){
+function toggleCaseys(autoWalk=false){
   const room=world.caseys,p=world.player.position,c=world.camera;
-  if(!room||world.castleTour?.active||world.lobby?.inside||world.storybook?.inside||world.emporium?.inside||!state.gateOpened||!worldControlsAvailable()||(!room.inside&&!nearCaseysEntry(p.x,p.z)))return;
+  // Only the active, collision-checked challenge route may use the normal
+  // room exit transition while manual world controls are locked.
+  const routeExit=autoWalk===true&&caseysAutoWalk?.phase==="door"&&room?.inside&&!interaction&&nearCaseysExit(p.x,p.z);
+  if(!room||world.castleTour?.active||world.lobby?.inside||world.storybook?.inside||world.emporium?.inside||!state.gateOpened||(!routeExit&&!worldControlsAvailable())||(!room.inside&&!nearCaseysEntry(p.x,p.z)))return;
   if(seated&&!standUp())return;
   releaseAllControls();jumpQueued=false;heading=null;verticalVelocity=0;seated=null;
   if(!room.inside){
@@ -2583,24 +2587,107 @@ function updateCaseysEating(dt){
  }
  if(caseysEating&&!caseysEating.update(dt))caseysEating=null;
 }
-var caseysChallengeUI=null,caseysChallengeQueued=false,caseysBiteAnimation=null;
-function caseysChallengeActive(){return !!caseysChallengeQueued||!!caseysChallengeUI?.isOpen();}
+var caseysChallengeUI=null,caseysChallengeQueued=false,caseysBiteAnimation=null,caseysAutoWalk=null;
+function caseysChallengeActive(){return !!caseysAutoWalk||!!caseysChallengeQueued||!!caseysChallengeUI?.isOpen();}
+function freeCaseysChair(bench){
+ const data=multiplayer?.getState()?.data;
+ return !!bench?.terrace&&!peerAtTerraceSeat(data?.peers,bench);
+}
+function abortCaseysAutoWalk(message){
+ caseysAutoWalk=null;caseysChallengeQueued=false;releaseAllControls();heading=null;verticalVelocity=0;jumpQueued=false;
+ showToast(message+" No hot dog was charged.");canvas.focus({preventScroll:true});
+}
+function caseysWalkPlan(walk){
+ const p=world.player.position;
+ if(walk.phase==="door"){
+  const goals=[0,-1.35,1.35].map(dx=>({x:caseysRoom.x+dx,z:caseysRoom.z+8.00}));
+  return planCaseysWalk(p,goals,blocksWalking,{minX:caseysRoom.x-9.36,maxX:caseysRoom.x+9.36,minZ:caseysRoom.z-2.7,maxZ:caseysRoom.z+8.56},{maxPath:24});
+ }
+ const goals=terraceSeats.filter(freeCaseysChair).map(bench=>({...standPosition(bench,bench.slots[0]),bench,slot:bench.slots[0]}))
+   .filter(g=>!blocksWalking(g.x,g.z)&&clearCaseysSegment(g,seatPosition(g.bench,g.slot),terraceBlocks));
+ return planCaseysWalk(p,goals,blocksWalking,{minX:5,maxX:32,minZ:-65,maxZ:-38},{maxPath:36,preferred:caseysTerraceRoutes});
+}
+function advanceCaseysChallengeWalk(dt){
+ const walk=caseysAutoWalk;if(!walk||interaction)return false;
+ if(!world.caseysTerrace||!world.avatarParts.canSit||!state.gateOpened||!onlineMode){
+  abortCaseysAutoWalk("Casey’s terrace is unavailable.");return false;
+ }
+ if(walk.phase==="settle"){
+  if(!seated?.bench?.terrace||seated.bench.id!==walk.chair?.id||!freeCaseysChair(seated.bench)){
+   if(seated?.bench?.terrace)standUp();
+   abortCaseysAutoWalk("That chair is occupied. Please try another.");return false;
+  }
+  // Let the canonical chair pose settle and become visible to the park.
+  walk.settling+=dt;
+  if(walk.settling>=.65){caseysAutoWalk=null;caseysChallengeQueued=true;}
+  return false;
+ }
+ if((walk.phase==="door")!==!!world.caseys?.inside){
+  abortCaseysAutoWalk("The route to the terrace is unavailable.");return false;
+ }
+ if(!walk.plan){
+  walk.plan=caseysWalkPlan(walk);
+  if(!walk.plan){abortCaseysAutoWalk(walk.phase==="door"?"The exit is blocked.":"No accessible terrace chair is available.");return false;}
+  if(walk.phase==="terrace")walk.chair=walk.plan.goal.bench;
+ }
+ if(walk.phase==="terrace"&&!freeCaseysChair(walk.chair)){
+  // Select another reachable chair instead of walking towards an occupied one.
+  walk.plan=null;walk.chair=null;
+  if(++walk.replans>3)abortCaseysAutoWalk("No free terrace chair is available.");
+  return false;
+ }
+ const p=world.player.position,scope=roomForWorld(world);
+ const step=stepCaseysWalk(p,walk.plan.route,dt,3.5,blocksWalking,(from,to)=>multiplayer?.blocksMove(
+  {x:from.x,y:p.y,z:from.z},{x:to.x,y:p.y,z:to.z},{room:scope,gateOpened:state.gateOpened})||false);
+ if(step.status==="blocked"){
+  // Never push through a player or obstacle; return control immediately.
+  abortCaseysAutoWalk("The way to the terrace is blocked.");return false;
+ }
+ if(step.status==="walking"||step.status==="waypoint"){
+  p.x=step.x;p.z=step.z;if(Number.isFinite(step.yaw))world.player.rotation.y=step.yaw;
+  if(step.status==="waypoint")walk.plan.route.shift();
+  return false;
+ }
+ if(walk.phase==="door"){
+  if(!nearCaseysExit(p.x,p.z)){abortCaseysAutoWalk("The exit could not be reached.");return false;}
+  toggleCaseys(true);
+  if(world.caseys.inside){abortCaseysAutoWalk("The exit is unavailable.");return false;}
+  walk.phase="terrace";walk.plan=null;walk.replans=0;showToast("Let’s find a table on Casey’s terrace.");return true;
+ }
+ const goal=walk.plan.goal,b=goal.bench,chair=seatPosition(b,goal.slot);
+ const valid=nearbySeat();
+ if(!freeCaseysChair(b)||!valid||valid.bench.id!==b.id||!clearCaseysSegment(p,chair,terraceBlocks)||
+   multiplayer?.blocksMove({x:p.x,y:p.y,z:p.z},{x:chair.x,y:p.y,z:chair.z},{room:scope,gateOpened:state.gateOpened})){
+  abortCaseysAutoWalk("That table is currently blocked.");return false;
+ }
+ // Use exactly the same canonical stand-to-seat transition as toggleBench()
+ // so other players recognize the pose through normal presence updates.
+ releaseAllControls();heading=null;verticalVelocity=0;seated={bench:b,slot:goal.slot,distance:valid.distance};
+ p.set(chair.x,0,chair.z);world.player.rotation.y=b.yaw;
+ walk.phase="settle";walk.chair=b;walk.settling=0;
+ return false;
+}
 function launchCaseysChallenge(fromTerrace=false){
  const a=interaction, outdoor=fromTerrace===true;
  if(caseysFoodPending||caseysChallengeActive())return;
  if(outdoor){if(!world.caseysTerrace||!seated?.bench?.terrace||!worldControlsAvailable())return;}
  else if(!world.caseys?.inside||!a?.guide?.caseys||a.closing||!a.ready||!guideInRange(a.guide,world.player.position,state.gateOpened))return;
  if(!onlineMode){showToast("Sign in to play the ranked Hot Dog Challenge.");return;}
- caseysChallengeQueued=true;if(!outdoor)leaveInteraction();releaseAllControls();jumpQueued=false;
+ if(!outdoor&&!world.caseysTerrace){showToast("Casey’s terrace is unavailable.");return;}
+ if(outdoor)caseysChallengeQueued=true;
+ else{caseysAutoWalk={phase:"door",plan:null,chair:null,replans:0};leaveInteraction();showToast("Follow the path to Casey’s outdoor terrace.");}
+ releaseAllControls();jumpQueued=false;heading=null;verticalVelocity=0;
 }
 async function caseysChallengeRPC(call){
  const result=await onlineCall(call);if(result?.profile&&!acceptProfile(result.profile)){const latest=await onlineCall(()=>account.loadProfile());if(!acceptProfile(latest))throw Error("Profile sync unavailable");}return result;
 }
 function updateCaseysChallenge(dt){
  if(caseysChallengeQueued&&!interaction){
-  caseysChallengeQueued=false;releaseAllControls();jumpQueued=false;
+  caseysChallengeQueued=false;
+  if(!seated?.bench?.terrace||!freeCaseysChair(seated.bench)){abortCaseysAutoWalk("A free terrace seat is required.");return;}
+  releaseAllControls();jumpQueued=false;
   caseysChallengeUI??=createCaseysChallenge({host:el("game-shell"),storageKey:"vk-caseys-challenge-order:"+onlineUserId,balance:()=>state.coins,
-   start:id=>caseysChallengeRPC(()=>account.caseysChallengeStart(id)),finish:(token,bites)=>caseysChallengeRPC(()=>account.caseysChallengeFinish(token,bites)),abort:token=>caseysChallengeRPC(()=>account.caseysChallengeAbort(token)),progress:()=>onlineCall(()=>account.caseysChallengeProgress()),
+   start:id=>seated?.bench?.terrace&&freeCaseysChair(seated.bench)?caseysChallengeRPC(()=>account.caseysChallengeStart(id)):Promise.resolve({status:"invalid",progress:null}),finish:(token,bites)=>caseysChallengeRPC(()=>account.caseysChallengeFinish(token,bites)),abort:token=>caseysChallengeRPC(()=>account.caseysChallengeAbort(token)),progress:()=>onlineCall(()=>account.caseysChallengeProgress()),
    onBite:perfect=>{if(!perfect)return;caseysBiteAnimation?.dispose();caseysBiteAnimation=createCaseysEating(world.scene,world.avatarParts,{reducedMotion:!!prefs.motion});},
    onClose:()=>{caseysBiteAnimation?.dispose();caseysBiteAnimation=null;releaseAllControls();canvas.focus({preventScroll:true});}});
   caseysChallengeUI.open().catch(()=>{caseysChallengeUI?.dispose();caseysChallengeUI=null;showToast("Challenge unavailable. Please try again.");});
@@ -2818,7 +2905,10 @@ const worldControlsAvailable=()=>!caseysChallengeActive()&&!caseysEatQueued&&!ca
   creator.classList.contains("hidden")&&ui.panel.classList.contains("hidden");
 const isTypingTarget=target=>target instanceof HTMLElement && (target.isContentEditable || /INPUT|TEXTAREA|SELECT|BUTTON/.test(target.tagName));
 window.addEventListener("keydown",e=>{
- if(caseysChallengeActive())return;
+ if(caseysChallengeActive()){
+   if(caseysAutoWalk&&e.key==="Escape"){e.preventDefault();abortCaseysAutoWalk("Walk cancelled.");}
+   return;
+ }
   if(jungleUI?.isOpen()||fireworksUI?.isOpen())return;
   if(snowWhiteSession){if(e.key==="Escape"&&snowWhiteSession.phase==="riding"){e.preventDefault();abortSnowWhite();}return;}
   if(piratesUI?.isOpen||socialUI?.isOpen()||characterProfile?.isOpen())return;
@@ -2974,6 +3064,7 @@ engine.runRenderLoop(()=>{
   const startX=world.player.position.x,startZ=world.player.position.z;
   const oldFloor=world.castleTour?.active==="gallery"?castleGalleryFloorY(startX,startZ):0;
   advanceAdmissionScan(dt);
+  const caseysDoorTransfer=advanceCaseysChallengeWalk(dt);
   if(canMove&&!seated&&inputLength>.04){
     const camera=world.camera;
     const viewForward=camera.getDirection(BABYLON.Axis.Z);
@@ -3207,7 +3298,12 @@ engine.runRenderLoop(()=>{
   const fountainTop=world.scene.getMeshByName("fountain-top");if(fountainTop)fountainTop.position.y=4.45+Math.sin(performance.now()*.003)*.08;
   const seat=canMove&&(seated||nearbySeat());
   benchButton.classList.toggle("hidden",!seat);
-  el("caseys-terrace-challenge")?.classList.toggle("hidden",!(canMove&&seated?.bench?.terrace&&world.caseysTerrace));
+  const terraceAction=el("caseys-terrace-challenge");
+  if(terraceAction){
+    terraceAction.classList.toggle("hidden",!((caseysAutoWalk&&!interaction)||(canMove&&seated?.bench?.terrace&&world.caseysTerrace)));
+    const label=caseysAutoWalk?"CANCEL WALK TO TERRACE":"HOT DOG CHALLENGE · 100 COINS";
+    if(terraceAction.textContent!==label)terraceAction.textContent=label;
+  }
   const benchLabel=seated?"STAND UP · E":seat?.bench?.terrace?"SIT AT TABLE · E":"SIT ON BENCH · E";
   if(benchButton.textContent!==benchLabel)benchButton.textContent=benchLabel;
   const nearNews=!indoorRoom()&&!seated&&Math.hypot(p.x-27,p.z-113)<12;
@@ -3238,7 +3334,7 @@ engine.runRenderLoop(()=>{
   const shops=outdoorShopPoints(!!world.mainStreet);
   const nearby=shops.find(shop=>Math.hypot(p.x-shop.x,p.z-(shop.z+(world.mainStreet?0:8)))<(world.mainStreet?3.2:9));
   state.nearStore=nearby&&!seated&&!indoorRoom()?nearby.id:null;visitShopButton.classList.toggle("hidden",!state.nearStore);if(nearby)visitShopButton.innerHTML="VISIT "+nearby.name.toUpperCase()+" <span>✦</span>";
-  const actualSpeed=Math.hypot(p.x-startX,p.z-startZ)/Math.max(.001,dt);
+  const actualSpeed=caseysDoorTransfer?0:Math.hypot(p.x-startX,p.z-startZ)/Math.max(.001,dt);
   const parts=world.avatarParts;
   if(parts.updatePose)parts.updatePose(dt,seated?0:actualSpeed,!seated&&(state.running||keys.has("shift")),p.y>.001,turn,seated?.bench.height??null);
   else {
