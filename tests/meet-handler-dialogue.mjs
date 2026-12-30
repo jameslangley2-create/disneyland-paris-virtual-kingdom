@@ -24,7 +24,7 @@ const result=new Function("assert","B","shopForGuide","guideLayout","guideDirect
   for(const id of ["conversation","board-reader","board-title","board-copy","board-close","speaker","line","guest-treasure-button","guest-quest-button","guest-info-button","goodbye","game-shell","close-panel","hotel-pin-offer"])elements[id]=new FakeElement(["conversation","board-reader"].includes(id));
   const document={getElementById:id=>elements[id],activeElement:null},el=id=>elements[id],canvas=new FakeElement(),
     ui={panel:new FakeElement(true),coins:new FakeElement()},prefs={motion:true},window={innerHeight:844};
-  let releases=0,openedPanel="",seated=false,previewEngine=null,jumpQueued=false,meetGreets={active:false,checkIn(id){assert.equal(id,"mickey");checked++;return true;}},onlineMode=false,snowWhiteSession=null,fireworksUI=null;let checked=0;
+  let releases=0,openedPanel="",seated=false,previewEngine=null,jumpQueued=false,meetGreets={active:false,checkIn(id){assert.equal(id,"mickey");checked++;return true;}},onlineMode=false,snowWhiteSession=null,fireworksUI=null,admissionScan=null,jungleUI=null;let checked=0;
   const state={gateOpened:true,coins:250,pins:[],ownedItems:[],displayedPins:[],activePin:null};
   let saves=0; function saveProgress(){saves++;} function pinArtwork(){return "<svg>BOOK</svg>";}
   const engine={getRenderWidth:()=>390,getRenderHeight:()=>844};

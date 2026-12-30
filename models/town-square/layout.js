@@ -2,10 +2,10 @@
 // visitor's left when approaching the castle along -z. Keep both sides of
 // the bandstand navigable and leave existing Main Street businesses intact.
 import {boxBlocks,circleBlocks} from '../../park-collision.js?v=2';
-export const townSquare={x:0,z:23.15,halfW:13.05,halfD:9.35};
-export const bandstand={x:0,z:23.5,r:2.92};
+export const townSquare={x:0,z:22.40,halfW:23.2,halfD:10.40};
+export const bandstand={x:0,z:20.0,r:2.92};
 export const bandstandSteps=[-1,1].map(s=>({x:0,z:bandstand.z+s*3.0,halfW:1.03,halfD:.60}));
-export const flagGarden={x:0,z:14.4,rx:2.42,rz:2.05};
+export const flagGarden={x:0,z:13.7,rx:2.42,rz:2.05};
 // A short side forecourt fits the existing shops rather than overwriting
 // their facades, interiors or interactions. Hall's main facade faces -x.
 export const cityHall={x:29.6,z:30.5,halfW:4.25,halfD:6.10};
