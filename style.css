@@ -460,11 +460,6 @@
 
 
 /* Device-local park music control. It never blocks the mini-map or movement. */
-.music-toggle{position:absolute;left:18px;top:calc(84px + env(safe-area-inset-top));z-index:4;min-height:36px;padding:7px 11px;border:1px solid #e8c77b88;border-radius:18px;background:#102239e8;color:#f6e6ba;font:700 11px system-ui,sans-serif;cursor:pointer;box-shadow:0 3px 12px #0004}
-.music-toggle[aria-pressed="false"]{color:#c0cbd9;border-color:#b4c6dd66}
-.music-toggle:focus-visible{outline:3px solid #fff1c9;outline-offset:2px}
-#game-shell.interacting > .music-toggle,#game-shell.panel-open > .music-toggle{display:none!important}
-@media(max-width:520px){.music-toggle{left:10px;top:calc(78px + env(safe-area-inset-top));min-height:44px;min-width:72px}}
 
 #storybook-action{background:linear-gradient(135deg,#f6e6c6,#c0a06c);color:#4f3028}
 #game-shell.interacting > #storybook-action,#game-shell.panel-open > #storybook-action{display:none!important}

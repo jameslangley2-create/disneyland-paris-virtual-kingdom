@@ -14,6 +14,7 @@ const PATHS={
  quests:'<rect x="22" y="22" width="56" height="64" rx="8" fill="none" stroke-width="8"/><rect x="37" y="13" width="26" height="19" rx="7"/><path d="m34 54 12 12 21-25" fill="none" stroke-width="8" stroke-linejoin="round"/>',
  map:'<path d="m12 29 25-12 26 12 25-12v62L63 91 37 79 12 91Z M37 17v62M63 29v62" fill="none" stroke-width="6" stroke-linejoin="round"/>',
  edit:'<circle cx="38" cy="27" r="15"/><path d="M10 76c0-19 12-29 28-29 10 0 18 4 23 11L38 87H10Z"/><path d="m52 80 24-37 12 9-25 36-14 3Z"/>',
+ settings:'<circle cx="50" cy="50" r="14" fill="none" stroke-width="8"/><path d="M50 9v15m0 52v15M9 50h15m52 0h15M21 21l11 11m36 36 11 11M21 79l11-11m36-36 11-11" fill="none" stroke-width="10" stroke-linecap="round"/>',
  wardrobe:'<path d="M40 26c0-16 24-16 24-2 0 10-14 12-14 20L9 70q-6 9 5 9h72q11 0 5-9L50 44" fill="none" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>',
  coin:'<circle cx="50" cy="50" r="43" fill="#ba7924"/><circle cx="50" cy="50" r="34" fill="#ffda78" stroke-width="3"/><path d="M50 26l6 15 16 1-12 11 4 16-14-9-14 9 4-16-12-11 16-1Z" fill="#cc923d" stroke-width="2"/>'
 };
@@ -63,7 +64,7 @@ function thumb(slot,a,empty){
  svg.innerHTML=p;if(empty)svg.classList.add("vkcp-thumb-empty");return svg;
 }
 
-export function createCharacterProfile({host,onPreview,onClose,onEdit,onWardrobe,onNavigate,renderPin}={}){
+export function createCharacterProfile({host,onPreview,onClose,onEdit,onWardrobe,onSettings,onNavigate,renderPin}={}){
  if(!host)throw new TypeError("Character profile requires a host");
  let opened=false, priorFocus=null, data={}, destroyed=false;
  const root=make("section","vkcp");root.hidden=true;root.setAttribute("role","dialog");root.setAttribute("aria-modal","true");root.setAttribute("aria-label","Character profile");
@@ -91,7 +92,7 @@ export function createCharacterProfile({host,onPreview,onClose,onEdit,onWardrobe
  const pinSection=make("section","vkcp-pin-section"), pinHeading=make("div","vkcp-pin-heading"), pinTitle=make("h2","","Pin Lanyard"), pinCount=make("span","vkcp-pin-count"), pinBoard=make("div","vkcp-pin-board");
  pinHeading.append(pinTitle,pinCount);pinSection.append(pinHeading,pinBoard);
  const actions=make("div","vkcp-actions");
- for(const [label,i,fn] of [["Edit appearance","edit",onEdit],["Wardrobe","wardrobe",onWardrobe]]){const b=button("vkcp-action","",()=>action(fn));b.append(icon(i),make("span","",label));actions.append(b);}
+ for(const [label,i,fn] of [["Edit appearance","edit",onEdit],["Wardrobe","wardrobe",onWardrobe],...onSettings?[["Settings","settings",onSettings]]:[]]){const b=button("vkcp-action","",()=>action(fn));b.append(icon(i),make("span","",label));actions.append(b);}
  frame.append(mast,stage,pinSection,actions);scroll.append(header,frame);
  const nav=make("nav","vkcp-nav");nav.setAttribute("aria-label","Park menus");
  for(const [label,value] of [["Character","character"],["Lanyard","lanyard"],["Backpack","backpack"],["Quests","quests"],["Map","map"]]){

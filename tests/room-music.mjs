@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {createWorldMusic,inMusicArea,inEmporiumMusicArea} from '../audio/room-music.js';
+import {createWorldMusic,inMusicArea,inEmporiumMusicArea,inFireworksMusicArea,inMainStreetMusicArea} from '../audio/room-music.js';
 class Media{
  constructor(){this.paused=true;this.currentTime=7;this.calls=0;this.volume=0;this.fail=false;}
  play(){this.calls++;if(this.fail)return Promise.reject(Error('Denied'));this.paused=false;return Promise.resolve();}
@@ -8,8 +8,8 @@ class Media{
 }
 const media={};const tick=()=>new Promise(r=>setTimeout(r,0));
 const opts=id=>({createAudio:()=>media[id]=new Media(),createContext:()=>null});
-const music=createWorldMusic({outdoorOptions:opts('out'),shopOptions:opts('shop')});
-const outside={entered:true,x:0,z:100,cutoffZ:32.5},shop={...outside,x:230,z:0,indoors:true,room:'emporium'},street={...outside,z:29},hotel={...shop,room:'hotel'};
+const music=createWorldMusic({outdoorOptions:opts('out'),shopOptions:opts('shop'),fireworksOptions:opts('fw'),mainStreetOptions:opts('main')});
+const outside={entered:true,x:0,z:100,cutoffZ:32.5},shop={...outside,x:230,z:0,indoors:true,room:'emporium'},street={...outside,z:-93},hotel={...shop,room:'hotel'};
 const advance=(z,n=16)=>{for(let i=0;i<n;i++)music.update(z,.15);};
 assert(inMusicArea(outside));assert(inMusicArea(shop));assert(inEmporiumMusicArea(shop));assert(!inMusicArea(street));assert(!inMusicArea(hotel));
 assert(!inEmporiumMusicArea({...shop,hidden:true}));assert(!inEmporiumMusicArea({...shop,creating:true}));assert(!inEmporiumMusicArea({...shop,entered:false}));
@@ -23,5 +23,21 @@ music.update({...shop,hidden:true},.1);assert(media.shop.paused);assert(media.ou
 music.unlock(shop);advance(shop);await tick();assert(!media.shop.paused);
 advance(hotel);assert(media.shop.paused);assert(media.out.paused);
 media.shop.fail=true;advance(shop);await tick();assert(music.state.blocked);let calls=media.shop.calls;advance(shop);assert.equal(media.shop.calls,calls);media.shop.fail=false;music.unlock(shop);await tick();assert(!music.state.blocked);advance(shop);assert(!media.shop.paused);
-music.dispose();assert(media.shop.paused&&media.out.paused);
+const lobby={...shop,room:'fireworks-lobby'},show={...lobby,room:'fireworks-game'};
+assert(inFireworksMusicArea(lobby));assert(inMusicArea(lobby));assert(!inMusicArea(show));assert(!inFireworksMusicArea({...lobby,hidden:true}));
+advance(lobby);await tick();assert.equal(music.state.track,'fireworks-lobby');assert(!media.fw.paused&&media.shop.paused&&media.out.paused);
+assert.equal(music.state.current,.4);music.setVolume(0);advance(lobby);assert(media.fw.paused);
+music.setVolume(.4);advance(lobby);await tick();assert(!media.fw.paused);
+advance(show,1);assert(media.fw.paused);assert.equal(music.state.track,null);
+advance(lobby);await tick();assert(!media.fw.paused&&media.fw.currentTime===7);
+music.update({...lobby,hidden:true},.1);assert(media.fw.paused);
+music.unlock(shop);advance(shop);await tick();assert(media.fw.paused&&!media.shop.paused);
+const main={...outside,z:29},castle={...main,z:-90.9},gallery={...shop,room:'castle-gallery'},fantasy={...main,z:-91.1};
+assert(inMainStreetMusicArea(main));assert(inMainStreetMusicArea(castle));assert(inMainStreetMusicArea(gallery));assert(!inMusicArea(fantasy));assert(!inMainStreetMusicArea(outside));
+advance(main);await tick();assert.equal(music.state.track,'main-street');assert(!media.main.paused&&media.shop.paused);
+advance(castle);advance(gallery);await tick();assert(!media.main.paused);assert.equal(music.state.track,'main-street');
+advance(lobby);await tick();assert(media.main.paused&&!media.fw.paused);
+advance(gallery);await tick();assert(!media.main.paused&&media.fw.paused);
+advance(fantasy);assert(media.main.paused);assert.equal(music.state.track,null);
+music.dispose();assert(media.shop.paused&&media.out.paused&&media.fw.paused&&media.main.paused);
 console.log('PASS lazy music, shop entry, exit fade, visibility, independent cursors, master mute/volume, denied autoplay retry, exclusive audio handoff');

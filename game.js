@@ -54,8 +54,8 @@ import {buildHotelLobby,buildLobbyEntrance} from "./models/hotel-lobby/lobby.js?
 import {room as lobbyRoom,roomSpawn,lobbyReturn,lobbyEntry,lobbyBlocks,lobbyEntryBlocks,nearLobbyEntry,nearLobbyExit,indoorCameraRadius,drawLobbyMap} from "./models/hotel-lobby/layout.js?v=map2";
 import { finishEsplanade } from "./esplanade-materials.js?v=03";
 import {createExplorer,prepareClassic} from "./avatar.js?v=encounters2";
-import {parkNews} from "./models/esplanade/park-news.js?v=shopfront1";
-import {pavilionClock,newsPoster,standards} from "./models/esplanade/details.js?v=shopfront1";
+import {parkNews} from "./models/esplanade/park-news.js?v=zoneaudio1";
+import {pavilionClock,newsPoster,standards} from "./models/esplanade/details.js?v=zoneaudio1";
 import {amongFlowers} from "./models/esplanade/court.js";
 import {buildFountain,fountainRadius} from "./models/esplanade/fontaine.js?v=seats1";
 import {buildPinCart,cart} from "./models/pin-cart/cart.js?v=seats1";
@@ -70,13 +70,13 @@ import {hotelPin,hotelReceptionist,purchaseHotelPin} from "./models/hotel-lobby/
 import {buildCaseysRoom} from "./models/caseys/room.js?v=1";
 import {caseysRoom,caseysSpawn,caseysReturn,nearCaseysEntry,nearCaseysExit,caseysBlocks,caseysCameraRadius,drawCaseysMap} from "./models/caseys/layout.js?v=map2";
 import {caseysPin,caseysAttendant,purchaseCaseysPin,caseysPinArt} from "./models/caseys/attendant.js?v=1";
-import {createWorldMusic,inMusicArea} from "./audio/room-music.js?v=1";
+import {createWorldMusic,inMusicArea} from "./audio/room-music.js?v=2";
 import {onlineConfig} from "./online/config.js?v=social-profile1";
 import {createAccountController} from "./online/account.js?v=progress1";
 import {createSocialPresence} from "./online/social-presence.js?v=peer-avatar1";
 import {createPeerAvatar} from "./online/peer-avatar.js?v=1";
 import {createSocialUI} from "./online/social-ui.js?v=park-social-dock1";
-import {createCharacterProfile} from "./ui/character-profile.js?v=social-profile1";
+import {createCharacterProfile} from "./ui/character-profile.js?v=zoneaudio1";
 import {renderEmporiumShop} from "./ui/emporium-shop.js?v=1";
 import {normalizeProfile,applyAccountEconomy,createOperationQueue} from "./online/progress.js?v=1";
 import {createMeetGreets,greetingIds} from "./models/meet-greets/meet-greets.js?v=encounters2";
@@ -135,7 +135,6 @@ try{
 }catch{}
 const settings=document.getElementById("settings");
 const areaMusic=createWorldMusic();
-let lastMusicVolume=prefs.musicVolume==="0"?"75":prefs.musicVolume;
 areaMusic.setVolume(Number(prefs.musicVolume)/100);
 const fpsLabel=document.getElementById("fps-label");
 let fpsTime=0;
@@ -157,19 +156,15 @@ function applySettings(){
   document.getElementById("game-shell").classList.toggle("low-motion",prefs.motion);
   fpsLabel.classList.toggle("hidden",!prefs.fps);
   areaMusic.setVolume(Number(prefs.musicVolume)/100);
-  if(prefs.musicVolume!=="0")lastMusicVolume=prefs.musicVolume;
-  updateMusicButton();
+
 }
-function updateMusicButton(){const b=document.getElementById("music-toggle");if(!b)return;const on=prefs.musicVolume!=="0";b.setAttribute("aria-pressed",String(on));b.setAttribute("aria-label",on?"Mute park music":"Unmute park music");b.title=on?"Mute park music":"Unmute park music";b.textContent=on?"♪ Music":"♪ Muted";}
 function fillSettings(values){
   for(const key of Object.keys(defaults)){
     document.getElementById("pref-"+key)[options[key]?"value":"checked"]=values[key];
   }
 }
-document.getElementById("open-settings").addEventListener("click",()=>{
-  fillSettings(prefs);
-  settings.showModal();
-});
+function openGameSettings(){fillSettings(prefs);settings.showModal();}
+document.getElementById("open-settings").addEventListener("click",openGameSettings);
 document.getElementById("close-settings").addEventListener("click",()=>settings.close());
 document.getElementById("reset-settings").addEventListener("click",()=>fillSettings(defaults));
 document.getElementById("save-settings").addEventListener("click",()=>{
@@ -177,6 +172,7 @@ document.getElementById("save-settings").addEventListener("click",()=>{
     prefs[key]=document.getElementById("pref-"+key)[options[key]?"value":"checked"];
   }
   applySettings();
+  if(worldEntered&&prefs.musicVolume!=="0")areaMusic.unlock(entranceMusicState());
   settings.close();
   try{localStorage.setItem(storageKey,JSON.stringify(prefs));}
   catch{document.getElementById("splash-note").textContent="Settings applied for this session only.";}
@@ -2207,7 +2203,7 @@ function openCharacterProfile(){
   if(!characterProfile)characterProfile=createCharacterProfile({
     host:el("game-shell"),onPreview:canvas=>initAvatarPreview(canvas),
     onClose:()=>{disposeAvatarPreview();releaseAllControls();jumpQueued=false;el("game-shell").classList.remove("profile-open");el("touch-controls").classList.remove("hidden");canvas.focus({preventScroll:true});},
-    onEdit:()=>openCreator("appearance"),onWardrobe:()=>openCreator("wardrobe"),
+    onEdit:()=>openCreator("appearance"),onWardrobe:()=>openCreator("wardrobe"),onSettings:openGameSettings,
     onNavigate:type=>openPanel(type==="quests"?"quest":type==="character"?"avatar":type),
     renderPin:id=>pinById(id)?pinArtwork(pinById(id),"small"):""
   });
@@ -2728,24 +2724,15 @@ if(world.mainStreet&&world.town){
 }
 
 function entranceMusicState(){
-  const p=world.player.position;return {entered:worldEntered&&!studioRequested,creating:!creator.classList.contains("hidden"),indoors:!!indoorRoom()||snowWhiteSession?.phase==="riding",hidden:document.hidden,room:world.emporium?.inside?"emporium":null,x:p.x,z:p.z,village:!!world.village,cutoffZ:world.admission?station.z-station.halfD+.75:47.5};
+  const p=world.player.position,fw=fireworksUI?.getPhase();
+  const fireworksRoom=fireworksUI?.isOpen()?(fw==="menu"?"fireworks-lobby":"fireworks-game"):null;
+  return {entered:worldEntered&&!studioRequested,creating:!creator.classList.contains("hidden"),indoors:!!fireworksRoom||!!indoorRoom()||snowWhiteSession?.phase==="riding",hidden:document.hidden,room:fireworksRoom||(world.emporium?.inside?"emporium":world.castleTour?.active==="gallery"?"castle-gallery":world.castleTour?.active==="cavern"?"castle-cavern":world.boutique?.inside?"boutique":world.caseys?.inside?"caseys":world.storybook?.inside?"storybook":world.disneyCo?.inside?"disneyCo":world.candy?.inside?"candy":null),x:p.x,z:p.z,village:!!world.village,cutoffZ:world.admission?station.z-station.halfD+.75:47.5};
 }
-function updateEntranceMusic(dt){
- const zone=entranceMusicState();
- areaMusic.update(zone,dt);
- const musicButton=el("music-toggle");
- musicButton?.classList.toggle("hidden",!inMusicArea(zone));
-}
-el("music-toggle")?.addEventListener("click",()=>{
- if(prefs.musicVolume==="0"){prefs.musicVolume=lastMusicVolume;areaMusic.setVolume(Number(prefs.musicVolume)/100);areaMusic.unlock(entranceMusicState());}
- else{lastMusicVolume=prefs.musicVolume;prefs.musicVolume="0";areaMusic.setVolume(0);}
- updateMusicButton();try{localStorage.setItem(storageKey,JSON.stringify(prefs));}catch{}
-});
+function updateEntranceMusic(dt){areaMusic.update(entranceMusicState(),dt);}
 function resumeMusicOnGesture(){if(worldEntered&&!studioRequested&&inMusicArea(entranceMusicState())&&prefs.musicVolume!=="0")areaMusic.unlock(entranceMusicState());}
 document.addEventListener("pointerdown",resumeMusicOnGesture,{passive:true});
 document.addEventListener("keydown",resumeMusicOnGesture);
 document.addEventListener("visibilitychange",()=>{if(document.hidden)areaMusic.suspend();});
-updateMusicButton();
 
 const gravity=-24,jumpImpulse=9;
 let lastMapPaint=-Infinity;

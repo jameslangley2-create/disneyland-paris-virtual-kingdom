@@ -7,7 +7,7 @@
   <meta name="description" content="Explore Disneyland Paris Virtual Kingdom, a browser-based 3D park world.">
   <title>Disneyland Paris Virtual Kingdom</title>
   <link rel="preload" as="image" href="./park-title.webp">
-  <link rel="stylesheet" href="./style.css?v=emporium1">
+  <link rel="stylesheet" href="./style.css?v=zoneaudio1">
   <link rel="stylesheet" href="./online/social.css?v=park-social-dock1">
   <link rel="stylesheet" href="./ui/character-profile.css?v=social-profile1">
   <link rel="stylesheet" href="./ui/emporium-shop.css?v=1">
@@ -34,6 +34,9 @@
           <small id="account-state" role="status">Preparing the park…</small>
           <div class="title-footer"><button type="button" class="title-action" id="open-settings" aria-haspopup="dialog">Settings</button><small class="park-credit">0.4 · By WEEZYJIM</small></div>
         </div>
+        <small id="splash-note" class="splash-footnote" role="status"></small>
+      </div>
+    </section>
         <dialog id="settings" aria-labelledby="settings-title">
           <div class="settings-heading"><h2 id="settings-title">Settings</h2><button id="close-settings" aria-label="Cancel and close">×</button></div>
           <div class="settings-scroll">
@@ -58,15 +61,11 @@
           </div>
           <div class="settings-actions"><button id="reset-settings">Restore defaults</button><button id="save-settings">Apply &amp; close</button></div>
         </dialog>
-        <small id="splash-note" class="splash-footnote" role="status"></small>
-      </div>
-    </section>
     <span id="fps-label" class="hidden">FPS</span>
     <header class="topbar"><small id="online-status" class="online-status" hidden role="status"></small>
       <div class="brand"><span class="brand-mark">✦</span><div><strong>VIRTUAL KINGDOM</strong><small>DISNEYLAND PARIS</small></div></div>
       <div class="wallet"><span>✧</span><strong id="coin-count">250</strong><small>COINS</small></div>
     </header>
-    <button id="music-toggle" class="music-toggle hidden" type="button" aria-label="Mute park music" aria-pressed="true">♪ Music</button>
     <button id="mini-map-open" class="mini-map-open" type="button" aria-label="Open full zone map"><span class="mini-map-heading">CURRENT ZONE</span><canvas id="mini-map-canvas" width="180" height="180" aria-label="Mini map showing your position"></canvas><span class="mini-map-foot">OPEN MAP ↗</span></button>
     <nav class="toolbar" aria-label="Game menu">
       <button id="avatar-button" type="button" data-panel="avatar" aria-label="Open Character"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="6.5" r="3.6"/><path d="M4 21v-3a8 8 0 0 1 16 0v3Z"/></svg><b>Character</b></button>
@@ -160,6 +159,6 @@
     <div class="toast hidden" id="toast" role="status"></div>
     <div class="loading" id="loading"><div class="loading-star">✦</div><strong>Welcome to Virtual Kingdom</strong><small>The Esplanade is waiting</small></div>
   </main>
-  <script type="module" src="./game.js?v=shopfront1"></script>
+  <script type="module" src="./game.js?v=zoneaudio1"></script>
 </body>
 </html>
