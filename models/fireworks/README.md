@@ -132,3 +132,7 @@ result and warm replay. Launch the private PGlite fixture bridge at port
 `VK_BABYLON_JS=/path/to/local/babylon.js node tests/fireworks-match-browser.cjs`
 exercises actual simultaneous browser clients and verified checkpoint/result
 receipts. These use only synthetic local sessions; no production service.
+
+For a software-only test host, set `VK_ACCESSIBLE=1` to validate the same
+server clock and 2D input while both visible browsers use the supported
+no-WebGL/reduced-motion path; normal hardware visuals remain unchanged.
