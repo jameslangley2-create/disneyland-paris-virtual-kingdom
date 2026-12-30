@@ -3,7 +3,7 @@ import {readFileSync} from 'node:fs';
 import {alphaTesterPin,ALPHA_TESTER_ON_SALE,alphaTesterArt} from '../models/pins/alpha-tester.js';
 import {catalogueFor,stores} from '../ui/shop-catalogue.js';
 const pinById=id=>id===alphaTesterPin.id?alphaTesterPin:{id,name:id,rarity:'Common'};
-const item=catalogueFor('pin-stall',pinById).items[0];
+const item=catalogueFor('pin-stall',pinById).items.find(i=>i.id===alphaTesterPin.id);
 assert.equal(ALPHA_TESTER_ON_SALE,true);
 assert.equal(item.id,'alpha-tester-pin');
 assert.equal(item.price,2000);

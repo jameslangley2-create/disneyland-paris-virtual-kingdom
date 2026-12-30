@@ -16,7 +16,7 @@ const {emporiumKeeper,esmeralda}=await import("../models/emporium/layout.js");
 const {boutiqueKeeper}=await import("../models/castle-boutique/layout.js");
 const {disneyCoKeeper}=await import("../models/disney-co/layout.js");
 const {candyAttendant}=await import("../models/candy-palace/layout.js");
-assert.equal([...guideLayout,...meetHandlers].filter(isAdultOutdoorCast).length,8);
+assert.equal([...guideLayout,...meetHandlers].filter(isAdultOutdoorCast).length,9);
 for(const p of [caseysAttendant,hotelReceptionist,storyBookseller,emporiumKeeper,boutiqueKeeper,disneyCoKeeper,candyAttendant,esmeralda,{id:"phoebe"}])assert(!isAdultOutdoorCast(p));
 const engine=new B.NullEngine(),scene=new B.Scene(engine),talks=[];
 const guides=buildParkGuides(scene,(s,n,l)=>createExplorer(s,n,l,true,studio),g=>talks.push(g.id),{withHotelLobby:true,placements:[guideLayout[1],caseysAttendant,hotelReceptionist,esmeralda],castModels:false,cartoonLive:true});
@@ -40,4 +40,4 @@ assert(parts.meshes.filter(m=>m.name.includes("flowing-blonde-pigtail")).length=
 parts.wave();parts.updatePose(.08);
 assert(parts.meshes.filter(m=>m.isEnabled()).every(m=>m.getVerticesData(B.VertexBuffer.PositionKind).every(Number.isFinite)));
 assert(!loaded.some(x=>x.includes("/cast/")&&x.endsWith(".glb")));scene.dispose();engine.dispose();globalThis.fetch=oldFetch;
-console.log("PASS preferred cartoon sculpt, 8 outdoor/7 indoor role routing, real coats/aprons, live guide picking/room/collision, childlike Phoebe pigtails/bows, no realistic assets");
+console.log("PASS preferred cartoon sculpt, 9 outdoor/7 indoor role routing, real coats/aprons, live guide picking/room/collision, childlike Phoebe pigtails/bows, no realistic assets");

@@ -1,3 +1,4 @@
+import {anniversaryPinsById,anniversaryPinArt} from "./anniversary.js?v=1";
 // Shared pin catalogue and artwork. Both the live game and the public guide
 // use this module: add new metadata/art here (or to an imported collection).
 import {FIREWORK_REWARDS} from '../fireworks/progression.js?v=piratestreasure1';
@@ -12,6 +13,7 @@ import {mainStreetPin,mainStreetPinArt,OPEN_EDITION_PIN_PRICE} from './main-stre
 const safariPin=Object.freeze({id:"jungle-cruise-safari-pin",name:"Jungle Cruise",subtitle:"Photo Safari · First successful ranked expedition",series:"Adventureland Adventures",rarity:"Game Exclusive",tradeable:false,release:"Jungle Cruise Photo Safari",source:"Player-supplied pin artwork",acquisition:{kind:"game",location:"Jungle Cruise Photo Safari",unlock:"Complete your first ranked expedition with at least one successful wildlife photograph."}});
 const safariPinURL=new URL("./jungle-cruise-pin.webp?v=1",import.meta.url).href;
 export const pinCatalog=Object.freeze({
+ ...anniversaryPinsById,
  [safariPin.id]:safariPin,
  ...buyablePinsById,
  [alphaTesterPin.id]:alphaTesterPin,
@@ -40,6 +42,7 @@ export const pinCatalog=Object.freeze({
 export function pinById(id){return Object.hasOwn(pinCatalog,id)?pinCatalog[id]:null;}
 let artSequence=0;
 export function pinArtwork(pin,size=""){
+ if(Object.hasOwn(anniversaryPinsById,pin.id))return anniversaryPinArt(pin,size);
  if(Object.hasOwn(buyablePinsById,pin.id))return buyablePinArt(pin,size);
  if(pin.id===alphaTesterPin.id)return alphaTesterArt(size);
  if(pin.id===mainStreetPin.id)return mainStreetPinArt(size);

@@ -1,4 +1,5 @@
-import {guideLayout} from './layout.js?v=station3';
+import {buildAnniversaryBoard} from "./anniversary-board.js?v=1";
+import {guideLayout} from './layout.js?v=anniversary1';
 import {buildEsmeralda} from './esmeralda.js?v=1';
 import {attachCastMember} from './cast/actor.js?v=2';
 import {isAdultOutdoorCast,applyCartoonWinterUniform,applyCartoonIndoorUniform} from './cartoon-wardrobe.js?v=1';
@@ -36,6 +37,7 @@ export function buildParkGuides(scene,makeAvatar,onTalk,{withHotelLobby=false,pl
       if(winter)applyCartoonWinterUniform(scene,parts,placement);
       else applyCartoonIndoorUniform(scene,parts,placement);
       const tailored=!!(parts.cartoonWinter||parts.cartoonIndoor);
+      const anniversaryBoard=placement.anniversaryHost?buildAnniversaryBoard(scene,parts):null;
       const active=parts.meshes.filter(m=>m.isEnabled()&&m.getTotalVertices()>0);
       if(!active.length)throw Error("guide avatar has no visible geometry");
       const merged=[];
@@ -131,10 +133,10 @@ export function buildParkGuides(scene,makeAvatar,onTalk,{withHotelLobby=false,pl
       for(const t of scene.textures.filter(t=>!before.textures.has(t)&&!textures.has(t)))t.dispose();
       }
       root.position.set(placement.x,0,placement.z);root.rotation.y=placement.yaw;
-      const guide={...placement,root,meshes:merged,cartoonParts:cartoonLive?parts:null};
+      const guide={...placement,root,meshes:merged,cartoonParts:cartoonLive?parts:null,anniversaryBoard:cartoonLive?anniversaryBoard:null};
       // Don't advertise a door when the independently loaded lobby model is
       // unavailable (e.g. an older cached build or fallback recovery scene).
-      if(!withHotelLobby&&!guide.lobby&&!guide.caseys&&!guide.storybook&&!guide.emporium&&!guide.meetHandler&&!guide.admissionStaff&&guide.id!=="station"){
+      if(!withHotelLobby&&!guide.pinStall&&!guide.lobby&&!guide.caseys&&!guide.storybook&&!guide.emporium&&!guide.meetHandler&&!guide.admissionStaff&&guide.id!=="station"){
         guide.moreLabel="Where should I go next?";
         guide.more="Follow the central approach beneath the hotel to the park entrance.";
       }
@@ -183,6 +185,7 @@ export function updateParkGuides(guides,p,dt,{gateOpened=false,reduceMotion=fals
         const greeting=talking===g.id;
         if(greeting&&!g.wasTalking&&!reduceMotion&&!parts.cartoonWinter)parts.wave?.();
         parts.updatePose?.(reduceMotion?0:dt,0,false,false);
+        g.anniversaryBoard?.pose(dt,greeting,reduceMotion);
         g.wasTalking=greeting;
       }else if(!visible)g.wasTalking=false;
     }

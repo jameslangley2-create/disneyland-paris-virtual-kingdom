@@ -33,7 +33,10 @@ export const guideLayout=Object.freeze([
     directions:"You don't need to spend any Park Coins to enter. Ask me to open the gates, then walk straight ahead.",
     openedDirections:"Enjoy your day! Main Street Station stands across the courtyard beyond the gates, with Town Square and the castle ahead.",
     moreLabel:"What's inside the park?",
-    more:"You're entering Main Street, U.S.A. The railroad station is across Station Plaza and the shops lead towards the castle."}
+    more:"You're entering Main Street, U.S.A. The railroad station is across Station Plaza and the shops lead towards the castle."} ,
+  {id:"anniversary-pin-host",name:"Chloé",role:"Esplanade · Pin Shop Cast Member",x:21.8,z:92.5,yaw:-Math.PI/2,r:.55,pinStall:true,anniversaryHost:true,
+    look:{gender:"female",skin:"#f1c7a5",hair:"#503a32",hairStyle:"side part",eyes:"blue",outfit:"#45474b"},
+    greeting:"Welcome to the Pin Shop!",directions:"Browse the pins at this stall.",moreLabel:"Browse Shop",more:"Take a look at our current collection."}
 ]);
 export const guideRange=4.7;
 // Collision uses the player body radius and the actual uniform footprint.

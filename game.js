@@ -1,3 +1,4 @@
+import {anniversaryDialogue} from "./models/pins/anniversary.js?v=1";
 import {mountPortal} from "./ui/portal/portal.js?v=2";
 import {createJungleCruise} from "./models/jungle-cruise/game.js?v=3d1";
 import {buildJunglePortal,buildJungleDockRoom} from "./models/jungle-cruise/dock.js?v=dockroom1";
@@ -63,13 +64,13 @@ import {room as lobbyRoom,roomSpawn,lobbyReturn,lobbyEntry,lobbyBlocks,lobbyEntr
 import { finishEsplanade } from "./esplanade-materials.js?v=03";
 import {getLanyardVisible,setLanyardVisible} from "./models/guest/rigged/actor.js?v=1";
 import {createExplorer,prepareClassic} from "./avatar.js?v=piratehat1";
-import {parkNews} from "./models/esplanade/park-news.js?v=retroportal1";
-import {pavilionClock,newsPoster,standards} from "./models/esplanade/details.js?v=retroportal1";
+import {parkNews} from "./models/esplanade/park-news.js?v=anniversary1";
+import {pavilionClock,newsPoster,standards} from "./models/esplanade/details.js?v=anniversary1";
 import {amongFlowers} from "./models/esplanade/court.js";
 import {buildAdvertisingBoards,advertisingBlocks,advertisingCameraRadius} from "./models/esplanade/advertising.js?v=piratead1";
 import {buildFountain,fountainRadius} from "./models/esplanade/fontaine.js?v=seats1";
 import {buildPinCart,cart} from "./models/pin-cart/cart.js?v=seats1";
-import {buildParkGuides,updateParkGuides} from "./models/park-guides/guides.js?v=cartooncast1";
+import {buildParkGuides,updateParkGuides} from "./models/park-guides/guides.js?v=anniversary1";
 import {phoebeCartoonLook,applyCartoonPhoebe} from "./models/park-guides/cartoon-wardrobe.js?v=1";
 import {makeDetailTextures} from "./models/main-street/surface-detail.js?v=1";
 import {street,buildMainStreetGround,streetGroundBlocks} from "./models/main-street/street-ground.js?v=station3";
@@ -92,12 +93,12 @@ import {createSocialUI} from "./online/social-ui.js?v=public-profile1";
 import {fetchPublicCharacter} from "./online/public-profile.js?v=piratestreasure1";
 import {createCharacterProfile} from "./ui/character-profile.js?v=piratestreasure1";
 import {renderShopCatalogue} from "./ui/emporium-shop.js?v=vmk-catalogue1";
-import {catalogueFor,shopForGuide,outdoorShopPoints} from "./ui/shop-catalogue.js?v=pinguide1";
-import {pinById,pinArtwork} from "./models/pins/catalogue.js?v=junglesafari1";
+import {catalogueFor,shopForGuide,outdoorShopPoints} from "./ui/shop-catalogue.js?v=anniversary1";
+import {pinById,pinArtwork} from "./models/pins/catalogue.js?v=anniversary1";
 import {normalizeProfile,applyAccountEconomy,createOperationQueue} from "./online/progress.js?v=1";
 import {createMeetGreets,greetingIds} from "./models/meet-greets/meet-greets.js?v=rigged-avatar1";
 import {meetHandlers,meetQueues} from "./models/meet-greets/queues.js?v=encounters2";
-import {guideLayout,guideBlocks,nearestGuide,guideDirections,guideInRange} from "./models/park-guides/layout.js?v=station3";
+import {guideLayout,guideBlocks,nearestGuide,guideDirections,guideInRange} from "./models/park-guides/layout.js?v=anniversary1";
 
 const newShopDefinitions={
   disneyCo:{name:"Disney & Co.",nearEntry:nearDisneyCoEntry,nearExit:nearDisneyCoExit,spawn:disneyCoSpawn,returnPoint:disneyCoReturn,blocks:disneyCoBlocks,map:drawDisneyCoMap,rootName:"disney-co-room",build:buildDisneyCoRoom},
@@ -2310,6 +2311,7 @@ function shopAllowed(id){
  const guide=interaction?.guide;
  if(guide&&shopForGuide(guide)===id){
   if(!interaction.ready||interaction.closing||!guideInRange(guide,world.player.position,state.gateOpened))return false;
+  if(id==="pin-stall")return !indoorRoom();
   const inside={hotel:world.lobby?.inside,caseys:world.caseys?.inside,storybook:world.storybook?.inside,emporium:world.emporium?.inside,boutique:world.boutique?.inside,disneyCo:world.disneyCo?.inside,candy:world.candy?.inside};
   return !!inside[id]&&(id==="hotel"||state.gateOpened);
  }
@@ -2343,6 +2345,7 @@ async function buyShopItem(item){
   }
   if(result.status==="purchased"){if(!onlineMode){ui.coins.textContent=state.coins;saveProgress();}showToast(canonical.name+" added to your collection!");}
   else if(result.status==="insufficient")showToast("Not enough Park Coins.");
+  else if(result.status==="expired")showToast("This limited-edition offer has ended.");
   else if(result.status!=="owned")showToast("Purchase could not be completed. Try again.");
  }finally{
   shopPurchasePending=false;
@@ -2478,14 +2481,14 @@ function beginInteraction(kind,guide=null){
   byId("game-shell").classList.add("interacting");byId("game-shell").classList.toggle("emporium-fortune",!!guide?.fortune);
   byId("speaker").textContent=guide?guide.name:"Phoebe";
   conversation.querySelector(".speech span").textContent=guide?(guide.lobby?"Disneyland Hotel · Reception":(guide.caseys||guide.storybook||guide.emporium||guide.boutique||guide.disneyCo||guide.candy||guide.meetHandler)?guide.role:"Park Guide · "+guide.role):"Guest Services";
-  byId("line").textContent=guide?guide.greeting:phoebeDialogue.greeting;
+  byId("line").textContent=guide?.anniversaryHost?anniversaryDialogue().greeting:guide?guide.greeting:phoebeDialogue.greeting;
   // The treasure topic is specific to Phoebe; no NPC offers the Map panel.
   // Keep the Map in the HUD/toolbar, and leave every guide's utility intact.
   replies[0].classList.toggle("hidden",kind!=="host");replies[0].disabled=kind!=="host";
   replies[0].textContent=phoebeDialogue.treasureLabel;
   replies[1].disabled=false;replies[1].textContent=guide?guide.moreLabel:"What quests do I have?";
   replies[2].textContent=guide?(guide.admissionStaff&&!state.gateOpened?"Help me enter the park":"Where should I go now?"):"Tell me about the park";
-  if(guide?.fortune)refreshFortuneOffer();else{byId("hotel-pin-offer")?.classList.add("hidden");if(shopForGuide(guide))replies[1].textContent="Browse Shop";}
+  if(guide?.fortune)refreshFortuneOffer();else{byId("hotel-pin-offer")?.classList.add("hidden");if(shopForGuide(guide))replies[1].textContent="Browse Shop";if(guide?.anniversaryHost)replies[2].textContent="Tell me about the anniversary pins";}
   if(kind!=="host"&&kind!=="guide"){
     const welcome=kind==="welcome";
     byId("board-title").textContent=welcome?"Welcome to Virtual Kingdom":"Virtual Kingdom News · "+parkNews.headline;
@@ -2605,7 +2608,7 @@ replies[2].addEventListener("click",()=>{
     byId("line").textContent="You're all set! The entrance lanes are opening. When you're ready, say goodbye and walk through any clear lane.";
     replies[2].focus({preventScroll:true});return;
   }
-  byId("line").textContent=guide?guideDirections(guide,state.gateOpened):phoebeDialogue.park;
+  byId("line").textContent=guide?.anniversaryHost?anniversaryDialogue().details:guide?guideDirections(guide,state.gateOpened):phoebeDialogue.park;
   conversation.scrollTop=0;
 });
 replies[3].addEventListener("click",leaveInteraction);

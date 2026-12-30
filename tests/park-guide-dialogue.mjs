@@ -4,13 +4,14 @@ import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
 import {resolve} from 'node:path';
 import {readFileSync} from 'node:fs';
+import {anniversaryDialogue} from '../models/pins/anniversary.js';
 import {shopForGuide} from "../ui/shop-catalogue.js";
 import {guideLayout,guideDirections} from '../models/park-guides/layout.js';
 import {atAdmission} from '../models/fantasia-gardens/layout.js';
 const require=createRequire(import.meta.url),B=require(process.env.BABYLON_LOCAL_JS?resolve(process.env.BABYLON_LOCAL_JS):"babylonjs");
 const source=readFileSync(new URL("../game.js",import.meta.url),"utf8");
 const dialogue=source.slice(source.indexOf("const byId=id=>document.getElementById(id);"),source.indexOf('byId("close-panel").addEventListener("click",closePanel);'));
-const result=new Function("assert","B","shopForGuide","guideLayout","guideDirections","atAdmission",`
+const result=new Function("assert","B","shopForGuide","guideLayout","guideDirections","atAdmission","anniversaryDialogue",`
   class FakeElement{
     constructor(hidden=false){const names=new Set(hidden?["hidden"]:[]);this.listeners={};this.textContent="";this.classList={add:k=>names.add(k),remove:k=>names.delete(k),contains:k=>names.has(k),toggle:(k,f)=>{if(f??!names.has(k))names.add(k);else names.delete(k)}};}
     addEventListener(k,fn){this.listeners[k]=fn;} click(){this.listeners.click?.();}
@@ -21,7 +22,7 @@ const result=new Function("assert","B","shopForGuide","guideLayout","guideDirect
   for(const id of ["conversation","board-reader","board-title","board-copy","board-close","speaker","line","guest-treasure-button","guest-quest-button","guest-info-button","goodbye","game-shell","close-panel"])elements[id]=new FakeElement(["conversation","board-reader"].includes(id));
   const document={getElementById:id=>elements[id],activeElement:null},el=id=>elements[id],canvas=new FakeElement(),
     ui={panel:new FakeElement(true)},prefs={motion:true},window={innerHeight:844};
-  let releases=0,openedPanel="",seated=false,previewEngine=null,jumpQueued=false,meetGreets=null,onlineMode=false,snowWhiteSession=null,fireworksUI=null,characterProfile=null,socialUI=null;const activeShopOverview=()=>null;
+  let jungleUI=null;let releases=0,openedPanel="",seated=false,previewEngine=null,jumpQueued=false,meetGreets=null,onlineMode=false,snowWhiteSession=null,fireworksUI=null,characterProfile=null,socialUI=null;const activeShopOverview=()=>null;
   const state={gateOpened:false};const parkNews={headline:"Castle & Station",body:"Latest news"};
   const engine={getRenderWidth:()=>390,getRenderHeight:()=>844};
   function releaseAllControls(){releases++;}
@@ -64,6 +65,8 @@ const result=new Function("assert","B","shopForGuide","guideLayout","guideDirect
     assert.equal(replies[2].textContent,"Help me enter the park");
     replies[2].click();assert(state.gateOpened);assert.match(elements.line.textContent,/lanes are opening/);exit();
   }
+  const pinHost=guideLayout.find(g=>g.anniversaryHost);
+  player.position.set(pinHost.x-1,0,pinHost.z);beginInteraction("guide",pinHost);updateInteraction(.05);assert.equal(elements.speaker.textContent,"Chloé");assert.equal(replies[1].textContent,"Browse Shop");replies[2].click();assert.match(elements.line.textContent,/3,000 credits/);replies[1].click();assert.equal(openedPanel,"shop");assert.equal(state.activeShop,"pin-stall");closePanel();exit();
   // Phoebe's two-part treasure advice is available after any guide.
   beginInteraction("host");updateInteraction(.05);assert.equal(elements.speaker.textContent,"Phoebe");
   assert.equal(span.textContent,"Guest Services");assert.match(elements.line.textContent,/Hiya!/);
@@ -77,5 +80,5 @@ const result=new Function("assert","B","shopForGuide","guideLayout","guideDirect
   closePanel();assert.equal(document.activeElement,replies[1]);replies[3].click();updateInteraction(.05);assert.equal(interaction,null);assert(camera.attached);
   beginInteraction("guide",admission);updateInteraction(.05);assert(replies[0].classList.contains("hidden"));assert(replies[0].disabled);exit();
   return releases;
-`)(assert,B,shopForGuide,guideLayout,guideDirections,atAdmission);
+`)(assert,B,shopForGuide,guideLayout,guideDirections,atAdmission,()=>anniversaryDialogue(Date.parse("2027-01-01T12:00:00Z")));
 console.log("PASS actual guide dialogue controller: free entry guard, Phoebe pirate key/route/prizes, hidden replies, quest return, Escape, control releases:",result);

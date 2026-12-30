@@ -1,3 +1,4 @@
+import {anniversaryStock,anniversarySaleActive} from "../models/pins/anniversary.js?v=1";
 // Shop placement and existing merchandise; authoritative prices match the
 // previous stores and backend. Only the catalogue presentation changes.
 import {clothing,slots} from "../wardrobe.js?v=character-master1";
@@ -24,16 +25,17 @@ export const stores=Object.freeze({
  gifts:{name:"Castle Gifts",location:"Castle Courtyard",intro:"Bring home a royal park keepsake.",pins:[["gifts-pin",openPrice,"A castle courtyard souvenir.",false]],clothes:"all"},
  bakery:{name:"Market Street Bakery",location:"Main Street, U.S.A.",intro:"A sweet little keepsake.",pins:[["bakery-pin",openPrice,"A bakery enamel pin.",false]]}
 });
-export function catalogueFor(id,pinById,fortunePin){
+export function catalogueFor(id,pinById,fortunePin,now=Date.now()){
  const store=stores[id];if(!store)return null;
- const pins=store.pins.map(([pid,price,detail,featured])=>{const p=pinById(pid);return p?{id:pid,name:p.name,kind:"pin",price,detail,featured,rarity:p.rarity}:null}).filter(Boolean);
+ const offered=id==="pin-stall"?[...anniversaryStock(now),...store.pins]:store.pins;
+ const pins=offered.map(([pid,price,detail,featured])=>{const p=pinById(pid);return p?{id:pid,name:p.name,kind:"pin",price,detail,featured,rarity:p.rarity}:null}).filter(Boolean);
  const garments=Object.entries(clothing).filter(([cid,c])=>c[3]>0&&(store.clothes==="all"||store.clothes?.includes(cid))).map(([cid,[slot,style,name,price,color]])=>({id:cid,kind:"clothing",slot,style,name,price,color,featured:["royal","letter","roses","coat"].includes(cid),detail:(slots[slot]||"Clothing")+" · Wear from your Character page."}));
  const rewards=id==="emporium"&&fortunePin?[{id:fortunePin.id,name:fortunePin.name,kind:"reward",featured:true,detail:"Esmeralda’s first-visit reward. Speak to her for a fortune, 40 Park Coins and this exclusive enamel pin."}]:[];
- return {...store,items:[...pins,...garments,...rewards]};
+ return {...store,intro:id==="pin-stall"&&anniversarySaleActive(now)?"Special two-week 25th Anniversary release · 500 credits per individual pin. Available through 13 January (UK time). "+store.intro:store.intro,items:[...pins,...garments,...rewards]};
 }
 export function shopForGuide(g){
  if(!g||g.fortune)return null;
- if(g.lobby)return "hotel";if(g.caseys)return "caseys";if(g.storybook)return "storybook";
+ if(g.pinStall)return "pin-stall";if(g.lobby)return "hotel";if(g.caseys)return "caseys";if(g.storybook)return "storybook";
  if(g.shopkeeper)return g.boutique?"boutique":g.disneyCo?"disneyCo":g.candy?"candy":"emporium";
  return null;
 }

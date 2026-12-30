@@ -1,13 +1,13 @@
 // Public, static read-only view built from the same registry and shop
 // definitions the live game uses. No accounts, wallet, inventory, or RPCs.
 import {PIRATE_TREASURE_PIN_IDS} from '../pirates-treasure/protocol.js?v=1';
-import {pinCatalog,pinById} from './catalogue.js?v=junglesafari1';
-import {catalogueFor,stores,shopFallbackOnly} from '../../ui/shop-catalogue.js?v=pinguide1';
+import {pinCatalog,pinById} from './catalogue.js?v=anniversary1';
+import {catalogueFor,stores,shopFallbackOnly} from '../../ui/shop-catalogue.js?v=anniversary1';
 export const AVAILABILITY=Object.freeze({buyable:'In shops now',fallback:'Legacy / fallback shop',reward:'Earn in game',unavailable:'Not currently obtainable'});
-export function pinGuideEntries(){
+export function pinGuideEntries(now=Date.now()){
  const offersByPin=new Map();
  for(const [shopId,shop] of Object.entries(stores)){
-  const c=catalogueFor(shopId,pinById,pinById('esmeralda-pin'));
+  const c=catalogueFor(shopId,pinById,pinById('esmeralda-pin'),now);
   for(const item of c?.items??[]){
    if(item.kind!=='pin')continue;
    const offer={shopId,shop:shop.name,location:shop.location,price:item.price,detail:item.detail,fallbackOnly:shopFallbackOnly(shopId)};

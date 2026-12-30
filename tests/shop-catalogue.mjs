@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {anniversaryPinsById} from '../models/pins/anniversary.js';
 import {buyablePinsById} from '../models/pins/buyable-collection.js';
 import {catalogueFor,shopForGuide,stores} from '../ui/shop-catalogue.js';
 const pinById=id=>({id,name:id,rarity:'Collectible'});
@@ -11,7 +12,7 @@ const expected={
  cafe:[['cafe-pin',50]],arcade:[['arcade-pin',90]],gifts:[['gifts-pin',50]],bakery:[['bakery-pin',50]]
 };
 for(const [id,list] of Object.entries(expected)){
- const c=catalogueFor(id,pinById,fortune);assert.deepEqual(c.items.filter(i=>i.kind==='pin'&&!Object.hasOwn(buyablePinsById,i.id)).map(i=>[i.id,i.price]),list,id);
+ const c=catalogueFor(id,pinById,fortune);assert.deepEqual(c.items.filter(i=>i.kind==='pin'&&!Object.hasOwn(buyablePinsById,i.id)&&!Object.hasOwn(anniversaryPinsById,i.id)).map(i=>[i.id,i.price]),list,id);
  assert(!c.items.some(i=>!['pin','clothing','reward'].includes(i.kind)));
  assert.equal(c.items.filter(i=>i.kind==='reward').length,id==='emporium'?1:0);
 }
