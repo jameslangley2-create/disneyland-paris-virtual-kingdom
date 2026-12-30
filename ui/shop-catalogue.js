@@ -37,3 +37,10 @@ export function shopForGuide(g){
  if(g.shopkeeper)return g.boutique?"boutique":g.disneyCo?"disneyCo":g.candy?"candy":"emporium";
  return null;
 }
+
+// Source of truth for outdoor point-of-sale locations. Full Main Street has
+// Discovery Arcade; three legacy counters exist only in the fallback world.
+const fullOutdoor=Object.freeze([{id:"arcade",x:-27.5,z:10,name:"Discovery Arcade souvenirs"}]);
+const fallbackOutdoor=Object.freeze([{id:"cafe",x:-17,z:22,name:"Café Belle"},{id:"arcade",x:17,z:22,name:"Discovery Arcade"},{id:"gifts",x:-17,z:39,name:"Castle Gifts"},{id:"bakery",x:17,z:39,name:"Market Street Bakery"}]);
+export const outdoorShopPoints=fullMainStreet=>fullMainStreet?fullOutdoor:fallbackOutdoor;
+export const shopFallbackOnly=id=>fallbackOutdoor.some(s=>s.id===id)&&!fullOutdoor.some(s=>s.id===id);

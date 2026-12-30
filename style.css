@@ -486,3 +486,8 @@
 
 #emporium-action{background:linear-gradient(135deg,#fff0c8,#d4a45b);color:#34534a}
 #game-shell:is(.interacting,.panel-open,.profile-open) > #emporium-action{display:none!important}
+
+/* Public collection guide, reachable without account sign-in. */
+.title-footer .title-pin-guide{display:inline-flex;align-items:center;min-height:44px;padding:6px 5px;color:#edcf8c;text-decoration:none;font:700 13px system-ui;white-space:nowrap}
+.title-footer .title-pin-guide:hover,.title-footer .title-pin-guide:focus-visible{text-decoration:underline}
+@media(max-width:440px){.title-footer{gap:6px}.title-footer .title-pin-guide{font-size:11px;padding:6px 2px}}

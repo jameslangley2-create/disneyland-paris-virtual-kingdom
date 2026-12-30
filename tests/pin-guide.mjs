@@ -1,0 +1,17 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {pinCatalog,pinById,pinArtwork} from '../models/pins/catalogue.js';
+import {pinGuideEntries,filterPins,AVAILABILITY} from '../models/pins/guide.js';
+import {catalogueFor,stores,outdoorShopPoints} from '../ui/shop-catalogue.js';
+import {FIREWORK_REWARDS,KEY_SCORE} from '../models/fireworks/progression.js';
+import {characters} from '../models/character-master/quest.js';
+const all=pinGuideEntries();assert.equal(all.length,Object.keys(pinCatalog).length);assert.deepEqual(new Set(all.map(p=>p.id)),new Set(Object.keys(pinCatalog)));assert.equal(pinById('__proto__'),null);
+for(const p of all){assert(p.name&&p.rarity&&p.series&&p.source);assert(pinArtwork(p.pin).includes('pin-art'));assert(Object.hasOwn(AVAILABILITY,p.availability));for(const offer of p.offers){const item=catalogueFor(offer.shopId,pinById,pinById('esmeralda-pin')).items.find(i=>i.id===p.id);assert(item&&item.price===offer.price);assert(p.places.includes(offer.shop));}if(p.availability==='reward')assert(p.unlock&&p.places.length&&p.prices.length===0);}
+const stock=new Set(Object.keys(stores).flatMap(s=>catalogueFor(s,pinById,pinById('esmeralda-pin')).items.filter(i=>i.kind==='pin').map(i=>i.id)));assert.deepEqual(new Set(all.filter(p=>p.offers.length).map(p=>p.id)),stock);assert(stock.size>0);
+assert(all.some(p=>p.availability==='buyable'));assert(all.some(p=>p.availability==='reward'));assert(all.some(p=>p.availability==='unavailable'));assert.equal(all.filter(p=>p.source==='Wiki source artwork').length,Object.values(pinCatalog).filter(p=>p.artwork?.startsWith('./wiki-originals/')).length);
+assert.deepEqual(outdoorShopPoints(true).map(s=>s.id),['arcade']);for(const id of ['bakery-pin','cafe-pin','gifts-pin'])assert.equal(all.find(p=>p.id===id).availability,'fallback');
+for(const r of FIREWORK_REWARDS){const p=all.find(p=>p.id===r.id);assert.equal(p.rewardKind,'game');assert(p.unlock.includes(r.score?r.score.toLocaleString('en-GB'):r.golds?String(r.golds):KEY_SCORE.toLocaleString('en-GB')));}
+for(const [,name] of characters)assert(all.find(p=>p.id==='character-master-pin').unlock.includes(name));assert.equal(filterPins(all,{query:'aladdin'}).map(p=>p.id).join(),'vmk-aladdin-pin');assert.equal(filterPins(all,{availability:'reward'}).length,all.filter(p=>p.rewardKind).length);assert.equal(filterPins(all,{origin:'Wiki source artwork'}).length,all.filter(p=>p.source==='Wiki source artwork').length);assert(filterPins(all,{where:'The Emporium'}).some(p=>p.id==='main-street-usa-pin'));assert.equal(filterPins(all,{query:'not existing'}).length,0);
+const priceHigh=filterPins(all,{sort:'price-high'});assert.equal(priceHigh.at(-1).prices.length,0);const priceLow=filterPins(all,{sort:'price-low'});const buyable=all.filter(p=>p.prices.length).map(p=>p.prices[0]);assert.equal(priceLow[0].prices[0],Math.min(...buyable));assert.equal(priceHigh[0].prices[0],Math.max(...buyable));
+const game=readFileSync(new URL('../game.js',import.meta.url),'utf8'),page=readFileSync(new URL('../ui/pin-guide-page.js',import.meta.url),'utf8');assert(!game.includes('const pinCatalog='));assert(game.includes('import {pinById,pinArtwork}'));assert(page.includes('import {pinArtwork}'));assert(game.includes('outdoorShopPoints(!!world.mainStreet)'));
+console.log('PASS shared catalogue '+all.length+' pins; '+stock.size+' stocked SKUs; exact reward metadata, source artwork, dynamic filters/sort, game and guide use same renderer.');
