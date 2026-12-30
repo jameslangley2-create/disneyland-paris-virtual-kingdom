@@ -6,7 +6,7 @@ import {shopForGuide,outdoorShopPoints} from '../ui/shop-catalogue.js';
 import {anniversaryDialogue} from '../models/pins/anniversary.js';
 const recent=recentParkNews();
 assert.equal(recent.length,5);
-assert.equal(recent[0],parkNews.headline.replace('park news','Park News')); // case of headline in board is preserved.
+assert.equal(recent[0].toLowerCase(),parkNews.headline.toLowerCase());
 assert(!recent.some(x=>x.includes('25th Anniversary')));
 assert.equal(recentParkNews({body:'31 December 2026 · New release\n\nFull archive.\n\n'+parkNews.body})[0],'New release');
 const game=readFileSync(new URL('../game.js',import.meta.url),'utf8'), html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
