@@ -53,9 +53,10 @@ import {buildHotel,prepareHotel} from "./models/fantasia-hotel/hotel.js?v=3";
 import {buildHotelLobby,buildLobbyEntrance} from "./models/hotel-lobby/lobby.js?v=1";
 import {room as lobbyRoom,roomSpawn,lobbyReturn,lobbyEntry,lobbyBlocks,lobbyEntryBlocks,nearLobbyEntry,nearLobbyExit,indoorCameraRadius,drawLobbyMap} from "./models/hotel-lobby/layout.js?v=map2";
 import { finishEsplanade } from "./esplanade-materials.js?v=03";
+import {attachRiggedGuest,getLanyardVisible,setLanyardVisible} from "./models/guest/rigged/actor.js?v=1";
 import {createExplorer,prepareClassic} from "./avatar.js?v=encounters2";
-import {parkNews} from "./models/esplanade/park-news.js?v=zoneaudio2";
-import {pavilionClock,newsPoster,standards} from "./models/esplanade/details.js?v=zoneaudio2";
+import {parkNews} from "./models/esplanade/park-news.js?v=rigged-avatar1";
+import {pavilionClock,newsPoster,standards} from "./models/esplanade/details.js?v=rigged-avatar1";
 import {amongFlowers} from "./models/esplanade/court.js";
 import {buildFountain,fountainRadius} from "./models/esplanade/fontaine.js?v=seats1";
 import {buildPinCart,cart} from "./models/pin-cart/cart.js?v=seats1";
@@ -74,12 +75,12 @@ import {createWorldMusic,inMusicArea} from "./audio/room-music.js?v=3";
 import {onlineConfig} from "./online/config.js?v=social-profile1";
 import {createAccountController} from "./online/account.js?v=progress1";
 import {createSocialPresence} from "./online/social-presence.js?v=peer-avatar1";
-import {createPeerAvatar} from "./online/peer-avatar.js?v=1";
+import {createPeerAvatar} from "./online/peer-avatar.js?v=rigged-avatar1";
 import {createSocialUI} from "./online/social-ui.js?v=park-social-dock1";
-import {createCharacterProfile} from "./ui/character-profile.js?v=zoneaudio1";
+import {createCharacterProfile} from "./ui/character-profile.js?v=rigged-avatar1";
 import {renderEmporiumShop} from "./ui/emporium-shop.js?v=1";
 import {normalizeProfile,applyAccountEconomy,createOperationQueue} from "./online/progress.js?v=1";
-import {createMeetGreets,greetingIds} from "./models/meet-greets/meet-greets.js?v=encounters2";
+import {createMeetGreets,greetingIds} from "./models/meet-greets/meet-greets.js?v=rigged-avatar1";
 import {meetHandlers,meetQueues} from "./models/meet-greets/queues.js?v=encounters2";
 import {guideLayout,guideBlocks,nearestGuide,guideDirections,guideInRange} from "./models/park-guides/layout.js?v=station3";
 
@@ -93,6 +94,7 @@ prepareHotel();
 prepareBespokeAssets();
 const avatarLab=new URLSearchParams(location.search).get("avatarLab");
 const studioRequested=avatarLab==="studio";
+const riggedGuestEnabled=avatarLab!=="1"&&avatarLab!=="classic"&&!studioRequested;
 const useGuest=avatarLab!=="1"&&avatarLab!=="classic";
 let anatomicalFactory=null,studio=null;
 if(!useGuest)await prepareClassic();
@@ -200,6 +202,7 @@ if(studio){
   Object.assign(appearance,studio.options);
   for(const [key,values] of Object.entries(studio.options))state.avatar[key]=values[0];
   Object.assign(state.avatar,studio.defaults);
+  if(riggedGuestEnabled)state.avatar.hairStyle="classic";
   equip(state.avatar,kits[0].items,{hat:"none"});
 }
 const shadeNames={skin:["Porcelain","Ivory","Warm beige","Caramel","Golden tan","Chestnut","Deep brown","Espresso"],hair:["Black","Brown","Auburn","Blonde","Silver"]};
@@ -561,7 +564,7 @@ function createDetailedAvatar(scene,player,staffLook=null){
   try{
     if(staffLook)return createExplorer(scene,player,staffLook,true,studio);
     const parts=createExplorer(scene,player,state.avatar,false,studio);
-    return anatomicalFactory?anatomicalFactory(scene,parts,state.avatar):parts;
+    return anatomicalFactory?anatomicalFactory(scene,parts,state.avatar):attachRiggedGuest(scene,player,parts,state.avatar,{enabled:riggedGuestEnabled});
   }catch(error){
     discard();
     if(staffLook)return createExplorer(scene,player,staffLook,true);
@@ -1437,7 +1440,7 @@ function startOnlineWorld(){
       onClose:()=>{el("game-shell").classList.remove("social-open");releaseAllControls();jumpQueued=false;if(!characterProfile?.isOpen()&&creator.classList.contains("hidden"))canvas.focus({preventScroll:true});}
     });
     multiplayer=createSocialPresence({client:account.client,user:account.session.user,world,
-      rigFactory:(scene,look,onPick,detail)=>createPeerAvatar(scene,look,onPick,{...detail,studio}),
+      rigFactory:(scene,look,onPick,detail)=>createPeerAvatar(scene,look,onPick,{...detail,studio,rigged:riggedGuestEnabled}),
       onStatus:status=>{const st=status?.state;accountStatus=st==="online"?"Online · "+(status.peers+1)+" nearby":st==="indoors"?"Online · indoors":st==="unavailable"?"Social features unavailable":st==="offline"?"Online · disconnected":"Connecting…";if(st==="unavailable"||st==="offline")socialUI?.setEnabled(false);displayAccountStatus();},
       onData:data=>{socialUI?.setEnabled(true);socialUI?.setData(data);},
       onPeer:peer=>{if(worldControlsAvailable())socialUI?.showPeer(peer);}
@@ -2194,7 +2197,7 @@ function drawZoneMap(canvas,zoom=1,mini=false){
    }
 
 }
-function characterProfileData(){return {avatar:{...state.avatar},coins:state.coins,displayedPins:[...state.displayedPins],activePin:state.activePin,items:owned(state)};}
+function characterProfileData(){return {avatar:{...state.avatar},coins:state.coins,displayedPins:[...state.displayedPins],activePin:state.activePin,items:owned(state),lanyardVisible:getLanyardVisible()};}
 function openCharacterProfile(){
   if(snowWhiteSession||fireworksUI?.isOpen())return;
   if(!state.avatar.starter||!worldEntered)return openCreator();
@@ -2203,7 +2206,7 @@ function openCharacterProfile(){
   if(!characterProfile)characterProfile=createCharacterProfile({
     host:el("game-shell"),onPreview:canvas=>initAvatarPreview(canvas),
     onClose:()=>{disposeAvatarPreview();releaseAllControls();jumpQueued=false;el("game-shell").classList.remove("profile-open");el("touch-controls").classList.remove("hidden");canvas.focus({preventScroll:true});},
-    onEdit:()=>openCreator("appearance"),onWardrobe:()=>openCreator("wardrobe"),onSettings:openGameSettings,
+    onEdit:()=>openCreator("appearance"),onWardrobe:()=>openCreator("wardrobe"),onSettings:openGameSettings,onLanyardToggle:riggedGuestEnabled?()=>{setLanyardVisible(!getLanyardVisible());world.avatarParts.setLanyard?.(getLanyardVisible());previewParts?.setLanyard?.(getLanyardVisible());characterProfile.update(characterProfileData());}:null,
     onNavigate:type=>openPanel(type==="quests"?"quest":type==="character"?"avatar":type),
     renderPin:id=>pinById(id)?pinArtwork(pinById(id),"small"):""
   });

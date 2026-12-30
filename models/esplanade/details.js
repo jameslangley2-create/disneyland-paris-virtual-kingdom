@@ -1,4 +1,4 @@
-import {parkNews} from "./park-news.js?v=zoneaudio2";
+import {parkNews} from "./park-news.js?v=rigged-avatar1";
 // Painted lettering and the Paris clock are drawn locally, so a blocked font
 // or artwork request cannot leave an empty panel in the courtyard.
 const tau=Math.PI*2;

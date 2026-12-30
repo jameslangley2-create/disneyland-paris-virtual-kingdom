@@ -61,7 +61,7 @@ export function applyGuestMeetPose(parts,g,mode,time,{reduceMotion=false,capture
    parts.legPivots?.[i]?.rotation.set(-.02,0,side*.045);parts.kneePivots?.[i]?.rotation.set(.04,0,0);parts.ankles?.[i]?.rotation.set(-.02,0,0);
   }
  }
- parts.syncPoseJoints?.();
+ parts.syncPoseJoints?.();parts.setMeetPose?.(mode,capture||reduceMotion);
 }
 export function createMeetGreets({world,state,canvas,engine,canStart,releaseControls,onReward,onToast,claimOnline=()=>false,onClaim,reduceMotion=()=>false,doc=document}){
  const B=BABYLON,shell=doc.getElementById("game-shell");
@@ -169,7 +169,7 @@ export function createMeetGreets({world,state,canvas,engine,canStart,releaseCont
   if(world.avatarParts?.torsoRig?.rotation)world.avatarParts.torsoRig.rotation.set(0,0,0);
   if(world.avatarParts?.head?.rotation)world.avatarParts.head.rotation.z=0;
   if(world.avatarParts?.root?.position){world.avatarParts.root.position.x=0;world.avatarParts.root.position.y=a.baseY;}
-  world.avatarParts?.updatePose?.(0,0,false,false,0);
+  world.avatarParts?.clearMeetPose?.();world.avatarParts?.updatePose?.(0,0,false,false,0);
   a.g.updatePose?.(0,{photo:false,reduceMotion:reduceMotion(),player:world.player.position});queues.setEnabled(true);shell.classList.remove("meet-posing");panel.classList.add("hidden");canvas.focus({preventScroll:true});
  }
  function capture(){

@@ -64,7 +64,7 @@ function thumb(slot,a,empty){
  svg.innerHTML=p;if(empty)svg.classList.add("vkcp-thumb-empty");return svg;
 }
 
-export function createCharacterProfile({host,onPreview,onClose,onEdit,onWardrobe,onSettings,onNavigate,renderPin}={}){
+export function createCharacterProfile({host,onPreview,onClose,onEdit,onWardrobe,onSettings,onLanyardToggle,onNavigate,renderPin}={}){
  if(!host)throw new TypeError("Character profile requires a host");
  let opened=false, priorFocus=null, data={}, destroyed=false;
  const root=make("section","vkcp");root.hidden=true;root.setAttribute("role","dialog");root.setAttribute("aria-modal","true");root.setAttribute("aria-label","Character profile");
@@ -93,6 +93,7 @@ export function createCharacterProfile({host,onPreview,onClose,onEdit,onWardrobe
  pinHeading.append(pinTitle,pinCount);pinSection.append(pinHeading,pinBoard);
  const actions=make("div","vkcp-actions");
  for(const [label,i,fn] of [["Edit appearance","edit",onEdit],["Wardrobe","wardrobe",onWardrobe],...onSettings?[["Settings","settings",onSettings]]:[]]){const b=button("vkcp-action","",()=>action(fn));b.append(icon(i),make("span","",label));actions.append(b);}
+ const toggleLanyard=onLanyardToggle?button("vkcp-action","Hide wearable lanyard",()=>onLanyardToggle()):null;if(toggleLanyard)actions.append(toggleLanyard);
  frame.append(mast,stage,pinSection,actions);scroll.append(header,frame);
  const nav=make("nav","vkcp-nav");nav.setAttribute("aria-label","Park menus");
  for(const [label,value] of [["Character","character"],["Lanyard","lanyard"],["Backpack","backpack"],["Quests","quests"],["Map","map"]]){
@@ -102,6 +103,7 @@ export function createCharacterProfile({host,onPreview,onClose,onEdit,onWardrobe
  root.append(scroll,nav);host.append(root);
  function update(next={}){
   if(destroyed)return;data={...data,...next};const a=data.avatar||{}, pins=Array.isArray(data.displayedPins)?data.displayedPins.filter(id=>typeof id==="string"):[];
+  if(toggleLanyard)toggleLanyard.textContent=data.lanyardVisible===false?"Show wearable lanyard":"Hide wearable lanyard";
   name.textContent=clean(a.name)||"Park Guest";coinsValue.textContent=Number.isFinite(data.coins)?Math.max(0,Math.floor(data.coins)).toLocaleString("en-GB"):"—";
   for(const s of slotElements){
    const detail=s.id==="face"?title(a.face||"Face")+(a.beard&&a.beard!=="none"?" · "+title(a.beard):""):s.id==="lanyard"?pins.length+" displayed":slotName(a,s.key);
