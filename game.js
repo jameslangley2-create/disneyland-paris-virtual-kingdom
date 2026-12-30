@@ -1,4 +1,4 @@
-import {mountPortal} from "./ui/portal/portal.js?v=1";
+import {mountPortal} from "./ui/portal/portal.js?v=2";
 import {createJungleCruise} from "./models/jungle-cruise/game.js?v=3d1";
 import {buildJunglePortal,buildJungleDockRoom} from "./models/jungle-cruise/dock.js?v=dockroom1";
 import {dock,nearDock,dockReturn,dockBlocks,jungleDockRoom,jungleDockSpawn,jungleRoomBlocks,jungleDockCameraRadius,nearJungleDockExit,nearJungleBoarding,drawJungleDockMap} from "./models/jungle-cruise/dock-layout.js?v=1";

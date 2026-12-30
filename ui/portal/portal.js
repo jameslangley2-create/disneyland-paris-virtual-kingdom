@@ -2,6 +2,7 @@
 // Authentication, profile readiness, recovery and entry remain owned by account.js / entry-gate.js.
 export function mountPortal({getAccount,news,doc=document}){
  const el=id=>doc.getElementById(id),form=el('portal-login'),email=el('portal-email'),password=el('portal-password'),submit=el('portal-sign-in'),forgot=el('portal-forgot'),action=el('account-action'),entryButton=el('click-to-play'),dialog=el('portal-dialog'),body=el('portal-dialog-content'),title=el('portal-dialog-title'),playButton=el('portal-play');
+ form.dataset.portalMounted='1';
  let view=null,submitting=false,dialogEpoch=0;
  function update(entry){
   view=entry;
