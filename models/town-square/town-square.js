@@ -4,7 +4,7 @@ import {installBespokeAsset} from '../bespoke/assets.js?v=station3';
 import {townSquare,bandstand,bandstandSteps,flagGarden,cityHall,hallPorch,hallApproach,townLamps} from './layout.js?v=parismeets1';
 export function buildTownSquare(scene,shadows){
  const B=BABYLON,V=B.Vector3,Q=B.Quaternion,root=new B.TransformNode('paris-town-square',scene);
- const colors={ivory:'#f5e5cc',cream:'#dfc8a0',gold:'#c0a05d',stone:'#bcad96',stoneDark:'#8e7e6c',brick:'#ad6056',brickDark:'#82473e',green:'#285f52',roof:'#386e60',roofDark:'#274633',slate:'#3b5266',ink:'#283e3d',window:'#527488',dark:'#3b3733',earth:'#64513c',leaf:'#447448',leafLight:'#71934b',red:'#ae3f4b',rose:'#d86d91',yellow:'#efc767',flowerWhite:'#f8e7c3',paveA:'#b49680',paveB:'#bb9e87',paveC:'#bda28e',paveD:'#c2a38b',paveJoint:'#967b67'};
+ const colors={ivory:'#f5e5cc',cream:'#dfc8a0',gold:'#c0a05d',stone:'#bcad96',stoneDark:'#8e7e6c',brick:'#ad6056',brickDark:'#82473e',green:'#285f52',roof:'#386e60',roofDark:'#274633',slate:'#3b5266',ink:'#283e3d',window:'#527488',dark:'#3b3733',earth:'#64513c',leaf:'#447448',leafLight:'#71934b',red:'#ae3f4b',rose:'#d86d91',yellow:'#efc767',flowerWhite:'#f8e7c3',paveA:'#bc9076',paveB:'#c3a082',paveC:'#ccaa8b',paveD:'#b0846e',paveJoint:'#8e7564'};
  const mats={},townBatches=new Map();let batches=townBatches;
  for(const [k,col] of Object.entries(colors)){const m=mats[k]=new B.StandardMaterial('town-'+k,scene);m.diffuseColor=B.Color3.FromHexString(col);m.specularColor=new B.Color3(.07,.07,.07);if(['gold','green','window'].includes(k)){m.specularColor.set(.26,.26,.26);m.specularPower=50;}if(k==='flowerWhite')m.emissiveColor.set(.16,.13,.07);}
  const unit=B.VertexData.CreateBox({size:1}),cylinders=new Map(),ball=B.VertexData.CreateSphere({diameter:1,segments:5});

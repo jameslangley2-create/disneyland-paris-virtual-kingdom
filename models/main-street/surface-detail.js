@@ -7,8 +7,8 @@ function hash(x,y,s=1){let n=Math.imul(x+173,374761393)^Math.imul(y+271,66826526
 function noise(u,v,n,seed){const x=u*n,y=v*n,i=Math.floor(x),j=Math.floor(y),a=x-i,b=y-j,s=a*a*(3-2*a),t=b*b*(3-2*b),x0=mod(i,n),x1=mod(i+1,n),y0=mod(j,n),y1=mod(j+1,n);return (hash(x0,y0,seed)*(1-s)+hash(x1,y0,seed)*s)*(1-t)+(hash(x0,y1,seed)*(1-s)+hash(x1,y1,seed)*s)*t;}
 const lerp=(a,b,t)=>a+(b-a)*t;
 const profiles={
- road:{cols:12,rows:24,seed:62,joint:.018,bevel:.055,grout:[141,125,117],colours:[[189,148,133],[173,137,128],[182,141,127],[164,128,120],[196,158,145],[178,151,141],[187,153,143],[175,139,124]],bump:.43},
- sidewalk:{cols:8,rows:8,seed:17,joint:.012,bevel:.041,grout:[150,141,127],colours:[[213,196,168],[202,186,161],[219,203,177],[199,183,159],[210,196,176],[205,192,169]],bump:.31},
+ road:{cols:12,rows:24,seed:62,joint:.018,bevel:.055,grout:[115,98,88],colours:[[184,134,112],[173,118,100],[192,145,120],[162,112,98],[203,158,133],[178,133,117],[188,140,122],[169,121,106]],bump:.43},
+ sidewalk:{cols:8,rows:8,seed:17,joint:.012,bevel:.041,grout:[143,131,113],colours:[[219,204,177],[207,188,161],[229,211,184],[203,185,158],[221,199,172],[209,191,168]],bump:.31},
  brick:{cols:8,rows:16,seed:33,joint:.034,bevel:.072,grout:[178,173,163],colours:[[229,224,217],[221,216,208],[236,231,224],[209,204,197],[225,220,211],[232,227,219]],bump:.50},
  paint:{cols:1,rows:10,seed:105,joint:.022,bevel:.075,grout:[194,189,182],colours:[[235,233,226],[229,225,217],[236,232,223]],bump:.24}
 };

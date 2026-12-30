@@ -29,7 +29,7 @@ export function buildStreetGreenery(scene,root,lamps,compact=false){
  }
  function oval(k,x,y,z,rx,ry,rz,col){append(k,Math.max(rx,ry,rz)<.16?petal:sphere,x,y,z,rx*2,ry*2,rz*2,col);}
  function cub(k,x,y,z,w,h,d,col){append(k,box,x,y,z,w,h,d,col);}
- const greens=['#476b39','#527944','#608548','#789554','#38633f','#496e3d','#66894b'],browns=['#695546','#786454','#51483c'];
+ const greens=['#396b37','#4f8244','#62974a','#8ca85b','#285d37','#48763c','#719748'],browns=['#695546','#786454','#51483c'];
  for(const [j,t] of streetTrees.entries()){
   const {x,z}=t,offset=j*.41;
   // Root flare, tapered trunk, and forked branches visible beneath the canopy.
@@ -65,7 +65,7 @@ export function buildStreetGreenery(scene,root,lamps,compact=false){
  // Victorian lamps in the actual Paris park support suspended magenta
  // petunia baskets. Each basket is attached to the existing lamp at head-
  // clear height, so it doesn't create a new walking obstruction.
- const flowers=['#e04b86','#ee83bc','#ce3679','#f4aacd','#b93d83','#df58a3'];
+ const flowers=['#ed3b87','#f592c7','#d92c7a','#fbe2ad','#b12470','#f4dce8'];
  for(const [j,l] of lamps.entries())for(const d of [-1,1]){
   const x=l.x,z=l.z+d*.47,basketY=2.99;
   rod('ironwork',[l.x,2.72,l.z],[x,3.12,z],.027,'#2c554a');

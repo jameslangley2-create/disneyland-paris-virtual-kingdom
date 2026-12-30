@@ -52,7 +52,7 @@ import {pond,floral,hotelApron,gardenApproachPaths,sideGalleryPaths,sideBeds,par
 import {buildAdmission} from "./models/admission/admission.js?v=station3";
 import {planAdmissionApproach,createPassScan,scanDuration,accessibleScanDuration} from "./models/admission/pass-scan.js?v=1";
 import {buildRailwayDetail} from "./models/admission/railway-detail.js?v=station3";
-import {buildTownSquare} from "./models/town-square/town-square.js?v=parismeets1";
+import {buildTownSquare} from "./models/town-square/town-square.js?v=streetlife1";
 import {buildTownSquareStreetscape,townSquareStreetscapeBlocks,storybookStore,transportationCompany} from "./models/town-square/streetscape.js?v=shopfront1";
 import {buildStorybookRoom} from "./models/storybook/room.js?v=2";
 import {storyRoom,storySpawn,storyBookseller,storyBlocks,storyCameraRadius,drawStoryMap} from "./models/storybook/layout.js?v=price50";
@@ -70,8 +70,8 @@ import {room as lobbyRoom,roomSpawn,lobbyReturn,lobbyEntry,lobbyBlocks,lobbyEntr
 import { finishEsplanade } from "./esplanade-materials.js?v=03";
 import {getLanyardVisible,setLanyardVisible} from "./models/guest/rigged/actor.js?v=1";
 import {createExplorer,prepareClassic} from "./avatar.js?v=motors1";
-import {parkNews,recentParkNews} from "./models/esplanade/park-news.js?v=pinbook1";
-import {pavilionClock,newsPoster,standards} from "./models/esplanade/details.js?v=pinbook1";
+import {parkNews,recentParkNews} from "./models/esplanade/park-news.js?v=streetlife1";
+import {pavilionClock,newsPoster,standards} from "./models/esplanade/details.js?v=streetlife1";
 import {amongFlowers} from "./models/esplanade/court.js";
 import {buildAdvertisingBoards,advertisingBlocks,advertisingCameraRadius} from "./models/esplanade/advertising.js?v=piratead1";
 import {buildFountain,fountainRadius} from "./models/esplanade/fontaine.js?v=seats1";
@@ -79,7 +79,7 @@ import {buildPinCart,cart} from "./models/pin-cart/cart.js?v=seats1";
 import {buildParkGuides,updateParkGuides} from "./models/park-guides/guides.js?v=motors1";
 import {phoebeCartoonLook,applyCartoonPhoebe} from "./models/park-guides/cartoon-wardrobe.js?v=motors1";
 import {makeDetailTextures} from "./models/main-street/surface-detail.js?v=1";
-import {street,buildMainStreetGround,streetGroundBlocks} from "./models/main-street/street-ground.js?v=station3";
+import {street,buildMainStreetGround,streetGroundBlocks} from "./models/main-street/street-ground.js?v=streetlife1";
 import {mainStreetBuildings,mainStreetFacadeBlocks} from "./models/main-street/facade-layout.js?v=1";
 import {buildMainStreetFacades} from "./models/main-street/facades.js?v=motors1";
 import {buildMainStreetArcades} from "./models/main-street/arcades.js?v=2";
@@ -1017,7 +1017,7 @@ for(const side of [-1,1]){
   // outside world. No scene changes, teleporting or purchase required.
   try{
     mainStreet=buildMainStreetFacades(scene,shadows);
-    buildMainStreetGround(scene,paving,shadows);
+    buildMainStreetGround(scene,paving,shadows,()=>prefs.motion||!!window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches);
     arcades=buildMainStreetArcades(scene,shadows);
     for(const mesh of scene.meshes.filter(m=>m.name==="main-street-kerb"&&m.position.z<20))mesh.dispose();
   }catch(error){
@@ -1101,7 +1101,7 @@ for(const side of [-1,1]){
     }
   }
   flowerBed(-18,66,4.5,3);flowerBed(18,66,4.5,3);flowerBed(-18,56.6,4.5,3);flowerBed(18,56.6,4.5,3);
-  flowerBed(-10,12,3.5,2.5);flowerBed(10,12,3.5,2.5);
+  if(!mainStreet){flowerBed(-10,12,3.5,2.5);flowerBed(10,12,3.5,2.5);}
   // Low decorative hedges soften the hub edges and frame the central approach.
   for(const side of [-1,1]){
     for(let i=0;i<2;i++){
