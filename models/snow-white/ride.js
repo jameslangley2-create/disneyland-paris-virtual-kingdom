@@ -1,5 +1,5 @@
 import {SNOW_WHITE_DURATION,SNOW_WHITE_ORIGIN,trackLength,sections,sampleSnowWhite,railSamples} from "./layout.js";
-import {buildSnowWhiteScenery} from "./scenery.js";
+import {buildSnowWhiteScenery} from "./scenery.js?v=snowvisual2";
 export {SNOW_WHITE_DURATION,SNOW_WHITE_ORIGIN,sections,sampleSnowWhite,trackLength};
 
 // Lazy construction: caller creates a ride once, only when first entered.
@@ -68,7 +68,7 @@ export function createSnowWhiteRide(scene,{reducedMotion=false,onComplete=()=>{}
     // Neighboring stage preload prevents a pop at each curtain/turn. Other
     // show rooms remain disabled while the guest is elsewhere.
     const mask=S.stages.map((s,i)=>Math.abs(i-idx)<=1||Math.hypot(laneX(s.lane)-current.x,(s.from+s.to)/2-current.z)<13?"1":"0").join("");
-    if(mask!==lastMask){lastMask=mask;S.stages.forEach((s,i)=>{const enable=mask[i]==="1"&&active;s.g.setEnabled(enable);s.light.setEnabled(enable);});}
+    if(mask!==lastMask){lastMask=mask;S.stages.forEach((s,i)=>{const enable=mask[i]==="1"&&active;s.g.setEnabled(enable);for(const l of s.lights||[s.light])l.setEnabled(enable);});}
     for(let i=0;i<S.stages.length;i++){
       const s=S.stages[i];if(mask[i]!=="1")continue;
       const local=Math.max(0,Math.min(1,(current.z-s.from)/(s.to-s.from)));
