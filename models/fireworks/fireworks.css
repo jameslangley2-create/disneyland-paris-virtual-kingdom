@@ -231,3 +231,14 @@
 .fw-result-progress strong{font-size:15px;color:#ffe7aa}.fw-result-progress small{color:#c1d1e5}
 .fw-replay-status{font-size:11px;color:#c7d4e3;margin:8px 0 0;min-height:0}.fw-replay-status:empty{display:none}
 @media(max-width:700px){.fw-rewards-link{font-size:10px;padding:6px 10px}.fw-progress-summary strong{font-size:18px}.fw-result-card{padding:16px 14px}.fw-result-card .fw-medal{width:60px;height:60px;font-size:30px}.fw-result-card .fw-big-score{font-size:39px}.fw-result-stats{margin:10px 0}.fw-result-actions{margin-top:10px}.fw-score-target{font-size:8px!important}}
+
+/* A distinct wearable achievement, not another purchasable pin. */
+.fw-champion-hat-card{display:grid;grid-template-columns:78px minmax(0,1fr);align-items:center;gap:9px;margin:8px 0;padding:10px;border:1px solid #dcb66a88;border-radius:11px;background:linear-gradient(140deg,#332c54,#182039)}
+.fw-champion-hat-card.earned{border-color:#fedb84;background:linear-gradient(140deg,#514068,#242943)}
+.fw-champion-hat-icon{width:78px;height:72px;display:grid;place-items:center;background:radial-gradient(ellipse,#5373aa88,transparent 72%)}
+.fw-champion-hat-icon svg{display:block;width:100%;height:100%;filter:drop-shadow(0 3px 3px #0008)}
+.fw-champion-hat-copy strong{display:block;color:#ffe0a0;font:700 15px/1.25 Georgia,serif}
+.fw-champion-hat-copy small{display:block;color:#c5d1e4;font-size:11px;line-height:1.4;margin:3px 0 4px}
+.fw-champion-hat-steps{display:flex;gap:6px;font-size:19px;line-height:1;color:#7f789a}
+.fw-champion-hat-steps .earned{color:#ffdf8f;text-shadow:0 0 5px #f8b03988}
+.fw-result-progress .fw-streak-result{color:#f8d996}

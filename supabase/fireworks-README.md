@@ -55,3 +55,13 @@ migration. The existing verified score controls the coins paid: zero score is
 earn coins. The attempt ledger accepts the new 0-credit result without
 rewriting historical awards. First-show pin, medals, chest, cooldown,
 authentication, timing validation, and replay idempotency are unchanged.
+
+## Fireworks Champion Hat (2026-12-30)
+Apply `20261230151559_fireworks_champion_hat.sql` after the participation
+migration. The locked-profile RPC counts only newly verified perfect ranked
+runs; completion below 36,000 or active-to-aborted/expired status resets the
+private bounded streak. The fifth perfect run grants the non-purchasable
+`wear:fireworks-champion-hat` wardrobe entry once. Existing completed attempts
+and personal bests are not backfilled. The canonical wardrobe sanitizer gates
+equip by ownership, and the approved social cosmetic allowlist includes the
+new style. No other currency, pin, key or medal reward changes.

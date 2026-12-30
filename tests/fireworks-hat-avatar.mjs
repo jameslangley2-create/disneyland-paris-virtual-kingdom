@@ -1,0 +1,48 @@
+import assert from 'node:assert/strict';
+import {createRequire} from 'node:module';
+import {readFile} from 'node:fs/promises';
+import {resolve} from 'node:path';
+import {clothing,kits,owned,equip,buyClothing} from '../wardrobe.js';
+import {normalizeProgress,completeProgress} from '../models/fireworks/progression.js';
+const require=createRequire(import.meta.url);
+const B=globalThis.BABYLON=require(process.env.BABYLON_LOCAL_JS?resolve(process.env.BABYLON_LOCAL_JS):'babylonjs');
+const network=globalThis.fetch;globalThis.fetch=async url=>new Response(await readFile(new URL(url)));
+const {createExplorer}=await import('../avatar.js');
+const studio=await import('../models/guest/stylised.js');
+const {createPeerAvatar,normalizePeerAppearance}=await import('../online/peer-avatar.js');
+const {normalizePublicCharacter}=await import('../online/public-profile.js');
+const hat='fireworks-champion-hat',style='fireworks champion hat';
+assert.equal(clothing[hat][1],style);assert.equal(clothing[hat][3],0);
+const a={...studio.defaults,gender:'male',face:'oval',glasses:'none',beard:'none',hairStyle:'classic',starter:'park'};
+equip(a,kits[0].items,{hat:'none'});
+const s={avatar:a,ownedItems:[],discoveries:new Set(),coins:99999};
+assert(!owned(s).includes(hat));assert(!buyClothing(s,hat));
+equip(a,owned(s),{...a,hat:style});assert.notEqual(a.hat,style);
+s.ownedItems.push('wear:'+hat);
+equip(a,owned(s),{...a,hat:style});assert.equal(a.hat,style);
+const e=new B.NullEngine(),scene=new B.Scene(e);
+const actor=new B.TransformNode('guest',scene);
+const model=createExplorer(scene,actor,a,false,studio);
+const hatMeshes=()=>model.meshes.filter(m=>m.metadata?.fireworksChampionHat);
+assert.equal(hatMeshes().length,8);
+const all=hatMeshes();for(const m of all){
+ assert(m.isEnabled(),m.name);assert(m.getVerticesData(B.VertexBuffer.PositionKind).every(Number.isFinite));assert(m.getIndices().every(i=>i>=0&&i<m.getTotalVertices()));assert(m.getTotalVertices()>10);
+ assert.equal(m.parent.parent,model.head);
+}
+const vertexTotal=all.reduce((a,m)=>a+m.getTotalVertices(),0);assert(vertexTotal<16000,'material batched lightweight geometry');
+model.apply({...a,hat:'none'});assert(all.every(m=>!m.isEnabled()));
+model.apply({...a,hat:style,hairStyle:'high curls',gender:'female'});assert(all.every(m=>m.isEnabled()));
+assert(model.meshes.filter(m=>/^avatar-(high-curls|swept-coil|textured-tousle|double-bun|hair-bun|bun-wrap|groom-)/.test(m.name)).every(m=>!m.isEnabled()));
+assert.equal(hatMeshes().length,all.length);
+model.wave();for(let i=0;i<10;i++)model.updatePose(.05,3,false,false);
+for(const m of all)assert(m.computeWorldMatrix(true).asArray().every(Number.isFinite));
+const peer=createPeerAvatar(scene,{...a,hat:'none'},()=>{},{studio,highDetail:true});peer.applyLook(a);
+const peerHat=peer.root.getChildMeshes().filter(m=>m.metadata?.fireworksChampionHat);assert.equal(peerHat.length,8);assert(peerHat.every(m=>m.isPickable&&m.actionManager&&m.isEnabled()));
+assert.equal(normalizePeerAppearance(a).hat,style);
+const id='b8c20000-0000-4000-8000-000000000001';assert.equal(normalizePublicCharacter({status:'ok',id,nickname:'Guest',look:a},id).avatar.hat,style);
+peer.applyLook({...a,hat:'none'});assert(peerHat.every(m=>!m.isEnabled()));peer.dispose();
+const simple=createExplorer(scene,new B.TransformNode('simple',scene),a,true,null);
+assert(simple.meshes.filter(m=>m.metadata?.fireworksChampionHat).every(m=>m.isEnabled()));
+for(let i=0,p=normalizeProgress();i<7;i++){p=completeProgress(p,36000).progress;assert.equal(p.perfectStreak,0);assert.equal(p.championHatOwned,false);}
+scene.dispose();e.dispose();globalThis.fetch=network;
+console.log('PASS owned-only wardrobe, actual cartoon local/peer/remote profile hat, lightweight '+vertexTotal+' vertices, fit across hair/build variants, active/hidden toggles, animation, picking, no guest streak');

@@ -1,5 +1,6 @@
+import {championHatThumb} from "../guest/fireworks-champion-hat-art.js?v=1";
 import {FIREWORKS_DURATION,FIREWORKS_MAX_SCORE,FIREWORK_TYPES,FIREWORK_STAGES,makeChallenge,validSeed,gradeHit,replayScore,rewardTier,stageAt,shellPosition} from "./rules.js?v=reward2";
-import {KEY_SCORE,CHEST_COINS,FIREWORK_REWARDS,normalizeProgress} from "./progression.js?v=progress1";
+import {KEY_SCORE,CHEST_COINS,FIREWORK_REWARDS,normalizeProgress,CHAMPION_HAT_STREAK} from "./progression.js?v=championhat1";
 import {paintBackdrop,drawIcon,drawShell,makeBurst,drawBursts} from "./art.js";
 export {FIREWORKS_DURATION,FIREWORKS_MAX_SCORE,FIREWORK_TYPES,FIREWORK_STAGES,makeChallenge,gradeHit,replayScore,rewardTier} from "./rules.js?v=reward2";
 const node=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!=null)n.textContent=String(text);return n;};
@@ -73,18 +74,20 @@ export function createCastleFireworks({
   [["Gold","27,000+",100],["Silver","19,000+",75],["Bronze","11,000+",50],["Complete","200+ points",25]].forEach(([name,points,coins])=>{
     const a=node("div","fw-prize "+name.toLowerCase());a.append(node("strong","",name),node("small","",points),node("b","",coins+" coins"));prizes.append(a);
   });
-  how.append(prizes,node("p","fw-pin-note","Successfully burst at least one firework to earn credits. A completed zero-score show earns 0 coins. ✦ Complete your first show to earn the Castle Fireworks pin. Earn medal pins at 11,000 / 19,000 / 27,000 points. Score 30,000 to earn a Castle Key every time; redeem it for a fixed treasure reward."));
+  how.append(prizes,node("p","fw-pin-note","Successfully burst at least one firework to earn credits. A completed zero-score show earns 0 coins. ✦ Complete your first show to earn the Castle Fireworks pin. Earn medal pins at 11,000 / 19,000 / 27,000 points. Five consecutive perfect ranked shows (36,000 points each) unlock the Fireworks Champion Hat. Nonperfect, abandoned or expired ranked shows reset the streak; practice does not count. Score 30,000 to earn a Castle Key every time; redeem it for a fixed treasure reward."));
   leader.append(node("span","fw-kicker","KINGDOM LEADERBOARD"),node("h3","","Top fireworks displays"));
   const boardLabel=node("p","fw-board-label","Loading scores…"),boardRows=node("div","fw-board-rows");leader.append(boardLabel,boardRows);
   const refreshBoard=btn("Refresh scores","fw-secondary fw-refresh",()=>loadLeaderboard());leader.append(refreshBoard);
   rewards.append(node("span","fw-kicker","CASTLE GAMES COLLECTION"),node("h3","","Medals & Castle Keys"));
   const progressSummary=node("div","fw-progress-summary"),medalList=node("div","fw-medal-list");
+  const hatCard=node("section","fw-champion-hat-card"),hatIcon=node("div","fw-champion-hat-icon"),hatText=node("div","fw-champion-hat-copy"),hatName=node("strong","","Fireworks Champion Hat"),hatStatus=node("small","","5 perfect ranked shows in a row"),hatSteps=node("div","fw-champion-hat-steps");
+  hatIcon.append(championHatThumb(document));hatText.append(hatName,hatStatus,hatSteps);hatCard.append(hatIcon,hatText);
   const chestCard=node("section","fw-chest-card"),chestSymbol=node("span","fw-chest-symbol","🗝"),chestText=node("div","fw-chest-copy"),chestTitle=node("strong","","Castle Treasure Chest"),chestHint=node("small","","Earn a key with a score of 30,000 or higher.");
   chestText.append(chestTitle,chestHint);
   const chestButton=btn("Open chest · 1 key","fw-primary fw-chest-button",()=>claimChest());chestButton.disabled=true;
   const chestMessage=node("p","fw-chest-message","");chestMessage.setAttribute("role","status");
   chestCard.append(chestSymbol,chestText,chestButton,chestMessage);
-  rewards.append(progressSummary,medalList,chestCard);
+  rewards.append(progressSummary,hatCard,medalList,chestCard);
   detailsCard.append(detailBack,how,leader,rewards);details.append(detailsCard);menu.append(lobbyView,banner,doorAction,details);
   function showDetails(which){if(!opened||phase!=="menu")return;lobbyWalker?.stop();details.hidden=false;doorAction.hidden=true;how.hidden=which!=="instructions";leader.hidden=which!=="scores";rewards.hidden=which!=="rewards";if(which==="scores")loadLeaderboard();if(which==="rewards"){renderProgress();refreshProgress();}detailBack.focus({preventScroll:true});}
   function hideDetails(){details.hidden=true;doorAction.hidden=!lobbyDoor;startButton.focus({preventScroll:true});}
@@ -127,6 +130,12 @@ export function createCastleFireworks({
       icon.style.setProperty("--medal-color",reward.color);copy.append(node("strong","",reward.label),node("small","",reward.score?fmt(reward.score)+" score":reward.golds?(p?Math.min(p.goldShows,reward.golds):0)+" / "+reward.golds+" gold shows":"Open your first treasure chest"));
       tile.append(icon,copy,node("span","fw-medal-status",earned?"Owned":"Locked"));medalList.append(tile);
     }
+    const hatWon=isRanked()&&p?.championHatOwned===true,hatCount=isRanked()?(p?.perfectStreak??0):0;
+    hatCard.classList.toggle("earned",hatWon);
+    hatStatus.textContent=hatWon?"Unlocked permanently · Find it in Character → Wardrobe":isRanked()?hatCount+" / "+CHAMPION_HAT_STREAK+" perfect ranked shows in a row":"Ranked exclusive · Practice does not count";
+    hatSteps.replaceChildren();
+    for(let i=0;i<CHAMPION_HAT_STREAK;i++){const star=node("span",(hatWon||i<hatCount)?"earned":"", "✦");hatSteps.append(star);}
+    hatSteps.setAttribute("aria-label",hatWon?"Hat unlocked":hatCount+" of "+CHAMPION_HAT_STREAK+" perfect shows");
     chestButton.disabled=chestBusy||!openChest||(!pendingClaim&&!(p?.keys>0));
     chestButton.textContent=chestBusy?"Opening…":pendingClaim?"Retry chest":"Open chest · 1 key";
     chestHint.textContent=p?.keys>0?"Spend one key for "+CHEST_COINS+" coins and a first-chest pin.":"Score "+fmt(KEY_SCORE)+" to earn each key.";
@@ -184,7 +193,7 @@ export function createCastleFireworks({
         const ready=built.ready?await built.ready:true;
         if(serial!==lobbySerial||!opened||menu.hidden)return;
         if(!ready){built.dispose?.();lobbyScene=null;drawLobbyFallback();return;}
-        const {createRooftopWalker}=await import("./lobby-walk.js?v=room-shared1");
+        const {createRooftopWalker}=await import("./lobby-walk.js?v=championhat1");
         if(serial!==lobbySerial||!opened||menu.hidden)return;
         lobbyWalker=createRooftopWalker({scene:built.scene,engine:built.engine,camera:built.camera||built.scene.activeCamera,canvas:lobbyCanvas,avatarFactory,
           appearance:typeof avatarAppearance==="function"?avatarAppearance():avatarAppearance,start:lobbyPosition,
@@ -298,7 +307,7 @@ export function createCastleFireworks({
         if(data?.token&&abortRun)try{await abortRun(data.token);}catch{}return;
       }
       if(!["started","active"].includes(data?.status)||!validSeed(data.seed)){
-        phase=priorPhase;const message=data?.status==="busy"?"Another show is already running. Finish or close it first.":data?.status==="cooldown"?"The next show starts soon. Try again in "+Math.max(1,Number(data.remainingSeconds)||15)+" seconds.":"Could not start a show. Please try again.";if(fromResult){replayStatus.textContent=message;if(data?.status==="cooldown"){cooldown(Math.max(1,Number(data.remainingSeconds)||15));}}else menuStatus.textContent=message;return;
+        phase=priorPhase;const message=data?.status==="busy"?"Another show is already running. Finish or close it first.":data?.status==="cooldown"?"The next show starts soon. Try again in "+Math.max(1,Number(data.remainingSeconds)||15)+" seconds.":"Could not start a show. Please try again.";if(fromResult){replayStatus.textContent=message;if(data?.status==="cooldown"){cooldown(Math.max(1,Number(data.remainingSeconds)||15));}}else menuStatus.textContent=message;refreshProgress();return;
       }
       token=data.token??null;seed=data.seed;challenge=makeChallenge(seed);events=[];attempted.clear();elapsed=0;score=0;hits=0;flawless=0;bursts=[];pointer=null;stageIndex=-1;completedLocal=false;resultValue=null;
       clearInterval(cooldownTimer);cooldownTimer=0;disposeLobby();layer.classList.remove("fw-lobby-open");menu.hidden=true;result.hidden=true;stage.hidden=false;phase="playing";reduced=typeof reducedMotion==="function"?!!reducedMotion():reduced;
@@ -333,16 +342,17 @@ export function createCastleFireworks({
       if(!opened||r!==revision)return;
       if(!["completed","already_completed"].includes(data?.status)){
         resultReward.textContent=data?.status==="expired"?"This show has expired. No prize was issued.":data?.status==="too_early"?"Please wait "+Math.max(1,Number(data.remainingSeconds)||1)+" seconds before verifying your reward.":"The result could not be verified. You can try again.";
-        retryButton.hidden=data?.status==="expired";againButton.hidden=data?.status!=="expired";lobbyButton.hidden=data?.status!=="expired";if(data?.status==="expired"){token=null;cooldown(0);}return;
+        retryButton.hidden=data?.status==="expired";againButton.hidden=data?.status!=="expired";lobbyButton.hidden=data?.status!=="expired";if(data?.status==="expired"){token=null;cooldown(0);refreshProgress();}return;
       }
       resultSummary(data);const earnedCoins=data.reward??data.coinsAwarded??0;resultReward.textContent=earnedCoins===0?"0 Park Coins earned · Burst at least one firework to earn credits.":fmt(earnedCoins)+" Park Coins earned";
-      const earned=[...((data.firstPin??data.firstPinAwarded)?["Castle Fireworks pin"]:[]),...(data.newPins||[]).map(id=>FIREWORK_REWARDS.find(x=>x.id===id)?.label).filter(Boolean)];
+      const earned=[...((data.firstPin??data.firstPinAwarded)?["Castle Fireworks pin"]:[]),...(data.newPins||[]).map(id=>FIREWORK_REWARDS.find(x=>x.id===id)?.label).filter(Boolean),...(data.championHatAwarded?["Fireworks Champion Hat · Equip in Character Wardrobe"]:[])];
       if(earned.length){resultPin.hidden=false;resultPin.textContent="✦ New: "+earned.join(" · ");}
       if(data.progress){
         progressRevision++;setProgress(data.progress);resultProgress.hidden=false;resultProgress.replaceChildren();
         const best=node("strong","",data.newBest?"NEW PERSONAL BEST!":"Personal best: "+fmt(progress.best));
         const key=node("span","",data.keyAwarded?"🗝 Castle Key earned!":"Next key: "+fmt(Math.max(0,KEY_SCORE-data.score))+" more points in one show");
         resultProgress.append(best,key,node("small","",progress.keys+" key"+(progress.keys===1?"":"s")+" available · "+Math.min(progress.goldShows,10)+"/10 gold shows"));
+        if(isRanked())resultProgress.append(node("small","fw-streak-result",progress.championHatOwned?"Fireworks Champion Hat · Unlocked":progress.perfectStreak+" / "+CHAMPION_HAT_STREAK+" consecutive perfect ranked shows"));
         resultChestButton.hidden=progress.keys===0;
       }
       token=null;againButton.hidden=false;lobbyButton.hidden=false;cooldown(isRanked()?15:0);

@@ -10,14 +10,14 @@ import {buildCastleGallery,buildDragonCavern} from "./models/castle/interior.js?
 import {buildCastleBoutique} from "./models/castle-boutique/room.js?v=1";
 import {buildBoutiqueEntrance} from "./models/castle-boutique/entrance.js?v=shopfront1";
 import {boutiqueRoom,boutiqueSpawn,boutiqueReturn,nearBoutiqueEntry,nearBoutiqueExit,boutiqueKeeper,boutiqueBlocks,drawBoutiqueMap,nearFireworksStair,atFireworksDoor,fireworksGalleryReturn,nearCastleUpstairs,castleUpstairsReturn} from "./models/castle-boutique/layout.js?v=hall1";
-import {createCastleFireworks,replayScore,FIREWORKS_DURATION} from "./models/fireworks/fireworks.js?v=room-shared1";
-import {normalizeProgress,completeProgress,openTreasure} from "./models/fireworks/progression.js?v=progress1";
+import {createCastleFireworks,replayScore,FIREWORKS_DURATION} from "./models/fireworks/fireworks.js?v=championhat1";
+import {normalizeProgress,completeProgress,openTreasure} from "./models/fireworks/progression.js?v=championhat1";
 import {castleGalleryRoom,castleGallerySpawn,nearCastleGalleryRearExit,dragonCavernRoom,dragonCavernSpawn,castleGalleryBlocks,castleGalleryFloorY,dragonCavernBlocks,castleGalleryCameraRadius,dragonCavernCameraRadius,drawCastleGalleryMap,drawDragonCavernMap} from "./models/castle/interior-layout.js?v=hall1";
 import {nearbyCastleStory} from "./models/castle/gallery-stories.js?v=1";
 import {castleExteriorReturn,castleTourAction} from "./models/castle/tour-navigation.js?v=hall1";
 import {parkMapBounds,parkMapProjection,mapZoneName,mapHeadingVector} from "./models/park-map.js?v=hall1";
 import {grantCharacterMaster,characterMasterJournal} from "./models/character-master/quest.js?v=1";
-import {clothing,kits,owned,equip,buyClothing,slots} from "./wardrobe.js?v=character-master1";
+import {clothing,kits,owned,equip,buyClothing,slots} from "./wardrobe.js?v=championhat1";
 import {parkBoundaryBlocks,buildParkBoundaryFences} from "./models/main-street/park-boundary.js?v=hall1";
 import {buildParisCastle} from "./models/castle/castle.js?v=geometry1";
 import {buildFantasylandForecourt} from "./models/fantasyland/forecourt.js?v=1";
@@ -54,10 +54,11 @@ import {buildHotelLobby,buildLobbyEntrance} from "./models/hotel-lobby/lobby.js?
 import {room as lobbyRoom,roomSpawn,lobbyReturn,lobbyEntry,lobbyBlocks,lobbyEntryBlocks,nearLobbyEntry,nearLobbyExit,indoorCameraRadius,drawLobbyMap} from "./models/hotel-lobby/layout.js?v=map2";
 import { finishEsplanade } from "./esplanade-materials.js?v=03";
 import {getLanyardVisible,setLanyardVisible} from "./models/guest/rigged/actor.js?v=1";
-import {createExplorer,prepareClassic} from "./avatar.js?v=cartoon1";
-import {parkNews} from "./models/esplanade/park-news.js?v=pinguide1";
-import {pavilionClock,newsPoster,standards} from "./models/esplanade/details.js?v=pinguide1";
+import {createExplorer,prepareClassic} from "./avatar.js?v=championhat1";
+import {parkNews} from "./models/esplanade/park-news.js?v=championhat-spotlight1";
+import {pavilionClock,newsPoster,standards} from "./models/esplanade/details.js?v=championhat-spotlight1";
 import {amongFlowers} from "./models/esplanade/court.js";
+import {buildAdvertisingBoard,advertisingBlocks,advertisingCameraRadius} from "./models/esplanade/advertising.js?v=1";
 import {buildFountain,fountainRadius} from "./models/esplanade/fontaine.js?v=seats1";
 import {buildPinCart,cart} from "./models/pin-cart/cart.js?v=seats1";
 import {buildParkGuides,updateParkGuides} from "./models/park-guides/guides.js?v=cartooncast1";
@@ -74,14 +75,14 @@ import {caseysRoom,caseysSpawn,caseysReturn,nearCaseysEntry,nearCaseysExit,casey
 import {caseysPin,caseysAttendant,purchaseCaseysPin} from "./models/caseys/attendant.js?v=price50";
 import {createWorldMusic,inMusicArea} from "./audio/room-music.js?v=3";
 import {onlineConfig} from "./online/config.js?v=social-profile1";
-import {createAccountController} from "./online/account.js?v=admin-delete1";
+import {createAccountController} from "./online/account.js?v=championhat1";
 import {localGuestPreviewAllowed,canEnterPark,entryGateView} from "./online/entry-gate.js?v=1";
-import {createSocialPresence} from "./online/social-presence.js?v=cartoon1";
+import {createSocialPresence} from "./online/social-presence.js?v=championhat1";
 import {roomForWorld,socialGroundY} from "./online/social-rooms.js?v=1";
-import {createPeerAvatar} from "./online/peer-avatar.js?v=cartoon1";
+import {createPeerAvatar} from "./online/peer-avatar.js?v=championhat1";
 import {createSocialUI} from "./online/social-ui.js?v=public-profile1";
-import {fetchPublicCharacter} from "./online/public-profile.js?v=cartoon1";
-import {createCharacterProfile} from "./ui/character-profile.js?v=public-profile1";
+import {fetchPublicCharacter} from "./online/public-profile.js?v=championhat1";
+import {createCharacterProfile} from "./ui/character-profile.js?v=championhat1";
 import {renderShopCatalogue} from "./ui/emporium-shop.js?v=vmk-catalogue1";
 import {catalogueFor,shopForGuide,outdoorShopPoints} from "./ui/shop-catalogue.js?v=pinguide1";
 import {pinById,pinArtwork} from "./models/pins/catalogue.js?v=pinguide1";
@@ -228,6 +229,7 @@ const accountQueue=createOperationQueue(),pendingClaims=new Set(),claimRetry=new
 
 function focusPreview(close){
   framingFace=close;
+  const tallHat=state.avatar.hat==="fireworks champion hat";
   if(studio){
     el("zoom-face").setAttribute("aria-pressed",String(close));
     el("zoom-body").setAttribute("aria-pressed",String(!close));
@@ -237,16 +239,16 @@ function focusPreview(close){
   if(studio){
     if(close&&previewMotion)previewMotion.value="Idle";
     const aspect=previewEngine.getAspectRatio(camera);
-    camera.setTarget(new BABYLON.Vector3(0,close?2.674:previewMotion?.value==="Jump"?1.89:1.56,0));
+    camera.setTarget(new BABYLON.Vector3(0,close?(tallHat?2.78:2.674):previewMotion?.value==="Jump"?1.89:tallHat?1.68:1.56,0));
     const hair=state.avatar.hairStyle==="high curls";
-    const closeRadius=hair?1.91:1.69;
+    const closeRadius=tallHat?2.32:hair?1.91:1.69;
     const jump=previewMotion?.value==="Jump";
-    camera.radius=close?Math.max(closeRadius,1.48/aspect):Math.max(jump?6.64:hair?5.77:5.56,2.7/aspect);
+    camera.radius=close?Math.max(closeRadius,1.48/aspect):Math.max(jump?6.64:tallHat?6.12:hair?5.77:5.56,2.7/aspect);
     camera.beta=close?1.536:1.438;
     return;
   }
-  camera.setTarget(new BABYLON.Vector3(0,close?2.61:1.58,0));
-  camera.radius=close?2.05:5.55;
+  camera.setTarget(new BABYLON.Vector3(0,close?(tallHat?2.8:2.61):tallHat?1.67:1.58,0));
+  camera.radius=close?(tallHat?2.38:2.05):tallHat?6.05:5.55;
   camera.beta=close?1.53:1.46;
 }
 function applySavedLook(profileAvatar){
@@ -286,7 +288,19 @@ function refreshCloset(){
       applyAvatarAppearance();focusPreview(slot==="hat"||slot==="glasses");
     };
   }
-  el("closet-copy").textContent=items.length+" items owned · Visit Disney & Co. on Main Street for more.";
+  const copy=el("closet-copy");
+  copy.textContent=items.length+" items owned · Visit Disney & Co. on Main Street for more.";
+  const championNote=document.createElement("small");championNote.className="closet-champion-note";
+  championNote.textContent=items.includes("fireworks-champion-hat")?"✦ Fireworks Champion Hat unlocked · Select it under Hat.":"✦ Fireworks Champion Hat · 5 consecutive perfect ranked Castle Fireworks shows (36,000 each).";
+  copy.append(championNote);
+  if(onlineMode&&!items.includes("fireworks-champion-hat")){
+    const currentUser=onlineUserId;
+    fireworksProgress().then(p=>{
+      if(!championNote.isConnected||!onlineMode||onlineUserId!==currentUser)return;
+      if(p?.championHatOwned)championNote.textContent="✦ Fireworks Champion Hat unlocked on your account.";
+      else championNote.textContent="✦ Fireworks Champion Hat · "+(p?.perfectStreak??0)+" / 5 perfect ranked shows in a row.";
+    }).catch(()=>{});
+  }
 }
 function pickKit(i){
   el("kit-list").children[i].scrollIntoView({block:"nearest",inline:"nearest"});
@@ -556,7 +570,7 @@ function compassMosaic(scene){
 }
 
 function makeScene() {
-  const benches=[];let hasGardens=false,hasFantasia=false,hasHotel=false,village=null,parisCastle=null,castlePlaza=null,fantasyland=null,boutiqueEntrance=null,castleGroundFloor=null;
+  const benches=[];let hasGardens=false,hasFantasia=false,hasHotel=false,advertising=null,village=null,parisCastle=null,castlePlaza=null,fantasyland=null,boutiqueEntrance=null,castleGroundFloor=null;
   const scene = new BABYLON.Scene(engine);
   scene.clearColor = new BABYLON.Color4(0.67,0.79,0.87,1);
   scene.fogMode = BABYLON.Scene.FOGMODE_EXP2;
@@ -868,6 +882,7 @@ for(const side of [-1,1]){
   cap.position.set(side*14.8,14.03,0);cap.material=gold;cap.parent=welcomeSignRoot;
 }
    resortBackdrop(scene,!!village);
+   try{advertising=buildAdvertisingBoard(scene,shadows);}catch(error){scene.getTransformNodeByName("esplanade-advertising-board")?.dispose(false,true);console.warn("Park advertisement unavailable",error);}
    buildGardens(scene,shadows,hubIron,hubBronze,dark,hubBorder);
    benches.push(...hubBenches);hasGardens=true;
    standards(scene,shadows,hubIron,gold);
@@ -1146,7 +1161,7 @@ for(const side of [-1,1]){
     const joint=BABYLON.MeshBuilder.CreateBox("paving-joint",{width:21.7,height:.018,depth:.035},scene);
     joint.position.set(0,.065,z); joint.material=jointMat;
   }
-  return {scene,player,camera,castleMarker,shopMarker,leftGatePivot,rightGatePivot,avatarParts,benches,hasGardens,hasFantasia,hasHotel,village,parisCastle,castlePlaza,fantasyland,castleGroundFloor,admission,town,streetscape,lobby,caseys,storybook,emporium,boutique,disneyCo,candy,castleTour,parkGuides,pendingParkGuides,mainStreet,arcades};
+  return {scene,player,camera,castleMarker,shopMarker,leftGatePivot,rightGatePivot,avatarParts,benches,hasGardens,hasFantasia,hasHotel,advertising,village,parisCastle,castlePlaza,fantasyland,castleGroundFloor,admission,town,streetscape,lobby,caseys,storybook,emporium,boutique,disneyCo,candy,castleTour,parkGuides,pendingParkGuides,mainStreet,arcades};
 }
 
 function createFallbackAvatar(scene,player){
@@ -1244,7 +1259,7 @@ function initAvatarPreview(profileCanvas=null,remoteLook=null){
       const shadows=new BABYLON.ShadowGenerator(512,key);shadows.useBlurExponentialShadowMap=true;shadows.blurKernel=12;
       root.getChildMeshes().filter(m=>m.getTotalVertices()>100).forEach(m=>shadows.addShadowCaster(m));
     }
-    previewEngine.resize();if(profileMode){camera.setTarget(new BABYLON.Vector3(0,1.55,0));camera.radius=Math.max(5.6,2.15/Math.max(.38,previewEngine.getAspectRatio(camera)));camera.alpha=Math.PI/2+.16;}else focusPreview(framingFace);
+    previewEngine.resize();if(profileMode){const tall=(remoteLook||state.avatar).hat==="fireworks champion hat";camera.setTarget(new BABYLON.Vector3(0,tall?1.68:1.55,0));camera.radius=Math.max(tall?6.12:5.6,(tall?2.35:2.15)/Math.max(.38,previewEngine.getAspectRatio(camera)));camera.alpha=Math.PI/2+.16;}else focusPreview(framingFace);
     let jumpClock=0;
     previewEngine.runRenderLoop(()=>{
       if(!previewScene||(profileMode?!profileIsOpen():creator.classList.contains("hidden")))return;
@@ -1575,6 +1590,7 @@ function talkToParkGuide(guide=nearbyParkGuide()){
   beginInteraction("guide",guide);
 }
 function insideHubObstacle(x,z){
+  if(world.advertising&&advertisingBlocks(x,z))return true;
   if(meetGreets?.blocks(x,z))return true;
   // The outer stone basin is seven units in radius. Leave a small body margin.
   if(Math.hypot(x,z-112)<fountainRadius+.35||amongFlowers(x,z))return true;
@@ -1847,7 +1863,7 @@ function guestFireworksStart(){
 }
 let accountFireworksProgress=null;
 function guestProgress(){
- return normalizeProgress({...state.fireworksProgress,best:state.fireworksBest,hasPlayed:state.fireworksPlayed,pins:state.pins});
+ return normalizeProgress({...state.fireworksProgress,best:state.fireworksBest,hasPlayed:state.fireworksPlayed,pins:state.pins,perfectStreak:0,championHatOwned:false});
 }
 function grantGuestFireworksPin(id){
  if(!state.pins.includes(id)){state.pins.push(id);if(state.displayedPins.length<15){state.displayedPins.push(id);state.activePin??=id;}}
@@ -1891,7 +1907,7 @@ function openFireworks(){
   startRun:async()=>{
    if(!onlineMode)return guestFireworksStart();
    const result=await onlineCall(()=>account.fireworksStart());
-   if(result.token&&Date.parse(result.expiresAt)-Date.parse(result.serverNow)<FIREWORKS_DURATION+5000){await onlineCall(()=>account.fireworksAbort(result.token));return {status:"cooldown",remainingSeconds:15};}
+   if(result.token&&(result.status==="active"||Date.parse(result.expiresAt)-Date.parse(result.serverNow)<FIREWORKS_DURATION+5000)){await onlineCall(()=>account.fireworksAbort(result.token));return {status:"cooldown",remainingSeconds:15};}
    return result;
   },
   completeRun:async({token,events})=>{
@@ -2732,7 +2748,7 @@ engine.runRenderLoop(()=>{
     // A short third-person camera under both roofed structures prevents the
     // ordinary 13m camera from climbing through a ceiling. Restore the
     // user's previous zoom and pitch immediately upon leaving this zone.
-    const c=world.camera,westernCamera=world.castleGroundFloor&&!indoorRoom()&&onDragonWestPath(p.x,p.z),passageCamera=world.fantasyland&&!indoorRoom()&&!westernCamera&&Math.abs(p.x)<6.25&&p.z<=-68.45&&p.z>=-92,forecourtCamera=world.fantasyland&&!indoorRoom()&&p.z< -91,arcade=world.arcades&&!indoorRoom()?arcadeAt(p.x,p.z):null,gardenCamera=world.hasFantasia&&!indoorRoom()&&p.z>56.6&&p.z<85,villageCamera=world.village&&!indoorRoom()&&p.x>39.45,stationPlazaCamera=world.admission&&!indoorRoom()&&p.z>stationPlaza.z0+.12&&p.z<stationPlaza.z1-.12,arrivalCovered=world.admission&&Math.abs(p.x)<10.8&&((p.z>=hotel.backZ-.12&&p.z<=hotel.canopyFrontZ+.1)||(p.z>=station.z-4.7&&p.z<=stationPlaza.z0+.12)),covered=!indoorRoom()&&(westernCamera||passageCamera||forecourtCamera||villageCamera||gardenCamera||arcade||stationPlazaCamera||arrivalCovered);
+    const c=world.camera,westernCamera=world.castleGroundFloor&&!indoorRoom()&&onDragonWestPath(p.x,p.z),passageCamera=world.fantasyland&&!indoorRoom()&&!westernCamera&&Math.abs(p.x)<6.25&&p.z<=-68.45&&p.z>=-92,forecourtCamera=world.fantasyland&&!indoorRoom()&&p.z< -91,arcade=world.arcades&&!indoorRoom()?arcadeAt(p.x,p.z):null,gardenCamera=world.hasFantasia&&!indoorRoom()&&p.z>56.6&&p.z<85,villageCamera=world.village&&!indoorRoom()&&p.x>39.45,stationPlazaCamera=world.admission&&!indoorRoom()&&p.z>stationPlaza.z0+.12&&p.z<stationPlaza.z1-.12,advertisingCamera=!!world.advertising&&!indoorRoom()&&p.z>119&&advertisingCameraRadius(p.x,p.z,c.alpha,c.beta,20)<20,arrivalCovered=world.admission&&Math.abs(p.x)<10.8&&((p.z>=hotel.backZ-.12&&p.z<=hotel.canopyFrontZ+.1)||(p.z>=station.z-4.7&&p.z<=stationPlaza.z0+.12)),covered=!indoorRoom()&&(westernCamera||passageCamera||forecourtCamera||villageCamera||gardenCamera||arcade||stationPlazaCamera||arrivalCovered||advertisingCamera);
     if(indoorRoom()){
       const tour=world.castleTour,castleInside=!!tour?.active;
       const l=castleInside?tour[tour.active]:world.emporium?.inside?world.emporium:world.storybook?.inside?world.storybook:world.caseys?.inside?world.caseys:world.lobby;
@@ -2743,7 +2759,12 @@ engine.runRenderLoop(()=>{
       c.radius=Math.min(l.desiredRadius,c.upperRadiusLimit);l.lastCameraRadius=c.radius;
     }else if(covered){
       if(!coveredCamera)coveredCamera={radius:c.radius,beta:c.beta,lower:c.lowerRadiusLimit,upper:c.upperRadiusLimit,lowerBeta:c.lowerBetaLimit};
-      if(westernCamera){
+      if(advertisingCamera){
+        const desired=coveredCamera.advertisingDesired??coveredCamera.radius;
+        if(coveredCamera.advertisingLast!==undefined&&Math.abs(c.radius-coveredCamera.advertisingLast)>.08)coveredCamera.advertisingDesired=Math.max(.12,Math.min(20,c.radius));
+        const upper=advertisingCameraRadius(p.x,p.z,c.alpha,c.beta,20);
+        c.lowerRadiusLimit=Math.min(coveredCamera.lower,upper);c.upperRadiusLimit=upper;c.radius=Math.min(coveredCamera.advertisingDesired??desired,upper);coveredCamera.advertisingLast=c.radius;
+      }else if(westernCamera){
         const upper=westPathCameraRadius(p.x,p.z,c.alpha,c.beta,7);c.lowerRadiusLimit=Math.min(1.5,upper);c.upperRadiusLimit=upper;c.lowerBetaLimit=.90;c.radius=Math.min(coveredCamera.radius,upper);
       }else if(passageCamera){
         const hallNow=p.z<=castleHall.startZ&&p.z>=castleHall.endZ;

@@ -1,5 +1,5 @@
 // Shared guest-mode rules; signed-in rewards are always computed by the RPC.
-export const KEY_SCORE=30000,CHEST_COINS=25,CHAMPION_GOLDS=10;
+export const KEY_SCORE=30000,CHEST_COINS=25,CHAMPION_GOLDS=10,CHAMPION_HAT_STREAK=5;
 export const FIREWORK_REWARDS=Object.freeze([
  {id:"fireworks-bronze-medal",label:"Bronze Fireworks Medal",score:11000,color:"#cd8968",glyph:"III"},
  {id:"fireworks-silver-medal",label:"Silver Fireworks Medal",score:19000,color:"#bbd4e7",glyph:"II"},
@@ -11,7 +11,7 @@ export const REWARD_IDS=new Set(FIREWORK_REWARDS.map(x=>x.id));
 const num=n=>Number.isSafeInteger(n)&&n>=0?n:0;
 export function normalizeProgress(p={}){
  const shows=num(p?.shows),goldShows=Math.min(shows,num(p?.goldShows)),chestsOpened=Math.min(goldShows,num(p?.chestsOpened));
- return {best:Math.min(36000,num(p?.best)),hasPlayed:p?.hasPlayed===true||shows>0,shows,goldShows,chestsOpened,keys:Math.min(goldShows-chestsOpened,num(p?.keys)),pins:[...new Set((Array.isArray(p?.pins)?p.pins:[]).filter(x=>REWARD_IDS.has(x)))]};
+ return {best:Math.min(36000,num(p?.best)),hasPlayed:p?.hasPlayed===true||shows>0,shows,goldShows,chestsOpened,perfectStreak:Math.min(CHAMPION_HAT_STREAK,num(p?.perfectStreak)),championHatOwned:p?.championHatOwned===true,keys:Math.min(goldShows-chestsOpened,num(p?.keys)),pins:[...new Set((Array.isArray(p?.pins)?p.pins:[]).filter(x=>REWARD_IDS.has(x)))]};
 }
 export function completeProgress(raw,score){
  const p=normalizeProgress(raw);

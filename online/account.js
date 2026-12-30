@@ -280,7 +280,9 @@ export function createAccountController({
  function checkedFireworkProgress(value){
   const p=unwrapRide(value);
   if(!p||!fireScore(p.best)||typeof p.hasPlayed!=="boolean"||![p.shows,p.goldShows,p.keys,p.chestsOpened].every(n=>Number.isSafeInteger(n)&&n>=0)||p.goldShows>p.shows||p.keys+p.chestsOpened>p.goldShows)throw Error("invalid_fireworks_progress");
-  return {best:p.best,hasPlayed:p.hasPlayed,shows:p.shows,goldShows:p.goldShows,keys:p.keys,chestsOpened:p.chestsOpened,pins:checkedFireworkPins(p.pins)};
+  const perfectStreak=p.perfectStreak??0,championHatOwned=p.championHatOwned??false;
+  if(!Number.isInteger(perfectStreak)||perfectStreak<0||perfectStreak>5||typeof championHatOwned!=="boolean")throw Error("invalid_fireworks_hat_progress");
+  return {best:p.best,hasPlayed:p.hasPlayed,shows:p.shows,goldShows:p.goldShows,keys:p.keys,chestsOpened:p.chestsOpened,pins:checkedFireworkPins(p.pins),perfectStreak,championHatOwned};
  }
  function fireworksProgress(){
   if(!profile)return Promise.reject(Error("profile_required"));
@@ -310,8 +312,8 @@ export function createAccountController({
    const a=unwrapRide(data);if(!a||!["completed","already_completed","too_early","expired","aborted","invalid"].includes(a.status))throw Error("invalid_fireworks_result");
    const result={status:a.status,profile:checkedProfile(a.profile)};
    if(["completed","already_completed"].includes(a.status)){
-    if(!fireScore(a.score)||!FIREWORK_TIERS.has(a.tier)||![25,50,75,100].includes(a.coinsAwarded)||typeof a.firstPinAwarded!=="boolean")throw Error("invalid_fireworks_reward");
-    const advancement=a.progress?{newBest:a.newBest===true,keyAwarded:a.keyAwarded===true,newPins:checkedFireworkPins(a.newPins),progress:checkedFireworkProgress(a.progress)}:{};
+    if(!fireScore(a.score)||!FIREWORK_TIERS.has(a.tier)||![0,25,50,75,100].includes(a.coinsAwarded)||typeof a.firstPinAwarded!=="boolean")throw Error("invalid_fireworks_reward");
+    const advancement=a.progress?{newBest:a.newBest===true,keyAwarded:a.keyAwarded===true,newPins:checkedFireworkPins(a.newPins),championHatAwarded:a.championHatAwarded===true,progress:checkedFireworkProgress(a.progress)}:{};
     return {...result,score:a.score,tier:a.tier,coinsAwarded:a.coinsAwarded,firstPinAwarded:a.firstPinAwarded,leaderboard:checkedLeaderboard(a.leaderboard),...advancement};
    }
    if(a.status==="too_early")result.remainingSeconds=Math.max(1,Math.min(75,Number(a.remainingSeconds)||1));

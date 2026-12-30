@@ -1,6 +1,6 @@
 // Local avatar and movement controller for the real Fireworks rooftop.
 // The park scene remains paused while this isolated VMK room is open.
-import {createExplorer} from '../../avatar.js?v=encounters2';
+import {createExplorer} from '../../avatar.js?v=championhat1';
 import {rooftopDeck,rooftopMosaic,rooftopSpawn,rooftopStairs,rooftopFloor,rooftopBlocked,rooftopPath,nearRooftopDoor} from './lobby-layout.js?v=walk1';
 const basicAvatar={face:'oval',eyes:'hazel',name:'Park Guest',gender:'male',skin:'#f1c7a5',hair:'#503a32',outfit:'#385b78',trousers:'#303b4a',hairStyle:'classic',outfitStyle:'varsity',hat:'none',glasses:'none',beard:'none',bottoms:'jeans',shoes:'trainers'};
 export function createRooftopWalker({scene,engine,camera,canvas,avatarFactory,appearance,start,onDoor=()=>{},canWalk=()=>true,onMoving=()=>{},blocksPeer=()=>false}){

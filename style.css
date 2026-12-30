@@ -491,3 +491,5 @@
 .title-footer .title-pin-guide{display:inline-flex;align-items:center;min-height:44px;padding:6px 5px;color:#edcf8c;text-decoration:none;font:700 13px system-ui;white-space:nowrap}
 .title-footer .title-pin-guide:hover,.title-footer .title-pin-guide:focus-visible{text-decoration:underline}
 @media(max-width:440px){.title-footer{gap:6px}.title-footer .title-pin-guide{font-size:11px;padding:6px 2px}}
+
+.closet-champion-note{display:block;margin-top:5px;color:#f6d999;font-size:.9em;line-height:1.35}

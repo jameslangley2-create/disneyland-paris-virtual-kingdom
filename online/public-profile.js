@@ -1,7 +1,7 @@
 // The server sends only the public character sheet; this client additionally
 // strips every field not part of that allowlist, even if an RPC response changes.
 import {publicNickname} from "./multiplayer.js?v=character-master1";
-import {normalizePeerAppearance} from "./peer-avatar.js?v=cartoon1";
+import {normalizePeerAppearance} from "./peer-avatar.js?v=championhat1";
 const idOK=value=>typeof value==="string"&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
 const pinOK=id=>typeof id==="string"&&/^[a-z0-9][a-z0-9-]{0,63}$/.test(id);
 export function normalizePublicCharacter(input,expectedId){

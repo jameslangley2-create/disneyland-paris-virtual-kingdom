@@ -1,5 +1,6 @@
 // Game-facing profile presentation: state stays in game.js, and all actions delegate.
-import { clothing } from "../wardrobe.js";
+import { clothing } from "../wardrobe.js?v=championhat1";
+import {CHAMPION_HAT_ART} from "../models/guest/fireworks-champion-hat-art.js?v=1";
 const NS="http://www.w3.org/2000/svg";
 const make=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e;};
 const button=(cls,label,action)=>{const e=make("button",cls,label);e.type="button";e.addEventListener("click",action);return e;};
@@ -34,6 +35,7 @@ function thumb(slot,a,empty){
  let p="", hat=a.hat, top=a.outfitStyle, bottom=a.bottoms, shoe=a.shoes;
  if(slot==="head"){
    if(hat?.includes("ears")){const c=hat==="stitch ears"?"#4c81b8":"#262b35";p=`<path d="M26 86C10 52 30 32 55 32s45 20 29 54" fill="none" stroke="${c}" stroke-width="10"/><ellipse cx="26" cy="33" rx="24" ry="23" fill="${c}"/><ellipse cx="84" cy="33" rx="24" ry="23" fill="${c}"/>`+(hat==="rose ears"?'<circle cx="55" cy="32" r="13" fill="#bf4354"/>':"");}
+   else if(hat==="fireworks champion hat")p=CHAMPION_HAT_ART;
    else if(hat==="safari")p='<ellipse cx="55" cy="66" rx="48" ry="15" fill="#977d49"/><path d="M25 65 32 28q23-20 46 0l9 37" fill="#c0a777"/><path d="M25 59q30 13 62 0" fill="none" stroke="#65553c" stroke-width="8"/>';
    else{const c=hat==="red cap"?"#b02132":hat==="green cap"?"#3b7751":hat==="backwards cap"?"#527295":"#21395c";p=`<path d="M14 67q-3-47 43-48 27 0 37 44l-1 11-43 1Z" fill="${c}"/><path d="M16 64q28-6 53 13-20 9-53 7L4 77Z" fill="${c}" stroke="#f4d6a4" stroke-opacity=".5"/><path d="M56 20Q34 28 37 66" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="2"/>`;}
  } else if(slot==="top"){

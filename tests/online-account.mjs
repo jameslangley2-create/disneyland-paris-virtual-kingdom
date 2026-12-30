@@ -25,7 +25,7 @@ assert.equal(await disabled.login('nobody@example.invalid','12345678'),null);
 assert.equal(await disabled.signOut(),false);
 const makeSession=id=>({user:{id},access_token:'mock session'});
 const empty=()=>({avatar:null,coins:250,pins:[],displayedPins:[],activePin:null,ownedItems:[],discoveries:[],meetGreetings:[],version:1});
-let session=null,callback=null,actions=[],rpcCalls=[],profile=empty(),defer=null,signInFailure=false;
+let session=null,callback=null,actions=[],rpcCalls=[],profile=empty(),defer=null,signInFailure=false,fireProgress={best:36000,hasPlayed:true,shows:8,goldShows:6,keys:1,chestsOpened:1,pins:[],perfectStreak:4,championHatOwned:false},fireResult=null;
 const client={
  auth:{
   onAuthStateChange(fn){callback=fn;queueMicrotask(()=>fn('INITIAL_SESSION',session));return {data:{subscription:{unsubscribe(){callback=null;}}}};},
@@ -39,6 +39,8 @@ const client={
  async rpc(name,args){
    rpcCalls.push({name,args});
    if(defer){const wait=defer;defer=null;await wait;}
+   if(name==='vk_fireworks_progress')return {data:fireProgress};
+   if(name==='vk_fireworks_complete')return {data:fireResult};
    if(name==='vk_get_profile')return {data:{...profile,unexpected_secret:'never forward'}};
    if(name==='vk_save_profile'){profile={...profile,avatar:args.p_avatar,displayedPins:args.p_displayed_pins,activePin:args.p_active_pin,version:profile.version+1};return {data:profile};}
    if(name==='vk_esmeralda_visit'){profile={...profile,coins:profile.coins+40,pins:[...profile.pins,'esmeralda-pin'],version:profile.version+1};return {data:{status:'first',nextAt:'2026-12-30T10:15:00.000Z',profile,private_field:'ignore'}};}
@@ -59,6 +61,14 @@ const p=await controller.saveProfile({name:'Guest name'},[],null);assert.equal(p
 const result=await controller.economy('buy_pin','pin1');assert.equal(result.profile.coins,220);assert.equal(result.status,'ok');
 await assert.rejects(controller.economy('grant_coins','pin1'),/invalid_economy_action/);
 const fortune=await controller.visitFortune();assert.equal(fortune.status,'first');assert.equal(fortune.profile.coins,260);assert.equal(fortune.nextAt,'2026-12-30T10:15:00.000Z');assert.deepEqual(rpcCalls.at(-1),{name:'vk_esmeralda_visit',args:{}});assert(!('private_field' in fortune));
+const token='b8c20000-0000-4000-8000-000000000001';
+assert.equal((await controller.fireworksProgress()).perfectStreak,4);
+fireResult={status:'completed',profile,score:0,tier:'complete',coinsAwarded:0,firstPinAwarded:false,leaderboard:[],newBest:false,keyAwarded:false,newPins:[],championHatAwarded:false,progress:{...fireProgress,perfectStreak:0}};
+assert.equal((await controller.fireworksComplete(token,[])).coinsAwarded,0);
+profile={...profile,ownedItems:['wear:fireworks-champion-hat'],version:profile.version+1};
+fireResult={...fireResult,profile,score:36000,tier:'gold',coinsAwarded:100,keyAwarded:true,championHatAwarded:true,progress:{...fireProgress,perfectStreak:5,championHatOwned:true}};
+const champion=await controller.fireworksComplete(token,[]);assert(champion.championHatAwarded);assert.equal(champion.progress.perfectStreak,5);assert(champion.progress.championHatOwned);assert(champion.profile.ownedItems.includes('wear:fireworks-champion-hat'));
+fireProgress={...fireProgress,perfectStreak:6};await assert.rejects(controller.fireworksProgress(),/online_request_failed/);
 controller.setLocked(true);assert(!controller.open());assert(!await controller.signOut());assert.equal(await controller.login('sample@example.invalid','password123'),null);controller.setLocked(false);
 let resolve;
 defer=new Promise(r=>resolve=r);const stale=controller.loadProfile();await tick();const count=seen.length;

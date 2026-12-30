@@ -86,3 +86,12 @@ queues or remote avatars. Game rules, rewards, pins and leaderboard are unchange
   rewards from the validated replay, locks the account, and makes both run
   completion and sequential chest claims idempotent. The casual leaderboard
   retains the existing browser-trust limitation documented in the backend.
+
+## Fireworks Champion Hat
+Five consecutive completed, server-verified perfect ranked runs (36,000
+points; all 36 flawless hits) unlock the exclusive wardrobe item once.
+A nonperfect ranked completion, abort or expiry resets the streak. A fresh
+UI visit abandons any outstanding ranked token, rather than silently
+restarting it. Practice/local preview cannot advance this reward. Existing
+medals, keys, chest and coin awards are unchanged. The Rewards card and
+Character Wardrobe show progress; the item remains owned after later resets.
