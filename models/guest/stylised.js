@@ -1,5 +1,5 @@
 import {loadExplorer} from "../../avatar.js?v=guest5";
-export {fittingRoom,lightRoom,contactShadow} from "./fitting.js?v=profile1";
+export {fittingRoom,lightRoom,contactShadow} from "./fitting.js?v=facepreset1";
 export {backCrest} from "./tailoring.js";
 import {tailor} from "./tailoring.js";
 export {curls,puff,hairChoices,groomedStyles} from "./hair.js?v=guest5";

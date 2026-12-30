@@ -2,6 +2,7 @@
 import { clothing } from "../wardrobe.js?v=motors1";
 import {PIRATE_HAT_ART} from "../models/guest/pirate-treasure-hat-art.js?v=1";
 import {CHAMPION_HAT_ART} from "../models/guest/fireworks-champion-hat-art.js?v=1";
+import {FACE_PRESET_LABELS,normalizeFacePreset} from "../models/guest/face-presets.js?v=1";
 const NS="http://www.w3.org/2000/svg";
 const make=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e;};
 const button=(cls,label,action)=>{const e=make("button",cls,label);e.type="button";e.addEventListener("click",action);return e;};
@@ -89,7 +90,7 @@ export function createCharacterProfile({host,onPreview,onClose,onEdit,onWardrobe
  ["top","Top","outfitStyle",left,()=>action(onWardrobe)],
  ["bottom","Bottom","bottoms",left,()=>action(onWardrobe)],
  ["shoes","Shoes","shoes",left,()=>action(onWardrobe)],
- ["face","Face","face",right,()=>action(onEdit)],
+ ["face","Face preset","face",right,()=>action(onEdit)],
  ["accessories","Accessories","glasses",right,()=>action(onWardrobe)],
  ["lanyard","Lanyard",null,right,()=>navigate("lanyard")]];
  const slotElements=slots.map(([id,label,key,col,fn])=>{
@@ -114,7 +115,7 @@ export function createCharacterProfile({host,onPreview,onClose,onEdit,onWardrobe
   if(toggleLanyard)toggleLanyard.textContent=data.lanyardVisible===false?"Show wearable lanyard":"Hide wearable lanyard";
   name.textContent=clean(a.name)||"Park Guest";coinsValue.textContent=Number.isFinite(data.coins)?Math.max(0,Math.floor(data.coins)).toLocaleString("en-GB"):"—";
   for(const s of slotElements){
-   const detail=s.id==="face"?title(a.face||"Face")+(a.beard&&a.beard!=="none"?" · "+title(a.beard):""):s.id==="lanyard"?pins.length+" displayed":slotName(a,s.key);
+   const detail=s.id==="face"?FACE_PRESET_LABELS[normalizeFacePreset(a.face)]+(a.beard&&a.beard!=="none"?" · "+title(a.beard):""):s.id==="lanyard"?pins.length+" displayed":slotName(a,s.key);
    s.detail.textContent=detail;s.b.setAttribute("aria-label",s.label+": "+detail);s.art.replaceChildren(thumb(s.id,a,detail==="Not equipped"));
   }
   pinCount.textContent=favorites.length+" / 5 favorites";

@@ -104,12 +104,14 @@ import {createWorldMusic,inMusicArea} from "./audio/room-music.js?v=fantasytheme
 import {onlineConfig} from "./online/config.js?v=social-profile1";
 import {createAccountController} from "./online/account.js?v=favpins1";
 import {localGuestPreviewAllowed,canEnterPark,entryGateView} from "./online/entry-gate.js?v=1";
-import {createSocialPresence} from "./online/social-presence.js?v=widefantasy1";
+import {createSocialPresence} from "./online/social-presence.js?v=facepreset1";
 import {roomForWorld,socialGroundY} from "./online/social-rooms.js?v=wide2";
-import {createPeerAvatar} from "./online/peer-avatar.js?v=motors1";
+import {createPeerAvatar} from "./online/peer-avatar.js?v=facepreset1";
 import {createSocialUI} from "./online/social-ui.js?v=quietfocus1";
-import {fetchPublicCharacter} from "./online/public-profile.js?v=favpins1";
-import {createCharacterProfile} from "./ui/character-profile.js?v=pinbook2";
+import {fetchPublicCharacter} from "./online/public-profile.js?v=facepreset1";
+import {createCharacterProfile} from "./ui/character-profile.js?v=facepreset1";
+import {FACE_PRESET_IDS,FACE_PRESET_LABELS,normalizeFacePreset} from "./models/guest/face-presets.js?v=1";
+import {createFacePresetPicker} from "./ui/face-preset-picker.js?v=1";
 import {renderShopCatalogue} from "./ui/emporium-shop.js?v=motors1";
 import {catalogueFor,shopForGuide,outdoorShopPoints} from "./ui/shop-catalogue.js?v=eastworld1";
 import {pinById,pinArtwork} from "./models/pins/catalogue.js?v=eastworld1";
@@ -144,7 +146,7 @@ if(useGuest||avatarLab==="1"){
   let timer;
   try{
     const mod=await Promise.race([
-      useGuest?import("./models/guest/stylised.js?v=profile1")
+      useGuest?import("./models/guest/stylised.js?v=facepreset-uicheckpoint1")
               :import("./experiments/anatomical-avatar/anatomical.js"),
       new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error("Avatar loading timed out")),6000);})
     ]);
@@ -242,7 +244,7 @@ const state = { mapZoom:1,mapPan:null, coins: 250, fireworksPlayed:false,firewor
 
 const hairStyles=["classic","long","bun","spiky","curly","crop","bob","ponytail","side part","twin buns","curly bob","long curls"];
 const appearance={
- gender:["male","female"],face:["oval","angular","round"],
+ gender:["male","female"],face:FACE_PRESET_IDS,
  skin:["#ffdbbf","#f1c7a5","#d6a27e","#ba7959","#a96f4f","#865238","#70452f","#472b24"],
  eyes:["hazel","blue","green","brown","grey"],hairStyle:hairStyles,
  hair:["#241b18","#503a32","#a8753e","#d8c18a","#8b929c"],
@@ -260,7 +262,7 @@ if(studio){
 const shadeNames={skin:["Porcelain","Ivory","Warm beige","Caramel","Golden tan","Chestnut","Deep brown","Espresso"],hair:["Black","Brown","Auburn","Blonde","Silver"]};
 const el=id=>document.getElementById(id);
 const creator=el("character-creator");
-let picked=null,step=0,editing=false,editorMode="both",room=null;
+let picked=null,step=0,editing=false,editorMode="both",room=null,facePicker=null;
 let framingFace=false,turning=false;
 const originalDetails={};
 const newAccountAvatar={...state.avatar};
@@ -271,6 +273,7 @@ const accountQueue=createOperationQueue(),pendingClaims=new Set(),claimRetry=new
 function focusPreview(close){
   framingFace=close;
   const tallHat=["fireworks champion hat","pirate tricorn"].includes(state.avatar.hat);
+  const longHair=["long","long curls","layered waves","ponytail"].includes(state.avatar.hairStyle);
   if(studio){
     el("zoom-face").setAttribute("aria-pressed",String(close));
     el("zoom-body").setAttribute("aria-pressed",String(!close));
@@ -280,16 +283,16 @@ function focusPreview(close){
   if(studio){
     if(close&&previewMotion)previewMotion.value="Idle";
     const aspect=previewEngine.getAspectRatio(camera);
-    camera.setTarget(new BABYLON.Vector3(0,close?(tallHat?2.78:2.674):previewMotion?.value==="Jump"?1.89:tallHat?1.68:1.56,0));
+    camera.setTarget(new BABYLON.Vector3(0,close?(tallHat?2.78:longHair?2.50:2.674):previewMotion?.value==="Jump"?1.89:tallHat?1.68:1.56,0));
     const hair=state.avatar.hairStyle==="high curls";
-    const closeRadius=tallHat?2.32:hair?1.91:1.69;
+    const closeRadius=tallHat?2.32:longHair?2.16:hair?1.91:1.69;
     const jump=previewMotion?.value==="Jump";
     camera.radius=close?Math.max(closeRadius,1.48/aspect):Math.max(jump?6.64:tallHat?6.12:hair?5.77:5.56,2.7/aspect);
     camera.beta=close?1.536:1.438;
     return;
   }
-  camera.setTarget(new BABYLON.Vector3(0,close?(tallHat?2.8:2.61):tallHat?1.67:1.58,0));
-  camera.radius=close?(tallHat?2.38:2.05):tallHat?6.05:5.55;
+  camera.setTarget(new BABYLON.Vector3(0,close?(tallHat?2.8:longHair?2.48:2.61):tallHat?1.67:1.58,0));
+  camera.radius=close?(tallHat?2.38:longHair?2.25:2.05):tallHat?6.05:5.55;
   camera.beta=close?1.53:1.46;
 }
 function applySavedLook(profileAvatar){
@@ -382,6 +385,7 @@ function openCreator(mode="both"){if(caseysChallengeActive())return;
   el("touch-controls").classList.add("hidden");
   creator.classList.remove("hidden");
   el("creator-name").value=state.avatar.name;
+  if(facePicker){el("creator-face").value=normalizeFacePreset(state.avatar.face);facePicker.sync();}
   if(editing)refreshCloset();
   setTurn(false);page(0);requestAnimationFrame(()=>initAvatarPreview());
 }
@@ -438,7 +442,7 @@ function setupCharacterCreator(){
   const touched=new Set();
   for(const [key,values] of Object.entries(appearance)){
     const select=el("creator-"+(key==="hairStyle"?"hair-style":key));
-    select.innerHTML=values.map((v,i)=>'<option value="'+v+'">'+(shadeNames[key]?.[i]||v[0].toUpperCase()+v.slice(1))+'</option>').join("");
+    select.innerHTML=values.map((v,i)=>'<option value="'+v+'">'+(key==="face"?FACE_PRESET_LABELS[v]:shadeNames[key]?.[i]||v[0].toUpperCase()+v.slice(1))+'</option>').join("");
     select.value=state.avatar[key];
     select.onchange=()=>{
       state.avatar[key]=select.value;
@@ -447,11 +451,12 @@ function setupCharacterCreator(){
         state.avatar.hairStyle=select.value==="female"?"high curls":"curly";
         el("creator-hair-style").value=state.avatar.hairStyle;
       }
-      room?.sync();
+      room?.sync();if(key==="face")facePicker?.sync();
       applyAvatarAppearance();
       focusPreview(key!=="build");
     };
   }
+  facePicker=createFacePresetPicker(el("creator-face"));
   if(studio)room=studio.fittingRoom(el,focusPreview);
   const list=el("kit-list");
   list.innerHTML=kits.map(k=>'<button aria-pressed="false"><span class="kit-art"></span>'+k.name+'</button>').join("");
@@ -1414,6 +1419,7 @@ function acceptProfile(raw,{avatar=false}={}){
       Object.assign(state.avatar,newAccountAvatar);state.avatar.starter=null;
       if(profile.avatar)applySavedLook(profile.avatar);
       for(const [k] of Object.entries(appearance)){const select=el("creator-"+(k==="hairStyle"?"hair-style":k));if(select)select.value=state.avatar[k];}
+      facePicker?.sync();room?.sync();
       el("creator-name").value=state.avatar.name;
       applyAvatarAppearance();
     }
@@ -1482,7 +1488,9 @@ async function onlineSaveLook(){
   const avatar={...originalDetails,...state.avatar},displayed=[...state.displayedPins],active=state.activePin;
   try{
     const result=await onlineCall(()=>account.saveProfile(avatar,displayed,active));
-    return !!result&&acceptProfile(result,{avatar:true});
+    // An older/mismatched backend must not silently replace a newly selected preset.
+    if(!result||result.avatar?.face!==avatar.face)return false;
+    return acceptProfile(result,{avatar:true});
   }catch(error){return false;}
 }
 function onlineSaveLanyard(){

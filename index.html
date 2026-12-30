@@ -8,6 +8,7 @@
   <title>Disneyland Paris Virtual Kingdom</title>
   <link rel="preload" as="image" href="./ui/portal/welcome.webp">
   <link rel="stylesheet" href="./style.css?v=vmkpromo1">
+  <link rel="stylesheet" href="./ui/face-preset-picker.css?v=1">
   <link rel="stylesheet" href="./online/social.css?v=inlinechat1">
   <link rel="stylesheet" href="./ui/character-profile.css?v=pinbook2">
   <link rel="stylesheet" href="./ui/pinbook.css?v=2">
@@ -200,7 +201,16 @@
           <section id="looks">
             <div class="creator-grid">
               <label>Gender<select id="creator-gender"></select></label>
-              <label>Face<select id="creator-face"></select></label>
+              <div class="creator-face-picker" role="group" aria-labelledby="creator-face-heading">
+                <div class="creator-face-heading" id="creator-face-heading">Face preset <small>Choose your look</small></div>
+                <select id="creator-face" hidden aria-hidden="true" tabindex="-1"></select>
+                <div class="creator-face-stepper">
+                  <button type="button" data-face-step="-1" aria-label="Previous face preset">‹</button>
+                  <div class="creator-face-value" role="status" aria-live="polite" aria-atomic="true"><strong class="creator-face-name" data-face-name>Classic</strong><span class="creator-face-count" data-face-count>1 of 6</span></div>
+                  <button type="button" data-face-step="1" aria-label="Next face preset">›</button>
+                </div>
+                <div class="creator-face-dots" data-face-dots aria-hidden="true"></div>
+              </div>
               <label>Skin tone<select id="creator-skin"></select></label>
               <label>Eye colour<select id="creator-eyes"></select></label>
               <label>Hairstyle<select id="creator-hair-style"></select></label>
@@ -233,6 +243,6 @@
     <div class="loading" id="loading"><div class="loading-star">✦</div><strong>Welcome to Virtual Kingdom</strong><small>The Esplanade is waiting</small></div>
   </main>
   <script type="module" src="./online/active-player-count.js?v=1"></script>
-  <script type="module" src="./ui/portal/launch.js?v=quietfocus1"></script>
+  <script type="module" src="./ui/portal/launch.js?v=facepreset-uicheckpoint1"></script>
 </body>
 </html>
