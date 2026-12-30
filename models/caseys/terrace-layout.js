@@ -5,7 +5,7 @@ import {boxBlocks,circleBlocks,seatPosition,standPosition} from '../../park-coll
 export const terraceBounds=Object.freeze({x:24,z:-57.6,halfW:7,halfD:6.15});
 export const terraceTables=Object.freeze([20.3,27.6].flatMap((x,i)=>[-54.4,-59.85].map((z,j)=>({id:'caseys-table-'+i+'-'+j,x,z,r:.74}))));
 export const terraceSeats=Object.freeze(terraceTables.flatMap(t=>[-1,1].map(s=>Object.freeze({
- id:t.id+'-chair-'+s,table:t.id,x:t.x,z:t.z+s*1.35,yaw:s>0?Math.PI:0,halfW:.45,halfD:.46,height:.76,slots:[0],accessSide:-1,terrace:true
+ id:t.id+'-chair-'+s,table:t.id,x:t.x,z:t.z+s*1.35,yaw:s>0?Math.PI:0,halfW:.45,halfD:.46,height:.845,slots:[0],accessSide:-1,terrace:true
 }))));
 export const terracePosts=Object.freeze([17.05,30.95].flatMap(x=>[-51.45,-57.45,-63.75].map(z=>({x,z,r:.19}))));
 export const terraceRails=Object.freeze([

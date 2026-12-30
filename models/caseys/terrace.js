@@ -5,7 +5,7 @@ import {terraceBounds,terraceTables,terraceSeats,terracePosts,terraceRails} from
 export function buildCaseysTerrace(scene,shadows){
  const B=BABYLON,root=new B.TransformNode('caseys-outdoor-terrace',scene);
  const d=builder(scene,root,'caseys-terrace-',{
- ivory:'#f2e6cd',cream:'#e5d3ad',stone:'#bca38a',red:['#963e32',.24],wine:'#6e2928',green:['#315245',.32],iron:['#264b40',.35],gold:['#bc9355',.45],
+ ivory:'#f2e6cd',cream:'#e5d3ad',stone:'#bca38a',paveA:'#c4ab90',paveB:'#d4bba0',paveC:'#ccaf94',red:['#963e32',.24],wine:'#6e2928',green:['#315245',.32],iron:['#264b40',.35],gold:['#bc9355',.45],
  wood:'#99784e',dark:'#574237',bat:'#d3b678',baseball:'#fff0d3',glass:['#ffedc3',.16,.58],paper:'#f9eac8',ketchup:'#b64730',mustard:'#dcb43c',bread:'#d9a45c',sausage:'#a44937',roof:['#667c70',.17],roofDark:'#405d52',roofHighlight:'#82968a',flower:'#bf6255',leaf:'#5e8248',black:'#30372a'
  });
  const {box,cylinder,rod,sphere,ring,plane,paint,floor}=d;
@@ -15,6 +15,9 @@ export function buildCaseysTerrace(scene,shadows){
    for(let j=0;j<8;j++)for(let i=0;i<8;i++){const x=i*64,y=j*64;c.fillStyle=['#c5ad91','#d4b99a','#cdb396','#d7bda0'][(i*7+j*11)%4];c.fillRect(x+2,y+2,60,60);
     if((i+j)%2===0){c.fillStyle='#b18b72';c.beginPath();c.moveTo(x+32,y+22);c.lineTo(x+42,y+32);c.lineTo(x+32,y+42);c.lineTo(x+22,y+32);c.closePath();c.fill();}}
  });pavers.diffuseTexture.uScale=3;pavers.diffuseTexture.vScale=3;const paving=floor('paving',terraceBounds.x,terraceBounds.z,terraceBounds.halfW*2,terraceBounds.halfD*2,pavers,.19);paving.receiveShadows=true;
+ // Thin individual pavers ensure the pattern remains visible even on low-detail devices.
+ const cols=17,rows=15,tw=terraceBounds.halfW*2/cols,td=terraceBounds.halfD*2/rows;
+ for(let i=0;i<cols;i++)for(let j=0;j<rows;j++){const x=terraceBounds.x-terraceBounds.halfW+(i+.5)*tw,z=terraceBounds.z-terraceBounds.halfD+(j+.5)*td;box(['paveA','paveB','paveC'][(i*7+j*11)%3],x,.200,z,tw-.024,.025,td-.024);}
  // Two elegant Victorian gabled canopies: green roof, ivory timber and spun
  // brass globes. All posts have collision footprints. Open sides preserve
  // castle views; the roof stands above the normal walking camera.
@@ -32,7 +35,7 @@ export function buildCaseysTerrace(scene,shadows){
    roof.position.set(24,eave+roofH/2,z+s*run/2);roof.rotation.x=s*pitch;roof.parent=root;roof.material=d.materials.roof;roof.isPickable=false;roof.receiveShadows=true;
    const end=z+s*run;box('ivory',24,eave-.06,end,spanX,.22,.17);box('red',24,eave+.09,end,spanX,.095,.21);
    for(let x=17.2;x<=30.8;x+=.29){
-    rod('roofDark',[x,eave+.03,end],[x,eave+roofH+.03,z],.026,5);
+    rod('roofDark',[x,eave+.112,end],[x,eave+roofH+.112,z],.028,5);
     // Turned spindle frieze, including rounded central bead.
     rod('ivory',[x,eave-.67,end],[x,eave-.16,end],.038,6);sphere('ivory',x,eave-.38,end,.065,1.3);
    }
@@ -94,7 +97,7 @@ export function buildCaseysTerrace(scene,shadows){
  // Discreet elegant sign on the open Main Street side of the terrace;
  // original red/cream baseball motif, readable from the incoming path.
  const sign=paint('terrace-sign',768,256,(c,w,h)=>{border(c,w,h,'#983d32','#e9c891');ball(c,81,128,45);ball(c,687,128,45);title(c,"CASEY'S CORNER",w/2,100,70,'#fff4d4');title(c,'TERRACE • HOT DOGS',w/2,182,34,'#f5d59a');});
- box('red',17.09,3.26,-57.51,.12,1.04,3.35);plane('terrace-sign',16.99,3.26,-57.51,3.24,.95,-Math.PI/2,sign);
+ box('red',17.09,3.26,-57.51,.12,1.04,3.35);plane('terrace-sign',16.99,3.26,-57.51,3.24,.95,Math.PI/2,sign);
  root.metadata={authored:true,caseysTerrace:true,tables:terraceTables.length,seats:terraceSeats.length,batches:d.finish()};
  return root;
 }

@@ -99,7 +99,7 @@ export function buildCaseysRoom(scene,shadows){
   for(let i=-9;i<=9;i+=.48){box('dark',s*(X-.31),.67,i,.055,1.05,.034);box('dark',i,.67,s*(Z-.31),.034,1.05,.055);}
  }
  // Stained glass bowl pendants in Casey's colours, with brass fittings.
- for(const x of [-6.6,0,6.6])for(const z of [1.5,6.25]){
+ for(const x of [-6.6,6.6])for(const z of [1.5,6.25]){
   rod('gold',[x,H-.2,z],[x,3.84,z],.035);cylinder('gold',x,3.78,z,.18,.12,16);
   sphere('globe',x,3.49,z,.38,.62);
   for(let k=0;k<10;k++){const a=k*Math.PI/5;rod(k%2?'green':'bright',[x+.12*Math.cos(a),3.72,z+.12*Math.sin(a)],[x+.37*Math.cos(a),3.49,z+.37*Math.sin(a)],.035,6);}
@@ -182,6 +182,27 @@ export function buildCaseysRoom(scene,shadows){
    const card=paint('team-card'+s+j,128,170,(c,w,h)=>{border(c,w,h,'#dfc99b','#784b32');c.fillStyle='#7d6650';c.fillRect(24,32,80,93);c.fillStyle='#ddbd89';c.beginPath();c.arc(64,68,21,0,Math.PI*2);c.fill();c.fillStyle='#7a3328';c.fillRect(39,47,49,14);c.fillStyle='#c8b28b';c.beginPath();c.ellipse(64,115,31,27,0,0,2*Math.PI);c.fill();title(c,'BALL CLUB',64,143,13,'#503b29');});
    plane('team-card',x,y,Z-.39,.58,.8,0,card);
   }
+ }
+ // Equipment displays and pennants above cafe banquettes, scaled to
+ // nearby guests. Original illustrated baseball graphics, not copied photos.
+ for(const s of [-1,1]){
+  for(const z of [1.9,5.3,8.0]){
+   const pennant=paint('pennant'+s+z,256,128,(c,w,h)=>{c.clearRect(0,0,w,h);c.fillStyle='#983a30';c.beginPath();c.moveTo(5,5);c.lineTo(w-5,h/2);c.lineTo(5,h-5);c.closePath();c.fill();c.strokeStyle='#d6b46c';c.lineWidth=5;c.stroke();title(c,'MUDVILLE',80,64,24,'#fff0ce');});
+   pennant.diffuseTexture.hasAlpha=true;pennant.useAlphaFromDiffuseTexture=true;plane('pennant',s*(X-.49),4.48,z,1.35,.65,s>0?Math.PI/2:-Math.PI/2,pennant);
+  }
+  const x=s*(X-.50),z=-.10;
+  box('dark',x,2.60,z,.19,1.83,1.7);
+  box('gold',x-s*.12,2.60,z,.06,1.72,1.57);
+  box('greenDark',x-s*.16,2.60,z,.06,1.60,1.46);
+  rod('wood',[x-s*.24,1.94,z-.53],[x-s*.24,3.21,z+.51],.10,12);
+  rod('wood',[x-s*.26,1.94,z+.53],[x-s*.26,3.21,z-.51],.10,12);
+  sphere('white',x-s*.36,2.60,z,.22);
+  d.ring('red',x-s*.36,2.60,z,.20,.018,16);
+ }
+ // Counter corner glassless display trays and folded vintage baseball caps.
+ for(const x of [-7.6,7.45]){
+  box('dark',x,1.43,-2.04,.78,.055,.43);
+  sphere('red',x,1.58,-2.07,.20,.61);box('red',x,1.50,-1.87,.37,.035,.22);sphere('gold',x,1.66,-2.07,.035);
  }
  // Clearly marked French/English exit at same physical end as spawn.
  box('dark',0,1.75,Z-.26,3.45,3.50,.20);for(const s of [-1,1]){box('red',s*.78,1.6,Z-.40,1.42,3.07,.13);box('glass',s*.78,2.05,Z-.49,1.2,1.9,.05);box('gold',s*.25,1.37,Z-.54,.13,.10,.12);}
