@@ -20,7 +20,7 @@ await db.exec(`
  grant usage on schema realtime to authenticated,anon;
  create role service_role;
 `);
-for(const filename of ['20261229160000_virtual_kingdom_online.sql','20261229164000_virtual_kingdom_admin.sql','20261229184830_virtual_kingdom_multiplayer_rollout_gate.sql','20261229201937_storybook_store_pin.sql','20261229203902_character_master_rewards.sql','20261229220426_private_social_pilot.sql','20261229222149_esmeralda_fortunes.sql','20261229224251_snow_white_ride_rewards.sql','20261229224318_social_fantasyland_bounds.sql','20261229225737_social_avatar_appearance.sql','20261229232106_castle_fireworks.sql','20261229233242_main_street_shop_pins.sql']){
+for(const filename of ['20261229160000_virtual_kingdom_online.sql','20261229164000_virtual_kingdom_admin.sql','20261229184830_virtual_kingdom_multiplayer_rollout_gate.sql','20261229201937_storybook_store_pin.sql','20261229203902_character_master_rewards.sql','20261229220426_private_social_pilot.sql','20261229222149_esmeralda_fortunes.sql','20261229224251_snow_white_ride_rewards.sql','20261229224318_social_fantasyland_bounds.sql','20261229225737_social_avatar_appearance.sql','20261229232106_castle_fireworks.sql','20261229233242_main_street_shop_pins.sql','20261230092956_fireworks_progression.sql']){
  await db.exec(await readFile(new URL('../supabase/migrations/'+filename,import.meta.url),'utf8'));
 }
 const first=async(sql,args=[])=> (await db.query(sql,args)).rows[0];
@@ -31,6 +31,8 @@ const complete=(token,events)=>rpc('vk_fireworks_complete',[token,JSON.stringify
 const abort=token=>rpc('vk_fireworks_abort',[token]);
 const leaderboard=()=>rpc('vk_fireworks_leaderboard');
 const profile=()=>rpc('vk_get_profile');
+const progress=()=>rpc('vk_fireworks_progress');
+const chest=n=>rpc('vk_fireworks_open_chest',[n]);
 const save=name=>rpc('vk_save_profile',[JSON.stringify({starter:'park',name}),[],null]);
 const buy=id=>rpc('vk_economy_action',['buy_pin',id]);
 const reward='castle-fireworks-game-pin',holiday='castle-holiday-pin';
@@ -46,7 +48,7 @@ async function endCooldown(user=A){
  await db.exec('reset role');await db.query("update vk_private.fireworks_runs set ended_at=ended_at-interval '16 seconds',started_at=started_at-interval '16 seconds',expires_at=expires_at-interval '16 seconds' where user_id=$1 and status<>'active'",[user]);await impersonate(user);
 }
 try{
- await impersonate('', 'anon');await assert.rejects(start(),/permission denied/i);await assert.rejects(leaderboard(),/permission denied/i);
+ await impersonate('', 'anon');await assert.rejects(start(),/permission denied/i);await assert.rejects(leaderboard(),/permission denied/i);await assert.rejects(progress(),/permission denied/i);await assert.rejects(chest(1),/permission denied/i);
  await impersonate(A,'authenticated',true);await assert.rejects(start(),/registered account/i);
  await impersonate(A);await save('Firework A');await assert.rejects(start(),/unavailable/i);
  await db.exec('reset role');await db.exec('update vk_private.online_settings set fireworks_enabled=true');
@@ -76,16 +78,26 @@ try{
  await impersonate(B);await save('Firework B');assert.equal((await complete(a.token,log)).status,'invalid');assert.equal((await abort(a.token)).status,'invalid');assert.equal((await profile()).coins,250);let b=await start();
  await impersonate(A);await age(a.token,74);assert.equal((await complete(a.token,log)).status,'too_early');
  await age(a.token,76);assert.equal((await complete(a.token,[log[0],log[0]])).status,'invalid');
- let gold=await complete(a.token,log);assert.equal(gold.status,'completed');assert.equal(gold.score,36000);assert.equal(gold.tier,'gold');assert.equal(gold.coinsAwarded,100);assert(gold.firstPinAwarded);assert.equal(gold.profile.coins,225);assert(gold.profile.pins.includes(reward));assert(gold.profile.pins.includes(holiday));assert.equal(gold.leaderboard.length,1);assert.equal(gold.leaderboard[0].score,36000);assert.equal(gold.leaderboard[0].rank,1);assert.notEqual(gold.leaderboard[0].id,A);assert(!JSON.stringify(gold.leaderboard).includes('example.com'));
- let replay=await complete(a.token,[]);assert.equal(replay.status,'already_completed');assert.equal(replay.profile.version,gold.profile.version);assert.equal(replay.score,36000);assert.equal(replay.profile.coins,225);
+ let gold=await complete(a.token,log);assert.equal(gold.status,'completed');assert.equal(gold.score,36000);assert.equal(gold.tier,'gold');assert.equal(gold.coinsAwarded,100);assert(gold.firstPinAwarded);assert(gold.newBest);assert(gold.keyAwarded);assert.equal(gold.progress.keys,1);assert.equal(gold.progress.goldShows,1);assert.equal(gold.newPins.length,3);assert.equal(gold.profile.coins,225);assert(gold.profile.pins.includes(reward));assert(gold.profile.pins.includes(holiday));assert.equal(gold.leaderboard.length,1);assert.equal(gold.leaderboard[0].score,36000);assert.equal(gold.leaderboard[0].rank,1);assert.notEqual(gold.leaderboard[0].id,A);assert(!JSON.stringify(gold.leaderboard).includes('example.com'));
+ let replay=await complete(a.token,[]);assert.equal(replay.status,'already_completed');assert.equal(replay.profile.version,gold.profile.version);assert.equal(replay.score,36000);assert.equal(replay.profile.coins,225);assert.equal(replay.progress.keys,1);assert.equal((await progress()).shows,1);
  assert.equal((await abort(a.token)).status,'already_completed');assert.equal((await start()).status,'cooldown');
- await endCooldown();let second=await start();await age(second.token,76);let bronze=await complete(second.token,schedule(second.seed).slice(0,11));assert.equal(bronze.tier,'bronze');assert.equal(bronze.score,11000);assert.equal(bronze.coinsAwarded,50);assert.equal(bronze.profile.coins,275);assert(!bronze.firstPinAwarded);assert.equal(bronze.profile.pins.filter(x=>x===reward).length,1);assert.equal(bronze.leaderboard[0].score,36000);
+ await endCooldown();let second=await start();await age(second.token,76);let bronze=await complete(second.token,schedule(second.seed).slice(0,11));assert.equal(bronze.tier,'bronze');assert.equal(bronze.score,11000);assert.equal(bronze.coinsAwarded,50);assert.equal(bronze.profile.coins,275);assert(!bronze.firstPinAwarded);assert.equal(bronze.profile.pins.filter(x=>x===reward).length,1);assert.equal(bronze.leaderboard[0].score,36000);assert(!bronze.keyAwarded);assert(!bronze.newBest);assert.equal(bronze.progress.keys,1);assert.equal(bronze.progress.shows,2);
  await endCooldown();let third=await start();await age(third.token,76);const dup=await Promise.all([complete(third.token,schedule(third.seed).slice(0,19)),complete(third.token,[])]);assert.deepEqual(dup.map(x=>x.status).sort(),['already_completed','completed']);assert.equal(dup[0].tier,'silver');assert.equal((await profile()).coins,350);
  await endCooldown();let canceled=await start();assert.equal((await abort(canceled.token)).status,'aborted');assert.equal((await complete(canceled.token,[])).status,'aborted');assert.equal((await profile()).coins,350);
  await endCooldown();let expired=await start();await age(expired.token,725);assert.equal((await complete(expired.token,[])).status,'expired');assert.equal((await profile()).coins,350);
  // Complete with zero score, full lanyard, different user.
  await db.exec('reset role');const full=Array.from({length:15},(_,i)=>'fixture-'+i);await db.query('update vk_private.profiles set pins=$1,displayed_pins=$1,active_pin=$2 where user_id=$3',[full,full[0],B]);
- await impersonate(B);await age(b.token,76,B);let ordinary=await complete(b.token,[]);assert.equal(ordinary.status,'completed');assert.equal(ordinary.tier,'complete');assert.equal(ordinary.profile.coins,275);assert(ordinary.profile.pins.includes(reward));assert(!ordinary.profile.displayedPins.includes(reward));assert.equal(ordinary.profile.displayedPins.length,15);assert.equal(ordinary.leaderboard.length,2);
+ await impersonate(B);await age(b.token,76,B);let ordinary=await complete(b.token,[]);assert.equal(ordinary.status,'completed');assert.equal(ordinary.tier,'complete');assert.equal(ordinary.profile.coins,275);assert(ordinary.profile.pins.includes(reward));assert(!ordinary.profile.displayedPins.includes(reward));assert.equal(ordinary.profile.displayedPins.length,15);assert.equal(ordinary.leaderboard.length,2);assert.equal(ordinary.progress.keys,0);assert.equal((await chest(1)).status,'no_key');
+ // Persistent key inventory, fixed chest and idempotent claims.
+ await impersonate(A);let opened=await chest(1);assert.equal(opened.status,'opened');assert.equal(opened.coinsAwarded,25);assert(opened.pinAwarded);assert.equal(opened.profile.coins,375);assert(opened.profile.pins.includes('fireworks-treasure-pin'));assert.equal(opened.progress.keys,0);
+ assert.equal((await chest(1)).status,'already_claimed');assert.equal((await profile()).coins,375);assert.equal((await chest(2)).status,'no_key');
+ // A gold score below the key threshold must not earn a key.
+ await endCooldown();let lower=await start();await age(lower.token,76);let lowerResult=await complete(lower.token,schedule(lower.seed).slice(0,29));assert.equal(lowerResult.tier,'gold');assert(!lowerResult.keyAwarded);assert.equal(lowerResult.progress.keys,0);
+ // Complete nine additional gold displays; ten golds unlock champion just once.
+ for(let i=0;i<8;i++){await endCooldown();const next=await start();await age(next.token,76);const v=await complete(next.token,schedule(next.seed).slice(0,30));assert(v.keyAwarded);assert.equal(v.progress.goldShows,i+3);}
+ let achievements=await progress();assert.equal(achievements.goldShows,10);assert.equal(achievements.keys,8);assert(achievements.pins.includes('fireworks-champion-pin'));
+ let nextChest=await chest(2);assert.equal(nextChest.status,'opened');assert.equal(nextChest.progress.keys,7);assert(!nextChest.pinAwarded);assert.equal((await chest(2)).status,'already_claimed');
+ await assert.rejects(db.exec('select * from vk_private.fireworks_progress'),/permission denied/i);
  // Block filters rankings in both directions, independent of social feature gate.
  await db.exec('reset role');await db.query('insert into vk_private.social_players(user_id) values($1),($2) on conflict do nothing',[A,B]);await db.query('insert into vk_private.social_blocks(blocker,blocked) values($1,$2)',[A,B]);
  await impersonate(A);assert.equal((await leaderboard()).length,1);await impersonate(B);assert.equal((await leaderboard()).length,1);

@@ -1,4 +1,5 @@
 import {FIREWORKS_DURATION,FIREWORKS_MAX_SCORE,FIREWORK_TYPES,FIREWORK_STAGES,makeChallenge,validSeed,gradeHit,replayScore,rewardTier,stageAt,shellPosition} from "./rules.js";
+import {KEY_SCORE,CHEST_COINS,FIREWORK_REWARDS,normalizeProgress} from "./progression.js?v=progress1";
 import {paintBackdrop,drawIcon,drawShell,makeBurst,drawBursts} from "./art.js";
 export {FIREWORKS_DURATION,FIREWORKS_MAX_SCORE,FIREWORK_TYPES,FIREWORK_STAGES,makeChallenge,gradeHit,replayScore,rewardTier} from "./rules.js";
 const node=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!=null)n.textContent=String(text);return n;};
@@ -11,7 +12,7 @@ const guestSeed=()=>{const a=new Uint32Array(1);if(globalThis.crypto?.getRandomV
 
 export function createCastleFireworks({
   host=document.getElementById("game-shell"),
-  startRun,completeRun,abortRun,getLeaderboard,onOpen=()=>{},onClose=()=>{},reducedMotion=false,
+  startRun,completeRun,abortRun,getLeaderboard,getProgress,openChest,onOpen=()=>{},onClose=()=>{},reducedMotion=false,
   ranked=true,avatarFactory=null,avatarAppearance=null,now=()=>performance.now()
 }={}){
   if(!host)throw new Error("Fireworks requires a game host");
@@ -22,7 +23,7 @@ export function createCastleFireworks({
   titlebar.append(brand,closeButton);
   const stage=node("div","fw-stage");stage.hidden=true;
   const hud=node("div","fw-hud"),scoreBox=node("div","fw-score"),scoreValue=node("strong","","0"),scoreLabel=node("span","","SCORE");
-  scoreBox.append(scoreLabel,scoreValue);
+  const targetLabel=node("small","fw-score-target","KEY: 30,000");scoreBox.append(scoreLabel,scoreValue,targetLabel);
   const stageBox=node("div","fw-round"),stageNumber=node("span","","ROUND 1 / 5"),stageName=node("strong","","Fantasyland"),progressDots=node("div","fw-dots");
   const dots=[];for(let i=0;i<5;i++){const d=node("span","fw-dot");dots.push(d);progressDots.append(d);}
   stageBox.append(stageNumber,stageName,progressDots);
@@ -56,11 +57,13 @@ export function createCastleFireworks({
   buttons.append(startButton,instructionsButton,highScoresButton);
   status.append(node("span","","Ready to play"),node("strong","","1"),node("span","","player · solo show"));
   panels.append(buttons,status);const menuStatus=node("p","fw-menu-status","");menuStatus.setAttribute("role","status");
+  const rewardButton=btn("✦ REWARDS & TREASURE","fw-rewards-link",()=>showDetails("rewards"));
+  rewardButton.hidden=!getProgress;
   const walkTip=node("p","fw-lobby-walk-tip","Loading rooftop…");walkTip.setAttribute("role","status");
   const doorAction=btn("PLAY AT DOOR","fw-lobby-door-action",()=>begin());doorAction.hidden=true;
-  banner.append(crest,panels,node("p","fw-lobby-mode","Classic five-round show"),walkTip,menuStatus);
+  banner.append(crest,panels,rewardButton,walkTip,menuStatus);
   const details=node("div","fw-lobby-details");details.hidden=true;const detailsCard=node("section","fw-lobby-details-card"),detailBack=btn("‹ Back to rooftop","fw-secondary fw-lobby-back",()=>hideDetails());
-  const how=node("section","fw-card"),leader=node("section","fw-card fw-board");
+  const how=node("section","fw-card"),leader=node("section","fw-card fw-board"),rewards=node("section","fw-card fw-rewards");
   how.append(node("span","fw-kicker","HOW TO PLAY"),node("h3","","Aim for flawless"));
   const steps=node("ol","fw-steps");
   [["1","Select a shape","Use the five symbol buttons or left/right arrow keys (1–5)."],["2","Watch the sky","Follow a rising shell until its icon shines as a white star."],["3","Burst at the apex","Click or tap the matching firework. Better timing means more points."]].forEach(([n,heading,desc])=>{
@@ -70,20 +73,32 @@ export function createCastleFireworks({
   [["Gold","27,000+",100],["Silver","19,000+",75],["Bronze","11,000+",50],["Complete","Finish",25]].forEach(([name,points,coins])=>{
     const a=node("div","fw-prize "+name.toLowerCase());a.append(node("strong","",name),node("small","",points),node("b","",coins+" coins"));prizes.append(a);
   });
-  how.append(prizes,node("p","fw-pin-note","✦ Complete your first show to earn the Castle Fireworks pin."));
+  how.append(prizes,node("p","fw-pin-note","✦ Complete your first show to earn the Castle Fireworks pin. Earn medal pins at 11,000 / 19,000 / 27,000 points. Score 30,000 to earn a Castle Key every time; redeem it for a fixed treasure reward."));
   leader.append(node("span","fw-kicker","KINGDOM LEADERBOARD"),node("h3","","Top fireworks displays"));
   const boardLabel=node("p","fw-board-label","Loading scores…"),boardRows=node("div","fw-board-rows");leader.append(boardLabel,boardRows);
   const refreshBoard=btn("Refresh scores","fw-secondary fw-refresh",()=>loadLeaderboard());leader.append(refreshBoard);
-  detailsCard.append(detailBack,how,leader);details.append(detailsCard);menu.append(lobbyView,banner,doorAction,details);
-  function showDetails(which){if(!opened||phase!=="menu")return;lobbyWalker?.stop();details.hidden=false;doorAction.hidden=true;how.hidden=which!=="instructions";leader.hidden=which!=="scores";if(which==="scores")loadLeaderboard();detailBack.focus({preventScroll:true});}
+  rewards.append(node("span","fw-kicker","CASTLE GAMES COLLECTION"),node("h3","","Medals & Castle Keys"));
+  const progressSummary=node("div","fw-progress-summary"),medalList=node("div","fw-medal-list");
+  const chestCard=node("section","fw-chest-card"),chestSymbol=node("span","fw-chest-symbol","🗝"),chestText=node("div","fw-chest-copy"),chestTitle=node("strong","","Castle Treasure Chest"),chestHint=node("small","","Earn a key with a score of 30,000 or higher.");
+  chestText.append(chestTitle,chestHint);
+  const chestButton=btn("Open chest · 1 key","fw-primary fw-chest-button",()=>claimChest());chestButton.disabled=true;
+  const chestMessage=node("p","fw-chest-message","");chestMessage.setAttribute("role","status");
+  chestCard.append(chestSymbol,chestText,chestButton,chestMessage);
+  rewards.append(progressSummary,medalList,chestCard);
+  detailsCard.append(detailBack,how,leader,rewards);details.append(detailsCard);menu.append(lobbyView,banner,doorAction,details);
+  function showDetails(which){if(!opened||phase!=="menu")return;lobbyWalker?.stop();details.hidden=false;doorAction.hidden=true;how.hidden=which!=="instructions";leader.hidden=which!=="scores";rewards.hidden=which!=="rewards";if(which==="scores")loadLeaderboard();if(which==="rewards"){renderProgress();refreshProgress();}detailBack.focus({preventScroll:true});}
   function hideDetails(){details.hidden=true;doorAction.hidden=!lobbyDoor;startButton.focus({preventScroll:true});}
   const result=node("section","fw-results");result.hidden=true;
   const resultCard=node("div","fw-result-card"),resultKicker=node("span","fw-kicker","FIREWORKS RESULTS"),resultHeading=node("h3","","Show complete"),resultScore=node("strong","fw-big-score","0"),resultMedal=node("div","fw-medal","✦"),resultStats=node("div","fw-result-stats"),resultReward=node("div","fw-result-reward","Checking your reward…"),resultPin=node("div","fw-result-pin","");
   resultReward.setAttribute("role","status");resultPin.hidden=true;const resultActions=node("div","fw-result-actions");
   const retryButton=btn("Try verifying again","fw-primary",()=>submit());retryButton.hidden=true;
-  const againButton=btn("Play again","fw-primary",()=>showMenu());againButton.hidden=true;
-  const doneButton=btn("Return to castle","fw-secondary",()=>close());resultActions.append(retryButton,againButton,doneButton);
-  resultCard.append(resultKicker,resultHeading,resultMedal,resultScore,node("span","fw-result-score-label","FINAL SCORE"),resultStats,resultReward,resultPin,resultActions);
+  const againButton=btn("Play again","fw-primary",()=>begin(true));againButton.hidden=true;
+  const resultProgress=node("div","fw-result-progress");resultProgress.hidden=true;
+  const replayStatus=node("p","fw-replay-status","");
+  const resultChestButton=btn("Redeem Castle Key","fw-secondary",()=>{showMenu();showDetails("rewards");});resultChestButton.hidden=true;
+  const lobbyButton=btn("Back to rooftop","fw-secondary",()=>showMenu());lobbyButton.hidden=true;
+  const doneButton=btn("Return to castle","fw-secondary",()=>close());resultActions.append(retryButton,againButton,resultChestButton,lobbyButton,doneButton);
+  resultCard.append(resultKicker,resultHeading,resultMedal,resultScore,node("span","fw-result-score-label","FINAL SCORE"),resultStats,resultReward,resultPin,resultProgress,replayStatus,resultActions);
   result.append(resultCard);
   const confirmBox=node("div","fw-confirm");confirmBox.hidden=true;
   const confirmCard=node("div","fw-confirm-card");confirmCard.append(node("h3","","Leave the show?"),node("p","","Ending before the finale means this round earns no reward."));
@@ -92,12 +107,51 @@ export function createCastleFireworks({
   const pauseCard=node("div","fw-confirm-card");pauseCard.append(node("h3","","Show paused"),node("p","","Your place is safe. Resume when you're ready."),btn("Resume show","fw-primary",()=>{pauseBox.hidden=true;resumeClock();}));pauseBox.append(pauseCard);
   layer.append(titlebar,menu,stage,result,confirmBox,pauseBox);host.append(layer);
 
+  let progress=null,progressRevision=0,chestBusy=false,pendingClaim=null,cooldownTimer=0,cooldownUntil=0;
   let opened=false,phase="closed",revision=0,boardRevision=0,raf=0,observer=null,previousFocus=null;
   let lobbyScene=null,lobbyWalker=null,lobbyPosition=null,lobbyDoor=null,lobbyLoading=false,lobbyTried=false,lobbySerial=0;
   let challenge=null,events=[],attempted=new Set(),elapsed=0,last=0,score=0,hits=0,flawless=0,selected=0,stageIndex=-1,bursts=[],pointer=null;
   let token=null,seed=null,practice=false,paused=false,submitting=false,completedLocal=false,resultValue=null;
   let w=0,h=0,dpr=1,backdrop=null,backdropStage=-1,reduced=typeof reducedMotion==="function"?!!reducedMotion():!!reducedMotion;
   function isRanked(){return typeof ranked==="function"?!!ranked():!!ranked;}
+  function setProgress(p){progress=normalizeProgress(p);renderProgress();}
+  function renderProgress(){
+    rewardButton.textContent=progress?"✦ REWARDS · "+progress.keys+" KEY"+(progress.keys===1?"":"S"):"✦ REWARDS & TREASURE";rewardButton.title=progress?"Personal best: "+fmt(progress.best):"View medal and key rewards";
+    progressSummary.replaceChildren();medalList.replaceChildren();
+    const p=progress;
+    for(const [label,value] of [["Personal best",p?.hasPlayed?fmt(p.best):"—"],["Shows",p?fmt(p.shows):"—"],["Castle Keys",p?fmt(p.keys):"—"]]){
+      const d=node("div","");d.append(node("strong","",value),node("small","",label));progressSummary.append(d);
+    }
+    for(const reward of FIREWORK_REWARDS){
+      const earned=!!p?.pins.includes(reward.id),tile=node("div","fw-medal-tile"+(earned?" earned":"")),icon=node("span","fw-medal-icon",reward.glyph),copy=node("div","");
+      icon.style.setProperty("--medal-color",reward.color);copy.append(node("strong","",reward.label),node("small","",reward.score?fmt(reward.score)+" score":reward.golds?(p?Math.min(p.goldShows,reward.golds):0)+" / "+reward.golds+" gold shows":"Open your first treasure chest"));
+      tile.append(icon,copy,node("span","fw-medal-status",earned?"Owned":"Locked"));medalList.append(tile);
+    }
+    chestButton.disabled=chestBusy||!openChest||(!pendingClaim&&!(p?.keys>0));
+    chestButton.textContent=chestBusy?"Opening…":pendingClaim?"Retry chest":"Open chest · 1 key";
+    chestHint.textContent=p?.keys>0?"Spend one key for "+CHEST_COINS+" coins and a first-chest pin.":"Score "+fmt(KEY_SCORE)+" to earn each key.";
+  }
+  async function refreshProgress(){
+    if(!getProgress)return;const r=++progressRevision,session=revision;
+    try{const data=await getProgress();if(opened&&r===progressRevision&&revision===session&&data)setProgress(data);}
+    catch{if(opened&&r===progressRevision&&revision===session&&!progress){chestMessage.textContent="Progress unavailable. Return to the rooftop and try again.";}}
+  }
+  async function claimChest(){
+    if(!opened||phase!=="menu"||chestBusy||!openChest||(!pendingClaim&&!progress?.keys))return;
+    const claim=pendingClaim??progress.chestsOpened+1;pendingClaim=claim;chestBusy=true;chestMessage.textContent="";renderProgress();const r=revision;
+    try{const response=await openChest(claim);if(!opened||r!==revision)return;
+      if(response?.progress){progressRevision++;setProgress(response.progress);}
+      if(response?.status==="opened"){chestMessage.textContent="Chest opened! +"+fmt(response.coinsAwarded)+" coins"+(response.pinAwarded?" and the Castle Treasure pin!":".");pendingClaim=null;}
+      else if(response?.status==="already_claimed"){chestMessage.textContent="That chest was already opened. Your reward is saved.";pendingClaim=null;}
+      else{chestMessage.textContent="No key available for that chest.";pendingClaim=null;}
+    }catch{if(opened&&r===revision)chestMessage.textContent="Could not confirm the chest. Retry without spending another key.";}
+    finally{if(opened&&r===revision){chestBusy=false;renderProgress();}}
+  }
+  function cooldown(seconds){
+    clearInterval(cooldownTimer);cooldownUntil=performance.now()+Math.max(0,seconds)*1000;
+    const update=()=>{const left=Math.max(0,Math.ceil((cooldownUntil-performance.now())/1000));againButton.disabled=left>0;againButton.textContent=left?"Play again in "+left+"s":"Play again";replayStatus.textContent=left?"Next ranked show is preparing.":"";if(!left){clearInterval(cooldownTimer);cooldownTimer=0;}};
+    update();if(seconds>0)cooldownTimer=setInterval(update,250);
+  }
   function select(id){
     selected=(id+FIREWORK_TYPES.length)%FIREWORK_TYPES.length;
     typeButtons.forEach((b,i)=>b.setAttribute("aria-pressed",String(i===selected)));selectedLabel.textContent=FIREWORK_TYPES[selected].name+" selected";
@@ -155,7 +209,7 @@ export function createCastleFireworks({
     backdrop=document.createElement("canvas");backdrop.width=canvas.width;backdrop.height=canvas.height;const c=backdrop.getContext("2d");c.scale(dpr,dpr);paintBackdrop(c,w,h,index);backdropStage=index;
   }
   function updateHud(){
-    scoreValue.textContent=fmt(score);timerValue.textContent=timeText(FIREWORKS_DURATION-elapsed);
+    scoreValue.textContent=fmt(score);targetLabel.textContent=score>=KEY_SCORE?"KEY TARGET MET":fmt(KEY_SCORE-score)+" TO KEY";timerValue.textContent=timeText(FIREWORKS_DURATION-elapsed);
     timerFill.style.width=(100*Math.max(0,1-elapsed/FIREWORKS_DURATION))+"%";
     const index=stageAt(elapsed);
     if(stageIndex!==index){
@@ -230,11 +284,11 @@ export function createCastleFireworks({
   }
   function showMenu(){
     if(!opened)return;stopLoop();phase="menu";menu.hidden=false;stage.hidden=true;result.hidden=true;confirmBox.hidden=true;pauseBox.hidden=true;
-    menuStatus.textContent="";startButton.disabled=false;startButton.textContent="PLAY";walkTip.textContent="Loading rooftop…";doorAction.hidden=true;details.hidden=true;layer.classList.add("fw-lobby-open");requestAnimationFrame(drawLobby);
+    menuStatus.textContent="";startButton.disabled=false;startButton.textContent="PLAY";walkTip.textContent="Loading rooftop…";doorAction.hidden=true;details.hidden=true;layer.classList.add("fw-lobby-open");renderProgress();requestAnimationFrame(drawLobby);
   }
-  async function begin(){
-    if(!opened||phase!=="menu")return;
-    const r=revision;lobbyWalker?.stop();phase="starting";startButton.disabled=true;startButton.textContent="PREPARING…";menuStatus.textContent="";
+  async function begin(fromResult=false){
+    if(!opened||phase!==(fromResult?"results":"menu")||(fromResult&&againButton.disabled))return;
+    const priorPhase=phase,r=revision;lobbyWalker?.stop();phase="starting";startButton.disabled=true;startButton.textContent="PREPARING…";againButton.disabled=true;menuStatus.textContent="";replayStatus.textContent="";
     try{
       practice=!startRun;
       const data=startRun?await startRun():{status:"started",seed:guestSeed(),token:null};
@@ -242,15 +296,15 @@ export function createCastleFireworks({
         if(data?.token&&abortRun)try{await abortRun(data.token);}catch{}return;
       }
       if(!["started","active"].includes(data?.status)||!validSeed(data.seed)){
-        phase="menu";menuStatus.textContent=data?.status==="busy"?"Another show is already running. Finish or close it first.":data?.status==="cooldown"?"The next show starts soon. Try again in "+Math.max(1,Number(data.remainingSeconds)||15)+" seconds.":"Could not start a show. Please try again.";return;
+        phase=priorPhase;const message=data?.status==="busy"?"Another show is already running. Finish or close it first.":data?.status==="cooldown"?"The next show starts soon. Try again in "+Math.max(1,Number(data.remainingSeconds)||15)+" seconds.":"Could not start a show. Please try again.";if(fromResult){replayStatus.textContent=message;if(data?.status==="cooldown"){cooldown(Math.max(1,Number(data.remainingSeconds)||15));}}else menuStatus.textContent=message;return;
       }
       token=data.token??null;seed=data.seed;challenge=makeChallenge(seed);events=[];attempted.clear();elapsed=0;score=0;hits=0;flawless=0;bursts=[];pointer=null;stageIndex=-1;completedLocal=false;resultValue=null;
-      disposeLobby();layer.classList.remove("fw-lobby-open");menu.hidden=true;result.hidden=true;stage.hidden=false;phase="playing";reduced=typeof reducedMotion==="function"?!!reducedMotion():reduced;
+      clearInterval(cooldownTimer);cooldownTimer=0;disposeLobby();layer.classList.remove("fw-lobby-open");menu.hidden=true;result.hidden=true;stage.hidden=false;phase="playing";reduced=typeof reducedMotion==="function"?!!reducedMotion():reduced;
       select(0);layer.focus({preventScroll:true});resize();updateHud();draw();last=now();paused=false;
       if(document.hidden){pauseClock();pauseBox.hidden=false;}
       raf=requestAnimationFrame(tick);
-    }catch{if(opened&&r===revision){phase="menu";menuStatus.textContent="Could not prepare the show. Please try again.";}}
-    finally{if(opened&&r===revision&&phase==="menu"){startButton.disabled=false;startButton.textContent="PLAY";}}
+    }catch{if(opened&&r===revision){phase=priorPhase;if(fromResult)replayStatus.textContent="Could not prepare the next show. Please try again.";else menuStatus.textContent="Could not prepare the show. Please try again.";}}
+    finally{if(opened&&r===revision&&phase==="menu"){startButton.disabled=false;startButton.textContent="PLAY";}if(opened&&r===revision&&phase==="results"&&!cooldownTimer){againButton.disabled=false;againButton.textContent="Play again";}}
   }
   function resultSummary(data){
     const local=resultValue,validScore=Number.isFinite(data?.score)?data.score:local.score;
@@ -264,9 +318,9 @@ export function createCastleFireworks({
   function finish(){
     if(phase!=="playing"||completedLocal)return;
     completedLocal=true;elapsed=FIREWORKS_DURATION;stopLoop();phase="results";confirmBox.hidden=true;pauseBox.hidden=true;stage.hidden=true;result.hidden=false;
-    resultValue=replayScore(seed,events);resultSummary(resultValue);resultPin.hidden=true;retryButton.hidden=true;againButton.hidden=true;
+    resultValue=replayScore(seed,events);resultSummary(resultValue);resultPin.hidden=true;resultProgress.hidden=true;resultChestButton.hidden=true;retryButton.hidden=true;againButton.hidden=true;lobbyButton.hidden=true;replayStatus.textContent="";
     resultReward.textContent=practice?"Practice show · no ranked reward":"Verifying your performance…";
-    if(practice){againButton.hidden=false;return;}
+    if(practice){againButton.hidden=false;lobbyButton.hidden=false;cooldown(0);return;}
     submit();
   }
   async function submit(){
@@ -277,12 +331,20 @@ export function createCastleFireworks({
       if(!opened||r!==revision)return;
       if(!["completed","already_completed"].includes(data?.status)){
         resultReward.textContent=data?.status==="expired"?"This show has expired. No prize was issued.":data?.status==="too_early"?"Please wait "+Math.max(1,Number(data.remainingSeconds)||1)+" seconds before verifying your reward.":"The result could not be verified. You can try again.";
-        retryButton.hidden=data?.status==="expired";againButton.hidden=false;return;
+        retryButton.hidden=data?.status==="expired";againButton.hidden=data?.status!=="expired";lobbyButton.hidden=data?.status!=="expired";if(data?.status==="expired"){token=null;cooldown(0);}return;
       }
       resultSummary(data);resultReward.textContent=fmt(data.reward??data.coinsAwarded??0)+" Park Coins earned";
-      if(data.firstPin??data.firstPinAwarded){resultPin.hidden=false;resultPin.textContent="✦ Castle Fireworks pin earned!";}
-      token=null;againButton.hidden=false;
-    }catch{if(opened&&r===revision){resultReward.textContent="Unable to verify the result. Try again to claim your earned reward.";retryButton.hidden=false;againButton.hidden=false;}}
+      const earned=[...((data.firstPin??data.firstPinAwarded)?["Castle Fireworks pin"]:[]),...(data.newPins||[]).map(id=>FIREWORK_REWARDS.find(x=>x.id===id)?.label).filter(Boolean)];
+      if(earned.length){resultPin.hidden=false;resultPin.textContent="✦ New: "+earned.join(" · ");}
+      if(data.progress){
+        progressRevision++;setProgress(data.progress);resultProgress.hidden=false;resultProgress.replaceChildren();
+        const best=node("strong","",data.newBest?"NEW PERSONAL BEST!":"Personal best: "+fmt(progress.best));
+        const key=node("span","",data.keyAwarded?"🗝 Castle Key earned!":"Next key: "+fmt(Math.max(0,KEY_SCORE-data.score))+" more points in one show");
+        resultProgress.append(best,key,node("small","",progress.keys+" key"+(progress.keys===1?"":"s")+" available · "+Math.min(progress.goldShows,10)+"/10 gold shows"));
+        resultChestButton.hidden=progress.keys===0;
+      }
+      token=null;againButton.hidden=false;lobbyButton.hidden=false;cooldown(isRanked()?15:0);
+    }catch{if(opened&&r===revision){resultReward.textContent="Unable to verify the result. Try again to claim your earned reward.";retryButton.hidden=false;againButton.hidden=true;lobbyButton.hidden=true;}}
     finally{if(r===revision)submitting=false;}
   }
   function requestClose(){
@@ -292,12 +354,12 @@ export function createCastleFireworks({
   function open(options={}){
     if(opened)return false;opened=true;revision++;previousFocus=document.activeElement;
     if(Object.hasOwn(options,"reducedMotion"))reduced=!!options.reducedMotion;
-    layer.hidden=false;onOpen();layer.focus({preventScroll:true});showMenu();return true;
+    layer.hidden=false;onOpen();layer.focus({preventScroll:true});progress=null;pendingClaim=null;chestBusy=false;chestMessage.textContent="";showMenu();refreshProgress();return true;
   }
   function close(){
     if(!opened)return;
     const old=token,shouldAbort=!!old&&!completedLocal;
-    opened=false;revision++;boardRevision++;stopLoop();disposeLobby();lobbyPosition=null;layer.classList.remove("fw-lobby-open");phase="closed";layer.hidden=true;token=null;challenge=null;events=[];attempted.clear();bursts=[];pointer=null;paused=false;completedLocal=false;submitting=false;
+    opened=false;revision++;boardRevision++;progressRevision++;clearInterval(cooldownTimer);cooldownTimer=0;stopLoop();disposeLobby();lobbyPosition=null;layer.classList.remove("fw-lobby-open");phase="closed";layer.hidden=true;token=null;challenge=null;events=[];attempted.clear();bursts=[];pointer=null;paused=false;completedLocal=false;submitting=false;
     if(shouldAbort&&abortRun)Promise.resolve().then(()=>abortRun(old)).catch(()=>{});
     onClose();if(previousFocus?.isConnected)previousFocus.focus?.({preventScroll:true});previousFocus=null;
   }

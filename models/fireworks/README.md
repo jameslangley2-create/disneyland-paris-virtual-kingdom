@@ -66,3 +66,23 @@ The actual stair surface raises the model to each landing; all numbered doors
 offer the same existing solo fireworks show. Play on the banner remains
 available. The room is deliberately solo for now; it does not fake multiplayer
 queues or remote avatars. Game rules, rewards, pins and leaderboard are unchanged.
+
+### Replay progression
+
+- Finish a show, then replay directly from the results. Ranked players have
+  the existing 15-second server cooldown shown as a countdown.
+- First-play pin remains. Score thresholds 11,000 / 19,000 / 27,000 unlock
+  bronze / silver / gold collectible medal pins (each unique).
+- Each verified show at 30,000 or higher earns one Castle Key. Open a
+  treasure chest from the Rewards panel for 25 park coins, with the unique
+  Castle Treasure pin on the first opening. Rewards are fixed, not random.
+- Ten gold shows (27,000+) since the progression release earn the Fireworks
+  Champion pin. Personal best is retained across sessions; previous best
+  scores count toward the medal collection on the next completed show.
+- Backpack displays keys; all pins use the current lanyard/backpack system.
+  Guest progress is stored locally, while signed-in progress is private
+  and server-authoritative. Guest progress never transfers to an account.
+- Scoring protocol and 75-second show are unchanged. The server derives all
+  rewards from the validated replay, locks the account, and makes both run
+  completion and sequential chest claims idempotent. The casual leaderboard
+  retains the existing browser-trust limitation documented in the backend.

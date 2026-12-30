@@ -24,3 +24,24 @@ Run local PostgreSQL WASM tests using installed PGlite:
 PGLITE_MODULE=/tmp/vk-fireworks-pg/node_modules/@electric-sql/pglite/dist/index.js node tests/fireworks-db.mjs
 ```
 Fixture-controlled persisted server timestamps eliminate waiting. PGlite uses one connection; hosted latency and true multi-connection behavior require integration testing, while locking and unique constraints enforce the database invariant.
+
+## Replay progression (2026-12-30)
+
+Apply `20261230092956_fireworks_progression.sql` after the original migration.
+Private per-account progression counts completed shows, gold shows, keys
+earned and chests opened. Existing personal bests persist. The new
+`vk_fireworks_progress()` RPC returns best, hasPlayed, shows, goldShows, keys,
+chestsOpened and owned progression pin IDs. Complete returns these plus
+newBest, keyAwarded and newPins. Existing completion protocol is unchanged.
+
+Earn a key on every verified 30,000+ score, and earn non-purchasable medals
+at 11,000, 19,000 and 27,000 points, including lower medals on a higher score.
+Ten gold shows since release award the champion pin. The chest RPC
+`vk_fireworks_open_chest(p_claim integer)` checks the sequential claim ordinal
+(next = chestsOpened+1) under the existing profile lock. A repeated ordinal
+returns already_claimed without another key deduction or payment. One key
+opens a fixed 25-coin reward and distinctive first-chest pin. No real-money
+purchase or random reward. RLS and revoked direct table access protect the
+private counters; authenticated RPCs retain the existing feature and identity
+guards. The database tests include duplicate completion and chest claims,
+tier boundaries, no keys below 30,000, repeated play, and the champion.

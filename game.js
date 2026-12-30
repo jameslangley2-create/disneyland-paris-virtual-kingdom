@@ -10,7 +10,8 @@ import {buildCastleGallery,buildDragonCavern} from "./models/castle/interior.js?
 import {buildCastleBoutique} from "./models/castle-boutique/room.js?v=1";
 import {buildBoutiqueEntrance} from "./models/castle-boutique/entrance.js?v=hall1";
 import {boutiqueRoom,boutiqueSpawn,boutiqueReturn,nearBoutiqueEntry,nearBoutiqueExit,boutiqueKeeper,boutiqueBlocks,drawBoutiqueMap,nearFireworksStair,atFireworksDoor,fireworksGalleryReturn,nearCastleUpstairs,castleUpstairsReturn} from "./models/castle-boutique/layout.js?v=hall1";
-import {createCastleFireworks,replayScore,FIREWORKS_DURATION} from "./models/fireworks/fireworks.js?v=walk1";
+import {createCastleFireworks,replayScore,FIREWORKS_DURATION} from "./models/fireworks/fireworks.js?v=progress1";
+import {FIREWORK_REWARDS,normalizeProgress,completeProgress,openTreasure} from "./models/fireworks/progression.js?v=progress1";
 import {castleGalleryRoom,castleGallerySpawn,nearCastleGalleryRearExit,dragonCavernRoom,dragonCavernSpawn,castleGalleryBlocks,castleGalleryFloorY,dragonCavernBlocks,castleGalleryCameraRadius,dragonCavernCameraRadius,drawCastleGalleryMap,drawDragonCavernMap} from "./models/castle/interior-layout.js?v=hall1";
 import {nearbyCastleStory} from "./models/castle/gallery-stories.js?v=1";
 import {castleExteriorReturn,castleTourAction} from "./models/castle/tour-navigation.js?v=hall1";
@@ -53,8 +54,8 @@ import {buildHotelLobby,buildLobbyEntrance} from "./models/hotel-lobby/lobby.js?
 import {room as lobbyRoom,roomSpawn,lobbyReturn,lobbyEntry,lobbyBlocks,lobbyEntryBlocks,nearLobbyEntry,nearLobbyExit,indoorCameraRadius,drawLobbyMap} from "./models/hotel-lobby/layout.js?v=map2";
 import { finishEsplanade } from "./esplanade-materials.js?v=03";
 import {createExplorer,prepareClassic} from "./avatar.js?v=encounters2";
-import {parkNews} from "./models/esplanade/park-news.js?v=rooftopWalk1";
-import {pavilionClock,newsPoster,standards} from "./models/esplanade/details.js?v=rooftopWalk1";
+import {parkNews} from "./models/esplanade/park-news.js?v=fireworksProgress1";
+import {pavilionClock,newsPoster,standards} from "./models/esplanade/details.js?v=fireworksProgress1";
 import {amongFlowers} from "./models/esplanade/court.js";
 import {buildFountain,fountainRadius} from "./models/esplanade/fontaine.js?v=seats1";
 import {buildPinCart,cart} from "./models/pin-cart/cart.js?v=seats1";
@@ -71,7 +72,7 @@ import {caseysRoom,caseysSpawn,caseysReturn,nearCaseysEntry,nearCaseysExit,casey
 import {caseysPin,caseysAttendant,purchaseCaseysPin,caseysPinArt} from "./models/caseys/attendant.js?v=1";
 import {createWorldMusic,inMusicArea} from "./audio/room-music.js?v=1";
 import {onlineConfig} from "./online/config.js?v=social-profile1";
-import {createAccountController} from "./online/account.js?v=fireworks1";
+import {createAccountController} from "./online/account.js?v=progress1";
 import {createSocialPresence} from "./online/social-presence.js?v=peer-avatar1";
 import {createPeerAvatar} from "./online/peer-avatar.js?v=1";
 import {createSocialUI} from "./online/social-ui.js?v=park-social-dock1";
@@ -187,7 +188,7 @@ const ui = {
   panelContent: document.getElementById("panel-content"),
   toast: document.getElementById("toast")
 };
-const state = { mapZoom:1,mapPan:null, coins: 250, fireworksPlayed:false,fireworksBest:0,esmeraldaVisitAt:null, discoveries: new Set(), meetGreetings: new Set(), pins: [], displayedPins: [], activePin: null, inventoryItems: [], purchased: false, ownedItems: [], activeShop: "emporium", nearStore: null, near: null, toastTimer: 0, moveX: 0, moveZ: 0, running: false, gateOpened: false, avatar: { face:"oval",eyes:"hazel",starter:null,name: "Park Guest", gender:"male", skin: "#f1c7a5", hair: "#503a32", outfit: "#385b78", trousers: "#303b4a", hairStyle: "classic", outfitStyle:"varsity", hat:"none", glasses:"none", beard:"none", bottoms:"jeans", shoes:"trainers" } };
+const state = { mapZoom:1,mapPan:null, coins: 250, fireworksPlayed:false,fireworksBest:0,fireworksProgress:normalizeProgress(),esmeraldaVisitAt:null, discoveries: new Set(), meetGreetings: new Set(), pins: [], displayedPins: [], activePin: null, inventoryItems: [], purchased: false, ownedItems: [], activeShop: "emporium", nearStore: null, near: null, toastTimer: 0, moveX: 0, moveZ: 0, running: false, gateOpened: false, avatar: { face:"oval",eyes:"hazel",starter:null,name: "Park Guest", gender:"male", skin: "#f1c7a5", hair: "#503a32", outfit: "#385b78", trousers: "#303b4a", hairStyle: "classic", outfitStyle:"varsity", hat:"none", glasses:"none", beard:"none", bottoms:"jeans", shoes:"trainers" } };
 
 const hairStyles=["classic","long","bun","spiky","curly","crop","bob","ponytail","side part","twin buns","curly bob","long curls"];
 const appearance={
@@ -412,6 +413,8 @@ function setupCharacterCreator(){
   el("click-to-play").textContent="Play as Guest";
 }
 const pinCatalog={
+ ...Object.fromEntries(FIREWORK_REWARDS.map(r=>[r.id,{id:r.id,name:r.label,subtitle:r.score?"Castle Fireworks · "+r.score.toLocaleString()+" points":r.golds?"Castle Fireworks · Ten gold shows":"Castle Fireworks · Treasure chest",series:"Castle Games",rarity:"Game Exclusive",glyph:r.glyph,shape:r.chest?"shield":"round",colors:[r.color,"#33476d","#17253a"],tradeable:false,release:"Castle Fireworks game"}])),
+
  "castle-fireworks-game-pin":{id:"castle-fireworks-game-pin",name:"Castle Fireworks",subtitle:"Castle Fireworks · First completed show",series:"Castle Games",rarity:"Game Exclusive",glyph:"✦",shape:"shield",colors:["#ffe7a7","#4e6eaf","#132444"],tradeable:false,release:"Castle Fireworks game"},
  "disney-co-toy-pin":{id:"disney-co-toy-pin",name:"Disney & Co. Toy Shop",subtitle:"Main Street · Toys & Fairground",series:"Main Street Memories",rarity:"Shop Exclusive",glyph:"🎈",shape:"shield",colors:["#f7d78d","#85494c","#305c67"],tradeable:true,release:"Disney & Co.",price:85},
  "candy-palace-pin":{id:"candy-palace-pin",name:"Boardwalk Candy Palace",subtitle:"Main Street · Confectionery",series:"Main Street Memories",rarity:"Shop Exclusive",glyph:"🍭",shape:"round",colors:["#f5deac","#c85c83","#3b817c"],tradeable:true,release:"Boardwalk Candy Palace",price:80},
@@ -443,6 +446,13 @@ function pinArtwork(pin,size=""){
  const silhouette=shapes[pin.shape]||shapes.round;
  let art="";
  switch(id){
+  case "fireworks-bronze-medal":
+  case "fireworks-silver-medal":
+  case "fireworks-gold-medal":
+  case "fireworks-champion-pin":
+   art='<circle cx="50" cy="45" r="28" fill="#223654" stroke="'+c[0]+'" stroke-width="4"/><path d="M50 19L56 37L75 38L60 49L65 67L50 56L35 67L40 49L25 38L44 37Z" fill="'+c[0]+'" stroke="#fff3c4" stroke-width="1.4"/><path d="M24 75H76L70 85H30Z" fill="'+c[0]+'"/><text x="50" y="82" font-size="6.8" text-anchor="middle" font-weight="bold" fill="#182b45">'+(pin.id.includes("champion")?"CHAMPION":pin.glyph)+'</text>';break;
+  case "fireworks-treasure-pin":
+   art='<path d="M21 48Q21 30 37 30H63Q79 30 79 48V74H21Z" fill="#6e478d" stroke="#f6d28b" stroke-width="3"/><path d="M21 49H79M32 31V74M68 31V74" stroke="#f6d28b" stroke-width="4"/><rect x="44" y="47" width="12" height="13" rx="3" fill="#f7d681"/><circle cx="50" cy="51" r="2.4" fill="#3a3557"/><path d="M50 53V57" stroke="#3a3557" stroke-width="2"/><path d="M30 17H70L63 25H37Z" fill="#f7d681"/><text x="50" y="82" font-size="7" text-anchor="middle" fill="#fae6a8" font-weight="bold">TREASURE</text>';break;
   case "castle-fireworks-game-pin":
    art='<path d="M21 77H79V70H74V51H68V41L64 34L60 41V50H55V31L50 19L45 31V50H40V41L36 34L32 41V51H26V70H21Z" fill="#d6c5e8" stroke="#f7d991" stroke-width="2"/><path d="M43 77V64Q50 55 57 64V77" fill="#182d57" stroke="#ecd18a" stroke-width="1.7"/><g stroke="#ffde8e" stroke-width="1.8" stroke-linecap="round"><path d="M29 11V24M23 17H35M25 13L33 21M33 13L25 21M72 13V29M64 21H80M67 16L77 26M77 16L67 26M50 4V14M45 9H55"/></g><path d="M19 79H81L73 88H27Z" fill="#e9c574" stroke="#fff2c3"/><text x="50" y="86" font-size="5.4" text-anchor="middle" font-weight="bold" fill="#243758">FIREWORKS</text>';break;
   case "disney-co-toy-pin":
@@ -1350,7 +1360,7 @@ window.addEventListener("resize",()=>{
   previewEngine.resize();
   if(characterProfile?.isOpen()){const c=previewScene?.activeCamera;if(c)c.radius=Math.max(5.6,2.15/Math.max(.38,previewEngine.getAspectRatio(c)));}else if(studio&&!framingFace)focusPreview(false);
 });
-try{const progress=JSON.parse(readSave("vk-progress")||"null");if(progress){if(Number.isFinite(progress.coins))state.coins=Math.max(0,progress.coins);if(Array.isArray(progress.ownedItems))state.ownedItems=progress.ownedItems.filter(x=>typeof x==="string");state.meetGreetings=greetingIds(progress.meetGreetings);if(Number.isInteger(progress.fireworksBest)&&progress.fireworksBest>=0&&progress.fireworksBest<=36000)state.fireworksBest=progress.fireworksBest;state.fireworksPlayed=progress.fireworksPlayed===true;if(Number.isFinite(progress.esmeraldaVisitAt)&&progress.esmeraldaVisitAt>0)state.esmeraldaVisitAt=progress.esmeraldaVisitAt;if(Array.isArray(progress.discoveries))progress.discoveries.forEach(x=>{if(["castle","emporium"].includes(x))state.discoveries.add(x);});ui.coins.textContent=state.coins;updateQuest();}}catch(_){}
+try{const progress=JSON.parse(readSave("vk-progress")||"null");if(progress){if(Number.isFinite(progress.coins))state.coins=Math.max(0,progress.coins);if(Array.isArray(progress.ownedItems))state.ownedItems=progress.ownedItems.filter(x=>typeof x==="string");state.meetGreetings=greetingIds(progress.meetGreetings);if(Number.isInteger(progress.fireworksBest)&&progress.fireworksBest>=0&&progress.fireworksBest<=36000)state.fireworksBest=progress.fireworksBest;state.fireworksPlayed=progress.fireworksPlayed===true;state.fireworksProgress=normalizeProgress({...progress.fireworksProgress,best:state.fireworksBest,hasPlayed:state.fireworksPlayed});if(Number.isFinite(progress.esmeraldaVisitAt)&&progress.esmeraldaVisitAt>0)state.esmeraldaVisitAt=progress.esmeraldaVisitAt;if(Array.isArray(progress.discoveries))progress.discoveries.forEach(x=>{if(["castle","emporium"].includes(x))state.discoveries.add(x);});ui.coins.textContent=state.coins;updateQuest();}}catch(_){}
 // An explicitly empty lanyard is a valid saved choice, not an old save.
 let hasSavedPins=false;
 try{
@@ -1915,6 +1925,14 @@ function guestFireworksStart(){
  guestFireworksSession={token:crypto.randomUUID(),seed:1+draw[0]%2147483646,started:performance.now(),result:null};
  return {status:"started",token:guestFireworksSession.token,seed:guestFireworksSession.seed};
 }
+let accountFireworksProgress=null;
+function guestProgress(){
+ return normalizeProgress({...state.fireworksProgress,best:state.fireworksBest,hasPlayed:state.fireworksPlayed,pins:state.pins});
+}
+function grantGuestFireworksPin(id){
+ if(!state.pins.includes(id)){state.pins.push(id);if(state.displayedPins.length<15){state.displayedPins.push(id);state.activePin??=id;}}
+ if(!state.ownedItems.includes(id))state.ownedItems.push(id);
+}
 function guestFireworksComplete(token,events){
  const run=guestFireworksSession;
  if(!run||run.token!==token||onlineMode)return {status:"invalid"};
@@ -1922,10 +1940,29 @@ function guestFireworksComplete(token,events){
  const remaining=FIREWORKS_DURATION-(performance.now()-run.started);
  if(remaining>0)return {status:"too_early",remainingSeconds:Math.ceil(remaining/1000)};
  let outcome;try{outcome=replayScore(run.seed,events);}catch{return {status:"invalid"};}
- const firstPin=!state.fireworksPlayed&&!state.pins.includes("castle-fireworks-game-pin");
- if(firstPin){const id="castle-fireworks-game-pin";state.pins.push(id);if(!state.ownedItems.includes(id))state.ownedItems.push(id);if(state.displayedPins.length<15){state.displayedPins.push(id);state.activePin??=id;}}
- state.fireworksPlayed=true;state.fireworksBest=Math.max(state.fireworksBest,outcome.score);state.coins+=outcome.coins;ui.coins.textContent=state.coins;saveProgress();
- run.result={status:"completed",score:outcome.score,tier:outcome.tier,reward:outcome.coins,firstPin};return run.result;
+ const firstPin=!state.pins.includes("castle-fireworks-game-pin");
+ if(firstPin)grantGuestFireworksPin("castle-fireworks-game-pin");
+ const advancement=completeProgress(guestProgress(),outcome.score);
+ advancement.newPins.forEach(grantGuestFireworksPin);
+ state.fireworksProgress=advancement.progress;state.fireworksPlayed=true;state.fireworksBest=advancement.progress.best;
+ state.coins+=outcome.coins;ui.coins.textContent=state.coins;saveProgress();
+ run.result={status:"completed",score:outcome.score,tier:outcome.tier,reward:outcome.coins,firstPin,...advancement};return run.result;
+}
+async function fireworksProgress(){
+ if(!onlineMode)return guestProgress();
+ accountFireworksProgress=await onlineCall(()=>account.fireworksProgress());return accountFireworksProgress;
+}
+async function fireworksChest(claim){
+ if(onlineMode){
+  const r=await onlineCall(()=>account.fireworksChest(claim));
+  if(r.profile)acceptProfile(r.profile);accountFireworksProgress=r.progress;return r;
+ }
+ const r=openTreasure(guestProgress(),claim);
+ if(r.status==="opened"){
+  state.fireworksProgress=r.progress;if(r.pinAwarded)grantGuestFireworksPin("fireworks-treasure-pin");
+  state.coins+=r.coinsAwarded;ui.coins.textContent=state.coins;saveProgress();
+ }
+ return r;
 }
 let fireworksInert=[];
 function openFireworks(){
@@ -1940,10 +1977,11 @@ function openFireworks(){
   completeRun:async({token,events})=>{
    if(!onlineMode)return guestFireworksComplete(token,events);
    const result=await onlineCall(()=>account.fireworksComplete(token,events));
-   if(result.profile)acceptProfile(result.profile);
+   if(result.profile)acceptProfile(result.profile);if(result.progress)accountFireworksProgress=result.progress;
    return {...result,reward:result.coinsAwarded,firstPin:result.firstPinAwarded};
   },
   abortRun:async token=>{if(onlineMode)return onlineCall(()=>account.fireworksAbort(token));if(guestFireworksSession?.token===token&&!guestFireworksSession.result)guestFireworksSession=null;return {status:"aborted"};},
+  getProgress:fireworksProgress,openChest:fireworksChest,
   getLeaderboard:async()=>onlineMode?{status:"ok",entries:await onlineCall(()=>account.fireworksLeaderboard())}:{status:"ok",entries:state.fireworksPlayed?[{rank:1,nickname:state.avatar.name,score:state.fireworksBest}]:[]},
   onOpen:()=>{releaseAllControls();jumpQueued=false;heading=null;verticalVelocity=0;multiplayer?.update({visible:false});el("game-shell").classList.add("fireworks-open");fireworksInert=[...el("game-shell").children].filter(n=>!n.classList.contains("vk-fireworks")&&!n.inert);for(const n of fireworksInert)n.inert=true;},
   onClose:()=>{for(const n of fireworksInert)n.inert=false;fireworksInert=[];el("game-shell").classList.remove("fireworks-open");releaseAllControls();jumpQueued=false;if(world.castleTour?.active==="gallery")world.player.position.set(fireworksGalleryReturn.x,castleGalleryFloorY(fireworksGalleryReturn.x,fireworksGalleryReturn.z),fireworksGalleryReturn.z);canvas.focus({preventScroll:true});}
@@ -2059,7 +2097,7 @@ function discover(id,label){
   state.discoveries.add(id);updateQuest();showToast("Discovery unlocked: "+label+" · +50 coins"+(state.discoveries.size===2?" · Esplanade hoodie unlocked":""));state.coins+=50;ui.coins.textContent=state.coins;saveProgress();
 }
 function saveAvatar(){if(onlineMode)return onlineSaveLook();try{localStorage.setItem(saveKey("vk-avatar"),JSON.stringify({...originalDetails,...state.avatar}));return true;}catch(_){return false;}}
-function saveProgress(){if(onlineMode)return;try{localStorage.setItem(saveKey("vk-progress"),JSON.stringify({coins:state.coins,ownedItems:state.ownedItems,discoveries:[...state.discoveries],meetGreetings:[...state.meetGreetings],esmeraldaVisitAt:state.esmeraldaVisitAt,fireworksBest:state.fireworksBest,fireworksPlayed:state.fireworksPlayed}));}catch(_){}saveInventory();}
+function saveProgress(){if(onlineMode)return;try{localStorage.setItem(saveKey("vk-progress"),JSON.stringify({coins:state.coins,ownedItems:state.ownedItems,discoveries:[...state.discoveries],meetGreetings:[...state.meetGreetings],esmeraldaVisitAt:state.esmeraldaVisitAt,fireworksBest:state.fireworksBest,fireworksPlayed:state.fireworksPlayed,fireworksProgress:state.fireworksProgress}));}catch(_){}saveInventory();}
 function saveInventory(){if(onlineMode){onlineSaveLanyard();return;}try{localStorage.setItem(saveKey("vk-inventory"),JSON.stringify({pins:state.pins,displayedPins:state.displayedPins,activePin:state.activePin,items:state.inventoryItems}));}catch(_){}}
 
 // Illustrated park-facing plan, with a moving local minimap and a fit/zoom/pan overview.
@@ -2263,7 +2301,8 @@ function openPanel(type){
   }else if(type==="backpack"){
     ui.panelTitle.textContent="My Backpack";const stored=state.pins.filter(id=>!state.displayedPins.includes(id));
     const cards=stored.map(id=>{const pin=pinById(id);return '<article class="pin-card">'+pinArtwork(pin)+'<strong>'+pin.name+'</strong><small>'+pin.subtitle+'</small><span class="pin-rarity">'+pin.rarity+'</span><div class="pin-card-actions"><button class="pin-action" data-pin-wear="'+id+'">Add to lanyard</button></div></article>';}).join("");
-    ui.panelContent.innerHTML='<p class="pin-collection-intro">Your backpack stores collected pins that are not currently displayed. General items and souvenirs will live here too.</p><div class="backpack-section"><h3>Pin storage · '+stored.length+' stored</h3>'+(cards?'<div class="pin-grid">'+cards+'</div>':'<p class="empty-note">No stored pins. Remove a pin from your lanyard to store it here.</p>')+'</div><div class="backpack-section"><h3>Items</h3><p class="empty-note">Park items, souvenirs and useful objects will be added in a future update.</p></div>';
+    ui.panelContent.innerHTML='<p class="pin-collection-intro">Your backpack stores collected pins that are not currently displayed. General items and souvenirs will live here too.</p><div class="backpack-section"><h3>Pin storage · '+stored.length+' stored</h3>'+(cards?'<div class="pin-grid">'+cards+'</div>':'<p class="empty-note">No stored pins. Remove a pin from your lanyard to store it here.</p>')+'</div><div class="backpack-section"><h3>Items</h3><p id="fireworks-key-inventory" class="empty-note">'+(onlineMode?(accountFireworksProgress?('🗝 Castle Keys: '+accountFireworksProgress.keys):'Checking Castle Keys…'):('🗝 Castle Keys: '+guestProgress().keys))+' · Redeem at Castle Fireworks.</p></div>';
+    if(onlineMode){const keyLine=el("fireworks-key-inventory");fireworksProgress().then(p=>{if(keyLine?.isConnected)keyLine.textContent="🗝 Castle Keys: "+p.keys+" · Redeem at Castle Fireworks.";}).catch(()=>{if(keyLine?.isConnected)keyLine.textContent="Castle Keys available at the fireworks rooftop.";});}
     ui.panelContent.querySelectorAll("[data-pin-wear]").forEach(btn=>btn.addEventListener("click",()=>{if(state.displayedPins.length>=15){showToast("Your lanyard is full. Remove a pin first.");return;}state.displayedPins.push(btn.dataset.pinWear);if(!state.activePin)state.activePin=btn.dataset.pinWear;saveInventory();openPanel("backpack");}));
   }else if(type==="quest"){
     ui.panelTitle.textContent="Quest Journal";

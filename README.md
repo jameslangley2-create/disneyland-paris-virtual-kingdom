@@ -338,3 +338,11 @@ custom avatar, tap/click-to-walk, desktop controls, a navigable mosaic terrace,
 three traversable stairs and functional numbered game doors. A compact banner
 retains Play, Instructions and High Scores, while the existing five-round
 solo game and rewards remain exactly as before. The Park Gazette was refreshed.
+
+### Castle Fireworks replay progression
+
+The rooftop now has a personal-best and reward collection panel. Bronze,
+silver and gold medal pins unlock at 11,000 / 19,000 / 27,000 points; ten gold
+shows earn Fireworks Champion. Earn a Castle Key every time you reach
+30,000 points, redeem for a fixed 25-coin chest and first-chest pin, and
+replay directly after the result. Online rewards are validated server-side.

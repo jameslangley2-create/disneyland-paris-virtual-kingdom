@@ -264,6 +264,24 @@ export function createAccountController({
   }
   return result;
  }
+ const FIREWORK_REWARD_IDS=new Set(["fireworks-bronze-medal","fireworks-silver-medal","fireworks-gold-medal","fireworks-champion-pin","fireworks-treasure-pin"]);
+ function checkedFireworkPins(pins){if(!Array.isArray(pins)||pins.length>5||new Set(pins).size!==pins.length||!pins.every(id=>FIREWORK_REWARD_IDS.has(id)))throw Error("invalid_fireworks_pins");return [...pins];}
+ function checkedFireworkProgress(value){
+  const p=unwrapRide(value);
+  if(!p||!fireScore(p.best)||typeof p.hasPlayed!=="boolean"||![p.shows,p.goldShows,p.keys,p.chestsOpened].every(n=>Number.isSafeInteger(n)&&n>=0)||p.goldShows>p.shows||p.keys+p.chestsOpened>p.goldShows)throw Error("invalid_fireworks_progress");
+  return {best:p.best,hasPlayed:p.hasPlayed,shows:p.shows,goldShows:p.goldShows,keys:p.keys,chestsOpened:p.chestsOpened,pins:checkedFireworkPins(p.pins)};
+ }
+ function fireworksProgress(){
+  if(!profile)return Promise.reject(Error("profile_required"));
+  return rpc("vk_fireworks_progress",{},checkedFireworkProgress);
+ }
+ function fireworksChest(claim){
+  if(!profile||!Number.isSafeInteger(claim)||claim<1)return Promise.reject(Error("invalid_fireworks_claim"));
+  return rpc("vk_fireworks_open_chest",{p_claim:claim},data=>{
+   const a=unwrapRide(data);if(!a||!["opened","already_claimed","no_key","invalid"].includes(a.status)||a.coinsAwarded!==(a.status==="opened"?25:0)||typeof a.pinAwarded!=="boolean")throw Error("invalid_fireworks_chest");
+   return {status:a.status,coinsAwarded:a.coinsAwarded,pinAwarded:a.pinAwarded,profile:checkedProfile(a.profile),progress:checkedFireworkProgress(a.progress)};
+  });
+ }
  function fireworksStart(){
   if(!profile)return Promise.reject(Error("profile_required"));
   return rpc("vk_fireworks_start",{},data=>{
@@ -282,7 +300,8 @@ export function createAccountController({
    const result={status:a.status,profile:checkedProfile(a.profile)};
    if(["completed","already_completed"].includes(a.status)){
     if(!fireScore(a.score)||!FIREWORK_TIERS.has(a.tier)||![25,50,75,100].includes(a.coinsAwarded)||typeof a.firstPinAwarded!=="boolean")throw Error("invalid_fireworks_reward");
-    return {...result,score:a.score,tier:a.tier,coinsAwarded:a.coinsAwarded,firstPinAwarded:a.firstPinAwarded,leaderboard:checkedLeaderboard(a.leaderboard)};
+    const advancement=a.progress?{newBest:a.newBest===true,keyAwarded:a.keyAwarded===true,newPins:checkedFireworkPins(a.newPins),progress:checkedFireworkProgress(a.progress)}:{};
+    return {...result,score:a.score,tier:a.tier,coinsAwarded:a.coinsAwarded,firstPinAwarded:a.firstPinAwarded,leaderboard:checkedLeaderboard(a.leaderboard),...advancement};
    }
    if(a.status==="too_early")result.remainingSeconds=Math.max(1,Math.min(75,Number(a.remainingSeconds)||1));
    return result;
@@ -300,7 +319,7 @@ export function createAccountController({
  const openLogin=()=>open('login'),openRegister=()=>open('register');
  function dispose(){disposed=true;resetState();subscription?.unsubscribe();dialog?.element.remove();trigger?.removeEventListener('click',openLogin);registerTrigger?.removeEventListener('click',openRegister);}
  trigger?.addEventListener('click',openLogin);registerTrigger?.addEventListener('click',openRegister);
- return {bootstrap,open,openLogin,openRegister,close,signOut,loadProfile,saveProfile,economy,visitFortune,rideStart,rideComplete,rideAbort,fireworksStart,fireworksComplete,fireworksAbort,fireworksLeaderboard,setLocked,dispose,
+ return {bootstrap,open,openLogin,openRegister,close,signOut,loadProfile,saveProfile,economy,visitFortune,rideStart,rideComplete,rideAbort,fireworksStart,fireworksComplete,fireworksAbort,fireworksLeaderboard,fireworksProgress,fireworksChest,setLocked,dispose,
   // For UI-less tests and custom embedding; same validation and restrictions.
   login:(email,password)=>submit('login',{email,password}),register:(email,password)=>submit('register',{email,password}),requestReset:email=>submit('reset',{email}),updatePassword:password=>submit('recovery',{password}),
   get client(){return client;},get session(){return recovery?null:session;},get profile(){return profile&&structuredClone(profile);},get configured(){return configured;},get status(){return status();}};

@@ -200,3 +200,34 @@
  .fw-lobby-walk-tip{font-size:10px;padding:3px 6px;margin-top:4px}
  .fw-lobby-door-action{bottom:calc(14px + env(safe-area-inset-bottom))}
 }
+
+/* Replay collection: compact rooftop entry, full-screen medals panel and
+   clear score targets. No extra overlay obstructs the walking terrace. */
+.fw-rewards-link{pointer-events:auto;display:block;margin:7px auto 0;border:1px solid #d5ad66aa;border-radius:12px;padding:7px 12px;color:#fff0bc;background:linear-gradient(155deg,#3a3054,#20182f);font:700 11px/1.2 Georgia,serif;letter-spacing:.35px;cursor:pointer;box-shadow:0 3px 12px #0005}
+.fw-rewards-link:hover,.fw-rewards-link:focus-visible{background:#514267;outline:1px solid #f7dd92}
+.fw-score-target{font-size:9px!important;color:#f5cf81!important;font-weight:700;letter-spacing:.3px;line-height:1.15}
+.fw-progress-summary{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}
+.fw-progress-summary>div{padding:12px 4px;text-align:center;border:1px solid #e8c77b50;border-radius:10px;background:#101b30}
+.fw-progress-summary strong,.fw-progress-summary small{display:block}
+.fw-progress-summary strong{font:700 22px/1.15 Georgia,serif;color:#ffe4a6}
+.fw-progress-summary small{color:#b9c4d5;font-size:11px;margin-top:4px}
+.fw-medal-list{display:grid;gap:7px}
+.fw-medal-tile{display:grid;grid-template-columns:43px minmax(0,1fr) auto;align-items:center;gap:9px;border:1px solid #68738655;padding:8px;border-radius:10px;background:#132038}
+.fw-medal-tile.earned{border-color:#f3cd7780;background:linear-gradient(135deg,#374259,#19263a)}
+.fw-medal-icon{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;border:3px double var(--medal-color);color:var(--medal-color);font:700 16px Georgia,serif;background:#202c45;opacity:.75}
+.fw-medal-tile.earned .fw-medal-icon{background:var(--medal-color);color:#17243b;border-color:#fff3c4;opacity:1}
+.fw-medal-tile strong,.fw-medal-tile small{display:block}
+.fw-medal-tile strong{font-size:13px;color:#f7e4bd}
+.fw-medal-tile small{font-size:10px;margin-top:3px;color:#b6c7db}
+.fw-medal-status{font-size:10px;font-weight:700;color:#a3aec0}
+.fw-medal-tile.earned .fw-medal-status{color:#ffe2a0}
+.fw-chest-card{display:grid;grid-template-columns:43px minmax(0,1fr);align-items:center;gap:8px;padding:12px;margin-top:12px;border:1px solid #ddba6b88;border-radius:13px;background:linear-gradient(135deg,#40314e,#1b263b)}
+.fw-chest-symbol{font-size:30px;text-align:center;color:#ffe09c}
+.fw-chest-copy strong,.fw-chest-copy small{display:block}
+.fw-chest-copy strong{font-size:15px;color:#ffe3aa}.fw-chest-copy small{font-size:11px;line-height:1.4;color:#c3ccde}
+.fw-chest-button,.fw-chest-message{grid-column:1/-1}.fw-chest-message{margin:0;text-align:center;color:#ffe2a0;font-size:12px}
+.fw-chest-message:empty{display:none}
+.fw-result-progress{display:grid;gap:4px;border:1px solid #e8c77b60;background:#101c31;border-radius:12px;margin:10px 0 0;padding:10px;color:#f7dda0;font-size:12px}
+.fw-result-progress strong{font-size:15px;color:#ffe7aa}.fw-result-progress small{color:#c1d1e5}
+.fw-replay-status{font-size:11px;color:#c7d4e3;margin:8px 0 0;min-height:0}.fw-replay-status:empty{display:none}
+@media(max-width:700px){.fw-rewards-link{font-size:10px;padding:6px 10px}.fw-progress-summary strong{font-size:18px}.fw-result-card{padding:16px 14px}.fw-result-card .fw-medal{width:60px;height:60px;font-size:30px}.fw-result-card .fw-big-score{font-size:39px}.fw-result-stats{margin:10px 0}.fw-result-actions{margin-top:10px}.fw-score-target{font-size:8px!important}}
