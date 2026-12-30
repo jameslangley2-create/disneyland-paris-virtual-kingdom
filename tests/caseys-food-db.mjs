@@ -25,7 +25,7 @@ for(const filename of ['20261229160000_virtual_kingdom_online.sql','202612291640
 }
 
 for(const f of ['20261230155535_pirates_treasure_room.sql','20261230172504_jungle_cruise_photo_safari.sql','20261230172525_jungle_cruise_dock_social.sql','20261230181810_anniversary_timed_pin_collection.sql'])await db.exec(await readFile(new URL('../supabase/migrations/'+f,import.meta.url),'utf8'));
-const migration=process.env.CASEYS_MIGRATION?new URL(process.env.CASEYS_MIGRATION):new URL('../supabase/pending/caseys_food_challenge.sql',import.meta.url);
+const migration=process.env.CASEYS_MIGRATION?new URL(process.env.CASEYS_MIGRATION):new URL('../supabase/migrations/20261230185508_caseys_food_challenge.sql',import.meta.url);
 await db.exec(await readFile(migration,'utf8'));
 const first=async(sql,args=[])=> (await db.query(sql,args)).rows[0];
 const rpc=async(fn,args=[])=> (await first('select public.'+fn+'('+args.map((_,i)=>'$'+(i+1)).join(',')+') as value',args)).value;
