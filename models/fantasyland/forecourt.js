@@ -3,8 +3,8 @@
 // https://www.dlpguide.com/guidebook/disneyland-park/fantasyland/blanche-neige-et-les-sept-nains/
 // https://www.designingdisney.com/parks/disneyland-paris/disneyland-park/fantasyland/designing-fantasyland-seven-dwarfs-cottage-shop/
 // No reference photographs, illustrations or music are included.
-import {fantasylandBounds,fantasylandBuildings,fantasylandBeds,fantasylandFixtures,fantasylandBenches,snowWhiteBuilding} from './layout.js?v=eastworld1';
-import {buildFantasylandCarousel} from './carrousel.js?v=1';
+import {fantasylandBounds,fantasylandBuildings,fantasylandBeds,fantasylandFixtures,fantasylandBenches,snowWhiteBuilding} from './layout.js?v=lancelot2';
+import {buildFantasylandCarousel} from './carrousel.js?v=lancelot2';
 function builder(scene,root,prefix,colors){
  const B=BABYLON,V=B.Vector3,Q=B.Quaternion,materials={},batches=new Map(),cache=new Map();
  for(const [key,value] of Object.entries(colors)){

@@ -16,15 +16,16 @@ for(const compact of [true,false]){
  globalThis.window={matchMedia:()=>({matches:compact}),addEventListener(){},removeEventListener(){}};
  const e=new B.NullEngine(),s=new B.Scene(e),player=new B.TransformNode('player',s);
  const front=B.MeshBuilder.CreateBox('front',{size:2},s);front.position.z=-10;const castle=B.MeshBuilder.CreateBox('castle',{size:2},s);castle.position.z=-81;
+ const shared=new B.TransformNode('shared-castle',s);const architecturalDetail=B.MeshBuilder.CreateBox('shared-castle-facade',{size:1},s);architecturalDetail.parent=shared;architecturalDetail.position.z=-10;
  const hidden=B.MeshBuilder.CreateBox('disabled',{size:2},s);hidden.position.z=-10;hidden.setEnabled(false);
- const part=B.MeshBuilder.CreateBox('avatar',{size:1},s);part.parent=player;const f=captureFrontScenery(s,player);let portals=[],load=0,unload=0,fail=0,events=[],broken=false;
+ const part=B.MeshBuilder.CreateBox('avatar',{size:1},s);part.parent=player;const f=captureFrontScenery(s,player,[shared]);let portals=[],load=0,unload=0,fail=0,events=[],broken=false;
  const room={root:null,build(){const r=buildFantasylandForecourt(s,null,()=>true);if(broken)throw Error('simulated build error');portals=[buildPiratesPortal(s),buildJunglePortal(s)];for(const p of portals)p.parent=r;return r;}};
  const z=createFantasylandStreaming(s,room,f,{before:r=>events.push(r?'enter':'leave'),after:()=>events.push('ready'),onLoaded:()=>load++,onUnloaded:()=>{portals=[];unload++;},failed:(error)=>{console.log('transition failed',error.stack);fail++;}});
  const base=counts(s);
  assert.equal(z.update(0),null);assert.equal(z.loaded,false);assert.deepEqual(counts(s),base);
  for(let i=0;i<3;i++){
-  const start=z.update(-88.5);assert(z.busy);assert.equal(z.update(-90),start);await start;assert(z.loaded);assert.equal(z.hiddenCount,1);assert(!front.isEnabled());assert(castle.isEnabled());assert(part.isEnabled());assert(!hidden.isEnabled());
-  assert.equal(portals.length,2);assert(room.root.metadata.lancelotScenery);assert.equal(room.root.getChildren().find(x=>x.name==='fantasyland-lancelot-carousel').metadata.horses,compact?6:8);
+  const start=z.update(-88.5);assert(z.busy);assert.equal(z.update(-90),start);await start;assert(z.loaded);assert.equal(z.hiddenCount,1);assert(!front.isEnabled());assert(castle.isEnabled());assert(architecturalDetail.isEnabled());assert(part.isEnabled());assert(!hidden.isEnabled());
+  assert.equal(portals.length,2);assert(room.root.metadata.lancelotScenery);assert.equal(room.root.getChildren().find(x=>x.name==='fantasyland-lancelot-carousel').metadata.horses,compact?12:16);
   for(const m of room.root.getChildMeshes()){const v=m.getVerticesData(B.VertexBuffer.PositionKind);assert(v&&v.every(Number.isFinite),m.name);}
   assert(z.update(-85.8)===null);assert(z.loaded);assert(z.update(20,true)===null);assert(z.loaded);
   const active=counts(s);await z.update(-85);assert(!z.loaded);assert(front.isEnabled());assert(!hidden.isEnabled());assert.deepEqual(counts(s),base,'resource leak after zone return '+JSON.stringify({active,base,actual:counts(s)}));

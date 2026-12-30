@@ -3,7 +3,7 @@ import {smallWorldBounds,smallWorldFacade,smallWorldWater,smallWorldGlobe,smallW
 import {buildImportsExterior} from "./models/small-world-imports/exterior.js?v=1";
 import {buildImportsRoom} from "./models/small-world-imports/room.js?v=1";
 import {importsRoom,importsSpawn,importsReturn,nearImportsEntry,nearImportsExit,importsAttendant,importsBlocks,drawImportsMap,importsExterior} from "./models/small-world-imports/layout.js?v=1";
-import {captureFrontScenery,createFantasylandStreaming} from "./models/fantasyland/zone-runtime.js?v=eastworld1";
+import {captureFrontScenery,createFantasylandStreaming} from "./models/fantasyland/zone-runtime.js?v=sharedcastle1";
 import {loadShopRoom,unloadShopRoom,isolateShopMeshes,shopRenderScale} from "./models/shops/room-runtime.js?v=1";
 import {createCaseysChallenge} from "./models/caseys/challenge.js?v=1";
 import {planCaseysWalk,stepCaseysWalk,clearCaseysSegment,caseysTerraceRoutes} from "./models/caseys/challenge-walk.js?v=1";
@@ -34,17 +34,17 @@ import {castleExteriorReturn,castleTourAction} from "./models/castle/tour-naviga
 import {parkMapBounds,parkMapProjection,mapZoneName,mapHeadingVector} from "./models/park-map.js?v=eastworld1";
 import {grantCharacterMaster,characterMasterJournal} from "./models/character-master/quest.js?v=1";
 import {clothing,kits,owned,equip,buyClothing,slots} from "./wardrobe.js?v=motors1";
-import {parkBoundaryBlocks,buildParkBoundaryFences} from "./models/main-street/park-boundary.js?v=eastworld1";
-import {buildParisCastle} from "./models/castle/castle.js?v=geometry1";
-import {buildFantasylandForecourt} from "./models/fantasyland/forecourt.js?v=eastworld1";
+import {parkBoundaryBlocks,buildParkBoundaryFences} from "./models/main-street/park-boundary.js?v=lancelot2";
+import {buildParisCastle} from "./models/castle/castle.js?v=rearcastle1";
+import {buildFantasylandForecourt} from "./models/fantasyland/forecourt.js?v=lancelot2";
 import {buildPiratesTreasureRoom,buildPiratesPortal} from "./models/pirates-treasure/room.js?v=1";
 import {piratesRoom,piratesSpawn,piratesReturn,piratesPortal,piratesChests,nearPiratesPortal,nearPiratesExit,piratesPortalBlocks,piratesRoomBlocks,nearestPiratesChest,piratesCameraRadius,drawPiratesMap} from "./models/pirates-treasure/layout.js?v=1";
 import {createPiratesTreasureUI} from "./ui/pirates-treasure.js?v=1";
 import {pirateHatThumb} from "./models/guest/pirate-treasure-hat-art.js?v=1";
-import {fantasylandBounds,snowWhiteBuilding,snowWhiteEntrance,snowWhiteReturn,nearSnowWhiteEntrance,fantasylandBlocks,fantasylandCameraRadius,castlePassageCameraRadius,fantasylandBuildings,fantasylandBeds,fantasylandBenches,fantasylandCarousel} from "./models/fantasyland/layout.js?v=eastworld1";
+import {fantasylandBounds,snowWhiteBuilding,snowWhiteEntrance,snowWhiteReturn,nearSnowWhiteEntrance,fantasylandBlocks,fantasylandCameraRadius,castlePassageCameraRadius,fantasylandBuildings,fantasylandBeds,fantasylandBenches,fantasylandCarousel} from "./models/fantasyland/layout.js?v=lancelot2";
 import {createSnowWhiteRide} from "./models/snow-white/ride.js?v=1";
 import {buildCastlePlaza} from "./models/castle/plaza.js?v=hall1";
-import {castleApproachBlocks,castlePlazaBeds,castlePlazaBenches,castleBridge} from "./models/castle/plaza-layout.js?v=eastworld1";
+import {castleApproachBlocks,castlePlazaBeds,castlePlazaBenches,castleBridge} from "./models/castle/plaza-layout.js?v=lancelot2";
 import {buildPerimeter,atBoundary} from "./perimeter.js?v=2";
 import {buildDisneyVillage} from "./models/disney-village/village.js?v=1";
 import {buildVillageRoute} from "./models/disney-village/route.js?v=1";
@@ -2963,7 +2963,7 @@ const castleLoading=document.getElementById("castle-zone-loading");
 const zonePaint=()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
 let fantasylandStreaming=null,eastStreaming=null;
 if(world.fantasylandRoom){
- const front=captureFrontScenery(world.scene,world.player);
+ const front=captureFrontScenery(world.scene,world.player,[world.parisCastle,world.castleGroundFloor]);
  fantasylandStreaming=createFantasylandStreaming(world.scene,world.fantasylandRoom,front,{
   before:rear=>{
     releaseAllControls();jumpQueued=false;heading=null;verticalVelocity=0;

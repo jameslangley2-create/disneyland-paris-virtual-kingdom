@@ -445,15 +445,134 @@ export function buildParisCastle(scene,shadows,{tourReady=false,walkThrough=fals
   mouth(rear,-1,7.12,3.90);
   box('trim',cream,0,7.12,rear+.07,14.9,.23,.47);
   box('pink',pink,0,8.35,rear+.62,6,2.32,1.18);
-  // Three Gothic leaded lancets, visible from courtyard.
-  for(const X of [-1.65,0,1.65]){
-   polygon('trim',cream,archOutline(X,7.70,.96,1.03,.58,8),rear-.10,[0,0,1,1],-1);
-   polygon('glass','#d6c5a5',archOutline(X,7.82,.74,.87,.49,8),rear-.13,[0,.5,.5,1],-1);
-   box('trim',cream,X,8.27,rear-.15,.045,1.12,.07);
+  // Fantasyland identity: the real Paris rear is a polygonal Gothic
+  // stained-glass gallery beneath a steep dark copper lantern roof, with
+  // a projecting stone balcony, bright pink stair turrets and three lower
+  // arch bays. Author it into the *same* exterior batches, not a stand-in.
+  // Reference: https://www.disneyphotoblography.com/2016/09/le-chateau-de-larriere.html
+  // https://www.dein-dlrp.de/en/disneyland-resort-paris/disneyland-park/fantasyland/sleeping-beauty-castle.html
+  // All added geometry remains inside the existing z=-91.2 footprint.
+  function rearLancet(x,y,z,w,h,tint=cream,shadeGlass='#cbd1c8',variant=0){
+   const bot=y-h/2,sh=h*.56,rise=h*.44;
+   polygon('trim',tint,archOutline(x,bot-.045,w+.16,sh+.04,rise+.08,9),z,[0,0,1,1],-1);
+   polygon('glass',shadeGlass,archOutline(x,bot+.07,w-.12,sh-.03,rise-.12,9),z-.025,variant?[.5,0,1,.5]:[0,0,.5,.5],-1);
+   box('trim',tint,x,bot-.10,z-.055,w+.26,.14,.17);
+   box('trim',tint,x,y-.16,z-.047,.055,h*.58,.065);
+   const P=archTop(x,w+.02,bot+sh,rise+.025,compact?6:9);
+   for(let i=0;i<P.length-1;i++)rod('trim',tint,[P[i][0],P[i][1],z-.067],[P[i+1][0],P[i+1][1],z-.067],.036,5);
+  }
+  // Tall blind upper arches, cream jambs, sill courses and rear-facing
+  // tower windows make the same pink keep legible when viewed in reverse.
+  for(const [x,z,lo,hi,w] of [[-4.65,-87.065,10.15,16.78,5.38],[5.15,-86.31,12.45,20.25,5.45],[.4,-84.73,9.51,17.45,11.65]]){
+   box('trim',cream,x,hi-.13,z-.04,w+.08,.19,.13);box('trim','#dcc7ae',x,lo+.28,z-.03,w+.05,.16,.10);
+   for(const s of [-1,1]){box('trim',cream,x+s*(w*.43),(hi+lo)/2,z-.032,.25,hi-lo-.13,.20);box('trim',ivory,x+s*(w*.43),hi-.4,z-.10,.40,.20,.30);}
+   if(w<6){for(const s of [-1,1])rearLancet(x+s*w*.19,lo+(hi-lo)*.65,z-.09,1.00,2.30,ivory,'#ccd8d5',1);box('trim',cream,x,lo+(hi-lo)*.35,z-.07,w*.85,.11,.16);}
+  }
+  for(const [x,z,y,r,h] of [[4.40,-85.63,22.8,1.21,2.35],[-2.88,-84.21,23.8,1.20,2.25],[8.72,-86.53,14.58,.88,1.42],[-8.80,-84.11,11.75,1.30,1.56],[tx,tz,24,1.8,2.70]]){
+   rearLancet(x,y,z-r-.03,Math.min(.76,r*.63),h,ivory,'#cbd4d0',1);
+  }
+  // Landing facade: two blind Gothic arcade bays flank the central real
+  // portal (the surrounding walkable radius and tunnel remain unchanged).
+  const baseFace=rear-.18;
+  for(const side of [-1,1]){
+   const x=side*5.08;
+   polygon('plain','#45423d',archOutline(x,1.02,2.48,2.65,1.39,12),baseFace,[0,0,1,1],-1);
+   polygon('plain','#706e69',archOutline(x,1.10,2.22,2.50,1.32,10),baseFace-.013,[0,0,1,1],-1);
+   // leaded blind/closed stone bays: no ambiguous extra room entrances
+   for(let j=-2;j<=2;j++)rod('metal','#676a63',[x+j*.36,1.14,baseFace-.037],[x+j*.36,3.53,baseFace-.037],.031,5);
+   for(let y=1.38;y<3.65;y+=.44)box('metal','#686c66',x,y,baseFace-.038,2.12,.052,.04);
+   const P=archTop(x,2.56,3.67,1.39,compact?8:12);
+   for(let i=0;i<P.length-1;i++)rod('trim',cream,[P[i][0],P[i][1],baseFace-.078],[P[i+1][0],P[i+1][1],baseFace-.078],.10,6);
+   for(const s of [-1,1]){
+    const X=x+s*1.29;box('trim','#dfc9a7',X,2.26,baseFace-.047,.19,2.80,.21);box('trim',ivory,X,3.63,baseFace-.058,.33,.16,.24);box('trim',ivory,X,.82,baseFace-.057,.32,.20,.27);
+   }
+   box('stone','#b6b5a8',x,.60,baseFace-.026,2.82,.98,.20);
+   box('trim',ivory,x,1.14,baseFace-.062,2.91,.18,.20);
+   // Shallow buttress and masonry bands, with cast corbels below parapet.
+   box('stone','#b8b5aa',side*7.20,3.42,rear+.15,.32,6.82,.48);
+   box('trim',cream,side*7.20,6.77,rear-.07,.56,.22,.47);
+   for(let k=0;k<5;k++)box('trim','#d9cbb4',side*(3.48+k*.77),6.75,rear-.04,.25,.38,.33);
+  }
+  // Rear gallery polygon. Each facet has true outward-facing normals and
+  // individual gothic window geometry; no billboards or duplicate model.
+  const plan=[[-1.86,-90.83],[1.86,-90.83],[4.05,-88.80],[4.05,-84.92],[1.86,-82.85],[-1.86,-82.85],[-4.05,-84.92],[-4.05,-88.80]],cz=-86.84;
+  const facets=plan.map((a,i)=>{const b=plan[(i+1)%plan.length],dx=b[0]-a[0],dz=b[1]-a[1],len=Math.hypot(dx,dz);return {a,b,len,ux:dx/len,uz:dz/len,nx:dz/len,nz:-dx/len,mx:(a[0]+b[0])/2,mz:(a[1]+b[1])/2,yaw:Math.atan2(-dz,dx)}});
+  const pt=(f,u,y,o=0)=>[f.mx+u*f.ux+o*f.nx,y,f.mz+u*f.uz+o*f.nz];
+  function facetFace(k,hue,f,pts,o=0,region=[0,0,1,1]){
+   const b=bucket(k),st=b.p.length/3,C=color(hue),xmin=Math.min(...pts.map(p=>p[0])),xmax=Math.max(...pts.map(p=>p[0])),ymin=Math.min(...pts.map(p=>p[1])),ymax=Math.max(...pts.map(p=>p[1]));
+   for(const [u,y] of pts){b.p.push(...pt(f,u,y,o));b.n.push(f.nx,0,f.nz);b.uv.push(region[0]+(region[2]-region[0])*(u-xmin)/(xmax-xmin||1),region[1]+(region[3]-region[1])*(y-ymin)/(ymax-ymin||1));b.c.push(C.r,C.g,C.b,1);}
+   for(let j=1;j<pts.length-1;j++)b.i.push(st,st+j,st+j+1);
+  }
+  function facetBox(k,hue,f,u,y,w,h,d,o=0){const q=pt(f,u,y,o);box(k,hue,...q,w,h,d,f.yaw);}
+  const floorY=7.38,glassBot=8.20,glassSpring=10.20,roofBase=12.05,roofPeak=17.45;
+  for(let j=0;j<facets.length;j++){
+   const f=facets[j],w=f.len;
+   // Solid dark rose-brown gallery walls; profile faces emerge from the
+   // existing keep, forming a single polygonal turret, not a second castle.
+   facetBox('stone','#b2afa8',f,0,7.57,w,.46,.24,.01);
+   facetBox('trim','#d2c7b2',f,0,7.81,w+.05,.17,.27,.04);
+   facetBox('plain','#92766a',f,0,(floorY+roofBase)/2,w,roofBase-floorY,.18,-.035);
+   facetBox('stone','#9f9b91',f,0,8.03,w,.58,.15,.07);
+   facetBox('trim',cream,f,0,8.35,w+.04,.10,.24,.11);
+   // Gothic tracery in large, deep sapphire windows. Two on the wide
+   // central facet, one on the angled facets (as seen in real rear photos).
+   const n=j===0?2:1,winW=j===0?1.53:Math.min(2.26,w-.36);
+   for(let k=0;k<n;k++){
+    const u=n===2?(k-.5)*1.75:0,archH=1.13;
+    facetFace('trim',ivory,f,archOutline(u,glassBot+.16,winW+.24,glassSpring-glassBot-.10,archH+.15,compact?7:10),.09);
+    facetFace('glass','#d4dfed',f,archOutline(u,glassBot+.28,winW-.03,glassSpring-glassBot-.15,archH-.07,compact?7:10),.115,[.5,0,1,.5]);
+    const P=archTop(u,winW+.10,glassSpring+.06,archH+.07,compact?8:12);
+    for(let i=0;i<P.length-1;i++)rod('trim',ivory,pt(f,P[i][0],P[i][1],.16),pt(f,P[i+1][0],P[i+1][1],.16),.052,6);
+    for(const s of [-1,1]){facetBox('trim',cream,f,u+s*(winW/2+.04),9.24,.12,2.02,.17,.12);facetBox('trim',ivory,f,u+s*winW*.25,9.34,.043,1.88,.06,.155);}
+    facetBox('trim',ivory,f,u,9.58,.07,2.46,.08,.155);
+    rod('trim',cream,pt(f,u-winW*.35,9.78,.155),pt(f,u+winW*.35,9.78,.155),.035,5);
+   }
+   // Alternating pilasters and carved capitals at octagonal joints.
+   const [ax,az]=f.a;
+   cyl('trim',ivory,ax,10.06,az,.15,3.68,compact?8:12,.86);
+   cyl('trim',cream,ax,8.32,az,.23,.19,10);
+   cyl('trim',cream,ax,11.82,az,.25,.23,10,.8);
+   const bands=compact?3:5;for(let k=0;k<bands;k++){
+    const t=k/(bands-1);facetBox('stone','#b6b3a8',f,(t-.5)*(w-.22),8.04,.28,.34,.13,.14);
+    facetBox('trim',cream,f,(t-.5)*(w-.3),7.24,.22,.35,.18,.12);
+   }
+   facetBox('trim',ivory,f,0,11.98,w+.07,.27,.27,.06);
+  }
+  // Copper standing-seam roof, faceted and gently flared at eaves. The
+  // dark bronze is intentionally unlike the blue spires, a Paris detail.
+  const roofRings=[[1.035,roofBase],[.88,12.76],[.62,14.20],[.34,15.77],[.075,roofPeak]];
+  for(let row=0;row<roofRings.length-1;row++){
+   const [r,y]=roofRings[row],[R,Y]=roofRings[row+1],P=(j,a,b)=>[plan[j][0]*a,b,cz+(plan[j][1]-cz)*a];
+   for(let j=0;j<plan.length;j++){const k=(j+1)%plan.length,A=P(j,r,y),B=P(k,r,y),C=P(k,R,Y),D=P(j,R,Y);
+    quad('plain',['#725744','#856652','#8e6c56','#735c50'][j%4],[A,B,C,D]);
+    rod('metal','#584438',A,D,.044,5);rod('metal','#9d8065',A,B,.028,5);
+    if(!compact){const mix=(v,w,t)=>v.map((a,i)=>a+(w[i]-a)*t);for(const t of [.30,.65])rod('metal','#594737',mix(A,B,t),mix(D,C,t),.032,5);}
+   }
+  }
+  cyl('trim','#c9ae7c',0,roofPeak,cz,.30,.20,10);
+  cyl('metal','#6f5140',0,roofPeak+.35,cz,.25,.61,8,.55);
+  ball('gold',gold,0,roofPeak+.68,cz,.15,.16,.15);
+  rod('gold',gold,[0,roofPeak+.80,cz],[0,roofPeak+1.14,cz],.043,6);
+  // Two miniature pink stair towers at the feet of the copper gallery.
+  // Their bases are completely above ground and behind the collision line.
+  for(const side of [-1,1]){
+   const x=side*6.28,z=-89.95;
+   cyl('stone','#b3afa6',x,3.48,z,.81,6.96,compact?14:20,.97);
+   cyl('trim',cream,x,6.98,z,.98,.23,18);corbelRing(x,z,6.85,.94,compact?8:12);
+   tower({x,z,bottom:7.15,top:10.41,r:.73,col:lightPink,roofH:2.70,roofCol:royal,n:compact?12:18,windows:false});
+   rearLancet(x,8.76,z-.75,.44,1.02,ivory,'#b8c6c9',1);
+  }
+  // Decorative open parapet on the raised gallery landing: stout stone
+  // arches appear at ground level, the gallery above is not a player portal.
+  for(const s of [-1,1]){
+   const X=s*5.10;
+   box('stone','#b8b5aa',X,7.65,rear+.1,2.37,.84,.41);
+   box('trim',cream,X,8.10,rear-.02,2.54,.17,.44);
+   for(let j=0;j<3;j++)box('trim',ivory,X+(j-1)*.78,7.89,rear-.12,.44,.38,.18);
   }
   root.metadata={walkThrough:true};
  }
  let vertices=0,triangles=0,minX=Infinity,maxX=-Infinity,minZ=Infinity,maxZ=-Infinity,maxY=-Infinity;
  for(const [key,b] of groups){const vd=new B.VertexData();vd.positions=b.p;vd.normals=b.n;vd.uvs=b.uv;vd.colors=b.c;vd.indices=b.i;const m=new B.Mesh('paris-castle-'+key+'-batch',scene);vd.applyToMesh(m);m.material=mats[key];m.parent=root;m.isPickable=false;m.receiveShadows=false;vertices+=m.getTotalVertices();triangles+=m.getTotalIndices()/3;for(let i=0;i<b.p.length;i+=3){minX=Math.min(minX,b.p[i]);maxX=Math.max(maxX,b.p[i]);maxY=Math.max(maxY,b.p[i+1]);minZ=Math.min(minZ,b.p[i+2]);maxZ=Math.max(maxZ,b.p[i+2]);}if(shadows&&['stone','pink','roof','roofPattern','rock'].includes(key))shadows.addShadowCaster(m);}
- root.metadata={authored:true,detailPass:walkThrough?3:tourReady?2:1,closedInterior:!walkThrough,tourPortal:tourReady,walkThrough,roseWindow:true,asymmetric:true,highTower:43.3,staticBatches:groups.size,vertices,triangles,bounds:{minX,maxX,minZ,maxZ,maxY},frontZ:castleExteriorLayout.frontZ};return root;
+ root.metadata={authored:true,detailPass:walkThrough?4:tourReady?2:1,closedInterior:!walkThrough,tourPortal:tourReady,walkThrough,rearGallery:walkThrough,roseWindow:true,asymmetric:true,highTower:43.3,staticBatches:groups.size,vertices,triangles,bounds:{minX,maxX,minZ,maxZ,maxY},frontZ:castleExteriorLayout.frontZ};return root;
 }

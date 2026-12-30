@@ -9,13 +9,14 @@ export function desiredFantasylandZone(z,loaded,indoors=false){
  if(indoors||!Number.isFinite(z))return loaded;
  return loaded?z<zoneSeam.leaveZ:z<=zoneSeam.enterZ;
 }
-export function captureFrontScenery(scene,player){
+export function captureFrontScenery(scene,player,sharedRoots=[]){
  const playerMeshes=new Set(player?.getChildMeshes?.()||[]);const roots=new Set();
  for(const m of scene.meshes){if(!playerMeshes.has(m)){let p=m;while(p.parent)p=p.parent;roots.add(p);}}
+ const shared=new Set(sharedRoots.filter(Boolean));
  let hidden=new Set();
  function eligible(m){
   if(!alive(m)||playerMeshes.has(m)||m.infiniteDistance||m.name==='player'||m.name.includes('sky')||m.name.includes('Sky'))return false;
-  let p=m;while(p.parent)p=p.parent;if(!roots.has(p)||p===player)return false;
+  let p=m;while(p.parent)p=p.parent;if(!roots.has(p)||p===player||shared.has(p))return false;
   if(!m.isEnabled?.())return false;
   m.computeWorldMatrix?.(true);const bb=m.getBoundingInfo?.().boundingBox;
   // The plaza/castle immediately in front of the seam remains renderable.
