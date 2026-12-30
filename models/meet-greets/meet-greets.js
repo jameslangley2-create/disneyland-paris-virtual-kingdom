@@ -1,12 +1,9 @@
 // Original articulated park mascot character encounters for the fan-game.
 // All geometry is authored here; no downloaded meshes, artwork, or audio.
 import {makeCostumeMaterials,buildCostumeActor} from "./costume-models.js?v=encounters2";
-import {meetQueueById,meetAtFront,meetHandlerInRange,meetQueueProgress,meetEntryInside,meetQueueBlocks,buildMeetQueues} from "./queues.js?v=encounters2";
-export const meetLocations=Object.freeze([
- {id:"mickey",name:"Mickey Mouse",x:8.4,z:20.5,poseX:6.90,poseZ:20.5,yaw:0,height:3.6,greeting:"Hiya, pal! I'm so glad you're here!",zone:"Town Square"},
- {id:"minnie",name:"Minnie Mouse",x:-8.4,z:20.5,poseX:-6.90,poseZ:20.5,yaw:0,height:3.8,greeting:"Oh, how lovely to meet you! Let's take a picture!",zone:"Town Square"},
- {id:"donald",name:"Donald Duck",x:-17.3,z:-58.5,poseX:-15.80,poseZ:-58.5,yaw:Math.PI,height:3.35,greeting:"Well, hello there! Ready for a picture?",zone:"Central Plaza"}
-]);
+import {meetQueueById,meetAtFront,meetHandlerInRange,meetQueueProgress,meetEntryInside,meetQueueBlocks,buildMeetQueues} from "./queues.js?v=parismeets1";
+import {meetQueues} from "./encounter-layout.js?v=parismeets1";
+export const meetLocations=Object.freeze(meetQueues.map(q=>Object.freeze({id:q.id,name:q.character,...q.actor})));
 const ids=new Set(meetLocations.map(g=>g.id));
 export const greetingIds=items=>new Set(Array.isArray(items)?items.filter(x=>ids.has(x)):[]);
 export function grantMeetGreeting(state,id){
@@ -44,7 +41,8 @@ export function applyGuestMeetPose(parts,g,mode,time,{reduceMotion=false,capture
  if(parts.root?.position){parts.root.position.x=dance?step*.055:0;parts.root.position.y=baseY+(dance?Math.abs(step)*.046:0);}
  if(parts.torsoRig?.rotation)parts.torsoRig.rotation.set(dance?.025*Math.cos(t):.015,dance?.05*step:0,dance?-.055*step:0);
  if(parts.head?.rotation)parts.head.rotation.set(dance?.035*Math.cos(t):-.018,dance?.08*step:0,dance?.05*step:.015);
- const outer=g.poseX<g.x?0:1;
+ const localPhotoSide=(g.poseX-g.x)*Math.cos(g.yaw)-(g.poseZ-g.z)*Math.sin(g.yaw);
+ const outer=localPhotoSide<0?0:1;
  for(let i=0;i<2;i++){
   const side=i?1:-1,arm=parts.armPivots?.[i],elbow=parts.elbowPivots?.[i],wrist=parts.wrists?.[i];
   if(dance){
@@ -82,7 +80,7 @@ export function createMeetGreets({world,state,canvas,engine,canStart,releaseCont
  function updatePasses(){
   for(const [id,ticket] of checkedIn){
    const q=meetQueueById(id);
-   if(!state.gateOpened||Date.now()-ticket.created>5*60*1000||Math.hypot(world.player.position.x-q.x,world.player.position.z-q.front.z)>23){checkedIn.delete(id);continue;}
+   if(!state.gateOpened||Date.now()-ticket.created>5*60*1000||Math.hypot(world.player.position.x-q.front.x,world.player.position.z-q.front.z)>23){checkedIn.delete(id);continue;}
    const progress=meetQueueProgress(id,world.player.position);
    if(progress===null)continue;
    if(meetEntryInside(id,world.player.position))ticket.entered=true;
@@ -122,7 +120,7 @@ export function createMeetGreets({world,state,canvas,engine,canStart,releaseCont
   // character ears, dance hands and shoes even in a portrait viewport.
   const verticalRoom=Math.max(.43,1-panelFraction-.09);
   c.radius=Math.max(aspect<1?6.1:6.8,4.63/(2*Math.tan(c.fov/2)*aspect),g.height*1.02/(2*Math.tan(c.fov/2)*verticalRoom));
-  c.alpha=g.yaw===Math.PI?-Math.PI/2:Math.PI/2;c.beta=1.48;
+  c.alpha=Math.PI/2-g.yaw;c.beta=1.48;
   c.target.set((g.x+g.poseX)/2+(g.x-g.poseX)*.075,Math.max(.64,1.76-panelFraction*2.95),(g.z+g.poseZ)/2);
   c.getViewMatrix(true);
  }
@@ -131,7 +129,7 @@ export function createMeetGreets({world,state,canvas,engine,canStart,releaseCont
   const q=meetQueueById(g.id);
   if(!checkedIn.has(g.id)){onToast?.("Check in with "+q?.name+" by the "+g.name+" queue entrance first.");return false;}
   updatePasses();
-  if(!ready(g.id)||!meetAtFront(g.id,world.player.position)){onToast?.("Enter between the ropes and follow the golden queue markers to the photo spot.");return false;}
+  if(!ready(g.id)||!meetAtFront(g.id,world.player.position)){onToast?.("Enter between the ropes and follow the roped queue to the photo spot.");return false;}
   checkedIn.delete(g.id);ticketBadge.classList.add("hidden");
   releaseControls();releasePhoto();
   const c=world.camera,p=world.player,view=new B.ArcRotateCamera("meet-photo-camera",Math.PI/2,1.5,8,c.target.clone(),world.scene);
@@ -141,7 +139,7 @@ export function createMeetGreets({world,state,canvas,engine,canStart,releaseCont
   c.detachControl();c.inertialAlphaOffset=c.inertialBetaOffset=c.inertialRadiusOffset=0;
   p.position.set(g.poseX,0,g.poseZ);p.rotation.y=g.yaw;world.scene.activeCamera=view;frame();
   applyEncounterPose(0);
-  queues.setEnabled(false); // keep foreground ropes out of the souvenir photo
+  queues.setQueueVisible(false); // retain the authentic photo venue, hide only foreground ropes
   prompt.classList.add("hidden");shell.classList.add("meet-posing");
   title.textContent="Meet "+g.name;line.textContent=g.greeting;
   const showReward=amount=>{
@@ -170,7 +168,7 @@ export function createMeetGreets({world,state,canvas,engine,canStart,releaseCont
   if(world.avatarParts?.head?.rotation)world.avatarParts.head.rotation.z=0;
   if(world.avatarParts?.root?.position){world.avatarParts.root.position.x=0;world.avatarParts.root.position.y=a.baseY;}
   world.avatarParts?.clearMeetPose?.();world.avatarParts?.updatePose?.(0,0,false,false,0);
-  a.g.updatePose?.(0,{photo:false,reduceMotion:reduceMotion(),player:world.player.position});queues.setEnabled(true);shell.classList.remove("meet-posing");panel.classList.add("hidden");canvas.focus({preventScroll:true});
+  a.g.updatePose?.(0,{photo:false,reduceMotion:reduceMotion(),player:world.player.position});queues.setQueueVisible(true);shell.classList.remove("meet-posing");panel.classList.add("hidden");canvas.focus({preventScroll:true});
  }
  function capture(){
   if(!session||take.disabled)return;
@@ -217,12 +215,12 @@ export function createMeetGreets({world,state,canvas,engine,canStart,releaseCont
   updatePasses();
   if(session){frame();applyEncounterPose(dt);return;}
   const g=nearby();prompt.classList.toggle("hidden",!g);
-  if(g){const label=ready(g.id)?"MEET "+g.name.toUpperCase()+" · WAVE, DANCE & PHOTO":checkedIn.has(g.id)?"FOLLOW THE GOLDEN QUEUE MARKERS":"CHECK IN WITH "+meetQueueById(g.id).name.toUpperCase();if(prompt.textContent!==label)prompt.textContent=label;}
+  if(g){const label=ready(g.id)?"MEET "+g.name.toUpperCase()+" · WAVE, DANCE & PHOTO":checkedIn.has(g.id)?"FOLLOW THE ROPED QUEUE":"CHECK IN WITH "+meetQueueById(g.id).name.toUpperCase();if(prompt.textContent!==label)prompt.textContent=label;}
   let nearest=null,distance=Infinity;
-  for(const [id,pass] of checkedIn){const q=meetQueueById(id),d=Math.hypot(world.player.position.x-q.x,world.player.position.z-q.front.z);if(d<distance){nearest={q,pass,id};distance=d;}}
+  for(const [id,pass] of checkedIn){const q=meetQueueById(id),d=Math.hypot(world.player.position.x-q.front.x,world.player.position.z-q.front.z);if(d<distance){nearest={q,pass,id};distance=d;}}
   const show=!!nearest&&distance<20&&eligible();
   ticketBadge.classList.toggle("hidden",!show);
-  if(show){const {q,pass,id}=nearest;const status=!pass.entered?"Enter between the ropes":!pass.middle?"Follow the golden route markers":meetAtFront(id,world.player.position)?"You’re next! Select Meet":"Go to the golden photo mark";
+  if(show){const {q,pass,id}=nearest;const status=!pass.entered?"Enter between the ropes":!pass.middle?"Follow the roped lane":meetAtFront(id,world.player.position)?"You’re next! Select Meet":"Go to the photo point";
    const label="✓ "+q.character+" · "+status;if(ticketBadge.textContent!==label)ticketBadge.textContent=label;}
  }
  return {get active(){return !!session;},locations:meetLocations,actors,queues,blocks:meetBlocks,checkIn,tryNearby,start,close,capture,update,setPose,clearCheckIns(){checkedIn.clear();ticketBadge.classList.add("hidden");},ticketReady:ready};

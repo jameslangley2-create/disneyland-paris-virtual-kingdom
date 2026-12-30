@@ -50,7 +50,7 @@ import {pond,floral,hotelApron,gardenApproachPaths,sideGalleryPaths,sideBeds,par
 import {buildAdmission} from "./models/admission/admission.js?v=station3";
 import {planAdmissionApproach,createPassScan,scanDuration,accessibleScanDuration} from "./models/admission/pass-scan.js?v=1";
 import {buildRailwayDetail} from "./models/admission/railway-detail.js?v=station3";
-import {buildTownSquare} from "./models/town-square/town-square.js?v=station3";
+import {buildTownSquare} from "./models/town-square/town-square.js?v=parismeets1";
 import {buildTownSquareStreetscape,townSquareStreetscapeBlocks,storybookStore,transportationCompany} from "./models/town-square/streetscape.js?v=shopfront1";
 import {buildStorybookRoom} from "./models/storybook/room.js?v=2";
 import {storyRoom,storySpawn,storyBookseller,storyBlocks,storyCameraRadius,drawStoryMap} from "./models/storybook/layout.js?v=price50";
@@ -61,7 +61,7 @@ import {SHOP_FOLLOW,enterShopFollow,updateShopFollow,leaveShopFollow} from "./mo
 import {fortunePin,claimGuestFortune,fortuneCopy} from "./models/emporium/fortune.js?v=1";
 
 const nearStoryEntry=(x,z)=>Math.abs(x-storybookStore.entry.x)<1.7&&Math.abs(z-storybookStore.entry.z)<1.9;
-import {townSquare,bandstand,flagGarden,cityHall,hallApproach,townSquareBlocks} from "./models/town-square/layout.js?v=1";
+import {townSquare,bandstand,flagGarden,cityHall,hallApproach,townSquareBlocks} from "./models/town-square/layout.js?v=parismeets1";
 import {buildHotel,prepareHotel} from "./models/fantasia-hotel/hotel.js?v=3";
 import {buildHotelLobby,buildLobbyEntrance} from "./models/hotel-lobby/lobby.js?v=1";
 import {room as lobbyRoom,roomSpawn,lobbyReturn,lobbyEntry,lobbyBlocks,lobbyEntryBlocks,nearLobbyEntry,nearLobbyExit,indoorCameraRadius,drawLobbyMap} from "./models/hotel-lobby/layout.js?v=map2";
@@ -103,8 +103,8 @@ import {renderShopCatalogue} from "./ui/emporium-shop.js?v=vmk-catalogue1";
 import {catalogueFor,shopForGuide,outdoorShopPoints} from "./ui/shop-catalogue.js?v=anniversary1";
 import {pinById,pinArtwork} from "./models/pins/catalogue.js?v=caseyschallenge1";
 import {normalizeProfile,applyAccountEconomy,createOperationQueue} from "./online/progress.js?v=1";
-import {createMeetGreets,greetingIds} from "./models/meet-greets/meet-greets.js?v=rigged-avatar1";
-import {meetHandlers,meetQueues} from "./models/meet-greets/queues.js?v=encounters2";
+import {createMeetGreets,greetingIds} from "./models/meet-greets/meet-greets.js?v=parismeets1";
+import {meetHandlers,meetQueues} from "./models/meet-greets/queues.js?v=parismeets1";
 import {guideLayout,guideBlocks,nearestGuide,guideDirections,guideInRange} from "./models/park-guides/layout.js?v=anniversary1";
 
 const newShopDefinitions={
@@ -2364,7 +2364,7 @@ function drawZoneMap(canvas,zoom=1,mini=false){
    if(world.castleGroundFloor){block(0,(castleHall.startZ+castleHall.endZ)/2,castleHall.halfW*2,castleHall.startZ-castleHall.endZ,"#ccb598","#eddfc8");line([[0,-69],[0,-91]],"#f8db9b",2.4);block(dragonWestPath.x,(dragonWestPath.z0+dragonWestPath.z1)/2,dragonWestPath.halfW*2,dragonWestPath.z0-dragonWestPath.z1,"#ccb598","#eddfc8");}
    if(world.castleTour){dot(4.36,-77.15,.65,"#e6c575");dot(dragonWestEntry.x,dragonWestEntry.z,.65,"#e6c575");if(!mini&&scale>1.8){label("GALLERY STAIRS",4.36,-76.1,9,"#fff1d5",3);label("DRAGON",dragonWestEntry.x,-67.4,9,"#fff1d5",3);}}
    if(!world.mainStreet&&!mini)label("FUTURE PARK EXPANSION",0,-49,9,"#d7e2e9");
-   if(meetGreets)for(const g of meetGreets.locations){dot(g.x,g.z,.9,"#b44863");const q=meetQueues.find(q=>q.id===g.id);if(q){line([[q.x,q.z0],[q.x,q.z1]],"#b78c61",1.1);dot(q.handler.x,q.handler.z,.47,"#e3c479");}if(scale>1.6)label(g.name.split(" ")[0].toUpperCase(),g.x,g.z+2.0,9,"#ffe5ad");}
+   if(meetGreets)for(const g of meetGreets.locations){dot(g.x,g.z,.9,"#b44863");const q=meetQueues.find(q=>q.id===g.id);if(q){line([[q.entry.x,q.entry.z],[q.front.x,q.front.z]],"#b78c61",1.1);dot(q.handler.x,q.handler.z,.47,"#e3c479");}if(scale>1.6)label(g.name.split(" ")[0].toUpperCase(),g.x,g.z+2.0,9,"#ffe5ad");}
    // Prefer legible major landmarks and don't paint labels over the avatar or
    // one another. Mini-map labels are short, since the canvas is 94px on phones.
    const px=sx(world.player.position.x),py=sy(world.player.position.z),occupied=[{x:px-11,y:py-11,w:22,h:22}];
@@ -2840,7 +2840,7 @@ replies[1].addEventListener("click",()=>{
     else if(interaction.guide.fortune)readEsmeraldaFortune();
     else if(interaction.guide.meetHandler){
       if(meetGreets?.checkIn(interaction.guide.meetId)){
-        byId("line").textContent="You’re checked in! Follow the golden queue markers to the photo spot and select Meet "+meetQueues.find(q=>q.id===interaction.guide.meetId).character+". Your first greeting earns 100 Park Coins.";
+        byId("line").textContent="You’re checked in! Follow the roped queue to the photo spot and select Meet "+meetQueues.find(q=>q.id===interaction.guide.meetId).character+". Your first greeting earns 100 Park Coins.";
         replies[1].textContent="Checked in";
       }else byId("line").textContent="Come a little closer to the queue entrance to check in.";
     }

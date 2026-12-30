@@ -1,7 +1,7 @@
 // Original, procedural Victorian architecture. Static pieces are assembled
 // directly into material-specific vertex buffers, avoiding a mesh per detail.
 import {installBespokeAsset} from '../bespoke/assets.js?v=station3';
-import {townSquare,bandstand,bandstandSteps,flagGarden,cityHall,hallPorch,hallApproach,townLamps} from './layout.js?v=1';
+import {townSquare,bandstand,bandstandSteps,flagGarden,cityHall,hallPorch,hallApproach,townLamps} from './layout.js?v=parismeets1';
 export function buildTownSquare(scene,shadows){
  const B=BABYLON,V=B.Vector3,Q=B.Quaternion,root=new B.TransformNode('paris-town-square',scene);
  const colors={ivory:'#f5e5cc',cream:'#dfc8a0',gold:'#c0a05d',stone:'#bcad96',stoneDark:'#8e7e6c',brick:'#ad6056',brickDark:'#82473e',green:'#285f52',roof:'#386e60',roofDark:'#274633',slate:'#3b5266',ink:'#283e3d',window:'#527488',dark:'#3b3733',earth:'#64513c',leaf:'#447448',leafLight:'#71934b',red:'#ae3f4b',rose:'#d86d91',yellow:'#efc767',flowerWhite:'#f8e7c3'};
@@ -39,13 +39,13 @@ export function buildTownSquare(scene,shadows){
  cx.fillStyle='#bb9580';cx.fillRect(0,0,512,512);for(let j=0;j<32;j++)for(let i=-1;i<16;i++){const hash=Math.abs(Math.sin((j+1)*173.29+(i+2)*53.98));cx.fillStyle=['#ac7d64','#b88a70','#c3947b','#b1836c','#c19a81'][Math.floor(hash*5)];cx.fillRect(i*32+(j%2)*16+1,j*16+1,30,14);cx.fillStyle='rgba(255,236,211,.17)';cx.fillRect(i*32+(j%2)*16+2,j*16+2,28,1);}
  brickTex.update();const pavers=new B.StandardMaterial('town-pavers',scene);pavers.diffuseTexture=brickTex;brickTex.uScale=3;brickTex.vScale=2;pavers.specularColor.set(.04,.04,.04);
  function ground(n,x,z,w,d,material,y=.091){const m=B.MeshBuilder.CreateGround(n,{width:w,height:d},scene);m.parent=root;m.position.set(x,y,z);m.material=material;m.isPickable=false;m.receiveShadows=true;return m;}
- ground('town-square-brick-forecourt',0,townSquare.z,townSquare.halfW*2,townSquare.halfD*2,pavers);
+ ground('town-square-brick-forecourt',0,townSquare.z,townSquare.halfW*2,townSquare.halfD*2,pavers,.115);
  ground('city-hall-side-approach',hallApproach.x,hallApproach.z,hallApproach.halfW*2,hallApproach.halfD*2,pavers,.095);
  ground('city-hall-forecourt',25.2,cityHall.z,4.6,13.15,pavers,.094);
  // Decorative, flush tramway lines curve around the bandstand and flag island.
  for(const s of [-1,1])for(const rail of [-.47,.47]){
-   const ps=[[s*(5.9+rail),32.2],[s*(6.2+rail),28],[s*(6.6+rail),23.5],[s*(6.15+rail),18.5],[s*(5.0+rail),14.4],[s*(3.6+rail),10.5],[s*(2.9+rail),7]];
-   for(let j=0;j<ps.length-1;j++){const a=ps[j],b=ps[j+1],dx=b[0]-a[0],dz=b[1]-a[1];box('stoneDark',(a[0]+b[0])/2,.107,(a[1]+b[1])/2,.048,.026,Math.hypot(dx,dz)+.03,Math.atan2(dx,dz));}
+   const ps=[[s*(5.9+rail),32.2],[s*(6.2+rail),28],[s*(6.6+rail),bandstand.z],[s*(6.15+rail),bandstand.z-3.75],[s*(5.0+rail),flagGarden.z],[s*(3.6+rail),10.5],[s*(2.9+rail),7]];
+   for(let j=0;j<ps.length-1;j++){const a=ps[j],b=ps[j+1],dx=b[0]-a[0],dz=b[1]-a[1];box('stoneDark',(a[0]+b[0])/2,.127,(a[1]+b[1])/2,.048,.026,Math.hypot(dx,dz)+.03,Math.atan2(dx,dz));}
  }
  // Bandstand: octagonal stone plinth, turned spindle columns, decorative
  // fan/scroll spandrels and a two-tier green shake roof under little cupola.

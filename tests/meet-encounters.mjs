@@ -2,15 +2,15 @@ import assert from "node:assert/strict";
 import {createRequire} from "node:module";
 import {resolve} from "node:path";
 import {meetLocations,buildMeetGreets,applyGuestMeetPose,grantMeetGreeting} from "../models/meet-greets/meet-greets.js";
-import {meetQueues,meetQueueProgress,meetEntryInside,meetAtFront} from "../models/meet-greets/queues.js";
+import {meetQueues,meetQueueProgress,meetEntryInside,meetAtFront,queuePoint} from "../models/meet-greets/queues.js";
 const require=createRequire(import.meta.url);globalThis.BABYLON=require(process.env.BABYLON_LOCAL_JS?resolve(process.env.BABYLON_LOCAL_JS):"babylonjs");
 const B=BABYLON,engine=new B.NullEngine(),scene=new B.Scene(engine),actors=buildMeetGreets(scene);
 for(const q of meetQueues){
- assert.equal(meetQueueProgress(q.id,{x:q.x,z:q.z1}),0);assert.equal(meetQueueProgress(q.id,{x:q.x,z:q.z0}),1);
- assert.equal(meetQueueProgress(q.id,{x:q.x,z:(q.z0+q.z1)/2}),.5);
- assert(meetEntryInside(q.id,{x:q.x,z:q.z1}));assert(!meetEntryInside(q.id,{x:q.x,z:q.z0}));
- assert.equal(meetQueueProgress(q.id,{x:q.x+q.halfW,z:q.z1}),null);
- assert(meetAtFront(q.id,{x:q.x,z:q.z0}));assert(!meetAtFront(q.id,{x:q.x+q.halfW,z:q.z0}));
+ assert.equal(meetQueueProgress(q.id,q.entry),0);assert.equal(meetQueueProgress(q.id,q.front),1);
+ assert(Math.abs(meetQueueProgress(q.id,queuePoint(q,.5))-.5)<1e-9);
+ assert(meetEntryInside(q.id,q.entry));assert(!meetEntryInside(q.id,q.front));
+ assert.equal(meetQueueProgress(q.id,queuePoint(q,0,q.halfW)),null);
+ assert(meetAtFront(q.id,q.front));assert(!meetAtFront(q.id,queuePoint(q,1,q.halfW)));
 }
 for(const actor of actors){
  const snapshot=()=>JSON.stringify([actor.poseJoints.torso.position.asArray(),actor.poseJoints.torso.rotation.asArray(),actor.poseJoints.neck.rotation.asArray(),...actor.poseJoints.arms.map(a=>a.upper.rotation.asArray()),...actor.poseJoints.feet.map(f=>f.position.asArray())]);
