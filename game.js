@@ -55,13 +55,13 @@ import {room as lobbyRoom,roomSpawn,lobbyReturn,lobbyEntry,lobbyBlocks,lobbyEntr
 import { finishEsplanade } from "./esplanade-materials.js?v=03";
 import {attachRiggedGuest,getLanyardVisible,setLanyardVisible} from "./models/guest/rigged/actor.js?v=1";
 import {createExplorer,prepareClassic} from "./avatar.js?v=encounters2";
-import {parkNews} from "./models/esplanade/park-news.js?v=goldcards1";
-import {pavilionClock,newsPoster,standards} from "./models/esplanade/details.js?v=goldcards1";
+import {parkNews} from "./models/esplanade/park-news.js?v=outdoorwinter1";
+import {pavilionClock,newsPoster,standards} from "./models/esplanade/details.js?v=outdoorwinter1";
 import {amongFlowers} from "./models/esplanade/court.js";
 import {buildFountain,fountainRadius} from "./models/esplanade/fontaine.js?v=seats1";
 import {buildPinCart,cart} from "./models/pin-cart/cart.js?v=seats1";
-import {buildParkGuides,updateParkGuides} from "./models/park-guides/guides.js?v=castuniforms1";
-import {attachCastMember} from "./models/park-guides/cast/actor.js?v=1";
+import {buildParkGuides,updateParkGuides} from "./models/park-guides/guides.js?v=outdoorwinter1";
+import {attachCastMember} from "./models/park-guides/cast/actor.js?v=2";
 import {makeDetailTextures} from "./models/main-street/surface-detail.js?v=1";
 import {street,buildMainStreetGround,streetGroundBlocks} from "./models/main-street/street-ground.js?v=station3";
 import {mainStreetBuildings,mainStreetFacadeBlocks} from "./models/main-street/facade-layout.js?v=1";

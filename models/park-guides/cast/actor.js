@@ -1,4 +1,4 @@
-import {staffStyle,staffVariant,staffAccessoryVisible} from './styles.js?v=1';
+import {staffStyle,staffVariant,staffAssetVariant,staffAccessoryVisible} from './styles.js?v=2';
 // Independent miniature asset containers for the two sculpted cast variants.
 // Load only when the existing nearby actor is built. Keep its legacy visuals
 // and interaction alive until a complete clone with both clips is loaded.
@@ -85,7 +85,7 @@ export function attachCastMember(scene,root,placement,{legacyMeshes=[],legacyRoo
   lastTalking=talking;
  }
  let lastTalking=false;
- Promise.resolve().then(()=>asset(scene,staffVariant(placement.look))).then(c=>{
+ Promise.resolve().then(()=>asset(scene,staffAssetVariant(placement))).then(c=>{
   if(disposed||isDisposed(scene)||root.isDisposed())return;
   cloned=c.instantiateModelsToScene(n=>"vk-cast-"+(++serial)+"-"+n,true,{doNotInstantiate:true});
   host=new BABYLON.TransformNode("cast-rig-"+placement.id,scene);host.parent=root;if(staffVariant(placement.look)==="female")host.scaling.set(1.39,1.64,1.54);else host.scaling.setAll(1.72);

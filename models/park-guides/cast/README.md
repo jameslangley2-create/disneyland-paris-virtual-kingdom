@@ -9,3 +9,6 @@ blender -b Virtual-Kingdom-Avatar-Rigged-Complete.blend --python build_cast.py -
 blender -b Virtual-Kingdom-Avatar-Rigged-Complete.blend --python build_cast.py -- female
 ```
 The live runtime loads each asset on demand, clones the individual materials, disables the old compact avatar only after successful load, and pauses animation when out of view. Placement, picking, collision, prompts, shops and economy remain on the existing guide. Esmeralda's automaton and costumed meet-and-greet models are unchanged. Reduced Motion freezes the idle pose.
+
+## Adult outdoor winter wardrobe
+The adult outdoor locations use a separately authored male/female winter GLB, keeping the earlier indoor GLBs byte-identical. `build_outdoor.py` derives the same source rig and sculpts the coat and capelet in the actual neutral Idle pose, then inverse-skins the panels onto the skeleton. Charcoal woven fabric, a mid-calf overcoat with slit and button placket, elbow-length shoulder mantle, black collar/cuffs, bright crimson scarf and gold badges are real garment meshes. Original stylised gold insignia; no photo texture. Run it beside `build_cast.py` and the existing editable source using `blender -b Virtual-Kingdom-Avatar-Rigged-Complete.blend --python build_outdoor.py -- male` and repeat with `female`.

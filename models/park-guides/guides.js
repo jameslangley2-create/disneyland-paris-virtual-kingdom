@@ -1,6 +1,7 @@
 import {guideLayout} from './layout.js?v=station3';
 import {buildEsmeralda} from './esmeralda.js?v=1';
-import {attachCastMember} from './cast/actor.js?v=1';
+import {attachCastMember} from './cast/actor.js?v=2';
+import {staffStyle} from './cast/styles.js?v=2';
 // Build guides from the same joint-local explorer rig used by guests. Only
 // the visible neutral-pose mesh is retained, batched by material, avoiding a
 // duplicate dressing room, animated limbs, inactive styles or shadow casters.
@@ -28,6 +29,8 @@ export function buildParkGuides(scene,makeAvatar,onTalk,{withHotelLobby=false,pl
       const look={face:"oval",outfitStyle:"classic",trousers:"#26364b",bottoms:"chinos",
         shoes:"boots",hat:"none",glasses:"none",beard:"none",earrings:"none",freckles:"none",build:"average",
         eyeShape:"almond",eyeSize:"medium",brows:"natural",nose:"classic",...placement.look};
+      const winter=castModels&&staffStyle(placement)?.outdoor;
+      if(winter)Object.assign(look,{outfit:"#45474b",outfitStyle:"classic",trousers:"#27292d",bottoms:"chinos",shoes:"boots"});
       const parts=makeAvatar(scene,source,look);
       parts.updatePose?.(0);
       const active=parts.meshes.filter(m=>m.isEnabled()&&m.getTotalVertices()>0);
@@ -60,6 +63,11 @@ export function buildParkGuides(scene,makeAvatar,onTalk,{withHotelLobby=false,pl
       const badge=B.MeshBuilder.CreateSphere("park-guide-name-badge-"+placement.id,{diameter:1,segments:10},scene);
       badge.parent=root;badge.position.set(-.15,2.01,.23);badge.scaling.set(.13,.074,.025);badge.material=badgeMaterial;
       merged.push(badge);
+      if(winter){
+        const red=new B.StandardMaterial("outdoor-fallback-scarf-"+placement.id,scene);red.diffuseColor=B.Color3.FromHexString("#c41b36");
+        const scarf=B.MeshBuilder.CreateSphere("outdoor-fallback-scarf",{diameter:1,segments:12},scene);
+        scarf.parent=root;scarf.scaling.set(.27,.14,.17);scarf.position.set(0,2.16,.067);scarf.material=red;merged.push(scarf);
+      }
       if(placement.admissionStaff){
         // Cast members share a distinct dark teal uniform, cream shirt
         // accents, brass badge and a small park pass reader on the belt.
