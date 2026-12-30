@@ -1,6 +1,8 @@
+import {SIR_MICKEYS_ITEMS} from "./models/sir-mickeys/catalogue.js?v=1";
 // Slot, mesh style, label, coin price and optional fabric colour.
 // A zero price denotes a quest item, never a free shop purchase.
 export const clothing={
+ ...SIR_MICKEYS_ITEMS,
  "motors-gent-top":["outfitStyle", "main street gent", "Main Street Gent waistcoat", 105, "#deca9e"],
  "motors-gent-trousers":["bottoms", "main street navy trousers", "Main Street navy trousers", 65, "#253653"],
  "motors-gent-boater":["hat", "gent boater", "Gent straw boater", 65],

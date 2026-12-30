@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync,statSync} from 'node:fs';
 import {clothing,owned,buyClothing,equip} from '../wardrobe.js';
-import {catalogueFor,stores,shopForGuide} from '../ui/shop-catalogue.js';
+import {catalogueFor,stores,shopForGuide,defaultShopTab} from '../ui/shop-catalogue.js';
 import {motorsAttendant} from '../models/motors/layout.js';
 const items=Object.keys(clothing).filter(id=>id.startsWith('motors-')||id==='sorcerer-fleece');
 assert.equal(items.length,16);const c=catalogueFor('motors',()=>null,null);assert.equal(c.items.length,19);assert.equal(shopForGuide(motorsAttendant),'motors');
@@ -12,6 +12,6 @@ for(const id of items){
  const state={coins:1000,avatar:{starter:'park'},ownedItems:[],discoveries:new Set()};assert(buyClothing(state,id));assert.equal(state.coins,1000-item.price);assert(owned(state).includes(id));assert(!buyClothing(state,id));
  const a={starter:'park'};equip(a,owned(state),{[item.slot]:item.style});assert.equal(a[item.slot],item.style);
 }
-const game=readFileSync(new URL('../game.js',import.meta.url),'utf8');assert(game.includes('tab:state.activeShop==="motors"?"clothing":"pins"'));
+const game=readFileSync(new URL('../game.js',import.meta.url),'utf8');assert.equal(defaultShopTab("motors"),"clothing");assert(game.includes("tab:defaultShopTab(state.activeShop)"));
 assert(game.includes('motors:world.motors?.inside'));
 console.log('PASS 16 unique priced wearables with artwork, exclusive shop stock, correct ownership/equip, default clothing tab, authenticated shop-scope integration.');

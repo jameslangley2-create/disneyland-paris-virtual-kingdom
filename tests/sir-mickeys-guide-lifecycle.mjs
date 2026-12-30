@@ -1,0 +1,38 @@
+import assert from 'node:assert/strict';
+import {resolve} from 'node:path';
+import {createRequire} from 'node:module';
+import {readFile} from 'node:fs/promises';
+import {buildTrackedSirMickeysGuide,releaseTrackedSirMickeysGuide} from '../models/sir-mickeys/guide-lifecycle.js';
+import {sirMickeysAttendant} from '../models/sir-mickeys/layout.js';
+import {buildParkGuides} from '../models/park-guides/guides.js';
+const require=createRequire(import.meta.url),B=globalThis.BABYLON=require(process.env.BABYLON_LOCAL_JS?resolve(process.env.BABYLON_LOCAL_JS):'babylonjs');
+const ctx=new Proxy({},{get:(t,k)=>t[k]??(()=>{}),set:(t,k,v)=>(t[k]=v,true)});
+globalThis.OffscreenCanvas=class{constructor(w,h){this.width=w;this.height=h;}getContext(){return ctx;}};
+const oldFetch=globalThis.fetch;globalThis.fetch=async(input,init)=>String(input).startsWith('file:')?new Response(await readFile(new URL(input))):oldFetch(input,init);
+const {createExplorer}=await import('../avatar.js'),studio=await import('../models/guest/stylised.js');
+const engine=new B.NullEngine();engine.createCanvas=(w,h)=>new OffscreenCanvas(w,h);const scene=new B.Scene(engine);
+const player=new B.TransformNode('player',scene),look={...studio.defaults,starter:'park',hairStyle:'classic',outfitStyle:'varsity',bottoms:'jeans',hat:'none',skin:'#e8bb90',hair:'#493026',eyes:'brown',outfit:'#213955',trousers:'#526b83',shoes:'trainers'};
+const actualPlayer=createExplorer(scene,player,look,false,studio);
+const otherRoot=new B.TransformNode('other-keeper',scene),otherMesh=B.MeshBuilder.CreateBox('other-keeper-mesh',{},scene);otherMesh.parent=otherRoot;
+const otherMat=new B.StandardMaterial('unrelated-keeper-material',scene);otherMesh.material=otherMat;
+const other={id:'other-keeper',root:otherRoot,meshes:[otherMesh],sirMickeys:false};
+const guides=[other],pending=[sirMickeysAttendant],counts=()=>Object.fromEntries(['meshes','materials','textures','lights','transformNodes','geometries','skeletons','actionManagers','animationGroups'].map(k=>[k,scene[k].length]));
+const base=counts(),playerTex=new Set(scene.textures),playerMats=new Set(scene.materials);
+let calls=0;
+for(const [studioModel,live] of [[studio,true],[null,false]])for(let round=0;round<3;round++){
+ const placement=pending.splice(pending.findIndex(g=>g.id===sirMickeysAttendant.id),1)[0];assert(placement);
+ const built=buildTrackedSirMickeysGuide(scene,()=>buildParkGuides(scene,(sc,node,avatar)=>createExplorer(sc,node,avatar,true,studioModel),()=>{calls++;},{withHotelLobby:true,placements:[placement],cartoonLive:live,castModels:false}));
+ assert.equal(built.length,1);const g=built[0];guides.push(g);assert(g.sirMickeysResourceOwner);assert(g.root.isEnabled());assert(g.meshes.length>0);
+ const action=g.meshes[0].actionManager;assert(action);assert.equal(counts().actionManagers,base.actionManagers+1);assert(counts().textures>base.textures);
+ g.cartoonParts?.updatePose(.07,0,false,false);const expected=calls+1;action.processTrigger(B.ActionManager.OnPickTrigger);assert.equal(calls,expected);
+ assert(releaseTrackedSirMickeysGuide(scene,guides,pending));assert(!releaseTrackedSirMickeysGuide(scene,guides,pending),'idempotent');
+ assert.equal(pending.filter(p=>p.id===sirMickeysAttendant.id).length,1,'one lazy placement requeued');
+ assert.equal(guides.length,1);assert.equal(guides[0],other);
+ assert.deepEqual(counts(),base,'merchant full resource counts returned on round '+round);
+ assert.equal(otherRoot.isDisposed(),false);assert.equal(otherMesh.isDisposed(),false);assert(scene.materials.includes(otherMat));
+ for(const t of playerTex)assert(scene.textures.includes(t),'player texture retained');
+ for(const m of playerMats)assert(scene.materials.includes(m),'player material retained');
+ actualPlayer.updatePose(.05,3,false,false);
+}
+console.log('PASS six actual studio and fallback merchant construct/animate/pick/release cycles, exact meshes/materials/textures/lights/nodes/geometries/skeletons/action managers baseline, requeue once, preserve unrelated NPC and account avatar');
+scene.dispose();engine.dispose();globalThis.fetch=oldFetch;
