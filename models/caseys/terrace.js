@@ -1,7 +1,8 @@
 // Original 3D terrace meshes. Referenced the current Paris Victorian canopy
 // and older uncovered café terrace. No external imagery or recording used.
 import {builder,border,title,ball} from './room.js?v=caseysterrace1';
-import {terraceBounds,terraceTables,terraceSeats,terracePosts,terraceRails} from './terrace-layout.js?v=caseysterrace1';
+import {terraceBounds,terraceTables,terraceSeats,terracePosts,terraceRails,caseysStatuePlacement} from './terrace-layout.js?v=caseystatue1';
+import {buildCaseysStatue} from './statue.js?v=1';
 export function buildCaseysTerrace(scene,shadows){
  const B=BABYLON,root=new B.TransformNode('caseys-outdoor-terrace',scene);
  const d=builder(scene,root,'caseys-terrace-',{
@@ -98,6 +99,7 @@ export function buildCaseysTerrace(scene,shadows){
  // original red/cream baseball motif, readable from the incoming path.
  const sign=paint('terrace-sign',768,256,(c,w,h)=>{border(c,w,h,'#983d32','#e9c891');ball(c,81,128,45);ball(c,687,128,45);title(c,"CASEY'S CORNER",w/2,100,70,'#fff4d4');title(c,'TERRACE • HOT DOGS',w/2,182,34,'#f5d59a');});
  box('red',17.09,3.26,-57.51,.12,1.04,3.35);plane('terrace-sign',16.99,3.26,-57.51,3.24,.95,Math.PI/2,sign);
- root.metadata={authored:true,caseysTerrace:true,tables:terraceTables.length,seats:terraceSeats.length,batches:d.finish()};
+ const statue=buildCaseysStatue(scene,caseysStatuePlacement,shadows,root);
+ root.metadata={authored:true,caseysTerrace:true,statue:statue.metadata,tables:terraceTables.length,seats:terraceSeats.length,batches:d.finish()};
  return root;
 }
