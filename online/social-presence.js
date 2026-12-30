@@ -2,7 +2,7 @@
 // disabled; the database RPC binds every write to auth.uid() and returns only
 // canonical public profiles within the caller's active zone.
 import {publicNickname} from './multiplayer.js?v=character-master1';
-import {normalizePeerAppearance,createPeerAvatar} from "./peer-avatar.js?v=caseysterrace1";
+import {normalizePeerAppearance,createPeerAvatar} from "./peer-avatar.js?v=neckseams1";
 import {terraceSeatAt} from "../models/caseys/terrace-layout.js?v=caseysterrace1";
 import {knownRoom,inSocialRoom,maxSocialY,socialGroundY,socialAvatarScale,peerBlocksStep} from "./social-rooms.js?v=jungleDock1";
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

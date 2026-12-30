@@ -1,6 +1,6 @@
 // Original articulated park mascot character encounters for the fan-game.
 // All geometry is authored here; no downloaded meshes, artwork, or audio.
-import {makeCostumeMaterials,buildCostumeActor} from "./costume-models.js?v=parismeets1";
+import {makeCostumeMaterials,buildCostumeActor} from "./costume-models.js?v=neckseams1";
 import {meetQueueById,meetAtFront,meetHandlerInRange,meetQueueProgress,meetEntryInside,meetQueueBlocks,buildMeetQueues} from "./queues.js?v=parismeets1";
 import {meetQueues} from "./encounter-layout.js?v=parismeets1";
 export const meetLocations=Object.freeze(meetQueues.map(q=>Object.freeze({id:q.id,name:q.character,...q.actor})));

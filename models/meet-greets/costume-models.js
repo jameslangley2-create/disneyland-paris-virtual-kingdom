@@ -222,7 +222,10 @@ export function buildCostumeActor(scene,g,mats){
    loft(torso,"redTrim",[[.30,.35,.27],[.35,.365,.279],[.41,.36,.274],[.435,.35,.27]],{sides:32,folds:.014});
    loft(torso,"red",[[.405,.343,.261],[.48,.35,.273],[.62,.40,.286],[.77,.43,.279],[.87,.39,.25],[.98,.25,.207],[1.025,.15,.15]],{sides:32,folds:.015});
    // White Peter Pan collar, narrow waist sash and polka-dot bodice.
-   loft(torso,"plush",[[.995,.148,.152],[1.1,.157,.159],[1.16,.11,.11]],{sides:24});
+   // Neck sleeve is parented to the head swivel, penetrating both the
+   // coat/dress collar and the hood even at the limits of the dance tilt.
+   // Three original rings keep the exact existing tessellation budget.
+   loft(neck,"plush",[[-.195,.137,.135,0,.005],[-.055,.185,.178,0,.006],[.135,.241,.216,0,.006]],{sides:24});
    const bodice=(x,y)=>.280*Math.sqrt(Math.max(.025,1-(x/.427)**2))-.034*Math.max(0,(y-.78)/.20);
    for(const side of [-1,1]){
     patch(torso,"cream",[[0,.94],[side*.13,.943],[side*.27,.853],[side*.26,.805],[side*.17,.782],[side*.067,.794],[0,.835]],[side*.128,.856],bodice,.019,4,7);
@@ -252,7 +255,7 @@ export function buildCostumeActor(scene,g,mats){
     for(let j=0;j<2;j++)ell(torso,"seamWhite",s*.211+(j-.5)*.039,.245,.315,.020,.021,.012,0,0,0,5);
    }
    loft(torso,"black",[[.32,.35,.266],[.44,.381,.277],[.62,.389,.274],[.78,.435,.276],[.89,.405,.258],[1.00,.26,.195],[1.055,.15,.131]],{sides:32,folds:.012});
-   loft(torso,"plush",[[1.00,.151,.141],[1.10,.162,.159],[1.17,.105,.106]],{sides:20});
+   loft(neck,"plush",[[-.195,.137,.135,0,.005],[-.055,.185,.178,0,.006],[.135,.241,.216,0,.006]],{sides:20});
    // Shirt bib follows the front shell rather than overlaying a box.
    const bibSurface=(x,y)=>.273*Math.sqrt(Math.max(.01,1-(x/.435)**2))+.01;
    patch(torso,"cream",[[-.22,.92],[0,1.015],[.22,.92],[.16,.65],[.08,.49],[0,.46],[-.08,.49],[-.16,.65]],[0,.75],bibSurface,.012,4,4);
@@ -374,7 +377,9 @@ export function buildCostumeActor(scene,g,mats){
   line(torso,"white",[[-.34,.59,-.311],[-.34,.20,-.335],[.34,.20,-.335],[.34,.59,-.311]],.020,6);
   bow(torso,"red","redTrim",0,.42,.354,.78);
   for(const side of [-1,1])ell(torso,"white",side*.20,.095,.331,.09,.102,.036,0,0,side*.22,14);
-  loft(torso,"white",[[.66,.148,.14],[.80,.18,.163],[.86,.12,.11]],{sides:20});
+  // The feathered neck stays attached to the turning head. Its lower
+  // section goes well into the sailor collar, upper section into the head.
+  loft(neck,"white",[[-.215,.158,.155,0,.008],[-.055,.215,.208,0,.012],[.145,.285,.261,0,.015]],{sides:20});
   for(const a of arms)sleeve(a,true);
  }
  function duckHead(){
@@ -426,7 +431,7 @@ export function buildCostumeActor(scene,g,mats){
  }
  for(const {p,x,y,z} of joints)p.position.set(x,y,z);
  root.position.set(g.x,.10,g.z);root.rotation.y=g.yaw;root.scaling.setAll(.94);
- root.metadata={meetGreet:g.id,costume:true,detailPass:4};
+ root.metadata={meetGreet:g.id,costume:true,detailPass:5};
  let phase=g.id==="minnie"?3.2:g.id==="donald"?6.1:0,poseTime=0,lastMode="";
  // Each encounter is choreographed in the actor's local facing coordinates.
  // The two foot groups step modestly inside the existing collision radius;
