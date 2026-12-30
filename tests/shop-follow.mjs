@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
 import {resolve} from 'node:path';
 import {SHOP_FOLLOW,enterShopFollow,updateShopFollow,leaveShopFollow,shopFollowRadius,SHOP_TARGET_Y} from '../models/shop-camera/follow.js';
-import {caseysSpawn} from '../models/caseys/layout.js';
+import {caseysSpawn,caseysVisual} from '../models/caseys/layout.js';
 import {storySpawn} from '../models/storybook/layout.js';
 import {emporiumSpawn} from '../models/emporium/layout.js';
 import {boutiqueSpawn} from '../models/castle-boutique/layout.js';
@@ -20,9 +20,24 @@ for(const [id,spec] of Object.entries(SHOP_FOLLOW)){
  p.z=l.z+l.halfD-1.2;c.alpha=Math.PI/2;updateShopFollow(c,room,spec,p);assert(c.radius<=2.1);p.z=l.z;updateShopFollow(c,room,spec,p);assert(Math.abs(c.radius-2.1)<.001);
  for(const x of [l.x-l.halfW+1.2,l.x,l.x+l.halfW-1.2])for(const z of [l.z-l.halfD+1.2,l.z,l.z+l.halfD-1.2])for(let i=0;i<16;i++){
   p.set(x,0,z);const a=i*Math.PI/8,beta=1.08,r=shopFollowRadius(spec,p,a,beta);const cx=x+Math.cos(a)*Math.sin(beta)*r,cz=z+Math.sin(a)*Math.sin(beta)*r,cy=SHOP_TARGET_Y+Math.cos(beta)*r;
-  assert(Math.abs(cx-l.x)<l.halfW&&Math.abs(cz-l.z)<l.halfD&&cy<l.height,id+' camera outside wall/ceiling');
+  assert(Math.abs(cx-l.x)<l.halfW&&(id==='caseys'?cz>caseysVisual.backZ&&cz<caseysVisual.frontZ:Math.abs(cz-l.z)<l.halfD)&&cy<l.height,id+' camera outside wall/ceiling');
  }
  leaveShopFollow(c,room);assert.equal(c.fov,.8);
  console.log('PASS '+id+' perspective follow, orbit, zoom preference and wall/ceiling limits');
 }
+// Check the actual portrait entry lens (all four back-wall corners, sign
+// and guest's visible head/feet). Camera stays perspective and within room.
+for(const [width,height] of [[360,800],[390,844],[320,640],[1366,768]]){
+ const p=new B.Vector3(caseysSpawn.x,0,caseysSpawn.z),room={};c.fov=1.04;
+ const engine=scene.getEngine();engine.getRenderWidth=()=>width;engine.getRenderHeight=()=>height;
+ enterShopFollow(c,room,SHOP_FOLLOW.caseys,p,B.Camera.PERSPECTIVE_CAMERA,width/height);
+ c.getViewMatrix(true);const m=c.getViewMatrix(true).multiply(c.getProjectionMatrix(true));
+ const project=(x,y,z)=>B.Vector3.TransformCoordinates(new B.Vector3(x,y,z),m);
+ for(const x of [199.2,220.8])for(const y of [0,8.4]){const q=project(x,y,caseysVisual.backZ);assert(Math.abs(q.x)<1&&Math.abs(q.y)<1,'Casey back wall clipped '+width+' '+JSON.stringify(q));}
+ const head=project(p.x,2.65,p.z),feet=project(p.x,0,p.z);
+ assert(Math.abs(head.y-feet.y)<(width/height<1?.29:.42),'avatar consumes too much vertical screen');
+ assert(c.position.z<caseysVisual.frontZ&&c.position.y<8.4&&c.radius>=13.5);
+ leaveShopFollow(c,room);assert.equal(c.fov,1.04);
+}
+console.log('PASS portrait and desktop entry projection: full back wall and small, visible avatar');
 scene.dispose();

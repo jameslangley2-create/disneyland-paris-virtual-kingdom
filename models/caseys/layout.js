@@ -2,11 +2,24 @@
 import {boxBlocks,circleBlocks} from '../../park-collision.js?v=2';
 export const caseysEntry={x:11.7,z:-45.3,halfW:2.3,halfD:2.1};
 export const caseysReturn={x:11.7,z:-45.3};
-export const caseysRoom={x:210,z:0,halfW:10.8,halfD:10,height:5.8};
-export const caseysSpawn={x:210,z:8};
+export const caseysRoom={x:210,z:0,halfW:10.8,halfD:10,height:8.4};
+// Keep the signed multiplayer walking scope unchanged; the taller dining
+// room opens into a real, wide entrance vestibule behind the exit threshold,
+// giving the normal third-person camera sufficient space to frame the room.
+export const caseysVisual={backZ:-10.8,frontZ:20.1,exitZ:9.18};
+export const caseysSpawn={x:210,z:4.55};
+export const caseysExitGoals=[0,-1.35,1.35].map(dx=>({x:210+dx,z:8.45}));
+export const caseysWalkBounds={minX:200.64,maxX:219.36,minZ:-2.7,maxZ:8.95};
 export const caseysCashier={x:210,z:-4};
 export const nearCaseysEntry=(x,z)=>Math.abs(x-caseysEntry.x)<caseysEntry.halfW&&Math.abs(z-caseysEntry.z)<caseysEntry.halfD;
-export const nearCaseysExit=(x,z)=>Math.abs(x-caseysRoom.x)<2.85&&z-caseysRoom.z>7.4;
+export const nearCaseysExit=(x,z)=>Math.abs(x-caseysRoom.x)<2.85&&z>=7.45&&z<=9.1;
+// The avatar's actual heading (camera-relative keyboard or mobile joystick)
+// must point toward the exit lane. Camera orbit alone cannot activate it.
+export function facingCaseysExit(x,z,yaw){
+ if(!nearCaseysExit(x,z)||!Number.isFinite(yaw))return false;
+ const dx=caseysRoom.x-x,dz=caseysVisual.exitZ-z,d=Math.hypot(dx,dz);
+ return d>.001&&(Math.sin(yaw)*dx+Math.cos(yaw)*dz)/d>=.64;
+}
 export const caseysBoxes=[
  {id:'counter',x:0,z:-2,halfW:4.4,halfD:.65},
  {id:'left-counter',x:-7.25,z:-2,halfW:2.85,halfD:.65},
@@ -17,15 +30,15 @@ export const caseysBoxes=[
 export const caseysTables=[-1,1].flatMap(s=>[1.5,4.7,7.5].map(z=>({x:s*7.1,z,r:1.30})));
 export function caseysBlocks(x,z,pad=.34){
  const u=x-caseysRoom.x,v=z-caseysRoom.z;
- if(Math.abs(u)>caseysRoom.halfW-pad-1.1||Math.abs(v)>caseysRoom.halfD-pad-1.1||v<-2.7)return true;
+ if(Math.abs(u)>caseysRoom.halfW-pad-1.1||v>caseysRoom.halfD-pad-.71||v<-2.7)return true;
  return caseysBoxes.some(b=>boxBlocks(b,u,v,pad))||caseysTables.some(b=>circleBlocks(b,u,v,pad));
 }
 export function caseysCameraRadius(x,z,alpha,desired){
  const u=x-caseysRoom.x,v=z-caseysRoom.z,dx=Math.cos(alpha),dz=Math.sin(alpha),m=.65;
  let limit=desired;
  if(Math.abs(dx)>.001)limit=Math.min(limit,(dx>0?caseysRoom.halfW-m-u:-caseysRoom.halfW+m-u)/dx);
- if(Math.abs(dz)>.001)limit=Math.min(limit,(dz>0?caseysRoom.halfD-m-v:-caseysRoom.halfD+m-v)/dz);
- return Math.max(1.0,Math.min(5.4,limit));
+ if(Math.abs(dz)>.001)limit=Math.min(limit,(dz>0?caseysVisual.frontZ-m-v:caseysVisual.backZ+m-v)/dz);
+ return Math.max(1.0,Math.min(17,limit));
 }
 export function drawCaseysMap(canvas,p,zoom=1,mini=false){
  const c=canvas.getContext('2d');if(!c)return;
@@ -39,6 +52,6 @@ export function drawCaseysMap(canvas,p,zoom=1,mini=false){
  rect(0,-6.3,20.8,6.7,'#b48d6d');
  for(const b of caseysBoxes)rect(b.x,b.z,b.halfW*2,b.halfD*2,'#8b302d');
  for(const t of caseysTables)circ(t.x,t.z,t.r,'#8a583e');
- label('CASEY’S CORNER',0,3.9,14);label('COUNTER',0,-2,12);label('EXIT',0,9.2);circ(0,-4,.38,'#bf7b45');
+ label('CASEY’S CORNER',0,3.9,14);label('COUNTER',0,-2,12);label('EXIT',0,8.9);circ(0,-4,.38,'#bf7b45');
  circ(p.x-caseysRoom.x,p.z-caseysRoom.z,.38,'#ffe296');circ(p.x-caseysRoom.x,p.z-caseysRoom.z,.17,'#fff');
 }

@@ -3,12 +3,12 @@ import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
 import {resolve} from 'node:path';
 import {caseysPin,caseysAttendant,purchaseCaseysPin,caseysPinArt} from '../models/caseys/attendant.js';
-import {caseysRoom,caseysSpawn,caseysReturn,caseysBlocks,nearCaseysEntry,caseysCameraRadius,nearCaseysExit} from '../models/caseys/layout.js';
+import {caseysRoom,caseysSpawn,caseysReturn,caseysBlocks,nearCaseysEntry,caseysCameraRadius,nearCaseysExit,facingCaseysExit} from '../models/caseys/layout.js';
 import {pinById,pinArtwork} from '../models/pins/catalogue.js';
 import {guideInRange} from '../models/park-guides/layout.js';
 const require=createRequire(import.meta.url),B=require(process.env.BABYLON_LOCAL_JS?resolve(process.env.BABYLON_LOCAL_JS):"babylonjs");
 const source=readFileSync(new URL("../game.js",import.meta.url),"utf8");
-const start=source.indexOf("function toggleCaseys(){"),end=source.indexOf('caseysButton?.addEventListener("click",toggleCaseys);',start);
+const start=source.indexOf("function toggleCaseys("),end=source.indexOf('caseysButton?.addEventListener("click",toggleCaseys);',start);
 assert(start>=0&&end>start);
 const toggle=source.slice(start,end);
 const state={coins:250,pins:[],ownedItems:[],displayedPins:[],activePin:null};
@@ -17,8 +17,8 @@ assert.equal(purchaseCaseysPin(state).status,"owned");assert.equal(state.coins,2
 Object.assign(state,{coins:49,pins:[],ownedItems:[],displayedPins:[],activePin:null});assert.equal(purchaseCaseysPin(state).status,"insufficient");assert.equal(state.coins,49);
 Object.assign(state,{coins:50,displayedPins:Array.from({length:15},(_,i)=>"saved-"+i),activePin:"saved-1"});assert.deepEqual(purchaseCaseysPin(state),{status:"purchased",displayed:false});assert.equal(state.coins,0);assert.equal(state.displayedPins.length,15);assert.equal(state.activePin,"saved-1");assert(state.pins.includes(caseysPin.id));
 assert(caseysPinArt.includes("HOT DOGS"));assert(!caseysPinArt.includes("<script"));
-assert(nearCaseysEntry(caseysReturn.x,caseysReturn.z));assert(!caseysBlocks(caseysSpawn.x,caseysSpawn.z));assert(!caseysBlocks(210,-.6));assert(caseysBlocks(210,-2));assert(guideInRange(caseysAttendant,{x:210,z:-.6,y:0},true));assert(!guideInRange(caseysAttendant,{x:210,z:-.6,y:0},false));assert(nearCaseysExit(caseysSpawn.x,caseysSpawn.z));
-const run=new Function("assert","BABYLON","caseysSpawn","caseysReturn","nearCaseysEntry","caseysCameraRadius",`
+assert(nearCaseysEntry(caseysReturn.x,caseysReturn.z));assert(!caseysBlocks(caseysSpawn.x,caseysSpawn.z));assert(!caseysBlocks(210,-.6));assert(caseysBlocks(210,-2));assert(guideInRange(caseysAttendant,{x:210,z:-.6,y:0},true));assert(!guideInRange(caseysAttendant,{x:210,z:-.6,y:0},false));assert(!nearCaseysExit(caseysSpawn.x,caseysSpawn.z));
+const run=new Function("assert","BABYLON","caseysSpawn","caseysReturn","nearCaseysEntry","caseysCameraRadius","nearCaseysExit","facingCaseysExit",`
   const V=BABYLON.Vector3,player={position:new V(caseysReturn.x,0,caseysReturn.z),rotation:{y:1}};
   const state={gateOpened:false};
   const camera={target:new V(0,1.5,0),radius:13,alpha:Math.PI/4,beta:1.25,lowerRadiusLimit:7,upperRadiusLimit:20,lowerBetaLimit:.55,upperBetaLimit:1.48,getViewMatrix(){}};
@@ -26,17 +26,18 @@ const run=new Function("assert","BABYLON","caseysSpawn","caseysReturn","nearCase
   const model={enabled:false,setEnabled(v){this.enabled=v;}},guide={caseys:true,root:{enabled:true,setEnabled(v){this.enabled=v;}}};
   const world={scene:{fogMode:7},lobby:{inside:false},caseys:{inside:false,root:null,build(){calls++;return model;}},camera,player,parkGuides:[guide]};
   const caseysButton={classList:{add(){}}},canvas={focus(){focuses++;}},releaseAllControls=()=>{},showToast=()=>{},worldControlsAvailable=()=>allowed,standUp=()=>true;
+  const prepareShopRoom=room=>{room.root=room.build()},beginShopFollow=(room)=>camera.target.set(player.position.x,1.5,player.position.z),endShopFollow=()=>{},finishShopExit=room=>{room.root=null};let caseysAutoWalk=null,interaction=null;
   ${toggle}
   toggleCaseys();assert(!world.caseys.inside);assert.equal(calls,0);
   state.gateOpened=true;allowed=false;toggleCaseys();assert.equal(calls,0);allowed=true;
   world.lobby.inside=true;toggleCaseys();assert.equal(calls,0);world.lobby.inside=false;
   player.position.set(0,0,100);toggleCaseys();assert.equal(calls,0);
   player.position.set(caseysReturn.x,0,caseysReturn.z);toggleCaseys();assert(world.caseys.inside);assert(model.enabled);assert.equal(calls,1);assert.equal(player.position.x,caseysSpawn.x);assert.equal(player.position.z,caseysSpawn.z);assert.equal(camera.target.x,caseysSpawn.x);assert.equal(jumpQueued,false);
-  toggleCaseys();assert(!world.caseys.inside);assert(!model.enabled);assert(!guide.root.enabled);assert.equal(player.position.x,caseysReturn.x);assert.equal(player.position.z,caseysReturn.z);assert.equal(camera.radius,13);assert.equal(camera.alpha,Math.PI/4);assert.equal(world.scene.fogMode,7);assert.equal(player.rotation.y,1);
-  toggleCaseys();toggleCaseys();assert.equal(calls,1);assert.equal(focuses,4);
+  toggleCaseys();assert(world.caseys.inside);player.position.set(210,0,8.45);player.rotation.y=Math.PI;toggleCaseys();assert(world.caseys.inside);player.rotation.y=0;toggleCaseys();assert(!world.caseys.inside);assert(!model.enabled);assert(!guide.root.enabled);assert.equal(player.position.x,caseysReturn.x);assert.equal(player.position.z,caseysReturn.z);assert.equal(camera.radius,13);assert.equal(camera.alpha,Math.PI/4);assert.equal(world.scene.fogMode,7);assert.equal(player.rotation.y,1);
+  toggleCaseys();player.position.set(210,0,8.45);player.rotation.y=0;toggleCaseys();assert.equal(calls,2);assert.equal(focuses,4);
 `);
-run(assert,B,caseysSpawn,caseysReturn,nearCaseysEntry,caseysCameraRadius);
-console.log("PASS Casey’s entry/exit with gate guard, model reuse and camera restoration; actual layout, interaction range and earned-coin transactions.");
+run(assert,B,caseysSpawn,caseysReturn,nearCaseysEntry,caseysCameraRadius,nearCaseysExit,facingCaseysExit);
+console.log("PASS Casey’s entry/exit with gate guard, lazy model reload and camera restoration; actual layout, interaction range and earned-coin transactions.");
 const catalog={pin:pinById(caseysPin.id),art:pinArtwork(caseysPin),legacy:pinById('cafe-pin')};
 assert.deepEqual(catalog.pin,caseysPin);assert.match(catalog.art,/collectible enamel badge/);assert.match(catalog.art,/>HOT DOGS<\/text>/);assert.equal(catalog.legacy.name,"Café Belle");
 const {buildParkGuides,updateParkGuides}=await import("../models/park-guides/guides.js");

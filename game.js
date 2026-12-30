@@ -57,7 +57,7 @@ import {storyRoom,storySpawn,storyBookseller,storyBlocks,storyCameraRadius,drawS
 import {storybookPin,purchaseStorybookPin} from "./models/storybook/attendant.js?v=price50";
 import {buildEmporiumRoom} from "./models/emporium/room.js?v=vmk2";
 import {emporiumRoom,emporiumEntry,emporiumSpawn,nearEmporiumEntry,emporiumBlocks,emporiumCameraRadius,drawEmporiumMap,esmeralda,emporiumKeeper} from "./models/emporium/layout.js?v=vmk2";
-import {SHOP_FOLLOW,enterShopFollow,updateShopFollow,leaveShopFollow} from "./models/shop-camera/follow.js?v=price50";
+import {SHOP_FOLLOW,enterShopFollow,updateShopFollow,leaveShopFollow} from "./models/shop-camera/follow.js?v=spacious1";
 import {fortunePin,claimGuestFortune,fortuneCopy} from "./models/emporium/fortune.js?v=1";
 
 const nearStoryEntry=(x,z)=>Math.abs(x-storybookStore.entry.x)<1.7&&Math.abs(z-storybookStore.entry.z)<1.9;
@@ -68,8 +68,8 @@ import {room as lobbyRoom,roomSpawn,lobbyReturn,lobbyEntry,lobbyBlocks,lobbyEntr
 import { finishEsplanade } from "./esplanade-materials.js?v=03";
 import {getLanyardVisible,setLanyardVisible} from "./models/guest/rigged/actor.js?v=1";
 import {createExplorer,prepareClassic} from "./avatar.js?v=piratehat1";
-import {parkNews,recentParkNews} from "./models/esplanade/park-news.js?v=perfectrank1";
-import {pavilionClock,newsPoster,standards} from "./models/esplanade/details.js?v=perfectrank1";
+import {parkNews,recentParkNews} from "./models/esplanade/park-news.js?v=spacious1";
+import {pavilionClock,newsPoster,standards} from "./models/esplanade/details.js?v=spacious1";
 import {amongFlowers} from "./models/esplanade/court.js";
 import {buildAdvertisingBoards,advertisingBlocks,advertisingCameraRadius} from "./models/esplanade/advertising.js?v=piratead1";
 import {buildFountain,fountainRadius} from "./models/esplanade/fontaine.js?v=seats1";
@@ -83,10 +83,10 @@ import {buildMainStreetFacades} from "./models/main-street/facades.js?v=shopfron
 import {buildMainStreetArcades} from "./models/main-street/arcades.js?v=2";
 import {arcadeBlocks,arcadeAt,arcadeMap,arcadeCameraRadius} from "./models/main-street/arcade-layout.js?v=2";
 import {hotelPin,hotelReceptionist,purchaseHotelPin} from "./models/hotel-lobby/reception.js?v=1";
-import {buildCaseysRoom} from "./models/caseys/room.js?v=caseysterrace1";
+import {buildCaseysRoom} from "./models/caseys/room.js?v=spacious1";
 import {buildCaseysTerrace} from "./models/caseys/terrace.js?v=caseysterrace1";
 import {terraceBounds,terraceTables,terraceSeats,terraceBlocks,peerAtTerraceSeat,terraceSeatLoser} from "./models/caseys/terrace-layout.js?v=caseysterrace1";
-import {caseysRoom,caseysSpawn,caseysReturn,nearCaseysEntry,nearCaseysExit,caseysBlocks,caseysCameraRadius,drawCaseysMap} from "./models/caseys/layout.js?v=map2";
+import {caseysRoom,caseysSpawn,caseysReturn,caseysExitGoals,caseysWalkBounds,nearCaseysEntry,nearCaseysExit,facingCaseysExit,caseysBlocks,caseysCameraRadius,drawCaseysMap} from "./models/caseys/layout.js?v=spacious1";
 import {renderCaseysMenu,purchaseGuestHotDog,createCaseysEating} from "./models/caseys/food.js?v=1";
 import {caseysPin,caseysAttendant,purchaseCaseysPin} from "./models/caseys/attendant.js?v=caseysfood1";
 import {createWorldMusic,inMusicArea} from "./audio/room-music.js?v=caseysmusic1";
@@ -1752,7 +1752,7 @@ function beginShopFollow(room,id){
  if(spec.bound(p.x,p.z,Math.PI/2,spec.max)<spec.desired){
   for(let i=0;i<6;i++){const next=p.z-.2;if(blocksWalking(p.x,next))break;p.z=next;}
  }
- enterShopFollow(world.camera,room,spec,p,BABYLON.Camera.PERSPECTIVE_CAMERA);syncShopMiniMap();
+ enterShopFollow(world.camera,room,spec,p,BABYLON.Camera.PERSPECTIVE_CAMERA,engine.getRenderWidth()/Math.max(1,engine.getRenderHeight()));syncShopMiniMap();
 }
 function endShopFollow(room){
  leaveShopFollow(world.camera,room);
@@ -1883,7 +1883,7 @@ function toggleCaseys(autoWalk=false){
   // Only the active, collision-checked challenge route may use the normal
   // room exit transition while manual world controls are locked.
   const routeExit=autoWalk===true&&caseysAutoWalk?.phase==="door"&&room?.inside&&!interaction&&nearCaseysExit(p.x,p.z);
-  if(!room||world.castleTour?.active||world.lobby?.inside||world.storybook?.inside||world.emporium?.inside||!state.gateOpened||(!routeExit&&!worldControlsAvailable())||(!room.inside&&!nearCaseysEntry(p.x,p.z)))return;
+  if(!room||world.castleTour?.active||world.lobby?.inside||world.storybook?.inside||world.emporium?.inside||!state.gateOpened||(!routeExit&&!worldControlsAvailable())||(!room.inside&&!nearCaseysEntry(p.x,p.z))||(room.inside&&!routeExit&&!facingCaseysExit(p.x,p.z,world.player.rotation.y)))return;
   if(seated&&!standUp())return;
   releaseAllControls();jumpQueued=false;heading=null;verticalVelocity=0;seated=null;
   if(!room.inside){
@@ -1898,7 +1898,6 @@ function toggleCaseys(autoWalk=false){
     room.inside=true;room.root.setEnabled(true);world.scene.fogMode=BABYLON.Scene.FOGMODE_NONE;
     p.set(caseysSpawn.x,0,caseysSpawn.z);world.player.rotation.y=Math.PI;
     beginShopFollow(room,"caseys");
-    showToast("Welcome to Casey's Corner! Meet Charlie at the counter.");
   }else{
     const b=room.cameraBackup;room.inside=false;room.root.setEnabled(false);
     for(const guide of (world.parkGuides||[]))if(guide.caseys)guide.root.setEnabled(false);
@@ -2506,7 +2505,7 @@ function openPanel(type){if(type==="quest"||caseysChallengeActive())return;
     if(world.castleTour?.active==="gallery")ui.panelContent.querySelector(".map-intro").textContent="Explore the stained-glass gallery and read the four story lecterns. Return downstairs to the castle hall or exit towards Fantasyland. The Dragon’s Lair has its own exterior entrance.";
     if(world.castleTour?.active==="cavern")ui.panelContent.querySelector(".map-intro").textContent="View the dragon from the safe viewing path. Return through the entrance to the western castle path.";
     if(world.lobby?.inside)ui.panelContent.querySelector(".map-intro").textContent="Explore the royal library, reception and chandelier. Use Return to Gardens at any moment to exit the hotel. The park admission gates are outside.";
-    if(world.caseys?.inside)ui.panelContent.querySelector(".map-intro").textContent="Visit the ballpark counter and enjoy the dining room. Use Return to Main Street at any time.";
+    if(world.caseys?.inside)ui.panelContent.querySelector(".map-intro").textContent="Visit the ballpark counter and enjoy the dining room. Approach and face the exit to return to Main Street.";
     if(world.storybook?.inside)ui.panelContent.querySelector(".map-intro").textContent="Explore the Victorian bookshelves, gallery and counter. Return to Town Square at any time.";
     if(world.emporium?.inside)ui.panelContent.querySelector(".map-intro").textContent="Visit Margot’s merchandise counter or Esmeralda’s fortune booth. Return to Main Street at any time.";
     const zoom=document.getElementById("map-zoom"),canvas=document.getElementById("zone-map-canvas"),fit=document.getElementById("map-fit");
@@ -2602,8 +2601,7 @@ function abortCaseysAutoWalk(message){
 function caseysWalkPlan(walk){
  const p=world.player.position;
  if(walk.phase==="door"){
-  const goals=[0,-1.35,1.35].map(dx=>({x:caseysRoom.x+dx,z:caseysRoom.z+8.00}));
-  return planCaseysWalk(p,goals,blocksWalking,{minX:caseysRoom.x-9.36,maxX:caseysRoom.x+9.36,minZ:caseysRoom.z-2.7,maxZ:caseysRoom.z+8.56},{maxPath:24});
+  return planCaseysWalk(p,caseysExitGoals,blocksWalking,caseysWalkBounds,{maxPath:24});
  }
  const goals=terraceSeats.filter(freeCaseysChair).map(bench=>({...standPosition(bench,bench.slots[0]),bench,slot:bench.slots[0]}))
    .filter(g=>!blocksWalking(g.x,g.z)&&clearCaseysSegment(g,seatPosition(g.bench,g.slot),terraceBlocks));
@@ -2940,7 +2938,7 @@ window.addEventListener("keydown",e=>{
     if(indoorRoom()&&nearbyParkGuide()){e.preventDefault();talkToParkGuide();return;}
     if(world.emporium&&state.gateOpened&&(world.emporium.inside||nearEmporiumEntry(world.player.position.x,world.player.position.z))){e.preventDefault();toggleEmporium();return;}
     if(world.storybook&&state.gateOpened&&(world.storybook.inside||nearStoryEntry(world.player.position.x,world.player.position.z))){e.preventDefault();toggleStorybook();return;}
-    if(world.caseys&&state.gateOpened&&(world.caseys.inside||nearCaseysEntry(world.player.position.x,world.player.position.z))){e.preventDefault();toggleCaseys();return;}
+    if(world.caseys&&state.gateOpened&&(world.caseys.inside?facingCaseysExit(world.player.position.x,world.player.position.z,world.player.rotation.y):nearCaseysEntry(world.player.position.x,world.player.position.z))){e.preventDefault();toggleCaseys();return;}
     if(world.lobby&&(world.lobby.inside||nearLobbyEntry(world.player.position.x,world.player.position.z))){toggleHotelLobby();return;}
     if(seated||nearbySeat()){toggleBench();return;}
     if(atServiceHatch(world.player.position)){talkToHost();return;}
@@ -3127,10 +3125,10 @@ engine.runRenderLoop(()=>{
     if(lobbyButton.textContent!==label)lobbyButton.textContent=label;
   }
   if(caseysButton){
-    const inside=!!world.caseys?.inside,canCaseys=!!world.caseys&&!world.castleTour?.active&&!world.lobby?.inside&&!world.storybook?.inside&&!world.emporium?.inside&&state.gateOpened&&canMove&&(inside||nearCaseysEntry(world.player.position.x,world.player.position.z));
+    const inside=!!world.caseys?.inside,canCaseys=!!world.caseys&&!world.castleTour?.active&&!world.lobby?.inside&&!world.storybook?.inside&&!world.emporium?.inside&&state.gateOpened&&canMove&&(inside?facingCaseysExit(world.player.position.x,world.player.position.z,world.player.rotation.y):nearCaseysEntry(world.player.position.x,world.player.position.z));
     caseysButton.classList.toggle("hidden",!canCaseys);caseysButton.classList.toggle("inside-lobby",inside);
     const key=nearbyParkGuide()?"":" · E";
-    const label=inside?(nearCaseysExit(world.player.position.x,world.player.position.z)?"EXIT TO MAIN STREET":"RETURN TO MAIN STREET")+key:"ENTER CASEY'S CORNER · E";
+    const label=inside?"RETURN TO MAIN STREET"+key:"ENTER CASEY'S CORNER · E";
     if(caseysButton.textContent!==label)caseysButton.textContent=label;
   }
   if(storyButton){
@@ -3184,7 +3182,7 @@ engine.runRenderLoop(()=>{
   // Follow the translation without recalculating yaw or zoom from the
   // previous camera position. Drag and wheel input stay in control.
   const shopInside=activeShopRoom();
-  if(!interaction&&!meetGreets?.active&&shopInside){updateShopFollow(world.camera,shopInside.room,shopInside.config,p);castleVistaLift=0;castleVistaActive=false;}
+  if(!interaction&&!meetGreets?.active&&shopInside){updateShopFollow(world.camera,shopInside.room,shopInside.config,p,engine.getRenderWidth()/Math.max(1,engine.getRenderHeight()));castleVistaLift=0;castleVistaActive=false;}
   else if(!interaction&&!meetGreets?.active){
     world.camera.target.set(p.x,p.y+(indoorRoom()?1.94:seated?1.22:1.5),p.z);
     // A short third-person camera under both roofed structures prevents the
