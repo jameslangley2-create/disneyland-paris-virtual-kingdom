@@ -3,7 +3,8 @@
 // https://www.dlpguide.com/guidebook/disneyland-park/fantasyland/blanche-neige-et-les-sept-nains/
 // https://www.designingdisney.com/parks/disneyland-paris/disneyland-park/fantasyland/designing-fantasyland-seven-dwarfs-cottage-shop/
 // No reference photographs, illustrations or music are included.
-import {fantasylandBounds,fantasylandBuildings,fantasylandBeds,fantasylandFixtures,snowWhiteBuilding} from './layout.js?v=1';
+import {fantasylandBounds,fantasylandBuildings,fantasylandBeds,fantasylandFixtures,fantasylandBenches,snowWhiteBuilding} from './layout.js?v=storycourt1';
+import {buildFantasylandCarousel} from './carrousel.js?v=1';
 function builder(scene,root,prefix,colors){
  const B=BABYLON,V=B.Vector3,Q=B.Quaternion,materials={},batches=new Map(),cache=new Map();
  for(const [key,value] of Object.entries(colors)){
@@ -11,7 +12,7 @@ function builder(scene,root,prefix,colors){
   m.diffuseColor=B.Color3.FromHexString(hex);m.specularColor.set(gloss,gloss,gloss);m.specularPower=42;
   if(emissive)m.emissiveColor=m.diffuseColor.scale(emissive);
  }
- const boxUnit=B.VertexData.CreateBox({size:1}),sphereUnit=B.VertexData.CreateSphere({diameter:1,segments:7});
+ const boxUnit=B.VertexData.CreateBox({size:1}),sphereUnit=B.VertexData.CreateSphere({diameter:1,segments:globalThis.window?.matchMedia?.('(pointer: coarse)')?.matches?3:5});
  const vv=new V(),nn=new V(),out=new V(),zero=Q.Identity();
  function append(key,src,x,y,z,sx=1,sy=1,sz=1,q=zero){
   if(!batches.has(key))batches.set(key,{p:[],n:[],u:[],i:[]});
@@ -52,7 +53,7 @@ function builder(scene,root,prefix,colors){
  }
  return {materials,box,cylinder,sphere,rod,arch,ring,paint,plane,floor,surface,finish};
 }
-export function buildFantasylandForecourt(scene,shadows){
+export function buildFantasylandForecourt(scene,shadows,reduced=()=>false){
  const B=BABYLON,root=new B.TransformNode('paris-fantasyland-forecourt',scene),compact=!!globalThis.window?.matchMedia?.('(pointer: coarse)')?.matches;
  const d=builder(scene,root,'fantasyland-',{stone:'#9a9a91',darkstone:'#73786e',cream:'#e5d4ae',plaster:'#e0cba7',gold:['#cbb06b',.30],iron:'#414b46',wood:'#63452e',walnut:'#3c2b25',lightwood:'#8f6c48',roof:'#3a685d',roof2:'#52736d',roof3:'#967143',redroof:'#88534d',deepblue:'#365a72',dark:'#252e34',window:['#547989',.18,.11],glow:['#e5b76a',.15,.33],leaf:'#467149',leaf2:'#648554',grass:'#6d9055',soil:'#725843',pink:'#ca9295',rose:'#b34b56',yellow:'#e2bb5f',ivory:'#fff1c8',purple:'#81708a'});
  const {box,cylinder,sphere,rod,arch,ring,paint,plane,floor,surface}=d,PI=Math.PI;
@@ -65,7 +66,7 @@ export function buildFantasylandForecourt(scene,shadows){
  for(const k of ['roof','roof2','roof3','redroof','deepblue'])d.materials[k].diffuseTexture=roof;
  const timber=tex('timber-grain',(c,w,h)=>{c.fillStyle='#c9b292';c.fillRect(0,0,w,h);for(let i=0;i<120;i++){c.strokeStyle=i%2?'#66483233':'#ede0bd44';const y=(i*49)%h;c.beginPath();c.moveTo(0,y);c.bezierCurveTo(w*.35,y+4,w*.7,y-7,w,y+3);c.stroke();}});
  for(const k of ['wood','walnut','lightwood'])d.materials[k].diffuseTexture=timber;
- const pavers=paint('courtyard-paving',512,512,(c,w,h)=>{c.fillStyle='#a9a196';c.fillRect(0,0,w,h);for(let j=0;j<12;j++)for(let i=-1;i<9;i++){const x=i*57+(j%2)*28.5,y=j*42.7,t=Math.floor(188+rnd()*35);c.fillStyle='rgb('+t+','+(t-7)+','+(t-17)+')';c.fillRect(x+1,y+1,55,40.7);c.fillStyle='#faf0d12e';c.fillRect(x+2,y+2,53,1);for(let q=0;q<5;q++){c.fillStyle='#7c6c5410';c.fillRect(x+3+rnd()*50,y+3+rnd()*36,3,2);}}});
+ const pavers=paint('courtyard-paving',512,512,(c,w,h)=>{c.fillStyle='#8b8070';c.fillRect(0,0,w,h);for(let j=0;j<12;j++)for(let i=-1;i<9;i++){const x=i*57+(j%2)*28.5,y=j*42.7,t=Math.floor(187+rnd()*36);c.fillStyle='rgb('+t+','+(t-13)+','+(t-25)+')';c.fillRect(x+1,y+1,55,40.7);c.fillStyle='#faf0d12e';c.fillRect(x+2,y+2,53,1);for(let q=0;q<5;q++){c.fillStyle='#7c6c5410';c.fillRect(x+3+rnd()*50,y+3+rnd()*36,3,2);}}});
  pavers.diffuseTexture.wrapU=pavers.diffuseTexture.wrapV=B.Texture.WRAP_ADDRESSMODE;
  const paving=floor('fantasyland-court',0,-105.5,62.6,29.2,pavers,.126);pavers.diffuseTexture.uScale=12;pavers.diffuseTexture.vScale=6;
  const mosaic=paint('castle-courtyard-floral',768,768,(c,w,h)=>{c.clearRect(0,0,w,h);c.translate(w/2,h/2);for(const [r,fill] of [[378,'#9a6959'],[364,'#e0d0a9'],[345,'#79918c'],[330,'#c8b997'],[290,'#ece0be'],[279,'#b99c83']]){c.fillStyle=fill;c.beginPath();c.arc(0,0,r,0,PI*2);c.fill();}
@@ -193,10 +194,10 @@ export function buildFantasylandForecourt(scene,shadows){
  // Floral courtyard urns, shaped evergreens, iron lamps and distant fence.
  function tree(x,z,y,height){cylinder('wood',x,y+height*.30,z,.105,height*.60,8,.75);for(let i=0;i<4;i++){const r=(.70-i*.14)*Math.min(1.6,height*.55),yy=y+height*(.44+.13*i);cylinder(i%2?'leaf':'leaf2',x,yy,z,r,height*.34,compact?12:18,.12);for(let j=0;j<(Math.abs(x)<28?(compact?4:6):0);j++){const a=j*2*PI/(compact?4:6)+i*.25;sphere(j%2?'leaf':'leaf2',x+Math.cos(a)*r*.69,yy-height*.06,z+Math.sin(a)*r*.69,r*.35,.65);}}}
  for(const q of fantasylandBeds){cylinder('darkstone',q.x,.10,q.z,q.r,.20,24);cylinder('cream',q.x,.24,q.z,q.r-.02,.13,24);cylinder('soil',q.x,.30,q.z,q.r-.13,.14,24);cylinder('grass',q.x,.39,q.z,q.r-.18,.08,24);
-  if(q.r>2){ // Sword in the Stone: future carousel precinct focal point
-   sphere('stone',q.x,.60,q.z,.91,.46);box('iron',q.x,1.04,q.z,.65,.28,.33);box('iron',q.x,1.48,q.z,.075,.58,.07);box('gold',q.x,1.69,q.z,.44,.08,.10);sphere('gold',q.x,1.92,q.z,.12);
-  }else{tree(q.x,q.z,.44,2.5);}
-  for(let i=0;i<24;i++){const a=i*PI/12,rx=q.r-.36,x=q.x+rx*Math.cos(a),z=q.z+rx*Math.sin(a);sphere(i%3?'leaf':'leaf2',x,.46,z,.21,.67);sphere(['rose','yellow','ivory','purple'][i%4],x,.61,z,.10,.5);}
+  if(q.id==="sword"){ // Sword in the Stone: future carousel precinct focal point
+   sphere('stone',q.x,.60,q.z,.81,.53);box('iron',q.x,1.04,q.z,.65,.28,.33);box('iron',q.x,1.48,q.z,.075,.58,.07);box('gold',q.x,1.69,q.z,.44,.08,.10);sphere('gold',q.x,1.92,q.z,.12);
+  }else if(q!==fantasylandBeds[3]){tree(q.x,q.z,.44,2.5);}
+  for(let i=0;i<24;i++){const a=i*PI/12,rx=q.r-.36,x=q.x+rx*Math.cos(a),z=q.z+rx*Math.sin(a);sphere(i%3?'leaf':'leaf2',x,.46,z,.21,.67);const key=['rose','yellow','ivory','purple'][i%4];for(let j=0;j<5;j++){const a=j*2*PI/5; sphere(key,x+.09*Math.cos(a),.64,z+.09*Math.sin(a),.07,.38);}sphere('gold',x,.67,z,.042,.66);}
  }
  for(const q of fantasylandFixtures.filter(q=>q.r<.5)){cylinder('cream',q.x,.13,q.z,.24,.26,12);cylinder('iron',q.x,1.33,q.z,.075,2.45,10,.75);cylinder('gold',q.x,2.36,q.z,.12,.13,10);box('glow',q.x,2.61,q.z,.25,.39,.25);box('iron',q.x,2.85,q.z,.38,.12,.38);cylinder('iron',q.x,2.99,q.z,.23,.19,8,.12);}
  // Perimeter closes the still-unbuilt routes with plausible storybook hedging,
@@ -208,7 +209,25 @@ export function buildFantasylandForecourt(scene,shadows){
  for(const a of [[-29.9,-13.5],[8,11.1]]){const x=(a[0]+a[1])/2,w=a[1]-a[0];box('stone',x,.58,-120.10,w,1.14,.60);box('leaf',x,1.53,-120.15,w,1.2,.95);}
  box('stone',7.8,1.20,-119.78,4.0,2.30,.41);box('wood',7.8,1.30,-119.50,3.5,2.41,.17);box('iron',7.8,1.32,-119.39,.08,2.40,.08);
  const next=paint('future-courtyard-sign',512,176,(c,w,h)=>{c.fillStyle='#4a6555';c.fillRect(0,0,w,h);c.strokeStyle='#d9b971';c.lineWidth=7;c.strokeRect(8,8,w-16,h-16);c.fillStyle='#f9e4b2';c.textAlign='center';c.font='bold 42px Georgia';c.fillText('FANTASYLAND',w/2,71);c.font='24px Georgia';c.fillText('More adventures to come',w/2,128);});plane('future-courtyard-sign',7.8,3.02,-119.42,3.40,1.12,PI,next);
+ // Two usable medieval courtyard benches, positioned off the main routes.
+ for(const b of fantasylandBenches){
+  const c=Math.cos(b.yaw),s=Math.sin(b.yaw),P=(u,y,v)=>[b.x+c*u+s*v,y,b.z-s*u+c*v];
+  for(const dx of [-1.0,1.0])for(const dz of [-.30,.30])box('iron',...P(dx,.40,dz),.11,.75,.12,b.yaw);
+  for(let i=0;i<5;i++)box('wood',...P(0,b.height-.04,-.36+i*.18),2.7,.09,.16,b.yaw);
+  for(let i=0;i<4;i++)box('lightwood',...P(0,.96+i*.15,-.46),2.7,.105,.09,b.yaw);
+  for(const dx of [-1.05,1.05])rod('iron',P(dx,.63,-.46),P(dx,1.48,-.46),.055);
+ }
+ // A sculptural scalloped wishing well replaces the small tree in the
+ // rear garden's existing footprint; no extra obstacle or reward loop.
+ // The ornamental Sword in the Stone remains in its own island.
+ const well=fantasylandBeds[3];
+ cylinder('darkstone',well.x,.55,well.z,.70,.35,24);cylinder('stone',well.x,.81,well.z,.82,.39,24);cylinder('cream',well.x,1.02,well.z,.88,.12,24);
+ cylinder('deepblue',well.x,1.07,well.z,.65,.025,24);for(const s of [-1,1]){box('wood',well.x+s*.69,1.73,well.z,.15,1.64,.15);rod('lightwood',[well.x+s*.69,2.25,well.z],[well.x,2.61,well.z],.07);}
+ for(const s of [-1,1]){const roof=B.MeshBuilder.CreateBox('court-well-roof',{width:1.13,height:.12,depth:1.45},scene);roof.rotation.z=-s*.55;roof.position.set(well.x+s*.45,2.51,well.z);roof.material=d.materials.redroof;roof.parent=root;roof.isPickable=false;}
+ rod('wood',[well.x-.70,1.80,well.z],[well.x+.70,1.80,well.z],.06);
+ rod('gold',[well.x,1.80,well.z],[well.x,1.27,well.z],.02);cylinder('wood',well.x,1.24,well.z,.15,.22,10,.9);
+ buildFantasylandCarousel(scene,root,reduced);
  // A few hanging planter boxes and carved timber signs within building footprints.
  const batches=d.finish();for(const m of root.getChildMeshes()){if(/-(stone|roof|roof2|wood|plaster|redroof|roof3)-batch$/.test(m.name))shadows?.addShadowCaster(m);}
- root.metadata={authored:true,parisInspired:true,snowWhiteFacade:true,walkThroughCourtyard:true,staticBatches:batches};return root;
+ root.metadata={authored:true,parisInspired:true,snowWhiteFacade:true,walkThroughCourtyard:true,lancelotScenery:true,courtyardBenches:2,staticBatches:batches};return root;
 }

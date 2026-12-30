@@ -5,7 +5,8 @@ import {fantasylandBlocks,snowWhiteEntrance,snowWhiteReturn,nearSnowWhiteEntranc
 import {mainStreetFacadeBlocks} from '../models/main-street/facade-layout.js';
 import {arcadeBlocks} from '../models/main-street/arcade-layout.js';
 const blocked=(x,z)=>castleApproachBlocks(x,z,.34,true)||parkBoundaryBlocks(x,z,.34,true)||fantasylandBlocks(x,z)||mainStreetFacadeBlocks(x,z)||arcadeBlocks(x,z);
-for(let z=-64;z>=-105;z-=.25)assert(!blocked(0,z),'uninterrupted central route '+z);
+for(let z=-64;z>=-97;z-=.25)assert(!blocked(0,z),'uninterrupted castle to courtyard route '+z);
+assert(blocked(0,-99.3),'Excalibur plinth solid');for(let z=-101.5;z>=-104.5;z-=.25)assert(!blocked(2,z),'walk around central sword');
 assert(!blocked(snowWhiteEntrance.x,snowWhiteEntrance.z));assert(!blocked(snowWhiteReturn.x,snowWhiteReturn.z));assert(nearSnowWhiteEntrance(snowWhiteEntrance.x,snowWhiteEntrance.z));
 assert(parkBoundaryBlocks(0,-96));assert(castleApproachBlocks(0,-70));
 for(const x of [-31,31])assert(blocked(x,-101));for(let x=-30;x<=30;x++)assert(blocked(x,-120));

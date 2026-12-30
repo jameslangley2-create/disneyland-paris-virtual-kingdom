@@ -18,18 +18,20 @@ export const fantasylandBuildings=[
 ];
 export const fantasylandBeds=[
  {x:3.8,z:-94.8,r:1.19},{x:-4.0,z:-95.0,r:1.20},
- {x:4.0,z:-114.3,r:2.45},{x:-10.7,z:-110.6,r:1.72}
+ {id:"sword",x:0,z:-99.3,r:1.36},{x:-10.7,z:-110.6,r:1.72}
 ];
+export const fantasylandCarousel=Object.freeze({x:0,z:-109.5,r:3.38});
+export const fantasylandBenches=Object.freeze([{id:"fantasy-court-east",x:8.2,z:-115.2,yaw:0,halfW:1.35,halfD:.48,height:.80,slots:[-.62,.62]},{id:"fantasy-court-west",x:-8.1,z:-107.6,yaw:Math.PI,halfW:1.35,halfD:.48,height:.80,slots:[-.62,.62]}]);
 export const fantasylandFixtures=[
  {x:8.75,z:-98.6,r:.29},{x:8.75,z:-109.9,r:.29},{x:-6.65,z:-103.5,r:.24},
- {x:4.0,z:-114.3,r:1.11},{x:14.5,z:-115.25,r:.36},{x:-12.5,z:-115.3,r:.27}
+ {x:14.5,z:-115.25,r:.36},{x:-12.5,z:-115.3,r:.27}
 ];
 export function fantasylandBlocks(x,z,pad=.34){
  if(onDragonWestPath(x,z,pad))return false;
  if(z>castlePassage.startZ)return false;
  if(z>=castlePassage.endZ)return groundHallBlocks(x,z,pad);
  if(x<fantasylandBounds.minX+pad||x>fantasylandBounds.maxX-pad||z<fantasylandBounds.minZ+pad)return true;
- return fantasylandBuildings.some(b=>boxBlocks(b,x,z,pad))||fantasylandBeds.some(b=>circleBlocks(b,x,z,pad))||fantasylandFixtures.some(b=>circleBlocks(b,x,z,pad));
+ return fantasylandBuildings.some(b=>boxBlocks(b,x,z,pad))||fantasylandBeds.some(b=>circleBlocks(b,x,z,pad))||fantasylandFixtures.some(b=>circleBlocks(b,x,z,pad))||circleBlocks(fantasylandCarousel,x,z,pad)||fantasylandBenches.some(b=>boxBlocks(b,x,z,pad));
 }
 // Seam-aware camera: the outdoor camera can be wide, but the tunnel is narrow.
 export function castlePassageCameraRadius(x,z,alpha,beta,desired){
@@ -48,7 +50,7 @@ export function fantasylandCameraRadius(x,z,alpha,beta,desired){
   const px=x+dx*r,pz=z+dz*r;
   if(px<fantasylandBounds.minX+.25||px>fantasylandBounds.maxX-.25||pz<fantasylandBounds.minZ+.25||
     (pz>=castlePassage.endZ+.15&&Math.abs(px)>castlePassage.halfW-.25)||
-    fantasylandBuildings.some(b=>boxBlocks(b,px,pz,.27)))return Math.max(.9,r-.35);
+    fantasylandBuildings.some(b=>boxBlocks(b,px,pz,.27))||circleBlocks(fantasylandCarousel,px,pz,.12))return Math.max(.9,r-.35);
  }
  return desired;
 }

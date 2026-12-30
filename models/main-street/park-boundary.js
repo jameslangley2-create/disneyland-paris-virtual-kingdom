@@ -8,7 +8,7 @@ import {arcadeLimits} from './arcade-layout.js?v=1';
 import {station,hotel,stationPlazaEdge,stationPlazaHalfWidth} from '../fantasia-gardens/layout.js?v=station2';
 import {cityHall} from '../town-square/layout.js?v=1';
 import {onDragonWestPath} from '../castle/ground-layout.js?v=hall1';
-import {castlePassage,fantasylandBlocks} from '../fantasyland/layout.js?v=hall1';
+import {castlePassage,fantasylandBlocks} from '../fantasyland/layout.js?v=storycourt1';
 const BODY=.34;
 export function parkBoundaryBlocks(x,z,pad=BODY,fantasylandOpen=false){
  if(!Number.isFinite(x)||!Number.isFinite(z))return true;

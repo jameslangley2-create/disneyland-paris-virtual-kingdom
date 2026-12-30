@@ -503,3 +503,25 @@
 .mini-map-toggle[aria-expanded=true]{border-color:#e8c77b;color:#ffe5a6}
 #game-shell:is(.interacting,.panel-open,.snow-white-riding,.meet-posing,.profile-open,.fireworks-open)>.mini-map-toggle,#game-shell:has(#character-creator:not(.hidden))>.mini-map-toggle,#game-shell:has(#splash-screen:not(.splash-dismissed))>.mini-map-toggle{display:none!important}
 @media(max-width:520px){.mini-map-toggle{top:95px;right:10px;min-width:64px;min-height:44px;font-size:11px;padding:7px 8px}}
+
+
+/* Storybook transition: the approved illustration is framed responsively.
+   Title and progress are live UI, not baked into the loading bar. */
+.castle-zone-loading{--zone-progress:12%;position:absolute;inset:0;z-index:70;display:block;overflow:hidden;background:radial-gradient(ellipse at 50% 60%,#123467 0%,#0b1e42 60%,#07152d 100%);color:#faeac7;pointer-events:auto;text-align:center;font-family:Georgia,serif}
+.castle-zone-loading.hidden{display:none!important}
+.castle-zone-loading::after{content:"";position:absolute;inset:7px;border:2px solid #d0a253;box-shadow:inset 0 0 0 1px #ffe0a588,0 0 15px #0006;border-radius:13px;pointer-events:none;z-index:3}
+.castle-loading-art{position:absolute;inset:0 0 25%;background-image:url("./models/fantasyland/loading/fantasyland.webp?v=1");background-repeat:no-repeat;background-size:max(100vw,185vh) auto;background-position:top center;mask-image:linear-gradient(#000 0%,#000 76%,transparent 100%)}
+.castle-zone-loading[data-zone="main-street"] .castle-loading-art{background-image:url("./models/fantasyland/loading/main-street.webp?v=1");background-size:cover;background-position:center center}
+.castle-loading-brand{position:absolute;top:clamp(20px,4vh,42px);left:clamp(20px,4vw,52px);display:grid;gap:5px;justify-items:center;color:#ffebc6;text-shadow:0 2px 6px #000;z-index:1}
+.castle-zone-loading[data-zone="fantasyland"] .castle-loading-brand{display:none}
+.castle-loading-brand span{color:#dfb86a;font-size:30px;line-height:.8}.castle-loading-brand b{font:600 clamp(15px,2vw,25px) Cinzel,Georgia,serif;letter-spacing:.07em}.castle-loading-brand small{font:600 10px system-ui,sans-serif;letter-spacing:.24em}
+.castle-loading-caption{position:absolute;bottom:clamp(30px,7vh,65px);left:7%;right:7%;z-index:2;display:grid;justify-items:center;gap:8px}
+.castle-loading-caption strong{font:700 clamp(25px,5.25vw,64px) Georgia,serif;line-height:1.08;color:#f8d68b;text-shadow:1px 2px 0 #824c20,0 0 16px #080f2a}
+.castle-loading-caption>small{font:italic clamp(14px,2.3vw,25px) Georgia,serif;color:#fff0c8;text-shadow:0 2px 6px #0009}
+.castle-loading-track{position:relative;margin-top:15px;width:min(64vw,730px);height:clamp(13px,2.2vh,23px);border:2px solid #e9c477;box-shadow:0 0 0 2px #845624,inset 0 0 5px #0009;border-radius:999px;background:#07152d;padding:2px}
+.castle-loading-fill{height:100%;width:var(--zone-progress);background:linear-gradient(180deg,#80edf7,#0ca8d4 52%,#1683ad);border-radius:999px;box-shadow:inset 0 1px 2px #c8f9ff;transition:width .25s ease-out}
+.castle-loading-track span{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:clamp(27px,4vw,42px);color:#ffdf91;text-shadow:0 1px 3px #8c551a}
+@media(max-aspect-ratio:3/2){.castle-zone-loading[data-zone="fantasyland"] .castle-loading-brand{display:grid}}
+@media(max-aspect-ratio:4/5){.castle-loading-art{inset:0 0 27%;background-size:auto 135%;background-position:52% top;mask-image:linear-gradient(#000 0%,#000 68%,transparent 100%)}.castle-zone-loading[data-zone="fantasyland"] .castle-loading-brand{display:grid;top:25px;left:50%;transform:translateX(-50%);width:90%}.castle-zone-loading[data-zone="main-street"] .castle-loading-brand{top:25px;left:50%;transform:translateX(-50%);width:90%}.castle-loading-caption{bottom:10%;gap:10px}.castle-loading-caption strong{font-size:clamp(27px,8vw,39px)}.castle-loading-track{width:100%;height:16px}}
+@media(max-height:410px) and (orientation:landscape){.castle-loading-caption{bottom:18px;gap:3px}.castle-loading-caption strong{font-size:30px}.castle-loading-caption>small{font-size:15px}.castle-loading-track{margin-top:7px;height:13px}.castle-loading-art{inset:0 0 25%}}
+.low-motion .castle-loading-fill{transition:none}@media(prefers-reduced-motion:reduce){.castle-loading-fill{transition:none}}
