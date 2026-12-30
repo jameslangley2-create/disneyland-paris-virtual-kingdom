@@ -29,6 +29,7 @@ export const stores=Object.freeze({
  gifts:{name:"Castle Gifts",location:"Castle Courtyard",intro:"Bring home a royal park keepsake.",pins:[["gifts-pin",openPrice,"A castle courtyard souvenir.",false]],clothes:"all"},
  bakery:{name:"Market Street Bakery",location:"Main Street, U.S.A.",intro:"A sweet little keepsake.",pins:[["bakery-pin",openPrice,"A bakery enamel pin.",false]]}
 });
+export const defaultShopTab=id=>["motors","sirMickeys"].includes(id)?"clothing":"pins";
 export function catalogueFor(id,pinById,fortunePin,now=Date.now()){
  const store=stores[id];if(!store)return null;
  const offered=id==="pin-stall"?[...anniversaryStock(now),...store.pins]:store.pins;

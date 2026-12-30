@@ -115,7 +115,7 @@ import {createSocialUI} from "./online/social-ui.js?v=favpins1";
 import {fetchPublicCharacter} from "./online/public-profile.js?v=favpins1";
 import {createCharacterProfile} from "./ui/character-profile.js?v=pinbook2";
 import {renderShopCatalogue} from "./ui/emporium-shop.js?v=motors1";
-import {catalogueFor,shopForGuide,outdoorShopPoints} from "./ui/shop-catalogue.js?v=eastworld1";
+import {catalogueFor,shopForGuide,outdoorShopPoints,defaultShopTab} from "./ui/shop-catalogue.js?v=eastworld1";
 import {pinById,pinArtwork} from "./models/pins/catalogue.js?v=eastworld1";
 import {createPinbook} from "./ui/pinbook.js?v=eastworld1";
 import {normalizeProfile,applyAccountEconomy,createOperationQueue} from "./online/progress.js?v=favpins1";
@@ -2530,7 +2530,7 @@ function shopAllowed(id){
 }
 function showShopCatalogue(){
  const store=currentCatalogue();if(!store){ui.panelContent.textContent="No shop is available.";return;}
- if(!shopSelections.has(state.activeShop))shopSelections.set(state.activeShop,{tab:["motors","sirMickeys"].includes(state.activeShop)?"clothing":"pins",id:null,page:0});
+ if(!shopSelections.has(state.activeShop))shopSelections.set(state.activeShop,{tab:defaultShopTab(state.activeShop),id:null,page:0});
  ui.panelTitle.textContent=store.name;
  renderShopCatalogue({host:ui.panelContent,items:store.items,coins:state.coins,shopName:store.name,location:store.location,intro:store.intro,selection:shopSelections.get(state.activeShop),owned:shopOwned,renderPin:id=>pinById(id)?pinArtwork(pinById(id)):"",pending:shopPurchasePending,onBuy:buyShopItem});
 }

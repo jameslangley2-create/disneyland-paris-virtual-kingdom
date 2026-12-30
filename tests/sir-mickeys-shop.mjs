@@ -9,7 +9,7 @@ import {fantasylandBlocks,fantasylandBuildings} from '../models/fantasyland/layo
 import {SHOP_FOLLOW,shopFollowRadius,SHOP_TARGET_Y} from '../models/shop-camera/follow.js';
 import {SIR_MICKEYS_ITEMS,sirMickeysCatalogue} from '../models/sir-mickeys/catalogue.js';
 import {roomForWorld,inSocialRoom} from '../online/social-rooms.js';
-import {shopForGuide,catalogueFor,stores} from '../ui/shop-catalogue.js';
+import {shopForGuide,catalogueFor,stores,defaultShopTab} from '../ui/shop-catalogue.js';
 import {loadShopRoom,unloadShopRoom,isolateShopMeshes} from '../models/shops/room-runtime.js';
 const require=createRequire(import.meta.url),B=globalThis.BABYLON=require(process.env.BABYLON_LOCAL_JS?resolve(process.env.BABYLON_LOCAL_JS):'babylonjs');
 const makeContext=()=>new Proxy({createLinearGradient:()=>({addColorStop(){}}),createRadialGradient:()=>({addColorStop(){}}),measureText:()=>({width:10}),getImageData:()=>({data:new Uint8ClampedArray(16)})},{get(o,k){return o[k]??(()=>{})},set(o,k,v){o[k]=v;return true;}});
@@ -41,7 +41,7 @@ while(outside.length){const [x,z]=outside.shift();if(nearSirMickeysEntry(x,z)){r
  for(const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1]]){const X=x+dx,Z=z+dz,k=X+','+Z;if(Z<=-92&&!visited.has(k)&&!fantasylandBlocks(X,Z)){visited.add(k);outside.push([X,Z]);}}
 }
 assert(reach,'castle/Fantasyland walk reaches Boutique');
-assert.equal(shopForGuide(sirMickeysAttendant),'sirMickeys');assert.equal(stores.sirMickeys.name,'Sir Mickey’s Boutique');
+assert.equal(defaultShopTab('sirMickeys'),'clothing');assert.equal(defaultShopTab('emporium'),'pins');assert.equal(shopForGuide(sirMickeysAttendant),'sirMickeys');assert.equal(stores.sirMickeys.name,'Sir Mickey’s Boutique');
 const c=catalogueFor('sirMickeys',()=>null,null);assert.equal(c.items.length,15);
 for(const [key,store] of Object.entries(stores))if(key!=='sirMickeys')assert(!catalogueFor(key,()=>null,null).items.some(i=>i.id.startsWith('sir-mickeys-')),key+' excludes exclusive premium stock');
 for(const i of c.items){assert.equal(i.price,SIR_MICKEYS_ITEMS[i.id][3]);assert.equal(i.kind,'clothing');const u=new URL(i.art);u.search='';const buf=await readFile(u);assert.equal(buf.subarray(8,12).toString(),'WEBP');assert((await stat(u)).size<50000);}
