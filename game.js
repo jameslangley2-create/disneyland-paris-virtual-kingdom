@@ -67,8 +67,8 @@ import {room as lobbyRoom,roomSpawn,lobbyReturn,lobbyEntry,lobbyBlocks,lobbyEntr
 import { finishEsplanade } from "./esplanade-materials.js?v=03";
 import {getLanyardVisible,setLanyardVisible} from "./models/guest/rigged/actor.js?v=1";
 import {createExplorer,prepareClassic} from "./avatar.js?v=piratehat1";
-import {parkNews,recentParkNews} from "./models/esplanade/park-news.js?v=shopstability1";
-import {pavilionClock,newsPoster,standards} from "./models/esplanade/details.js?v=shopstability1";
+import {parkNews,recentParkNews} from "./models/esplanade/park-news.js?v=maptoggle1";
+import {pavilionClock,newsPoster,standards} from "./models/esplanade/details.js?v=maptoggle1";
 import {amongFlowers} from "./models/esplanade/court.js";
 import {buildAdvertisingBoards,advertisingBlocks,advertisingCameraRadius} from "./models/esplanade/advertising.js?v=piratead1";
 import {buildFountain,fountainRadius} from "./models/esplanade/fontaine.js?v=seats1";
@@ -151,7 +151,7 @@ const readSave=key=>localStorage.getItem(saveKey(key))??(studioRequested?localSt
 const canvas = document.getElementById("renderCanvas");
 const mobileGraphics=!!window.matchMedia?.("(pointer: coarse)")?.matches;
 const iosGraphics=/iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
-let shopGraphics=false,graphicsRecovered=false;
+let shopGraphics=false,graphicsRecovered=false,miniMapExpanded=false;
 try{graphicsRecovered=sessionStorage.getItem("vk-webgl-recovered")==="1";}catch(_){}
 const safeGraphics=()=>iosGraphics||graphicsRecovered;
 if(safeGraphics()&&BABYLON.MaterialFlags)BABYLON.MaterialFlags.BumpTextureEnabled=false;
@@ -1729,7 +1729,11 @@ function activeShopRoom(){
   for(const id of Object.keys(SHOP_FOLLOW))if(world[id]?.inside)return {room:world[id],config:SHOP_FOLLOW[id]};
   return null;
 }
-function syncShopMiniMap(){document.getElementById("mini-map-open").classList.toggle("hidden",!prefs.map||!!activeShopRoom());}
+function syncShopMiniMap(){
+ const visible=prefs.map&&!activeShopRoom(),toggle=document.getElementById("mini-map-toggle"),map=document.getElementById("mini-map-open");
+ toggle?.classList.toggle("hidden",!visible);map?.classList.toggle("hidden",!visible||!miniMapExpanded);
+ if(toggle){toggle.setAttribute("aria-expanded",String(visible&&miniMapExpanded));toggle.setAttribute("aria-label",miniMapExpanded?"Hide mini-map":"Show mini-map");toggle.querySelector("span").textContent=miniMapExpanded?"Hide map":"Map";}
+}
 function setShopGraphics(active){shopGraphics=active;setResolution();world.scene.shadowsEnabled=prefs.shadows&&!shopGraphics&&!safeGraphics();}
 function prepareShopRoom(room,afterBuild){
  setShopGraphics(true);
@@ -2524,6 +2528,7 @@ function openPanel(type){if(caseysChallengeActive())return;
 // Centralised toolbar routing: stop bubbling and map each button to its own panel.
 const toolbar=document.querySelector(".toolbar");
 document.getElementById("mini-map-open").addEventListener("click",()=>openPanel("map"));
+document.getElementById("mini-map-toggle").addEventListener("click",()=>{if(!prefs.map||activeShopRoom()||!worldControlsAvailable())return;miniMapExpanded=!miniMapExpanded;syncShopMiniMap();});
 toolbar.addEventListener("click",e=>{
  const button=e.target.closest("button[data-panel]");
  if(!button||!toolbar.contains(button))return;
@@ -3190,7 +3195,7 @@ engine.runRenderLoop(()=>{
   const mapNow=performance.now();
   if(mapNow-lastMapPaint>=100){
     lastMapPaint=mapNow;
-    if(!interaction&&prefs.map&&!shopInside&&ui.panel.classList.contains("hidden")){
+    if(!interaction&&prefs.map&&miniMapExpanded&&!shopInside&&ui.panel.classList.contains("hidden")){
       const caption=document.querySelector(".mini-map-heading"),zone=mapZoneName(world);
       if(caption&&caption.textContent!==zone)caption.textContent=zone;
       drawZoneMap(document.getElementById("mini-map-canvas"),1,true);

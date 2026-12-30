@@ -109,7 +109,7 @@
 @media(hover:hover) and (pointer:fine){.touch-controls{display:none!important}}
 
 /* Zone mini-map, zoomable full map and quest journal. */
-.mini-map-open{position:absolute;z-index:4;top:104px;right:18px;width:158px;padding:8px;border:1px solid #e8c77b88;border-radius:14px;background:rgba(12,24,36,.88);box-shadow:0 8px 24px #0006;color:#f8e9c9;cursor:pointer;backdrop-filter:blur(8px);display:flex;flex-direction:column;align-items:center;gap:5px}
+.mini-map-open{position:absolute;z-index:4;top:151px;right:18px;width:158px;padding:8px;border:1px solid #e8c77b88;border-radius:14px;background:rgba(12,24,36,.88);box-shadow:0 8px 24px #0006;color:#f8e9c9;cursor:pointer;backdrop-filter:blur(8px);display:flex;flex-direction:column;align-items:center;gap:5px}
 .mini-map-heading,.mini-map-foot{font-size:8px;font-weight:700;letter-spacing:1.5px}
 .mini-map-foot{color:#e8c77b}
 #mini-map-canvas{display:block;width:128px;height:128px;border:1px solid #ffffff38;border-radius:9px;background:#29483d}
@@ -138,7 +138,7 @@
 .quest-journal-card li.complete:before{content:"✓"}
 .quest-journal-card li.complete{color:#a8d5b4}
 @media(max-width:520px){
- .mini-map-open{top:95px;right:10px;width:112px;padding:6px;border-radius:11px}
+ .mini-map-open{top:142px;right:10px;width:112px;padding:6px;border-radius:11px}
  #mini-map-canvas{width:94px;height:94px}
  .mini-map-heading,.mini-map-foot{font-size:7px}
  .quest-card{top:90px;width:min(210px,calc(100% - 140px));padding:11px 12px}
@@ -495,3 +495,11 @@
 .closet-champion-note{display:block;margin-top:5px;color:#f6d999;font-size:.9em;line-height:1.35}
 
 #board-updates{margin:12px 0 0;padding-left:1.3em;display:grid;gap:.48em;color:#fff2d2;list-style:disc;text-align:left}#board-updates.hidden{display:none!important}#board-updates li{padding-left:.15em}#board-updates li::marker{color:#f6cf75}
+
+/* Collapsed mini-map leaves the game view clear until the player asks for it. */
+.mini-map-toggle{position:absolute;z-index:4;top:104px;right:18px;display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;min-width:64px;padding:7px 10px;border:1px solid #e8c77b88;border-radius:12px;background:rgba(12,24,36,.88);box-shadow:0 6px 18px #0004;color:#f8e9c9;font:700 12px system-ui,sans-serif;cursor:pointer}
+.mini-map-toggle svg{width:18px;height:18px;color:#e8c77b}
+.mini-map-toggle:focus-visible{outline:2px solid #f5d98f;outline-offset:2px}
+.mini-map-toggle[aria-expanded=true]{border-color:#e8c77b;color:#ffe5a6}
+#game-shell:is(.interacting,.panel-open,.snow-white-riding,.meet-posing,.profile-open,.fireworks-open)>.mini-map-toggle,#game-shell:has(#character-creator:not(.hidden))>.mini-map-toggle,#game-shell:has(#splash-screen:not(.splash-dismissed))>.mini-map-toggle{display:none!important}
+@media(max-width:520px){.mini-map-toggle{top:95px;right:10px;min-width:64px;min-height:44px;font-size:11px;padding:7px 8px}}
