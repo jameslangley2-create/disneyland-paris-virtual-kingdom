@@ -23,6 +23,17 @@ for(const compact of [false,true]){
  assert(hi>15&&hi<17);assert(triangles<(compact?48000:73000),'budget '+triangles);
  assert(!queenPeekSample(0).visible&&!queenPeekSample(7.99).visible&&queenPeekSample(8.1).visible&&queenPeekSample(11.5).visible&&!queenPeekSample(15.31).visible&&queenPeekSample(43).visible&&!queenPeekSample(70).visible);
  assert(m.queenPeek(11.5,true,false).visible&&m.queenNode.isEnabled());m.queenPeek(15.5,true,false);assert(!m.queenNode.isEnabled());m.queenPeek(43,true,true);assert(m.queenNode.isEnabled()&&m.queenNode.rotation.y===0);m.queenPeek(43,false,false);assert(!m.queenNode.isEnabled());
+ // Drive real scene observer with deterministic 100ms frames; prove the
+ // actual timed cameo appears/recedes and never runs while visitors are away.
+ engine.getDeltaTime=()=>100;near=true;reduce=false;m.queenPeek(0,true,false);
+ for(let i=0;i<82;i++)scene.onBeforeRenderObservable.notifyObservers(scene);
+ assert(m.queenNode.isEnabled(),'automatic first cameo after eight nearby seconds');
+ for(let i=0;i<75;i++)scene.onBeforeRenderObservable.notifyObservers(scene);
+ assert(!m.queenNode.isEnabled(),'automatic retreat after cameo duration');
+ near=false;for(let i=0;i<180;i++)scene.onBeforeRenderObservable.notifyObservers(scene);
+ assert(!m.queenNode.isEnabled(),'no cameo away from facade');
+ near=true;reduce=true;for(let i=0;i<82;i++)scene.onBeforeRenderObservable.notifyObservers(scene);
+ assert(m.queenNode.isEnabled()&&m.queenNode.rotation.y===0,'near arrival restarts static reduced-motion cameo');
  for(const p of [snowWhiteEntrance,snowWhiteReturn])assert(!fantasylandBlocks(p.x,p.z));assert(nearSnowWhiteEntrance(snowWhiteEntrance.x,snowWhiteEntrance.z));
  for(let x=11.5;x<=15.2;x+=.1)assert(!fantasylandBlocks(x,snowWhiteEntrance.z),'queue central aisle');
  for(const r of snowWhiteQueueRails)assert(fantasylandBlocks(r.x,r.z),'existing queue collision');
