@@ -1052,7 +1052,12 @@ export function createExplorer(scene, player, appearance, simple = false, studio
   groups["curly bob"]=studio?[]:[curls,cascade("bob-wave",.612,true)];
   groups["long curls"]=studio?[]:[curls,cascade("wave",.971,true)];
   if(studio?.groomedStyles){
-    Object.assign(groups,studio.groomedStyles(locks,scalpPoint));
+    const groomed=studio.groomedStyles(locks,scalpPoint);
+    // Some cached studio modules still return the old layered-wave mesh.
+    // Disable those legacy parts BEFORE replacing their group, otherwise
+    // the orphan remains visible below unrelated short hairstyles.
+    for(const mesh of groomed["layered waves"]||[])mesh.setEnabled(false);
+    Object.assign(groups,groomed);
     groups["layered waves"]=[];
   }
   const builtPortraitHair=new Set();
