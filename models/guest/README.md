@@ -50,3 +50,11 @@ Six additional hairstyles: textured crop, taper fade (new short brown-haired def
 
 ## Character materials pass 4
 Subdued, more adult facial proportions, smaller ears with fitted jewellery, refined nose/cheek sculpt and quieter closed mouth. The 128px generated pore relief complements the existing skin tint; wool, denim twill and ribbing use original mipmapped weave and low-intensity normal maps for the player. Staff use the diffuse material variant to keep the rig lightweight. The default light-skinned, no-earring taper fade guest and all existing styles are retained.
+
+## Avatar Next — prototype 1 (development only)
+
+Reference-led first pass, not the finished concept. The authored Blender head and torso have revised jaw, brow, cheek and nose surfaces; the rig has longer legs and a smaller head with compensating root scale. The curly haircut is tessellated more finely and the Park Varsity sleeves remain contrasting cream. Existing character settings and owned wardrobe slots are retained. The same fitting-room scene renders the actual game mesh.
+
+The character creator is reorganised into Body, Face, Hair, Accessories and (for returning characters) Wardrobe, with clickable options, live preview and dark navy studio. Wearable pin lanyard is a separate decorative fixed set; users can hide or show it in Accessories or the Pin Lanyard menu. It is not linked to the active pin or inventory. No coin or inventory change accompanies the toggle. The SQL migration adds only the allowlisted cosmetic visibility property for profile and social presence; it must be tested and applied before an eventual online release.
+
+For the isolated preview use `/?avatarLab=studio`, which stores separate guest saves and disables online accounts. This branch intentionally does not publish to Pages or change production player data. Future passes should improve hair silhouettes, skin/eye material, female styling, wardrobe fit, runtime batching, graphical option thumbnails and multiplayer/performance verification before merging.

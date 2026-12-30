@@ -40,6 +40,10 @@ p.apply({...a,bottoms:"jeans"});assert.equal(p.materials.pants.diffuseTexture.na
 p.apply({...a,bottoms:"chinos"});assert.equal(p.materials.pants.diffuseTexture.name,"guest-wool-weave");p.apply(a);
 assert.equal(studio.defaults.skin,"#f1c7a5");
 assert.equal(studio.defaults.earrings,"none");
+const lanyard=p.meshes.filter(m=>m.name.startsWith("avatar-lanyard-"));
+assert(lanyard.length>=15&&lanyard.every(m=>m.isEnabled()));
+p.apply({...a,lanyard:"hide"});assert(lanyard.every(m=>!m.isEnabled()));
+p.apply({...a,lanyard:"show"});assert(lanyard.every(m=>m.isEnabled()));
 assert(find("avatar-ear-stud").every(m=>!m.isEnabled()));
 assert(find("avatar-hoop").every(m=>!m.isEnabled()));
 const position=B.VertexBuffer.PositionKind;

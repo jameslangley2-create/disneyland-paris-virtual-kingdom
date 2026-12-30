@@ -207,7 +207,7 @@ export function createExplorer(scene, player, appearance, simple = false, studio
   for(const material of [coat,shirt,capeMat,canvasWhite,highCanvas,trainerPanel])textile(material,wool);
   for(const material of [coatEdge,pantsEdge])textile(material,rib,.025);
   textile(pants,denim);
-  const legScale=simple?1:1.105;
+  const legScale=simple?1:1.165;
   const legs=node("lower-body",root,0,0,0);
   legs.scaling.set(1,legScale,1);
   const spine=node("spine",root,0,1.29*legScale,0);
@@ -514,9 +514,9 @@ export function createExplorer(scene, player, appearance, simple = false, studio
   // shoulder without twisting its highlights. Batch each style into one mesh.
   function locks(name,paths){
     const vd=new B.VertexData(),pos=[],indices=[],colors=[],uv=[];
-    const cols=simple?7:studio?10:14;
+    const cols=simple?7:studio?(name==="soft-curl"?16:10):14;
     paths.forEach((path,k)=>{
-      const start=pos.length/3,rows=path.length*(simple||(studio&&path.length>8)?2:studio?3:4);
+      const start=pos.length/3,rows=path.length*(name==="soft-curl"&&!simple?4:simple||(studio&&path.length>8)?2:studio?3:4);
       const knots=path.map((point,i)=>[i/(path.length-1),...point]);
       let normal=new V(0,0,1);
       for(let j=0;j<=rows;j++){
@@ -627,6 +627,41 @@ export function createExplorer(scene, player, appearance, simple = false, studio
   }
   for(let j=0;j<4;j++)ball("brass-button",.044,1.45+j*.105,frontAt(.044,1.45+j*.105,.019),.033,.033,.017,gold,torsoRig,14);
   const hem=loft("jacket-hem",[[1.225,studio ? .355:.308,studio ? .23:.19,0,0],[1.246,.357,.231,0,0],[1.332,.365,.23,0,0],[1.411,.332,.214,0,-.007]],coatEdge,torsoRig,null,48,12);
+  // Decorative park lanyard. One fixed set of costume badges, independent of
+  // inventory/active pins. Meshes are attached to the body and follow tailoring.
+  const lanyardParts=[];
+  if(studio&&(!simple||appearance.lanyard)){
+    const band=m("lanyard-woven","#345a94",.025),border=m("lanyard-edge","#bf9b54",.08);
+    const enamel=[m("lanyard-ivory","#f8e4b1",.18),m("lanyard-red","#b7474e",.17),
+      m("lanyard-turquoise","#2a8781",.16),m("lanyard-blue","#537ab7",.16)];
+    const start=meshes.length;
+    for(const side of [-1,1]){
+      const xAt=u=>side*(.116+.083*Math.sin(u*Math.PI)-.097*u);
+      const yAt=u=>2.314-.667*u;
+      for(const [material,offset,width] of [[band,.030,.056],[border,.033,.004]]){
+        surface("lanyard-strap",28,6,(u,v)=>{
+          const x=xAt(u)+(v-.5)*width+(material===border?side*.027:0),y=yAt(u);
+          return [x,y,frontAt(x,y,offset)];
+        },material,torsoRig,false,true);
+      }
+      for(let j=0;j<3;j++){
+        const u=.32+j*.23,x=xAt(u),y=yAt(u),z=frontAt(x,y,.046),r=.050+.009*(j%2);
+        ball("lanyard-pin-rim",x,y,z,r,r,.017,gold,torsoRig,18);
+        ball("lanyard-pin-enamel",x,y,z+.009,r*.76,r*.76,.012,enamel[(j+(side===1?1:0))%enamel.length],torsoRig,16);
+        ball("lanyard-pin-glint",x-.007,y+.009,z+.014,.010,.010,.009,shirt,torsoRig,8);
+      }
+    }
+    // Back of neck strap and hanging keepsake medallion.
+    const collar=loft("lanyard-neck",[[2.264,.214,.161,0,0],[2.281,.203,.155,0,0]],band,torsoRig,null,24,8);
+    collar.material.backFaceCulling=false;
+    const z=frontAt(0,1.58,.050);
+    ball("lanyard-medal-rim",0,1.58,z,.112,.128,.024,gold,torsoRig,22);
+    ball("lanyard-medal-enamel",0,1.58,z+.013,.086,.099,.013,enamel[3],torsoRig,20);
+    for(const r of [-1,1]){
+      ball("lanyard-medal-star",r*.012,1.58,z+.021,.021,.053,.009,shirt,torsoRig,8).rotation.z=r*.77;
+    }
+    lanyardParts.push(...meshes.slice(start));
+  }
   // Believable leather accessories scaled to the character, not a billboard sash.
   const satchel=loft("satchel",[[1.20,.03,.03,.337,.02],[1.235,.145,.109,.36,.02],[1.33,.164,.115,.37,.02],[1.48,.148,.104,.36,.02],[1.53,.025,.03,.345,.02]],leather,torsoRig,null,32,22);
   outfits.adventurer.push(satchel);
@@ -1002,10 +1037,11 @@ export function createExplorer(scene, player, appearance, simple = false, studio
     Object.assign(groups,studio.groomedStyles(locks,scalpPoint));
     groups["layered waves"].unshift(part);
   }
-  root.scaling.set(simple?.84:.83,simple?1:.965,simple?.93:.94);
+  root.scaling.set(simple?.84:.83,simple?1:.947,simple?.93:.94);
   skinHead.position.y=2.59;
   function dress(a){
     face.apply(a);
+    for(const part of lanyardParts)part.setEnabled(a.lanyard==="show");
     textile(pants,a.bottoms==="jeans"?denim:wool);
     textile(pantsEdge,a.bottoms==="jeans"?denim:rib,.023);
     if(studio){

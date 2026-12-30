@@ -53,7 +53,7 @@ import {buildHotel,prepareHotel} from "./models/fantasia-hotel/hotel.js?v=3";
 import {buildHotelLobby,buildLobbyEntrance} from "./models/hotel-lobby/lobby.js?v=1";
 import {room as lobbyRoom,roomSpawn,lobbyReturn,lobbyEntry,lobbyBlocks,lobbyEntryBlocks,nearLobbyEntry,nearLobbyExit,indoorCameraRadius,drawLobbyMap} from "./models/hotel-lobby/layout.js?v=map2";
 import { finishEsplanade } from "./esplanade-materials.js?v=03";
-import {createExplorer,prepareClassic} from "./avatar.js?v=encounters2";
+import {createExplorer,prepareClassic} from "./avatar.js?v=avatar-prototype1";
 import {parkNews} from "./models/esplanade/park-news.js?v=shopfront1";
 import {pavilionClock,newsPoster,standards} from "./models/esplanade/details.js?v=shopfront1";
 import {amongFlowers} from "./models/esplanade/court.js";
@@ -73,8 +73,8 @@ import {caseysPin,caseysAttendant,purchaseCaseysPin,caseysPinArt} from "./models
 import {createWorldMusic,inMusicArea} from "./audio/room-music.js?v=1";
 import {onlineConfig} from "./online/config.js?v=social-profile1";
 import {createAccountController} from "./online/account.js?v=progress1";
-import {createSocialPresence} from "./online/social-presence.js?v=peer-avatar1";
-import {createPeerAvatar} from "./online/peer-avatar.js?v=1";
+import {createSocialPresence} from "./online/social-presence.js?v=avatar-prototype1";
+import {createPeerAvatar} from "./online/peer-avatar.js?v=avatar-prototype1";
 import {createSocialUI} from "./online/social-ui.js?v=park-social-dock1";
 import {createCharacterProfile} from "./ui/character-profile.js?v=social-profile1";
 import {renderEmporiumShop} from "./ui/emporium-shop.js?v=1";
@@ -100,7 +100,7 @@ if(useGuest||avatarLab==="1"){
   let timer;
   try{
     const mod=await Promise.race([
-      useGuest?import("./models/guest/stylised.js?v=profile1")
+      useGuest?import("./models/guest/stylised.js?v=avatar-prototype1")
               :import("./experiments/anatomical-avatar/anatomical.js"),
       new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error("Avatar loading timed out")),6000);})
     ]);
@@ -247,7 +247,7 @@ function applySavedLook(profileAvatar){
     // A network fallback must not wipe settings which its simpler editor
     // cannot represent, including the saved high-curl hairstyle.
     if(!studio){
-      for(const key of ["build","eyeShape","eyeSize","brows","nose","earrings","freckles"]){
+      for(const key of ["build","eyeShape","eyeSize","brows","nose","earrings","freckles","lanyard"]){
         if(typeof a[key]==="string")originalDetails[key]=a[key];
       }
       if(["high curls","textured crop","taper fade","slick back","layered waves","buzz cut","bald"].includes(a.hairStyle)&&!hairStyles.includes(a.hairStyle))hairStyles.push(a.hairStyle);
@@ -305,7 +305,7 @@ function page(n){
     room.show(n===0,editing,editorMode);
     if(previewMotion)previewMotion.value="Idle";
   }
-  focusPreview(!!studio&&n===0&&editorMode!=="wardrobe");
+  focusPreview(false);
 }
 function openCreator(mode="both"){
   editing=!!state.avatar.starter;editorMode=editing?mode:"both";
@@ -380,7 +380,7 @@ function setupCharacterCreator(){
       }
       room?.sync();
       applyAvatarAppearance();
-      focusPreview(key!=="build");
+      focusPreview(["face","nose","eyes","eyeSize","eyeShape","brows","hairStyle","hair","beard","freckles","earrings"].includes(key));
     };
   }
   if(studio)room=studio.fittingRoom(el,focusPreview);
@@ -2293,6 +2293,18 @@ function openPanel(type){
     const slots=Array.from({length:15},(_,i)=>{const id=state.displayedPins[i],pin=pinById(id);return pin?'<div class="lanyard-slot '+(state.activePin===id?"pin-slot-active":"")+'">'+pinArtwork(pin,"small")+'<span class="pin-label">'+pin.name+'</span></div>':'<div class="lanyard-slot empty">+<br>Empty slot</div>';}).join("");
     const cards=state.pins.map(id=>{const pin=pinById(id);if(!pin)return "";const worn=state.displayedPins.includes(id);return '<article class="pin-card">'+pinArtwork(pin)+'<strong>'+pin.name+'</strong><small>'+pin.subtitle+'</small><span class="pin-rarity">'+pin.rarity+'</span><div class="pin-card-actions"><button class="pin-action" data-pin-active="'+id+'" '+(!worn?"disabled":"")+'>'+(state.activePin===id?"ACTIVE":"Set active")+'</button><button class="pin-action secondary" data-pin-toggle="'+id+'">'+(worn?"Remove":"Display")+'</button></div></article>';}).join("");
     ui.panelContent.innerHTML='<p class="pin-collection-intro">Your lanyard is your public collection. Display up to 15 pins and select one active pin for future abilities.</p><div class="lanyard-board"><div class="lanyard-strap"></div><div class="lanyard-grid">'+slots+'</div></div><div class="pin-detail">'+(state.activePin&&pinById(state.activePin)?pinArtwork(pinById(state.activePin),"small"):"")+'<div class="pin-detail-copy"><strong>Active pin</strong><small>'+(state.activePin&&pinById(state.activePin)?pinById(state.activePin).name:"Choose a displayed pin")+' · Special abilities are planned for a later phase.</small></div></div>'+(cards?'<div class="pin-grid">'+cards+'</div>':'<p class="empty-note">Your lanyard is waiting for its first enamel pin. Visit the Emporium to start collecting.</p>')+'<div class="pin-trade-note">VMK-inspired display: up to 15 visible pins. Player-to-player trading and pin powers will be added as dedicated systems.</div>';
+    if(studio&&state.avatar.starter){
+      const wearable=document.createElement("div");wearable.className="wearable-lanyard-control";
+      const label=document.createElement("span");label.textContent="Wear decorative pin lanyard";
+      const btn=document.createElement("button");btn.className="gold-button";btn.type="button";btn.id="wearable-lanyard-toggle";
+      const refresh=()=>{const shown=state.avatar.lanyard==="show";btn.textContent=shown?"Hide":"Show";btn.setAttribute("aria-pressed",String(shown));};
+      refresh();wearable.append(label,btn);ui.panelContent.prepend(wearable);
+      btn.onclick=async()=>{if(btn.disabled)return;btn.disabled=true;const previous=state.avatar.lanyard;
+        state.avatar.lanyard=previous==="show"?"hide":"show";applyAvatarAppearance();refresh();
+        try{if(!(await saveAvatar())){state.avatar.lanyard=previous;applyAvatarAppearance();refresh();showToast("Could not save lanyard preference.");}}
+        finally{btn.disabled=false;}
+      };
+    }
     ui.panelContent.querySelectorAll("[data-pin-toggle]").forEach(btn=>btn.addEventListener("click",()=>{const id=btn.dataset.pinToggle;if(state.displayedPins.includes(id)){state.displayedPins=state.displayedPins.filter(x=>x!==id);if(state.activePin===id)state.activePin=state.displayedPins[0]||null;}else if(state.displayedPins.length<15){state.displayedPins.push(id);if(!state.activePin)state.activePin=id;}else showToast("Your lanyard is full. Remove a pin first.");saveInventory();openPanel("lanyard");}));
     ui.panelContent.querySelectorAll("[data-pin-active]").forEach(btn=>btn.addEventListener("click",()=>{if(!state.displayedPins.includes(btn.dataset.pinActive))return;state.activePin=btn.dataset.pinActive;saveInventory();openPanel("lanyard");}));
   }else if(type==="backpack"){

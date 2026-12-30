@@ -1,6 +1,6 @@
 // Only cosmetic, allowlisted fields leave the authenticated profile.
 // No private identifiers, external assets, mesh URLs, or account data enter a rig.
-import {createExplorer} from "../avatar.js?v=guest5";
+import {createExplorer} from "../avatar.js?v=avatar-prototype1";
 import {clothing} from "../wardrobe.js?v=character-master1";
 const options={
  gender:["male","female"],face:["oval","angular","round"],
@@ -8,7 +8,7 @@ const options={
  eyes:["brown","hazel","blue","green","grey"],hair:["#503a32","#241b18","#a8753e","#d8c18a","#8b929c"],
  hairStyle:["taper fade","classic","long","bun","spiky","curly","crop","bob","ponytail","side part","twin buns","curly bob","long curls","high curls","textured crop","slick back","layered waves","buzz cut","bald"],
  beard:["none","stubble","moustache","goatee","full beard","heavy stubble","short boxed beard","circle beard","van dyke","handlebar moustache"],
- build:["athletic","average","slim","muscular"],eyeShape:["almond","soft","lifted"],eyeSize:["medium","small","large"],brows:["natural","bold","arched","fine"],nose:["classic","button","broad"],earrings:["none","studs","hoops"],freckles:["none","light"]
+ build:["athletic","average","slim","muscular"],eyeShape:["almond","soft","lifted"],eyeSize:["medium","small","large"],brows:["natural","bold","arched","fine"],nose:["classic","button","broad"],earrings:["none","studs","hoops"],freckles:["none","light"],lanyard:["show","hide"]
 };
 const catalog=Object.values(clothing),styles=slot=>catalog.filter(c=>c[0]===slot);
 function choose(value,choices,fallback=choices[0]){return typeof value==="string"&&choices.includes(value)?value:fallback;}

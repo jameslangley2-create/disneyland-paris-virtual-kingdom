@@ -2,15 +2,16 @@
 // dispatches the same change as the keyboard-accessible named option.
 export function fittingRoom(el,focus){
   const looks=el("looks"),scroll=looks.closest(".fitting-scroll");
-  const appearance=looks.querySelector(".creator-grid"),features=document.createElement("div");
-  features.className="creator-grid";
-  features.id="guest-details";
-  looks.append(features);
+  const appearance=looks.querySelector(".creator-grid"),features=document.createElement("div"),
+    grooming=document.createElement("div"),accessories=document.createElement("div");
+  features.className=grooming.className=accessories.className="creator-grid";
+  features.id="guest-details";grooming.id="guest-grooming";accessories.id="guest-accessories";
+  looks.append(features,grooming,accessories);
   const tabs=document.createElement("nav");
   tabs.className="fitting-tabs";
   tabs.setAttribute("aria-label","Character options");
   scroll.prepend(tabs);
-  const sections=["Appearance","Features","Wardrobe"];
+  const sections=["Body","Face","Hair","Accessories","Wardrobe"];
   const buttons=sections.map((name,i)=>{
     const b=document.createElement("button");
     b.type="button";b.textContent=name;
@@ -19,9 +20,11 @@ export function fittingRoom(el,focus){
     return b;
   });
   const get=id=>el("creator-"+id);
-  for(const id of ["face","nose","eyeShape","eyeSize","brows","eyes","beard","freckles","earrings"]){
+  for(const id of ["face","nose","eyeShape","eyeSize","brows","eyes","freckles"]){
     features.append(get(id).parentElement);
   }
+  for(const id of ["hair-style","hair","beard"])grooming.append(get(id).parentElement);
+  for(const id of ["earrings","lanyard"])accessories.append(get(id).parentElement);
   const sets=[];
   for(const id of ["skin","hair"]){
     const select=get(id),label=select.parentElement;
@@ -45,24 +48,39 @@ export function fittingRoom(el,focus){
     });
     sets.push(()=>samples.forEach((button,i)=>button.setAttribute("aria-pressed",String(i===select.selectedIndex))));
   }
-  const hair=get("hair-style").parentElement;
-  hair.classList.add("guest-hairstyle");
-  hair.after(get("earrings").parentElement);
+  // Native selects are retained for keyboard and screen-reader users. Cards
+  // offer direct one-tap selection and show the result on the live model.
+  for(const id of ["gender","build","face","hair-style","beard","lanyard"]){
+    const select=get(id),label=select.parentElement;
+    const cards=document.createElement("div");cards.className="guest-choice-cards";
+    cards.setAttribute("role","group");cards.setAttribute("aria-label",label.firstChild.textContent);
+    label.after(cards);
+    const choices=[...select.options].map(opt=>{
+      const button=document.createElement("button");button.type="button";
+      button.textContent=opt.text;button.title=opt.text;
+      button.onclick=()=>{select.value=opt.value;select.dispatchEvent(new Event("change",{bubbles:true}));};
+      cards.append(button);return button;
+    });
+    sets.push(()=>choices.forEach((button,i)=>button.setAttribute("aria-pressed",String(i===select.selectedIndex))));
+  }
+  const note=document.createElement("small");note.className="guest-lanyard-note";
+  note.textContent="Wear your decorative park pin lanyard. Your collected pins remain safely in your inventory.";
+  accessories.append(note);
   const sync=()=>sets.forEach(update=>update());
   function choose(n){
     for(let i=0;i<buttons.length;i++)buttons[i].setAttribute("aria-pressed",String(i===n));
-    appearance.hidden=n!==0;features.hidden=n!==1;
-    el("closet").hidden=n!==2;
-    el("identity").hidden=n!==2;
-    looks.hidden=n===2;
+    appearance.hidden=n!==0;features.hidden=n!==1;grooming.hidden=n!==2;accessories.hidden=n!==3;
+    el("closet").hidden=n!==4;
+    el("identity").hidden=n!==4;
+    looks.hidden=n===4;
     scroll.scrollTop=0;
-    focus(n!==2);
+    focus(n===1||n===2);
   }
   function show(active,editing,mode="both"){
     tabs.hidden=!active;
-    buttons[2].hidden=!editing;
+    buttons[4].hidden=!editing;
     sync();
-    if(active)choose(editing&&mode==="wardrobe"?2:0);
+    if(active)choose(editing&&mode==="wardrobe"?4:0);
   }
   return {sync,show};
 }

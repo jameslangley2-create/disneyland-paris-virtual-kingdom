@@ -1,11 +1,11 @@
-import {loadExplorer} from "../../avatar.js?v=guest5";
-export {fittingRoom,lightRoom,contactShadow} from "./fitting.js?v=profile1";
+import {loadExplorer} from "../../avatar.js?v=avatar-prototype1";
+export {fittingRoom,lightRoom,contactShadow} from "./fitting.js?v=avatar-prototype1";
 export {backCrest} from "./tailoring.js";
 import {tailor} from "./tailoring.js";
-export {curls,puff,hairChoices,groomedStyles} from "./hair.js?v=guest5";
-import {makeEyes} from "./eyes.js?v=guest5";
+export {curls,puff,hairChoices,groomedStyles} from "./hair.js?v=avatar-prototype1";
+import {makeEyes} from "./eyes.js?v=avatar-prototype1";
 
-export const model=await loadExplorer(new URL("./stylised.glb",import.meta.url));
+export const model=await loadExplorer(new URL("./stylised.glb?v=avatar-prototype1",import.meta.url));
 for(const name of ["head","torso","arm","sleeve","leg"]){
   if(!model[name]?.positions.length || !model[name].indices.length)throw Error("Missing avatar geometry: "+name);
 }
@@ -14,7 +14,7 @@ const clamp=x=>Math.max(0,Math.min(1,x));
 const g=(x,y,w,h)=>Math.exp(-((x/w)**2+(y/h)**2));
 const mouthLine=x=>{
   const t=Math.min(1,Math.abs(x)/.129);
-  return -.18+.024*t*t+.002*Math.sin(5*t)**2-.009*x/.129*t;
+  return -.18+.012*t*t+.001*Math.sin(5*t)**2-.004*x/.129*t;
 };
 
 // Additional fields have defaults for saves created before this model shipped.
@@ -22,11 +22,11 @@ export const options={
   build:["average","slim","athletic","muscular"],
   eyeShape:["almond","soft","lifted"],eyeSize:["medium","small","large"],
   brows:["natural","bold","arched","fine"],nose:["classic","button","broad"],
-  earrings:["none","studs","hoops"],freckles:["light","none"]
+  earrings:["none","studs","hoops"],freckles:["light","none"],lanyard:["show","hide"]
 };
 export const beardChoices=["heavy stubble","short boxed beard","circle beard","van dyke","handlebar moustache"];
-export const labels={build:"Build",eyeShape:"Eye shape",eyeSize:"Eye size",brows:"Eyebrows",nose:"Nose",earrings:"Earrings",freckles:"Freckles"};
-export const defaults={build:"athletic",skin:"#f1c7a5",hair:"#503a32",hairStyle:"taper fade",eyes:"brown",earrings:"none"};
+export const labels={build:"Build",eyeShape:"Eye shape",eyeSize:"Eye size",brows:"Eyebrows",nose:"Nose",earrings:"Earrings",freckles:"Freckles",lanyard:"Pin lanyard"};
+export const defaults={build:"athletic",skin:"#f1c7a5",hair:"#503a32",hairStyle:"curly",eyes:"brown",earrings:"none",lanyard:"show"};
 
 // Body variants use the same bind space. Scale clothing together with its
 // wearer, keeping wrists, shoes and headwear attached to their original joints.
@@ -82,17 +82,17 @@ export function fitBody(p,a){
   // A relaxed, human-looking silhouette: modestly closer shoulder seams,
   // slimmer sleeve/trouser volume and less wide square mannequin hips.
   // Never change bone lengths, seat solver or ankle contact in Y/Z.
-  const width=Math.max(hips*.994,chest*(female?.949:1))*(real?.945:1);
+  const width=Math.max(hips*.994,chest*(female?.949:1))*(real?.985:1);
   p.torsoRig.scaling.set(width,1,(.97+(chest-1)*.64)*(real?.965:1));
-  p.hips.scaling.set(hips*(female?1.036:.971)*(real?.948:1),1,(female?1.046:.97)*(real?.976:1));
+  p.hips.scaling.set(hips*(female?1.036:.971)*(real?.965:1),1,(female?1.046:.97)*(real?.976:1));
   p.hips.position.y=.019;
   p.neck.scaling.set((female?(real?.678:.693):(real?.735:.767))/width,female?1.048:1.026,female?(real?.688:.706):(real?.753:.790));
   p.neck.position.y=-.028;
-  p.head.scaling.set((female?(real?.641:.652):(real?.652:.667))*(a.face==="round"?1.04:a.face==="angular"?.97:1),
-    female?(real?.633:.626):(real?.641:.630),real?.626:.642);
+  p.head.scaling.set((female?(real?.625:.652):(real?.62:.667))*(a.face==="round"?1.04:a.face==="angular"?.97:1),
+    female?(real?.607:.626):(real?.607:.630),real?.608:.642);
   p.armPivots.forEach((arm,i)=>{
-    arm.position.set((i?1:-1)*(female?(real?.339:.344):(real?.375:.386))*width,2.123,0);
-    arm.scaling.set(limb*(female?.854:1)*(real?.918:1),1,limb*(female?.898:1)*(real?.941:1));
+    arm.position.set((i?1:-1)*(female?(real?.35:.344):(real?.393:.386))*width,2.123,0);
+    arm.scaling.set(limb*(female?.854:1)*(real?.975:1),1,limb*(female?.898:1)*(real?.968:1));
   });
   p.legPivots.forEach((leg,i)=>{
     leg.position.x=(i?1:-1)*(real?.145:.151)*hips*(female?1.025:1);
@@ -110,7 +110,7 @@ export function fitBody(p,a){
       mesh.position.y=a.hairStyle==="curly"?.54:.51;
     }
   }
-  p.root.metadata={stylised:true,detailPass:real?5:4};
+  p.root.metadata={stylised:true,detailPass:real?6:4};
   finishPlayerClothing(p,a);
   const outdoors=p.root.getScene().imageProcessingConfiguration.toneMappingEnabled;
   p.fill.intensity=outdoors?(real?.59:.82):(real?.27:.29);
@@ -245,7 +245,7 @@ export function createFace(api){
     const muzzle=g(x,y+.171,.119,.061),lip=g(x,y+.19,.106,.023);
     const nose=g(x,y+.058,.068,.059),bridge=g(x,y-.023,.044,.093);
     const socket=g(u-.142,y-.047,.103,.066);
-    alternate[i]=x*(1-.113*jaw-.081*chin+.053*cheek+.047*muzzle-.115*nose*front);
+    alternate[i]=x*(1-.165*jaw-.105*chin+.053*cheek+.047*muzzle-.115*nose*front);
     alternate[i+1]=y+.033*chin+.010*jaw+.008*muzzle*front+.007*nose*front;
     alternate[i+2]=z+front*(.012*cheek-.008*socket-.012*chin+.009*muzzle+.008*lip
       -.009*bridge-.006*nose-.006*g(u-.176,y-.126,.11,.05));
@@ -260,9 +260,9 @@ export function createFace(api){
       positions[i]=x*(1+width+(a.gender==="male"?.026*jaw:0)
         +(a.nose==="broad"?.29:a.nose==="button"?-.14:0)*nose);
       const forward=clamp(z/.18),chin=g(x,y+.305,.11,.075);
-      positions[i+1]=y+nose*(a.nose==="button"?.013:0)-.013*g(u-.119,y+.159,.049,.055)*forward-.013*chin*forward;
+      positions[i+1]=y+nose*(a.nose==="button"?.013:0)-.003*g(u-.119,y+.159,.049,.055)*forward-.004*chin*forward;
       positions[i+2]=z+nose*(a.nose==="button"?-.014:a.nose==="broad"?.008:0)+
-        forward*(.013*g(x,y-.013,.040,.096)+.007*g(x,y+.054,.048,.050)+.006*cheek-.008*g(u-.046,y+.087,.016,.009)-.007*g(x,y+.112,.020,.021)-.006*g(u-.172,y+.143,.095,.052));
+        forward*(.013*g(x,y-.013,.040,.096)+.004*g(x,y+.054,.048,.050)+.003*cheek-.003*g(u-.046,y+.087,.016,.009)-.007*g(x,y+.112,.020,.021)-.001*g(u-.172,y+.143,.095,.052));
     }
     B.VertexData.ComputeNormals(positions,head.getIndices(),normals);
     head.updateVerticesData(P,positions,true);head.updateVerticesData(N,normals);
@@ -285,13 +285,13 @@ export function createFace(api){
       const socket=g(u-.151,y-.081,.106,.065)*front;
       const flush=cheeks+.88*g(x,y+.059,.062,.050)*front;
       const corners=g(u-.125,mouth,.013,.010)*front;
-      const ao=1-.115*socket-.20*g(0,y-.289,1,.065)-.09*g(u-.32,y-.13,.054,.133)
-        -.13*g(x,y+.224,.087,.023)*front-.08*g(x,y+.092,.063,.022)*front-.18*corners;
+      const ao=1-.065*socket-.20*g(0,y-.289,1,.065)-.09*g(u-.32,y-.13,.054,.133)
+        -.13*g(x,y+.224,.087,.023)*front-.08*g(x,y+.092,.063,.022)*front-.12*corners;
       const beardMask=beardCoverage(beard,x,y);
       const fuzz=beardMask*clamp((z+.06)/.085)*(1-lip)*
         (beard==="stubble"?.20:beard==="heavy stubble"?.43:beard==="full beard"?.86:beard==="short boxed beard"?.79:beard?.includes("moustache")?.85:.73)*
         (.92+.08*Math.sin(Math.sin(i*1245.64)*498));
-      const tone=ao*(1-.47*slit-.57*pit)*(1+.09*g(x,y+.085,.080,.027)*front);
+      const tone=ao*(1-.33*slit-.27*pit)*(1+.09*g(x,y+.085,.080,.027)*front);
       const j=i/3*4;
       const pigment=lip*(mouth>0?1:.78)*(a.gender==="female"?1.25:.79);
       colours[j]=tone*(1+.034*flush-.063*pigment)*(1-fuzz)+hairTone[0]*fuzz;
@@ -306,10 +306,10 @@ export function createFace(api){
     complexion.diffuseTexture=a.freckles==="light"?flecks:pores;
     complexion.diffuseColor=tint.scale(.828);complexion.emissiveColor=tint.scale(.114);
     complexion.specularColor.set(.023,.020,.018);complexion.specularPower=52;
-    skin.diffuseColor=tint.scale(.842);skin.emissiveColor=tint.scale(.101);
+    skin.diffuseColor=tint.scale(.86);skin.emissiveColor=tint.scale(.085);
     skin.specularColor.set(.030,.024,.020);
     inner.diffuseColor.set(tint.r*.75,tint.g*.63,tint.b*.58);
-    hair.specularColor.set(.105,.093,.082);hair.specularPower=45;
+    hair.specularColor.set(.18,.145,.115);hair.specularPower=37;
     hair.diffuseColor.scaleInPlace(.91);
     const key=[a.face,a.gender,a.nose].join("/");
     if(last!==key){sculpt(a);last=key;}
@@ -319,7 +319,7 @@ export function createFace(api){
   }
   function pose(time,walk,flight,breath){
     eyes.pose(time,walk,flight);
-    skinHead.position.y=2.605+.006*breath;
+    skinHead.position.y=2.590+.006*breath;
     skinHead.rotation.z=.021*Math.sin(time*.91)*(1-walk);
     skinHead.rotation.y+=.029*Math.tanh(3*Math.sin(time*1.42-.46))*(1-walk);
     skinHead.rotation.x+=.002;
@@ -327,7 +327,7 @@ export function createFace(api){
       pivot.rotation.set(-.046+.087*Math.sin(3*time+s)+walk*.21+.17*flight,s*.87,
         s*.137-skinHead.rotation.z+.046*Math.sin(time*2.7));
     }
-    smile.influence= .012+.18*(.5-.5*Math.cos(1.345*time))*(1-walk)+.085*walk+.10*flight;
+    smile.influence= .006+.10*(.5-.5*Math.cos(1.345*time))*(1-walk)+.085*walk+.10*flight;
   }
   return {apply,pose};
 }

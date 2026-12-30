@@ -491,3 +491,22 @@
 
 #emporium-action{background:linear-gradient(135deg,#fff0c8,#d4a45b);color:#34534a}
 #game-shell:is(.interacting,.panel-open,.profile-open) > #emporium-action{display:none!important}
+
+/* Reference-led avatar fitting prototype. Navy studio with gold selection,
+   full-body starting view and larger touch targets. */
+[data-guest-model] .fitting .creator-preview{
+  background:radial-gradient(ellipse at 50% 35%,#4b789c 0,#243d60 40%,#101d36 80%);
+  border-color:#ae8b4e;
+  box-shadow:inset 0 0 36px #071323;
+}
+.fitting-tabs{overflow-x:auto;scrollbar-width:none;gap:3px;position:sticky}
+.fitting-tabs button{flex:1 0 auto;font-size:12px;padding:0 7px;white-space:nowrap}
+.fitting-tabs button[aria-pressed=true]{background:#e7bf6d;color:#101e36;box-shadow:none}
+.guest-choice-cards{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;margin:-7px 0 4px}
+.guest-choice-cards button{border:1px solid #7895ae66;background:#152c49;color:#e8edf4;border-radius:9px;padding:8px 10px;font:600 12px system-ui;min-height:38px;cursor:pointer}
+.guest-choice-cards button[aria-pressed=true]{background:#efce83;color:#132039;border-color:#f4dba6}
+.guest-choice-cards button:focus-visible{outline:2px solid #fff}
+.guest-lanyard-note{grid-column:1/-1;color:#d1dded;line-height:1.45}
+@media(max-width:650px){.fitting-tabs button{font-size:11px;padding:0 6px;min-height:36px}}
+.wearable-lanyard-control{display:flex;align-items:center;gap:12px;justify-content:space-between;padding:12px;margin:0 0 12px;border:1px solid #b18e50;border-radius:12px;background:#172c47;color:#f5e6bf}
+.wearable-lanyard-control .gold-button{min-width:76px}
