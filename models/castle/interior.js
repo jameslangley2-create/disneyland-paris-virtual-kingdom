@@ -1,7 +1,7 @@
 // Original ground-level walk-throughs representing the elevated Paris
 // story gallery and subterranean dragon cavern. No media or copied art.
 import {makeGalleryArt} from './interior-art.js?v=2';
-import {castleGalleryRoom,dragonCavernRoom,galleryStair,galleryOverlook,galleryColumns,galleryLecterns,dragonEnclosure} from './interior-layout.js?v=1';
+import {castleGalleryRoom,dragonCavernRoom,galleryStair,galleryOverlook,galleryColumns,galleryLecterns,dragonEnclosure} from './interior-layout.js?v=hall1';
 const rgb={ivory:'#e8dbc1',cream:'#d0b89a',stone:'#b4a092',gold:'#bda168',dark:'#4f4746',wood:'#72513f',iron:'#393d38',glass:'#e9e4ff',red:'#914d58'};
 function makeKit(scene,root,prefix,compact){
  const B=BABYLON,V=B.Vector3,Q=B.Quaternion,groups=new Map(),mats={},colors=new Map(),cyls=new Map(),unit=B.VertexData.CreateBox({size:1}),sphere=B.VertexData.CreateSphere({diameter:1,segments:compact?5:8}),zero=Q.Identity(),p=new V(),n=new V(),out=new V(),rot=new B.Matrix();
@@ -104,12 +104,11 @@ export function buildCastleGallery(scene,shadows){
  polygon(Fback,'grain',cream,circ,.15);polygon(Fback,'glass','#ffffff',circ.map(([x,y])=>[x*.89,9.25+(y-9.25)*.89]),.24,art.rg[7]);arc(Fback,'gold',gold,0,9.25,.27,1.98,1.59,0,Math.PI*2,.08,28);
  // Two large richly woven original medieval tapestries flank staircase.
  for(const s of [-1,1]){const u=s*10.2;fbox(Fback,'wood','#594438',u,5.20,.13,6.35,5.75,.17);polygon(Fback,'fabric','#ffffff',[[u-2.94,2.53],[u+2.94,2.53],[u+2.94,7.85],[u-2.94,7.85]],.245,s<0?[0,0,.5,1]:[.5,0,1,1]);rod('gold',gold,Fback.at(u-3.09,7.98,.30),Fback.at(u+3.09,7.98,.30),.10,8);for(const t of [-1,1])ball('gold',gold,...Fback.at(u+t*3.11,7.98,.30),.17,.17,.17);for(let j=0;j<22;j++)rod('gold','#a98b56',Fback.at(u-2.93+j*.28,2.53,.27),Fback.at(u-2.93+j*.28,2.38,.28),.022,4);}
- // Close the scenic stair honestly: a real sculptural staircase, first
- // floor landing and ornate side balusters; low rope at base prevents entry.
+ // Traversable physical flight with ornate balusters and a top-floor door.
  const stairStart=-4.5,steps=20,tread=.48,rise=.205;
  for(let i=0;i<steps;i++){const y=rise*(i+1),z=stairStart-i*tread-.24;box('stone','#c7b5a0',0,y/2,z,8.45,y,.49);box('grain',ivory,0,y+.035,z+.19,8.52,.071,.085);}
  box('stone','#c9b7a3',0,4.11,-15.54,8.45,.27,3.05);
- // Upper landing doorway for the Fireworks game, activated from the safe stair foot.
+ // Upper landing doorway for the fireworks rooftop lobby.
  polygon(Fback,'grain','#dec8a8',archPts(0,4.30,3.92,3.52),.27);
  polygon(Fback,'wood','#715442',archPts(0,4.42,3.50,3.15),.34);
  const stairArch=archTop(0,4.30,3.92,3.52,13);for(let j=0;j<stairArch.length-1;j++)rod('grain',ivory,Fback.at(stairArch[j][0],stairArch[j][1],.39),Fback.at(stairArch[j+1][0],stairArch[j+1][1],.39),.079,7);
@@ -119,8 +118,7 @@ export function buildCastleGallery(scene,shadows){
  for(const s of [-1,1]){for(let i=0;i<steps;i++){const y=rise*(i+1),z=stairStart-i*tread-.22,x=s*4.22;box('grain',cream,x,y+.10,z,.25,.20,.50);if(i%2===0){cyl('grain',ivory,x,y+.48,z,.069,.70,8,.8);ball('grain',ivory,x,y+.58,z,.11,.13,.11,5);}if(i<steps-1)rod('grain',ivory,[x,y+.93,z],[x,y+rise+.93,z-tread],.09,8);}
   for(const z of [-4.13,-15.0]){const y=z<-10?4.2:0;cyl('grain',ivory,s*4.42,y+.52,z,.20,1.04,10,.88);ball('gold',gold,s*4.42,y+1.10,z,.16,.17,.16);}
  }
- rod('iron','#675446',[-4.42,1.02,-4.13],[-2.9,.86,-4.13],.035,5);rod('iron','#675446',[-2.9,.86,-4.13],[0,.73,-4.13],.035,5);rod('iron','#675446',[0,.73,-4.13],[2.9,.86,-4.13],.035,5);rod('iron','#675446',[2.9,.86,-4.13],[4.42,1.02,-4.13],.035,5);
- K.label(frame(0,-4.10,0),'FIREWORKS','PLAY FROM STAIR FOOT',0,.92,.075,2.89,.62);
+ K.label(Fback,'FIREWORKS','UPSTAIRS TO ROOFTOP',-5.65,2.62,.32,2.92,.62);
  K.label(Fback,'CASTLE FIREWORKS','PLAY THE NIGHT SHOW',0,6.48,.49,3.03,.53);
  // Sculpted tree-like stone supports, roots and twisting branches inspired
  // by the famous Paris Gallery columns. Feet coincide with layout colliders.
@@ -154,9 +152,9 @@ export function buildCastleGallery(scene,shadows){
  // Inward-facing portal frames and legible signs. All doors are visual
  // thresholds; game teleports to the adjacent interior/outdoor destination.
  function portal(f,u,label,sub){const w=3.98,h=5.55;polygon(f,'grain',cream,archPts(u,.12,w+.42,h+.25),.19);polygon(f,'plain','#423c3e',archPts(u,.20,w-.05,h-.10),.24);for(const s of [-1,1]){fbox(f,'wood','#71533f',u+s*.88,1.70,.30,1.65,3.12,.10);fbox(f,'gold',gold,u+s*.13,1.46,.39,.06,.55,.06);}const P=archTop(u,.12,w+.17,h+.11,14);for(let j=0;j<P.length-1;j++)rod('grain',ivory,f.at(P[j][0],P[j][1],.28),f.at(P[j+1][0],P[j+1][1],.28),.11,7);K.label(f,label,sub,u,5.86,.35,4.26,.87);}
- portal(Ffront,0,'EXIT','CENTRAL PLAZA');portal(Fplus,-10.5,'DRAGON’S LAIR','THE CAVERN BENEATH');
+ portal(Ffront,0,'DOWNSTAIRS','CASTLE GROUND FLOOR');portal(Fplus,-10.5,'FANTASYLAND','DOWNSTAIRS TO COURTYARD');
  const info=K.finish();K.lampGroup(info.meshes,[['warm-chandelier',0,8.6,4.2,'#ffe2ad',1.15,25],['glass-reflection',-11,3.9,0,'#a5afee',.55,18]]);
- root.metadata={authored:true,detailPass:2,walkable:true,stairsScenic:true,galleryOverlook:true,stainedGlass:8,tapestries:2,vertices:info.vertices,triangles:info.triangles,batches:info.meshes.length};root.setEnabled(false);return {root,inside:false};
+ root.metadata={authored:true,detailPass:2,walkable:true,stairsScenic:false,walkableFireworksStair:true,galleryOverlook:true,stainedGlass:8,tapestries:2,vertices:info.vertices,triangles:info.triangles,batches:info.meshes.length};root.setEnabled(false);return {root,inside:false};
 }
 
 export function buildDragonCavern(scene,shadows){
@@ -283,7 +281,7 @@ export function buildDragonCavern(scene,shadows){
  const exit=frame(0,14.70,Math.PI),E=archPts(0,.10,4.05,5.2),A=archPts(0,.10,4.46,5.48);
  polygon(exit,'stone','#b1a288',A,.16);polygon(exit,'plain','#343e39',E,.23);for(const s of [-1,1])fbox(exit,'wood','#664e3d',s*.92,1.60,.31,1.73,2.92,.12);
  const P=archTop(0,.1,4.20,5.32,12);for(let j=0;j<P.length-1;j++)rod('stone',gray,exit.at(P[j][0],P[j][1],.34),exit.at(P[j+1][0],P[j+1][1],.34),.13,7);
- K.label(exit,'RETURN','TO THE GALLERY',0,5.66,.40,4.01,.74);
+ K.label(exit,'EXIT','WEST CASTLE PATH',0,5.66,.40,4.01,.74);
  // Front scenic name mounted low and safely off the walking path.
  const front=frame(0,-.45,0);K.label(front,'LA TANIÈRE DU DRAGON','THE DRAGON’S LAIR',0,.87,.14,3.85,.61);
  const info=K.finish({body:bodyPivot,head:headPivot});

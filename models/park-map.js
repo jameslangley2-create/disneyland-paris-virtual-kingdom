@@ -1,3 +1,4 @@
+import {castleHall,onDragonWestPath} from './castle/ground-layout.js?v=hall1';
 import {stationPlaza} from "./fantasia-gardens/layout.js?v=station2";
 // A park-facing plan: -Z leads to the castle and +X is visitor-left.
 // Both axes rotate together so west/east are never accidentally mirrored.
@@ -33,6 +34,8 @@ export function mapZoneName(world){
   if(z>=-49)return "MAIN STREET";
   if(z>=-64)return "CENTRAL PLAZA";
   if(world.fantasyland&&z< -91)return "FANTASYLAND";
+  if(world.fantasyland&&onDragonWestPath(x,z))return "DRAGON’S LAIR ENTRANCE";
+  if(world.fantasyland&&z<=castleHall.startZ&&z>=castleHall.endZ)return "CASTLE GROUND FLOOR";
   if(world.fantasyland&&z< -69.45)return "CASTLE PASSAGE";
   return "CASTLE BRIDGE";
 }

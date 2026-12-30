@@ -8,9 +8,20 @@ export const castleGalleryReturnFromCavern={x:322.4,z:-10.8};
 export const dragonCavernRoom={x:365,z:0,halfW:18,halfD:15,height:12};
 export const dragonCavernSpawn={x:365,z:8.5};
 export const nearCastleGalleryExit=(x,z)=>Math.abs(x-castleGalleryRoom.x)<2.5&&z>14.65&&z<=17.1;
-export const nearDragonCavernEntry=(x,z)=>x>323.5&&x<=326.2&&Math.abs(z+10.5)<2.3;
+export const nearCastleGalleryRearExit=(x,z)=>x>323.5&&x<=326.2&&Math.abs(z+10.5)<2.3;
 export const nearDragonCavernExit=(x,z)=>Math.abs(x-dragonCavernRoom.x)<2.5&&z>12.0&&z<=14.1;
 export const galleryStair={x:0,z:-10.5,halfW:4.65,halfD:6.5};
+export const galleryStairFlight=Object.freeze({startZ:-4.5,endZ:-14.1,landingZ:-16.70,halfWalk:3.93,steps:20,tread:.48,rise:.205,landingHeight:4.245});
+export function galleryStairLane(x,z,pad=.34){
+ return Math.abs(x-castleGalleryRoom.x)<=galleryStairFlight.halfWalk-pad&&z>=galleryStairFlight.landingZ&&z<=-4+pad;
+}
+// The actual flight is now a traversable stepped floor rather than a flat
+// blocked prop. The rail footprint keeps players on the central treads.
+export function castleGalleryFloorY(x,z){
+ if(!galleryStairLane(x,z,.12)||z>galleryStairFlight.startZ)return 0;
+ if(z<=galleryStairFlight.endZ)return galleryStairFlight.landingHeight;
+ return Math.min(galleryStairFlight.steps,1+Math.floor((galleryStairFlight.startZ-z)/galleryStairFlight.tread))*galleryStairFlight.rise;
+}
 export const galleryOverlook={x:0,z:3.6,rx:4.55,rz:4.65};
 export const galleryColumns=[-1,1].flatMap(s=>[-9.5,0,9.5].map(z=>({x:s*11.5,z,r:.91})));
 export const galleryLecterns=[-1,1].flatMap(s=>[-3.3,6.8].map(z=>({x:s*14.0,z,halfW:.52,halfD:.58})));
@@ -18,7 +29,7 @@ export const dragonEnclosure={x:0,z:-7.60,halfW:11.9,halfD:7.15};
 export function castleGalleryBlocks(x,z,pad=.34){
  const u=x-castleGalleryRoom.x,v=z-castleGalleryRoom.z;
  if(!Number.isFinite(u)||!Number.isFinite(v)||Math.abs(u)>castleGalleryRoom.halfW-.65-pad||Math.abs(v)>castleGalleryRoom.halfD-.65-pad)return true;
- return boxBlocks(galleryStair,u,v,pad)||((u-galleryOverlook.x)/(galleryOverlook.rx+pad))**2+((v-galleryOverlook.z)/(galleryOverlook.rz+pad))**2<1||galleryColumns.some(b=>circleBlocks(b,u,v,pad))||galleryLecterns.some(b=>boxBlocks(b,u,v,pad));
+ return (boxBlocks(galleryStair,u,v,pad)&&!galleryStairLane(x,z,pad))||((u-galleryOverlook.x)/(galleryOverlook.rx+pad))**2+((v-galleryOverlook.z)/(galleryOverlook.rz+pad))**2<1||galleryColumns.some(b=>circleBlocks(b,u,v,pad))||galleryLecterns.some(b=>boxBlocks(b,u,v,pad));
 }
 export function dragonCavernBlocks(x,z,pad=.34){
  const u=x-dragonCavernRoom.x,v=z-dragonCavernRoom.z;
@@ -41,7 +52,7 @@ function clipBoxRadius(x,z,dx,dz,box,radius){
 function clipCircleRadius(x,z,dx,dz,c,radius){const px=x-c.x,pz=z-c.z,b=px*dx+pz*dz,h=b*b-(px*px+pz*pz-(c.r+.18)**2);if(h<0)return radius;const t=-b-Math.sqrt(h);return t>0?Math.max(.65,Math.min(radius,t-.15)):radius;}
 export function castleGalleryCameraRadius(x,z,alpha,desired=8.0){const u=x-castleGalleryRoom.x,v=z-castleGalleryRoom.z,dx=Math.cos(alpha),dz=Math.sin(alpha);
  let r=cameraRadius(castleGalleryRoom,x,z,alpha,desired);
- r=clipBoxRadius(u,v,dx,dz,galleryStair,r);
+ if(!galleryStairLane(x,z,.12))r=clipBoxRadius(u,v,dx,dz,galleryStair,r);
  for(const p of galleryColumns)r=clipCircleRadius(u,v,dx,dz,p,r);
  // View above the low balustrade is intentional; only stone columns/stairs
  // clip the camera, never the projected stained-glass light.
@@ -54,8 +65,8 @@ function drawInteriorMap(canvas,p,zoom,mini,room,isCavern){const c=canvas.getCon
  const dot=(x,z,r,color)=>{c.beginPath();c.ellipse(sx(x),sy(z),Math.max(2,r*scale),Math.max(2,r*scale),0,0,Math.PI*2);c.fillStyle=color;c.fill();};
  const text=(s,x,z,size=12)=>{c.font='bold '+(mini?12:size)+'px sans-serif';c.textAlign='center';c.textBaseline='middle';c.strokeStyle='#242922';c.fillStyle='#fff1cc';c.lineWidth=2.2;const width=c.measureText(s).width,tx=Math.max(width/2+3,Math.min(w-width/2-3,sx(x))),ty=Math.max(8,Math.min(h-8,sy(z)));c.strokeText(s,tx,ty);c.fillText(s,tx,ty);};
  c.fillStyle=isCavern?'#263c39':'#4b3f48';c.fillRect(0,0,w,h);rect(0,0,room.halfW*2,room.halfD*2,isCavern?'#716e60':'#bba389');
- if(isCavern){rect(dragonEnclosure.x,dragonEnclosure.z,dragonEnclosure.halfW*2,dragonEnclosure.halfD*2,'#36564b');text(mini?'DRAGON':'DRAGON’S LAIR',0,-7.6,14);text(mini?'VIEWING':'VIEWING WALK',0,4.4,12);text(mini?'GALLERY EXIT':'RETURN TO GALLERY',0,12.6,12);}
- else{rect(galleryStair.x,galleryStair.z,galleryStair.halfW*2,galleryStair.halfD*2,'#94816c');c.fillStyle='#655e5a';c.beginPath();c.ellipse(sx(galleryOverlook.x),sy(galleryOverlook.z),galleryOverlook.rx*scale,galleryOverlook.rz*scale,0,0,Math.PI*2);c.fill();for(const a of galleryColumns)dot(a.x,a.z,a.r,'#6e6358');for(const a of galleryLecterns)rect(a.x,a.z,a.halfW*2,a.halfD*2,'#755044');text('GRAND STAIR',0,-10.5,12);text('GALLERY',0,10.2,13);text(mini?'DRAGON':'DRAGON’S LAIR',11.1,-10.5,12);text('↓ PLAZA EXIT',0,15.6,12);}
+ if(isCavern){rect(dragonEnclosure.x,dragonEnclosure.z,dragonEnclosure.halfW*2,dragonEnclosure.halfD*2,'#36564b');text(mini?'DRAGON':'DRAGON’S LAIR',0,-7.6,14);text(mini?'VIEWING':'VIEWING WALK',0,4.4,12);text(mini?'WEST EXIT':'WEST CASTLE EXIT',0,12.6,12);}
+ else{rect(galleryStair.x,galleryStair.z,galleryStair.halfW*2,galleryStair.halfD*2,'#94816c');c.fillStyle='#655e5a';c.beginPath();c.ellipse(sx(galleryOverlook.x),sy(galleryOverlook.z),galleryOverlook.rx*scale,galleryOverlook.rz*scale,0,0,Math.PI*2);c.fill();for(const a of galleryColumns)dot(a.x,a.z,a.r,'#6e6358');for(const a of galleryLecterns)rect(a.x,a.z,a.halfW*2,a.halfD*2,'#755044');text('FIREWORKS STAIRS',0,-10.5,12);text('GALLERY',0,10.2,13);text(mini?'EXIT':'FANTASYLAND EXIT',11.1,-10.5,12);text('↓ DOWNSTAIRS',0,15.6,12);}
  dot(p.x-room.x,p.z-room.z,.50,'#f7dc8a');dot(p.x-room.x,p.z-room.z,.22,'#fff9df');
 }
 export const drawCastleGalleryMap=(canvas,p,zoom=1,mini=false)=>drawInteriorMap(canvas,p,zoom,mini,castleGalleryRoom,false);

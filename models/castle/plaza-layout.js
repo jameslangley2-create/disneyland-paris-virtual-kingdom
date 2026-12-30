@@ -1,7 +1,8 @@
 // Compressed Paris Central Plaza and bridge, with an explicit transition boundary at the castle portal.
 // Preserve arcade exits, Donald's meet-and-greet, and a central parade path.
+import {onDragonWestPath} from './ground-layout.js?v=hall1';
 import {boxBlocks,circleBlocks} from '../../park-collision.js?v=2';
-import {castlePassage,fantasylandBlocks} from '../fantasyland/layout.js?v=1';
+import {castlePassage,fantasylandBlocks} from '../fantasyland/layout.js?v=hall1';
 export const castleBridge={x:0,z0:-63.6,z1:-69.48,halfW:4.40,moatEdge:-66.15};
 export const castleGate={x:0,z:-69.48,halfW:4.5};
 export const castlePlazaBeds=[
@@ -14,6 +15,7 @@ export const castlePlazaLamps=[
  {x:-26.0,z:-60.9,r:.24},{x:26.0,z:-60.9,r:.24}
 ];
 export function castleApproachBlocks(x,z,pad=.34,fantasylandOpen=false){
+ if(fantasylandOpen&&onDragonWestPath(x,z,pad))return false;
  if(z<castleBridge.moatEdge){
    if(fantasylandOpen&&z<=castlePassage.startZ)return fantasylandBlocks(x,z,pad);
    if((!fantasylandOpen&&z<=castleGate.z+pad)||Math.abs(x)>castleBridge.halfW-pad)return true;

@@ -314,3 +314,19 @@ A reusable Blender-to-GLB pipeline now supplements the procedural world. The fir
 ### Bespoke Main Street Station and arrival courtyard
 
 The original Main Street Station GLB replaces the earlier block-built structure with open arches, ornamental Victorian ironwork, stained glass, a broad entrance-side roof and a separate rear clock tower. The admissions-to-station distance is increased from 9.75 to 13.95 game units (43%), with a widened, open-air Station Plaza, decorative paving, side flower beds and period lights. Gate guides, collision, railway alignment, camera limits and maps follow the shared layout. All three portals remain accessible and the train remains a stationary scenic feature. See [station references and Blender sources](models/bespoke/README.md).
+
+### Castle circulation correction
+
+A widened ground-floor hall now sits between the entrance and Fantasyland
+vestibules. The left staircase opens the gallery and the right seasonal
+boutique remains accessible; a Merlin crystal-display alcove occupies the left
+rear. The dragon cavern now has its own signed western entrance and return
+path beside the drawbridge, entirely separate from the upstairs gallery.
+The gallery's story displays, Fireworks game, and safe downstairs/ Fantasyland
+exits remain accessible. See [castle references and layout](models/castle/README.md).
+
+**Release checklist:** With every deployed update, refresh
+[`models/esplanade/park-news.js`](models/esplanade/park-news.js) with the date,
+headline, in-world poster teaser, and a concise player-facing description of
+the actual new features. Bump the import cache version for the board and game
+and verify the Gazette reader, so the board never advertises a stale release.

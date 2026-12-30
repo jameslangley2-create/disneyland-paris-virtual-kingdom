@@ -23,5 +23,5 @@ for(const [yaw,x,y] of [[0,0,1],[Math.PI,0,-1],[Math.PI/2,-1,0],[-Math.PI/2,1,0]
 for(const [x,z,flags,name] of [[0,123,{},'ESPLANADE'],[80,122,{village:true},'DISNEY VILLAGE'],[0,70,{},'FANTASIA GARDENS'],[0,49,{},'PARK ENTRANCE'],[0,40,{},'STATION PLAZA'],[0,23,{},'TOWN SQUARE'],[0,-24,{},'MAIN STREET'],[0,-57,{},'CENTRAL PLAZA'],[0,-68,{},'CASTLE BRIDGE'],[160,0,{lobby:{inside:true}},'HOTEL LOBBY'],[210,0,{caseys:{inside:true}},"CASEY'S CORNER"],[260,0,{storybook:{inside:true}},'STORYBOOK STORE']])assert.equal(mapZoneName({player:{position:{x,z}},...flags}),name);
 console.log('PASS map projection, aspect, bounds, player centering, heading, zoom/pan and all zone captions');
 assert.equal(parkMapBounds({fantasyland:true}).minZ,-125);
-assert.equal(mapZoneName({player:{position:{x:0,z:-80}},fantasyland:true}),"CASTLE PASSAGE");
+assert.equal(mapZoneName({player:{position:{x:0,z:-80}},fantasyland:true}),"CASTLE GROUND FLOOR");
 assert.equal(mapZoneName({player:{position:{x:0,z:-100}},fantasyland:true}),"FANTASYLAND");

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
 import {buildCastleGallery,buildDragonCavern} from '../models/castle/interior.js';
-import {castleGalleryRoom,dragonCavernRoom,castleGallerySpawn,castleGalleryReturnFromCavern,dragonCavernSpawn,nearCastleGalleryExit,nearDragonCavernEntry,nearDragonCavernExit,castleGalleryBlocks,dragonCavernBlocks,castleGalleryCameraRadius,dragonCavernCameraRadius,drawCastleGalleryMap,drawDragonCavernMap} from '../models/castle/interior-layout.js';
+import {castleGalleryRoom,dragonCavernRoom,castleGallerySpawn,castleGalleryReturnFromCavern,dragonCavernSpawn,nearCastleGalleryExit,nearCastleGalleryRearExit,nearDragonCavernExit,castleGalleryBlocks,dragonCavernBlocks,castleGalleryCameraRadius,dragonCavernCameraRadius,drawCastleGalleryMap,drawDragonCavernMap} from '../models/castle/interior-layout.js';
 const require=createRequire(import.meta.url);globalThis.BABYLON=require(process.env.VKBABYLON||'babylonjs');const B=BABYLON;
 const gradient={addColorStop(){}},ctx=new Proxy({}, {get:(t,k)=>k==='createLinearGradient'||k==='createRadialGradient'?()=>gradient:k==='measureText'?s=>({width:s.length*7}):t[k]??(()=>{}),set:(t,k,v)=>(t[k]=v,true)});
 globalThis.OffscreenCanvas=class{constructor(w,h){this.width=w;this.height=h;}getContext(){return ctx;}};
@@ -11,10 +11,10 @@ const check=(room,spawn,blocks,goals)=>{
  assert(found.every(Boolean),'BFS did not reach all portals '+found+' '+JSON.stringify(spawn));return seen.size;
 };
 assert(!castleGalleryBlocks(castleGalleryReturnFromCavern.x,castleGalleryReturnFromCavern.z));
-assert(check(castleGalleryRoom,castleGallerySpawn,castleGalleryBlocks,[nearCastleGalleryExit,nearDragonCavernEntry]));
-assert(check(castleGalleryRoom,castleGalleryReturnFromCavern,castleGalleryBlocks,[nearCastleGalleryExit,nearDragonCavernEntry]));
+assert(check(castleGalleryRoom,castleGallerySpawn,castleGalleryBlocks,[nearCastleGalleryExit,nearCastleGalleryRearExit]));
+assert(check(castleGalleryRoom,castleGalleryReturnFromCavern,castleGalleryBlocks,[nearCastleGalleryExit,nearCastleGalleryRearExit]));
 assert(check(dragonCavernRoom,dragonCavernSpawn,dragonCavernBlocks,[nearDragonCavernExit,(x,z)=>x>378&&z<-9,(x,z)=>x<352&&z<-9]));
-assert(castleGalleryBlocks(310,-10));assert(dragonCavernBlocks(365,-2));assert(!dragonCavernBlocks(365,2));
+assert(!castleGalleryBlocks(310,-10));assert(castleGalleryBlocks(314.2,-10));assert(dragonCavernBlocks(365,-2));assert(!dragonCavernBlocks(365,2));
 for(const [fn,fnBlock,room] of [[castleGalleryCameraRadius,castleGalleryBlocks,castleGalleryRoom],[dragonCavernCameraRadius,dragonCavernBlocks,dragonCavernRoom]])for(let x=room.x-room.halfW+1.7;x<room.x+room.halfW-1.7;x+=1.7)for(let z=-room.halfD+1.5;z<room.halfD-1.5;z+=1.7){if(fnBlock(x,z))continue;for(let a=0;a<6.3;a+=.21){const r=fn(x,z,a,8);assert(Number.isFinite(r)&&r>=.65&&r<=8.001);}}
 drawCastleGalleryMap({width:180,height:180,getContext:()=>ctx},castleGallerySpawn,1,true);drawDragonCavernMap({width:760,height:650,getContext:()=>ctx},dragonCavernSpawn,1,false);
 for(const compact of [true,false]){
@@ -35,4 +35,4 @@ for(const compact of [true,false]){
  cave.root.setEnabled(true);cave.inside=true;cave.update(.10,false);const head=s.getTransformNodeByName('sleeping-dragon-head'),before=head.rotation.asArray();cave.update(.10,false);assert.notDeepEqual(before,head.rotation.asArray());cave.update(.1,true);assert.deepEqual(head.rotation.asArray(),[0,0,0]);
  console.log('PASS',compact?'mobile':'desktop',JSON.stringify(gallery.root.metadata),JSON.stringify(cave.root.metadata));s.dispose();e.dispose();
 }
-console.log('PASS BFS both gallery portals and cavern viewing sides; camera radius; rotated maps; scoped lights; idle motion preference');
+console.log('PASS BFS both gallery exits and cavern viewing sides; camera radius; rotated maps; scoped lights; idle motion preference');

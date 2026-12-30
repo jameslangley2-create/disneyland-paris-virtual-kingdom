@@ -1,7 +1,8 @@
 // Original procedural interpretation of Le Chateau de la Belle au Bois
 // Dormant, Paris. Architecture, stone/slate textures and stained glass are
 // authored directly; no copied photographs, meshes or media.
-export const castleExteriorLayout=Object.freeze({x:0,z:-77,halfW:16,zMin:-91,zMax:-69.5,frontZ:-69.5,portal:Object.freeze({x:0,z:-69.5}),height:43.3});
+import {castleHall} from "./ground-layout.js?v=hall1";
+export const castleExteriorLayout=Object.freeze({x:0,z:-77,halfW:16,zMin:-91.2,zMax:-69.5,frontZ:-69.5,portal:Object.freeze({x:0,z:-69.5}),height:43.3});
 export function buildParisCastle(scene,shadows,{tourReady=false,walkThrough=false,boutiqueReady=false}={}){
  const B=BABYLON,V=B.Vector3,Q=B.Quaternion,root=new B.TransformNode('paris-sleeping-beauty-castle',scene),compact=!!globalThis.window?.matchMedia?.('(pointer: coarse)')?.matches;
  const groups=new Map(),mats={},cc=new Map(),cyls=new Map(),unit=B.VertexData.CreateBox({size:1}),sphere=B.VertexData.CreateSphere({diameter:1,segments:compact?5:8}),zero=Q.Identity(),Y=B.Axis.Y;
@@ -342,7 +343,7 @@ export function buildParisCastle(scene,shadows,{tourReady=false,walkThrough=fals
  if(walkThrough){
   const half=2.68,clearY=6.35;
   for(const b of groups.values()){
-   const old=b.i, result=[];
+   const old=b.i;let result=[];
    const get=i=>[...b.p.slice(3*i,3*i+3),...b.n.slice(3*i,3*i+3),...b.uv.slice(2*i,2*i+2),...b.c.slice(4*i,4*i+4)];
    function clip(poly,axis,limit,positive){
     if(!poly.length)return poly;const output=[],inside=v=>positive?v[axis]>=limit:v[axis]<=limit;
@@ -354,35 +355,50 @@ export function buildParisCastle(scene,shadows,{tourReady=false,walkThrough=fals
     if(xs.every(x=>x<=-half)||xs.every(x=>x>=half)||ys.every(y=>y>=clearY)){result.push(...ids);continue;}
     if(xs.every(x=>x>-half&&x<half)&&ys.every(y=>y<clearY))continue;
     const poly=ids.map(get);emit(clip(poly,0,-half,false));emit(clip(poly,0,half,true));emit(clip(clip(clip(poly,0,-half,true),0,half,false),1,clearY,true));
-   }b.i=result;
+   }
+   // Subtract the wider, enclosed ground-floor hall as a second volume.
+   // Partition each polygon against the five bounding planes; only the
+   // portion wholly inside the hall is discarded. Exterior facades remain.
+   const central=result;result=[];
+   const planes=[[0,-castleHall.halfW-.25,true],[0,castleHall.halfW+.25,false],[2,castleHall.endZ,true],[2,castleHall.startZ,false],[1,castleHall.ceiling,false]];
+   for(let i=0;i<central.length;i+=3){
+    const ids=central.slice(i,i+3),poly=ids.map(get);
+    if(planes.some(([axis,lim,pos])=>poly.every(v=>pos?v[axis]<=lim:v[axis]>=lim))){result.push(...ids);continue;}
+    if(planes.every(([axis,lim,pos])=>poly.every(v=>pos?v[axis]>=lim:v[axis]<=lim)))continue;
+    let rest=poly;for(const [axis,lim,pos] of planes){emit(clip(rest,axis,lim,!pos));rest=clip(rest,axis,lim,pos);if(rest.length<3)break;}
+   }
+   b.i=result;
   }
   // Warm, rib-vaulted stone passage with visible daylight from the opposite end.
   // The walk is flat because the existing locomotion has no stair/elevation physics.
   const aZ=-69.67,bZ=-90.88,length=aZ-bZ,centre=(aZ+bZ)/2;
-  box('stone','#b7ae9b',0,.075,centre,5.30,.14,length);
-  for(const side of [-1,1]){
-   box('stone','#b3ad9c',side*2.73,1.78,centre,.36,3.56,length);
-   box('trim','#cbc1aa',side*2.59,.14,centre,.18,.28,length);
-   box('trim','#cfc3a9',side*2.56,3.42,centre,.18,.16,length);
-   for(let z=aZ-.95;z>bZ+1;z-=3.35){
-    if(boutiqueReady&&side===-1&&Math.abs(z+83.6)<1.6)continue;
-    box('trim','#c5b8a0',side*2.59,1.78,z,.17,3.42,.37);
-    box('trim','#e0d1b6',side*2.59,3.42,z,.40,.21,.54);
-    box('trim','#d7c7ae',side*2.56,.16,z,.32,.30,.52);
-    rod('metal','#5e5144',[side*2.48,2.23,z],[side*2.27,2.48,z],.034,6);
-    box('metal','#6b5841',side*2.25,2.52,z,.24,.07,.24);
-    box('lamp','#f4cf8b',side*2.25,2.68,z,.15,.25,.15);
-    box('metal','#544a3a',side*2.25,2.84,z,.26,.08,.26);
+  // Narrow vaulted entry and exit vestibules open into a true central hall.
+  const spans=[[aZ,castleHall.startZ],[castleHall.endZ,bZ]];
+  for(const [frontZ,rearZ] of spans){
+   const mid=(frontZ+rearZ)/2,depth=frontZ-rearZ;
+   box('stone','#b7ae9b',0,.075,mid,5.30,.14,depth);
+   for(const side of [-1,1]){
+    box('stone','#b3ad9c',side*2.73,1.78,mid,.36,3.56,depth);
+    box('trim','#cbc1aa',side*2.59,.14,mid,.18,.28,depth);
+    box('trim','#cfc3a9',side*2.56,3.42,mid,.18,.16,depth);
+    for(let z=frontZ-.85;z>rearZ+.45;z-=2.20){
+     box('trim','#c5b8a0',side*2.59,1.78,z,.17,3.42,.37);
+     box('trim','#e0d1b6',side*2.59,3.42,z,.40,.21,.54);
+     box('trim','#d7c7ae',side*2.56,.16,z,.32,.30,.52);
+     box('metal','#6b5841',side*2.30,2.52,z,.24,.07,.24);
+     box('lamp','#f4cf8b',side*2.30,2.68,z,.15,.25,.15);
+     box('metal','#544a3a',side*2.30,2.84,z,.26,.08,.26);
+    }
+   }
+   for(let i=0;i<(compact?16:24);i++){
+    const t=i*Math.PI/(compact?16:24),d=(i+1)*Math.PI/(compact?16:24);
+    const A=(t,z)=>[2.59*Math.cos(t),3.47+2.75*Math.sin(t),z];
+    quad('stone',i%4===0?'#b4ac99':'#c1b8a5',[A(t,rearZ),A(d,rearZ),A(d,frontZ),A(t,frontZ)]);
+    for(let z=frontZ-.25;z>rearZ+.1;z-=2.8)rod('trim','#d7c7ac',A(t,z),A(d,z),.08,7);
    }
   }
   const arc=(t,z)=>[2.59*Math.cos(t),3.47+2.75*Math.sin(t),z];
   const N=compact?16:24;
-  for(let i=0;i<N;i++){const t=i*Math.PI/N,d=(i+1)*Math.PI/N;for(let z=bZ;z<aZ-.01;z+=2.5){const ze=Math.min(aZ,z+2.5);
-   quad('stone',i%4===0?'#b4ac99':'#c1b8a5',[arc(t,z),arc(d,z),arc(d,ze),arc(t,ze)]);
-  }}
-  for(let z=aZ-.25;z>bZ-.01;z-=3.35){for(let i=0;i<N;i++)rod('trim','#d7c7ac',arc(i*Math.PI/N,z),arc((i+1)*Math.PI/N,z),.080,7);ball('gold','#c69e5b',0,6.17,z,.13,.10,.13);}
-  // A line of small blue-and-gold shields along the tunnel's upper walls.
-  for(const side of [-1,1])for(let z=-73.0;z>-89;z-=5.1){if(boutiqueReady&&side===-1&&Math.abs(z+83.6)<1.6)continue;box('plain','#395979',side*2.51,2.72,z,.055,.78,.50);box('gold',gold,side*2.47,3.10,z,.045,.07,.62);box('gold',gold,side*2.47,2.76,z,.045,.40,.05);}
   // Rear courtyard façade: ashlar gatehouse, carved arch, flanking towers,
   // pink upper plaster and three original leaded windows facing Fantasyland.
   const rear=-90.82;

@@ -1,3 +1,4 @@
+import {parkNews} from "./park-news.js?v=castle1";
 // Painted lettering and the Paris clock are drawn locally, so a blocked font
 // or artwork request cannot leave an empty panel in the courtyard.
 const tau=Math.PI*2;
@@ -135,7 +136,7 @@ export function newsPoster(scene,root,frame,cream,gold,teal){
     c.fillStyle="#f8d388";c.font="bold 30px Georgia,serif";c.fillText("VIRTUAL  KINGDOM",62,99);
     line(c,62,132,525,132,2,"#dfb070");
     c.fillStyle="#fff4dc";c.font="bold 91px Georgia,serif";c.fillText("Park News",56,235);
-    c.font="38px Georgia,serif";c.fillText("Meet Phoebe at",65,325);c.fillText("Guest Services",65,374);
+    c.font="bold 23px sans-serif";c.fillStyle="#e8c680";c.fillText(parkNews.edition,65,282);c.fillStyle="#fff4dc";c.font="34px Georgia,serif";c.fillText(parkNews.teaser[0],65,332,495);c.fillText(parkNews.teaser[1],65,376,495);
     c.font="bold 25px sans-serif";c.fillStyle="#f8d388";c.fillText("OPEN THE GAZETTE",66,482);
     star(c,365,472,18,"#ffdc80");
   });

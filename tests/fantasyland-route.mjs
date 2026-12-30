@@ -9,8 +9,8 @@ for(let z=-64;z>=-105;z-=.25)assert(!blocked(0,z),'uninterrupted central route '
 assert(!blocked(snowWhiteEntrance.x,snowWhiteEntrance.z));assert(!blocked(snowWhiteReturn.x,snowWhiteReturn.z));assert(nearSnowWhiteEntrance(snowWhiteEntrance.x,snowWhiteEntrance.z));
 assert(parkBoundaryBlocks(0,-96));assert(castleApproachBlocks(0,-70));
 for(const x of [-31,31])assert(blocked(x,-101));for(let x=-30;x<=30;x++)assert(blocked(x,-120));
-for(const z of [-75,-82,-89])for(const x of [-3,3])assert(blocked(x,z));
+for(const z of [-71,-89])for(const x of [-3,3])assert(blocked(x,z));
 const q=[[0,-65]],seen=new Set(['0,-65']);while(q.length){const [x,z]=q.shift();for(const [dx,dz] of [[.25,0],[-.25,0],[0,.25],[0,-.25]]){const a=x+dx,b=z+dz,key=a+','+b;if(a< -32||a>32||b< -120||b> -64||seen.has(key)||blocked(a,b))continue;seen.add(key);q.push([a,b]);}}
-assert(seen.has('8,-103.75'));assert(seen.has('6,-102'));assert(seen.has('0,-65'));assert(castlePassageCameraRadius(0,-80,0,1.4,9)<3);console.log('PASS continuous bridge, passage, Fantasyland entrance/return, camera clearance and perimeter',seen.size);
+assert(seen.has('8,-103.75'));assert(seen.has('6,-102'));assert(seen.has('0,-65'));assert(castlePassageCameraRadius(0,-89,0,1.4,9)<3);console.log('PASS continuous bridge, passage, Fantasyland entrance/return, camera clearance and perimeter',seen.size);
 
 assert(fantasylandCameraRadius(8,-103.8,0,1.32,10)<2);assert(fantasylandCameraRadius(snowWhiteReturn.x,snowWhiteReturn.z,-Math.PI/2,1.32,7)>6.9);console.log("PASS camera stays outside attraction walls and return framing is clear");

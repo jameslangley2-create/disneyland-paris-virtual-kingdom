@@ -1,8 +1,8 @@
 // Ground-floor right-hand shop threshold inside the through-passage; no
 // change to castle movement boundary because this is an explicit side-room action.
-import {boutiqueEntry,castleUpstairsEntry} from './layout.js?v=1';
+import {boutiqueEntry} from './layout.js?v=hall1';
 export function buildBoutiqueEntrance(scene,shadows){
- const B=BABYLON,root=new B.TransformNode('castle-boutique-entrance',scene),z=boutiqueEntry.z,wall=-2.43,PI=Math.PI;
+ const B=BABYLON,root=new B.TransformNode('castle-boutique-entrance',scene),z=boutiqueEntry.z,wall=-6.02,PI=Math.PI;
  // Place the merged root only after creating local batches.
  const mats={},mesh=(key,hex,em=0)=>{const m=new B.StandardMaterial('boutique-entry-'+key,scene);m.diffuseColor=B.Color3.FromHexString(hex);m.specularColor.set(.13,.13,.13);if(em)m.emissiveColor=m.diffuseColor.scale(em);mats[key]=m;return m;};
  for(const [key,hex,em] of [['stone','#d6c4a4'],['wood','#654633'],['oak','#8a6040'],['gold','#dbb369'],['black','#392b28'],['green','#244c3e'],['red','#9c394b'],['light','#ffe5a5',.85]])mesh(key,hex,em);
@@ -28,26 +28,5 @@ export function buildBoutiqueEntrance(scene,shadows){
  for(let i=0;i<23;i++){const t=i*PI/22,x=.19,y=2.24+.77*Math.sin(t),zz=1.24*Math.cos(t);ball('green',x,y,zz,.125);if(i%3===0)ball(i%2?'red':'gold',x+.075,y-.06,zz,.074);if(i%4===0)ball('light',x+.10,y+.045,zz,.032);}
  for(const s of [-1,1])for(let j=0;j<7;j++){const y=.48+j*.23;ball('green',.14,y,s*1.25,.12);if(j%2===0)ball('red',.22,y,s*1.25,.065);}
  for(const [k,ms] of group){const m=B.Mesh.MergeMeshes(ms,true,true);if(m){m.name='boutique-door-'+k+'-batch';m.parent=root;m.isPickable=false;}}
- // Opposite hall wall: an independent, explicitly marked doorway into the
- // upstairs gallery. Fit between existing pilasters at z=-73.97/-77.32.
- group.clear();const gallery=new B.TransformNode('castle-gallery-stair-door',scene);gallery.parent=root;target=gallery;
- mesh('navy','#345779');mesh('blue','#527d99');mesh('ivory','#ead8b9');
- box('stone',-.04,1.42,0,.13,2.81,2.43);box('black',.03,1.35,0,.035,2.65,2.10);
- for(const side of [-1,1]){
-  box('stone',.10,1.18,side*1.11,.17,2.29,.22);box('ivory',.13,.16,side*1.11,.22,.27,.33);box('ivory',.13,2.25,side*1.11,.23,.16,.32);
-  for(let i=0;i<6;i++){const u=side*(.08+i*.162);box('wood',.083,1.20,u,.08,2.37,.155);box('oak',.13,1.20,u,.025,2.35,.028);}
-  for(const y of [.56,1.69]){box('black',.145,y,side*.50,.045,.077,.91);ball('gold',.18,y,side*.18,.033);}
-  ball('gold',.19,1.17,side*.10,.066);
- }
- for(let i=0;i<26;i++){const a=i*PI/26,b=(i+1)*PI/26,P=t=>[.13,2.21+.70*Math.sin(t),1.12*Math.cos(t)];rod('stone',P(a),P(b),.103);const Q=t=>[.23,2.21+.65*Math.sin(t),1.02*Math.cos(t)];rod('gold',Q(a),Q(b),.026);}
- // Royal blue crest and directly legible upstairs sign.
- const upstairsTex=new B.DynamicTexture('castle-upstairs-door-label',{width:512,height:176},scene,true),ctx=upstairsTex.getContext();
- ctx.fillStyle='#263f5e';ctx.fillRect(0,0,512,176);ctx.strokeStyle='#e5bf76';ctx.lineWidth=6;ctx.strokeRect(7,7,498,162);ctx.lineWidth=2;ctx.strokeRect(17,17,478,142);ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#ffebbd';ctx.font='bold 35px Georgia';ctx.fillText('GALERIE DU CHÂTEAU',256,58,446);ctx.font='bold 23px Georgia';ctx.fillText('CASTLE GALLERY · UPSTAIRS',256,119,440);
- upstairsTex.update();const upstairsMat=new B.StandardMaterial('castle-upstairs-door-sign-mat',scene);upstairsMat.diffuseTexture=upstairsTex;upstairsMat.emissiveColor=B.Color3.FromHexString('#53556c');upstairsMat.backFaceCulling=false;
- const us=B.MeshBuilder.CreatePlane('castle-upstairs-door-label',{width:2.60,height:.60},scene);us.parent=gallery;us.position.set(.13,3.24,0);us.rotation.y=-PI/2;us.material=upstairsMat;us.isPickable=false;
- // Arrow medallion just above the central brass handles.
- box('navy',.17,1.80,0,.041,.50,.47);rod('gold',[.21,1.62,0],[.21,1.98,0],.022,5);rod('gold',[.21,1.98,0],[.21,1.84,-.13],.022,5);rod('gold',[.21,1.98,0],[.21,1.84,.13],.022,5);
- for(const [k,ms] of group){const m=B.Mesh.MergeMeshes(ms,true,true);if(m){m.name='castle-upstairs-door-'+k+'-batch';m.parent=gallery;m.isPickable=false;}}
- gallery.position.set(-wall*2,0,castleUpstairsEntry.z-z);gallery.rotation.y=PI;
  root.position.set(wall,0,z);return root;
 }

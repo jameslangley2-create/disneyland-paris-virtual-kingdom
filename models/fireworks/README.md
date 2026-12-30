@@ -42,3 +42,16 @@ submits the replay and displays the result.
 The UI pauses on hidden tabs, has explicit exit confirmation while playing,
 and supports local guest adapters with a nonshared personal best. Canvas
 backdrops are cached and rebuilt only at resize/new stage; DPR is capped.
+
+## Rooftop arrival room
+
+The gallery's actual staircase can now be climbed to the landing. Its door
+opens a fixed-camera, bespoke Babylon.js 3D rooftop inspired by the classic
+VMK lobby: rose-stone turrets, teal conical roofs, three illuminated Gothic
+stairways, gold balustrades, compass-flower mosaic, and a twilight sky.
+The new banner offers Play, Instructions and High Scores; the game remains
+a solo show at present, so the banner does not invent a multiplayer queue.
+The 3D lobby renders on demand and disposes its separate engine upon Play or
+exit. Unsupported WebGL uses the existing scenic fallback. All original
+challenge, timing, score, leaderboard, prize, pin, abort and reward handling
+remains intact.

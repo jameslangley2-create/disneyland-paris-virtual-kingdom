@@ -1,7 +1,8 @@
 // Reference-led original formal gardens, paved forecourt and decorative
 // moat/bridge. All raised fixtures use the same layout as collision.
 import {installBespokeAsset} from '../bespoke/assets.js?v=station3';
-import {castleBridge,castlePlazaBeds,castlePlazaBenches,castlePlazaLamps} from './plaza-layout.js?v=1';
+import {dragonWestPath} from './ground-layout.js?v=hall1';
+import {castleBridge,castlePlazaBeds,castlePlazaBenches,castlePlazaLamps} from './plaza-layout.js?v=hall1';
 export function buildCastlePlaza(scene,shadows){
  const B=BABYLON,M=B.MeshBuilder,V=B.Vector3,Q=B.Quaternion,root=new B.TransformNode('paris-central-plaza',scene),materials={},mainGroups=new Map(),compact=!!globalThis.window?.matchMedia?.('(pointer: coarse)')?.matches;
  let groups=mainGroups;
@@ -87,11 +88,15 @@ export function buildCastlePlaza(scene,shadows){
   }
 
   // Stone rail at moat's lip makes the closed side boundary visible.
-  const a=side*5.32,b=side*31.8,z=-66.17,len=Math.abs(b-a);
+  const railSegments=side===1?[[5.32,dragonWestPath.x-dragonWestPath.halfW],[dragonWestPath.x+dragonWestPath.halfW,31.8]]:[[side*5.32,side*31.8]];
+  for(const [a,b] of railSegments){const z=-66.17,len=Math.abs(b-a);
   box('stoneShadow',(a+b)/2,.10,z,len,.20,.32);
   box('iron',(a+b)/2,.92,z,len,.065,.07);
   for(let i=0;i<=Math.ceil(len/.57);i++){const x=a+(b-a)*i/Math.ceil(len/.57);cyl('iron',x,.55,z,.023,.77,1,6);if(i%5===0){cyl('iron',x,.62,z,.065,1.11,1,8);ell('gold',x,1.24,z,.09,.12,.09,6);}}
+  }
  }
+ const DP=dragonWestPath;ground('dragon-west-paved-walk',DP.x,(DP.z0+DP.z1)/2,DP.halfW*2,DP.z0-DP.z1+.12,paving,.165,3);
+ for(const side of [-1,1]){const x=DP.x+side*DP.halfW;box('roseStone',x,.34,-68.14,.24,.44,4.22);box('cream',x,.61,-68.14,.35,.12,4.22);for(let z=-66.3;z>-70.2;z-=1.05){box('limestone',x,.57,z,.36,.85,.36);ell('gold',x,1.06,z,.08,.12,.08);}}
  const brass=pattern('castle-bridge-compass',512,512,(c,w,h)=>{c.fillStyle='#dac7a5';c.fillRect(0,0,w,h);c.translate(256,256);for(const [r,col,th] of [[238,'#a88754',9],[224,'#eee1bb',5],[201,'#a88754',3]]){c.strokeStyle=col;c.lineWidth=th;c.beginPath();c.arc(0,0,r,0,Math.PI*2);c.stroke();}for(let i=0;i<8;i++){c.save();c.rotate(i*Math.PI/4);c.fillStyle=['#bb8295','#8caa86','#678ca7','#d1a96c'][i%4];c.beginPath();c.moveTo(0,-178);c.lineTo(27,-36);c.lineTo(0,0);c.lineTo(-27,-36);c.closePath();c.fill();c.restore();}c.fillStyle='#b78e4d';c.beginPath();c.arc(0,0,40,0,Math.PI*2);c.fill();c.fillStyle='#fff0c5';c.textAlign='center';c.textBaseline='middle';c.font='bold 33px Georgia';c.fillText('✧',0,0);});
  const bd=M.CreateDisc('castle-bridge-medallion',{radius:1.72,tessellation:48},scene);bd.material=brass;bd.rotation.x=Math.PI/2;bd.position.set(0,.161,-65.1);bd.parent=root;bd.receiveShadows=true;bd.isPickable=false;
  function mergeGroups(batchMap,prefix){const result=[];for(const [k,meshes] of batchMap){const m=B.Mesh.MergeMeshes(meshes,true,true);if(!m)continue;m.name=prefix+k+'-batch';m.parent=root;m.isPickable=false;m.receiveShadows=true;if(shadows&&['limestone','roseStone','iron','foliage','oak'].includes(k))shadows.addShadowCaster(m);result.push(m);}return result;}

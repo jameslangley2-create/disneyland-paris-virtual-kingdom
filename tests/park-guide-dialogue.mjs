@@ -21,7 +21,7 @@ const result=new Function("assert","B","guideLayout","guideDirections","atAdmiss
   const document={getElementById:id=>elements[id],activeElement:null},el=id=>elements[id],canvas=new FakeElement(),
     ui={panel:new FakeElement(true)},prefs={motion:true},window={innerHeight:844};
   let releases=0,openedPanel="",seated=false,previewEngine=null,jumpQueued=false,meetGreets=null,onlineMode=false,snowWhiteSession=null,fireworksUI=null,characterProfile=null,socialUI=null;const activeShopOverview=()=>null;
-  const state={gateOpened:false};
+  const state={gateOpened:false};const parkNews={headline:"Castle & Station",body:"Latest news"};
   const engine={getRenderWidth:()=>390,getRenderHeight:()=>844};
   function releaseAllControls(){releases++;}
   function openPanel(type){openedPanel=type;ui.panel.classList.remove("hidden");}

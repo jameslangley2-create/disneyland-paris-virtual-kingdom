@@ -1,5 +1,6 @@
 // Initial visitor-facing courtyard beyond Sleeping Beauty Castle.
 // +x is the guest's LEFT when walking toward Fantasyland (-z).
+import {groundHallBlocks,hallHalfWidth,onDragonWestPath,galleryStairSolid,merlinDisplays} from '../castle/ground-layout.js?v=hall1';
 import {boxBlocks,circleBlocks} from '../../park-collision.js?v=2';
 export const fantasylandBounds=Object.freeze({minX:-31,maxX:31,minZ:-120,maxZ:-91});
 export const castlePassage=Object.freeze({halfW:2.55,startZ:-69.45,endZ:-91.0,spring:3.45,crown:6.15});
@@ -24,8 +25,9 @@ export const fantasylandFixtures=[
  {x:4.0,z:-114.3,r:1.11},{x:14.5,z:-115.25,r:.36},{x:-12.5,z:-115.3,r:.27}
 ];
 export function fantasylandBlocks(x,z,pad=.34){
+ if(onDragonWestPath(x,z,pad))return false;
  if(z>castlePassage.startZ)return false;
- if(z>=castlePassage.endZ)return Math.abs(x)>castlePassage.halfW-pad;
+ if(z>=castlePassage.endZ)return groundHallBlocks(x,z,pad);
  if(x<fantasylandBounds.minX+pad||x>fantasylandBounds.maxX-pad||z<fantasylandBounds.minZ+pad)return true;
  return fantasylandBuildings.some(b=>boxBlocks(b,x,z,pad))||fantasylandBeds.some(b=>circleBlocks(b,x,z,pad))||fantasylandFixtures.some(b=>circleBlocks(b,x,z,pad));
 }
@@ -33,10 +35,10 @@ export function fantasylandBlocks(x,z,pad=.34){
 export function castlePassageCameraRadius(x,z,alpha,beta,desired){
  if(z>castlePassage.startZ+1||z<castlePassage.endZ-1)return desired;
  const dx=Math.cos(alpha)*Math.sin(beta),dy=Math.cos(beta),dz=Math.sin(alpha)*Math.sin(beta),margin=.30;
- let limit=desired;
- if(Math.abs(dx)>.001)limit=Math.min(limit,((dx>0?castlePassage.halfW-margin:-castlePassage.halfW+margin)-x)/dx);
- if(dy>.001)limit=Math.min(limit,(castlePassage.crown-2.2-margin)/dy);
- return Math.max(1.0,limit);
+ for(let r=.85;r<=desired;r+=.15){const X=x+dx*r,Z=z+dz*r,Y=2.2+dy*r;
+  if(Math.abs(X)>hallHalfWidth(Z)-margin||Y>castlePassage.crown-margin||[galleryStairSolid,...merlinDisplays].some(b=>boxBlocks(b,X,Z,.12)))return Math.max(.72,r-.24);
+ }
+ return desired;
 }
 
 // Avoid placing the follow camera inside tall façades or the rear castle wall.

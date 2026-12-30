@@ -145,3 +145,36 @@
   .fw-menu-grid{grid-template-columns:1.4fr 1fr}
 }
 @media(prefers-reduced-motion:reduce){.vk-fireworks *{scroll-behavior:auto!important;transition:none!important}}
+
+/* The entrance room is an original bespoke 3D rooftop, with a nostalgic
+   gold-framed two-pennant control panel placed directly over the sky. */
+.vk-fireworks.fw-lobby-open{background:#10172f}
+.fw-lobby-open .fw-titlebar{position:absolute;z-index:5;right:0;top:0;padding:10px max(12px,env(safe-area-inset-right));background:none;border:0}
+.fw-lobby-open .fw-brand{display:none}
+.fw-lobby-open .fw-close{width:38px;height:38px;border-radius:50%;background:#202745b9;border:1px solid #e1c07b;box-shadow:0 2px 10px #0008;color:#ffecb6}
+.fw-rooftop-menu{position:relative;padding:0!important;width:100%;height:100%;flex:1;overflow:hidden;background:radial-gradient(ellipse at 50% 75%,#6e3988,#172042 68%,#080b27);isolation:isolate}
+.fw-lobby-view{position:absolute;inset:0}
+.fw-lobby-canvas,.fw-lobby-fallback{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;pointer-events:none}
+.fw-lobby-banner{position:absolute;z-index:2;left:55%;top:25%;width:clamp(220px,27vw,330px);transform:translate(-50%,-12%);text-align:center;filter:drop-shadow(0 5px 7px #08061b9e);font-family:Georgia,serif}
+.fw-lobby-crest{position:relative;z-index:2;margin:0 auto -1px;padding:0 4px 8px;color:#fff1ad;text-shadow:1px 2px 0 #2c173d,-1px -1px 0 #342443,0 3px 0 #48311a,0 0 11px #9b58b7}
+.fw-lobby-stars{color:#f9df8f;letter-spacing:.18em;font-size:19px;line-height:1}
+.fw-lobby-name{font:italic 800 clamp(23px,3.05vw,39px)/.98 Georgia,serif;color:#ffe8a1;letter-spacing:-.035em;margin:4px -20px;text-shadow:1px 2px #33253a,-1px -1px #9c7438,0 0 6px #170e29}
+.fw-lobby-edition{display:block;font:700 10px/1.2 Georgia,serif;letter-spacing:.16em;color:#fff2c1;margin-top:6px}
+.fw-lobby-panels{position:relative;display:grid;grid-template-columns:1fr .84fr;gap:4px;padding:5px 9px 0;background:linear-gradient(90deg,transparent,#c79a4a 7%,#f8dd95 50%,#c79a4a 93%,transparent) top/100% 5px no-repeat}
+.fw-lobby-panels:before,.fw-lobby-panels:after{content:"\2726";position:absolute;color:#ffdc8c;top:-10px;font-size:15px;text-shadow:0 1px 2px #422e15}
+.fw-lobby-panels:before{left:0}.fw-lobby-panels:after{right:0}
+.fw-lobby-buttons,.fw-lobby-ready{background:linear-gradient(142deg,#5a456c,#342d51);border:3px solid #d5ad68;border-top:0;padding:13px 8px 17px;clip-path:polygon(0 0,100% 0,100% 84%,50% 100%,0 84%);min-height:112px;display:flex;flex-direction:column;justify-content:center;gap:5px;align-items:center}
+.fw-lobby-ready{background:linear-gradient(140deg,#57516c,#302b48);color:#fff5d8;font:600 clamp(10px,1.2vw,13px)/1.25 Georgia,serif;gap:4px}
+.fw-lobby-ready strong{font:700 27px/1 Georgia,serif;color:#fff5ca;text-shadow:0 2px #3b2748}
+.vk-fireworks .fw-lobby-button{font:800 clamp(10px,1.1vw,13px)/1 Georgia,serif;letter-spacing:.04em;color:#fff3be;text-shadow:0 1px #75441b;width:100%;min-height:32px;border:3px double #f4d38a;border-radius:99px;background:linear-gradient(#c29b4f 0%,#9f6e2a 49%,#835321 52%,#b98e43 100%);box-shadow:inset 0 1px 1px #fff1b7,0 2px 2px #241929;white-space:nowrap;padding:5px 3px}
+.vk-fireworks .fw-lobby-button:hover:not(:disabled){filter:brightness(1.25)}
+.fw-lobby-mode{color:#f6eac3;font:600 10px/1.25 Georgia,serif;letter-spacing:.06em;margin:7px 0 2px;text-shadow:0 1px 3px #000}
+.fw-lobby-banner .fw-menu-status{color:#fff0a8;background:#241d46b8;border-radius:5px;padding:4px 7px;font-size:11px}
+.fw-lobby-banner .fw-menu-status:empty{display:none}
+.fw-lobby-details{position:absolute;inset:0;z-index:4;background:#080d24a8;display:grid;place-items:center;padding:20px 14px;overflow:auto}
+.fw-lobby-details-card{width:min(470px,100%);max-height:100%;overflow:auto;padding:13px;border:2px solid #e5c27e;border-radius:14px;background:linear-gradient(145deg,#3c3859,#15213c);box-shadow:0 14px 55px #0008}
+.fw-lobby-details-card>.fw-card{border:0;border-radius:0;background:transparent;box-shadow:none;padding:14px 4px}
+.fw-lobby-back{min-height:38px!important;font-size:12px}
+@media(max-width:600px){.fw-lobby-banner{left:55%;top:19%;width:min(245px,72vw)}.fw-lobby-name{font-size:29px}.vk-fireworks .fw-lobby-button{min-height:38px;font-size:11px}.fw-lobby-buttons,.fw-lobby-ready{min-height:137px;padding:9px 6px 18px}.fw-lobby-close{top:8px}}
+@media(max-height:540px) and (min-width:601px){.fw-lobby-banner{top:19%;width:240px}.fw-lobby-name{font-size:27px}.fw-lobby-buttons,.fw-lobby-ready{min-height:99px;padding:7px 5px 14px}.vk-fireworks .fw-lobby-button{min-height:28px}}
+@media(prefers-reduced-motion:reduce){.fw-lobby-banner *{transition:none!important}}

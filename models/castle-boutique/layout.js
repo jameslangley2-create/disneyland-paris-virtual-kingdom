@@ -1,11 +1,12 @@
 // Actual Paris boutique is just off the ground-floor passage on the visitor's
 // right. Interior is a compact off-map room, entered explicitly at the door.
+import {groundBoutiqueEntry,groundBoutiqueReturn,nearGroundBoutique,galleryStairFoot,galleryStairReturn,nearGroundGallery} from '../castle/ground-layout.js?v=hall1';
 import {boxBlocks,circleBlocks} from '../../park-collision.js?v=2';
 export const boutiqueRoom=Object.freeze({x:500,z:0,halfW:10,halfD:9,height:8.2});
 export const boutiqueSpawn=Object.freeze({x:500,z:5.5});
-export const boutiqueEntry=Object.freeze({x:-1.55,z:-83.6});
-export const boutiqueReturn=Object.freeze({x:-1.1,z:-83.6});
-export const nearBoutiqueEntry=(x,z)=>x<-0.65&&x>-2.3&&Math.abs(z-boutiqueEntry.z)<1.45;
+export const boutiqueEntry=groundBoutiqueEntry;
+export const boutiqueReturn=groundBoutiqueReturn;
+export const nearBoutiqueEntry=nearGroundBoutique;
 export const boutiqueExit=Object.freeze({x:500,z:7.55});
 export const nearBoutiqueExit=(x,z)=>Math.abs(x-boutiqueRoom.x)<2.25&&z>6.7&&z<8.2;
 export const boutiqueKeeper={id:'castle-boutique-keeper',name:'Noëlle',role:'La Boutique du Château · Shopkeeper',x:500,z:-5.05,yaw:0,r:.42,range:4.7,inside:true,boutique:true,shopkeeper:true,
@@ -33,12 +34,11 @@ export function boutiqueCameraRadius(x,z,alpha,desired){
  if(Math.abs(dz)>.001)l=Math.min(l,(dz>0?boutiqueRoom.halfD-m-v:-boutiqueRoom.halfD+m-v)/dz);
  return Math.max(.85,l);
 }
-export const fireworksGalleryReturn=Object.freeze({x:310,z:-2.75});
+export const fireworksGalleryReturn=Object.freeze({x:310,z:-15.0});
 export function nearFireworksStair(x,z){
- // The upper door is visually at the staircase landing. Existing flat-floor
- // controller activates it from the reachable rope at the foot of the stairs.
- return Math.abs(x-310)<2.25&&z>=-3.5&&z<=-1.8;
+ return Math.abs(x-310)<2.25&&z>=-16.65&&z<=-14.5;
 }
+export function atFireworksDoor(x,z){return Math.abs(x-310)<1.36&&z<=-16.2&&z>=-16.65;}
 export function drawBoutiqueMap(canvas,p,zoom=1,mini=false){
  const c=canvas.getContext('2d');if(!c)return;const w=canvas.width,h=canvas.height,s=Math.min(w/23,h/21)*(mini?1:Math.max(.9,Math.min(1.3,zoom)));
  const sx=x=>w/2-x*s,sy=z=>h/2+z*s;
@@ -51,6 +51,6 @@ export function drawBoutiqueMap(canvas,p,zoom=1,mini=false){
  label('COUNTER',0,-3.55);label('TREE',3.7,.5);label('EXIT',0,7.55);dot(p.x-boutiqueRoom.x,p.z-boutiqueRoom.z,.42,'#ffe296');
 }
 // Separate ground-floor access door to the existing upstairs gallery.
-export const castleUpstairsEntry=Object.freeze({x:1.55,z:-75.65});
-export const castleUpstairsReturn=Object.freeze({x:1.1,z:-75.65});
-export const nearCastleUpstairs=(x,z)=>x>.65&&x<2.3&&Math.abs(z-castleUpstairsEntry.z)<1.35;
+export const castleUpstairsEntry=galleryStairFoot;
+export const castleUpstairsReturn=galleryStairReturn;
+export const nearCastleUpstairs=nearGroundGallery;
