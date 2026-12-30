@@ -21,3 +21,11 @@ for(const [name,expectedVertices,expectedTriangles,max] of [['castle',26800,3623
  assert.equal(vertices,expectedVertices);assert.equal(triangles,expectedTriangles);console.log(name,'authored distance geometry',vertices,'vertices',triangles,'triangles',data.length,'bytes');
 }
 console.log('PASS exact authored LOD mesh bounds, topology indices, normal and paint ranges, textures and geometry budget');
+let fallbackBytes=0;
+for(const variant of ['wide','portrait'])for(const id of [0,1,2,3,4,'balcony']){
+ const buffer=fs.readFileSync(path.join(root,'backdrops',variant+'-'+id+'.webp'));fallbackBytes+=buffer.length;
+ assert.equal(buffer.toString('ascii',0,4),'RIFF');assert.equal(buffer.toString('ascii',8,12),'WEBP');assert.equal(buffer.toString('ascii',12,16),'VP8X');assert.ok(buffer[20]&0x10,'transparent fallback layer');
+ const width=1+buffer.readUIntLE(24,3),height=1+buffer.readUIntLE(27,3);
+ assert.deepEqual([width,height],variant==='wide'?[1280,550]:[640,880]);
+}
+assert.ok(fallbackBytes<450000);console.log('PASS twelve original transparent fallback layers',fallbackBytes,'bytes; alpha and dimensions verified');

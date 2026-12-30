@@ -123,3 +123,12 @@ Character Wardrobe show progress; the item remains owned after later resets.
   Rules, exact time conversion, and authored geometry budget are verified by
   `tests/fireworks-rules.mjs`, `tests/fireworks-timeline.mjs` and
   `tests/fireworks-night-mesh.mjs`.
+
+Optional browser regressions (local test only; install Playwright separately):
+`VK_PREVIEW_DIST=/path/to/isolated/static/build node tests/fireworks-preview-browser.cjs mobile`
+(or `desktop`) exercises actual rendered input, pause, all score breaks,
+result and warm replay. Launch the private PGlite fixture bridge at port
+8788 using its documented environment variables, then
+`VK_BABYLON_JS=/path/to/local/babylon.js node tests/fireworks-match-browser.cjs`
+exercises actual simultaneous browser clients and verified checkpoint/result
+receipts. These use only synthetic local sessions; no production service.
