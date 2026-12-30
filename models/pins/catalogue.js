@@ -1,6 +1,6 @@
 // Shared pin catalogue and artwork. Both the live game and the public guide
 // use this module: add new metadata/art here (or to an imported collection).
-import {FIREWORK_REWARDS,KEY_SCORE} from '../fireworks/progression.js?v=progress1';
+import {FIREWORK_REWARDS} from '../fireworks/progression.js?v=piratestreasure1';
 import {characters,characterMasterPinId} from '../character-master/quest.js?v=1';
 import {hotelPin} from '../hotel-lobby/reception.js?v=1';
 import {caseysPin,caseysPinArt} from '../caseys/attendant.js?v=price50';
@@ -13,7 +13,7 @@ export const pinCatalog=Object.freeze({
  ...buyablePinsById,
  [alphaTesterPin.id]:alphaTesterPin,
  [mainStreetPin.id]:mainStreetPin,
- ...Object.fromEntries(FIREWORK_REWARDS.map(r=>[r.id,{id:r.id,name:r.label,subtitle:r.score?"Castle Fireworks · "+r.score.toLocaleString()+" points":r.golds?"Castle Fireworks · "+r.golds+" gold shows":"Castle Fireworks · Treasure chest",series:"Castle Games",rarity:"Game Exclusive",glyph:r.glyph,shape:r.chest?"shield":"round",colors:[r.color,"#33476d","#17253a"],tradeable:false,release:"Castle Fireworks game",acquisition:{kind:"game",location:"Castle Fireworks rooftop",unlock:r.score?`Reach ${r.score.toLocaleString("en-GB")} points in a completed show.`:r.golds?`Complete ${r.golds} gold-tier shows.`:`Score ${KEY_SCORE.toLocaleString("en-GB")} points to earn a Castle Key, then open the Castle Treasure Chest. Pin on first opening.`}}])),
+ ...Object.fromEntries(FIREWORK_REWARDS.map(r=>[r.id,{id:r.id,name:r.label,subtitle:r.score?"Castle Fireworks · "+r.score.toLocaleString()+" points":r.golds?"Castle Fireworks · "+r.golds+" gold shows":"Legacy · Castle Treasure Chest",series:"Castle Games",rarity:"Game Exclusive",glyph:r.glyph,shape:r.chest?"shield":"round",colors:[r.color,"#33476d","#17253a"],tradeable:false,release:"Castle Fireworks game",acquisition:{kind:r.chest?"unavailable":"game",location:r.chest?"Legacy Castle Treasure Chest":"Castle Fireworks rooftop",unlock:r.score?`Reach ${r.score.toLocaleString("en-GB")} points in a completed show.`:r.golds?`Complete ${r.golds} gold-tier shows.`:"Retired first-opening reward from the original Castle Fireworks treasure chest. Existing owners keep it."}}])),
 
  "castle-fireworks-game-pin":{id:"castle-fireworks-game-pin",name:"Castle Fireworks",subtitle:"Castle Fireworks · First completed show",series:"Castle Games",rarity:"Game Exclusive",glyph:"✦",shape:"shield",colors:["#ffe7a7","#4e6eaf","#132444"],tradeable:false,release:"Castle Fireworks game",acquisition:{kind:"game",location:"Castle Fireworks rooftop",unlock:"Complete your first Castle Fireworks show."}},
  "disney-co-toy-pin":{id:"disney-co-toy-pin",name:"Disney & Co. Toy Shop",subtitle:"Main Street · Toys & Fairground",series:"Main Street Memories",rarity:"Open Edition",glyph:"🎈",shape:"shield",colors:["#f7d78d","#85494c","#305c67"],tradeable:true,release:"Disney & Co.",price:OPEN_EDITION_PIN_PRICE},

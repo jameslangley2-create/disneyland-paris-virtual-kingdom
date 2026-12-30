@@ -14,14 +14,15 @@ export const SOCIAL_ROOMS=Object.freeze({
  'boutique':box(500,0,10,9),
  'disney-co':box(550,0,10,9),
  'candy-palace':box(600,0,10,9),
+ 'pirates-treasure-room':box(660,0,13.35,13.35,4),
  'fireworks-rooftop':Object.freeze({minX:-9.5,maxX:9.5,minZ:-8.33,maxZ:4.83,maxY:3.1})
 });
 export const knownRoom=room=>typeof room==='string'&&Object.hasOwn(SOCIAL_ROOMS,room);
-export const roomForWorld=world=>world?.castleTour?.active==='gallery'?'castle-gallery':world?.castleTour?.active==='cavern'?'castle-cavern':world?.lobby?.inside?'hotel-lobby':world?.caseys?.inside?'caseys':world?.storybook?.inside?'storybook':world?.emporium?.inside?'emporium':world?.boutique?.inside?'boutique':world?.disneyCo?.inside?'disney-co':world?.candy?.inside?'candy-palace':null;
+export const roomForWorld=world=>world?.pirates?.inside?'pirates-treasure-room':world?.castleTour?.active==='gallery'?'castle-gallery':world?.castleTour?.active==='cavern'?'castle-cavern':world?.lobby?.inside?'hotel-lobby':world?.caseys?.inside?'caseys':world?.storybook?.inside?'storybook':world?.emporium?.inside?'emporium':world?.boutique?.inside?'boutique':world?.disneyCo?.inside?'disney-co':world?.candy?.inside?'candy-palace':null;
 export const maxSocialY=zone=>knownRoom(zone)?SOCIAL_ROOMS[zone].maxY:3.1;
 export function inSocialRoom(p,room){
  const b=knownRoom(room)?SOCIAL_ROOMS[room]:null;
- return !!b&&!!p&&[p.x,p.y,p.z].every(Number.isFinite)&&p.x>=b.minX&&p.x<=b.maxX&&p.z>=b.minZ&&p.z<=b.maxZ&&p.y>=0&&p.y<=b.maxY;
+ return !!b&&!!p&&[p.x,p.y,p.z].every(Number.isFinite)&&(room!=='pirates-treasure-room'||Math.hypot(p.x-660,p.z)<=13.55)&&p.x>=b.minX&&p.x<=b.maxX&&p.z>=b.minZ&&p.z<=b.maxZ&&p.y>=0&&p.y<=b.maxY;
 }
 export function socialGroundY(zone,x,z){
  if(zone==='fireworks-rooftop')return rooftopFloor(x,z);

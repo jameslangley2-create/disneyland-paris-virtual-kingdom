@@ -1,0 +1,75 @@
+const rom=["","I","II","III","IV","V"];
+function bounded(promise,ms=20000){let timer;return Promise.race([Promise.resolve(promise),new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error("request_timeout")),ms);})]).finally(()=>clearTimeout(timer));}
+export function describePiratesReward(opening,pinLabel=id=>id,wearLabel=id=>id){
+ if(!opening)return "";
+ const bits=[];if(opening.coins>0)bits.push(opening.coins+" Park Coins");
+ if(opening.pinId)bits.push(pinLabel(opening.pinId)||"A collectible pin");
+ if(opening.wearId)bits.push(wearLabel(opening.wearId)||"Exclusive wearable");
+ return bits.join(" + ")||"Treasure collected";
+}
+export function nextPiratesTime(nextAt){
+ if(!nextAt)return "Resets daily at midnight (UK)";
+ const d=new Date(nextAt);if(!Number.isFinite(+d))return "Resets daily at midnight (UK)";
+ return "Next opening: "+new Intl.DateTimeFormat("en-GB",{timeZone:"Europe/London",weekday:"short",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).format(d)+" UK";
+}
+// UI owns presentation only. No optimistic debit, random draw or grant.
+export function createPiratesTreasureUI({host,onRead,onOpen,onAnimate,onLock=()=>{},onUnlock=()=>{},pinLabel,wearLabel,rewardArtwork=()=>null}){
+ const panel=document.createElement("section");panel.className="pirates-treasure-dialog hidden";panel.setAttribute("role","dialog");panel.setAttribute("aria-modal","true");panel.setAttribute("aria-labelledby","pirates-dialog-title");
+ panel.innerHTML='<div class="pirates-treasure-card"><small>THE PIRATES TREASURE ROOM</small><h2 id="pirates-dialog-title">Choose your treasure</h2><p class="pirates-treasure-copy" role="status" aria-live="polite"></p><div class="pirates-reward-visual" hidden></div><div class="pirates-odds"><span><b>80%</b> · 100 coins</span><span><b>18%</b> · 250 coins + an unowned pin (if available)</span><span><b>2%</b> · Pirate Treasure Hat <small>(rare instead if already owned)</small></span></div><p class="pirates-treasure-balance"></p><button type="button" class="pirates-primary">Use one key</button><button type="button" class="pirates-secondary">Cancel</button></div>';
+ host.append(panel);const title=panel.querySelector("h2"),copy=panel.querySelector(".pirates-treasure-copy"),bal=panel.querySelector(".pirates-treasure-balance"),primary=panel.querySelector(".pirates-primary"),secondary=panel.querySelector(".pirates-secondary"),visual=panel.querySelector(".pirates-reward-visual");
+ const hud=document.createElement("aside");hud.className="pirates-treasure-hud hidden";hud.setAttribute("aria-live","polite");host.append(hud);
+ let progress=null,inside=false,selected=null,busy=false,visible=false,serial=0,mode="offer",lastFetch=0,pendingRead=null,unavailable=false;
+ const label=()=>progress?progress.keys+" treasure key"+(progress.keys===1?"":"s")+" · "+(progress.openedToday?"Opened today":progress.available?"1 opening available today":"No key available"):"Checking treasure keys…";
+ function syncHud(){hud.classList.toggle("hidden",!inside);hud.textContent=unavailable?"Treasure service unavailable · tap a chest to retry":label();}
+ function show(){visible=true;panel.classList.remove("hidden");host.classList.add("pirates-dialog-open");onLock();secondary.focus({preventScroll:true});}
+ function hide(){if(busy)return;visible=false;panel.classList.remove("pirates-revealing");panel.classList.add("hidden");host.classList.remove("pirates-dialog-open");onUnlock();}
+ function statusText(){return progress?label()+"\n"+nextPiratesTime(progress.nextAt):"Key balance currently unavailable.";}
+ function render(){
+   syncHud();if(!visible)return;panel.classList.toggle("pirates-revealing",busy&&mode==="animate");
+   visual.hidden=true;visual.replaceChildren();title.textContent=selected?"Treasure Chest "+rom[selected]:"Pirates Treasure Room";
+   bal.textContent=statusText();secondary.disabled=busy;primary.disabled=busy;
+   secondary.textContent=busy?"Please wait…":"Close";primary.hidden=false;
+   if(busy){title.textContent=mode==="animate"?"Treasure revealed!":"Opening chest…";copy.textContent=mode==="animate"?"Your rewards are secured to your account.":"Checking your key and opening allowance. Do not close this window.";primary.hidden=true;return;}
+   if(mode==="error"){copy.textContent="Connection interrupted. No reward is calculated here. Retry safely: a completed opening restores the same result without consuming a second key.";primary.textContent="Retry safely";return;}
+   if(progress?.openedToday&&progress.opening){title.textContent="Today's treasure · Chest "+rom[progress.opening.chestNumber];copy.textContent=describePiratesReward(progress.opening,pinLabel,wearLabel)+". Your treasure is saved to your account.";
+     const rarity=document.createElement("strong");rarity.className="pirates-reward-rarity "+progress.opening.kind;rarity.textContent=({normal:"NORMAL",rare:"RARE",ultra:"ULTRA RARE"})[progress.opening.kind]||"TREASURE";
+     visual.append(rarity);const art=rewardArtwork(progress.opening);if(art instanceof Node)visual.append(art);visual.hidden=false;primary.hidden=true;return;}
+   if(!progress){copy.textContent=unavailable?"Treasure service is temporarily unavailable. Please try again.":"Checking your account…";primary.textContent="Retry";primary.disabled=!!pendingRead;return;}
+   if(!progress.available){copy.textContent=progress.openedToday?"You have already opened your chest today. Come back after the daily reset.":"Earn a treasure key before opening a chest. All five chests use the same odds.";primary.hidden=true;return;}
+   copy.textContent="Use one treasure key to open chest "+rom[selected]+". Each account can open one chest per UK calendar day. All five chests share identical odds.";primary.textContent="Use 1 key · Chest "+rom[selected];secondary.textContent="Cancel";
+ }
+ async function refresh(){
+   if(pendingRead)return pendingRead;
+   const at=serial;lastFetch=Date.now();
+   const work=bounded(Promise.resolve().then(onRead)).then(value=>{if(inside&&at===serial){progress=value;unavailable=!value;}}).catch(()=>{if(inside&&at===serial)unavailable=true;}).finally(()=>{if(pendingRead===work)pendingRead=null;if(inside&&at===serial)render();});
+   pendingRead=work;return work;
+ }
+ async function confirm(){
+   if(busy||!inside||!selected)return;
+   if(!progress&&mode!=="error"){await refresh();return;}
+   if(mode!=="error"&&!progress?.available)return;
+   busy=true;mode="pending";render();const at=serial,chest=selected;
+   try{
+     const r=await bounded(Promise.resolve().then(()=>onOpen(chest)));if(at!==serial||!inside)return;
+     if(!r?.progress||!["opened","already_opened","no_key"].includes(r.status))throw Error("unavailable");
+     progress=r.progress;unavailable=false;
+     if((r.status==="opened"||r.status==="already_opened")&&r.reward){
+       selected=r.reward.chestNumber;mode="animate";render();
+       // The RPC result is authoritative and has already been applied. Closing
+       // or a failed animation cannot alter reward ownership.
+       try{await onAnimate(r.reward);}catch{}
+       if(at!==serial||!inside)return;
+     }
+     busy=false;mode="offer";render();
+   }catch{if(at===serial&&inside){busy=false;mode="error";unavailable=true;render();}}
+ }
+ primary.addEventListener("click",confirm);secondary.addEventListener("click",hide);
+ panel.addEventListener("keydown",e=>{if(e.key==="Escape"){e.preventDefault();e.stopPropagation();hide();}if(e.key==="Tab"){const focusable=[primary,secondary].filter(b=>!b.hidden&&!b.disabled);if(focusable.length){e.preventDefault();focusable[(focusable.indexOf(document.activeElement)+(e.shiftKey?-1:1)+focusable.length)%focusable.length].focus();}}});
+ return {
+  enter(){inside=true;serial++;progress=null;unavailable=false;mode="offer";busy=false;visible=false;pendingRead=null;syncHud();refresh();},
+  exit(){if(busy)return false;inside=false;serial++;hide();hud.classList.add("hidden");progress=null;return true;},
+  select(chest){if(!inside||busy||!Number.isInteger(chest)||chest<1||chest>5)return false;selected=chest;mode="offer";show();render();if(!progress||Date.now()-lastFetch>30000)refresh();return true;},
+  tick(){if(inside&&!busy&&Date.now()-lastFetch>60000)refresh();},
+  get isOpen(){return visible;},get isBusy(){return busy;},get progress(){return progress;},get selected(){return selected;}
+ };
+}

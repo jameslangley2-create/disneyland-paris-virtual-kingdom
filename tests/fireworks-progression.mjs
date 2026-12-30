@@ -6,16 +6,17 @@ a=completeProgress(a.progress,11000);assert.deepEqual(a.newPins,['fireworks-bron
 a=completeProgress(a.progress,19000);assert.deepEqual(a.newPins,['fireworks-silver-medal']);
 a=completeProgress(a.progress,27000);assert.deepEqual(a.newPins,['fireworks-gold-medal']);assert(!a.keyAwarded);
 a=completeProgress(a.progress,KEY_SCORE-1);assert(!a.keyAwarded);assert.equal(a.progress.keys,0);
-a=completeProgress(a.progress,KEY_SCORE);assert(a.keyAwarded);assert.equal(a.progress.keys,1);
-a=completeProgress(a.progress,KEY_SCORE);assert(!a.newBest);assert(a.keyAwarded);assert.equal(a.progress.keys,2);
-let chest=openTreasure(a.progress,1);assert.equal(chest.status,'opened');assert.equal(chest.coinsAwarded,25);assert(chest.pinAwarded);assert.equal(chest.progress.keys,1);
-let retry=openTreasure(chest.progress,1);assert.equal(retry.status,'already_claimed');assert.equal(retry.coinsAwarded,0);assert.equal(retry.progress.keys,1);
-assert.equal(openTreasure(chest.progress,3).status,'invalid');
-chest=openTreasure(chest.progress,2);assert.equal(chest.status,'opened');assert(!chest.pinAwarded);assert.equal(chest.progress.keys,0);assert.equal(openTreasure(chest.progress,3).status,'no_key');
-for(let i=0;i<6;i++)chest=completeProgress(chest.progress,27000);
-assert.equal(chest.progress.goldShows,10);assert(chest.progress.pins.includes('fireworks-champion-pin'));assert.equal(chest.progress.pins.length,FIREWORK_REWARDS.length);
-assert.deepEqual(completeProgress(chest.progress,27000).newPins,[]);
+a=completeProgress(a.progress,KEY_SCORE);assert(!a.keyAwarded);assert.equal(a.progress.keys,0);
+a=completeProgress(a.progress,KEY_SCORE);assert(!a.newBest);assert(!a.keyAwarded);assert.equal(a.progress.keys,0);
+// Local practice must never mint a ranked key or new chest reward.
+for(let i=0;i<8;i++)a=completeProgress(a.progress,36000);
+assert.equal(a.progress.keys,0);assert(a.progress.pins.includes('fireworks-champion-pin'));assert(!a.progress.pins.includes('fireworks-treasure-pin'));
+assert.deepEqual(completeProgress(a.progress,27000).newPins,[]);
 assert.throws(()=>completeProgress(p,36001));
-let prior=completeProgress({best:33000,hasPlayed:true},0);assert.equal(prior.progress.best,33000);assert.equal(prior.newPins.length,3);assert.equal(prior.progress.keys,0);
+let prior=completeProgress({best:33000,hasPlayed:true,shows:8,goldShows:5,keys:3,chestsOpened:2,pins:['fireworks-treasure-pin']},0);
+assert.equal(prior.progress.best,33000);assert.equal(prior.newPins.length,3);assert.equal(prior.progress.keys,3);assert(prior.progress.pins.includes('fireworks-treasure-pin'));
+const retired=openTreasure(prior.progress,3);assert.equal(retired.status,'invalid');assert.equal(retired.coinsAwarded,0);assert.equal(retired.pinAwarded,false);assert.equal(retired.progress.keys,3);
+assert(FIREWORK_REWARDS.find(x=>x.id==='fireworks-treasure-pin').retired);
 assert.equal(normalizeProgress({shows:1,goldShows:8,keys:99,chestsOpened:0}).keys,1);
-console.log('PASS personal best, all three score medals, ten-gold champion, repeat keys, deterministic chest and idempotent claim, persisted prior best');
+assert.equal(normalizeProgress({keyEarnedToday:true,nextKeyAt:'2026-12-31T00:00:00Z'}).keyEarnedToday,true);
+console.log('PASS local practice no keys/treasure, first pin & medal continuity, legacy pin and bank preserved, daily marker parsing');

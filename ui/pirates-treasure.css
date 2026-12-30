@@ -1,0 +1,20 @@
+.pirates-treasure-hud{position:absolute;z-index:5;top:16%;left:12px;max-width:min(290px,48vw);background:#162934eb;color:#ffe3a1;border:1px solid #bb9455;border-radius:10px;padding:9px 13px;font:600 12px/1.35 "DM Sans",sans-serif;box-shadow:0 4px 16px #0007;pointer-events:none}
+.pirates-treasure-dialog{position:absolute;inset:0;z-index:35;display:flex;align-items:center;justify-content:center;padding:18px;background:#071018a8}
+.pirates-treasure-dialog.hidden,.pirates-treasure-hud.hidden{display:none}
+.pirates-treasure-card{width:min(510px,100%);max-height:84vh;overflow:auto;background:linear-gradient(150deg,#1e3949,#122734 80%);border:2px solid #d4ae6b;border-radius:18px;padding:25px;color:#f9e5be;box-shadow:0 22px 75px #000a;text-align:center}
+.pirates-treasure-card>small{font:700 11px "DM Sans",sans-serif;letter-spacing:1.3px;color:#e5bb76}
+.pirates-treasure-card h2{font:700 28px Georgia,serif;margin:10px 0 13px;color:#ffe3a0}
+.pirates-treasure-card p{font:500 15px/1.5 "DM Sans",sans-serif;white-space:pre-line}
+.pirates-odds{display:grid;gap:7px;text-align:left;background:#08172299;border:1px solid #80643c;border-radius:10px;padding:12px 15px;margin:14px 0;color:#f6e3ba;font:500 13px "DM Sans",sans-serif}
+.pirates-odds b{color:#ffcf78;display:inline-block;min-width:32px}
+.pirates-treasure-balance{color:#e4c58f;font-size:13px!important}
+.pirates-treasure-card button{width:100%;padding:12px;border-radius:9px;font:700 14px "DM Sans",sans-serif;cursor:pointer;margin-top:7px;touch-action:manipulation}
+.pirates-primary{background:#edc574;border:1px solid #f6df9d;color:#152733}
+.pirates-secondary{background:#152733;color:#f1d8a4;border:1px solid #9e8455}.pirates-treasure-card button:disabled{opacity:.55;cursor:default}
+.pirates-treasure-card button[hidden]{display:none}
+#game-shell.pirates-dialog-open #pirates-action{display:none!important}
+@media(max-width:520px){.pirates-treasure-hud{top:14%;left:8px;max-width:46vw;font-size:10px;padding:7px 9px}.pirates-treasure-card{padding:18px}.pirates-treasure-card h2{font-size:24px}.pirates-treasure-card p{font-size:13px}}
+
+.pirates-treasure-dialog.pirates-revealing{background:transparent;align-items:flex-start;pointer-events:none;padding-top:18px}.pirates-revealing .pirates-treasure-card{width:auto;max-width:80%;padding:12px 20px;background:#122734dc}.pirates-revealing .pirates-treasure-card>small,.pirates-revealing .pirates-odds,.pirates-revealing .pirates-treasure-balance,.pirates-revealing button{display:none}.pirates-revealing .pirates-treasure-card h2{font-size:21px;margin:0}.pirates-revealing .pirates-treasure-card p{font-size:12px;margin:5px 0 0}
+
+.pirates-odds small{display:block;margin-left:35px;color:#cab892;font-size:11px}.pirates-reward-visual{display:grid;justify-items:center;gap:8px;margin:8px auto 12px}.pirates-reward-visual[hidden]{display:none}.pirates-reward-visual svg,.pirates-reward-visual .pin-art{width:105px;height:105px;max-width:100%;object-fit:contain}.pirates-reward-rarity{font:800 12px "DM Sans",sans-serif;letter-spacing:1.7px;padding:5px 9px;border-radius:6px;background:#203744;color:#eed8ae}.pirates-reward-rarity.rare{background:#174c62;color:#a4e8f0}.pirates-reward-rarity.ultra{background:#503372;color:#f5d693}

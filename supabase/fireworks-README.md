@@ -65,3 +65,11 @@ private bounded streak. The fifth perfect run grants the non-purchasable
 and personal bests are not backfilled. The canonical wardrobe sanitizer gates
 equip by ownership, and the approved social cosmetic allowlist includes the
 new style. No other currency, pin, key or medal reward changes.
+
+## Pirates Treasure Room (2026-12-30)
+
+The earliest server-verified ranked score of at least 30,000 each UK calendar day grants one Castle Key. `last_qualifying_key_day` is persisted independently of replay retention. The migration seeds the calendar marker from retained verified results and best records without changing existing keys, coins or ownership. Existing key balances appear in the Backpack. The old rooftop redemption RPC is retired without deleting the old treasure pin or ownership.
+
+`vk_pirates_treasure_progress()` reads the signed-in guest’s day, balance and immutable opening receipt. `vk_pirates_treasure_open(p_chest integer)` takes only chest 1–5 and serializes with other account economy operations; it uses a secure server-side unbiased draw and a daily primary key. All chest choices have identical odds: 80% 100 coins, 18% 250 coins plus a randomly selected unowned standard eligible pin if available, 2% Pirate Treasure Hat (`wear:pirate-treasure-hat`); repeats of the owned hat convert to rare. No account can open twice in a UK calendar day, even after a lost response, and all previous rewards are retained. Existing legacy Castle Treasure pin is unavailable for new awards. The client cannot roll, debit, grant or reroll a prize. No paid chances or purchases.
+
+The walkable room uses the private economy RPCs and shared room-scoped social presence; the same per-player chests remain available to other accounts. The 22-pin eligibility list in `models/pirates-treasure/protocol.js` mirrors the server allowlist; future changes require updating both.

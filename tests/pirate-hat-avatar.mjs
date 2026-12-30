@@ -1,0 +1,51 @@
+import assert from 'node:assert/strict';
+import {createRequire} from 'node:module';
+import {readFile} from 'node:fs/promises';
+import {resolve} from 'node:path';
+import {clothing,kits,owned,equip,buyClothing} from '../wardrobe.js';
+import {PIRATE_TREASURE_HAT_ID as id,PIRATE_TREASURE_HAT_STYLE as style} from '../models/guest/pirate-treasure-hat.js';
+import {PIRATE_HAT_ART} from '../models/guest/pirate-treasure-hat-art.js';
+const require=createRequire(import.meta.url);
+const B=globalThis.BABYLON=require(process.env.BABYLON_LOCAL_JS?resolve(process.env.BABYLON_LOCAL_JS):'babylonjs');
+const nativeFetch=globalThis.fetch;globalThis.fetch=async url=>new Response(await readFile(new URL(url)));
+const {createExplorer}=await import('../avatar.js');
+const studio=await import('../models/guest/stylised.js');
+const {createPeerAvatar,normalizePeerAppearance}=await import('../online/peer-avatar.js');
+const {normalizePublicCharacter}=await import('../online/public-profile.js');
+assert.equal(clothing[id][0],'hat');assert.equal(clothing[id][1],style);assert.equal(clothing[id][3],0);assert(PIRATE_HAT_ART.includes('#963953'));
+const a={...studio.defaults,gender:'male',face:'oval',glasses:'none',beard:'none',hairStyle:'classic',starter:'park'};
+equip(a,kits[0].items,{hat:'none'});
+const state={avatar:a,ownedItems:[],discoveries:new Set(),coins:99999};
+assert(!owned(state).includes(id));assert(!buyClothing(state,id));equip(a,owned(state),{...a,hat:style});assert.notEqual(a.hat,style);
+state.ownedItems.push('wear:'+id);equip(a,owned(state),{...a,hat:style});assert.equal(a.hat,style);
+const e=new B.NullEngine(),scene=new B.Scene(e),model=createExplorer(scene,new B.TransformNode('guest',scene),a,false,studio);
+const hatMeshes=()=>model.meshes.filter(m=>m.metadata?.pirateTreasureHat);
+const all=hatMeshes();assert.equal(all.length,9);
+const fullTotal=all.reduce((n,m)=>n+m.getTotalVertices(),0);assert(fullTotal<24000,'material batched mesh budget');
+for(const m of all){
+ assert(m.isEnabled(),m.name);assert.equal(m.parent.parent,model.head);
+ assert(m.getVerticesData(B.VertexBuffer.PositionKind).every(Number.isFinite));assert(m.getIndices().every(i=>i>=0&&i<m.getTotalVertices()));assert(m.getTotalVertices()>9);
+ assert(m.getVerticesData(B.VertexBuffer.NormalKind).every(Number.isFinite));
+}
+const hairy=/^avatar-(swept-quiff|swept-lock|part|soft-curl|high-curls|swept-coil|textured-tousle|double-bun|hair-bun|bun-wrap|groom-)/;
+for(const gender of ['male','female'])for(const face of ['oval','round','angular'])for(const hairStyle of ['classic','long','bun','spiky','curly','crop','bob','ponytail','side part','twin buns','curly bob','long curls','high curls','textured crop','taper fade','slick back','layered waves','buzz cut','bald']){
+ model.apply({...a,hat:style,gender,face,hairStyle});
+ assert.equal(hatMeshes().length,all.length,'no duplicate hat');
+ assert(all.every(m=>m.isEnabled()),gender+' '+face+' '+hairStyle);
+ assert(model.meshes.filter(m=>hairy.test(m.name)).every(m=>!m.isEnabled()),'bulky crown hair clipped '+hairStyle);
+}
+model.apply({...a,hat:'none'});assert(all.every(m=>!m.isEnabled()));
+model.apply({...a,hat:'fireworks champion hat'});assert(all.every(m=>!m.isEnabled()));assert(model.meshes.filter(m=>m.metadata?.fireworksChampionHat).every(m=>m.isEnabled()));
+model.apply({...a,hat:'round ears'});assert(all.every(m=>!m.isEnabled()));assert(model.meshes.filter(m=>m.name==='avatar-round-ear').every(m=>m.isEnabled()));
+model.apply(a);model.wave();for(let i=0;i<10;i++)model.updatePose(.05,3,false,false);
+for(const m of all)assert(m.computeWorldMatrix(true).asArray().every(Number.isFinite));
+const peer=createPeerAvatar(scene,{...a,hat:'none'},()=>{},{studio,highDetail:true});peer.applyLook(a);
+const peerHat=peer.root.getChildMeshes().filter(m=>m.metadata?.pirateTreasureHat);assert.equal(peerHat.length,all.length);assert(peerHat.every(m=>m.isPickable&&m.actionManager&&m.isEnabled()));
+assert.equal(normalizePeerAppearance(a).hat,style);
+const publicId='b8c20000-0000-4000-8000-000000000001';
+assert.equal(normalizePublicCharacter({status:'ok',id:publicId,nickname:'Guest',look:a},publicId).avatar.hat,style);
+peer.applyLook({...a,hat:'none'});assert(peerHat.every(m=>!m.isEnabled()));peer.dispose();
+const simple=createExplorer(scene,new B.TransformNode('simple',scene),a,true,null),simpleHat=simple.meshes.filter(m=>m.metadata?.pirateTreasureHat);
+assert.equal(simpleHat.length,9);assert(simpleHat.every(m=>m.isEnabled()));const simpleTotal=simpleHat.reduce((n,m)=>n+m.getTotalVertices(),0);assert(simpleTotal<fullTotal);
+scene.dispose();e.dispose();globalThis.fetch=nativeFetch;
+console.log('PASS owned-only hat, all 114 head/hair variants, local/peer/profile normalization, exact animated picking, preserved ears/champion hat, '+fullTotal+' high-detail and '+simpleTotal+' reduced vertices.');

@@ -73,9 +73,11 @@ queues or remote avatars. Game rules, rewards, pins and leaderboard are unchange
   the existing 15-second server cooldown shown as a countdown.
 - First-play pin remains. Score thresholds 11,000 / 19,000 / 27,000 unlock
   bronze / silver / gold collectible medal pins (each unique).
-- Each verified show at 30,000 or higher earns one Castle Key. Open a
-  treasure chest from the Rewards panel for 25 park coins, with the unique
-  Castle Treasure pin on the first opening. Rewards are fixed, not random.
+- The first verified ranked show at 30,000 or higher each Europe/London
+  calendar day earns one Castle Key. Previously banked keys remain owned.
+  Redeem a key at the Pirates Treasure Room (temporary Fantasyland portal);
+  one daily opening. The original rooftop chest and first-opening pin are
+  retired; existing ownership is preserved.
 - Ten gold shows (27,000+) since the progression release earn the Fireworks
   Champion pin. Personal best is retained across sessions; previous best
   scores count toward the medal collection on the next completed show.
@@ -84,7 +86,7 @@ queues or remote avatars. Game rules, rewards, pins and leaderboard are unchange
   and server-authoritative. Guest progress never transfers to an account.
 - Scoring protocol and 75-second show are unchanged. The server derives all
   rewards from the validated replay, locks the account, and makes both run
-  completion and sequential chest claims idempotent. The casual leaderboard
+  completion and daily chest claims idempotent. The casual leaderboard
   retains the existing browser-trust limitation documented in the backend.
 
 ## Fireworks Champion Hat
@@ -93,5 +95,5 @@ points; all 36 flawless hits) unlock the exclusive wardrobe item once.
 A nonperfect ranked completion, abort or expiry resets the streak. A fresh
 UI visit abandons any outstanding ranked token, rather than silently
 restarting it. Practice/local preview cannot advance this reward. Existing
-medals, keys, chest and coin awards are unchanged. The Rewards card and
+medals and coin awards are unchanged; daily key rules are documented above. The Rewards card and
 Character Wardrobe show progress; the item remains owned after later resets.

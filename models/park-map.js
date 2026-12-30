@@ -16,6 +16,7 @@ export function parkMapProjection(w,h,bounds,player,zoom=1,mini=false,pan=null){
 }
 export function mapZoneName(world){
   const {x,z}=world.player.position;
+  if(world.pirates?.inside)return "PIRATES TREASURE ROOM";
   if(world.castleTour?.active==="gallery")return "CASTLE GALLERY";
   if(world.castleTour?.active==="cavern")return "DRAGON’S LAIR";
   if(world.lobby?.inside)return "HOTEL LOBBY";

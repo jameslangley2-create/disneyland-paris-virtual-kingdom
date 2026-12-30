@@ -15,6 +15,7 @@ export const clothing={
  red:["shoes","high tops","Red high-tops",50],
  "stitch-ears":["hat","stitch ears","Stitch ears · Character Master",0],
  "fireworks-champion-hat":["hat","fireworks champion hat","Fireworks Champion Hat",0],
+ "pirate-treasure-hat":["hat","pirate tricorn","Pirate Treasure Hat",0],
  hoodie:["outfitStyle","hoodie","Esplanade hoodie",0,"#207577"],
  roses:["hat","rose ears","Rose ears",85],
  navy:["hat","navy cap","Navy cap",35],

@@ -1,0 +1,25 @@
+// Canonical client-side description of the ordinary treasure reward pool.
+// The backend enforces the same explicit list, current pin-catalogue stock,
+// server-owned inventory and daily ledger. This module never rolls rewards.
+export const PIRATE_TREASURE_PIN_IDS=Object.freeze([
+ "vmk-aladdin-pin","vmk-alice-wonderland-pin","vmk-autopia-pin","vmk-blank-pin","vmk-cinderella-pin","vmk-disney-mgm-studio-pin","vmk-animal-kingdom-pin","vmk-california-adventure-pin","vmk-dumbo-pin","vmk-epcot-pin","vmk-fantasyland-castle-pin","vmk-hong-kong-fantasyland-pin","vmk-hong-kong-main-street-pin","main-street-usa-pin","disney-co-toy-pin","candy-palace-pin","caseys-hotdog-pin","storybook-store-pin","castle-pin","cafe-pin","gifts-pin","bakery-pin"
+]);
+export const PIRATE_TREASURE_HAT_ID="pirate-treasure-hat";
+export const PIRATE_TREASURE_HAT_STYLE="pirate tricorn";
+export const PIRATE_TREASURE_ODDS=Object.freeze({normal:80,rare:18,ultra:2});
+export const PIRATE_TREASURE_CHESTS=5;
+const pool=new Set(PIRATE_TREASURE_PIN_IDS);
+export function validPiratesChest(n){return Number.isInteger(n)&&n>=1&&n<=PIRATE_TREASURE_CHESTS;}
+export function normalizePiratesTreasureOpening(value){
+ if(value===null)return null;
+ if(!value||!validPiratesChest(value.chestNumber)||!["normal","rare","ultra"].includes(value.kind)||!Number.isInteger(value.coins))throw Error("invalid_pirate_opening");
+ const {kind,coins,pinId,wearId,chestNumber}=value;
+ if(kind==="normal"&&(coins!==100||pinId!==null||wearId!==null)||kind==="rare"&&(coins!==250||pinId!==null&&!pool.has(pinId)||wearId!==null)||kind==="ultra"&&(coins!==0||pinId!==null||wearId!==PIRATE_TREASURE_HAT_ID))throw Error("invalid_pirate_reward");
+ return {kind,coins,pinId,wearId,chestNumber};
+}
+export function normalizePiratesTreasureProgress(value){
+ if(!value||!Number.isSafeInteger(value.keys)||value.keys<0||typeof value.openedToday!=="boolean"||typeof value.available!=="boolean"||typeof value.day!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(value.day)||typeof value.nextAt!=="string"||!Number.isFinite(Date.parse(value.nextAt)))throw Error("invalid_pirate_progress");
+ const opening=normalizePiratesTreasureOpening(value.opening);
+ if(value.openedToday!==!!opening||value.available!==(!value.openedToday&&value.keys>0))throw Error("invalid_pirate_state");
+ return {keys:value.keys,openedToday:value.openedToday,available:value.available,day:value.day,nextAt:value.nextAt,opening};
+}

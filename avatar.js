@@ -1,3 +1,4 @@
+import {PIRATE_TREASURE_HAT_STYLE,buildPirateTreasureHat} from "./models/guest/pirate-treasure-hat.js?v=1";
 import {FIREWORKS_CHAMPION_HAT_STYLE,buildFireworksChampionHat} from "./models/guest/fireworks-champion-hat.js?v=1";
 // Original Blender meshes, exported in joint-local coordinates by models/explorer.py.
 // Read only the tightly packed position/index streams used by this asset. Keep
@@ -1040,7 +1041,7 @@ export function createExplorer(scene, player, appearance, simple = false, studio
   }
   root.scaling.set(simple?.84:.83,simple?1:.965,simple?.93:.94);
   skinHead.position.y=2.59;
-  let championHat=null;
+  let championHat=null,pirateHat=null;
   function dress(a){
     face.apply(a);
     textile(pants,a.bottoms==="jeans"?denim:wool);
@@ -1063,6 +1064,16 @@ export function createExplorer(scene, player, appearance, simple = false, studio
       }
     }
     championHat?.setEnabled(wearsChampion);
+    const wearsPirate=a.hat===PIRATE_TREASURE_HAT_STYLE;
+    if(wearsPirate&&!pirateHat){
+      pirateHat=buildPirateTreasureHat(B,scene,skinHead,{simple});
+      const peerAction=root.getChildMeshes().find(m=>m.isPickable&&m.actionManager)?.actionManager;
+      for(const mesh of pirateHat.meshes){
+        if(peerAction){mesh.isPickable=true;mesh.actionManager=peerAction;}
+        meshes.push(mesh);
+      }
+    }
+    pirateHat?.setEnabled(wearsPirate);
     iris.diffuseColor=color(({blue:"#457cb1",green:"#437449",brown:"#603823",grey:"#758391"})[a.eyes]||"#876338");
     cap.diffuseColor=color({"backwards cap":"#225193","red cap":"#b33042","green cap":"#216358"}[a.hat]||"#213964");
     const footwear=Object.hasOwn(footwearParts,a.shoes)?a.shoes:"trainers";
@@ -1076,7 +1087,7 @@ export function createExplorer(scene, player, appearance, simple = false, studio
       if(mesh.name==="avatar-cuff-button")mesh.setEnabled(!["letter","varsity","hoodie","breton","sweater"].includes(a.outfitStyle));
       if(mesh.name==="avatar-thigh")mesh.material=["shorts","skirt"].includes(a.bottoms)?skin:pants;
       if(mesh.name==="avatar-trouser-crease")mesh.setEnabled(a.bottoms==="chinos");
-      if((a.hat?.endsWith("cap")||a.hat==="safari")&&/^avatar-(swept-quiff|swept-lock|part|soft-curl|high-curls|swept-coil|textured-tousle|double-bun|hair-bun|bun-wrap|groom-)/.test(mesh.name))mesh.setEnabled(false);
+      if((a.hat?.endsWith("cap")||a.hat==="safari"||wearsPirate)&&/^avatar-(swept-quiff|swept-lock|part|soft-curl|high-curls|swept-coil|textured-tousle|double-bun|hair-bun|bun-wrap|groom-)/.test(mesh.name))mesh.setEnabled(false);
       if(wearsChampion&&/^avatar-(high-curls|swept-coil|textured-tousle|double-bun|hair-bun|bun-wrap|groom-)/.test(mesh.name))mesh.setEnabled(false);
     }
   }

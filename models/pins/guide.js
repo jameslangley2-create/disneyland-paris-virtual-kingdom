@@ -1,6 +1,7 @@
 // Public, static read-only view built from the same registry and shop
 // definitions the live game uses. No accounts, wallet, inventory, or RPCs.
-import {pinCatalog,pinById} from './catalogue.js?v=pinguide1';
+import {PIRATE_TREASURE_PIN_IDS} from '../pirates-treasure/protocol.js?v=1';
+import {pinCatalog,pinById} from './catalogue.js?v=pirates1';
 import {catalogueFor,stores,shopFallbackOnly} from '../../ui/shop-catalogue.js?v=pinguide1';
 export const AVAILABILITY=Object.freeze({buyable:'In shops now',fallback:'Legacy / fallback shop',reward:'Earn in game',unavailable:'Not currently obtainable'});
 export function pinGuideEntries(){
@@ -15,18 +16,18 @@ export function pinGuideEntries(){
   }
  }
  return Object.values(pinCatalog).map(pin=>{
-  const offers=offersByPin.get(pin.id)??[],a=pin.acquisition;
+  const offers=offersByPin.get(pin.id)??[],a=pin.acquisition,treasureEligible=PIRATE_TREASURE_PIN_IDS.includes(pin.id);
   const availability=offers.some(o=>!o.fallbackOnly)?'buyable':offers.length?'fallback':a?.kind&&a.kind!=='unavailable'?'reward':'unavailable';
   const prices=[...new Set(offers.map(o=>o.price))].sort((a,b)=>a-b);
-  const places=[...new Set(offers.length?offers.map(o=>o.shop):a?.location?[a.location]:[])];
-  return {id:pin.id,pin,name:pin.name,rarity:pin.rarity,series:pin.series,release:pin.release,source:pin.artwork?.startsWith('./wiki-originals/')?'Wiki source artwork':'Virtual Kingdom artwork',availability,offers,prices,places,
+  const places=[...new Set([...(offers.length?offers.map(o=>o.shop):a?.location?[a.location]:[]),...(treasureEligible?['Pirates Treasure Room']:[])])];
+  return {id:pin.id,pin,name:pin.name,rarity:pin.rarity,series:pin.series,release:pin.release,source:pin.artwork?.startsWith('./wiki-originals/')?'Wiki source artwork':'Virtual Kingdom artwork',availability,offers,prices,places,treasureEligible,
    description:offers[0]?.detail??pin.subtitle??'',unlock:offers.length?null:a?.unlock??'No current shop or reward is listed.',rewardKind:availability==='reward'?a.kind:null};
  });
 }
 export function filterPins(entries,{query='',rarity='',series='',where='',origin='',availability='',sort='name'}={}){
  const words=String(query).toLocaleLowerCase('en-GB').trim().split(/\s+/).filter(Boolean);
  const list=entries.filter(e=>{
-  if(rarity&&e.rarity!==rarity||series&&e.series!==series||where&&!e.places.includes(where)||origin&&e.source!==origin||availability&&e.availability!==availability)return false;
+  if(rarity&&e.rarity!==rarity||series&&e.series!==series||where&&!e.places.includes(where)||origin&&e.source!==origin||availability&&e.availability!==availability&&!(availability==='reward'&&e.treasureEligible))return false;
   const text=[e.name,e.rarity,e.series,e.release,e.source,e.description,e.unlock,e.places.join(' '),AVAILABILITY[e.availability],...e.offers.map(o=>o.location)].join(' ').toLocaleLowerCase('en-GB');return words.every(w=>text.includes(w));
  });
  const byName=(a,b)=>a.name.localeCompare(b.name,'en-GB');

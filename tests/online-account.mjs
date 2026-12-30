@@ -25,7 +25,7 @@ assert.equal(await disabled.login('nobody@example.invalid','12345678'),null);
 assert.equal(await disabled.signOut(),false);
 const makeSession=id=>({user:{id},access_token:'mock session'});
 const empty=()=>({avatar:null,coins:250,pins:[],displayedPins:[],activePin:null,ownedItems:[],discoveries:[],meetGreetings:[],version:1});
-let session=null,callback=null,actions=[],rpcCalls=[],profile=empty(),defer=null,signInFailure=false,fireProgress={best:36000,hasPlayed:true,shows:8,goldShows:6,keys:1,chestsOpened:1,pins:[],perfectStreak:4,championHatOwned:false},fireResult=null;
+let session=null,callback=null,actions=[],rpcCalls=[],profile=empty(),defer=null,signInFailure=false,fireProgress={best:36000,hasPlayed:true,shows:8,goldShows:6,keys:1,chestsOpened:1,pins:[],perfectStreak:4,championHatOwned:false,keyEarnedToday:false,nextKeyAt:'2026-12-31T00:00:00Z'},fireResult=null,pirateProgress={day:'2026-12-30',nextAt:'2026-12-31T00:00:00Z',keys:1,openedToday:false,available:true,opening:null},pirateResult=null;
 const client={
  auth:{
   onAuthStateChange(fn){callback=fn;queueMicrotask(()=>fn('INITIAL_SESSION',session));return {data:{subscription:{unsubscribe(){callback=null;}}}};},
@@ -39,6 +39,8 @@ const client={
  async rpc(name,args){
    rpcCalls.push({name,args});
    if(defer){const wait=defer;defer=null;await wait;}
+   if(name==='vk_pirates_treasure_progress')return {data:pirateProgress};
+   if(name==='vk_pirates_treasure_open')return {data:pirateResult};
    if(name==='vk_fireworks_progress')return {data:fireProgress};
    if(name==='vk_fireworks_complete')return {data:fireResult};
    if(name==='vk_get_profile')return {data:{...profile,unexpected_secret:'never forward'}};
@@ -69,6 +71,17 @@ profile={...profile,ownedItems:['wear:fireworks-champion-hat'],version:profile.v
 fireResult={...fireResult,profile,score:36000,tier:'gold',coinsAwarded:100,keyAwarded:true,championHatAwarded:true,progress:{...fireProgress,perfectStreak:5,championHatOwned:true}};
 const champion=await controller.fireworksComplete(token,[]);assert(champion.championHatAwarded);assert.equal(champion.progress.perfectStreak,5);assert(champion.progress.championHatOwned);assert(champion.profile.ownedItems.includes('wear:fireworks-champion-hat'));
 fireProgress={...fireProgress,perfectStreak:6};await assert.rejects(controller.fireworksProgress(),/online_request_failed/);
+assert.equal((await controller.piratesTreasureProgress()).keys,1);
+await assert.rejects(controller.piratesTreasureOpen(6),/invalid_pirate_chest/);
+const treasureReward={chestNumber:3,kind:'rare',coins:250,pinId:'castle-pin',wearId:null};
+pirateProgress={...pirateProgress,keys:0,openedToday:true,available:false,opening:treasureReward};
+profile={...profile,coins:profile.coins+250,pins:['castle-pin'],version:profile.version+1};
+pirateResult={status:'opened',profile,progress:pirateProgress,reward:treasureReward};
+assert.equal((await controller.piratesTreasureOpen(3)).reward.pinId,'castle-pin');
+assert.deepEqual(rpcCalls.at(-1),{name:'vk_pirates_treasure_open',args:{p_chest:3}});
+pirateResult={...pirateResult,status:'already_opened'};assert.equal((await controller.piratesTreasureOpen(4)).reward.chestNumber,3);
+pirateResult={...pirateResult,reward:{...treasureReward,pinId:'alpha-tester-pin'}};
+await assert.rejects(controller.piratesTreasureOpen(4),/online_request_failed/);
 controller.setLocked(true);assert(!controller.open());assert(!await controller.signOut());assert.equal(await controller.login('sample@example.invalid','password123'),null);controller.setLocked(false);
 let resolve;
 defer=new Promise(r=>resolve=r);const stale=controller.loadProfile();await tick();const count=seen.length;

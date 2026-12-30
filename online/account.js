@@ -1,3 +1,4 @@
+import {normalizePiratesTreasureProgress,normalizePiratesTreasureOpening,validPiratesChest} from "../models/pirates-treasure/protocol.js?v=1";
 // Account UI and authenticated API adapter. This module never reads or writes
 // the guest profile, invents currency, or imports local guest progress.
 import {onlineConfig,validateOnlineConfig} from './config.js?v=social-profile1';
@@ -282,17 +283,36 @@ export function createAccountController({
   if(!p||!fireScore(p.best)||typeof p.hasPlayed!=="boolean"||![p.shows,p.goldShows,p.keys,p.chestsOpened].every(n=>Number.isSafeInteger(n)&&n>=0)||p.goldShows>p.shows||p.keys+p.chestsOpened>p.goldShows)throw Error("invalid_fireworks_progress");
   const perfectStreak=p.perfectStreak??0,championHatOwned=p.championHatOwned??false;
   if(!Number.isInteger(perfectStreak)||perfectStreak<0||perfectStreak>5||typeof championHatOwned!=="boolean")throw Error("invalid_fireworks_hat_progress");
-  return {best:p.best,hasPlayed:p.hasPlayed,shows:p.shows,goldShows:p.goldShows,keys:p.keys,chestsOpened:p.chestsOpened,pins:checkedFireworkPins(p.pins),perfectStreak,championHatOwned};
+  const keyEarnedToday=p.keyEarnedToday??false,nextKeyAt=p.nextKeyAt??null;
+  if(typeof keyEarnedToday!=="boolean"||nextKeyAt!==null&&(typeof nextKeyAt!=="string"||!Number.isFinite(Date.parse(nextKeyAt))))throw Error("invalid_fireworks_key_day");
+  return {best:p.best,hasPlayed:p.hasPlayed,shows:p.shows,goldShows:p.goldShows,keys:p.keys,chestsOpened:p.chestsOpened,pins:checkedFireworkPins(p.pins),perfectStreak,championHatOwned,keyEarnedToday,nextKeyAt};
  }
  function fireworksProgress(){
   if(!profile)return Promise.reject(Error("profile_required"));
   return rpc("vk_fireworks_progress",{},checkedFireworkProgress);
  }
+ // Legacy RPC remains a no-op server-side for stale cached clients.
  function fireworksChest(claim){
   if(!profile||!Number.isSafeInteger(claim)||claim<1)return Promise.reject(Error("invalid_fireworks_claim"));
   return rpc("vk_fireworks_open_chest",{p_claim:claim},data=>{
    const a=unwrapRide(data);if(!a||!["opened","already_claimed","no_key","invalid"].includes(a.status)||a.coinsAwarded!==(a.status==="opened"?25:0)||typeof a.pinAwarded!=="boolean")throw Error("invalid_fireworks_chest");
    return {status:a.status,coinsAwarded:a.coinsAwarded,pinAwarded:a.pinAwarded,profile:checkedProfile(a.profile),progress:checkedFireworkProgress(a.progress)};
+  });
+ }
+ function piratesTreasureProgress(){
+  if(!profile)return Promise.reject(Error("profile_required"));
+  return rpc("vk_pirates_treasure_progress",{},data=>normalizePiratesTreasureProgress(unwrapRide(data)));
+ }
+ function piratesTreasureOpen(chest){
+  if(!profile||!validPiratesChest(chest))return Promise.reject(Error("invalid_pirate_chest"));
+  return rpc("vk_pirates_treasure_open",{p_chest:chest},data=>{
+   const a=unwrapRide(data);
+   if(!a||!["opened","already_opened","no_key","invalid"].includes(a.status))throw Error("invalid_pirate_open");
+   const progress=normalizePiratesTreasureProgress(a.progress),reward=normalizePiratesTreasureOpening(a.reward);
+   if(["opened","already_opened"].includes(a.status)){
+    if(!reward||JSON.stringify(reward)!==JSON.stringify(progress.opening)||!progress.openedToday||a.status==="opened"&&reward.chestNumber!==chest)throw Error("invalid_pirate_receipt");
+   }else if(reward!==null)throw Error("invalid_pirate_receipt");
+   return {status:a.status,reward,progress,profile:checkedProfile(a.profile)};
   });
  }
  function fireworksStart(){
@@ -332,7 +352,7 @@ export function createAccountController({
  const openLogin=()=>open('login'),openRegister=()=>open('register');
  function dispose(){disposed=true;resetState();subscription?.unsubscribe();dialog?.element.remove();trigger?.removeEventListener('click',openLogin);registerTrigger?.removeEventListener('click',openRegister);}
  trigger?.addEventListener('click',openLogin);registerTrigger?.addEventListener('click',openRegister);
- return {bootstrap,open,openLogin,openRegister,close,signOut,loadProfile,saveProfile,economy,visitFortune,rideStart,rideComplete,rideAbort,fireworksStart,fireworksComplete,fireworksAbort,fireworksLeaderboard,fireworksProgress,fireworksChest,setLocked,dispose,
+ return {bootstrap,open,openLogin,openRegister,close,signOut,loadProfile,saveProfile,economy,visitFortune,rideStart,rideComplete,rideAbort,fireworksStart,fireworksComplete,fireworksAbort,fireworksLeaderboard,fireworksProgress,fireworksChest,piratesTreasureProgress,piratesTreasureOpen,setLocked,dispose,
   // For UI-less tests and custom embedding; same validation and restrictions.
   login:(email,password)=>submit('login',{email,password}),register:(email,password)=>submit('register',{email,password}),requestReset:email=>submit('reset',{email}),updatePassword:password=>submit('recovery',{password}),
   get client(){return client;},get session(){return recovery?null:session;},get profile(){return profile&&structuredClone(profile);},get configured(){return configured;},get status(){return status();}};
