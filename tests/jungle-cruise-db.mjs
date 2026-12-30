@@ -28,17 +28,23 @@ const rpc=async(fn,args=[])=> (await first('select public.'+fn+'('+args.map((_,i
 const impersonate=async(user,role='authenticated',anon=false)=>{await db.exec('reset role; set role '+role+';');await db.query("select set_config('request.jwt.claim.sub',$1,false),set_config('request.jwt.claim.is_anonymous',$2,false)",[user,String(anon)]);};
 
 await db.exec(await readFile(new URL('../supabase/migrations/20261230155535_pirates_treasure_room.sql',import.meta.url),'utf8'));
-const migration=process.env.JUNGLE_MIGRATION||'../supabase/drafts/jungle_cruise_photo_safari.sql';
+const migration=process.env.JUNGLE_MIGRATION||'../supabase/migrations/20261230172504_jungle_cruise_photo_safari.sql';
 await db.exec(await readFile(new URL(migration,import.meta.url),'utf8'));
+await db.exec(await readFile(new URL('../supabase/migrations/20261230172525_jungle_cruise_dock_social.sql',import.meta.url),'utf8'));
+assert.equal((await first("select vk_private.social_valid_position('jungle-cruise-dock','{\"x\":730,\"y\":0,\"z\":13.4}'::jsonb,0) as ok")).ok,true);
+assert.equal((await first("select vk_private.social_valid_position('jungle-cruise-dock','{\"x\":743,\"y\":0,\"z\":13.4}'::jsonb,0) as ok")).ok,false);
 const {perfect}=await import('./jungle-cruise.mjs');
 const {replay}=await import('../models/jungle-cruise/rules.js');
 for(let seed=1;seed<31;seed++){
  const events=perfect(seed);const result=await first('select vk_private.jungle_score($1,$2::jsonb) as s',[seed,JSON.stringify(events)]);
- assert.equal(result.s,18000);
+ assert.equal(result.s,45000);
  const mistimed=events.filter((_,i)=>i%3);
  const expected=replay(seed,mistimed);
  const out=await first('select vk_private.jungle_score($1,$2::jsonb) as s',[seed,JSON.stringify(mistimed)]);
  assert.equal(out.s,expected&&!expected.stalled?expected.score:null);
+ const rowEvents=[...events,{kind:"row",row:0,t:350},{kind:"row",row:1,t:1000}].sort((a,b)=>a.t-b.t);
+ const rowExpected=replay(seed,rowEvents);const rowActual=await first('select vk_private.jungle_score($1,$2::jsonb) as s',[seed,JSON.stringify(rowEvents)]);assert.equal(rowActual.s,rowExpected&&!rowExpected.stalled?rowExpected.score:null);
+
 }
 await impersonate(A);
 await rpc('vk_get_profile');
@@ -48,20 +54,20 @@ let r=await rpc('vk_jungle_start');assert.equal(r.status,'started');
 const events=JSON.stringify(perfect(r.seed));
 let early=await rpc('vk_jungle_complete',[r.token,events]);assert.equal(early.status,'too_early');
 await db.exec('reset role');
-await db.query("update vk_private.jungle_runs set started_at=clock_timestamp()-interval '73 seconds' where token=$1",[r.token]);
+await db.query("update vk_private.jungle_runs set started_at=clock_timestamp()-interval '211 seconds' where token=$1",[r.token]);
 await impersonate(B);await rpc('vk_get_profile');await rpc('vk_save_profile',[JSON.stringify({starter:'park',name:'Other Skipper'}),[],null]);
 assert.equal((await rpc('vk_jungle_complete',[r.token,events])).status,'invalid');
 await impersonate(A);
-let result=await rpc('vk_jungle_complete',[r.token,events]);assert.equal(result.score,18000);assert.equal(result.coinsAwarded,100);assert.equal(result.profile.coins,before+100);assert.equal(result.firstPinAwarded,true);assert.equal(result.profile.pins.filter(id=>id==="jungle-cruise-safari-pin").length,1);
+let result=await rpc('vk_jungle_complete',[r.token,events]);assert.equal(result.score,45000);assert.equal(result.coinsAwarded,100);assert.equal(result.profile.coins,before+100);assert.equal(result.firstPinAwarded,true);assert.equal(result.profile.pins.filter(id=>id==="jungle-cruise-safari-pin").length,1);
 let retry=await rpc('vk_jungle_complete',[r.token,events]);assert.equal(retry.status,'already_completed');assert.equal(retry.profile.coins,before+100);assert.equal(retry.firstPinAwarded,true);assert.equal(retry.profile.pins.filter(id=>id==="jungle-cruise-safari-pin").length,1);
-assert.equal((await rpc('vk_jungle_leaderboard'))[0].score,18000);
+assert.equal((await rpc('vk_jungle_leaderboard'))[0].score,45000);
 assert.equal((await rpc('vk_jungle_start')).status,'cooldown');
 await db.exec('reset role');await db.query("update vk_private.jungle_runs set ended_at=clock_timestamp()-interval '11 seconds' where token=$1",[r.token]);await impersonate(A);
-r=await rpc('vk_jungle_start');assert.equal(r.status,'started');await db.exec('reset role');await db.query("update vk_private.jungle_runs set started_at=clock_timestamp()-interval '73 seconds' where token=$1",[r.token]);await impersonate(A);
+r=await rpc('vk_jungle_start');assert.equal(r.status,'started');await db.exec('reset role');await db.query("update vk_private.jungle_runs set started_at=clock_timestamp()-interval '211 seconds' where token=$1",[r.token]);await impersonate(A);
 let later=await rpc('vk_jungle_complete',[r.token,JSON.stringify(perfect(r.seed))]);assert.equal(later.firstPinAwarded,false);assert.equal(later.profile.coins,before+200);assert.equal(later.profile.pins.filter(id=>id==="jungle-cruise-safari-pin").length,1);
 await db.exec('reset role');await db.query("update vk_private.jungle_runs set ended_at=clock_timestamp()-interval '11 seconds' where token=$1",[r.token]);await impersonate(A);
 r=await rpc('vk_jungle_start');assert.equal(r.status,'started');assert.equal((await rpc('vk_jungle_abort',[r.token])).status,'aborted');
-await impersonate(B);const zero=await rpc('vk_jungle_start');await db.exec('reset role');await db.query("update vk_private.jungle_runs set started_at=clock_timestamp()-interval '73 seconds' where token=$1",[zero.token]);await impersonate(B);const safeSteering=perfect(zero.seed).filter(e=>e.kind==='steer');const empty=await rpc('vk_jungle_complete',[zero.token,JSON.stringify(safeSteering)]);assert.equal(empty.score,0);assert.equal(empty.coinsAwarded,0);assert.equal(empty.firstPinAwarded,false);assert(!empty.profile.pins.includes('jungle-cruise-safari-pin'));
+await impersonate(B);const zero=await rpc('vk_jungle_start');await db.exec('reset role');await db.query("update vk_private.jungle_runs set started_at=clock_timestamp()-interval '211 seconds' where token=$1",[zero.token]);await impersonate(B);const safeSteering=perfect(zero.seed).filter(e=>e.kind==='steer');const empty=await rpc('vk_jungle_complete',[zero.token,JSON.stringify(safeSteering)]);assert.equal(empty.score,0);assert.equal(empty.coinsAwarded,0);assert.equal(empty.firstPinAwarded,false);assert(!empty.profile.pins.includes('jungle-cruise-safari-pin'));
 await db.exec('reset role');await db.exec('set role anon');await assert.rejects(()=>rpc('vk_jungle_start'));
 await db.exec('reset role');await db.close();
 console.log('Jungle DB: deterministic parity, auth/ownership, time gate, 100 credits, idempotence, leaderboard, abort, cooldown, anon denial passed.');

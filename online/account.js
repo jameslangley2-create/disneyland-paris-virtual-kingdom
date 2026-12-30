@@ -317,15 +317,15 @@ export function createAccountController({
  }
  function jungleStart(){
   if(!profile)return Promise.reject(Error("profile_required"));
-  return rpc("vk_jungle_start",{},data=>{const a=unwrapRide(data);if(!a||!["started","active","cooldown"].includes(a.status))throw Error("invalid_safari_start");if(a.status==="cooldown"){if(!Number.isSafeInteger(a.remainingSeconds)||a.remainingSeconds<1||a.remainingSeconds>10)throw Error("invalid_safari_cooldown");return a;}if(!validToken(a.token)||!Number.isSafeInteger(a.seed)||a.seed<1||a.seed>2147483646||a.durationMs!==72000)throw Error("invalid_safari_start");return a;});
+  return rpc("vk_jungle_start",{},data=>{const a=unwrapRide(data);if(!a||!["started","active","cooldown"].includes(a.status))throw Error("invalid_safari_start");if(a.status==="cooldown"){if(!Number.isSafeInteger(a.remainingSeconds)||a.remainingSeconds<1||a.remainingSeconds>10)throw Error("invalid_safari_cooldown");return a;}if(!validToken(a.token)||!Number.isSafeInteger(a.seed)||a.seed<1||a.seed>2147483646||a.durationMs!==210000)throw Error("invalid_safari_start");return a;});
  }
  function jungleComplete(token,events){
-  if(!profile||!validToken(token)||!Array.isArray(events)||events.length>140)return Promise.reject(Error("invalid_safari_replay"));
+  if(!profile||!validToken(token)||!Array.isArray(events)||events.length>500)return Promise.reject(Error("invalid_safari_replay"));
   return rpc("vk_jungle_complete",{p_token:token,p_events:events},data=>{const a=unwrapRide(data);if(!a||!["completed","already_completed","too_early","expired","aborted","invalid"].includes(a.status))throw Error("invalid_safari_result");
-   if(["completed","already_completed"].includes(a.status)){if(!Number.isSafeInteger(a.score)||a.score<0||a.score>18000||![0,25,50,75,100].includes(a.coinsAwarded)||typeof a.firstPinAwarded!=="boolean")throw Error("invalid_safari_reward");return {...a,profile:checkedProfile(a.profile)};}return a;});
+   if(["completed","already_completed"].includes(a.status)){if(!Number.isSafeInteger(a.score)||a.score<0||a.score>45000||![0,25,50,75,100].includes(a.coinsAwarded)||typeof a.firstPinAwarded!=="boolean")throw Error("invalid_safari_reward");return {...a,profile:checkedProfile(a.profile)};}return a;});
  }
  function jungleAbort(token){if(!profile||!validToken(token))return Promise.reject(Error("invalid_safari_token"));return rpc("vk_jungle_abort",{p_token:token},data=>{const a=unwrapRide(data);if(!a||!["aborted","already_completed","expired","invalid"].includes(a.status))throw Error("invalid_safari_abort");return a;});}
- function jungleLeaderboard(){if(!profile)return Promise.reject(Error("profile_required"));return rpc("vk_jungle_leaderboard",{},data=>{if(!Array.isArray(data)||data.length>20||data.some(r=>!Number.isSafeInteger(r.score)||r.score<1||r.score>18000||typeof r.nickname!=="string"||r.nickname.length>28))throw Error("invalid_safari_leaderboard");return data.map(r=>({nickname:r.nickname,score:r.score}));});}
+ function jungleLeaderboard(){if(!profile)return Promise.reject(Error("profile_required"));return rpc("vk_jungle_leaderboard",{},data=>{if(!Array.isArray(data)||data.length>20||data.some(r=>!Number.isSafeInteger(r.score)||r.score<1||r.score>45000||typeof r.nickname!=="string"||r.nickname.length>28))throw Error("invalid_safari_leaderboard");return data.map(r=>({nickname:r.nickname,score:r.score}));});}
  function fireworksStart(){
   if(!profile)return Promise.reject(Error("profile_required"));
   return rpc("vk_fireworks_start",{},data=>{

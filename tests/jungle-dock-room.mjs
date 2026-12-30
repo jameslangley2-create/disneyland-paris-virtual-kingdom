@@ -1,0 +1,36 @@
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+import {dock,dockReturn,dockBlocks,nearDock,jungleDockRoom,jungleDockSpawn,jungleDockExit,jungleBoarding,jungleDockStaff,jungleDockDecks,jungleRoomBlocks,jungleDockWalks,jungleDockCameraRadius,nearJungleDockExit,nearJungleBoarding} from "../models/jungle-cruise/dock-layout.js";
+import {fantasylandBlocks} from "../models/fantasyland/layout.js";
+import {roomForWorld,inSocialRoom,peerBlocksStep} from "../online/social-rooms.js";
+assert(nearDock(dockReturn.x,dockReturn.z));assert(!dockBlocks(dockReturn.x,dockReturn.z));assert(!fantasylandBlocks(dockReturn.x,dockReturn.z));
+assert(dockBlocks(dock.x,dock.z));assert(jungleDockDecks.some(d=>d.id==="rope-bridge"));
+assert.equal(jungleDockStaff.length,3);
+assert.equal(roomForWorld({jungleDock:{inside:true}}),"jungle-cruise-dock");
+assert.equal(roomForWorld({jungleDock:{inside:false}}),null);
+assert(inSocialRoom({...jungleDockSpawn,y:0},"jungle-cruise-dock"));assert(!inSocialRoom({x:735,z:5,y:0},"jungle-cruise-dock"),"water not in shared zone");
+assert(peerBlocksStep({x:730,y:0,z:5},{x:731,y:0,z:5},{x:730.7,y:0,z:5}));
+const seen=new Set(),queue=[[730,13.4]],targets={exit:false,board:false,bridge:false,lookout:false};
+while(queue.length){
+ const [x,z]=queue.shift(),k=x.toFixed(2)+","+z.toFixed(2);
+ if(seen.has(k)||jungleRoomBlocks(x,z))continue;
+ seen.add(k);assert(inSocialRoom({x,z,y:0},"jungle-cruise-dock"),"walkable point must fit shared scope");
+ if(nearJungleDockExit(x,z))targets.exit=true;
+ if(nearJungleBoarding(x,z))targets.board=true;
+ if(Math.abs(x-730)<.5&&z>4&&z<6)targets.bridge=true;
+ if(z<-12&&Math.abs(x-730)<.8)targets.lookout=true;
+ for(const [dx,dz] of [[.25,0],[-.25,0],[0,.25],[0,-.25]])queue.push([x+dx,z+dz]);
+}
+assert.deepEqual(targets,{exit:true,board:true,bridge:true,lookout:true});
+assert(jungleRoomBlocks(734.2,5),"water alongside bridge stays blocked");assert(jungleRoomBlocks(730,18),"room edge blocked");
+for(const worker of jungleDockStaff)assert(jungleRoomBlocks(worker.x,worker.z),"cast member body solid");
+assert(jungleDockCameraRadius(724.9,-4.4,-Math.PI/2,1.35,12)<2,"building collision prevents clipping camera");
+const game=readFileSync(new URL("../game.js",import.meta.url),"utf8");
+assert(game.includes("buildJunglePortal(scene,()=>jungleDockInteract())"));assert(game.includes("buildJungleDockRoom(world.scene,"));
+assert(game.includes("world.jungleDock?.inside&&state.gateOpened&&worldControlsAvailable()&&!seated&&nearJungleBoarding"));
+assert(game.includes("if(world.jungleDock?.inside)return jungleRoomBlocks(x,z)"));
+assert(game.includes("if(world.jungleDock.inside&&canPlayJungle())openJungle()"));
+assert(game.includes("p.set(dockReturn.x,0,dockReturn.z)"));
+assert(game.includes("account.jungleComplete(token,events)"));
+const sql=readFileSync(new URL("../supabase/drafts/jungle_cruise_dock_social.sql",import.meta.url),"utf8");assert(sql.includes("when 'jungle-cruise-dock'"));assert(sql.includes("x between 727.95 and 732.05 and z between 2.15 and 9.25"));assert(sql.includes("DRAFT ONLY"));
+console.log("PASS dock route, walkable bridge, gangway, exit, solid workers, blocked water, indoor camera, shared zone and original ranked safari callbacks");

@@ -3,6 +3,7 @@
 // Keep these envelopes in sync with vk_private.social_valid_position.
 import {castleGalleryFloorY} from '../models/castle/interior-layout.js?v=hall1';
 import {rooftopFloor} from '../models/fireworks/lobby-layout.js?v=walk1';
+import {jungleDockWalks} from '../models/jungle-cruise/dock-layout.js?v=1';
 const box=(x,z,halfW,halfD,maxY=3.1)=>Object.freeze({minX:x-halfW,maxX:x+halfW,minZ:z-halfD,maxZ:z+halfD,maxY});
 export const SOCIAL_ROOMS=Object.freeze({
  'hotel-lobby':box(160,0,12.8,11),
@@ -15,14 +16,15 @@ export const SOCIAL_ROOMS=Object.freeze({
  'disney-co':box(550,0,10,9),
  'candy-palace':box(600,0,10,9),
  'pirates-treasure-room':box(660,0,13.35,13.35,4),
+ 'jungle-cruise-dock':box(730,0,20,19,3.1),
  'fireworks-rooftop':Object.freeze({minX:-9.5,maxX:9.5,minZ:-8.33,maxZ:4.83,maxY:3.1})
 });
 export const knownRoom=room=>typeof room==='string'&&Object.hasOwn(SOCIAL_ROOMS,room);
-export const roomForWorld=world=>world?.pirates?.inside?'pirates-treasure-room':world?.castleTour?.active==='gallery'?'castle-gallery':world?.castleTour?.active==='cavern'?'castle-cavern':world?.lobby?.inside?'hotel-lobby':world?.caseys?.inside?'caseys':world?.storybook?.inside?'storybook':world?.emporium?.inside?'emporium':world?.boutique?.inside?'boutique':world?.disneyCo?.inside?'disney-co':world?.candy?.inside?'candy-palace':null;
+export const roomForWorld=world=>world?.jungleDock?.inside?'jungle-cruise-dock':world?.pirates?.inside?'pirates-treasure-room':world?.castleTour?.active==='gallery'?'castle-gallery':world?.castleTour?.active==='cavern'?'castle-cavern':world?.lobby?.inside?'hotel-lobby':world?.caseys?.inside?'caseys':world?.storybook?.inside?'storybook':world?.emporium?.inside?'emporium':world?.boutique?.inside?'boutique':world?.disneyCo?.inside?'disney-co':world?.candy?.inside?'candy-palace':null;
 export const maxSocialY=zone=>knownRoom(zone)?SOCIAL_ROOMS[zone].maxY:3.1;
 export function inSocialRoom(p,room){
  const b=knownRoom(room)?SOCIAL_ROOMS[room]:null;
- return !!b&&!!p&&[p.x,p.y,p.z].every(Number.isFinite)&&(room!=='pirates-treasure-room'||Math.hypot(p.x-660,p.z)<=13.55)&&p.x>=b.minX&&p.x<=b.maxX&&p.z>=b.minZ&&p.z<=b.maxZ&&p.y>=0&&p.y<=b.maxY;
+ return !!b&&!!p&&[p.x,p.y,p.z].every(Number.isFinite)&&(room!=='pirates-treasure-room'||Math.hypot(p.x-660,p.z)<=13.55)&&(room!=='jungle-cruise-dock'||jungleDockWalks(p.x,p.z,0))&&p.x>=b.minX&&p.x<=b.maxX&&p.z>=b.minZ&&p.z<=b.maxZ&&p.y>=0&&p.y<=b.maxY;
 }
 export function socialGroundY(zone,x,z){
  if(zone==='fireworks-rooftop')return rooftopFloor(x,z);
