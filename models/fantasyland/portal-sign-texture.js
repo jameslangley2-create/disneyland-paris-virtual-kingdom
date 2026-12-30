@@ -1,3 +1,4 @@
+import {zonePaintTexture} from './memory-tier.js?v=1';
 // Portal signs must never prevent the entire streamed park zone opening.
 // Normally use authored Canvas2D lettering; if unavailable, use a tiny
 // procedural pixel-letter RawTexture (no browser canvas context required).
@@ -13,9 +14,9 @@ const GLYPHS={
  '4':['00010','00110','01010','10010','11111','00010','00010'],'5':['11111','10000','10000','11110','00001','00001','11110'],'6':['01110','10000','10000','11110','10001','10001','01110'],'7':['11111','00001','00010','00100','01000','01000','01000'],'8':['01110','10001','10001','01110','10001','10001','01110'],'9':['01110','10001','10001','01111','00001','00001','01110'],
  '-':['000','000','000','111','000','000','000'],' ':['000','000','000','000','000','000','000']
 };
-export function safePortalCanvasTexture(scene,name,w,h,draw){
+export function safePortalCanvasTexture(scene,name,w,h,draw,lowMemory=false){
  let t=null;
- try{t=new BABYLON.DynamicTexture(name,{width:w,height:h},scene,true);const c=t.getContext();if(!c)throw Error('2D canvas unavailable');draw(c,w,h);t.update();t.anisotropicFilteringLevel=4;return t;}
+ try{if(lowMemory)return zonePaintTexture(scene,name,w,h,draw,true);t=new BABYLON.DynamicTexture(name,{width:w,height:h},scene,true);const c=t.getContext();if(!c)throw Error('2D canvas unavailable');draw(c,w,h);t.update();t.anisotropicFilteringLevel=4;return t;}
  catch{t?.dispose?.();return null;}
 }
 export function rawPortalLabel(scene,name,lines,{background=[29,58,67],foreground=[248,223,157],border=[222,180,104]}={}){
@@ -34,4 +35,4 @@ export function rawPortalLabel(scene,name,lines,{background=[29,58,67],foregroun
   const t=B.RawTexture.CreateRGBATexture(data,W,H,scene,false,true,B.Texture.NEAREST_SAMPLINGMODE);t.name=name+'-raw-fallback';return t;
  }catch{return null;}
 }
-export const portalLettering=(scene,name,w,h,draw,lines,options)=>safePortalCanvasTexture(scene,name,w,h,draw)||rawPortalLabel(scene,name,lines,options);
+export const portalLettering=(scene,name,w,h,draw,lines,options)=>safePortalCanvasTexture(scene,name,w,h,draw,!!options?.lowMemory)||rawPortalLabel(scene,name,lines,options);

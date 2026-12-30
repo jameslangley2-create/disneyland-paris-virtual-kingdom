@@ -1,8 +1,9 @@
+import {compactVertexData} from './memory-tier.js?v=1';
 // Direct geometry batches for authentic but browser-friendly ornamentation.
 // All vertices are baked into material groups; there is no mesh per bulb,
 // panel, horse limb or decorative carved lock.
-export function createCarouselMeshKit(B,scene,materials,compact){
- const groups=[new Map(),new Map()],V=B.Vector3,Q=B.Quaternion,unitBox=B.VertexData.CreateBox({size:1}),sphere=B.VertexData.CreateSphere({diameter:1,segments:compact?3:5}),bead=B.VertexData.CreateIcoSphere({radius:.5,subdivisions:1,flat:false}),cylinders=new Map();
+export function createCarouselMeshKit(B,scene,materials,compact,lowMemory=false){
+ const groups=[new Map(),new Map()],V=B.Vector3,Q=B.Quaternion,unitBox=B.VertexData.CreateBox({size:1}),sphere=B.VertexData.CreateSphere({diameter:1,segments:lowMemory?2:compact?3:5}),bead=lowMemory?B.VertexData.CreatePolyhedron({type:1,size:.5}):B.VertexData.CreateIcoSphere({radius:.5,subdivisions:1,flat:false}),cylinders=new Map();
  const p=new V(),n=new V(),o=new V(),zero=Q.Identity(),I=new B.Matrix();
  function group(key,moving){const g=groups[moving?1:0];if(!g.has(key))g.set(key,{positions:[],normals:[],indices:[],uvs:[]});return g.get(key);}
  function append(key,src,x=0,y=0,z=0,sx=1,sy=1,sz=1,q=zero,moving=false){
@@ -18,7 +19,7 @@ export function createCarouselMeshKit(B,scene,materials,compact){
   if(xf){for(let i=0;i<pos.length;i+=3){const p=xf(pos[i],pos[i+1],pos[i+2]);pos[i]=p[0];pos[i+1]=p[1];pos[i+2]=p[2];}}
   const normals=[];B.VertexData.ComputeNormals(pos,idx,normals);append(key,{positions:pos,indices:idx,normals,uvs:uv},0,0,0,1,1,1,zero,moving);
  }
- function surface(key,rows,cols,point,moving=false,xf=null,flip=false){
+ function surface(key,rows,cols,point,moving=false,xf=null,flip=false){if(lowMemory){rows=Math.max(2,Math.ceil(rows*.75));cols=Math.max(2,Math.ceil(cols*.75));}
   const pos=[],idx=[],uv=[],w=cols+1;
   for(let j=0;j<=rows;j++)for(let i=0;i<=cols;i++){const [x,y,z]=point(j/rows,i/cols);pos.push(x,y,z);uv.push(i/cols,j/rows);}
   for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){const a=j*w+i,b=a+1,c=a+w,d=c+1;idx.push(...(flip?[a,c,b,b,c,d]:[a,b,c,b,d,c]));}
@@ -26,18 +27,18 @@ export function createCarouselMeshKit(B,scene,materials,compact){
  }
  function box(key,x,y,z,w,h,d,moving=false,yaw=0){append(key,unitBox,x,y,z,w,h,d,yaw?Q.RotationAxis(B.Axis.Y,yaw):zero,moving);}
  function cyl(key,x,y,z,r,h,top=1,sides=24,moving=false){
-  const k=sides+'/'+top;if(!cylinders.has(k))cylinders.set(k,B.VertexData.CreateCylinder({diameterBottom:1,diameterTop:top,height:1,tessellation:sides}));append(key,cylinders.get(k),x,y,z,r*2,h,r*2,zero,moving);
+  if(lowMemory)sides=Math.max(5,Math.min(sides,36));const k=sides+'/'+top;if(!cylinders.has(k))cylinders.set(k,B.VertexData.CreateCylinder({diameterBottom:1,diameterTop:top,height:1,tessellation:sides}));append(key,cylinders.get(k),x,y,z,r*2,h,r*2,zero,moving);
  }
  function orb(key,x,y,z,rx,ry=rx,rz=rx,moving=false,yaw=0,tiny=false){append(key,(tiny||Math.max(rx,ry,rz)<.135)?bead:sphere,x,y,z,rx*2,ry*2,rz*2,yaw?Q.RotationAxis(B.Axis.Y,yaw):zero,moving);}
  function rod(key,a,b,r,moving=false,sides=6){
   const A=V.FromArray(a),D=V.FromArray(b).subtract(A),len=D.length();if(len<1e-6)return;
-  const k=sides+'/1';if(!cylinders.has(k))cylinders.set(k,B.VertexData.CreateCylinder({diameter:1,height:1,tessellation:sides}));
+  if(lowMemory)sides=Math.max(4,Math.min(sides,5));const k=sides+'/1';if(!cylinders.has(k))cylinders.set(k,B.VertexData.CreateCylinder({diameter:1,height:1,tessellation:sides}));
   const mid=A.add(D.scale(.5)),q=Q.FromUnitVectorsToRef(V.Up(),D.normalize(),new Q());append(key,cylinders.get(k),mid.x,mid.y,mid.z,r*2,len,r*2,q,moving);
  }
  // Smooth elliptical loft along a chain of authored centreline controls.
  // Unlike primitive balls, the continuous skin preserves sculpted profiles.
  function sweep(key,knots,{moving=false,xf=null,sides=compact?8:12,steps=compact?3:4,ref=[1,0,0]}={}){
-  sides=Math.min(sides,compact?7:10);steps=Math.min(steps,compact?2:3);
+  sides=Math.min(sides,lowMemory?6:compact?7:10);steps=Math.min(steps,lowMemory?1:compact?2:3);
   const slices=(knots.length-1)*steps,interp=t=>{
    const j=Math.min(knots.length-2,Math.max(0,Math.floor(t*(knots.length-1)))),f=t*(knots.length-1)-j,A=knots[Math.max(0,j-1)],B=knots[j],C=knots[j+1],D=knots[Math.min(knots.length-1,j+2)];
    return B.map((b,k)=>.5*((2*b)+(-A[k]+C[k])*f+(2*A[k]-5*b+4*C[k]-D[k])*f*f+(-A[k]+3*b-3*C[k]+D[k])*f*f*f));
@@ -56,9 +57,9 @@ export function createCarouselMeshKit(B,scene,materials,compact){
  }
  function finish(staticNode,rotor){
   const all=[];for(let i=0;i<2;i++)for(const [key,b] of groups[i]){
-   const m=new B.Mesh('lancelot-'+(i?'moving-':'static-')+key,scene),d=new B.VertexData();d.positions=b.positions;d.normals=b.normals;d.indices=b.indices;d.uvs=b.uvs;d.applyToMesh(m);
-   m.material=materials[key];m.parent=i?rotor:staticNode;m.isPickable=false;m.receiveShadows=true;all.push(m);
-  }return all;
+   const m=new B.Mesh('lancelot-'+(i?'moving-':'static-')+key,scene),d=new B.VertexData();d.positions=b.positions;d.normals=b.normals;d.indices=b.indices;d.uvs=b.uvs;compactVertexData(d,lowMemory).applyToMesh(m);
+   m.material=materials[key];m.parent=i?rotor:staticNode;m.isPickable=false;m.receiveShadows=!lowMemory;all.push(m);
+  }groups[0].clear();groups[1].clear();cylinders.clear();return all;
  }
  return {append,mesh,surface,box,cyl,orb,rod,sweep,ring,finish,compact};
 }

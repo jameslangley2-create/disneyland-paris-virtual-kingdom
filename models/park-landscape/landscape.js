@@ -60,11 +60,11 @@ export function buildLandscapeGround(scene){
  base.position.set(15,-.075,-8);base.material=m;base.parent=root;base.isPickable=false;base.receiveShadows=false;root.metadata={authored:true,horizonGround:true};
  return root;
 }
-export function buildLandscapeBelts(scene,kind,{parent=null,compact=false,village=true}={}){
+export function buildLandscapeBelts(scene,kind,{parent=null,compact=false,village=true,lowMemory=false}={}){
  const B=BABYLON,V=B.Vector3,root=new B.TransformNode('park-landscape-'+kind,scene);if(parent)root.parent=parent;
  // Use separate segment batches so normal frustum culling and front zone
  // suspension continue to work. Avoid geometry/material churn per tree.
- const source=B.VertexData.CreateIcoSphere({radius:1,subdivisions:kind==='horizon'?1:2,flat:false});
+ const source=B.VertexData.CreateIcoSphere({radius:1,subdivisions:lowMemory||kind==='horizon'?1:2,flat:false});
  const trunk=B.VertexData.CreateCylinder({height:1,diameterTop:.56,diameterBottom:1,tessellation:compact?5:7});
  const mats={};
  for(const name of ['growth','earth','bark']){const m=mats[name]=new B.StandardMaterial('landscape-'+kind+'-'+name,scene);m.diffuseColor.set(1,1,1);m.specularColor.set(.022,.027,.012);m.backFaceCulling=false;}
@@ -84,7 +84,7 @@ export function buildLandscapeBelts(scene,kind,{parent=null,compact=false,villag
   }
   for(const i of src.indices)d.i.push(base+i);
  }
- function finish(d,k,s){if(!d.i.length)return;const mesh=new B.Mesh('landscape-'+kind+'-'+s+'-'+k,scene),v=new B.VertexData();v.positions=d.p;v.normals=d.n;v.colors=d.c;v.indices=d.i;v.applyToMesh(mesh);mesh.material=mats[k];mesh.parent=root;mesh.isPickable=false;mesh.receiveShadows=false;triangles+=d.i.length/3;batches++;}
+ function finish(d,k,s){if(!d.i.length)return;const mesh=new B.Mesh('landscape-'+kind+'-'+s+'-'+k,scene),v=new B.VertexData();v.positions=lowMemory?Float32Array.from(d.p):d.p;v.normals=lowMemory?Float32Array.from(d.n):d.n;v.colors=lowMemory?Float32Array.from(d.c):d.c;v.indices=lowMemory?(d.p.length/3<=65535?Uint16Array:Uint32Array).from(d.i):d.i;v.applyToMesh(mesh);mesh.material=mats[k];mesh.parent=root;mesh.isPickable=false;mesh.receiveShadows=false;triangles+=d.i.length/3;batches++;}
  for(let si=0;si<lines.length;si++){
   const s=lines[si],dx=s.b[0]-s.a[0],dz=s.b[1]-s.a[1],L=Math.hypot(dx,dz),ux=dx/L,uz=dz/L,nx=-uz,nz=ux;
   const earth=makeBatch(),bark=makeBatch(),growth=makeBatch(),steps=Math.max(2,Math.ceil(L/3.5)),across=6;
@@ -95,18 +95,18 @@ export function buildLandscapeBelts(scene,kind,{parent=null,compact=false,villag
    if(i<steps&&j<across){const v=i*(across+1)+j;earth.i.push(v,v+across+1,v+1,v+1,v+across+1,v+across+2);}
   }}
   B.VertexData.ComputeNormals(earth.p,earth.i,earth.n);
-  const treeCount=Math.max(2,Math.ceil(L/(kind==='horizon'?14:compact?6.2:5.4)));
+  const treeCount=Math.max(2,Math.ceil(L/(kind==='horizon'?14:lowMemory?8.5:compact?6.2:5.4)));
   for(let i=0;i<treeCount;i++){
    const along=(i+.5)*L/treeCount+(rnd()-.5)*1.15,baseX=s.a[0]+ux*along,baseZ=s.a[1]+uz*along;
    const off=(rnd()-.5)*s.width*.28,X=baseX+nx*off,Z=baseZ+nz*off,ground=s.h*.83;
    const H=(kind==='horizon'?11.2:kind==='court'?9.4:kind==='east'?8.8:kind==='front'&&si>=6?8.0:7.0)+rnd()*3.9,spread=(kind==='horizon'?4.7:2.55)+rnd()*.83,rot=rnd()*Math.PI*2,col=palette[(rnd()*palette.length)|0];
    // Tapered trunk and slight asymmetry, foliage high enough to hide rooflines.
    instance(bark,trunk,X,ground+H*.31,Z,.46,H*.64,.46,[.34,.25,.16],0,rot);
-   const n=kind==='horizon'?2:compact?3:4;
+   const n=kind==='horizon'||lowMemory?2:compact?3:4;
    for(let j=0;j<n;j++){const a=rot+j*Math.PI*2/n,r=j===0?.15:spread*.45,sy=H*(j===0?.27:.21),Y=ground+H*(j===0?.78:.61)+rnd()*.39;instance(growth,source,X+Math.cos(a)*r,Y,Z+Math.sin(a)*r,spread*(j===0?.82:.72),sy,spread*(j===0?.88:.74),col,.08,a);}
    trees++;
    // Low clipped foliage bridges the gaps and hides visible trunks/stage edges.
-   for(const sign of (kind==='horizon'?[0]:[-1,0,1])){const off2=sign*s.width*.29,shade=palette[(rnd()*palette.length)|0],bx=baseX+nx*off2,bz=baseZ+nz*off2;instance(growth,source,bx,s.h*.67+.7,bz,2.0+rnd()*.35,1.2+rnd()*.40,2.7,shade,.09,rot+.5);bushes++;}
+   for(const sign of (kind==='horizon'||lowMemory?[0]:[-1,0,1])){const off2=sign*s.width*.29,shade=palette[(rnd()*palette.length)|0],bx=baseX+nx*off2,bz=baseZ+nz*off2;instance(growth,source,bx,s.h*.67+.7,bz,2.0+rnd()*.35,1.2+rnd()*.40,2.7,shade,.09,rot+.5);bushes++;}
   }
   finish(earth,'earth',si);finish(bark,'bark',si);finish(growth,'growth',si);
  }
