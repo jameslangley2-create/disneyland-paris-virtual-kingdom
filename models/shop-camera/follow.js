@@ -18,7 +18,7 @@ export const SHOP_FOLLOW=Object.freeze({
  disneyCo:config(disneyCoRoom,disneyCoCameraRadius,4.6,6.5),
  candy:config(candyRoom,candyCameraRadius,4.0,5.2),
  motors:Object.freeze({...config(motorsRoom,motorsCameraRadius,11.8,15),wideRoom:true,entryBeta:1.28}),
- sirMickeys:Object.freeze({...config(sirMickeysRoom,sirMickeysCameraRadius,12.2,15),wideRoom:true,entryBeta:1.25}),
+ sirMickeys:Object.freeze({...config(sirMickeysRoom,sirMickeysCameraRadius,12.2,15),wideRoom:true,entryBeta:1.25,cameraCeiling:5.8}),
  imports:Object.freeze({...config(importsRoom,importsCameraRadius,13.3,15),wideRoom:true,entryBeta:1.22})
 });
 export const SHOP_TARGET_Y=1.5;
@@ -40,7 +40,7 @@ export function shopFollowRadius(spec,p,alpha,beta){
  // Limit the horizontal arm before it passes a wall. The existing per-shop
  // collision-aware radius functions deliberately err on the safe side.
  const wall=spec.bound(p.x,p.z,alpha,spec.max);
- const ceiling=Math.cos(beta)>.001?(spec.layout.height-.55-p.y-SHOP_TARGET_Y)/Math.cos(beta):Infinity;
+ const ceiling=Math.cos(beta)>.001?((spec.cameraCeiling??spec.layout.height)-.55-p.y-SHOP_TARGET_Y)/Math.cos(beta):Infinity;
  return Math.max(.85,Math.min(wall,ceiling,spec.max));
 }
 export function enterShopFollow(c,room,spec,p,perspectiveMode,aspect=1){

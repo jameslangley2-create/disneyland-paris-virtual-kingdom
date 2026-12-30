@@ -23,15 +23,16 @@ function stoneArch(g,x,z,wide,base=4.2,fill='stone'){
 }
 function stainedWindow(g,x,z,name){
  const mat=g.paint(name,256,384,(c,w,h)=>{
-  c.fillStyle='#233f53';c.fillRect(0,0,w,h);
+  c.clearRect(0,0,w,h);c.save();c.beginPath();c.moveTo(0,h);c.lineTo(0,h*.31);c.bezierCurveTo(0,h*.12,w*.22,0,w*.5,0);c.bezierCurveTo(w*.78,0,w,h*.12,w,h*.31);c.lineTo(w,h);c.closePath();c.clip();c.fillStyle='#233f53';c.fillRect(0,0,w,h);
   const colors=['#78b6a9','#68a0c3','#e6bb6b','#bd78a5','#7c84b5','#dca5ae'];
   for(let j=0;j<8;j++)for(let i=0;i<4;i++){
    const xx=w*(i+.5)/4,yy=h*(j+.5)/8,r=w/7;
    c.fillStyle=colors[(i*3+j*5)%colors.length];c.beginPath();c.moveTo(xx,yy-r);c.lineTo(xx+r,yy);c.lineTo(xx,yy+r);c.lineTo(xx-r,yy);c.closePath();c.fill();c.lineWidth=5;c.strokeStyle='#233f53';c.stroke();}
   c.fillStyle='#e6d1a1';c.beginPath();c.arc(w/2,h*.27,w*.15,0,TAU);c.fill();c.stroke();
-  c.fillStyle='#446c84';c.beginPath();for(let i=0;i<10;i++){const a=i*Math.PI/5-Math.PI/2,r=i%2?w*.07:w*.14;c.lineTo(w/2+Math.cos(a)*r,h*.27+Math.sin(a)*r);}c.closePath();c.fill();
+  c.fillStyle='#446c84';c.beginPath();for(let i=0;i<10;i++){const a=i*Math.PI/5-Math.PI/2,r=i%2?w*.07:w*.14;c.lineTo(w/2+Math.cos(a)*r,h*.27+Math.sin(a)*r);}c.closePath();c.fill();c.restore();
  });
- g.plane(name,x,4.38,z,2.06,3.09,Math.PI,mat);
+ mat.diffuseTexture.hasAlpha=true;mat.useAlphaFromDiffuseTexture=true;mat.transparencyMode=BABYLON.Material.MATERIAL_ALPHATEST;
+ g.plane(name,x,4.27,z,2.06,2.85,Math.PI,mat);
  stoneArch(g,x,z+.08,1.15,4.80,'stone');g.box('oak',x,2.75,z+.15,2.53,.16,.32);
 }
 function leaf(g,p,d,size,k='leaf'){
@@ -69,7 +70,7 @@ function rails(g,x,z,style,side){
   const zz=z-1.42+i*.68;g.rod('brass',[x,3.34,zz],[x,3.15,zz],.025,6);
   const material=i%2?top:sleeves;g.tapered(material,[[x,1.55,zz,.39,.09],[x,1.68,zz,.39,.12],[x,2.8,zz,.34,.14],[x,3.08,zz,.25,.10],[x,3.13,zz,.09,.06]],14);
   for(const q of [-1,1]){g.rod(sleeves,[x+q*.23,3.05,zz],[x+q*.48,2.28,zz],.14,10);g.rod(trim,[x+q*.31,2.90,zz],[x+q*.48,2.28,zz],.025,5);}
-  g.box(trim,x,2.32,zz+.15,.055,1.22,.04);
+  g.box(trim,x,2.32,zz+.15,.055,1.22,.04);g.box(trim,x,1.83,zz+.14,.57,.055,.04);if(style===2){g.box('ivory',x,2.38,zz+.155,.19,.72,.045);g.poly('gold',[[x-.13,2.60,zz+.19],[x+.13,2.60,zz+.19],[x+.10,2.43,zz+.19],[x,2.30,zz+.19],[x-.10,2.43,zz+.19]],[0,1,2,0,2,3,0,3,4]);}else if(style===4){for(let j=0;j<3;j++)g.ball('gold',x,2.66-j*.19,zz+.18,.034,.034,.022);for(const s of [-1,1])g.ball('rose',x+s*.14,2.45,zz+.17,.07,.06,.025);}
   g.ring('gold',[x,3.12,zz],.12,.025,'y',12);
  }
 }
@@ -135,9 +136,9 @@ function tent(g){
  const W=12.3,D=11.9,stripes=24;
  for(let i=0;i<stripes;i++){
   const a=TAU*i/stripes,b=TAU*(i+1)/stripes,color=i%2?'ivory':'ruby';
-  const p=(u,v)=>{const t=a+(b-a)*v,r=1-u*.91;return [W*r*Math.cos(t),6.2+u*4.55+.16*Math.sin(Math.PI*u)*Math.sin(v*Math.PI),D*r*Math.sin(t)];};
+  const p=(u,v)=>{const t=a+(b-a)*v,r=1-u*.91;return [W*r*Math.cos(t),6.28+u*4.53-.24*Math.sin(Math.PI*u)*Math.sin(v*Math.PI)-.10*Math.sin(Math.PI*v),D*r*Math.sin(t)];};
   g.surface(color,14,5,p,true);
-  g.surface('gold',10,2,(u,v)=>{const q=p(u,v*.035);q[1]-=.025;return q;},true);
+  g.surface('gold',10,2,(u,v)=>{const q=p(u,v*.035);q[1]-=.025;return q;},true);if(i%2===0){for(const uu of [.15,.33,.51,.69]){const pts=[[uu-.014,.5],[uu,.45],[uu+.014,.5],[uu,.55]].map(([u,v])=>{const q=p(u,v);q[1]-=.026;return q;});g.poly('gold',pts,[0,1,2,0,2,3]);}}
  }
  // Purple scalloped canopy valance, gilded hems and tassels.
  for(let i=0;i<stripes;i++){
@@ -188,10 +189,10 @@ export function buildSirMickeysRoom(scene,options={}){
  counter(g);
  // Retail signs in clear view from central aisle; no popup buttons.
  const tapestry=g.paint('royal-tapestry',384,512,(c,w,h)=>{c.fillStyle='#615075';c.fillRect(0,0,w,h);c.strokeStyle='#bb9252';c.lineWidth=8;c.strokeRect(9,9,w-18,h-18);c.strokeStyle='#d3ad63';c.lineWidth=2;for(let y=30;y<h;y+=42)for(let x=30;x<w;x+=42){c.beginPath();c.moveTo(x,y-12);c.lineTo(x+12,y);c.lineTo(x,y+12);c.lineTo(x-12,y);c.closePath();c.stroke();}c.fillStyle='#d8b777';c.beginPath();c.moveTo(w*.28,h*.41);c.lineTo(w*.38,h*.45);c.lineTo(w*.50,h*.30);c.lineTo(w*.62,h*.45);c.lineTo(w*.72,h*.41);c.lineTo(w*.66,h*.57);c.lineTo(w*.34,h*.57);c.closePath();c.fill();c.fillStyle='#e9d5a3';c.textAlign='center';c.font='italic 24px Georgia';c.fillText('Tailleurs du Royaume',w/2,h*.70);});
- g.plane('royal-tapestry',0,2.97,-11.86,4.62,3.74,Math.PI,tapestry);
- g.rod('gold',[-2.53,4.90,-11.82],[2.53,4.90,-11.82],.075,10);
+ g.plane('royal-tapestry',0,2.76,-11.86,4.62,3.58,Math.PI,tapestry);
+ g.rod('gold',[-2.53,4.60,-11.82],[2.53,4.60,-11.82],.075,10);
  for(const x of [-3.42,3.42]){g.rod('iron',[x,3.65,-11.94],[x,3.65,-11.63],.035,7);g.ball('lamp',x,3.66,-11.60,.13,.20,.13);g.cylinder('brass',[x,3.88,-11.60],.19,.20,'y',0,8);}
- placard(g,'main-sign',0,5.40,-11.76,6.5,.93,'Sir Mickey’s Boutique','Royal clothing and accessories');
+ placard(g,'main-sign',0,5.08,-11.76,6.5,.93,'Sir Mickey’s Boutique','Royal clothing and accessories');
  placard(g,'return-sign',0,5.5,12.03,3.5,.97,'Sortie · Exit','Return to Fantasyland').rotation.y=0;
  placard(g,'royal-sign',-8,3.91,-5.60,2.95,.80,'Storytale Royal','Embroidered velvet');
  placard(g,'sorcerer-sign',8,4.31,-5.6,2.95,.80,'Sorcerer Apprentice','Starlit brocade');
@@ -201,6 +202,14 @@ export function buildSirMickeysRoom(scene,options={}){
  // Interior doorway and brass lanterns.
  stoneArch(g,0,11.95,2.15,3.75,'stone');
  for(const x of [-3.05,3.05]){g.rod('iron',[x,2.95,12.04],[x,3.05,11.78],.035,7);g.ball('lamp',x,3.02,11.78,.12,.20,.12);g.cylinder('iron',[x,3.26,11.78],.19,.20,'y',0,8);}
- root.metadata={sirMickeysRoom:true,stats:g.finish(),fixtures:sirMickeysFixtures};
+ const stats=g.finish(),parts=root.getChildMeshes(),outdoorLights=[...scene.lights];
+ // Moderate diffuse fill plus two local golden pools, instead of exposing
+ // the indoor tent and masonry to full midday outdoor ambient.
+ for(const light of outdoorLights)if(!light.includedOnlyMeshes?.length)light.excludedMeshes=[...new Set([...(light.excludedMeshes||[]),...parts])];
+ const ambient=new B.HemisphericLight('sir-mickeys-room-soft-fill',new B.Vector3(.12,1,.25),scene);ambient.diffuse=new B.Color3(1,.91,.79);ambient.groundColor=new B.Color3(.42,.32,.39);ambient.intensity=.60;ambient.includedOnlyMeshes=parts;
+ const back=new B.PointLight('sir-mickeys-tailor-lantern-pool',new B.Vector3(sirMickeysRoom.x,5.25,-6.3),scene);
+ back.diffuse=new B.Color3(1,.80,.55);back.intensity=.86;back.range=13;back.includedOnlyMeshes=parts;
+ const front=new B.PointLight('sir-mickeys-canopy-lantern-pool',new B.Vector3(sirMickeysRoom.x,5.65,3.2),scene);front.diffuse=new B.Color3(.96,.86,.68);front.intensity=.69;front.range=14;front.includedOnlyMeshes=parts;
+ root.metadata={sirMickeysRoom:true,stats,fixtures:sirMickeysFixtures};
  return root;
 }

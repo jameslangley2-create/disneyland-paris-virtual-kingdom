@@ -6,7 +6,7 @@ import {sirMickeysExterior,sirMickeysEntry,sirMickeysReturn,sirMickeysRoom,sirMi
 import {buildSirMickeysExterior} from '../models/sir-mickeys/exterior.js';
 import {buildSirMickeysRoom} from '../models/sir-mickeys/room.js';
 import {fantasylandBlocks,fantasylandBuildings} from '../models/fantasyland/layout.js';
-import {SHOP_FOLLOW} from '../models/shop-camera/follow.js';
+import {SHOP_FOLLOW,shopFollowRadius,SHOP_TARGET_Y} from '../models/shop-camera/follow.js';
 import {SIR_MICKEYS_ITEMS,sirMickeysCatalogue} from '../models/sir-mickeys/catalogue.js';
 import {roomForWorld,inSocialRoom} from '../online/social-rooms.js';
 import {shopForGuide,catalogueFor,stores} from '../ui/shop-catalogue.js';
@@ -27,6 +27,7 @@ assert(inSocialRoom({x:920,y:0,z:10.5},'sir-mickeys'));
 assert(!inSocialRoom({x:934,y:0,z:0},'sir-mickeys'));
 assert.deepEqual(SHOP_FOLLOW.sirMickeys.layout,sirMickeysRoom);
 assert.equal(SHOP_FOLLOW.sirMickeys.bound(920,0,Math.PI,12),sirMickeysCameraRadius(920,0,Math.PI,12));
+for(const beta of [1.08,1.25,1.40,1.7])for(const z of [-5,0,6.8]){const r=shopFollowRadius(SHOP_FOLLOW.sirMickeys,{x:920,y:0,z},Math.PI/2,beta);assert(SHOP_TARGET_Y+r*Math.cos(beta)<5.4,"camera below canopy");}
 for(const f of sirMickeysFixtures)assert(sirMickeysBlocks(920+f.x,f.z),f.id+' collision');
 const todo=[[0,7]],seen=new Set(['0,7']);let counter=false,exit=false,left=false,right=false;
 while(todo.length){const [x,z]=todo.shift();
@@ -48,14 +49,17 @@ drawSirMickeysMap(new OffscreenCanvas(400,250),{x:920,z:7});
 for(const mobile of [true,false]){
  globalThis.window={matchMedia:()=>({matches:mobile}),addEventListener(){},removeEventListener(){}};
  const engine=new B.NullEngine();engine.createCanvas=(w,h)=>new OffscreenCanvas(w,h);
- const scene=new B.Scene(engine),outdoor=new B.TransformNode('fantasyland',scene),ext=buildSirMickeysExterior(scene,outdoor);
+ const scene=new B.Scene(engine),outdoor=new B.TransformNode('fantasyland',scene),ext=buildSirMickeysExterior(scene,outdoor,{compact:mobile,lowMemory:mobile});
  assert.equal(ext.parent,outdoor);assert(ext.metadata.stats.triangles<50000);
+ const sunlight=new B.HemisphericLight("outdoor-sun",B.Vector3.Up(),scene);
  const p=new B.TransformNode('player',scene),body=B.MeshBuilder.CreateBox('body',{},scene);body.parent=p;
- const room={root:null,build:()=>buildSirMickeysRoom(scene)};
+ const room={root:null,build:()=>buildSirMickeysRoom(scene,{compact:mobile,lowMemory:mobile})};
  const counts=()=>Object.fromEntries(['meshes','transformNodes','lights','materials','multiMaterials','textures','geometries','skeletons','animationGroups','particleSystems'].map(k=>[k,scene[k].length]));
  const baseline=counts();
  for(let pass=0;pass<2;pass++){
   const r=loadShopRoom(scene,room);assert(r);r.setEnabled(true);
+  if(mobile)assert(scene.textures.every(t=>{const q=t.getSize();return q.width<=256&&q.height<=256;}),"all boutique textures are <=256px");
+  assert(sunlight.excludedMeshes.some(m=>r.getChildMeshes().includes(m)),"outdoor light excluded indoors");
   assert(r.metadata.stats.triangles<110000&&r.metadata.stats.vertices<150000&&r.metadata.stats.batches<40);
   for(const m of [...r.getChildMeshes(),...ext.getChildMeshes()]){
    const v=m.getVerticesData(B.VertexBuffer.PositionKind),n=m.getVerticesData(B.VertexBuffer.NormalKind);
@@ -63,7 +67,7 @@ for(const mobile of [true,false]){
    assert(m.getIndices().every(i=>i>=0&&i<v.length/3),m.name);assert(!m.isPickable,m.name);
   }
   const restore=isolateShopMeshes(scene,room,p);assert(body.layerMask!==0);assert(ext.getChildMeshes().every(m=>m.layerMask===0));assert(r.getChildMeshes().every(m=>m.layerMask!==0));restore();
-  const stats=r.metadata.stats;unloadShopRoom(scene,room);assert.deepEqual(counts(),baseline,'repeated room disposal');assert.equal(room.root,null);
+  const stats=r.metadata.stats;unloadShopRoom(scene,room);assert.deepEqual(counts(),baseline,'repeated room disposal');assert.equal(room.root,null);assert.equal(sunlight.excludedMeshes.length,0,'outdoor light exclusions cleaned');
   if(pass===0)console.log('PASS',mobile?'mobile':'desktop',ext.metadata.stats,stats);
  }
  scene.dispose();engine.dispose();

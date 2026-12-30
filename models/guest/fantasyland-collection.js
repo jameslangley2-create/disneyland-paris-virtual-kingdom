@@ -10,7 +10,8 @@ function femalePattern(x,y,z){
  return [x*(1-.109*shoulder-.108*mid+.059*hip),y+.012*hip,z*(1-.114*mid-.071*shoulder+.055*hip)+.036*chest*bell(Math.abs(x)-.127,.187)];
 }
 export function createFantasyCollection(api){
- const {B,scene,meshes,simple,torso,torsoRig,legs,hips,skinHead,armPivots,legPivots,loft:avatarLoft,surface,ball:avatarBall,cord,node,frontAt,frontSampler,add,material:m}=api;
+ const {B,scene,meshes,simple:simpleRig,torso,torsoRig,legs,hips,skinHead,armPivots,legPivots,loft:avatarLoft,surface,ball:avatarBall,cord,node,frontAt,frontSampler,add,material:m}=api;
+ const simple=simpleRig||!!globalThis.window?.matchMedia?.("(pointer: coarse)")?.matches;
  // The guest fallback uses a fixed 18x20 loft and 12-segment balls even for
  // embroidery. Garment details use their own compact tessellation to avoid
  // paradoxically higher mobile costs.
@@ -35,13 +36,13 @@ export function createFantasyCollection(api){
  }
  function weave(name,base,accent,pattern="velvet"){
   if(palette.has(name))return palette.get(name);
-  const q=mat(name,"#ffffff",pattern==="velvet"?.025:.045),N=128,H=128,C=hex(base),A=hex(accent),pixels=new Uint8Array(N*H*4);
+  const q=mat(name,"#ffffff",pattern==="velvet"?.025:.045),N=simple?96:128,H=N,C=hex(base),A=hex(accent),pixels=new Uint8Array(N*H*4);
   for(let j=0;j<H;j++)for(let i=0;i<N;i++){
    const u=i/N,v=j/H,a=TAU*u,b=TAU*v;
    const diamond=Math.max(0,Math.cos(a*8+b*8)-.94)+Math.max(0,Math.cos(a*8-b*8)-.94);
    const stripe=Math.max(0,Math.cos(a*12)-.955);
-   const floral=Math.max(0,Math.cos(a*5+b*4)*Math.cos(a*5-b*4)-.78);
-   const factor=pattern==="quilt"?Math.min(.9,diamond*7):pattern==="stripe"?Math.min(.62,stripe*14):pattern==="brocade"?Math.min(.5,floral*2.1+diamond*2.8):Math.min(.23,diamond*2.5);
+   const floral=Math.max(0,Math.cos(a*5+b*4)*Math.cos(a*5-b*4)-.74);
+   const factor=pattern==="quilt"?Math.min(.9,diamond*7):pattern==="stripe"?Math.min(.62,stripe*14):pattern==="brocade"?Math.min(.58,floral*2.5+diamond*3.1):Math.min(.26,diamond*2.6);
    const c=B.Color3.Lerp(C,A,factor),grain=.975+.021*Math.sin(i*1.57)*Math.cos(j*1.57)+.009*Math.sin(i*3.31+j*5.21);
    pixels.set([Math.round(c.r*255*grain),Math.round(c.g*255*grain),Math.round(c.b*255*grain),255],(j*N+i)*4);
   }
@@ -157,6 +158,17 @@ export function createFantasyCollection(api){
   surface("fantasy-cape",simple?14:25,simple?28:44,point,material,host,false,true);
   surface("fantasy-cape-hem",4,simple?28:44,(u,v)=>{const p=point(1-.038*u,v);p[2]-=.006;return p;},trim,host,false,true);
   for(const side of [0,1])surface("fantasy-cape-edge",simple?12:20,3,(u,v)=>{const p=point(u,side?1-.024*v:.024*v);p[2]-=.005;return p;},trim,host,false,true);
+  for(let i=1;i<=7;i++)surface("fantasy-cape-stitch",4,3,(u,v)=>{
+   const t=(i/8)+.027*(v-.5)*Math.sin(Math.PI*u),p=point(.77+.15*u,t);p[2]-=.008;return p;
+  },trim,host,false,true);
+ }
+ // Embroidered arm cuffs track the sleeve rig, in the same local
+ // coordinate basis as the shoulder and tailored sleeves.
+ function sleeveBraid(trim){
+  for(let i=0;i<2;i++){const side=i?1:-1,arm=armPivots[i];
+   loft("fantasy-cuff-braid",[[-.835,.101,.095,side*.125,.009],[-.825,.102,.097,side*.124,.009],[-.809,.104,.099,side*.122,.009]],trim,arm,null,22,4);
+   loft("fantasy-cuff-stitch",[[-.786,.108,.103,side*.117,.009],[-.778,.108,.103,side*.116,.009]],trim,arm,null,22,3);
+  }
  }
  function shoulder(material,trim,puff=.18){
   for(let i=0;i<2;i++){const side=i?1:-1,arm=armPivots[i];
@@ -183,7 +195,7 @@ export function createFantasyCollection(api){
   part("top:"+style,()=>{
    if(style==="fantasy royal coat"){
     collar(royalEdge(),gold(),true);cravat();lapels(royal(),gold());
-    mantle(royalEdge(),gold(),1.17);shoulder(royal(),gold(),.175);
+    mantle(royalEdge(),gold(),1.17);shoulder(royal(),gold(),.175);sleeveBraid(gold());
     for(const s of [-1,1]){
      seam("royal-edge",[[s*.08,1.49],[s*.115,1.63],[s*.14,1.78]],.004,gold(),.023);
      for(const y of [1.57,1.73,1.89])button(s*.073,y,.028,gold());
@@ -198,7 +210,7 @@ export function createFantasyCollection(api){
      seam("sorcerer-gilded-edge",[[s*.135,2.29],[s*.11,1.89],[s*.108,1.55]],.006,gold(),.028);
      for(const [x,y,r] of [[.21,2.06,.041],[.26,1.81,.039],[.17,1.65,.032]])star(s*x,y,r,gold());
     }
-    shoulder(sorcerer(),gold(),.171);
+    shoulder(sorcerer(),gold(),.171);sleeveBraid(gold());
     // Original crescent and constellation, deliberately not a copied logo.
     surface("fantasy-celestial-crescent",5,simple?24:40,(u,v)=>{
      const a=lerp(.52,5.76,v),r=.108,x=lerp(.041+Math.cos(a)*.080,Math.cos(a)*r,u),y=lerp(2.035+Math.sin(a)*.087,2.02+Math.sin(a)*r,u);
@@ -206,7 +218,7 @@ export function createFantasyCollection(api){
     },gold(),host,false,true);
     star(.105,2.08,.042,pearl(),.036);diamond(0,1.69,.043,jewel(),.028);
    }else if(style==="fantasy knight tabard"){
-    collar(quilt(),gold());shoulder(quilt(),gold(),.194);shellTail(knight(),gold(),1.15);waistBelt(leather(),gold(),1.45);
+    collar(quilt(),gold());shoulder(quilt(),gold(),.194);sleeveBraid(leather());shellTail(knight(),gold(),1.15);waistBelt(leather(),gold(),1.45);
     panel("knight-cream-panel",cream(),[[-.12,2.255],[.12,2.255],[.123,1.54],[-.123,1.54]],.018);
     for(const s of [-1,1])seam("knight-piping",[[s*.122,2.25],[s*.123,1.54]],.006,gold(),.026);
     panel("heraldic-shield",gold(),[[-.127,2.072],[.127,2.072],[.119,1.93],[0,1.805],[-.119,1.93]],.037);
@@ -215,7 +227,7 @@ export function createFantasyCollection(api){
     panel("heraldic-crown",gold(),[[-.065,1.979],[-.073,2.025],[-.027,2.004],[0,2.045],[.027,2.004],[.073,2.025],[.065,1.979]],.052);
     diamond(0,1.923,.045,pearl(),.052);for(const s of [-1,1])button(s*.21,2.13,.038,amber());
    }else if(style==="fantasy tailor doublet"){
-    collar(cream(),forestEdge());shoulder(cream(),forestEdge(),.171);shellTail(forest(),russet(),1.20);
+    collar(cream(),forestEdge());shoulder(cream(),forestEdge(),.171);sleeveBraid(amber());shellTail(forest(),russet(),1.20);
     panel("tailor-placket",forestEdge(),[[-.10,2.27],[.10,2.27],[.09,1.52],[-.09,1.52]],.019);
     for(const s of [-1,1]){
      seam("tailor-russet-piping",[[s*.11,2.29],[s*.095,2.06],[s*.083,1.53]],.006,russet(),.029);
@@ -226,7 +238,7 @@ export function createFantasyCollection(api){
     for(let j=0;j<5;j++){const y=2.10-j*.11;seam("tailor-cross-lacing",[[-.058,y],[0,y-.023],[.058,y-.058]],.006,pearl(),.038);seam("tailor-cross-lacing",[[.058,y],[0,y-.03],[-.058,y-.058]],.005,pearl(),.039);}
     waistBelt(russet(),amber(),1.41);
    }else{
-    collar(cream(),gold(),true);cravat(cream(),pearl());shoulder(rose(),blush(),.185);
+    collar(cream(),gold(),true);cravat(cream(),pearl());shoulder(rose(),blush(),.185);sleeveBraid(gold());
     lapels(roseEdge(),gold(),true);
     // Petal waist of the brocade jacket floats gently over any bottom slot.
     loft("fantasy-rose-peplum",[[1.195,.405,.267,0,-.006],[1.26,.40,.269,0,-.009],[1.38,.364,.243,0,-.005],[1.50,.31,.206,0,0]],rose(),host,(x,y,z,a)=>{const f=1+.042*Math.max(0,1.48-y)*Math.cos(a*9);return[x*f,y+.015*Math.cos(a*9),z*f];},44,18);

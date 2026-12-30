@@ -227,7 +227,7 @@ export function buildFantasylandForecourt(scene,shadows,reduced=()=>false){
   for(let zz=z-dep+.5;zz<z+dep-.4;zz+=1.5){box('wood',fs+sg*.06,base*.74,zz,.13,base*.51,.13);rod('wood',[fs+sg*.10,base*.50,zz],[fs+sg*.10,base*.96,Math.min(z+dep-.1,zz+1.38)],.06);}
   for(let zz=z-dep+1.2;zz<z+dep-.5;zz+=2.6){box('walnut',fs+sg*.09,base*.73,zz,.10,1.4,.85);box('window',fs+sg*.15,base*.73,zz,.05,1.21,.67);box('lightwood',fs+sg*.19,base*.73,zz,.07,.06,.69);}
  }
- for(const q of fantasylandBuildings.slice(1))villageHouse(q,'cottage','roof3');
+ for(const q of fantasylandBuildings.filter(b=>b.id==='seven-dwarfs-cottage'))villageHouse(q,'cottage','roof3');
  // Floral courtyard urns, shaped evergreens, iron lamps and distant fence.
  function tree(x,z,y,height){cylinder('wood',x,y+height*.30,z,.105,height*.60,8,.75);for(let i=0;i<4;i++){const r=(.70-i*.14)*Math.min(1.6,height*.55),yy=y+height*(.44+.13*i);cylinder(i%2?'leaf':'leaf2',x,yy,z,r,height*.34,compact?12:18,.12);for(let j=0;j<(Math.abs(x)<28?(compact?4:6):0);j++){const a=j*2*PI/(compact?4:6)+i*.25;sphere(j%2?'leaf':'leaf2',x+Math.cos(a)*r*.69,yy-height*.06,z+Math.sin(a)*r*.69,r*.35,.65);}}}
  for(const q of fantasylandBeds){cylinder('darkstone',q.x,.10,q.z,q.r,.20,24);cylinder('cream',q.x,.24,q.z,q.r-.02,.13,24);cylinder('soil',q.x,.30,q.z,q.r-.13,.14,24);cylinder('grass',q.x,.39,q.z,q.r-.18,.08,24);
