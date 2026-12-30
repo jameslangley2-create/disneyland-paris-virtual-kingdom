@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {createWorldMusic,inMusicArea,inEmporiumMusicArea,inFireworksMusicArea,inMainStreetMusicArea,inGardenMusicArea,inOuterMusicArea} from '../audio/room-music.js';
+import {createWorldMusic,inMusicArea,inEmporiumMusicArea,inFireworksMusicArea,inMainStreetMusicArea,inGardenMusicArea,inOuterMusicArea,inCaseysMusicArea} from '../audio/room-music.js';
 class Media{
  constructor(){this.paused=true;this.currentTime=7;this.calls=0;this.volume=0;this.fail=false;}
  play(){this.calls++;if(this.fail)return Promise.reject(Error('Denied'));this.paused=false;return Promise.resolve();}
@@ -8,7 +8,7 @@ class Media{
 }
 const media={};const tick=()=>new Promise(r=>setTimeout(r,0));
 const opts=id=>({createAudio:()=>media[id]=new Media(),createContext:()=>null});
-const music=createWorldMusic({outdoorOptions:opts('out'),gardenOptions:opts('garden'),shopOptions:opts('shop'),fireworksOptions:opts('fw'),mainStreetOptions:opts('main')});
+const music=createWorldMusic({outdoorOptions:opts('out'),gardenOptions:opts('garden'),shopOptions:opts('shop'),fireworksOptions:opts('fw'),mainStreetOptions:opts('main'),caseysOptions:opts('caseys')});
 const outside={entered:true,x:0,z:100,cutoffZ:32.5},shop={...outside,x:230,z:0,indoors:true,room:'emporium'},street={...outside,z:-93},hotel={...shop,room:'hotel'};
 const advance=(z,n=24)=>{for(let i=0;i<n;i++)music.update(z,.15);};
 const garden={...outside,z:77},admission={...garden,z:50};
@@ -51,6 +51,19 @@ advance(main);await tick();assert.equal(music.state.track,'main-street');assert(
 advance(castle);advance(gallery);await tick();assert(!media.main.paused);assert.equal(music.state.track,'main-street');
 advance(lobby);await tick();assert(media.main.paused&&!media.fw.paused);
 advance(gallery);await tick();assert(!media.main.paused&&media.fw.paused);
+// Casey's indoor/outdoor track is selected exclusively for the shared
+// terrace rectangle; moving indoors or sitting leaves the same media alive.
+const patio={...main,x:24,z:-57.6},dining={...shop,room:'caseys'},pavement={...patio,x:16.9};
+assert(inCaseysMusicArea(patio));assert(inCaseysMusicArea(dining));assert(!inCaseysMusicArea(pavement));assert(!inCaseysMusicArea({...patio,indoors:true,room:'hotel'}));assert(!inCaseysMusicArea({...patio,hidden:true}));assert(!inMainStreetMusicArea(patio)&&!inMainStreetMusicArea(dining));
+advance(pavement);await tick();assert(!media.main.paused);advance(patio,1);await tick();assert.equal(music.state.track,'caseys');assert(!media.main.paused&&!media.caseys.paused);assert(Math.abs(media.main.volume+media.caseys.volume-.4)<1e-7);
+advance(patio);await tick();assert(!media.caseys.paused&&media.main.paused);
+let cCalls=media.caseys.calls;media.caseys.currentTime=25;
+advance(dining);await tick();assert.equal(music.state.track,'caseys');assert.equal(media.caseys.calls,cCalls);assert.equal(media.caseys.currentTime,25);
+advance(patio);await tick();assert.equal(media.caseys.calls,cCalls);
+advance(pavement,1);assert(media.caseys.volume>0&&media.main.volume>0);
+advance(pavement);await tick();assert(media.caseys.paused&&!media.main.paused);
+advance(dining);await tick();assert.equal(media.caseys.currentTime,25);music.setVolume(0);advance(dining);assert(media.caseys.paused);music.setVolume(.4);advance(dining);await tick();assert(!media.caseys.paused);
+music.update({...dining,hidden:true},.1);assert(media.caseys.paused);
 advance(fantasy);assert(media.main.paused);assert.equal(music.state.track,null);
-music.dispose();assert(media.shop.paused&&media.out.paused&&media.garden.paused&&media.fw.paused&&media.main.paused);
-console.log('PASS lazy music, shop entry, exit fade, visibility, independent cursors, master mute/volume, denied autoplay retry, three-second complementary crossfades, garden/admission continuity');
+music.dispose();assert(media.shop.paused&&media.out.paused&&media.garden.paused&&media.fw.paused&&media.main.paused&&media.caseys.paused);
+console.log('PASS lazy music, shop entry, exit fade, visibility, independent cursors, master mute/volume, denied autoplay retry, three-second complementary crossfades, garden/admission continuity, Casey’s restaurant and terrace continuity');
