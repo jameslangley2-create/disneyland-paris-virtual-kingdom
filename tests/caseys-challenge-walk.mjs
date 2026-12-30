@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {planCaseysWalk,stepCaseysWalk,clearCaseysSegment,caseysTerraceRoutes} from '../models/caseys/challenge-walk.js';
-import {caseysRoom,caseysReturn,caseysBlocks,nearCaseysExit,nearCaseysEntry} from '../models/caseys/layout.js';
+import {caseysRoom,caseysReturn,caseysBlocks,nearCaseysExit,nearCaseysEntry,caseysExitGoals,caseysWalkBounds,facingCaseysExit} from '../models/caseys/layout.js';
 import {terraceSeats,terraceBlocks,peerAtTerraceSeat} from '../models/caseys/terrace-layout.js';
 import {mainStreetFacadeBlocks} from '../models/main-street/facade-layout.js';
 import {streetGroundBlocks} from '../models/main-street/street-ground.js';
@@ -24,7 +24,7 @@ for(const bench of terraceSeats){
 let checked=0;
 for(let x=205;x<=215;x+=.5)for(let z=-.9;z<=.2;z+=.2){
  if(caseysBlocks(x,z)||Math.hypot(x-210,z+4)>4.1)continue;
- const plan=planCaseysWalk({x,z},[0,-1.35,1.35].map(dx=>({x:210+dx,z:8})),caseysBlocks,{minX:200.64,maxX:219.36,minZ:-2.7,maxZ:8.56},{maxPath:24});
+ const plan=planCaseysWalk({x,z},caseysExitGoals,caseysBlocks,caseysWalkBounds,{maxPath:24});
  assert(plan);assert(nearCaseysExit(plan.goal.x,plan.goal.z));checked++;
 }
 assert.equal(planCaseysWalk(caseysReturn,[],outdoor,bounds),null);
@@ -34,7 +34,7 @@ assert.equal(stepCaseysWalk(caseysReturn,[{x:12.5,z:-46}],.05,3.5,outdoor,()=>tr
 const source=readFileSync(new URL('../game.js',import.meta.url),'utf8');
 const controller=source.slice(source.indexOf('var caseysChallengeUI=null'),source.indexOf('const replyAvailable='));
 const door=source.slice(source.indexOf('function toggleCaseys('),source.indexOf('caseysButton?.addEventListener'));
-const run=new Function('assert','planCaseysWalk','stepCaseysWalk','clearCaseysSegment','caseysTerraceRoutes','caseysRoom','caseysReturn','caseysBlocks','nearCaseysExit','nearCaseysEntry','terraceSeats','terraceBlocks','peerAtTerraceSeat','standPosition','seatPosition','nearestSeat','outdoor',`
+const run=new Function('assert','planCaseysWalk','stepCaseysWalk','clearCaseysSegment','caseysTerraceRoutes','caseysRoom','caseysReturn','caseysBlocks','nearCaseysExit','nearCaseysEntry','caseysExitGoals','caseysWalkBounds','facingCaseysExit','terraceSeats','terraceBlocks','peerAtTerraceSeat','standPosition','seatPosition','nearestSeat','outdoor',`
 let data={peers:[]},peersBlock=false,charged=0,exits=0,controls=0,toast='',panelOpens=0,callback=null;
 let seated=null,interaction=null,heading=null,verticalVelocity=0,jumpQueued=false,caseysFoodPending=false,onlineMode=true,prefs={motion:true},onlineUserId='fixture';
 const state={coins:1000,gateOpened:true},player={position:{x:210,y:0,z:0,set(x,y,z){Object.assign(this,{x,y,z})}},rotation:{y:0}},camera={target:{set(){}},getViewMatrix(){}};
@@ -59,5 +59,5 @@ reset();data={peers:terraceSeats.map((b,i)=>({id:'peer'+i,position:{x:b.x,y:0,z:
 reset();launchCaseysChallenge();abortCaseysAutoWalk('Walk cancelled.');assert(!caseysChallengeActive());assert.equal(charged,1);assert.match(toast,/No hot dog was charged/);
 return true;
 `);
-assert(run(assert,planCaseysWalk,stepCaseysWalk,clearCaseysSegment,caseysTerraceRoutes,caseysRoom,caseysReturn,caseysBlocks,nearCaseysExit,nearCaseysEntry,terraceSeats,terraceBlocks,peerAtTerraceSeat,standPosition,seatPosition,nearestSeat,outdoor));
+assert(run(assert,planCaseysWalk,stepCaseysWalk,clearCaseysSegment,caseysTerraceRoutes,caseysRoom,caseysReturn,caseysBlocks,nearCaseysExit,nearCaseysEntry,caseysExitGoals,caseysWalkBounds,facingCaseysExit,terraceSeats,terraceBlocks,peerAtTerraceSeat,standPosition,seatPosition,nearestSeat,outdoor));
 console.log('PASS all eight real terrace chairs, '+checked+' interior starting points, actual controller and door transition, peer collision, all chairs taken, cancel and no charge before explicit start.');

@@ -1,5 +1,5 @@
 // Original Victorian ballpark diner. Material batches share geometry and textures.
-import {caseysRoom,caseysBoxes,caseysTables} from './layout.js?v=caseysterrace1';
+import {caseysRoom,caseysVisual,caseysBoxes,caseysTables} from './layout.js?v=spacious1';
 export function builder(scene,root,prefix,colors,sphereSegments=7){
  const B=BABYLON,V=B.Vector3,Q=B.Quaternion,materials={},batches=new Map(),cache=new Map();
  for(const [key,value] of Object.entries(colors)){
@@ -58,11 +58,12 @@ function hotdog(c,x,y,s=1){c.save();c.translate(x,y);c.rotate(-.09);c.scale(s,s)
 export function buildCaseysRoom(scene,shadows){
  const B=BABYLON,root=new B.TransformNode('caseys-corner-room',scene);root.position.set(caseysRoom.x,0,caseysRoom.z);
  const d=builder(scene,root,'caseys-',{
-  cream:'#faf0d9',plaster:'#e4d0aa',red:['#9d372d',.22],bright:'#c2503a',green:['#41624a',.23],greenDark:'#243e32',
+  cream:'#faf0d9',plaster:'#e4d0aa',ceilingWarm:['#f0dfbb',.08,.18],ceilingInset:['#ddcaa6',.05,.12],red:['#9d372d',.22],bright:'#c2503a',green:['#41624a',.23],greenDark:'#243e32',
   gold:['#bd9756',.4],wood:'#865136',dark:'#4c3126',white:'#fff1d6',black:'#33332c',glass:['#92b4bb',.3,.11],
   globe:['#ffedbd',.12,.64],steel:['#a8a79b',.38],bread:'#dbaa61',sausage:'#a55237',paper:'#f5e8c6',drink:'#7a3125'
  });
- const {box,cylinder,sphere,rod,paint,plane,floor}=d,{halfW:X,halfD:Z,height:H}=caseysRoom;
+ const {box,cylinder,sphere,rod,paint,plane,floor}=d,{halfW:X,height:H}=caseysRoom;
+ const F=caseysVisual.frontZ,R=caseysVisual.backZ,Z=F,mid=(F+R)/2,depth=F-R;
  // Encaustic black-cream tiled floor with red diamond accents and dark grout.
  const tile=paint('floor',512,512,(c,w,h)=>{
   c.fillStyle='#52483d';c.fillRect(0,0,w,h);
@@ -70,22 +71,21 @@ export function buildCaseysRoom(scene,shadows){
    const x=i*64,y=j*64;c.fillStyle=(i+j)%2===0?'#eedfc0':'#913f34';c.fillRect(x+2,y+2,60,60);
    if((i+j)%2===0){c.fillStyle='#a84a39';c.beginPath();c.moveTo(x+32,y+23);c.lineTo(x+41,y+32);c.lineTo(x+32,y+41);c.lineTo(x+23,y+32);c.closePath();c.fill();}
   }
- });tile.diffuseTexture.wrapU=tile.diffuseTexture.wrapV=B.Texture.WRAP_ADDRESSMODE;tile.diffuseTexture.uScale=5;tile.diffuseTexture.vScale=5;floor('tiles',0,0,2*X,2*Z,tile,.018);
+ });tile.diffuseTexture.wrapU=tile.diffuseTexture.wrapV=B.Texture.WRAP_ADDRESSMODE;tile.diffuseTexture.uScale=5;tile.diffuseTexture.vScale=depth/4;floor('tiles',0,mid,2*X,depth,tile,.018);
  // Victorian lower green panelling, white tiled restaurant upper walls, red cornice.
  for(const s of [-1,1]){
-  box('cream',s*X,H/2,0,.32,H,2*Z+.3);box('cream',0,H/2,s*Z,2*X,H,.32);
-  box('green',s*(X-.22),.68,0,.14,1.36,2*Z);box('green',0,.68,s*(Z-.22),2*X,1.36,.14);
-  for(const y of [.13,1.36,4.75,5.46]){box(y>4?'red':'dark',s*(X-.29),y,0,.18,.12,2*Z);box(y>4?'red':'dark',0,y,s*(Z-.29),2*X,.12,.18);}
-  for(let z=-8.8;z<=9;z+=3.53){
-   box('red',s*(X-.31),3.13,z,.22,3.8,.22);box('gold',s*(X-.40),4.74,z,.24,.16,.35);box('dark',s*(X-.33),.7,z,.13,1.04,.15);
+  box('cream',s*X,H/2,mid,.32,H,depth+.3);box('cream',0,H/2,s>0?F:R,2*X,H,.32);
+  box('green',s*(X-.22),.68,mid,.14,1.36,depth);box('green',0,.68,s>0?F-.22:R+.22,2*X,1.36,.14);
+  for(const y of [.13,1.36,4.75,5.46,7.85]){box(y>4?'red':'dark',s*(X-.29),y,mid,.18,.12,depth);box(y>4?'red':'dark',0,y,s>0?F-.29:R+.29,2*X,.12,.18);}
+  for(let z=R+1.2;z<F-1;z+=3.53){
+   box('red',s*(X-.31),4.1,z,.22,5.7,.22);box('gold',s*(X-.40),6.87,z,.24,.16,.35);box('dark',s*(X-.33),.7,z,.13,1.04,.15);
   }
-  for(let x=-9.0;x<=9.5;x+=3.6){box('red',x,3.13,s*(Z-.31),.22,3.8,.22);box('dark',x,.7,s*(Z-.33),.15,1.04,.13);}
+  for(let x=-9.0;x<=9.5;x+=3.6){box('red',x,4.1,s>0?F-.31:R+.31,.22,5.7,.22);box('dark',x,.7,s>0?F-.33:R+.33,.15,1.04,.13);}
  }
- box('cream',0,H+.12,0,2*X+.45,.24,2*Z+.45);
- for(const x of [-7.2,0,7.2])for(const z of [-6.7,0,6.7]){
-  box('plaster',x,H-.07,z,6.98,.14,6.48);box('cream',x,H-.15,z,6.57,.12,6.08);
- }
- for(const x of [-7.2,0,7.2])for(const z of [-5.0,3.1,7.2]){
+ box('ceilingWarm',0,H+.12,mid,2*X+.45,.24,depth+.45);
+ for(const x of [-7.2,0,7.2])for(let z=R+3.55;z<F;z+=7.15){
+  box('ceilingInset',x,H-.07,z,6.98,.14,6.94);box('ceilingWarm',x,H-.15,z,6.57,.12,6.58);
+  if(z>6&&Math.abs(x)<1)continue; // keep the entry camera aisle unobstructed
   cylinder('gold',x,H-.34,z,.26,.18,12);rod('gold',[x,H-.4,z],[x,H-1.02,z],.045,8);
   cylinder('gold',x,H-1.01,z,.2,.13,12);sphere('globe',x,H-1.22,z,.24,1.04);
  }
@@ -94,9 +94,9 @@ export function buildCaseysRoom(scene,shadows){
   c.fillStyle='#f0e3c5';c.fillRect(0,0,w,h);for(let x=0;x<w;x+=32){c.fillStyle='#d5c5a1';c.fillRect(x,0,8,h);c.fillStyle='#bba982';c.fillRect(x+11,0,2,h);}
  });wallPaper.diffuseTexture.uScale=4;
  for(const s of [-1,1]){
-  plane('paper-sides',s*(X-.18),3.07,0,2*Z-.7,3.18,s>0?Math.PI/2:-Math.PI/2,wallPaper);
-  plane('paper-end',0,3.07,s*(Z-.18),2*X-.7,3.18,s>0?0:Math.PI,wallPaper);
-  for(let i=-9;i<=9;i+=.48){box('dark',s*(X-.31),.67,i,.055,1.05,.034);box('dark',i,.67,s*(Z-.31),.034,1.05,.055);}
+  plane('paper-sides',s*(X-.18),3.07,mid,depth-.7,3.18,s>0?Math.PI/2:-Math.PI/2,wallPaper);
+  plane('paper-end',0,3.07,s>0?F-.18:R+.18,2*X-.7,3.18,s>0?0:Math.PI,wallPaper);
+  for(let i=R+.8;i<F-.7;i+=.48)box('dark',s*(X-.31),.67,i,.055,1.05,.034);for(let i=-9;i<=9;i+=.48)box('dark',i,.67,s>0?F-.31:R+.31,.034,1.05,.055);
  }
  // Stained glass bowl pendants in Casey's colours, with brass fittings.
  for(const x of [-6.6,6.6])for(const z of [1.5,6.25]){
@@ -112,7 +112,7 @@ export function buildCaseysRoom(scene,shadows){
   c.strokeStyle='#f1d7ad';c.lineWidth=10;c.strokeRect(6,6,w-12,h-12);for(let i=1;i<3;i++){c.fillRect(0,0,0,0);c.beginPath();c.moveTo(i*w/3,0);c.lineTo(i*w/3,h);c.stroke();}
   c.beginPath();c.moveTo(0,h*.43);c.lineTo(w,h*.43);c.stroke();
  });
- for(const s of [-1,1])for(const z of [2.1,5.6,8.2]){
+ for(const s of [-1,1])for(const z of [2.1,5.6,8.2,12.1,16.0]){
   box('dark',s*(X-.35),3.03,z,.14,2.98,2.5);
   plane('window',s*(X-.44),3.03,z,2.28,2.76,s>0?Math.PI/2:-Math.PI/2,window);
   box('cream',s*(X-.45),1.49,z,.30,.12,2.66);
@@ -122,11 +122,11 @@ export function buildCaseysRoom(scene,shadows){
   c.fillStyle='#c4b59c';c.fillRect(0,0,w,h);
   for(let j=0;j<8;j++)for(let i=-1;i<=8;i++){const x=i*64+(j%2)*32,y=j*32;c.fillStyle='#f1e7ce';c.fillRect(x+1,y+1,62,30);}
  });backsplash.diffuseTexture.wrapU=backsplash.diffuseTexture.wrapV=B.Texture.WRAP_ADDRESSMODE;backsplash.diffuseTexture.uScale=3;
- plane('kitchen-tiles',0,2.4,-Z+.19,2*X-.55,2.66,Math.PI,backsplash);
- box('steel',0,.83,-8.78,19,1.4,1.45);box('steel',0,1.56,-8.78,19,.16,1.55);
+ plane('kitchen-tiles',0,2.4,R+.19,2*X-.55,2.66,Math.PI,backsplash);
+ box('steel',0,.83,R+1.22,19,1.4,1.45);box('steel',0,1.56,R+1.22,19,.16,1.55);
  for(const x of [-6.2,-3.2,3.2,6.2]){
-  box('dark',x,2.18,-8.65,2.36,1.12,1.1);box('steel',x,2.17,-8.03,2.12,.93,.12);box('black',x,2.17,-7.95,1.74,.66,.065);
-  rod('steel',[x-.61,2.46,-7.84],[x+.61,2.46,-7.84],.035);
+  box('dark',x,2.18,R+1.35,2.36,1.12,1.1);box('steel',x,2.17,R+1.97,2.12,.93,.12);box('black',x,2.17,R+2.05,1.74,.66,.065);
+  rod('steel',[x-.61,2.46,R+2.16],[x+.61,2.46,R+2.16],.035);
  }
  // Three contiguous actual order counters; centre cashier remains exposed.
  for(const b of caseysBoxes.filter(b=>b.id.includes('counter'))){
@@ -205,8 +205,18 @@ export function buildCaseysRoom(scene,shadows){
   sphere('red',x,1.58,-2.07,.20,.61);box('red',x,1.50,-1.87,.37,.035,.22);sphere('gold',x,1.66,-2.07,.035);
  }
  // Clearly marked French/English exit at same physical end as spawn.
+ // Wide open vestibule beyond the walking/exit threshold. The actual
+ // door is visible down the passage; the low rails make the portal clear and
+ // let the elevated third-person camera see back into the dining hall.
+ for(const side of [-1,1]){
+  for(let x=3.22;x<=9.3;x+=1.5){cylinder('gold',side*x,.57,caseysVisual.exitZ,.065,1.12,10);sphere('gold',side*x,1.17,caseysVisual.exitZ,.09);}
+  rod('greenDark',[side*3.22,.78,caseysVisual.exitZ],[side*9.22,.78,caseysVisual.exitZ],.055,8);
+  box('red',side*2.85,.77,caseysVisual.exitZ,.30,1.54,.30);sphere('gold',side*2.85,1.58,caseysVisual.exitZ,.14);
+ }
+ const threshold=paint('threshold',512,160,(c,w,h)=>{border(c,w,h,'#31543b','#e2c48a');title(c,'EXIT  ↑  SORTIE',w/2,h/2,50,'#fff3d0');});floor('exit-threshold',0,8.72,4.75,.70,threshold,.038);
  box('dark',0,1.75,Z-.26,3.45,3.50,.20);for(const s of [-1,1]){box('red',s*.78,1.6,Z-.40,1.42,3.07,.13);box('glass',s*.78,2.05,Z-.49,1.2,1.9,.05);box('gold',s*.25,1.37,Z-.54,.13,.10,.12);}
  const exit=paint('exit',512,128,(c,w,h)=>{border(c,w,h,'#31543b','#e2c48a');title(c,'EXIT  •  SORTIE',w/2,h/2,47,'#fff3d0');});plane('exit',0,3.83,Z-.47,3.45,.69,0,exit);
+ for(const side of [-1,1])plane('exit-lane',side*3.25,1.33,caseysVisual.exitZ-.05,1.15,.38,0,exit);
  root.metadata={authored:true,walkable:true,caseysCorner:true,baseballDiner:true,caseysTerraceUpgrade:true,batches:d.finish()};
  root.setEnabled(false);return root;
 }
