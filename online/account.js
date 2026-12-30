@@ -1,3 +1,4 @@
+import {replayScore} from "../models/fireworks/rules.js?v=match1";
 import {normalizePiratesTreasureProgress,normalizePiratesTreasureOpening,validPiratesChest} from "../models/pirates-treasure/protocol.js?v=1";
 // Account UI and authenticated API adapter. This module never reads or writes
 // the guest profile, invents currency, or imports local guest progress.
@@ -363,7 +364,8 @@ export function createAccountController({
  function fireworksStart(){
   if(!profile)return Promise.reject(Error("profile_required"));
   return rpc("vk_fireworks_start",{},data=>{
-   const a=unwrapRide(data);if(!a||!["started","active","cooldown"].includes(a.status)||a.durationMs!==75000)throw Error("invalid_fireworks_start");
+   const a=unwrapRide(data);if(a?.status==="active_multiplayer")return {status:a.status,match:checkedFireworksMatch(a.match),durationMs:75000};
+   if(!a||!["started","active","cooldown"].includes(a.status)||a.durationMs!==75000)throw Error("invalid_fireworks_start");
    if(a.status==="cooldown")return {status:a.status,remainingSeconds:Math.max(1,Math.min(15,Number(a.remainingSeconds)||15)),durationMs:75000};
    if(!validToken(a.token)||!Number.isInteger(a.seed)||a.seed<1||a.seed>2147483646||![a.startedAt,a.expiresAt,a.serverNow].every(v=>typeof v==="string"&&Number.isFinite(Date.parse(v))))throw Error("invalid_fireworks_start");
    return {status:a.status,token:a.token,seed:a.seed,startedAt:a.startedAt,expiresAt:a.expiresAt,serverNow:a.serverNow,durationMs:75000};
@@ -385,6 +387,90 @@ export function createAccountController({
    return result;
   });
  }
+ // Synchronized Fireworks RPCs expose only an opaque match/member token,
+ // authenticated caller's immutable replay, and sanitized participants.
+ const MATCH_PHASES=new Set(["waiting","scheduled","playing","break","finished","solo_fallback","left","expired"]);
+ const MATCH_MEMBER_STATES=new Set(["joined","finished","left","expired","solo_fallback"]);
+ const CHECKPOINT_STATES=new Set(["accepted","already_submitted","invalid","too_early","closed"]);
+ const actualDate=x=>typeof x==="string"&&Number.isFinite(Date.parse(x));
+ function matchReplay(events){
+  if(!Array.isArray(events)||events.length>36)return null;
+  const seen=new Set(),copy=[];let last=-1;
+  for(const e of events){
+   if(!e||typeof e!=="object"||Object.keys(e).sort().join(",")!=="id,t,type"||![e.id,e.t,e.type].every(Number.isSafeInteger)||e.id<0||e.id>=36||seen.has(e.id)||e.t<last||e.t<0||e.t>75000||e.type<0||e.type>4)return null;
+   seen.add(e.id);last=e.t;copy.push({id:e.id,t:e.t,type:e.type});
+  }return copy;
+ }
+ const validRound=(r,min=-1,max=4)=>Number.isInteger(r)&&r>=min&&r<=max;
+ function checkedFireworksMatch(value){
+  const a=unwrapRide(value);
+  if(!a||typeof a!=="object"||Array.isArray(a))throw Error("invalid_fireworks_match");
+  if(["invalid","active_solo"].includes(a.status))return {status:a.status};
+  if(a.status==="cooldown"){
+   if(!Number.isInteger(a.remainingSeconds)||a.remainingSeconds<1||a.remainingSeconds>15)throw Error("invalid_fireworks_match_cooldown");
+   return {status:a.status,remainingSeconds:a.remainingSeconds};
+  }
+  if(!MATCH_PHASES.has(a.status)||a.phase!==a.status||!validToken(a.matchId)||!validToken(a.token)
+    ||!actualDate(a.serverNow)||!actualDate(a.joinDeadline)||!(a.startsAt===null||actualDate(a.startsAt))
+    ||a.startedAt!==a.startsAt||a.durationMs!==75000||a.wallDurationMs!==91000||a.intermissionMs!==4000
+    ||JSON.stringify(a.cuts)!=="[15000,29000,43000,57000]"||!validRound(a.round,0,4)
+    ||!Number.isSafeInteger(a.activeElapsedMs)||a.activeElapsedMs<0||a.activeElapsedMs>75000
+    ||!validRound(a.submittedRound)||!fireScore(a.score)||!MATCH_MEMBER_STATES.has(a.ownStatus)
+    ||!Array.isArray(a.players)||a.players.length<1||a.players.length>8)throw Error("invalid_fireworks_match");
+  if(a.startsAt===null?a.seed!==null:!Number.isInteger(a.seed)||a.seed<1||a.seed>2147483646)throw Error("invalid_fireworks_match_seed");
+  if(["scheduled","playing","break","finished"].includes(a.status)&&a.startsAt===null)throw Error("invalid_fireworks_match_clock");
+  if(a.breakEndsAt!==undefined&&!actualDate(a.breakEndsAt)||a.status==="break"&&!actualDate(a.breakEndsAt))throw Error("invalid_fireworks_match_break");
+  const ownEvents=matchReplay(a.ownEvents);
+  if(!ownEvents||a.seed===null&&(ownEvents.length>0||a.score!==0)||a.seed!==null&&replayScore(a.seed,ownEvents).score!==a.score)throw Error("invalid_fireworks_match_replay");
+  const seen=new Set();const players=a.players.map(row=>{
+   if(!row||!validToken(row.id)||seen.has(row.id)||!fireScore(row.score)||!MATCH_MEMBER_STATES.has(row.status)
+     ||!validRound(row.submittedRound)||typeof row.isSelf!=="boolean"||typeof row.finished!=="boolean"||row.finished!==(row.status==="finished"))throw Error("invalid_fireworks_match_player");
+   seen.add(row.id);return {id:row.id,nickname:fireName(row.nickname),score:row.score,status:row.status,submittedRound:row.submittedRound,isSelf:row.isSelf,finished:row.finished};
+  });
+  const self=players.filter(p=>p.isSelf);
+  if(self.length!==1||self[0].score!==a.score||self[0].status!==a.ownStatus||self[0].submittedRound!==a.submittedRound)throw Error("invalid_fireworks_match_self");
+  const result={status:a.status,phase:a.phase,matchId:a.matchId,token:a.token,seed:a.seed,startsAt:a.startsAt,startedAt:a.startsAt,serverNow:a.serverNow,joinDeadline:a.joinDeadline,durationMs:75000,wallDurationMs:91000,intermissionMs:4000,cuts:[15000,29000,43000,57000],round:a.round,activeElapsedMs:a.activeElapsedMs,players,ownEvents,submittedRound:a.submittedRound,score:a.score,ownStatus:a.ownStatus};
+  if(a.breakEndsAt!==undefined)result.breakEndsAt=a.breakEndsAt;
+  if(a.checkpointStatus!==undefined){if(!CHECKPOINT_STATES.has(a.checkpointStatus))throw Error("invalid_fireworks_checkpoint");result.checkpointStatus=a.checkpointStatus;}
+  return result;
+ }
+ function fireworksMatchJoin(requestId){
+  if(!profile||!validToken(requestId))return Promise.reject(Error("invalid_fireworks_match_request"));
+  return rpc("vk_fireworks_match_join",{p_request_id:requestId},checkedFireworksMatch);
+ }
+ function fireworksMatchStatus(matchId){
+  if(!profile||!validToken(matchId))return Promise.reject(Error("invalid_fireworks_match_id"));
+  return rpc("vk_fireworks_match_status",{p_match_id:matchId},data=>{
+   const result=checkedFireworksMatch(data);if(result.matchId&&result.matchId!==matchId)throw Error("fireworks_match_changed");return result;
+  });
+ }
+ function fireworksMatchCheckpoint(matchId,token,round,events){
+  const replay=matchReplay(events);if(!profile||!validToken(matchId)||!validToken(token)||!validRound(round,0,3)||!replay)return Promise.reject(Error("invalid_fireworks_match_replay"));
+  return rpc("vk_fireworks_match_checkpoint",{p_match_id:matchId,p_token:token,p_round:round,p_events:replay},data=>{
+   const result=checkedFireworksMatch(data);if(result.status!=="invalid"&&(result.matchId!==matchId||result.token!==token||!result.checkpointStatus))throw Error("fireworks_match_changed");return result;
+  });
+ }
+ function fireworksMatchFinish(matchId,token,events){
+  const replay=matchReplay(events);if(!profile||!validToken(matchId)||!validToken(token)||!replay)return Promise.reject(Error("invalid_fireworks_match_replay"));
+  return rpc("vk_fireworks_match_finish",{p_match_id:matchId,p_token:token,p_events:replay},data=>{
+   const a=unwrapRide(data);if(!a||!["completed","already_completed","too_early","expired","aborted","invalid"].includes(a.status))throw Error("invalid_fireworks_match_result");
+   const result={status:a.status};
+   if(a.match!==undefined){const match=checkedFireworksMatch(a.match);if(match.matchId!==matchId||match.token!==token)throw Error("fireworks_match_changed");result.match=match;result.standings=match.players;}
+   if(a.profile!==undefined)result.profile=checkedProfile(a.profile);
+   if(["completed","already_completed"].includes(a.status)){
+    if(!result.match||!result.profile||!fireScore(a.score)||a.score!==result.match.score||result.match.ownStatus!=="finished"||!FIREWORK_TIERS.has(a.tier)||![0,25,50,75,100].includes(a.coinsAwarded)||typeof a.firstPinAwarded!=="boolean")throw Error("invalid_fireworks_match_reward");
+    return {...result,score:a.score,tier:a.tier,coinsAwarded:a.coinsAwarded,firstPinAwarded:a.firstPinAwarded,leaderboard:checkedLeaderboard(a.leaderboard),newBest:a.newBest===true,keyAwarded:a.keyAwarded===true,newPins:checkedFireworkPins(a.newPins),championHatAwarded:a.championHatAwarded===true,progress:checkedFireworkProgress(a.progress)};
+   }
+   if(a.status==="too_early"){if(!Number.isInteger(a.remainingSeconds)||a.remainingSeconds<1||a.remainingSeconds>116)throw Error("invalid_fireworks_match_clock");result.remainingSeconds=a.remainingSeconds;}
+   return result;
+  });
+ }
+ function fireworksMatchLeave(matchId,token=null){
+  if(!profile||!validToken(matchId)||token!==null&&!validToken(token))return Promise.reject(Error("invalid_fireworks_match_leave"));
+  return rpc("vk_fireworks_match_leave",{p_match_id:matchId,p_token:token},data=>{
+   const result=checkedFireworksMatch(data);if(result.matchId&&result.matchId!==matchId||token!==null&&result.token&&result.token!==token)throw Error("fireworks_match_changed");return result;
+  });
+ }
  function fireworksAbort(token){
   if(!profile||!validToken(token))return Promise.reject(Error("invalid_fireworks_token"));
   return rpc("vk_fireworks_abort",{p_token:token},data=>{
@@ -402,7 +488,7 @@ export function createAccountController({
  const openLogin=()=>open('login'),openRegister=()=>open('register');
  function dispose(){disposed=true;resetState();subscription?.unsubscribe();dialog?.element.remove();trigger?.removeEventListener('click',openLogin);registerTrigger?.removeEventListener('click',openRegister);}
  trigger?.addEventListener('click',openLogin);registerTrigger?.addEventListener('click',openRegister);
- return {bootstrap,open,openLogin,openRegister,close,signOut,loadProfile,saveProfile,saveFavoritePins,economy,visitFortune,caseysBuyFood,caseysChallengeProgress,caseysChallengeStart,caseysChallengeFinish,caseysChallengeAbort,rideStart,rideComplete,rideAbort,jungleStart,jungleComplete,jungleAbort,jungleLeaderboard,fireworksStart,fireworksComplete,fireworksAbort,fireworksLeaderboard,fireworksPerfectLeaderboard,fireworksProgress,fireworksChest,piratesTreasureProgress,piratesTreasureOpen,setLocked,dispose,
+ return {bootstrap,open,openLogin,openRegister,close,signOut,loadProfile,saveProfile,saveFavoritePins,economy,visitFortune,caseysBuyFood,caseysChallengeProgress,caseysChallengeStart,caseysChallengeFinish,caseysChallengeAbort,rideStart,rideComplete,rideAbort,jungleStart,jungleComplete,jungleAbort,jungleLeaderboard,fireworksStart,fireworksComplete,fireworksMatchJoin,fireworksMatchStatus,fireworksMatchCheckpoint,fireworksMatchFinish,fireworksMatchLeave,fireworksAbort,fireworksLeaderboard,fireworksPerfectLeaderboard,fireworksProgress,fireworksChest,piratesTreasureProgress,piratesTreasureOpen,setLocked,dispose,
   // For UI-less tests and custom embedding; same validation and restrictions.
   login:(email,password)=>submit('login',{email,password}),register:(email,password)=>submit('register',{email,password}),requestReset:email=>submit('reset',{email}),updatePassword:password=>submit('recovery',{password}),
   get message(){return message;},get client(){return client;},get session(){return recovery?null:session;},get profile(){return profile&&structuredClone(profile);},get configured(){return configured;},get status(){return status();}};
