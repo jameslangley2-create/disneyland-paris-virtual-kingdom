@@ -7,10 +7,11 @@ import {storyRoom} from '../models/storybook/layout.js';
 import {emporiumRoom} from '../models/emporium/layout.js';
 import {boutiqueRoom} from '../models/castle-boutique/layout.js';
 import {disneyCoRoom} from '../models/disney-co/layout.js';
+import {motorsRoom} from "../models/motors/layout.js";
 import {candyRoom} from '../models/candy-palace/layout.js';
 import {castleGalleryRoom,dragonCavernRoom} from '../models/castle/interior-layout.js';
 import {rooftopDeck,rooftopSpawn,rooftopFloor} from '../models/fireworks/lobby-layout.js';
-const rooms={'hotel-lobby':hotel,caseys:caseysRoom,storybook:storyRoom,emporium:emporiumRoom,boutique:boutiqueRoom,'disney-co':disneyCoRoom,'candy-palace':candyRoom,'castle-gallery':castleGalleryRoom,'castle-cavern':dragonCavernRoom};
+const rooms={'hotel-lobby':hotel,caseys:caseysRoom,storybook:storyRoom,emporium:emporiumRoom,boutique:boutiqueRoom,'disney-co':disneyCoRoom,'candy-palace':candyRoom,motors:motorsRoom,'castle-gallery':castleGalleryRoom,'castle-cavern':dragonCavernRoom};
 for(const [name,r] of Object.entries(rooms)){
  const b=SOCIAL_ROOMS[name],pos={x:r.x,y:0,z:r.z};
  assert.equal(b.minX,r.x-r.halfW,name);assert.equal(b.maxX,r.x+r.halfW,name);
@@ -23,6 +24,7 @@ for(const [name,r] of Object.entries(rooms)){
 }
 assert.equal(SOCIAL_ROOMS['fireworks-rooftop'].maxZ,rooftopDeck.maxZ);
 assert.equal(roomForWorld({caseys:{inside:true}}),'caseys');
+assert.equal(roomForWorld({motors:{inside:true}}),'motors');
 assert.equal(roomForWorld({castleTour:{active:'gallery'}}),'castle-gallery');
 assert.equal(roomForWorld({}),null);
 assert.equal(socialZone({x:310,y:4.245,z:-15},true,true,'castle-gallery'),'castle-gallery');

@@ -6,7 +6,7 @@ const mix=(a,b,t)=>a+(b-a)*t;
 const smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t)};
 const tau=Math.PI*2;
 export function isAdultOutdoorCast(p){
- return !!p&&!p.fortune&&p.id!=="phoebe"&&!(p.lobby||p.caseys||p.storybook||p.emporium||p.boutique||p.disneyCo||p.disneyco||p.candy);
+ return !!p&&!p.fortune&&p.id!=="phoebe"&&!(p.lobby||p.caseys||p.storybook||p.emporium||p.boutique||p.disneyCo||p.disneyco||p.candy||p.motors);
 }
 function garmentTools(scene,parts,label){
  const B=BABYLON;
@@ -208,6 +208,7 @@ export function applyCartoonIndoorUniform(scene,parts,p){
  }}
  else if(p.caseys){apron(cream,navy);}
  else if(p.candy){apron(pink,teal);neckTie(teal,"confectioner-seafoam-ribbon");}
+ else if(p.motors)neckTie(burgundy,"motors-burgundy-cravat");
  else if(p.storybook)neckTie(cream,"storybook-cream-cravat");
  else if(p.emporium)neckTie(burgundy,"emporium-burgundy-cravat");
  else if(p.boutique)neckTie(red,"castle-seasonal-cravat");

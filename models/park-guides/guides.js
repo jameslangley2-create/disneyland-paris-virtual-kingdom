@@ -2,7 +2,7 @@ import {buildAnniversaryBoard} from "./anniversary-board.js?v=1";
 import {guideLayout} from './layout.js?v=anniversary1';
 import {buildEsmeralda} from './esmeralda.js?v=1';
 import {attachCastMember} from './cast/actor.js?v=2';
-import {isAdultOutdoorCast,applyCartoonWinterUniform,applyCartoonIndoorUniform} from './cartoon-wardrobe.js?v=1';
+import {isAdultOutdoorCast,applyCartoonWinterUniform,applyCartoonIndoorUniform} from './cartoon-wardrobe.js?v=motors1';
 // Build guides from the same joint-local explorer rig used by guests. Only
 // the visible neutral-pose mesh is retained, batched by material, avoiding a
 // duplicate dressing room, animated limbs, inactive styles or shadow casters.
@@ -136,7 +136,7 @@ export function buildParkGuides(scene,makeAvatar,onTalk,{withHotelLobby=false,pl
       const guide={...placement,root,meshes:merged,cartoonParts:cartoonLive?parts:null,anniversaryBoard:cartoonLive?anniversaryBoard:null};
       // Don't advertise a door when the independently loaded lobby model is
       // unavailable (e.g. an older cached build or fallback recovery scene).
-      if(!withHotelLobby&&!guide.pinStall&&!guide.lobby&&!guide.caseys&&!guide.storybook&&!guide.emporium&&!guide.meetHandler&&!guide.admissionStaff&&guide.id!=="station"){
+      if(!withHotelLobby&&!guide.pinStall&&!guide.lobby&&!guide.caseys&&!guide.storybook&&!guide.emporium&&!guide.motors&&!guide.meetHandler&&!guide.admissionStaff&&guide.id!=="station"){
         guide.moreLabel="Where should I go next?";
         guide.more="Follow the central approach beneath the hotel to the park entrance.";
       }
@@ -171,10 +171,10 @@ export function buildParkGuides(scene,makeAvatar,onTalk,{withHotelLobby=false,pl
 // Render only actors within the surrounding arrival zone. A subtle turn
 // towards a nearby visitor makes the hosts attentive without full animation
 // rigs ticking all over the park.
-export function updateParkGuides(guides,p,dt,{gateOpened=false,reduceMotion=false,talking=null,inLobby=false,inCaseys=false,inStorybook=false,inEmporium=false,inBoutique=false,inDisneyCo=false,inCandy=false}={}){
+export function updateParkGuides(guides,p,dt,{gateOpened=false,reduceMotion=false,talking=null,inLobby=false,inCaseys=false,inStorybook=false,inEmporium=false,inBoutique=false,inDisneyCo=false,inCandy=false,inMotors=false}={}){
   for(const g of guides){
     const dx=p.x-g.x,dz=p.z-g.z,d=Math.hypot(dx,dz);
-    const visible=!!g.lobby===inLobby&&!!g.caseys===inCaseys&&!!g.storybook===inStorybook&&!!g.emporium===inEmporium&&!!g.boutique===inBoutique&&!!g.disneyCo===inDisneyCo&&!!g.candy===inCandy&&(!g.inside||gateOpened)&&d<(g.cartoonParts?34:54);
+    const visible=!!g.lobby===inLobby&&!!g.caseys===inCaseys&&!!g.storybook===inStorybook&&!!g.emporium===inEmporium&&!!g.boutique===inBoutique&&!!g.disneyCo===inDisneyCo&&!!g.candy===inCandy&&!!g.motors===inMotors&&(!g.inside||gateOpened)&&d<(g.cartoonParts?34:54);
     if(g.root.isEnabled()!==visible)g.root.setEnabled(visible);
     g.actor?.update(visible,talking===g.id,reduceMotion);
     if(g.cartoonParts){

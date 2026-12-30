@@ -2,7 +2,7 @@
 // Coordinates use the facade's local u/y/depth frame. No footprint, collision,
 // purchase or room-transition changes: the doorway is a scenic reveal of the
 // separately loaded playable interior.
-export const OPEN_SHOP_IDS=Object.freeze(["emporium","caseys","disney-co","candy","storybook","boutique"]);
+export const OPEN_SHOP_IDS=Object.freeze(["emporium","caseys","disney-co","candy","storybook","boutique","motors"]);
 export const SHOP_FLOOR_FACTOR=1.50;
 export function streetFacadeY(y){return y<=.24?y:y<=3.55?.24+(y-.24)*SHOP_FLOOR_FACTOR:y+(3.55-.24)*(SHOP_FLOOR_FACTOR-1);}
 export function scaleStreetFacadeVertices(p,n,select=()=>true){
@@ -13,6 +13,7 @@ const styles={
  caseys:{trim:"#a83d40",edge:"#f2deb2",back:"#5b342a",shelf:"#83553b",accent:"#b64145",label:"HOT DOGS · REFRESHMENTS",items:["hotdog","ball","sauce","glove","hotdog","mug"]},
  "disney-co":{trim:"#926534",edge:"#f1d39a",back:"#454e76",shelf:"#9b5d3b",accent:"#ba554d",label:"TOYS · DOLLS · NOVELTIES",items:["teddy","train","gift","carousel","doll","teddy"]},
  candy:{trim:"#51847d",edge:"#f7decb",back:"#8c5270",shelf:"#b1717b",accent:"#c76483",label:"SWEETS · CONFECTIONERY",items:["lollipop","jar","cake","jar","lollipop","gift"]},
+ motors:{trim:"#863b39",edge:"#eddbb4",back:"#4b4032",shelf:"#71513b",accent:"#8c3c37",label:"AUTO SERVICE · FINE CLOTHING",items:["dress","hat","book","dress","gift","hat"]},
  floras:{trim:"#a54747",edge:"#f1dfbd",back:"#705044",shelf:"#96745b",accent:"#b1596f",label:"FASHION · ACCESSORIES",items:["dress","perfume","hat","gift","dress","perfume"]},
  storybook:{trim:"#356170",edge:"#d6e8e5",back:"#554332",shelf:"#826247",accent:"#8f5042",label:"BOOKS · STATIONERY",items:["books","openbook","book","openbook","books","gift"]},
  boutique:{trim:"#315a4d",edge:"#e2bf86",back:"#5c2d3f",shelf:"#684333",accent:"#a1384b",label:"NOËL TOUTE L’ANNÉE",items:["tree","gift","snowglobe","snowglobe","tree","gift"]}

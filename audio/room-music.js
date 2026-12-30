@@ -20,7 +20,7 @@ export const inCaseysMusicArea=(z={})=>{
 };
 export const inMainStreetMusicArea=(z={})=>{
  if(!z.entered||z.creating||z.hidden||inCaseysMusicArea(z))return false;
- if(z.indoors)return ['storybook','disneyCo','candy','boutique','castle-gallery','castle-cavern'].includes(z.room);
+ if(z.indoors)return ['storybook','disneyCo','candy','motors','boutique','castle-gallery','castle-cavern'].includes(z.room);
  return Number.isFinite(z.x)&&Number.isFinite(z.z)&&Math.abs(z.x)<=39.45&&z.z<= (z.cutoffZ??32.5)&&z.z>=-91;
 };
 export const inMusicArea=(z={})=>inEmporiumMusicArea(z)||inFireworksMusicArea(z)||inCaseysMusicArea(z)||inMainStreetMusicArea(z)||inEntranceMusicArea(z);

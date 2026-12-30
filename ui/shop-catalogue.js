@@ -18,6 +18,7 @@ export const stores=Object.freeze({
  caseys:{name:"Casey’s Corner",location:"Main Street, U.S.A.",intro:"Ballpark souvenirs and American retro transportation pins.",pins:[["caseys-hotdog-pin",openPrice,"Open edition Casey's Corner souvenir.",true],...buyableStock("caseys")]},
  storybook:{name:"The Storybook Store",location:"Town Square",intro:"Victorian bookshop souvenirs and illustrated fairytale collectibles.",pins:[["storybook-store-pin",openPrice,"Storybook Store enamel souvenir.",true],...buyableStock("storybook")]},
  disneyCo:{name:"Disney & Co.",location:"Main Street, U.S.A.",intro:"Old-fashioned toys, fairground treasures, favourite characters and clothing.",pins:[["disney-co-toy-pin",openPrice,"A golden fairground balloon enamel pin.",true],...buyableStock("disneyCo")],clothes:["ears","roses","crimson","royal"]},
+ motors:{name:"Main Street Motors",location:"Main Street, U.S.A.",intro:"Adult clothing and accessories in our historic motorcar showroom.",pins:[],clothes:[]},
  candy:{name:"Boardwalk Candy Palace",location:"Main Street, U.S.A.",intro:"Sweet treats, colourful confectionery and Halloween keepsakes.",pins:[["candy-palace-pin",openPrice,"A bright candy swirl enamel pin.",true],...buyableStock("candy")]},
  boutique:{name:"La Boutique du Château",location:"Sleeping Beauty Castle",intro:"Seasonal treasures, castle and magic-themed collectibles, and festive clothing.",pins:[["castle-holiday-pin",125,"An exclusive castle holiday enamel pin.",true],...buyableStock("boutique")],clothes:["knit","royal","coat","roses"]},
  cafe:{name:"Café Belle",location:"Main Street, U.S.A.",intro:"A little Main Street dining memory.",pins:[["cafe-pin",openPrice,"A Main Street dining souvenir.",false]]},
@@ -36,6 +37,7 @@ export function catalogueFor(id,pinById,fortunePin,now=Date.now()){
 export function shopForGuide(g){
  if(!g||g.fortune)return null;
  if(g.pinStall)return "pin-stall";if(g.lobby)return "hotel";if(g.caseys)return "caseys";if(g.storybook)return "storybook";
+ if(g.motors)return "motors";
  if(g.shopkeeper)return g.boutique?"boutique":g.disneyCo?"disneyCo":g.candy?"candy":"emporium";
  return null;
 }
