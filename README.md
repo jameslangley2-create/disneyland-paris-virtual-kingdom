@@ -346,3 +346,9 @@ silver and gold medal pins unlock at 11,000 / 19,000 / 27,000 points; ten gold
 shows earn Fireworks Champion. Earn a Castle Key every time you reach
 30,000 points, redeem for a fixed 25-coin chest and first-chest pin, and
 replay directly after the result. Online rewards are validated server-side.
+
+### Main Street shopfronts and proportions
+
+The street-facing ground floor is taller relative to the authored guest avatar, while upper-floor forced perspective, building footprints, roof shapes and paths are preserved. Five Main Street shopfronts and the castle boutique use real 3D shelf merchandise and lit open-look portals to the playable rooms; Flora’s fashion display is scenic and keeps its doors closed. The product-specific displays include books, toys, candy jars, treats, fortune curios and seasonal gifts. Shop entry remains the existing E / tap interaction, not a walk through the collision boundary.
+
+Reference: [Disneyland Paris visual merchandise shop-window process](https://news.disneylandparis.com/en/a-christmas-makeover-for-the-shop-windows-on-main-street-u-s-a/?lang=en&page=).

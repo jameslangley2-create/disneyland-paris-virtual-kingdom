@@ -1,6 +1,6 @@
 // Original Paris-inspired ground-floor hall, visible left staircase and
 // independent rock entrance on the west side of the castle.
-import {castleHall,galleryStairSolid,merlinDisplays,dragonWestPath,dragonWestEntry} from './ground-layout.js?v=hall1';
+import {castleHall,galleryStairSolid,merlinDisplays,dragonWestPath,dragonWestEntry,groundBoutiqueEntry} from './ground-layout.js?v=hall1';
 export function buildCastleGroundFloor(scene,shadows){
  const B=BABYLON,M=B.MeshBuilder,V=B.Vector3,root=new B.TransformNode('castle-ground-floor',scene),groups=new Map(),mats={},compact=!!globalThis.window?.matchMedia?.('(pointer: coarse)')?.matches;
  for(const [k,c] of Object.entries({stone:'#bcb2a0',ivory:'#e0d0ad',base:'#a39583',gold:'#cba466',iron:'#4b4940',oak:'#664738',wood:'#947252',navy:'#314e68',burgundy:'#8c5052',green:'#436753',glass:'#a9c9c8',crystal:'#d2e6dd',amber:'#dcb785',lamp:'#ffe6b4',dark:'#2c3030',rock:'#777d71',rock2:'#8e9082',tile1:'#b9ad96',tile2:'#c9bca3',tile3:'#b1a28d',tile4:'#c0b09b',grout:'#a89b86',masonryJoint:'#aaa18f',doorOak:'#6e4932',doorWalnut:'#80573b',doorShadow:'#4e3529',doorIron:'#414245',vault:'#c5bbaa'})){
@@ -54,7 +54,10 @@ export function buildCastleGroundFloor(scene,shadows){
   flagstone(k,X,.160,Z,W/6-.022,D/17-.022);
  }
  for(const s of [-1,1]){
-  box('stone',s*(W+.11),2.06,mid,.40,4.12,D);
+  const nicheLo=groundBoutiqueEntry.z-2.69,nicheHi=groundBoutiqueEntry.z+2.69;
+  const wallBand=(k,y,h,x,w)=>{if(s>0){box(k,x,y,mid,w,h,D);return;}for(const [a,b] of [[z1,nicheLo],[nicheHi,z0]])box(k,x,y,(a+b)/2,w,h,b-a);};
+  wallBand('stone',2.06,4.12,s*(W+.11),.40);
+  if(s<0){box('stone',-W-.65,2.06,groundBoutiqueEntry.z,.22,4.12,nicheHi-nicheLo);box('stone',-W-.24,3.65,groundBoutiqueEntry.z,.64,.94,nicheHi-nicheLo);for(const z of [nicheLo,nicheHi])box('ivory',-W-.16,1.90,z,.52,3.80,.17);}
   box('ivory',s*(W-.08),.22,mid,.20,.36,D);box('ivory',s*(W-.08),3.65,mid,.26,.17,D);
   // The cornice physically meets the elliptical spring line. Shallow
   // staggered ashlar joints soften the large wall surfaces.
@@ -62,8 +65,8 @@ export function buildCastleGroundFloor(scene,shadows){
   box('ivory',s*(W-.065),4.11,mid,.27,.10,D);
   for(let row=0;row<6;row++){
    const y=.57+row*.56,X=s*(W-.097);
-   box('masonryJoint',X,y,mid,.024,.018,D-.15);
-   for(let zz=z1+.32+(row%2)*.57;zz<z0-.30;zz+=1.16)box('masonryJoint',X,y+.28,zz,.024,.54,.016);
+   if(s>0)box('masonryJoint',X,y,mid,.024,.018,D-.15);else for(const [a,b] of [[z1+.075,nicheLo],[nicheHi,z0-.075]])box('masonryJoint',X,y,(a+b)/2,.024,.018,b-a);
+   for(let zz=z1+.32+(row%2)*.57;zz<z0-.30;zz+=1.16)if(s>0||zz<nicheLo||zz>nicheHi)box('masonryJoint',X,y+.28,zz,.024,.54,.016);
   }
   box('burgundy',s*2.27,.181,mid,.14,.015,D-.30);box('gold',s*2.42,.181,mid,.055,.017,D-.30);
   for(const z of [z0,z1]){

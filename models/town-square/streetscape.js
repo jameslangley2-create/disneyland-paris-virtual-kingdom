@@ -1,3 +1,4 @@
+import {buildOpenShopfront,streetFacadeY,scaleStreetFacadeVertices} from "../shopfront/display.js?v=1";
 // Reference-led Victorian Town Square streetscape. Original meshes and canvas
 // art; no photograph, copied logo artwork or downloadable texture required.
 // These two footprints are deliberately solid (entrance teleports via game).
@@ -37,7 +38,7 @@ export function buildTownSquareStreetscape(scene,shadows){
   else{c.fillRect(0,0,1024,384);c.strokeRect(12,12,1000,360);}
   c.textAlign='center';c.textBaseline='middle';c.fillStyle=fg;for(let i=0;i<lines.length;i++){const size=lines.length===1?122:(i===0?58:113);c.font=(i===0?'bold ':'')+size+'px Georgia';c.fillText(lines[i],512,lines.length===1?200:lines[0]==='THE'?110+i*128:105+i*118,955);}
   t.hasAlpha=curve;t.update();const m=new B.StandardMaterial('town-square-sign-material-'+key,scene);m.diffuseTexture=t;m.emissiveColor.set(.20,.16,.11);m.useAlphaFromDiffuseTexture=curve;m.backFaceCulling=false;m.specularColor.set(.04,.04,.04);
-  const p=M.CreatePlane('town-square-sign-'+key,{width:w,height:h},scene);p.position.copyFrom(f.at(u,y,d));p.rotation.y=f.yaw+Math.PI;p.material=m;p.parent=root;p.isPickable=false;return p;
+  const p=M.CreatePlane('town-square-sign-'+key,{width:w,height:h},scene);p.position.copyFrom(f.at(u,f===S?streetFacadeY(y):y,d));if(f===S)p.scaling.y=(streetFacadeY(y+h/2)-streetFacadeY(y-h/2))/h;p.rotation.y=f.yaw+Math.PI;p.material=m;p.parent=root;p.isPickable=false;return p;
  }
  function window(f,u,y,d,w,h,trim='bluePale',arched=true){
   const bottom=y-h/2,top=y+h/2;
@@ -63,7 +64,7 @@ export function buildTownSquareStreetscape(scene,shadows){
  // arcade, projecting cream scrolled sign and curved red-tile cupola.
  const bodyD=-3.52;
  box(S,'stone',0,.15,bodyD,7.90,.26,6.90);
- box(S,'blueDark',0,1.75,bodyD,7.90,3.28,6.90);
+ box(S,'blueDark',0,1.75,-4.385,7.90,3.28,5.17);box(S,'blueDark',0,3.02,-.06,7.9,.58,.14);
  box(S,'brick',0,5.06,bodyD,7.90,3.22,6.90);
  box(S,'bluePale',0,3.48,.02,7.91,.22,.22);
  box(S,'bluePale',0,6.69,.02,7.91,.20,.25);
@@ -71,19 +72,9 @@ export function buildTownSquareStreetscape(scene,shadows){
  quoins(S,3.95,3.63,6.59,.08,'bluePale');
  // Tall arched upper windows; bay midline with date crest above portal.
  for(const u of [-2.47,0,2.47]){window(S,u,5.11,.08,u===0?1.28:1.12,1.65,'bluePale',true);box(S,'blueDark',u,4.13,.14,1.30,.12,.18);}
- // Main retail glass bays backed by miniature hand-drawn book shelves.
- const vt=new B.DynamicTexture('storybook-original-window-vignettes',{width:512,height:512},scene,true),vc=vt.getContext(),g=vc.createLinearGradient(0,0,0,512);g.addColorStop(0,'#e8c99a');g.addColorStop(.42,'#a37a54');g.addColorStop(1,'#553a2b');vc.fillStyle=g;vc.fillRect(0,0,512,512);
- vc.fillStyle='#412e25';vc.fillRect(0,0,30,512);vc.fillRect(482,0,30,512);const book=['#8d3b40','#849886','#d2ac69','#3f6272','#b9875a','#a5a0aa'];
- for(const y of [160,315,465]){for(let i=0;i<13;i++){const h=64+Math.abs(Math.sin(i*6.1+y))*57,x=48+i*32;vc.fillStyle=book[(i+y)%book.length];vc.fillRect(x,y-h,25,h);vc.fillStyle='#d7b975';vc.fillRect(x+2,y-h+10,21,5);vc.fillRect(x+3,y-14,18,4);}vc.fillStyle='#573c2e';vc.fillRect(31,y,450,14);}
- vc.fillStyle='rgba(255,247,215,.12)';vc.beginPath();vc.moveTo(160,0);vc.lineTo(220,0);vc.lineTo(62,512);vc.lineTo(0,512);vc.closePath();vc.fill();vc.fillStyle='rgba(255,245,218,.08)';vc.beginPath();vc.moveTo(386,0);vc.lineTo(414,0);vc.lineTo(260,512);vc.lineTo(232,512);vc.closePath();vc.fill();vt.update();
- const vitrine=new B.StandardMaterial('storybook-illuminated-original-books',scene);vitrine.diffuseTexture=vt;vitrine.emissiveColor.set(.26,.20,.10);vitrine.specularColor.set(.11,.10,.08);vitrine.backFaceCulling=false;
- function display(u){box(S,'bluePale',u,1.67,.06,2.20,2.74,.23);const p=M.CreatePlane('storybook-book-display',{width:1.98,height:2.18},scene);p.position.copyFrom(S.at(u,1.88,.195));p.rotation.y=S.yaw+Math.PI;p.parent=root;p.material=vitrine;p.isPickable=false;box(S,'blueDark',u,1.87,.223,.067,2.18,.04);box(S,'blueDark',u,2.42,.223,2.00,.062,.04);box(S,'bluePale',u,.62,.19,2.12,.16,.22);box(S,'blueDark',u,.34,.11,2.11,.39,.15);}
- display(-2.42);display(2.42);
- // Portal is visually recessed; physical shell intentionally solid; root
- // enters the separate interior through the existing game interaction.
- box(S,'bluePale',.05,1.51,.078,1.61,2.92,.21);box(S,'darkWood',.05,1.52,.205,1.39,2.62,.08);
- for(const s of [-1,1]){box(S,'glass',.05+s*.34,1.72,.252,.53,1.75,.03);box(S,'blue',.05+s*.34,.50,.265,.52,.49,.035);sphere(S,'gold',.05+s*.075,1.16,.28,.038,.045,.028,5);}
- box(S,'bluePale',.05,2.93,.25,1.63,.15,.21);
+ // Real bookstore windows and an open-looking portal, all inside the
+ // existing recessed front wall. Products are bespoke 3D book displays.
+ buildOpenShopfront(scene,root,{id:"storybook",x:26.35,z:20.15,yaw:-Math.PI/2,width:7.72,doorW:1.95,doorTop:2.49,plateY:2.64,doorDepth:1.82});
  // Ornate blue porch extends to within exact building footprint, with no
  // pillar directly in front of center door. Finely layered scroll frieze.
  box(S,'blue',0,3.36,.47,7.96,.22,.90);box(S,'bluePale',0,3.51,.46,7.98,.13,.95);box(S,'blueDark',0,3.13,.76,7.91,.13,.15);
@@ -162,6 +153,7 @@ export function buildTownSquareStreetscape(scene,shadows){
   flatRail(a,b);flatRail(b,c);
  }
  let vertices=0,triangles=0;
- for(const [key,meshes] of groups){const o=B.Mesh.MergeMeshes(meshes,true,true);if(!o)continue;o.name='town-streetscape-'+key+'-batch';o.parent=root;o.isPickable=false;o.receiveShadows=true;vertices+=o.getTotalVertices();triangles+=o.getTotalIndices()/3;if(shadows&&['brick','redBrick','slate','tile','blue','blueDark'].includes(key))shadows.addShadowCaster(o);}
- root.metadata={authored:true,detailPass:1,storybookStore:true,transportationCompany:true,transportationOperational:false,footprints:townSquareStreetscapeBuildings.length,staticBatches:groups.size,vertices,triangles};return root;
+ for(const [key,meshes] of groups){const o=B.Mesh.MergeMeshes(meshes,true,true);if(!o)continue;o.name='town-streetscape-'+key+'-batch';o.parent=root;
+ const p=o.getVerticesData(B.VertexBuffer.PositionKind),n=o.getVerticesData(B.VertexBuffer.NormalKind);if(p){scaleStreetFacadeVertices(p,n,(x,z)=>x>25.0&&z>15.6&&z<24.7);o.setVerticesData(B.VertexBuffer.PositionKind,p,false);if(n)o.setVerticesData(B.VertexBuffer.NormalKind,n,false);o.refreshBoundingInfo();}o.isPickable=false;o.receiveShadows=true;vertices+=o.getTotalVertices();triangles+=o.getTotalIndices()/3;if(shadows&&['brick','redBrick','slate','tile','blue','blueDark'].includes(key))shadows.addShadowCaster(o);}
+ root.metadata={authored:true,detailPass:2,storybookStore:true,openShopfronts:1,groundFloorScale:1.50,transportationCompany:true,transportationOperational:false,footprints:townSquareStreetscapeBuildings.length,staticBatches:groups.size,vertices,triangles};return root;
 }

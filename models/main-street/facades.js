@@ -2,6 +2,7 @@
 // inventory or interior interactions. Static geometry assembled directly into
 // shared material buffers per block instead of hundreds of temporary meshes.
 import {mainStreetBuildings} from './facade-layout.js?v=1';
+import {OPEN_SHOP_IDS,buildOpenShopfront,scaleStreetFacadeVertices} from "../shopfront/display.js?v=1";
 import {makeDetailTextures} from './surface-detail.js?v=1';
 export function buildMainStreetFacades(scene,shadows){
  const B=BABYLON,V=B.Vector3,Q=B.Quaternion,root=new B.TransformNode('main-street-facades',scene),compact=!!globalThis.window?.matchMedia?.('(pointer: coarse)')?.matches;
@@ -180,6 +181,24 @@ export function buildMainStreetFacades(scene,shadows){
  function portal(f,b,u,w,h=2.58,d=.13){polygon(f,'plain',b.accent,rectPts(u,1.51,w+.15,h+.22),d);polygon(f,'display','#bdac89',rectPts(u,1.65,w-.20,h-.61),d+.045);box(f,'plain',b.trim,u,1.36,d+.062,.07,h-.22,.06);
   box(f,'stone',b.trim,u,.39,d+.06,w,.18,.13);for(const s of [-1,1]){box(f,'plain',b.accent,u+s*w*.245,.79,d+.073,w*.40,.42,.056);ball(f,'metal',gold,u+s*.09,1.16,d+.115,.035,.037,.026);}}
  function groundFront(f,b,w,opts,id=b.id,detailDepth=1.0,sideWall=false){
+  const open=!sideWall&&OPEN_SHOP_IDS.includes(b.id),showcase=open||(!sideWall&&b.id==="floras");
+  if(showcase){
+   // The structural ground level stops behind the display cases. The
+   // threshold remains within the existing solid facade footprint.
+   box(f,'plain',b.accent,0,3.10,-.015,w-.04,.72,.14);
+   const doorW=Math.min(2.05,w*.32),sideW=(w-doorW)/2-.27;
+   for(const q of [-1,1]){
+    box(f,'plain',b.accent,q*(w*.5-.12),1.67,-.01,.23,3.0,.20);
+    box(f,'plain',b.accent,q*(doorW/2+.04),1.68,-.09,.09,2.92,.22);
+    box(f,'plain',b.accent,q*(doorW/2+sideW/2+.105),.37,-.07,sideW-.06,.30,.22);
+    pilaster(f,b,q*(w/2-.15),1.75,3.2,.10,.13);
+   }
+   box(f,'stone',b.trim,0,.19,.07,w-.02,.22,.11);box(f,'stone',b.trim,0,3.35,.09,w-.03,.20,.19);box(f,'plain',b.trim,0,3.54,.12,w-.02,.17,.19);
+   buildOpenShopfront(scene,root,{id:b.id,x:f.x,z:f.z,yaw:f.yaw,width:w,doorW,doorTop:2.59,plateY:2.73,doorDepth:open?1.82:.72,windowOnly:!open});
+   if(!open)portal(f,b,0,doorW,2.68,.075);
+   sign(f,id,0,3.12,Math.min(w-.65,4.75),.53,.20);
+   return;
+  }
   const top=3.55;box(f,'plain',b.accent,0,1.75,-.01,w-.04,3.43,.075);box(f,'stone',b.trim,0,.19,.07,w-.02,.22,.11);box(f,'stone',b.trim,0,3.35,.09,w-.03,.20,.19);box(f,'plain',b.trim,0,3.54,.12,w-.02,.17,.19);
   const doorW=Math.min(1.50,w*.32),sideW=(w-doorW)/2-.35;portal(f,b,0,doorW,2.65,.075);
   for(const s of [-1,1]){
@@ -271,7 +290,8 @@ export function buildMainStreetFacades(scene,shadows){
   // under each facade changes elevation without introducing stairs/collision.
   const endHigh=b.corner==='town'||b.corner==='north',endSign=(endHigh?1:-1)*b.side,cut=b.corner?.55:0,bodyW=w-cut,shift=-endSign*cut/2;
   box(street,'stone',b.trim,shift,.13,mid,bodyW,.24,dep);
-  box(street,'paint',b.base,shift,1.82,mid,bodyW,3.29,dep);
+  const open=OPEN_SHOP_IDS.includes(b.id),groundD=open?-1.78:b.id==="floras"?-.82:frontD;
+  box(street,'paint',b.base,shift,1.82,(groundD+backD)/2,bodyW,3.29,groundD-backD);
   box(street,clad,b.base,shift,(top+3.45)/2,mid,bodyW,top-3.45,dep);
   box(street,'stone',b.trim,shift,3.50,mid,bodyW,.13,dep+.02);
   box(street,'stone',b.trim,shift,top-.08,mid,bodyW,.16,dep+.045);
@@ -281,7 +301,7 @@ export function buildMainStreetFacades(scene,shadows){
   if(opts.pediment)gable(street,b,0,top-.06,Math.min(w*.70,3.2),b.style==='harrington'?.66:.74,.16);
   if(b.style==='harrington')sign(street,'harrington-date',0,top+.20,1.05,.42,.34);
   if(b.style==='candy'){gable(street,b,0,top-.40,Math.min(w*.75,3.9),1.18,.19);ball(street,'metal',gold,0,top+.18,.27,.18,.20,.08);}
-  if(b.style==='caseys'){sign(street,'casey-letter',-b.side*(w/2-1.05),6.17,.76,.78,.60);sign(street,'casey-welcome',0,2.71,1.49,.35,.20);}
+  if(b.style==='caseys'){sign(street,'casey-letter',-b.side*(w/2-1.05),6.17,.76,.78,.60);}
   if(b.style==='motors'){
    // Vintage filling pump plaque and iron post stay within solid porch line.
    box(street,'plain','#86383d',w*.31,.83,.81,.24,1.12,.29);box(street,'stone',b.trim,w*.31,1.25,.94,.18,.20,.04);ball(street,'lamp','#f0d9b0',w*.31,1.48,.82,.11,.11,.10);
@@ -301,10 +321,10 @@ export function buildMainStreetFacades(scene,shadows){
   for(let j=0,n=Math.max(1,Math.round(rw/2.3));j<n;j++){const u=(j+.5-n/2)*rw/n,Y=(3.7+top)/2;polygon(rear,'plain',b.trim,rectPts(u,Y,1.13,1.62),.035);polygon(rear,'glass',glassTint,rectPts(u,Y,1.0,1.45),.045);}
  }
  let vertices=0,triangles=0;
- for(const [name,b] of groups){const vd=new B.VertexData();vd.positions=b.p;vd.normals=b.n;vd.uvs=b.uv;vd.colors=b.c;vd.indices=b.i;const m=new B.Mesh('main-street-'+name+'-batch',scene);vd.applyToMesh(m);m.material=mat[b.k];m.parent=root;m.isPickable=false;m.receiveShadows=true;
+ for(const [name,b] of groups){scaleStreetFacadeVertices(b.p,b.n);const vd=new B.VertexData();vd.positions=b.p;vd.normals=b.n;vd.uvs=b.uv;vd.colors=b.c;vd.indices=b.i;const m=new B.Mesh('main-street-'+name+'-batch',scene);vd.applyToMesh(m);m.material=mat[b.k];m.parent=root;m.isPickable=false;m.receiveShadows=true;
   vertices+=b.p.length/3;triangles+=b.i.length/3;if(shadows&&['roof','brick','paint','stone'].includes(b.k))shadows.addShadowCaster(m);
   for(let j=0;j<b.p.length;j+=3){bounds.minX=Math.min(bounds.minX,b.p[j]);bounds.maxX=Math.max(bounds.maxX,b.p[j]);bounds.minZ=Math.min(bounds.minZ,b.p[j+2]);bounds.maxZ=Math.max(bounds.maxZ,b.p[j+2]);}
  }
- root.metadata={authored:true,detailPass:2,authoredSurfaceDetail:true,authoredWindowThemes:Object.keys(themes).length,facades:mainStreetBuildings.length,closedInteriors:true,staticBatches:groups.size,vertices,triangles,bounds,streetCrossing:'Flower/Market Street'};
+ root.metadata={authored:true,detailPass:3,authoredSurfaceDetail:true,authoredWindowThemes:Object.keys(themes).length,facades:mainStreetBuildings.length,openShopfronts:4,scenic3DDisplays:1,groundFloorScale:1.50,closedInteriors:true,staticBatches:groups.size,vertices,triangles,bounds,streetCrossing:'Flower/Market Street'};
  return root;
 }
