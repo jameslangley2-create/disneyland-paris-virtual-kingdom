@@ -2,12 +2,13 @@
 // shared castle's open arch. Never used for navigation, rewards or rides;
 // the real district replaces this visual proxy during its normal stream-in.
 import {fantasylandBounds,fantasylandBeds,fantasylandCarousel} from './layout.js?v=wide2';
-export function buildFantasylandPortalPreview(scene){
- const B=BABYLON,root=new B.TransformNode('fantasyland-portal-vista',scene);
+import {mainStreetBuildings} from '../main-street/facade-layout.js?v=1';
+import {townSquare,bandstand,flagGarden} from '../town-square/layout.js?v=1';
+function previewKit(scene,root,prefix,colors){
+ const B=BABYLON;
  const V=B.Vector3,Q=B.Quaternion,PI=Math.PI,TAU=PI*2,groups=new Map(),mats={},cache=new Map(),zero=Q.Identity();
- const colors={paving:'#d0c3ad',stone:'#b3a38b',cream:'#e2d0ad',creamRoof:'#f7e6b7',darkstone:'#888b81',leaf:'#55784b',leafLight:'#6e8b57',soil:'#887057',grass:'#759355',gold:'#c9a34e',blue:'#233e81',purple:'#51457f',deep:'#30264d',red:'#9d4148',wood:'#8f6945',ivory:'#f3e6c4',horseTan:'#b18a68',horseGrey:'#9aa6aa',black:'#433a37',iron:'#4d5158'};
  for(const [k,hex] of Object.entries(colors)){
-  const m=mats[k]=new B.StandardMaterial('portal-vista-'+k,scene);m.diffuseColor=B.Color3.FromHexString(hex);m.specularColor.set(.045,.045,.045);
+  const m=mats[k]=new B.StandardMaterial(prefix+k,scene);m.diffuseColor=B.Color3.FromHexString(hex);m.specularColor.set(.045,.045,.045);
   if(k==='gold')m.specularColor.set(.24,.20,.10);if(k==='purple'||k==='blue'||k==='creamRoof')m.emissiveColor=m.diffuseColor.scale(.085);
  }
  const p=new V(),n=new V(),out=new V(),rot=new B.Matrix();
@@ -29,10 +30,16 @@ export function buildFantasylandPortalPreview(scene){
  function ball(k,x,y,z,rx,ry=rx,rz=rx){append(k,sphere,x,y,z,rx*2,ry*2,rz*2);}
  function finish(){
   let triangles=0,verts=0;
-  for(const [key,b] of groups){const m=new B.Mesh('portal-vista-'+key+'-batch',scene),vd=new B.VertexData();
+  for(const [key,b] of groups){const m=new B.Mesh(prefix+key+'-batch',scene),vd=new B.VertexData();
    vd.positions=b.p;vd.normals=b.n;vd.uvs=b.u;vd.indices=b.i;vd.applyToMesh(m);m.parent=root;m.material=mats[key];m.isPickable=false;m.checkCollisions=false;m.receiveShadows=false;triangles+=b.i.length/3;verts+=b.p.length/3;
   }return {triangles,vertices:verts,batches:groups.size};
  }
+ return {B,V,PI,TAU,mats,bucket,append,box,cyl,ball,finish};
+}
+export function buildFantasylandPortalPreview(scene){
+ const B=BABYLON,root=new B.TransformNode('fantasyland-portal-vista',scene);
+ const colors={paving:'#d0c3ad',stone:'#b3a38b',cream:'#e2d0ad',creamRoof:'#f7e6b7',darkstone:'#888b81',leaf:'#55784b',leafLight:'#6e8b57',soil:'#887057',grass:'#759355',gold:'#c9a34e',blue:'#233e81',purple:'#51457f',deep:'#30264d',red:'#9d4148',wood:'#8f6945',ivory:'#f3e6c4',horseTan:'#b18a68',horseGrey:'#9aa6aa',black:'#433a37',iron:'#4d5158'};
+ const {V,PI,TAU,mats,bucket,append,box,cyl,ball,finish}=previewKit(scene,root,'portal-vista-',colors);
  // Small procedural paver tile, matching the real forecourt dimensions,
  // warm colors and running-bond pattern. Just one 128px GPU texture.
  const F=fantasylandBounds,w=F.maxX-F.minX,d=F.maxZ-F.minZ;
@@ -103,4 +110,84 @@ export function buildFantasylandPortalPreview(scene){
  const metrics=finish();
  root.metadata={visualOnly:true,nonInteractive:true,nonColliding:true,portalPreview:true,realSword:{x:S.x,z:S.z},realCarousel:{x:C.x,z:C.z},...metrics};
  return root;
+}
+
+// Reverse direction: captureFrontScenery keeps the bridge and Central Plaza
+// (minimum world Z below -49.6) enabled. Only represent the suspended end
+// of Main Street at Z >= -49, never overlap the real retained architecture.
+// This root starts hidden and is enabled only while front scenery is suspended.
+export function buildMainStreetPortalPreview(scene){
+ const B=BABYLON,root=new B.TransformNode('main-street-portal-vista',scene);
+ const colors={road:'#bd9d92',walk:'#d8c5ad',kerb:'#bbac96',rail:'#645751',band:'#ad786c',cream:'#efddbd',butter:'#e0be86',salmon:'#cb947f',rose:'#c8a09e',teal:'#83aea0',blue:'#a2bac4',white:'#ddd5bf',ochre:'#c9a572',roof:'#575e61',roofBrown:'#745b55',wood:'#795b43',red:'#a74742',green:'#3b7772',navy:'#45646c',gold:'#c0a162',grass:'#6d9257',darkLeaf:'#51764b',station:'#bc8a6c',stone:'#c8baa1',ivory:'#f8da9b'};
+ // Only 12–17 modest material batches; all windows are actual shaded
+ // color panels, not copied textures or functional shop entrances.
+ const {PI,TAU,mats,append,box,cyl,ball,finish}=previewKit(scene,root,'main-street-vista-',colors);
+ // The original street road begins at -49, beyond the still-live plaza.
+ // Use a small procedural rose paver tile and exact route/rail widths.
+ const road=new B.DynamicTexture('main-street-vista-brick',128,scene,false),ctx=road.getContext();
+ let seed=317,rand=()=>((seed=Math.imul(seed,1664525)+1013904223)>>>0)/4294967296;
+ ctx.fillStyle='#9e7f73';ctx.fillRect(0,0,128,128);
+ for(let i=0;i<9;i++)for(let j=-1;j<8;j++){const x=j*18+(i%2)*9,y=i*14,l=Math.floor(161+rand()*36);ctx.fillStyle='rgb('+l+','+(l-19)+','+(l-27)+')';ctx.fillRect(x+.65,y+.55,16.8,13);}
+ road.update();road.wrapU=road.wrapV=B.Texture.WRAP_ADDRESSMODE;road.uScale=4;road.vScale=13;road.anisotropicFilteringLevel=2;mats.road.diffuseTexture=road;mats.road.diffuseColor.set(1,1,1);
+ const ground=B.VertexData.CreateGround({width:1,height:1}),start=12,end=-49,length=start-end,mid=(start+end)/2;
+ append('road',ground,0,.106,mid,18,1,length);
+ for(const side of [-1,1]){
+  append('walk',ground,side*11,.129,mid,4.55,1,length);
+  box('kerb',side*9.1,.14,mid,.25,.13,length);
+  // Low contrast tram track bed matches existing red running strips.
+  box('band',side*2.90,.113,mid,1.11,.008,length);
+ }
+ for(const x of [-3.37,-2.43,2.43,3.37])box('rail',x,.127,mid,.045,.010,length);
+ const hue=b=>({ochre:'ochre',honey:'butter',aqua:'teal',salmon:'salmon',rose:'rose',mustard:'ochre',butter:'butter',sand:'cream',teal:'teal',ice:'blue',claret:'red',cream:'cream',pink:'rose',sage:'teal',brick:'salmon',terracotta:'salmon',white:'white'}[b.colourKey]||'cream');
+ // Exact current shop footprints; modest Victorian two-story silhouettes.
+ // From the castle this is small background scenery, not another copy of
+ // the detailed Main Street shops or their enterable rooms.
+ for(const b of mainStreetBuildings){
+  const height=7.1+(b.id.length%3)*.48,x=b.x,z=b.z,d=b.halfD*2,w=b.halfW*2,side=b.side,inner=side*13;
+  const body=hue(b),roof=b.id==='caseys'||b.id==='victorias'?'roofBrown':'roof',accent=['red','green','navy'][b.id.length%3];
+  box(body,x,height*.5,z,w,height,d);
+  box('cream',x,3.20,z,w+.05,.19,d+.04);box('cream',x,height-.12,z,w+.08,.27,d+.06);
+  box(roof,x,height+.57,z,w,1.06,d);
+  box(roof,x,height+1.22,z,w*.73,.40,d*.91);
+  // Shopfront panels and paired upper sash windows face the street.
+  const n=Math.max(2,Math.min(4,Math.round(d/1.9)));
+  for(let i=0;i<n;i++){
+   const zz=z-d*.5+(i+.5)*d/n;
+   box('cream',inner-side*.014,1.48,zz,.07,2.66,Math.min(d/n-.15,1.45));
+   box('navy',inner-side*.054,1.51,zz,.055,2.27,Math.min(d/n-.30,1.24));
+   box('cream',inner-side*.09,1.54,zz,.035,2.27,.06);
+   for(const y of [4.70,6.12]){
+    box('cream',inner-side*.023,y,zz,.07,1.10,.72);box('navy',inner-side*.066,y,zz,.04,.87,.54);
+   }
+  }
+  box(accent,inner-side*.08,2.91,z,.17,.33,d-.10);
+  if(b.corner==='plaza'){
+   // Casey's Corner and Victoria's façades actually face the plaza here.
+   // The small return elevation is above z=-49.6, not over the live bridge.
+   const front=b.z0-.035;
+   for(const X of [x-3.35,x-1.15,x+1.15,x+3.35]){
+    box('cream',X,1.60,front,1.62,2.82,.11);box('navy',X,1.58,front-.066,1.38,2.55,.05);
+    box('cream',X,4.92,front,.86,1.45,.09);box('navy',X,4.92,front-.055,.63,1.17,.045);
+   }
+   box(accent,x,3.13,front,w-.12,.49,.18);box('cream',x,6.7,front,w-.10,.12,.15);
+  }
+ }
+ // Thin lamp/tree silhouettes lining the actual road on both banks.
+ for(const side of [-1,1])for(const z of [-44,-34,-24]){
+  const x=side*9.9;cyl('stone',x,.13,z,.23,.23,8);cyl('green',x,1.65,z,.065,3.05,6,.70);
+  box('ivory',x,3.35,z,.23,.36,.23);cyl('green',x,3.61,z,.23,.17,6,.25);
+ }
+ // The original distant Town Square bandstand and flag garden anchor the
+ // central axis. At the far end use the existing railway station silhouette.
+ append('walk',ground,0,.111,townSquare.z,townSquare.halfW*2,1,townSquare.halfD*2);
+ const T=bandstand; cyl('stone',T.x,.13,T.z,T.r,.24,12);cyl('cream',T.x,.33,T.z,T.r-.12,.16,12);
+ for(let i=0;i<8;i++){const a=i*TAU/8;const x=T.x+2.58*Math.cos(a),z=T.z+2.58*Math.sin(a);cyl('cream',x,1.73,z,.085,2.78,6);}
+ cyl('roof',T.x,3.21,T.z,2.76,.25,12);cyl('roof',T.x,3.98,T.z,2.79,1.35,12,.10);ball('gold',T.x,4.78,T.z,.12,.18);
+ cyl('grass',flagGarden.x,.16,flagGarden.z,1.85,.20,12);cyl('cream',flagGarden.x,2.02,flagGarden.z,.045,3.5,6);
+ const stZ=32.5;box('station',0,2.23,stZ,21.6,4.46,5.5);box('cream',0,4.43,stZ,21.8,.25,5.7);box('roof',0,5.16,stZ,22.0,1.30,5.9);
+ box('cream',0,5.94,stZ,4.75,2.02,3.2);box('roof',0,7.03,stZ,5.12,.46,3.45);cyl('roof',0,8.18,stZ,1.83,2.20,8,.04);ball('gold',0,9.32,stZ,.10,.15);
+ for(const x of [-8,-5,5,8])box('navy',x,2.74,stZ-2.78,.83,1.58,.075);
+ box('navy',0,1.43,stZ-2.79,4.4,2.68,.08);
+ const metrics=finish();root.metadata={visualOnly:true,nonInteractive:true,nonColliding:true,portalPreview:true,mainStreet:true,firstZ:end,realBandstand:{x:T.x,z:T.z},...metrics};
+ root.setEnabled(false);return root;
 }
