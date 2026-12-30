@@ -47,9 +47,9 @@ export function buildImportsRoom(scene){
    for(let i=0;i<3;i++)tower(d,s*(5.7+i*2.5),-10.04,1.55,6.2-i*.55,['pink','mint','lilac'][i]);
    // Low display shelving below towers.
    for(let j=0;j<2;j++){
-    const x=s*(6.2+j*3.5);box('gold',x,2.50,-10.0,3.0,3.85,.38);
-    box('deep',x,2.50,-9.75,2.77,3.62,.16);
-    for(let y=1.1;y<=3.9;y+=.94){box('wood',x,y,-9.47,2.77,.14,.72);}
+    const x=s*(6.2+j*3.5);box('gold',x,2.50,-8.74,3.0,3.85,.38);
+    box('deep',x,2.50,-8.48,2.77,3.62,.16);
+    for(let y=1.1;y<=3.9;y+=.94){box('wood',x,y,-8.22,2.77,.14,.72);}
    }
  }
  plane('back-caption',0,3.58,-10.045,6.15,.94,PI,sign(d,'back-sign','it’s a small world','T R E A S U R E S   F R O M   F A N T A S Y L A N D'));
@@ -87,10 +87,10 @@ export function buildImportsRoom(scene){
    pinBoard(b.x-.75,1.61,b.z+b.halfD-.1,1);pinBoard(b.x+.75,1.61,b.z+b.halfD-.1,2);
   }
  }
- for(const s of [-1,1])for(let j=0;j<2;j++){const x=s*(6.2+j*3.5);for(let k=0;k<4;k++)for(let l=0;l<(compact?2:3);l++)toy(x+(l-1)*.83,1.18+k*.94,-9.48,l+k+j,.80);}
+ for(const s of [-1,1])for(let j=0;j<2;j++){const x=s*(6.2+j*3.5);for(let k=0;k<4;k++)for(let l=0;l<(compact?2:3);l++)toy(x+(l-1)*.83,1.18+k*.94,-8.21,l+k+j,.80);}
  for(const x of [-4.4,-2.85,2.85,4.4])pinBoard(x,1.92,-5.05,Math.round(x+5));
  // Floating paper star mobiles/lanterns high above walks, below decorated ceiling.
- for(const x of [-7.8,0,7.8])for(const z of [-3.5,4.7]){
+ for(const x of [-8.3,8.3])for(const z of [-3.5,4.7]){
   rod('gold',[x,H-.2,z],[x,6.9,z],.027,5);cylinder('gold',x,6.83,z,.28,.22,10);
   sphere('glow',x,6.48,z,.42,1.26);cylinder('gold',x,6.01,z,.20,.15,10);
   star(d,'gold',x,6.47,z+.5,.59,8,.025);
@@ -100,8 +100,7 @@ export function buildImportsRoom(scene){
  plane('exit-label',0,4.83,14.1,4.4,.75,0,sign(d,'exit-label','SORTIE','F A N T A S Y L A N D'));
  // Visible exit threshold corresponds to physical playable boundary, camera can extend through decorative opening.
  for(const s of [-1,1])box('gold',s*2.56,1.52,10.0,.18,3.04,.18);
- box('gold',0,3.17,10.0,5.3,.16,.18);
- plane('threshold-label',0,3.54,10.0,3.3,.58,0,sign(d,'door-label','SORTIE','FANTASYLAND'));
+ // Keep overhead sightlines clear for third-person entry; visible exit marking remains on the far door.
  box('ivory',0,8.5,1.66,25,.15,25.3);
  for(let z=-8;z<13;z+=4.3)box('aqua',0,8.35,z,24.75,.22,.22);
  d.finish();r.setEnabled(false);return r;
