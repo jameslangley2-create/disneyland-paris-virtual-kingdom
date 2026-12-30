@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {mainStreetPin,mainStreetPinArt,OPEN_EDITION_PIN_PRICE} from '../models/pins/main-street.js';
+import {buyablePinsById} from '../models/pins/buyable-collection.js';
 import {catalogueFor,stores} from '../ui/shop-catalogue.js';
 import {caseysPin,purchaseCaseysPin} from '../models/caseys/attendant.js';
 import {storybookPin,purchaseStorybookPin} from '../models/storybook/attendant.js';
@@ -11,7 +12,7 @@ assert.equal(catalogueFor('emporium',byId).items[0].id,mainStreetPin.id);
 for(const id of Object.keys(stores).filter(id=>id!=='emporium'))assert(!catalogueFor(id,byId).items.some(i=>i.id===mainStreetPin.id));
 const open=new Set(['main-street-usa-pin','castle-pin','cafe-pin','gifts-pin','bakery-pin',caseysPin.id,storybookPin.id,'disney-co-toy-pin','candy-palace-pin']);
 const protectedPrices={'alpha-tester-pin':2000,'mouse-icon-pin':125,'fireworks-pin':110,'arcade-pin':90,'castle-holiday-pin':125,'disneyland-hotel-pin':200};
-for(const id of Object.keys(stores))for(const p of catalogueFor(id,byId).items.filter(i=>i.kind==='pin')) assert.equal(p.price,open.has(p.id)?50:protectedPrices[p.id],p.id);
+for(const id of Object.keys(stores))for(const p of catalogueFor(id,byId).items.filter(i=>i.kind==='pin')) assert.equal(p.price,open.has(p.id)?50:(protectedPrices[p.id]??buyablePinsById[p.id]?.price),p.id);
 for(const [pin,buy] of [[caseysPin,purchaseCaseysPin],[storybookPin,purchaseStorybookPin]]){
  const state={coins:49,pins:[],ownedItems:[],displayedPins:[],activePin:null};
  assert.equal(buy(state).status,'insufficient');state.coins=100;

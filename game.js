@@ -55,8 +55,8 @@ import {room as lobbyRoom,roomSpawn,lobbyReturn,lobbyEntry,lobbyBlocks,lobbyEntr
 import { finishEsplanade } from "./esplanade-materials.js?v=03";
 import {getLanyardVisible,setLanyardVisible} from "./models/guest/rigged/actor.js?v=1";
 import {createExplorer,prepareClassic} from "./avatar.js?v=cartoon1";
-import {parkNews} from "./models/esplanade/park-news.js?v=cartooncast1";
-import {pavilionClock,newsPoster,standards} from "./models/esplanade/details.js?v=cartooncast1";
+import {parkNews} from "./models/esplanade/park-news.js?v=buyablepins1";
+import {pavilionClock,newsPoster,standards} from "./models/esplanade/details.js?v=buyablepins1";
 import {amongFlowers} from "./models/esplanade/court.js";
 import {buildFountain,fountainRadius} from "./models/esplanade/fontaine.js?v=seats1";
 import {buildPinCart,cart} from "./models/pin-cart/cart.js?v=seats1";
@@ -83,7 +83,8 @@ import {createSocialUI} from "./online/social-ui.js?v=public-profile1";
 import {fetchPublicCharacter} from "./online/public-profile.js?v=cartoon1";
 import {createCharacterProfile} from "./ui/character-profile.js?v=public-profile1";
 import {renderShopCatalogue} from "./ui/emporium-shop.js?v=vmk-catalogue1";
-import {catalogueFor,shopForGuide} from "./ui/shop-catalogue.js?v=mainstreet50";
+import {catalogueFor,shopForGuide} from "./ui/shop-catalogue.js?v=buyablepins1";
+import {buyablePinsById,buyablePinArt} from "./models/pins/buyable-collection.js?v=1";
 import {alphaTesterPin,alphaTesterArt} from "./models/pins/alpha-tester.js?v=1";
 import {mainStreetPin,mainStreetPinArt,OPEN_EDITION_PIN_PRICE} from "./models/pins/main-street.js?v=card2";
 import {normalizeProfile,applyAccountEconomy,createOperationQueue} from "./online/progress.js?v=1";
@@ -423,6 +424,7 @@ function setupCharacterCreator(){
   };
 }
 const pinCatalog={
+ ...buyablePinsById,
  [alphaTesterPin.id]:alphaTesterPin,
  [mainStreetPin.id]:mainStreetPin,
  ...Object.fromEntries(FIREWORK_REWARDS.map(r=>[r.id,{id:r.id,name:r.label,subtitle:r.score?"Castle Fireworks · "+r.score.toLocaleString()+" points":r.golds?"Castle Fireworks · Ten gold shows":"Castle Fireworks · Treasure chest",series:"Castle Games",rarity:"Game Exclusive",glyph:r.glyph,shape:r.chest?"shield":"round",colors:[r.color,"#33476d","#17253a"],tradeable:false,release:"Castle Fireworks game"}])),
@@ -448,6 +450,7 @@ const pinCatalog={
 };
 function pinById(id){return pinCatalog[id]||null;}
 function pinArtwork(pin,size=""){
+ if(Object.hasOwn(buyablePinsById,pin.id))return buyablePinArt(pin,size);
  if(pin.id===alphaTesterPin.id)return alphaTesterArt(size);
  if(pin.id===mainStreetPin.id)return mainStreetPinArt(size);
  const c=pin.colors||["#f5d58c","#a34b50","#263c60"];
@@ -2276,9 +2279,9 @@ async function buyShopItem(item){
   let result={status:"unavailable"};
   if(onlineMode){result=await onlineEconomy(canonical.kind==="pin"?"buy_pin":"buy_clothing",canonical.id)||result;}
   else if(canonical.kind==="clothing"){if(buyClothing(state,canonical.id))result={status:"purchased"};}
-  else if(id==="hotel")result=purchaseHotelPin(state);
-  else if(id==="caseys")result=purchaseCaseysPin(state);
-  else if(id==="storybook")result=purchaseStorybookPin(state);
+  else if(id==="hotel"&&canonical.id===hotelPin.id)result=purchaseHotelPin(state);
+  else if(id==="caseys"&&canonical.id===caseysPin.id)result=purchaseCaseysPin(state);
+  else if(id==="storybook"&&canonical.id===storybookPin.id)result=purchaseStorybookPin(state);
   else{
    state.coins-=canonical.price;state.pins.push(canonical.id);if(!state.ownedItems.includes(canonical.id))state.ownedItems.push(canonical.id);
    if(state.displayedPins.length<15){state.displayedPins.push(canonical.id);state.activePin??=canonical.id;}

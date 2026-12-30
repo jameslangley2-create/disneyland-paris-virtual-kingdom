@@ -3,6 +3,7 @@
 import {clothing,slots} from "../wardrobe.js?v=character-master1";
 import {alphaTesterPin,ALPHA_TESTER_ON_SALE} from "../models/pins/alpha-tester.js?v=1";
 import {mainStreetPin,OPEN_EDITION_PIN_PRICE} from "../models/pins/main-street.js?v=1";
+import {buyableStock} from "../models/pins/buyable-collection.js?v=1";
 const openPrice=OPEN_EDITION_PIN_PRICE;
 const core=[
  ["castle-pin",openPrice,"A golden souvenir of Sleeping Beauty Castle.",true],
@@ -10,14 +11,14 @@ const core=[
  ["fireworks-pin",110,"A sparkling keepsake of park fireworks.",false]
 ];
 export const stores=Object.freeze({
- emporium:{name:"The Emporium",location:"Main Street, U.S.A.",intro:"Rare treasures and park classics. Visit Esmeralda for her fortune reward.",pins:[[mainStreetPin.id,mainStreetPin.price,"A classic Main Street U.S.A. collectible, exclusively at the Emporium.",true],...core],clothes:"all"},
- "pin-stall":{name:"Pin Shop",location:"Esplanade",intro:ALPHA_TESTER_ON_SALE?"Collect beautiful enamel souvenirs. The exclusive Alpha Tester pin is available only during alpha.":"Collect beautiful enamel souvenirs at the park’s pin cart.",pins:[...(ALPHA_TESTER_ON_SALE?[[alphaTesterPin.id,alphaTesterPin.price,"Founding Collection · Rare limited edition. Available only during the alpha period, one per player.",true]]:[]),...core]},
- hotel:{name:"Disneyland Hotel",location:"Disneyland Hotel · Reception",intro:"A limited edition hotel keepsake.",pins:[["disneyland-hotel-pin",200,"Limited edition hotel souvenir.",true]]},
- caseys:{name:"Casey’s Corner",location:"Main Street, U.S.A.",intro:"A colourful ballpark and hot dog souvenir.",pins:[["caseys-hotdog-pin",openPrice,"Open edition Casey's Corner souvenir.",true]]},
- storybook:{name:"The Storybook Store",location:"Town Square",intro:"A little memory of the Victorian bookshop.",pins:[["storybook-store-pin",openPrice,"Storybook Store enamel souvenir.",true]]},
- disneyCo:{name:"Disney & Co.",location:"Main Street, U.S.A.",intro:"Old-fashioned toys, fairground treasures and clothing.",pins:[["disney-co-toy-pin",openPrice,"A golden fairground balloon enamel pin.",true]],clothes:["ears","roses","crimson","royal"]},
- candy:{name:"Boardwalk Candy Palace",location:"Main Street, U.S.A.",intro:"Sweet treats and colourful confectionery.",pins:[["candy-palace-pin",openPrice,"A bright candy swirl enamel pin.",true]]},
- boutique:{name:"La Boutique du Château",location:"Sleeping Beauty Castle",intro:"Seasonal treasures and festive clothing.",pins:[["castle-holiday-pin",125,"An exclusive castle holiday enamel pin.",true]],clothes:["knit","royal","coat","roses"]},
+ emporium:{name:"The Emporium",location:"Main Street, U.S.A.",intro:"Park classics, Hong Kong Main Street and retro attraction treasures. Visit Esmeralda for her fortune reward.",pins:[[mainStreetPin.id,mainStreetPin.price,"A classic Main Street U.S.A. collectible, exclusively at the Emporium.",true],...core,...buyableStock("emporium")],clothes:"all"},
+ "pin-stall":{name:"Pin Shop",location:"Esplanade",intro:ALPHA_TESTER_ON_SALE?"Collect beautiful enamel souvenirs. The exclusive Alpha Tester pin is available only during alpha.":"Collect beautiful enamel souvenirs at the park’s pin cart.",pins:[...(ALPHA_TESTER_ON_SALE?[[alphaTesterPin.id,alphaTesterPin.price,"Founding Collection · Rare limited edition. Available only during the alpha period, one per player.",true]]:[]),...core,...buyableStock("pin-stall")]},
+ hotel:{name:"Disneyland Hotel",location:"Disneyland Hotel · Reception",intro:"A limited edition hotel keepsake and destination pins from Disney parks around the world.",pins:[["disneyland-hotel-pin",200,"Limited edition hotel souvenir.",true],...buyableStock("hotel")]},
+ caseys:{name:"Casey’s Corner",location:"Main Street, U.S.A.",intro:"Ballpark souvenirs and American retro transportation pins.",pins:[["caseys-hotdog-pin",openPrice,"Open edition Casey's Corner souvenir.",true],...buyableStock("caseys")]},
+ storybook:{name:"The Storybook Store",location:"Town Square",intro:"Victorian bookshop souvenirs and illustrated fairytale collectibles.",pins:[["storybook-store-pin",openPrice,"Storybook Store enamel souvenir.",true],...buyableStock("storybook")]},
+ disneyCo:{name:"Disney & Co.",location:"Main Street, U.S.A.",intro:"Old-fashioned toys, fairground treasures, favourite characters and clothing.",pins:[["disney-co-toy-pin",openPrice,"A golden fairground balloon enamel pin.",true],...buyableStock("disneyCo")],clothes:["ears","roses","crimson","royal"]},
+ candy:{name:"Boardwalk Candy Palace",location:"Main Street, U.S.A.",intro:"Sweet treats, colourful confectionery and Halloween keepsakes.",pins:[["candy-palace-pin",openPrice,"A bright candy swirl enamel pin.",true],...buyableStock("candy")]},
+ boutique:{name:"La Boutique du Château",location:"Sleeping Beauty Castle",intro:"Seasonal treasures, castle and magic-themed collectibles, and festive clothing.",pins:[["castle-holiday-pin",125,"An exclusive castle holiday enamel pin.",true],...buyableStock("boutique")],clothes:["knit","royal","coat","roses"]},
  cafe:{name:"Café Belle",location:"Main Street, U.S.A.",intro:"A little Main Street dining memory.",pins:[["cafe-pin",openPrice,"A Main Street dining souvenir.",false]]},
  arcade:{name:"Discovery Arcade",location:"Main Street, U.S.A.",intro:"Celebrate the charming covered arcade.",pins:[["arcade-pin",90,"A limited launch celebration pin.",true]]},
  gifts:{name:"Castle Gifts",location:"Castle Courtyard",intro:"Bring home a royal park keepsake.",pins:[["gifts-pin",openPrice,"A castle courtyard souvenir.",false]],clothes:"all"},
