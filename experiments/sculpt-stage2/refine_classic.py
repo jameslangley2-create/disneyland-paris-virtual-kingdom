@@ -23,10 +23,10 @@ for v in hair.data.vertices:
     x,y,z=v.co
     f=math.exp(-((y+.092)/.043)**2)*math.exp(-((z-1.765)/.059)**2)
     # sweep a higher outer wave and offset the front hairline downward at one side
-    v.co.z+=f*(.013*math.exp(-((x+.028)/.040)**2)-.013*math.exp(-((x-.023)/.027)**2))
-    v.co.x+=f*.007*math.exp(-((z-1.782)/.040)**2)
+    v.co.z+=f*.006*math.exp(-((x+.028)/.040)**2)
+    v.co.x+=f*.0015*math.exp(-((z-1.782)/.040)**2)
     # subtle curvature of forehead hairline rather than a straight edge
-    v.co.z-=.008*math.exp(-((y+.114)/.033)**2)*math.exp(-((z-1.753)/.032)**2)*math.exp(-((x+.010)/.050)**2)
+    v.co.z+=.0015*math.exp(-((y+.114)/.033)**2)*math.exp(-((z-1.753)/.032)**2)*math.exp(-((x+.010)/.050)**2)
 hair.data.update()
 mat=hair.data.materials[0];nt=mat.node_tree;bs=nt.nodes.get('Principled BSDF')
 bs.inputs['Roughness'].default_value=.76
@@ -38,9 +38,11 @@ for col in list(bpy.data.collections):
     if col.name.startswith('04 Hair study'):
         for ob in list(col.objects):bpy.data.objects.remove(ob,do_unlink=True)
 # Make the two rendered previews representative of the recoverable 3D mesh.
-scene.cycles.samples=36;scene.cycles.use_denoising=False
+scene.cycles.samples=32;scene.cycles.use_denoising=False
 scene.render.resolution_x=640;scene.render.resolution_y=720
 target=Vector((0,-.043,1.655))
+bpy.ops.file.pack_all()
+bpy.ops.wm.save_as_mainfile(filepath=str(ROOT/'Virtual-Kingdom-Male-Classic-Refined.blend'),compress=True)
 for name,angle in [('front',0),('three-quarter',-36)]:
     a=math.radians(angle);cam.location=(1.4*math.sin(a),target.y-1.4*math.cos(a),target.z+.016)
     cam.rotation_euler=(target-cam.location).to_track_quat('-Z','Y').to_euler();cam.data.ortho_scale=.37
