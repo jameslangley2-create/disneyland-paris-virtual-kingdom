@@ -1,0 +1,9 @@
+# It's a Small World Imports (Fantasyland)
+Original, fictional enterable shop combining Disneyland Paris's Small World geometric fairytale styling with the historical Virtual Magic Kingdom Fantasyland merchandise room. References: [Disneyland Paris Fantasyland](https://www.disneylandparis.com/en-int/destinations/disneyland-park/fantasyland), [VMK Legacy room directory](https://www.vmklegacy.com/kb/rooms), [VMK shop categories](https://www.disneysonlineworlds.com/VMK%3A_Shopping). No original game/ride textures or audio have been copied. This is not a claim that the real Paris attraction exit has a shop with this name.
+
+- Exterior: world (-71,-111.5), entirely inside x[-76,-66], z[-118,-105], front +X. Entry (-64.5,-111.5), return (-64.3,-111.5). Promenade unchanged.
+- Spawn (860,6.6), interior x±12.5, logical z±11. Camera-only vestibule extends to z14.45. nearImportsExit at z>8.5, x local±2.5. Render root disabled initially; enable only after entry. No real payment or new commerce.
+- Amélie behind counter at (860,-6.2), facing +z. Interact from (860,-3.9), safe central aisle. Pin displays are decorative; the canonical catalogue and purchase API should supply actual merchandise.
+- Register ordinary follow camera imports: {layout:importsRoom,bound:importsCameraRadius,desired:13.3,max:15,wideRoom:true,entryBeta:1.22}. Preserve outdoor camera and room exit logic.
+- Build buildImportsExterior(scene) once and buildImportsRoom(scene) lazily. Add importsExteriorBoxes to world collisions and importsBlocks, drawImportsMap, layout descriptors to room systems. Existing shop state and server auth remain parent-owned.
+- Node test: BABYLON_LOCAL_JS=/absolute/path/babylon.js node models/small-world-imports/verify.mjs. Tests actual Babylon mesh geometry, exterior world footprint, unobstructed approach, counter/exit routes and camera bounds.

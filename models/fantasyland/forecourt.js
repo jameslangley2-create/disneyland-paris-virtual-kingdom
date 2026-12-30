@@ -3,7 +3,7 @@
 // https://www.dlpguide.com/guidebook/disneyland-park/fantasyland/blanche-neige-et-les-sept-nains/
 // https://www.designingdisney.com/parks/disneyland-paris/disneyland-park/fantasyland/designing-fantasyland-seven-dwarfs-cottage-shop/
 // No reference photographs, illustrations or music are included.
-import {fantasylandBounds,fantasylandBuildings,fantasylandBeds,fantasylandFixtures,fantasylandBenches,snowWhiteBuilding} from './layout.js?v=storycourt1';
+import {fantasylandBounds,fantasylandBuildings,fantasylandBeds,fantasylandFixtures,fantasylandBenches,snowWhiteBuilding} from './layout.js?v=eastworld1';
 import {buildFantasylandCarousel} from './carrousel.js?v=1';
 function builder(scene,root,prefix,colors){
  const B=BABYLON,V=B.Vector3,Q=B.Quaternion,materials={},batches=new Map(),cache=new Map();
@@ -203,9 +203,11 @@ export function buildFantasylandForecourt(scene,shadows,reduced=()=>false){
  // Perimeter closes the still-unbuilt routes with plausible storybook hedging,
  // timber doors and masonry instead of void beyond the flat generic ground.
  for(const side of [-1,1]){
-  box('stone',side*31.1,.45,-105.5,.55,.88,29.2);box('cream',side*31.1,.93,-105.5,.70,.12,29.2);box('leaf',side*31.12,1.55,-105.5,.82,1.2,29.2);
-  for(let z=-92.0;z>-120;z-=3.0)tree(side*31.13,z,.13,3.6+rnd()*1.0);
+  const walls=side<0?[[-120,-111],[-99,-91]]:[[-120,-91]];
+  for(const [a,b] of walls){const z=(a+b)/2,l=b-a;box('stone',side*31.1,.45,z,.55,.88,l);box('cream',side*31.1,.93,z,.70,.12,l);box('leaf',side*31.12,1.55,z,.82,1.2,l);for(let q=a+.75;q<b-.5;q+=3.0)tree(side*31.13,q,.13,3.6+rnd()*1.0);}
  }
+ // The broad right-hand opening stays flush and leads to the next district.
+ floor('east-promenade-join',-31.05,-105.0,1.3,12.0,pavers,.126);
  for(const a of [[-29.9,-13.5],[8,11.1]]){const x=(a[0]+a[1])/2,w=a[1]-a[0];box('stone',x,.58,-120.10,w,1.14,.60);box('leaf',x,1.53,-120.15,w,1.2,.95);}
  box('stone',7.8,1.20,-119.78,4.0,2.30,.41);box('wood',7.8,1.30,-119.50,3.5,2.41,.17);box('iron',7.8,1.32,-119.39,.08,2.40,.08);
  const next=paint('future-courtyard-sign',512,176,(c,w,h)=>{c.fillStyle='#4a6555';c.fillRect(0,0,w,h);c.strokeStyle='#d9b971';c.lineWidth=7;c.strokeRect(8,8,w-16,h-16);c.fillStyle='#f9e4b2';c.textAlign='center';c.font='bold 42px Georgia';c.fillText('FANTASYLAND',w/2,71);c.font='24px Georgia';c.fillText('More adventures to come',w/2,128);});plane('future-courtyard-sign',7.8,3.02,-119.42,3.40,1.12,PI,next);

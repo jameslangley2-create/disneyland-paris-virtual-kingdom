@@ -5,6 +5,7 @@ import {storyRoom,storyCameraRadius} from "../storybook/layout.js?v=price50";
 import {emporiumRoom,emporiumCameraRadius} from "../emporium/layout.js?v=vmk2";
 import {boutiqueRoom,boutiqueCameraRadius} from "../castle-boutique/layout.js?v=hall1";
 import {disneyCoRoom,disneyCoCameraRadius} from "../disney-co/layout.js?v=1";
+import {importsRoom,importsCameraRadius} from '../small-world-imports/layout.js?v=1';
 import {motorsRoom,motorsCameraRadius} from "../motors/layout.js?v=motors1";
 import {candyRoom,candyCameraRadius} from "../candy-palace/layout.js?v=1";
 const config=(layout,bound,desired,max=desired)=>Object.freeze({layout,bound,desired,max});
@@ -15,7 +16,8 @@ export const SHOP_FOLLOW=Object.freeze({
  boutique:config(boutiqueRoom,boutiqueCameraRadius,4.4,6.5),
  disneyCo:config(disneyCoRoom,disneyCoCameraRadius,4.6,6.5),
  candy:config(candyRoom,candyCameraRadius,4.0,5.2),
- motors:Object.freeze({...config(motorsRoom,motorsCameraRadius,11.8,15),wideRoom:true,entryBeta:1.28})
+ motors:Object.freeze({...config(motorsRoom,motorsCameraRadius,11.8,15),wideRoom:true,entryBeta:1.28}),
+ imports:Object.freeze({...config(importsRoom,importsCameraRadius,13.3,15),wideRoom:true,entryBeta:1.22})
 });
 export const SHOP_TARGET_Y=1.5;
 const clamp=(n,min,max)=>Math.max(min,Math.min(max,n));

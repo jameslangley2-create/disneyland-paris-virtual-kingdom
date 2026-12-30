@@ -4,27 +4,28 @@
 import {publicNickname} from './multiplayer.js?v=character-master1';
 import {normalizePeerAppearance,createPeerAvatar} from "./peer-avatar.js?v=motors1";
 import {terraceSeatAt} from "../models/caseys/terrace-layout.js?v=caseystatue1";
-import {knownRoom,inSocialRoom,maxSocialY,socialGroundY,socialAvatarScale,peerBlocksStep} from "./social-rooms.js?v=motors1";
+import {knownRoom,inSocialRoom,maxSocialY,socialGroundY,socialAvatarScale,peerBlocksStep} from "./social-rooms.js?v=eastworld1";
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const idOK=v=>typeof v==='string'&&UUID.test(v);
 const finite=n=>typeof n==='number'&&Number.isFinite(n);
 const clamp=(n,a,b)=>Math.min(b,Math.max(a,n));
 const angle=n=>Math.atan2(Math.sin(n),Math.cos(n));
+const outdoorPark=(x,z)=>(x>=-40&&x<=40&&z>=-119.5&&z<=54)||(x>=-78&&x<=-31&&z>=-150&&z<=-93);
 const TICK=1400,IDLE=2800,INDOOR=4200,RETRY=3500,TTL=18000;
 export function socialZone(position,gateOpened,visible=true,room=null){
  if(!visible||!position||![position.x,position.y,position.z].every(finite))return null;
  if(room!=null)return knownRoom(room)&&(room==='hotel-lobby'||gateOpened)&&inSocialRoom(position,room)?room:null;
  const {x,y,z}=position;if(y<-.1||y>3.1)return null;
  if(x>40&&x<=124&&z>=113&&z<=129)return 'village';
- if(x< -40||x>40||z< -119.5||z>145)return null;
- return z>54?'esplanade':gateOpened?'park':null;
+ if(x>=-40&&x<=40&&z>54&&z<=145)return 'esplanade';
+ return gateOpened&&outdoorPark(x,z)?'park':null;
 }
 function packetPosition(position,zone){
  if(knownRoom(zone))return inSocialRoom(position,zone)?position:null;
  if(!position||![position.x,position.y,position.z].every(finite)||position.y<0||position.y>3.1)return null;
  if(zone==='village')return position.x>40&&position.x<=124&&position.z>=113&&position.z<=129?position:null;
- if(position.x< -40||position.x>40)return null;
- return zone==='esplanade'&&position.z>54&&position.z<=145||zone==='park'&&position.z>=-119.5&&position.z<=54?position:null;
+ if(zone==='esplanade')return position.x>=-40&&position.x<=40&&position.z>54&&position.z<=145?position:null;
+ return zone==='park'&&outdoorPark(position.x,position.z)?position:null;
 }
 const shortPosition=(p,z)=>({x:Math.round(p.x*100)/100,y:Math.round(clamp(p.y,0,maxSocialY(z))*100)/100,z:Math.round(p.z*100)/100});
 function profile(p){return idOK(p?.id)?{id:p.id.toLowerCase(),nickname:publicNickname(p.nickname)}:null;}

@@ -4,7 +4,7 @@ import {anniversaryStock,anniversarySaleActive} from "../models/pins/anniversary
 import {clothing,slots} from "../wardrobe.js?v=motors1";
 import {alphaTesterPin,ALPHA_TESTER_ON_SALE} from "../models/pins/alpha-tester.js?v=1";
 import {mainStreetPin,OPEN_EDITION_PIN_PRICE} from "../models/pins/main-street.js?v=1";
-import {buyableStock} from "../models/pins/buyable-collection.js?v=wiki1";
+import {buyableStock} from "../models/pins/buyable-collection.js?v=eastworld1";
 const openPrice=OPEN_EDITION_PIN_PRICE;
 const core=[
  ["castle-pin",openPrice,"A golden souvenir of Sleeping Beauty Castle.",true],
@@ -19,6 +19,7 @@ export const stores=Object.freeze({
  storybook:{name:"The Storybook Store",location:"Town Square",intro:"Victorian bookshop souvenirs and illustrated fairytale collectibles.",pins:[["storybook-store-pin",openPrice,"Storybook Store enamel souvenir.",true],...buyableStock("storybook")]},
  disneyCo:{name:"Disney & Co.",location:"Main Street, U.S.A.",intro:"Old-fashioned toys, fairground treasures, favourite characters and clothing.",pins:[["disney-co-toy-pin",openPrice,"A golden fairground balloon enamel pin.",true],...buyableStock("disneyCo")],clothes:["ears","roses","crimson","royal"]},
  motors:{name:"Main Street Motors",location:"Main Street, U.S.A.",intro:"Adult clothing and accessories in our historic motorcar showroom.",pins:[],clothes:["motors-gent-top", "motors-gent-trousers", "motors-gent-boater", "motors-victorian-top", "motors-victorian-skirt", "motors-victorian-boater", "motors-dapper-top", "motors-dapper-trousers", "motors-dapper-boater", "motors-railroad-top", "motors-railroad-trousers", "motors-railroad-cap", "motors-caseys-top", "motors-caseys-trousers", "motors-caseys-cap", "sorcerer-fleece", "varsity", "denim", "white"]},
+ imports:{name:"It’s a Small World Imports",location:"Fantasyland · Small World promenade",intro:"Explore the VMK-inspired World Bazaar for classic Fantasyland pins and colourful themed clothing.",pins:buyableStock("imports"),clothes:["royal","roses","knit"]},
  candy:{name:"Boardwalk Candy Palace",location:"Main Street, U.S.A.",intro:"Sweet treats, colourful confectionery and Halloween keepsakes.",pins:[["candy-palace-pin",openPrice,"A bright candy swirl enamel pin.",true],...buyableStock("candy")]},
  boutique:{name:"La Boutique du Château",location:"Sleeping Beauty Castle",intro:"Seasonal treasures, castle and magic-themed collectibles, and festive clothing.",pins:[["castle-holiday-pin",125,"An exclusive castle holiday enamel pin.",true],...buyableStock("boutique")],clothes:["knit","royal","coat","roses"]},
  cafe:{name:"Café Belle",location:"Main Street, U.S.A.",intro:"A little Main Street dining memory.",pins:[["cafe-pin",openPrice,"A Main Street dining souvenir.",false]]},
@@ -37,7 +38,7 @@ export function catalogueFor(id,pinById,fortunePin,now=Date.now()){
 export function shopForGuide(g){
  if(!g||g.fortune)return null;
  if(g.pinStall)return "pin-stall";if(g.lobby)return "hotel";if(g.caseys)return "caseys";if(g.storybook)return "storybook";
- if(g.motors)return "motors";
+ if(g.motors)return "motors";if(g.imports)return "imports";
  if(g.shopkeeper)return g.boutique?"boutique":g.disneyCo?"disneyCo":g.candy?"candy":"emporium";
  return null;
 }

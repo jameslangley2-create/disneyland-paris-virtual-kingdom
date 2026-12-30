@@ -3,7 +3,7 @@ import {stationPlaza} from "./fantasia-gardens/layout.js?v=station2";
 // A park-facing plan: -Z leads to the castle and +X is visitor-left.
 // Both axes rotate together so west/east are never accidentally mirrored.
 export function parkMapBounds({village=false,mainStreet=true,fantasyland=false}={}){
-  return {minX:-44,maxX:village?128:44,minZ:fantasyland?-125:mainStreet?-101:-64,maxZ:150};
+  return {minX:fantasyland?-82:-44,maxX:village?128:44,minZ:fantasyland?-154:mainStreet?-101:-64,maxZ:150};
 }
 export function parkMapProjection(w,h,bounds,player,zoom=1,mini=false,pan=null){
   const fit=Math.min((w-18)/(bounds.maxX-bounds.minX),(h-18)/(bounds.maxZ-bounds.minZ));
@@ -27,6 +27,8 @@ export function mapZoneName(world){
   if(world.boutique?.inside)return "CASTLE BOUTIQUE";
   if(world.disneyCo?.inside)return "DISNEY & CO.";
   if(world.candy?.inside)return "CANDY PALACE";
+  if(world.imports?.inside)return "SMALL WORLD IMPORTS";
+  if(world.fantasyland&&x<-31&&z<-93)return "IT’S A SMALL WORLD";
   if(world.village&&x>39.45)return "DISNEY VILLAGE";
   if(z>=84)return "ESPLANADE";
   if(z>=56.5)return "FANTASIA GARDENS";

@@ -27,10 +27,10 @@ export function captureFrontScenery(scene,player){
   get hiddenCount(){return hidden.size;}
  };
 }
-export function createFantasylandStreaming(scene,room,front,{before=()=>{},after=()=>{},failed=()=>{},paint=()=>Promise.resolve(),onLoaded=()=>{},onUnloaded=()=>{}}={}){
+export function createFantasylandStreaming(scene,room,front,{before=()=>{},after=()=>{},failed=()=>{},paint=()=>Promise.resolve(),onLoaded=()=>{},onUnloaded=()=>{},decide=desiredFantasylandZone}={}){
  let busy=false,transition=null;
  function update(z,indoors=false){
-  const wanted=desiredFantasylandZone(z,!!room.root,indoors);
+  const wanted=decide(z,!!room.root,indoors);
   if(busy||wanted===!!room.root)return transition;
   busy=true;before(wanted);
   transition=(async()=>{
