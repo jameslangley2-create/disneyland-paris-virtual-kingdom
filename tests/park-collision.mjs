@@ -29,7 +29,8 @@ for(const b of benches){
 }
 for(const b of gardenFootprints)assert(blocked(b.x,b.z),'planter centre must collide');
 for(const b of gardenFixtures)assert(blocked(b.x,b.z),'lamp centre must collide');
-for(let z=80;z<103;z+=.25)assert(!blocked(0,z),'gateway path '+z);
+assert(84.5-(pond.z+pond.rz+.34)>2.5,'clear entry landing before the pool');
+for(let z=pond.z+pond.rz+.35;z<103;z+=.25)assert(!blocked(0,z),'gateway path '+z);
 for(const b of [pond,floral,...sideBeds,...parterres])assert(blocked(b.x,b.z),'garden feature solid');
 for(let x=8;x<=38;x+=1)assert(blocked(x,hotel.z),'hotel wing solid');
 for(const b of [...ticketBooths,...admissionPosts,...stationPiers])assert(blocked(b.x,b.z),"admission/station fixture");

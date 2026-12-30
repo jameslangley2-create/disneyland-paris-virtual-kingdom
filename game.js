@@ -42,8 +42,8 @@ import { resortBackdrop } from "./resort.js?v=5";
 import { daylightSky, lanterns } from "./daylight.js?v=2";
 import { buildGardens } from "./gardens.js?v=park04";
 import {hubBenches,promenadeBenches,gardenFootprints,gardenFixtures,promenadeBoxes,promenadeCircles,boxBlocks,circleBlocks,nearestSeat,seatPosition,standPosition,worldPoint} from "./park-collision.js?v=2";
-import {buildFantasiaGardens} from "./models/fantasia-gardens/gardens.js?v=6";
-import {pond,floral,hotelApron,gardenApproachPaths,sideBeds,parterres,streamGardens,viewGazebos,hotel,admissionPosts,admissionLanes,gateLeafBlocks,station,stationBlocks,stationPlaza,stationPlazaPlanters,stationPlazaBlocks,stationPlazaCameraRadius,gardenBlocks,admissionBlocks,atAdmission,gardenCameraRadius} from "./models/fantasia-gardens/layout.js?v=station2";
+import {buildFantasiaGardens} from "./models/fantasia-gardens/gardens.js?v=garden7";
+import {pond,floral,hotelApron,gardenApproachPaths,sideGalleryPaths,sideBeds,parterres,streamGardens,viewGazebos,hotel,admissionPosts,admissionLanes,gateLeafBlocks,station,stationBlocks,stationPlaza,stationPlazaPlanters,stationPlazaBlocks,stationPlazaCameraRadius,gardenBlocks,admissionBlocks,atAdmission,gardenCameraRadius} from "./models/fantasia-gardens/layout.js?v=garden7";
 import {buildAdmission} from "./models/admission/admission.js?v=station3";
 import {buildRailwayDetail} from "./models/admission/railway-detail.js?v=station3";
 import {buildTownSquare} from "./models/town-square/town-square.js?v=station3";
@@ -64,8 +64,8 @@ import {room as lobbyRoom,roomSpawn,lobbyReturn,lobbyEntry,lobbyBlocks,lobbyEntr
 import { finishEsplanade } from "./esplanade-materials.js?v=03";
 import {getLanyardVisible,setLanyardVisible} from "./models/guest/rigged/actor.js?v=1";
 import {createExplorer,prepareClassic} from "./avatar.js?v=piratehat1";
-import {parkNews} from "./models/esplanade/park-news.js?v=gardenfade1";
-import {pavilionClock,newsPoster,standards} from "./models/esplanade/details.js?v=gardenfade1";
+import {parkNews} from "./models/esplanade/park-news.js?v=garden7";
+import {pavilionClock,newsPoster,standards} from "./models/esplanade/details.js?v=garden7";
 import {amongFlowers} from "./models/esplanade/court.js";
 import {buildAdvertisingBoards,advertisingBlocks,advertisingCameraRadius} from "./models/esplanade/advertising.js?v=piratead1";
 import {buildFountain,fountainRadius} from "./models/esplanade/fontaine.js?v=seats1";
@@ -82,7 +82,7 @@ import {hotelPin,hotelReceptionist,purchaseHotelPin} from "./models/hotel-lobby/
 import {buildCaseysRoom} from "./models/caseys/room.js?v=1";
 import {caseysRoom,caseysSpawn,caseysReturn,nearCaseysEntry,nearCaseysExit,caseysBlocks,caseysCameraRadius,drawCaseysMap} from "./models/caseys/layout.js?v=map2";
 import {caseysPin,caseysAttendant,purchaseCaseysPin} from "./models/caseys/attendant.js?v=price50";
-import {createWorldMusic,inMusicArea} from "./audio/room-music.js?v=gardenfade1";
+import {createWorldMusic,inMusicArea} from "./audio/room-music.js?v=garden7";
 import {onlineConfig} from "./online/config.js?v=social-profile1";
 import {createAccountController} from "./online/account.js?v=retroportal1";
 import {localGuestPreviewAllowed,canEnterPark,entryGateView} from "./online/entry-gate.js?v=1";
@@ -2204,7 +2204,9 @@ function drawZoneMap(canvas,zoom=1,mini=false){
    block(0,112,78,58,"#b6a98f","#e1d3b7");block(0,112,72,52,"#c7baa1","#e8dcc6");dot(0,112,6.2,"#5d9ab0","#e2c77f");block(-27,113,9,15,"#c98e87");block(27,113,2,10,"#c59a55");block(cart.x,cart.z,cart.halfX*2,cart.halfZ*2,"#c59a55");
    if(!mini)label("ESPLANADE",0,137,13,"#fff1d5",4);label(mini?"SERVICES":"GUEST SERVICES",-27,103,9);label("NEWS",27,103,9);label(mini?"PINS":"PIN TRADING",cart.x,cart.z-5,9);if(world.village)label(mini?"VILLAGE":"TO DISNEY VILLAGE",43,122,9,"#fff1d5",2);
    block(0,67,72,36,"#c7baa1","#e8dcc6");
-   for(const path of gardenApproachPaths)line(path,"#b29c86",6.5);
+   for(const path of gardenApproachPaths)line(path,"#b29c86",7.65);
+   for(const path of sideGalleryPaths)line(path,"#d0b99b",3.03);
+   line([[-11.2,73.2],[11.2,73.2]],"#e1c8a7",1.85);
    block(0,(hotelApron.z0+hotelApron.z1)/2,hotelApron.halfW*2,hotelApron.z1-hotelApron.z0,"#d6bda4","#ead4b7");
    for(const [b,col] of [[pond,"#5d9da6"],[floral,"#bd8393"],...[...sideBeds,...parterres].map(b=>[b,"#68935d"]),...streamGardens.map(b=>[b,"#609ca0"]),...viewGazebos.map(b=>[b,"#aa7467"])]){ctx.beginPath();ctx.ellipse(sx(b.x),sy(b.z),b.rx*scale,b.rz*scale,0,0,Math.PI*2);ctx.fillStyle=col;ctx.fill();ctx.strokeStyle="#e8dcc6";ctx.lineWidth=1.5;ctx.stroke();}
    if(!mini)label("FANTASIA GARDENS",0,77,10,"#fff1d5",4);

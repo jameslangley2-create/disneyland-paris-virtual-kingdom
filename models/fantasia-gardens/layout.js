@@ -4,17 +4,24 @@
 // floral portrait, then a generous paved forecourt before the hotel canopy.
 // Leave Fantasia Gardens and the hotel footprint in place. The scanners
 // are tucked into the hall and Station Plaza now separates the two landmarks.
-export const pond={x:0,z:76.2,rx:8.65,rz:3.45};
-export const floral={x:0,z:66.75,rx:5.25,rz:3.85};
-export const hotelApron={x:0,z0:56.85,z1:floral.z-floral.rz-.38,halfW:11.1};
+export const pond={x:0,z:78.0,rx:9.78,rz:3.58};
+export const floral={x:0,z:67.7,rx:5.72,rz:4.12};
+export const hotelApron={x:0,z0:56.85,z1:floral.z-floral.rz-.38,halfW:14.4};
 export const gardenApproachPaths=[-1,1].map(s=>[
-  [s*2.9,84],[s*7.8,81.65],[s*12.45,77.2],[s*12.45,73.5],
-  [s*10.30,69.1],[s*9.5,65.0],[s*8.0,61.5],[s*5.3,58.7],[s*3.4,55.4]
+  [s*2.9,84],[s*9.5,82.9],[s*13.05,79.2],[s*13.05,74.1],
+  [s*11.4,70.0],[s*10.1,65.0],[s*8.0,61.5],[s*5.3,58.7],[s*3.4,55.4]
+]);
+// Two real side galleries branch from the arrival apron and offer a broad
+// walking loop between the formal axis and the quiet outer garden niches.
+export const sideGalleryPaths=[-1,1].map(s=>[
+  [s*11.1,82.6],[s*16.0,82.6],[s*19.0,81.8],[s*16.0,79.8],
+  [s*15.5,76.1],[s*13.5,72.5],[s*13.9,69.0],[s*14.4,65.0],
+  [s*14.7,62.3],[s*10.5,62.3],[s*8.5,58.0]
 ]);
 export const sideBeds=[];
 for(const s of [-1,1]){
-  sideBeds.push({x:s*21.4,z:75.8,rx:3.95,rz:3.10});
-  sideBeds.push({x:s*21.6,z:61.0,rx:3.75,rz:2.65});
+  sideBeds.push({x:s*21.8,z:77.0,rx:3.85,rz:3.12});
+  sideBeds.push({x:s*23.1,z:61.0,rx:3.55,rz:2.95});
 }
 // Low hotel-front seasonal planters flank the canopy without crossing either guest route.
 export const entryBeds=[-1,1].map(s=>({x:s*13.0,z:56.9,rx:1.9,rz:1.12}));

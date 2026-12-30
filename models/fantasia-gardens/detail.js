@@ -1,9 +1,9 @@
 // Original, material-batched Victorian garden fittings and foaming fountains.
 // Direct vertex-buffer assembly avoids hundreds of temporary Mesh objects.
-import {pond,floral,entryBeds,streamGardens,viewGazebos} from './layout.js?v=6';
+import {pond,floral,entryBeds,streamGardens,viewGazebos} from './layout.js?v=garden7';
 export function buildGardenDetails(scene,root,shadows,compact,reducedMotion=()=>false){
  const B=BABYLON,V=B.Vector3,Q=B.Quaternion,M=B.MeshBuilder;
- const palette={iron:'#244c42',ironDark:'#193a34',gold:'#b49a62',cream:'#f6e6ca',stone:'#d6c3a5',sand:'#bca78a',moss:'#66824e',rock:'#8f9584',rockLight:'#b0ae95',green:'#356644',lightLeaf:'#789952',pink:'#cc718c',yellow:'#debf63',white:'#f0e1c3',globe:'#f5dfb2',roof:'#a66058',roofDark:'#7e514a',water:'#589ca0',foam:'#d3f3e9',jet:'#a9e5e7'};
+ const palette={iron:'#244c42',ironDark:'#193a34',gold:'#b49a62',cream:'#f6e6ca',stone:'#d6c3a5',sand:'#bca78a',moss:'#66824e',rock:'#8f9584',rockLight:'#b0ae95',green:'#356644',lightLeaf:'#789952',pink:'#cc718c',yellow:'#debf63',white:'#f0e1c3',globe:'#f5dfb2',roof:'#a85966',roofDark:'#754754',water:'#589ca0',foam:'#d3f3e9',jet:'#a9e5e7'};
  const mats={},groups=new Map(),zero=Q.Identity();for(const [k,col] of Object.entries(palette)){const m=mats[k]=new B.StandardMaterial('fantasia-detail-'+k,scene);m.diffuseColor=B.Color3.FromHexString(col);m.specularColor.set(.075,.075,.075);if(['iron','gold','ironDark','water','jet','foam'].includes(k)){m.specularColor.set(.28,.31,.31);m.specularPower=70;}if(k==='globe')m.emissiveColor.set(.40,.26,.12);if(k==='water')m.emissiveColor.set(.04,.11,.12);if(k==='foam'){m.emissiveColor.set(.19,.28,.26);m.alpha=.75;}if(k==='jet'){m.emissiveColor.set(.15,.26,.26);m.alpha=.77;}}
  let seed=381;const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
  const boxUnit=B.VertexData.CreateBox({size:1}),sphereUnit=B.VertexData.CreateSphere({diameter:1,segments:compact?4:6}),tinyUnit=B.VertexData.CreatePolyhedron({type:1,size:.50}),rockUnit=B.VertexData.CreatePolyhedron({type:2,size:1}),cylinders=new Map();
@@ -33,8 +33,8 @@ export function buildGardenDetails(scene,root,shadows,compact,reducedMotion=()=>
   for(let j=0;j<count;j++){const a=j*Math.PI*2/count,d=(j+1)*Math.PI*2/count,p=point(a,upper),q=point(d,upper);rod('iron',p,q,.025);rod('ironDark',point(a,base+.10),point(d,base+.10),.017);rod('iron',point(a,base),p,j%5===0?.035:.015);
    const m=(a+d)/2,mid=point(m,upper-.16),dir=new V(-b.rx*Math.sin(m),0,b.rz*Math.cos(m)).normalize();if(j%2===0)verticalLoop('iron',mid,dir.asArray(),upper-.15,.100,.098,.011);if(j%5===0)ball('iron',p[0],p[1]+.036,p[2],.045,.064,.045);}
  }
- wroughtFence(pond,.40,1.10,compact?66:84);stoneCourses(pond,.004,.30,48);
- wroughtFence(floral,.65,1.16,compact?54:68);stoneCourses(floral,.004,.52,40);
+ wroughtFence(pond,.40,1.10,compact?76:96);stoneCourses(pond,.004,.30,64);
+ wroughtFence(floral,.65,1.16,compact?62:80);stoneCourses(floral,.004,.52,48);
  // Hotel-front planters provide a strong seasonal flower band either side
  // of the entrance, preserving the broad split circulation routes.
  for(const b of entryBeds){
@@ -62,14 +62,14 @@ export function buildGardenDetails(scene,root,shadows,compact,reducedMotion=()=>
  function waterLine(a,b,h,r,label='pool-jet'){
   let last=a;const n=label==='pool-jet-fall'?6:compact?8:10;for(let j=1;j<=n;j++){const t=j/n,p=[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t+4*h*t*(1-t),a[2]+(b[2]-a[2])*t];rod('jet',last,p,r*(1-.40*t),5,label);last=p;}
  }
- for(let j=0;j<11;j++){
-  const x=(j-5)*.685,z=pond.z+pond.rz*.49+pond.rz*.10*Math.cos((j-5)*.25),h=.80+.52*Math.cos((j-5)*.27);
+ for(let j=0;j<15;j++){
+  const x=(j-7)*.72,z=pond.z+pond.rz*.48+pond.rz*.12*Math.cos((j-7)*.22),h=.70+.58*Math.cos((j-7)*.21);
   cyl('gold',x,.37,z,.043,.075,8);rod('jet',[x,.39,z],[x,.38+h,z],.026,6,'pool-jet-vertical');
   for(let k=0;k<3;k++){const a=k*Math.PI*2/3+j*.8;waterLine([x,.39+h*.82,z],[x+.24*Math.cos(a),.38,z+.24*Math.sin(a)],.075,.010,'pool-jet-fall');}
   ring(x,.395,z,.18+.06*rand());ring(x,.397,z,.34);
  }
  for(const s of [-1,1]){
-   const x=s*5.65,z=pond.z-.57;cyl('gold',x,.37,z,.065,.085,10);for(let j=0;j<3;j++)waterLine([x,.40,z+j*.13],[x-s*(1.15+j*.12),.39,z+.48+j*.09],.85-j*.14,.026);
+   const x=s*pond.rx*.72,z=pond.z-.57;cyl('gold',x,.37,z,.065,.085,10);for(let j=0;j<3;j++)waterLine([x,.40,z+j*.13],[x-s*(1.15+j*.12),.39,z+.48+j*.09],.85-j*.14,.026);
    ring(x-s*1.27,.397,z+.63,.30);ring(x-s*1.27,.398,z+.63,.54);
    // Planting pockets on the low banks: water-loving iris/grass and pale
    // stones break up the otherwise completely bare geometric pool.
@@ -98,12 +98,12 @@ export function buildGardenDetails(scene,root,shadows,compact,reducedMotion=()=>
  for(const b of viewGazebos){const x=b.x,z=b.z,n=8,r=b.rx,angles=j=>Math.PI/8+j*Math.PI/4;
   cyl('stone',x,.18,z,r,.33,n,1,Math.PI/8);cyl('cream',x,.37,z,r-.07,.12,n,1,Math.PI/8);
   for(let j=0;j<n;j++){const a=angles(j),d=angles(j+1),u=x+(r-.24)*Math.cos(a),v=z+(r-.24)*Math.sin(a),U=x+(r-.24)*Math.cos(d),W=z+(r-.24)*Math.sin(d);
-   cyl('cream',u,.58,v,.17,.23,8);cyl('iron',u,1.72,v,.072,2.17,10,.82);cyl('gold',u,2.78,v,.124,.14,8);rod('cream',[u,2.90,v],[U,2.90,W],.075);
+   cyl('cream',u,.58,v,.17,.23,8);cyl('roof',u,1.72,v,.083,2.17,10,.82);cyl('gold',u,2.78,v,.124,.14,8);rod('cream',[u,2.90,v],[U,2.90,W],.075);
    const mid=[(u+U)/2,2.60,(v+W)/2];for(let k=1;k<=5;k++){const t=k/6;rod('cream',mid,[u+(U-u)*t,2.86,v+(W-v)*t],.022,4);}
    if(Math.abs(mid[0]-x)>.42){rod('iron',[u,1.05,v],[U,1.05,W],.035);for(let k=1;k<6;k++){const t=k/6;rod('iron',[u+(U-u)*t,.43,v+(W-v)*t],[u+(U-u)*t,1.05,v+(W-v)*t],.022,4);}}
   }
   cyl('cream',x,2.99,z,r+.05,.16,8,1,Math.PI/8);cyl('roof',x,3.45,z,r+.08,.79,8,.47,Math.PI/8);cyl('roofDark',x,3.99,z,(r+.08)*.47,.31,8,.13,Math.PI/8);cyl('gold',x,4.24,z,.038,.25,8);ball('gold',x,4.37,z,.09);
-  for(let j=0;j<n;j++){const a=angles(j);rod('roofDark',[x+(r+.08)*Math.cos(a),3.06,z+(r+.08)*Math.sin(a)],[x+(r+.08)*.47*Math.cos(a),3.86,z+(r+.08)*.47*Math.sin(a)],.021,4);}
+  for(let j=0;j<n;j++){const a=angles(j);rod('gold',[x+(r+.08)*Math.cos(a),3.06,z+(r+.08)*Math.sin(a)],[x+(r+.08)*.47*Math.cos(a),3.86,z+(r+.08)*.47*Math.sin(a)],.025,4);}
  }
  let vertical=null,fall=null,flow=null,foam=null,vertices=0,triangles=0;
  for(const [section,b] of groups){const v=new B.VertexData();v.positions=b.p;v.normals=b.n;v.colors=b.c;v.uvs=b.uv;v.indices=b.i;const mesh=new B.Mesh('fantasia-detail-'+section+'-batch',scene);v.applyToMesh(mesh);mesh.material=mats[b.key];mesh.parent=root;mesh.isPickable=false;mesh.receiveShadows=true;vertices+=b.p.length/3;triangles+=b.i.length/3;
