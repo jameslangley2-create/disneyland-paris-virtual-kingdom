@@ -1,3 +1,4 @@
+import {beginVirtualTexture,isLowMemoryScene} from "../graphics/low-memory-textures.js?v=1";
 // Reference-led Paris Main Street shopfronts. Solid closed exteriors, no shop
 // inventory or interior interactions. Static geometry assembled directly into
 // shared material buffers per block instead of hundreds of temporary meshes.
@@ -44,7 +45,7 @@ export function buildMainStreetFacades(scene,shadows){
  // playable interiors. A soft warm self-lit layer keeps the display legible
  // on the shadowed side without adding any point lights.
  const displayWidth=compact?1024:2048,displayHeight=compact?1024:2048,dcw=displayWidth/4,dch=displayHeight/5;
- const displayAtlas=new B.DynamicTexture('main-street-authored-display-atlas',{width:displayWidth,height:displayHeight},scene,true),dc=displayAtlas.getContext(),displayRegions={};
+ const displayPaint=beginVirtualTexture(scene,'main-street-authored-display-atlas',displayWidth,displayHeight,768),displayAtlas=displayPaint.texture,dc=displayPaint.ctx,displayRegions={};
  const themes={
   'emporium':['#986b44','#53412e','gift','trunk','hat'],'emporium-country':['#897754','#493d29','books','gift','trunk'],'emporium-flower':['#65907b','#34483c','flower','hat','gift'],
   'walts':['#ad7550','#473b31','table','table','vase'],'lillys':['#a4887a','#59444a','vase','flower','china'],
@@ -96,7 +97,7 @@ export function buildMainStreetFacades(scene,shadows){
   path(dc,[[17,0],[39,0],[0,99],[0,50]],'rgba(252,247,220,.13)');path(dc,[[120,0],[127,0],[56,192],[49,192]],'rgba(255,249,232,.13)');
   dc.restore();displayRegions[id]=[(x+2)/displayWidth,(y+2)/displayHeight,(x+dcw-2)/displayWidth,(y+dch-2)/displayHeight];
  }
- displayAtlas.update();displayAtlas.anisotropicFilteringLevel=compact?2:4;material('vitrine',displayAtlas);mat.vitrine.emissiveColor.set(.33,.25,.16);mat.vitrine.specularColor.set(.08,.07,.06);
+ displayPaint.finish();displayAtlas.anisotropicFilteringLevel=isLowMemoryScene(scene)?1:compact?2:4;material('vitrine',displayAtlas);mat.vitrine.emissiveColor.set(.33,.25,.16);mat.vitrine.specularColor.set(.08,.07,.06);
  const unitBox=B.VertexData.CreateBox({size:1}),balls=B.VertexData.CreateSphere({diameter:1,segments:compact?3:5}),cylinderCache=new Map(),rodCache=new Map(),colorCache=new Map(),zero=Q.Identity();
  let group='all',bounds={minX:Infinity,maxX:-Infinity,minZ:Infinity,maxZ:-Infinity},numVertices=0;
  const color=c=>{if(!colorCache.has(c))colorCache.set(c,B.Color3.FromHexString(c));return colorCache.get(c);};

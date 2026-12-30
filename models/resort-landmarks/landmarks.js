@@ -1,3 +1,4 @@
+import {isLowMemoryScene,virtualPaint} from "../graphics/low-memory-textures.js?v=1";
 // Authored scenic landmarks, deliberately outside the playable Esplanade.
 import {loadExplorer} from '../../avatar.js?v=seats1';
 const finishes={
@@ -27,7 +28,7 @@ export async function buildLandmarks(scene,placement=defaultPlacement){
       const mesh=new B.Mesh('landmark-'+name,scene);mesh.parent=roots[zone];v.applyToMesh(mesh);mesh.material=mat;mesh.isPickable=false;mesh.receiveShadows=false;
     }
     function print(name,w,h,draw,alpha=false){
-      const tex=new B.DynamicTexture(name,{width:w,height:h},scene,true),ctx=tex.getContext();draw(ctx,w,h);tex.hasAlpha=alpha;tex.anisotropicFilteringLevel=4;tex.update();
+      let tex;if(isLowMemoryScene(scene)&&name==='daw-arched-lettering'){tex=virtualPaint(scene,name,w,h,draw,1024);tex.hasAlpha=alpha;}else{tex=new B.DynamicTexture(name,{width:w,height:h},scene,true);draw(tex.getContext(),w,h);tex.hasAlpha=alpha;tex.anisotropicFilteringLevel=4;tex.update();}
       const m=new B.StandardMaterial(name+'-material',scene);m.disableLighting=true;m.emissiveTexture=tex;m.backFaceCulling=false;
       if(alpha){m.opacityTexture=tex;m.transparencyMode=B.Material.MATERIAL_ALPHABLEND;}
       return m;

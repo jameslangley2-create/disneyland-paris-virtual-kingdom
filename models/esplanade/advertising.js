@@ -1,3 +1,4 @@
+import {isLowMemoryScene,compactPosterURL} from "../graphics/low-memory-textures.js?v=1";
 // A separate campaign/display module: change this data to run a new park
 // advert without touching news, interactions, gameplay or the frame geometry.
 import {boxBlocks,localPoint} from "../../park-collision.js?v=2";
@@ -284,8 +285,8 @@ export function buildAdvertisingBoard(scene,shadows,campaign=activeAdvertisingCa
     const p=M.CreatePlane(campaign.ornament==="piratesChest"?"pirates-"+name:name,{width,height},scene);p.parent=root;
     p.position.set(0,y,z);p.rotation.y=z<0?0:Math.PI;p.material=m;p.isPickable=false;return p;
   }
-  const poster=new B.Texture(campaign.poster,scene,false,true,B.Texture.TRILINEAR_SAMPLINGMODE);
-  poster.anisotropicFilteringLevel=4;poster.wrapU=poster.wrapV=B.Texture.CLAMP_ADDRESSMODE;
+  const low=isLowMemoryScene(scene),poster=new B.Texture(compactPosterURL(campaign.poster,scene),scene,low,true,low?B.Texture.BILINEAR_SAMPLINGMODE:B.Texture.TRILINEAR_SAMPLINGMODE);
+  poster.anisotropicFilteringLevel=low?1:4;poster.wrapU=poster.wrapV=B.Texture.CLAMP_ADDRESSMODE;
   // Each side has independent face orientation. No mirrored lettering.
   for(const side of [-1,1])paper("advert-poster-"+(side===-1?"front":"back"),w,h,centerY,side*.37,poster);
   function plaque(name,copy,y,width,height){

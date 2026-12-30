@@ -1,3 +1,4 @@
+import {beginVirtualTexture,compactPosterURL,isLowMemoryScene} from "./models/graphics/low-memory-textures.js?v=1";
 import {buildSmallWorldDistrict} from "./models/small-world/builder.js?v=iosmemory1";
 import {smallWorldBounds,smallWorldConnection,smallWorldFacade,smallWorldWater,smallWorldGlobe,smallWorldBeds,smallWorldBoarding,smallWorldExit} from "./models/small-world/layout.js?v=wide2";
 import {buildImportsExterior} from "./models/small-world-imports/exterior.js?v=iosmemory1";
@@ -44,14 +45,14 @@ import {createPiratesTreasureUI} from "./ui/pirates-treasure.js?v=1";
 import {pirateHatThumb} from "./models/guest/pirate-treasure-hat-art.js?v=1";
 import {fantasylandBounds,snowWhiteBuilding,snowWhiteEntrance,snowWhiteReturn,nearSnowWhiteEntrance,fantasylandBlocks,fantasylandCameraRadius,castlePassageCameraRadius,fantasylandBuildings,fantasylandBeds,fantasylandBenches,fantasylandCarousel} from "./models/fantasyland/layout.js?v=wide2";
 import {createSnowWhiteRideAsync} from "./models/snow-white/ride.js?v=snowvisual2";
-import {buildCastlePlaza} from "./models/castle/plaza.js?v=hall1";
+import {buildCastlePlaza} from "./models/castle/plaza.js?v=iosfront1";
 import {castleApproachBlocks,castlePlazaBeds,castlePlazaBenches,castleBridge} from "./models/castle/plaza-layout.js?v=wide2";
 import {buildLandscapeGround,buildLandscapeBelts,landscapeCameraRadius} from "./models/park-landscape/landscape.js?v=iosmemory1";
 import {buildPerimeter,atBoundary} from "./perimeter.js?v=2";
 import {buildDisneyVillage} from "./models/disney-village/village.js?v=1";
 import {buildVillageRoute} from "./models/disney-village/route.js?v=1";
 import {villageStreet,villageBuildings,villageBenches,villageBlocks,villageCameraRadius} from "./models/disney-village/layout.js?v=2";
-import { resortBackdrop } from "./resort.js?v=5";
+import { resortBackdrop } from "./resort.js?v=iosfront1";
 import { lanterns } from "./daylight.js?v=2";
 import { daylightSky } from "./park-sky.js?v=1";
 import { buildGardens } from "./gardens.js?v=park04";
@@ -76,13 +77,13 @@ import {townSquare,bandstand,flagGarden,cityHall,hallApproach,townSquareBlocks} 
 import {buildHotel,prepareHotel} from "./models/fantasia-hotel/hotel.js?v=3";
 import {buildHotelLobby,buildLobbyEntrance} from "./models/hotel-lobby/lobby.js?v=1";
 import {room as lobbyRoom,roomSpawn,lobbyReturn,lobbyEntry,lobbyBlocks,lobbyEntryBlocks,nearLobbyEntry,nearLobbyExit,indoorCameraRadius,drawLobbyMap} from "./models/hotel-lobby/layout.js?v=map2";
-import { finishEsplanade } from "./esplanade-materials.js?v=03";
+import { finishEsplanade } from "./esplanade-materials.js?v=iosfront1";
 import {getLanyardVisible,setLanyardVisible} from "./models/guest/rigged/actor.js?v=1";
 import {createExplorer,prepareClassic} from "./avatar.js?v=motors1";
 import {parkNews,recentParkNews} from "./models/esplanade/park-news.js?v=eastworld1";
 import {pavilionClock,newsPoster,standards} from "./models/esplanade/details.js?v=eastworld1";
 import {amongFlowers} from "./models/esplanade/court.js";
-import {buildAdvertisingBoards,advertisingBlocks,advertisingCameraRadius} from "./models/esplanade/advertising.js?v=piratead1";
+import {buildAdvertisingBoards,advertisingBlocks,advertisingCameraRadius} from "./models/esplanade/advertising.js?v=iosfront1";
 import {buildFountain,fountainRadius} from "./models/esplanade/fontaine.js?v=seats1";
 import {buildPinCart,cart} from "./models/pin-cart/cart.js?v=seats1";
 import {buildParkGuides,updateParkGuides} from "./models/park-guides/guides.js?v=eastworld1";
@@ -90,8 +91,8 @@ import {phoebeCartoonLook,applyCartoonPhoebe} from "./models/park-guides/cartoon
 import {makeDetailTextures} from "./models/main-street/surface-detail.js?v=1";
 import {street,buildMainStreetGround,streetGroundBlocks} from "./models/main-street/street-ground.js?v=streetlife1";
 import {mainStreetBuildings,mainStreetFacadeBlocks} from "./models/main-street/facade-layout.js?v=1";
-import {buildMainStreetFacades} from "./models/main-street/facades.js?v=motors1";
-import {buildMainStreetArcades} from "./models/main-street/arcades.js?v=2";
+import {buildMainStreetFacades} from "./models/main-street/facades.js?v=iosfront1";
+import {buildMainStreetArcades} from "./models/main-street/arcades.js?v=iosfront1";
 import {arcadeBlocks,arcadeAt,arcadeMap,arcadeCameraRadius} from "./models/main-street/arcade-layout.js?v=2";
 import {hotelPin,hotelReceptionist,purchaseHotelPin} from "./models/hotel-lobby/reception.js?v=1";
 import {buildCaseysRoom} from "./models/caseys/room.js?v=photoref1";
@@ -579,8 +580,7 @@ function compassMosaic(scene){
   const B=BABYLON,M=B.MeshBuilder,T=2*Math.PI;
   // Concentric courses of cut stone, with a 32-point compass border.
   const mosaic=mat(scene,"compass-rose","#ffffff");
-  const tex=new B.DynamicTexture("radial-inlay",1024,scene,true);
-  const ctx=tex.getContext();
+  const painted=beginVirtualTexture(scene,"radial-inlay",1024,1024,512),tex=painted.texture,ctx=painted.ctx;
   ctx.translate(512,512);
   ctx.fillStyle="#8e7c64";ctx.fillRect(-512,-512,1024,1024);
   for(const [inner,outer,count,colors] of [
@@ -608,7 +608,7 @@ function compassMosaic(scene){
   const edge=ctx.createRadialGradient(0,0,326,0,0,379);
   edge.addColorStop(0,"#2e130ca0");edge.addColorStop(1,"#32180200");
   ctx.fillStyle=edge;ctx.fillRect(-512,-512,1024,1024);
-  tex.update();tex.anisotropicFilteringLevel=8;mosaic.diffuseTexture=tex;
+  painted.finish();tex.anisotropicFilteringLevel=isLowMemoryScene(scene)?1:8;mosaic.diffuseTexture=tex;
   const disc=M.CreateDisc("fountain-mosaic",{radius:10.8,tessellation:128},scene);
   disc.rotation.x=Math.PI/2;disc.position.set(0,.065,112);disc.material=mosaic;disc.receiveShadows=true;
   disc.isPickable=false;
@@ -617,6 +617,7 @@ function compassMosaic(scene){
 function makeScene() {
   const benches=[];let hasGardens=false,hasFantasia=false,hasHotel=false,advertising=null,village=null,parisCastle=null,castlePlaza=null,fantasyland=null,boutiqueEntrance=null,castleGroundFloor=null,pirates=null,jungleDock=null,fantasylandRoom=null,smallWorldRoom=null;
   const scene = new BABYLON.Scene(engine);
+  scene.metadata={...(scene.metadata||{}),vkLowMemory:safeGraphics()};
   scene.clearColor = new BABYLON.Color4(0.67,0.79,0.87,1);
   scene.fogMode = BABYLON.Scene.FOGMODE_EXP2;
   scene.fogDensity = 0.0074;
@@ -914,7 +915,7 @@ welcomeFace.actionManager=new BABYLON.ActionManager(scene);
 welcomeFace.actionManager.registerAction(new BABYLON.ExecuteCodeAction(BABYLON.ActionManager.OnPickTrigger,()=>beginInteraction("welcome")));
 // Use the upper illustrated part of the title art, excluding its menu buttons.
 // The plane faces -Z; Babylon's standard bottom-left UV origin needs no U flip.
-const welcomeTex=new BABYLON.Texture("./park-title.webp",scene,false,true,BABYLON.Texture.TRILINEAR_SAMPLINGMODE);
+const welcomeTex=new BABYLON.Texture(compactPosterURL("./park-title.webp",scene),scene,isLowMemoryScene(scene),true,isLowMemoryScene(scene)?BABYLON.Texture.BILINEAR_SAMPLINGMODE:BABYLON.Texture.TRILINEAR_SAMPLINGMODE);
 welcomeTex.wrapU=welcomeTex.wrapV=BABYLON.Texture.CLAMP_ADDRESSMODE;
 welcomeTex.vScale=626/941;welcomeTex.vOffset=1-welcomeTex.vScale;
 const welcomeMat=new BABYLON.StandardMaterial("esplanade-welcome-material",scene);

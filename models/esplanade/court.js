@@ -1,3 +1,4 @@
+import {isLowMemoryScene} from "../graphics/low-memory-textures.js?v=1";
 // Four raised, elliptical beds face the centre. The game uses these same
 // dimensions for the kerbs, the paving underneath and the walkable edge.
 export const blossom={x:17.25,z:100.45,r:2.15};
@@ -17,9 +18,9 @@ export function amongFlowers(x,z){
 // The light map is multiplied into the material using a second set of UVs.
 // Hand-set contact shading stays in place at low graphics settings too.
 export function finishCourt(scene,mesh,compact){
-  const B=BABYLON,px=compact?1024:2048;
-  const map=new B.DynamicTexture("esplanade-inlays",px,scene,true);
-  map.anisotropicFilteringLevel=4;
+  const B=BABYLON,low=isLowMemoryScene(scene),px=low?512:compact?1024:2048;
+  const map=new B.DynamicTexture("esplanade-inlays",px,scene,!low);
+  map.anisotropicFilteringLevel=low?1:4;
   map.wrapU=map.wrapV=B.Texture.CLAMP_ADDRESSMODE;
   const ctx=map.getContext();
   ctx.fillStyle="#fff";ctx.fillRect(0,0,px,px);

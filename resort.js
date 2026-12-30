@@ -1,4 +1,4 @@
-import {buildLandmarks} from "./models/resort-landmarks/landmarks.js?v=2";
+import {buildLandmarks} from "./models/resort-landmarks/landmarks.js?v=iosfront1";
 import {villageRock} from "./models/disney-village/layout.js?v=1";
 import {buildRockCafe,prepareRockCafe,scenicPlacement} from "./models/rock-cafe/cafe.js?v=1";
 prepareRockCafe();

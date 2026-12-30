@@ -1,4 +1,4 @@
-import {finishCourt} from "./models/esplanade/court.js";
+import {finishCourt} from "./models/esplanade/court.js?v=iosfront1";
 
 // Tileable colour and relief share the same height field, including across UV seams.
 function surface(scene, kind, width, relief) {
