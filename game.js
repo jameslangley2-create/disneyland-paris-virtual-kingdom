@@ -41,7 +41,7 @@ import {villageStreet,villageBuildings,villageBenches,villageBlocks,villageCamer
 import { resortBackdrop } from "./resort.js?v=5";
 import { daylightSky, lanterns } from "./daylight.js?v=2";
 import { buildGardens } from "./gardens.js?v=park04";
-import {hubBenches,promenadeBenches,gardenFootprints,gardenFixtures,promenadeBoxes,promenadeCircles,boxBlocks,circleBlocks,nearestSeat,seatPosition,standPosition,worldPoint} from "./park-collision.js?v=2";
+import {hubBenches,promenadeBenches,gardenFootprints,gardenFixtures,promenadeBoxes,promenadeCircles,boxBlocks,circleBlocks,nearestSeat,seatPosition,standPosition,worldPoint} from "./park-collision.js?v=caseysterrace1";
 import {buildFantasiaGardens} from "./models/fantasia-gardens/gardens.js?v=garden7";
 import {pond,floral,hotelApron,gardenApproachPaths,sideGalleryPaths,sideBeds,parterres,streamGardens,viewGazebos,hotel,admissionPosts,admissionLanes,gateLeafBlocks,station,stationBlocks,stationPlaza,stationPlazaPlanters,stationPlazaBlocks,stationPlazaCameraRadius,gardenBlocks,admissionBlocks,atAdmission,gardenCameraRadius} from "./models/fantasia-gardens/layout.js?v=garden7";
 import {buildAdmission} from "./models/admission/admission.js?v=station3";
@@ -80,14 +80,16 @@ import {buildMainStreetFacades} from "./models/main-street/facades.js?v=shopfron
 import {buildMainStreetArcades} from "./models/main-street/arcades.js?v=2";
 import {arcadeBlocks,arcadeAt,arcadeMap,arcadeCameraRadius} from "./models/main-street/arcade-layout.js?v=2";
 import {hotelPin,hotelReceptionist,purchaseHotelPin} from "./models/hotel-lobby/reception.js?v=1";
-import {buildCaseysRoom} from "./models/caseys/room.js?v=1";
+import {buildCaseysRoom} from "./models/caseys/room.js?v=caseysterrace1";
+import {buildCaseysTerrace} from "./models/caseys/terrace.js?v=caseysterrace1";
+import {terraceBounds,terraceTables,terraceSeats,terraceBlocks,peerAtTerraceSeat,terraceSeatLoser} from "./models/caseys/terrace-layout.js?v=caseysterrace1";
 import {caseysRoom,caseysSpawn,caseysReturn,nearCaseysEntry,nearCaseysExit,caseysBlocks,caseysCameraRadius,drawCaseysMap} from "./models/caseys/layout.js?v=map2";
 import {caseysPin,caseysAttendant,purchaseCaseysPin} from "./models/caseys/attendant.js?v=price50";
 import {createWorldMusic,inMusicArea} from "./audio/room-music.js?v=garden7";
 import {onlineConfig} from "./online/config.js?v=social-profile1";
 import {createAccountController} from "./online/account.js?v=retroportal1";
 import {localGuestPreviewAllowed,canEnterPark,entryGateView} from "./online/entry-gate.js?v=1";
-import {createSocialPresence} from "./online/social-presence.js?v=jungleDock1";
+import {createSocialPresence} from "./online/social-presence.js?v=caseysterrace1";
 import {roomForWorld,socialGroundY} from "./online/social-rooms.js?v=jungleDock1";
 import {createPeerAvatar} from "./online/peer-avatar.js?v=piratestreasure1";
 import {createSocialUI} from "./online/social-ui.js?v=public-profile1";
@@ -990,7 +992,7 @@ for(const side of [-1,1]){
     const tex=new BABYLON.DynamicTexture("sign-texture",{width:512,height:128},scene,false); tex.uScale=-1; tex.uOffset=1; tex.hasAlpha=true; tex.drawText(sign, null, 88, "bold 58px Georgia", "#35271d", "transparent", true); const tm=new BABYLON.StandardMaterial("sign-mat",scene); tm.diffuseTexture=tex; tm.emissiveColor=new BABYLON.Color3(.5,.4,.25); tm.backFaceCulling=false; label.material=tm;
     return root;
   }
-  let mainStreet=null,arcades=null;
+  let mainStreet=null,arcades=null,caseysTerrace=null;
   // All decorative buildings and the two covered arcades share the walkable
   // outside world. No scene changes, teleporting or purchase required.
   try{
@@ -1007,6 +1009,7 @@ for(const side of [-1,1]){
     building(-17,39,12,13,"#c7a47d","#f2dfc2","GIFTS");
     building(17,39,12,13,"#b77e68","#ead2b5","BAKERY");
   }
+  if(mainStreet)try{caseysTerrace=buildCaseysTerrace(scene,shadows);if(caseysTerrace)benches.push(...terraceSeats);}catch(error){scene.getTransformNodeByName("caseys-outdoor-terrace")?.dispose(false,true);caseysTerrace=null;console.warn("Casey terrace unavailable",error);}
   // Paris focal point: original detailed castle and formal plaza/bridge.
   if(mainStreet)try{
     parisCastle=buildParisCastle(scene,shadows,{tourReady:true,walkThrough:true,boutiqueReady:true});
@@ -1177,7 +1180,7 @@ for(const side of [-1,1]){
     const joint=BABYLON.MeshBuilder.CreateBox("paving-joint",{width:21.7,height:.018,depth:.035},scene);
     joint.position.set(0,.065,z); joint.material=jointMat;
   }
-  return {scene,player,camera,castleMarker,shopMarker,leftGatePivot,rightGatePivot,avatarParts,benches,hasGardens,hasFantasia,hasHotel,advertising,village,parisCastle,castlePlaza,fantasyland,pirates,jungleDock,castleGroundFloor,admission,town,streetscape,lobby,caseys,storybook,emporium,boutique,disneyCo,candy,castleTour,parkGuides,pendingParkGuides,mainStreet,arcades};
+  return {scene,player,camera,castleMarker,shopMarker,leftGatePivot,rightGatePivot,avatarParts,benches,hasGardens,hasFantasia,hasHotel,advertising,village,parisCastle,castlePlaza,fantasyland,pirates,jungleDock,castleGroundFloor,admission,town,streetscape,lobby,caseys,storybook,emporium,boutique,disneyCo,candy,castleTour,parkGuides,pendingParkGuides,mainStreet,arcades,caseysTerrace};
 }
 
 function createFallbackAvatar(scene,player){
@@ -1751,6 +1754,7 @@ function insideHubObstacle(x,z){
   if(world.streetscape&&townSquareStreetscapeBlocks(x,z))return true;
   if(world.mainStreet&&(mainStreetFacadeBlocks(x,z)||streetGroundBlocks(x,z)))return true;
   if(world.arcades&&arcadeBlocks(x,z))return true;
+  if(world.caseysTerrace&&terraceBlocks(x,z))return true;
   if(world.castlePlaza&&castleApproachBlocks(x,z,.34,!!world.fantasyland))return true;
   if(world.fantasyland&&fantasylandBlocks(x,z))return true;
   if(world.mainStreet&&!world.castlePlaza&&boxBlocks({x:0,z:street.castleZ,halfW:14,halfD:7},x,z))return true;
@@ -1789,7 +1793,9 @@ function nearbySeat(){
   if(indoorRoom())return null;
   if(!world.avatarParts.canSit||!world.benches?.length||world.player.position.y>.001)return null;
   const p=world.player.position;
-  return nearestSeat(world.benches,p.x,p.z,blocksWalking);
+  const peers=multiplayer?.getState()?.data?.peers||[];
+  const seats=world.benches.filter(b=>!b.terrace||!peerAtTerraceSeat(peers,b));
+  return nearestSeat(seats,p.x,p.z,blocksWalking);
 }
 function standUp(){
   if(!seated)return false;
@@ -2289,6 +2295,7 @@ function drawZoneMap(canvas,zoom=1,mini=false){
      block(0,(street.startZ+street.endZ)/2,26,street.startZ-street.endZ,"#bd9079","#dfd3ba");
      block(0,street.plazaZ,street.plazaHalfW*2,street.plazaHalfD*2,"#b7a88f");
      for(const s of [-1,1]){block(s*23,17.5,21.5,11,"#b7a88f");block(s*21.5,-17,18,6,"#bd9079");}
+     if(world.caseysTerrace){block(terraceBounds.x,terraceBounds.z,terraceBounds.halfW*2,terraceBounds.halfD*2,"#c8ae91","#e8cfa7");for(const t of terraceTables)block(t.x,t.z,1.48,1.48,"#587451");if(!mini)label("CASEY’S TERRACE",terraceBounds.x,terraceBounds.z,8,"#fff1d5",2);}
      for(const b of mainStreetBuildings){block(b.x,b.z,b.halfW*2,b.halfD*2,b.base||"#d7b987");if(mini&&b.id==="caseys")label("CASEY’S",b.x,b.z,10);if(!mini&&scale>3.4&&b.halfD>2){const short=b.name.split(" · ")[0].split(" – ")[0].replace("Fine China & Porcelains","");label(short.toUpperCase(),b.x,b.z,8,"#fff1d5");}}
      if(world.arcades) for(const a of arcadeMap){
        block(a.x,(a.zStart+a.zEnd)/2,a.halfW*2,a.zStart-a.zEnd,"#73948b","#d6c291");
@@ -2845,6 +2852,7 @@ function syncWorldSocial(dt,renderLobby=true){
  const p=world.player.position,room=roomForWorld(world);
  const visible=onlineMode&&worldEntered&&!meetGreets?.active&&(!interaction||!!room)&&creator.classList.contains("hidden")&&!document.hidden;
  multiplayer.update({room,gateOpened:state.gateOpened,position:{x:p.x,y:p.y,z:p.z},yaw:world.player.rotation.y,avatar:state.avatar,dt,visible});
+ if(seated?.bench.terrace&&terraceSeatLoser(multiplayer.getState().data?.peers,seated.bench,multiplayer.getState().data?.self?.id)){if(standUp())showToast("This chair is taken. Try another seat.");}
 }
 const gravity=-24,jumpImpulse=9;
 let lastMapPaint=-Infinity;
@@ -2994,7 +3002,7 @@ engine.runRenderLoop(()=>{
     // A short third-person camera under both roofed structures prevents the
     // ordinary 13m camera from climbing through a ceiling. Restore the
     // user's previous zoom and pitch immediately upon leaving this zone.
-    const c=world.camera,westernCamera=world.castleGroundFloor&&!indoorRoom()&&onDragonWestPath(p.x,p.z),passageCamera=world.fantasyland&&!indoorRoom()&&!westernCamera&&Math.abs(p.x)<6.25&&p.z<=-68.45&&p.z>=-92,forecourtCamera=world.fantasyland&&!indoorRoom()&&p.z< -91,arcade=world.arcades&&!indoorRoom()?arcadeAt(p.x,p.z):null,gardenCamera=world.hasFantasia&&!indoorRoom()&&p.z>56.6&&p.z<85,villageCamera=world.village&&!indoorRoom()&&p.x>39.45,stationPlazaCamera=world.admission&&!indoorRoom()&&p.z>stationPlaza.z0+.12&&p.z<stationPlaza.z1-.12,advertisingCamera=!!world.advertising&&!indoorRoom()&&p.z>119&&advertisingCameraRadius(p.x,p.z,c.alpha,c.beta,20)<20,arrivalCovered=world.admission&&Math.abs(p.x)<10.8&&((p.z>=hotel.backZ-.12&&p.z<=hotel.canopyFrontZ+.1)||(p.z>=station.z-4.7&&p.z<=stationPlaza.z0+.12)),covered=!indoorRoom()&&(westernCamera||passageCamera||forecourtCamera||villageCamera||gardenCamera||arcade||stationPlazaCamera||arrivalCovered||advertisingCamera);
+    const c=world.camera,westernCamera=world.castleGroundFloor&&!indoorRoom()&&onDragonWestPath(p.x,p.z),passageCamera=world.fantasyland&&!indoorRoom()&&!westernCamera&&Math.abs(p.x)<6.25&&p.z<=-68.45&&p.z>=-92,forecourtCamera=world.fantasyland&&!indoorRoom()&&p.z< -91,arcade=world.arcades&&!indoorRoom()?arcadeAt(p.x,p.z):null,gardenCamera=world.hasFantasia&&!indoorRoom()&&p.z>56.6&&p.z<85,villageCamera=world.village&&!indoorRoom()&&p.x>39.45,stationPlazaCamera=world.admission&&!indoorRoom()&&p.z>stationPlaza.z0+.12&&p.z<stationPlaza.z1-.12,advertisingCamera=!!world.advertising&&!indoorRoom()&&p.z>119&&advertisingCameraRadius(p.x,p.z,c.alpha,c.beta,20)<20,arrivalCovered=world.admission&&Math.abs(p.x)<10.8&&((p.z>=hotel.backZ-.12&&p.z<=hotel.canopyFrontZ+.1)||(p.z>=station.z-4.7&&p.z<=stationPlaza.z0+.12)),terraceCamera=!!world.caseysTerrace&&!indoorRoom()&&Math.abs(p.x-terraceBounds.x)<terraceBounds.halfW+.5&&Math.abs(p.z-terraceBounds.z)<terraceBounds.halfD+.5,covered=!indoorRoom()&&(terraceCamera||westernCamera||passageCamera||forecourtCamera||villageCamera||gardenCamera||arcade||stationPlazaCamera||arrivalCovered||advertisingCamera);
     if(world.jungleDock?.inside){
       const room=world.jungleDock;
       if(Math.abs(c.radius-room.lastCameraRadius)>.08)room.desiredRadius=Math.max(.8,Math.min(12,c.radius));
@@ -3022,6 +3030,10 @@ engine.runRenderLoop(()=>{
         if(coveredCamera.advertisingLast!==undefined&&Math.abs(c.radius-coveredCamera.advertisingLast)>.08)coveredCamera.advertisingDesired=Math.max(.12,Math.min(20,c.radius));
         const upper=advertisingCameraRadius(p.x,p.z,c.alpha,c.beta,20);
         c.lowerRadiusLimit=Math.min(coveredCamera.lower,upper);c.upperRadiusLimit=upper;c.radius=Math.min(coveredCamera.advertisingDesired??desired,upper);coveredCamera.advertisingLast=c.radius;
+      }else if(terraceCamera){
+        if(coveredCamera.terraceDesired===undefined)coveredCamera.terraceDesired=Math.min(4.65,coveredCamera.radius);
+        else if(coveredCamera.terraceLast!==undefined&&Math.abs(c.radius-coveredCamera.terraceLast)>.08)coveredCamera.terraceDesired=Math.max(1.4,Math.min(4.65,c.radius));
+        c.lowerBetaLimit=1.20;c.beta=Math.max(1.20,c.beta);c.lowerRadiusLimit=1.4;c.upperRadiusLimit=4.65;c.radius=Math.min(coveredCamera.terraceDesired,4.65);coveredCamera.terraceLast=c.radius;
       }else if(westernCamera){
         const upper=westPathCameraRadius(p.x,p.z,c.alpha,c.beta,7);c.lowerRadiusLimit=Math.min(1.5,upper);c.upperRadiusLimit=upper;c.lowerBetaLimit=.90;c.radius=Math.min(coveredCamera.radius,upper);
       }else if(passageCamera){
@@ -3099,7 +3111,7 @@ engine.runRenderLoop(()=>{
   const fountainTop=world.scene.getMeshByName("fountain-top");if(fountainTop)fountainTop.position.y=4.45+Math.sin(performance.now()*.003)*.08;
   const seat=canMove&&(seated||nearbySeat());
   benchButton.classList.toggle("hidden",!seat);
-  const benchLabel=seated?"STAND UP · E":"SIT ON BENCH · E";
+  const benchLabel=seated?"STAND UP · E":seat?.bench?.terrace?"SIT AT TABLE · E":"SIT ON BENCH · E";
   if(benchButton.textContent!==benchLabel)benchButton.textContent=benchLabel;
   const nearNews=!indoorRoom()&&!seated&&Math.hypot(p.x-27,p.z-113)<12;
    const nearServices=!indoorRoom()&&!seated&&atServiceHatch(p)&&ui.panel.classList.contains("hidden");

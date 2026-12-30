@@ -50,12 +50,13 @@ for(const side of [-1,1]){
 for(let i=0;i<24;i++)promenadeCircles.push({x:(i%2===0?-1:1)*(19+Math.sin(i)*2),z:-45+Math.floor(i/2)*7.5,r:.275});
 
 export function seatPosition(b,slot){return worldPoint(b,slot,0);}
-export function standPosition(b,slot){return worldPoint(b,slot,b.halfD+playerRadius+.9);}
+export function standPosition(b,slot){return worldPoint(b,slot,(b.halfD+playerRadius+.9)*(b.accessSide||1));}
 export function nearestSeat(benches,x,z,blocked){
   let best=null;
   for(const b of benches){
     const {u,v}=localPoint(b,x,z);
-    if(v<.12||v>3.3||Math.abs(u)>b.halfW+.7)continue;
+    const approach=v*(b.accessSide||1);
+    if(approach<.12||approach>3.3||Math.abs(u)>b.halfW+.7)continue;
     for(const slot of b.slots){
       const stand=standPosition(b,slot),distance=Math.hypot(x-stand.x,z-stand.z);
       if(distance>2.15||blocked(stand.x,stand.z))continue;

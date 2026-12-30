@@ -57,13 +57,13 @@ export function createPeerAvatar(scene,appearance,onPick,{studio=null,highDetail
   const footwearChanged=look.shoes!==normalized.shoes;look=normalized;
   if(!highDetail&&footwearChanged){clear();build();}else parts.apply(look);
  }
- function step(dt,moving,waving){
+ function step(dt,moving,waving,seatHeight=null){
   if(disposed)return;
   const p=root.position,delta=previous?Math.hypot(p.x-previous.x,p.z-previous.z):0;
   previous={x:p.x,z:p.z};
   const speed=moving?Math.min(10,Math.max(2,delta/Math.max(.016,dt))):0;
   if(waving)parts.wave();
-  parts.updatePose(dt,speed,speed>7.25,p.y-groundAt(p.x,p.z)>.05);
+  parts.updatePose(dt,seatHeight==null?speed:0,seatHeight==null&&speed>7.25,p.y-groundAt(p.x,p.z)>.05,0,seatHeight);
  }
  function dispose(){if(disposed)return;disposed=true;clear();root.dispose(false,false);}
  return {root,applyLook,step,dispose,highDetail};
