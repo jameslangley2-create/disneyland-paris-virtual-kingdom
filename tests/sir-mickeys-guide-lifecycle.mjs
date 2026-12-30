@@ -19,12 +19,12 @@ const other={id:'other-keeper',root:otherRoot,meshes:[otherMesh],sirMickeys:fals
 const guides=[other],pending=[sirMickeysAttendant],counts=()=>Object.fromEntries(['meshes','materials','textures','lights','transformNodes','geometries','skeletons','actionManagers','animationGroups'].map(k=>[k,scene[k].length]));
 const base=counts(),playerTex=new Set(scene.textures),playerMats=new Set(scene.materials);
 let calls=0;
-for(let round=0;round<3;round++){
+for(const [studioModel,live] of [[studio,true],[null,false]])for(let round=0;round<3;round++){
  const placement=pending.splice(pending.findIndex(g=>g.id===sirMickeysAttendant.id),1)[0];assert(placement);
- const built=buildTrackedSirMickeysGuide(scene,()=>buildParkGuides(scene,(sc,node,avatar)=>createExplorer(sc,node,avatar,true,studio),()=>{calls++;},{withHotelLobby:true,placements:[placement],cartoonLive:true,castModels:false}));
+ const built=buildTrackedSirMickeysGuide(scene,()=>buildParkGuides(scene,(sc,node,avatar)=>createExplorer(sc,node,avatar,true,studioModel),()=>{calls++;},{withHotelLobby:true,placements:[placement],cartoonLive:live,castModels:false}));
  assert.equal(built.length,1);const g=built[0];guides.push(g);assert(g.sirMickeysResourceOwner);assert(g.root.isEnabled());assert(g.meshes.length>0);
  const action=g.meshes[0].actionManager;assert(action);assert.equal(counts().actionManagers,base.actionManagers+1);assert(counts().textures>base.textures);
- g.cartoonParts.updatePose(.07,0,false,false);action.processTrigger(B.ActionManager.OnPickTrigger);assert.equal(calls,round+1);
+ g.cartoonParts?.updatePose(.07,0,false,false);const expected=calls+1;action.processTrigger(B.ActionManager.OnPickTrigger);assert.equal(calls,expected);
  assert(releaseTrackedSirMickeysGuide(scene,guides,pending));assert(!releaseTrackedSirMickeysGuide(scene,guides,pending),'idempotent');
  assert.equal(pending.filter(p=>p.id===sirMickeysAttendant.id).length,1,'one lazy placement requeued');
  assert.equal(guides.length,1);assert.equal(guides[0],other);
@@ -34,5 +34,5 @@ for(let round=0;round<3;round++){
  for(const m of playerMats)assert(scene.materials.includes(m),'player material retained');
  actualPlayer.updatePose(.05,3,false,false);
 }
-console.log('PASS three actual merchant construct/animate/pick/release cycles, exact meshes/materials/textures/lights/nodes/geometries/skeletons/action managers baseline, requeue once, preserve unrelated NPC and account avatar');
+console.log('PASS six actual studio and fallback merchant construct/animate/pick/release cycles, exact meshes/materials/textures/lights/nodes/geometries/skeletons/action managers baseline, requeue once, preserve unrelated NPC and account avatar');
 scene.dispose();engine.dispose();globalThis.fetch=oldFetch;
