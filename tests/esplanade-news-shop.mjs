@@ -1,0 +1,25 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {recentParkNews,parkNews} from '../models/esplanade/park-news.js';
+import {guideLayout,guideInRange} from '../models/park-guides/layout.js';
+import {shopForGuide,outdoorShopPoints} from '../ui/shop-catalogue.js';
+import {anniversaryDialogue} from '../models/pins/anniversary.js';
+const recent=recentParkNews();
+assert.equal(recent.length,5);
+assert.equal(recent[0],parkNews.headline.replace('park news','Park News')); // case of headline in board is preserved.
+assert(!recent.some(x=>x.includes('25th Anniversary')));
+assert.equal(recentParkNews({body:'31 December 2026 · New release\n\nFull archive.\n\n'+parkNews.body})[0],'New release');
+const game=readFileSync(new URL('../game.js',import.meta.url),'utf8'), html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
+assert.match(html,/id="board-updates"/);
+assert.match(game,/for\(const headline of recentParkNews\(\)\)/);
+assert.doesNotMatch(game,/const nearby=.*pin-stall/);
+for(const full of [true,false])assert(!outdoorShopPoints(full).some(p=>p.id==='pin-stall'));
+const host=guideLayout.find(g=>g.pinStall);
+assert(host);assert.equal(shopForGuide(host),'pin-stall');assert.match(anniversaryDialogue(Date.parse('2027-01-15')).greeting,/Pin Shop/i);
+const code=game.slice(game.indexOf('function shopAllowed(id){'),game.indexOf('function showShopCatalogue()'));
+const canShop=new Function('shopForGuide','guideInRange','guide','at','ready','indoors','nearStore',`const world={player:{position:at}},state={gateOpened:false,nearStore};const interaction=guide?{guide,ready,closing:false}:null;const indoorRoom=()=>indoors; ${code};return shopAllowed('pin-stall');`);
+assert.equal(canShop(shopForGuide,guideInRange,null,host,true,false,'pin-stall'),false);
+assert.equal(canShop(shopForGuide,guideInRange,host,host,true,false,null),true);
+assert.equal(canShop(shopForGuide,guideInRange,host,{x:0,z:0},true,false,null),false);
+assert.equal(canShop(shopForGuide,guideInRange,host,host,true,true,null),false);
+console.log('PASS latest five release headings, automatic rotation, permanent NPC access, no direct Pin Shop prompt or purchase bypass.');

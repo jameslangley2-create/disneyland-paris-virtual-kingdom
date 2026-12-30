@@ -66,8 +66,8 @@ import {room as lobbyRoom,roomSpawn,lobbyReturn,lobbyEntry,lobbyBlocks,lobbyEntr
 import { finishEsplanade } from "./esplanade-materials.js?v=03";
 import {getLanyardVisible,setLanyardVisible} from "./models/guest/rigged/actor.js?v=1";
 import {createExplorer,prepareClassic} from "./avatar.js?v=piratehat1";
-import {parkNews} from "./models/esplanade/park-news.js?v=caseysrelease1";
-import {pavilionClock,newsPoster,standards} from "./models/esplanade/details.js?v=caseysrelease1";
+import {parkNews,recentParkNews} from "./models/esplanade/park-news.js?v=shortnews1";
+import {pavilionClock,newsPoster,standards} from "./models/esplanade/details.js?v=shortnews1";
 import {amongFlowers} from "./models/esplanade/court.js";
 import {buildAdvertisingBoards,advertisingBlocks,advertisingCameraRadius} from "./models/esplanade/advertising.js?v=piratead1";
 import {buildFountain,fountainRadius} from "./models/esplanade/fontaine.js?v=seats1";
@@ -2391,7 +2391,7 @@ function shopAllowed(id){
   return !!inside[id]&&(id==="hotel"||state.gateOpened);
  }
  if(interaction||indoorRoom())return false;
- if(id==="pin-stall")return Math.hypot(world.player.position.x-(cart.x-2.9),world.player.position.z-cart.z)<7;
+ if(id==="pin-stall")return false; // Pin cart sales are handled through the cast member.
  return state.nearStore===id;
 }
 function showShopCatalogue(){
@@ -2625,10 +2625,10 @@ function beginInteraction(kind,guide=null){if(caseysChallengeActive())return;
   if(guide?.fortune)refreshFortuneOffer();else{byId("hotel-pin-offer")?.classList.add("hidden");if(shopForGuide(guide))replies[1].textContent="Browse Shop";if(guide?.anniversaryHost)replies[2].textContent="Tell me about the anniversary pins";}
   if(kind!=="host"&&kind!=="guide"){
     const welcome=kind==="welcome";
-    byId("board-title").textContent=welcome?"Welcome to Virtual Kingdom":"Virtual Kingdom News · "+parkNews.headline;
-    byId("board-copy").textContent=welcome?
-      "Meet Phoebe at Guest Services, visit the pin trading stall or follow the promenade to the park gates.":
-      parkNews.body;
+    byId("board-title").textContent=welcome?"Welcome to Virtual Kingdom":"Virtual Kingdom News · Latest updates";
+    const copy=byId("board-copy"),updates=byId("board-updates");copy.classList.toggle("hidden",!welcome);updates?.classList.toggle("hidden",welcome);
+    copy.textContent=welcome?"Meet Phoebe at Guest Services, speak to the Pin Shop cast member or follow the promenade to the park gates.":"";
+    if(updates){updates.replaceChildren();if(!welcome)for(const headline of recentParkNews()){const li=document.createElement("li");li.textContent=headline;updates.append(li);}}
   }
 }
 function leaveInteraction(){
@@ -3205,7 +3205,7 @@ engine.runRenderLoop(()=>{
   }
   readNewsButton.classList.toggle("hidden",!nearNews);
   const shops=outdoorShopPoints(!!world.mainStreet);
-  const nearby=Math.hypot(p.x-(cart.x-2.9),p.z-cart.z)<5?{id:"pin-stall",name:"Pin Shop"}:shops.find(shop=>Math.hypot(p.x-shop.x,p.z-(shop.z+(world.mainStreet?0:8)))<(world.mainStreet?3.2:9));
+  const nearby=shops.find(shop=>Math.hypot(p.x-shop.x,p.z-(shop.z+(world.mainStreet?0:8)))<(world.mainStreet?3.2:9));
   state.nearStore=nearby&&!seated&&!indoorRoom()?nearby.id:null;visitShopButton.classList.toggle("hidden",!state.nearStore);if(nearby)visitShopButton.innerHTML="VISIT "+nearby.name.toUpperCase()+" <span>✦</span>";
   const actualSpeed=Math.hypot(p.x-startX,p.z-startZ)/Math.max(.001,dt);
   const parts=world.avatarParts;
