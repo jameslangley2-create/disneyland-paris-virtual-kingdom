@@ -169,8 +169,8 @@ for side in [-1,1]:
  for i in range(1,6):
   t=i/6;x=10.40*(1-.09*t);zz=side*(2.36-.94*t);y=7.53+.65*t
   a.rod('station-slate-light',(-x,y,zz),(x,y,zz),.012,5)
- for x in [-9.95,-7.32,7.32,9.95]:
-  a.orb('brass',x,8.29,side*1.48,.084,.12,.084,10,6)
+ for x in [-9.0,-7.32,7.32,9.0]:
+  a.orb('brass',x,8.18,side*1.48,.084,.12,.084,10,6)
 # Entrance pediment with deeply beveled gable moulding and sign backing.
 def gable(side,height,base,width,z):
  pts=[(-width/2,base,z),(width/2,base,z),(0,height,z),(-width/2,base,z-side*.31),(width/2,base,z-side*.31),(0,height,z-side*.31)]

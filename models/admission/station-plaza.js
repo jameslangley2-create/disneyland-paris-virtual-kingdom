@@ -2,7 +2,7 @@
 // and the elevated railroad. Central walking lanes remain completely open.
 import {station,stationPlaza,stationPlazaEdge,stationPlazaPlanters} from '../fantasia-gardens/layout.js?v=station2';
 import {makeDetailTextures} from '../main-street/surface-detail.js?v=1';
-import {installBespokeAsset} from '../bespoke/assets.js?v=station1';
+import {installBespokeAsset} from '../bespoke/assets.js?v=station3';
 export function buildStationPlaza(scene,shadows){
  const B=BABYLON,M=B.MeshBuilder,root=new B.TransformNode('paris-station-plaza',scene),groups=new Map(),compact=!!globalThis.window?.matchMedia?.('(pointer: coarse)')?.matches;
  const mats={};

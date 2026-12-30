@@ -1,4 +1,4 @@
-import {installBespokeAsset} from "../bespoke/assets.js?v=station1";
+import {installBespokeAsset} from "../bespoke/assets.js?v=station3";
 import {streetTrees,buildStreetGreenery} from "./street-greenery.js?v=1";
 import {makeDetailTextures,buildStreetContactShading,buildLampContactShading} from "./surface-detail.js?v=1";
 // Shared compressed Main Street coordinates, Paris-oriented. The park guest

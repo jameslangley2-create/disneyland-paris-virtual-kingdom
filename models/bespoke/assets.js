@@ -41,7 +41,7 @@ export function prepareBespokeAsset(kind){
  const request=(async()=>{
   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),20000);
   try{
-   const res=await fetch(new URL('./'+bespokeAssets[kind]+'?v=1',import.meta.url),{signal:controller.signal});
+   const res=await fetch(new URL('./'+bespokeAssets[kind]+(kind==='station'?'?v=2':'?v=1'),import.meta.url),{signal:controller.signal});
    if(!res.ok)throw Error('Asset HTTP '+res.status);
    return decodeBespokeGLB(await res.arrayBuffer());
   }catch(e){console.warn('Bespoke '+kind+' unavailable; retaining original model',e.message);return null;}

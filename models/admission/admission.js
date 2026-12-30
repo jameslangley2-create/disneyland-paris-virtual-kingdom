@@ -1,7 +1,7 @@
 // Original, material-batched Victorian park admission and elevated station.
 // Decorative ticket windows; free park entry uses the existing button.
 import {admissionPosts,admissionLanes,ticketBooths,station,stationPiers} from '../fantasia-gardens/layout.js?v=station2';
-import {installBespokeAsset} from '../bespoke/assets.js?v=station1';
+import {installBespokeAsset} from '../bespoke/assets.js?v=station3';
 import {buildStationArt} from './station-plaza.js?v=1';
 export function buildAdmission(scene,shadows){
   const B=BABYLON,M=B.MeshBuilder,V=B.Vector3,root=new B.TransformNode('covered-park-admission',scene);
