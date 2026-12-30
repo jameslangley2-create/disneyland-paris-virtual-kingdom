@@ -41,7 +41,7 @@ export function buildPortraitHair({B,scene,skinHead,hair,add,simple,style}){
    depth.normalize();if(prev&&V.Dot(depth,prev)<0)depth.scaleInPlace(-1);prev=depth;
    const lateral=V.Cross(dir,depth).normalize(),W=Math.max(.001,K[3]),T=Math.max(.001,K[4]??W*.44);
    for(let i=0;i<cols;i++){
-    const a=TAU*i/cols,groove=.015*Math.sin(a*3+seed+t*PI),P=depth.scale(Math.cos(a)*T*(1+groove)).add(lateral.scale(Math.sin(a)*W));
+    const a=TAU*i/cols,groove=.027*Math.sin(a*3+seed+t*PI),P=depth.scale(Math.cos(a)*T*(1+groove)).add(lateral.scale(Math.sin(a)*W));
     p.push(K[0]+P.x,K[1]+P.y,K[2]+P.z);uv.push(i/cols,t);
     const tint=.91+.05*Math.cos(a)+.025*Math.sin(seed*2.13)+.055*Math.sin(t*PI);c.push(tint,tint,tint,1);
     if(j){const r=(j-1)*cols+i,s=(j-1)*cols+(i+1)%cols;ix.push(r,r+cols,s,s,r+cols,s+cols);}
@@ -136,20 +136,24 @@ export function buildPortraitHair({B,scene,skinHead,hair,add,simple,style}){
   // and frame the face. The crown itself is full; these embellish rather
   // than hanging like unrelated noodles.
   for(const s of [-1,1])for(let i=0;i<2;i++){
-   const t=i,rootZ=.267-.075*t,w=.064+.013*Math.sin(t*PI),asym=s*part;
+   const t=i,rootZ=.267-.075*t,w=.064+.013*Math.sin(t*PI),asym=s*part,frontLength=length*(bob?.96:i===0?.84:1.025);
    const wave=waves?(curly?.102:.111):.026;
    const path=[[part+s*.042,.294+.034*t,rootZ-.123,.004,.003],
     [part+s*(.105+.026*t),.321+.04*t,rootZ-.006,w*.78,.020],
     [s*(.212+.027*t)+asym*.36,.256+.05*t,rootZ+.080,w*1.09,.039],
     [s*(.320+.014*t),.137+.06*t,rootZ+.018,w*.97,.032],
     [s*(.381+.015*t),-.019,rootZ-.093,w*.91,.035],
-    [s*(.389+.023*t+wave*.72*Math.sin(1.8+i*.8)),-length*.28,rootZ-.146+(waves?.048:0),w*1.06,.047],
-    [s*(.399+.020*t-wave*.58*Math.cos(i*.41)),-length*.49,rootZ-.175,w*.96,.039],
-    [s*(.430+.022*t+wave*.64*Math.cos(i*.7)),-length*.73,rootZ-.241+(waves?.058:0)*Math.cos(i),w*.78,.036],
-    [s*(.440+.023*t-wave*.31),-length*.89-t*.035,rootZ-.285,.036,.025],
-    [s*(.384+.017*t+wave*.34),-length-.058*t,rootZ-.365,.002,.003]];
+    [s*(.389+.023*t+wave*.72*Math.sin(1.8+i*.8)),-frontLength*.28,rootZ-.146+(waves?.048:0),w*1.06,.047],
+    [s*(.399+.020*t-wave*.58*Math.cos(i*.41)),-frontLength*.49,rootZ-.175,w*.96,.039],
+    [s*(.430+.022*t+wave*.64*Math.cos(i*.7)),-frontLength*.73,rootZ-.241+(waves?.058:0)*Math.cos(i),w*.78,.036],
+    [s*(.440+.023*t-wave*.31),-frontLength*.89-t*.035,rootZ-.285,.036,.025],
+    [s*(.384+.017*t+wave*.34),-frontLength-.058*t,rootZ-.365,.002,.003]];
    ribbon('fringe',path,i+12*s);
    const lower=path.slice(3);lower[0]=[...lower[0].slice(0,3),.013,.009];ribbon('hat-fall',lower,i+12*s);
+  }
+  for(const s of [-1,1]){
+   const under=[ [s*.326,.12,.083,.005,.005],[s*.377,-.034,.093,.048,.032],[s*.363,-length*.31,.033,.055,.036],[s*.382,-length*.58,-.074,.055,.034],[s*.353,-length*.81,-.167,.036,.027],[s*.331,-length*.93,-.235,.003,.004] ];
+   ribbon('fall',under,64+s);
   }
   if(curly){
    // Clearly recognisable styled ringlets: variable spring radius,

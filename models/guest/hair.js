@@ -88,7 +88,7 @@ export function puff(locks){
 // original stylised quiff; each named haircut is one batched mesh.
 export const hairChoices=["textured crop","taper fade","slick back","layered waves","buzz cut","bald"];
 export function groomedStyles(locks,scalp){
-  const crop=[],fade=[],slick=[],waves=[];
+  const crop=[],fade=[],slick=[];
   // Sample the very same cap surface: a strand starts embedded in the
   // haircut, follows the skull and tapers instead of standing like a peg.
   function point(u,v,r,lift=0,scale=[1,1,1]){
@@ -124,14 +124,6 @@ export function groomedStyles(locks,scalp){
     const t=i/42,v=.035+.43*t,w=.011+.005*Math.sin(t*Math.PI),back=(1-v)%1;
     slick.push([point(.10,v,w*.42,-.002),point(.34,v+.009,w,.004),point(.60,v+.016,w,.006),point(.82,v+.020,w,.007),point(.982,v+.020,w*.73,.003),
       point(.982,back-.018,w*.68,.002),point(.83,back-.018,w,.005),point(.58,back-.010,w*.86,.004),point(.34,back,.001,.001)]);
-  }
-  for(const s of [-1,1])for(let i=0;i<24;i++){
-    const t=i/23,a=-.44+2.22*t,r=.334,l=.62+.19*Math.sin(t*Math.PI)+.036*Math.cos(i*3.4);
-    const x=s*r*Math.cos(a),z=-r*Math.sin(a)-.025,w=.024+.011*Math.sin(t*Math.PI);
-    // The regular side-part mesh caps the top. Fall in tapered, staggered
-    // locks from individual temples instead of building an artificial slab.
-    waves.push([[x*.84,.212,z*.79,w*.35],[x,.146,z,w],[x+s*.038,-.035,z+.023,w*.94],
-      [x-s*.012,-.25,z+.042,w*.83],[x+s*.043,-l+.115,z+.081,w*.62],[x+s*.014,-l,z+.071,.002]]);
   }
   return {"textured crop":[locks("groom-textured-crop",crop)],"taper fade":[locks("groom-taper-fade",fade)],"slick back":[locks("groom-slick-back",slick)],"layered waves":[],"buzz cut":[],"bald":[]};
 }

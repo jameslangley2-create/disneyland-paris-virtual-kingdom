@@ -283,7 +283,7 @@ export function createExplorer(scene, player, appearance, simple = false, studio
   const lids=[];
   const face=studio?studio.createFace({
     B,scene,skinHead,material:m,add,ball,sweep,skin,hair,
-    complexion,frontSampler,head:loft("head",null,complexion,skinHead)
+    complexion,frontSampler,head:add(new B.Mesh("avatar-head",scene),complexion,skinHead)
   }):originalFace();
   function originalFace(){
     const headProfile=[
@@ -1060,6 +1060,7 @@ export function createExplorer(scene, player, appearance, simple = false, studio
   skinHead.position.y=2.59;
   let championHat=null,pirateHat=null,mainStreetCollection=null,sorcererFleece=null,sorcererGender=null;
   function dress(a){
+    const hardPortraitHat=(a.hat?.endsWith("cap")||a.hat==="safari"||a.hat===PIRATE_TREASURE_HAT_STYLE||a.hat===FIREWORKS_CHAMPION_HAT_STYLE||isMotorsHat(a.hat)||["fantasy pointed hat","fantasy knight helm","fantasy feather cap"].includes(a.hat));
     // Restore base meshes/material assignments before ordinary wardrobe
     // logic applies a new look. Only build special pieces when first worn.
     mainStreetCollection?.reset();
@@ -1067,7 +1068,7 @@ export function createExplorer(scene, player, appearance, simple = false, studio
     textile(pants,a.bottoms==="jeans"?denim:wool);
     textile(pantsEdge,a.bottoms==="jeans"?denim:rib,.023);
     if(studio){
-      const buzz=a.hairStyle==="buzz cut",fade=a.hairStyle==="taper fade",portrait=PORTRAIT_HAIR_STYLES.includes(a.hairStyle),hardHat=(a.hat?.endsWith("cap")||a.hat==="safari"||a.hat===PIRATE_TREASURE_HAT_STYLE||a.hat===FIREWORKS_CHAMPION_HAT_STYLE||isMotorsHat(a.hat));
+      const buzz=a.hairStyle==="buzz cut",fade=a.hairStyle==="taper fade",portrait=PORTRAIT_HAIR_STYLES.includes(a.hairStyle),hardHat=hardPortraitHat;
       hairCap.setEnabled(a.hairStyle!=="bald"&&(!portrait||hardHat));
       hairCap.scaling.set(buzz?.936:fade?.956:1,buzz?.945:fade?.974:1,buzz?.944:fade?.967:1);
     }
@@ -1109,8 +1110,8 @@ export function createExplorer(scene, player, appearance, simple = false, studio
       if(mesh.name==="avatar-cuff-button")mesh.setEnabled(!wearsSorcerer&&!["letter","varsity","hoodie","breton","sweater"].includes(a.outfitStyle));
       if(mesh.name==="avatar-thigh")mesh.material=["shorts","skirt"].includes(a.bottoms)?skin:pants;
       if(mesh.name==="avatar-trouser-crease")mesh.setEnabled(a.bottoms==="chinos");
-      if((a.hat?.endsWith("cap")||a.hat==="safari"||wearsPirate||wearsMotorsHat)&&(/^avatar-(swept-quiff|swept-lock|part|soft-curl|high-curls|swept-coil|textured-tousle|double-bun|hair-bun|bun-wrap|groom-)/.test(mesh.name)||mesh.metadata?.crown))mesh.setEnabled(false);
-      if(mesh.metadata?.hatOnly&&!(a.hat?.endsWith("cap")||a.hat==="safari"||wearsPirate||wearsMotorsHat||wearsChampion))mesh.setEnabled(false);
+      if((hardPortraitHat&&!wearsChampion)&&(/^avatar-(swept-quiff|swept-lock|part|soft-curl|high-curls|swept-coil|textured-tousle|double-bun|hair-bun|bun-wrap|groom-)/.test(mesh.name)||mesh.metadata?.crown))mesh.setEnabled(false);
+      if(mesh.metadata?.hatOnly&&!hardPortraitHat)mesh.setEnabled(false);
       if(wearsChampion&&(/^avatar-(high-curls|swept-coil|textured-tousle|double-bun|hair-bun|bun-wrap|groom-)/.test(mesh.name)||mesh.metadata?.crown))mesh.setEnabled(false);
     }
     if(!mainStreetCollection&&(MOTORS_TOPS.includes(a.outfitStyle)||MOTORS_BOTTOMS.includes(a.bottoms)||wearsMotorsHat)){
