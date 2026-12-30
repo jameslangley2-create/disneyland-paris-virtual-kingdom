@@ -1,9 +1,10 @@
 import {guideLayout} from './layout.js?v=station3';
 import {buildEsmeralda} from './esmeralda.js?v=1';
+import {attachCastMember} from './cast/actor.js?v=1';
 // Build guides from the same joint-local explorer rig used by guests. Only
 // the visible neutral-pose mesh is retained, batched by material, avoiding a
 // duplicate dressing room, animated limbs, inactive styles or shadow casters.
-export function buildParkGuides(scene,makeAvatar,onTalk,{withHotelLobby=false,placements=guideLayout}={}){
+export function buildParkGuides(scene,makeAvatar,onTalk,{withHotelLobby=false,placements=guideLayout,castModels=false,onCastReady=null}={}){
   const B=BABYLON, guides=[];
   for(const placement of placements){
     const before={materials:new Set(scene.materials),textures:new Set(scene.textures),lights:new Set(scene.lights),
@@ -116,6 +117,12 @@ export function buildParkGuides(scene,makeAvatar,onTalk,{withHotelLobby=false,pl
       const action=new B.ActionManager(scene);
       action.registerAction(new B.ExecuteCodeAction(B.ActionManager.OnPickTrigger,()=>onTalk(guide)));
       for(const m of merged){m.isPickable=true;m.actionManager=action;}
+      // Keep the known-good material-batched uniform until the authored cast
+      // asset is ready. Picking, location, dialogue and merchandise are unchanged.
+      const fallback=merged.slice();
+      guide.actor=attachCastMember(scene,root,placement,{legacyMeshes:fallback,action,enabled:castModels,onReady:meshes=>{
+        guide.meshes.push(...meshes);onCastReady?.(guide,meshes);
+      }});
       guides.push(guide);
     }catch(error){
       // If a browser loses graphics resources, no invisible helper collision
@@ -140,6 +147,7 @@ export function updateParkGuides(guides,p,dt,{gateOpened=false,reduceMotion=fals
     const dx=p.x-g.x,dz=p.z-g.z,d=Math.hypot(dx,dz);
     const visible=!!g.lobby===inLobby&&!!g.caseys===inCaseys&&!!g.storybook===inStorybook&&!!g.emporium===inEmporium&&!!g.boutique===inBoutique&&!!g.disneyCo===inDisneyCo&&!!g.candy===inCandy&&(!g.inside||gateOpened)&&d<54;
     if(g.root.isEnabled()!==visible)g.root.setEnabled(visible);
+    g.actor?.update(visible,talking===g.id,reduceMotion);
     if(!visible)continue;
     const angle=Math.atan2(dx,dz)-g.yaw;
     const toward=Math.max(-.52,Math.min(.52,Math.atan2(Math.sin(angle),Math.cos(angle))));

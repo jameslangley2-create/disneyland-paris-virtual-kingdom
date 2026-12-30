@@ -1,0 +1,6 @@
+.title-online-count{display:inline-flex;align-items:center;align-self:center;justify-content:center;gap:7px;max-width:100%;padding:5px 12px;margin:-3px 0 2px;border:1px solid #e8c77b44;border-radius:99px;background:#0b1c31aa;color:#c1cfe0;font:650 11px/1.35 system-ui,sans-serif;letter-spacing:.025em;text-align:center}
+.title-online-count-dot{width:7px;height:7px;flex:0 0 7px;background:#9eacc3;border-radius:50%}
+.title-online-count[data-state="online"]{color:#dcf6da;border-color:#a9dbaa55}
+.title-online-count[data-state="online"] .title-online-count-dot{background:#9de59c;box-shadow:0 0 7px #8af4a085}
+.title-online-count[data-state="unavailable"]{color:#e3cda3}
+@media(max-height:520px) and (min-aspect-ratio:6/5){.title-online-count{padding:4px 10px;margin:0;line-height:1.2}}

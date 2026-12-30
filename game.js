@@ -55,12 +55,13 @@ import {room as lobbyRoom,roomSpawn,lobbyReturn,lobbyEntry,lobbyBlocks,lobbyEntr
 import { finishEsplanade } from "./esplanade-materials.js?v=03";
 import {attachRiggedGuest,getLanyardVisible,setLanyardVisible} from "./models/guest/rigged/actor.js?v=1";
 import {createExplorer,prepareClassic} from "./avatar.js?v=encounters2";
-import {parkNews} from "./models/esplanade/park-news.js?v=mainstreet50";
-import {pavilionClock,newsPoster,standards} from "./models/esplanade/details.js?v=mainstreet50";
+import {parkNews} from "./models/esplanade/park-news.js?v=castuniforms1";
+import {pavilionClock,newsPoster,standards} from "./models/esplanade/details.js?v=castuniforms1";
 import {amongFlowers} from "./models/esplanade/court.js";
 import {buildFountain,fountainRadius} from "./models/esplanade/fontaine.js?v=seats1";
 import {buildPinCart,cart} from "./models/pin-cart/cart.js?v=seats1";
-import {buildParkGuides,updateParkGuides} from "./models/park-guides/guides.js?v=station3";
+import {buildParkGuides,updateParkGuides} from "./models/park-guides/guides.js?v=castuniforms1";
+import {attachCastMember} from "./models/park-guides/cast/actor.js?v=1";
 import {makeDetailTextures} from "./models/main-street/surface-detail.js?v=1";
 import {street,buildMainStreetGround,streetGroundBlocks} from "./models/main-street/street-ground.js?v=station3";
 import {mainStreetBuildings,mainStreetFacadeBlocks} from "./models/main-street/facade-layout.js?v=1";
@@ -98,6 +99,7 @@ prepareBespokeAssets();
 const avatarLab=new URLSearchParams(location.search).get("avatarLab");
 const studioRequested=avatarLab==="studio";
 const riggedGuestEnabled=avatarLab!=="1"&&avatarLab!=="classic"&&!studioRequested;
+const castModelsEnabled=new URLSearchParams(location.search).get("castModels")!=="legacy";
 const useGuest=avatarLab!=="1"&&avatarLab!=="classic";
 let anatomicalFactory=null,studio=null;
 if(!useGuest)await prepareClassic();
@@ -868,13 +870,14 @@ function makeScene() {
   }
   const host=new BABYLON.TransformNode("guest-host-phoebe",scene);
   host.parent=serviceRoot;host.position.set(0,.44,4.60);
-  const employee=createDetailedAvatar(scene,host,{
+  const phoebeLook={
     gender:"female",skin:"#a96f4f",hair:"#241b18",hairStyle:"bun",
     outfit:"#166561",outfitStyle:"classic",trousers:"#273350",bottoms:"chinos",
     hat:"none",glasses:"none",beard:"none",shoes:"boots",
     eyes:"brown",face:"oval",build:"average",eyeShape:"soft",eyeSize:"medium",
     brows:"arched",nose:"classic",earrings:"studs",freckles:"light"
-  });
+  };
+  const employee=createDetailedAvatar(scene,host,phoebeLook);
   employee.fill.direction=new BABYLON.Vector3(1,.45,0);
   employee.fill.diffuse=new BABYLON.Color3(1,.89,.76);
   employee.fill.intensity=.76;
@@ -888,12 +891,15 @@ function makeScene() {
   for(const piece of [...employee.meshes,badge,scene.getMeshByName("guest-services-counter")]){
     piece.isPickable=true;piece.actionManager=talk;
   }
-  let guest,welcoming=false;
+  let phoebeCast=null,guest,welcoming=false;
   scene.onBeforeRenderObservable.add(()=>{
     guest??=scene.getTransformNodeByName("player");
     if(!guest)return;
     const p=guest.position;
-    if(Math.hypot(p.x+22,p.z-113)>32)return;
+    const close=Math.hypot(p.x+22,p.z-113)<=32;
+    if(close&&worldEntered&&!phoebeCast&&castModelsEnabled)phoebeCast=attachCastMember(scene,host,{id:"phoebe",look:phoebeLook},{legacyRoot:employee.root,action:talk,onReady:()=>employee.fill.setEnabled(false)});
+    phoebeCast?.update(close,interaction?.kind==="host"&&interaction.ready&&!interaction.closing,prefs.motion);
+    if(!close)return;
     const dt=Math.min(.05,scene.getEngine().getDeltaTime()/1000);
     const welcome=interaction?.kind==="host"&&interaction.ready&&!interaction.closing;
     if(welcome&&!welcoming&&!interaction.instant)employee.wave();
@@ -2878,7 +2884,9 @@ engine.runRenderLoop(()=>{
       if(i>=0){
         const placement=world.pendingParkGuides.splice(i,1)[0];
         const built=buildParkGuides(world.scene,(sc,node,look)=>createExplorer(sc,node,look,true),talkToParkGuide,
-          {withHotelLobby:!!world.lobby,placements:[placement]});
+          {withHotelLobby:!!world.lobby,placements:[placement],castModels:castModelsEnabled,onCastReady:(g,meshes)=>{
+            if(g.emporium)for(const l of world.scene.lights.filter(l=>["emporium-warm-cabinet","emporium-blue-window","emporium-candle-counter"].includes(l.name)))l.includedOnlyMeshes=[...new Set([...l.includedOnlyMeshes,...meshes])];
+          }});
         world.parkGuides.push(...built);
         if(placement.emporium)for(const l of world.scene.lights.filter(l=>["emporium-warm-cabinet","emporium-blue-window","emporium-candle-counter"].includes(l.name)))l.includedOnlyMeshes=[...new Set([...l.includedOnlyMeshes,...built.flatMap(g=>g.meshes)])];
       }
