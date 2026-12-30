@@ -1,8 +1,8 @@
 import {championHatThumb} from "../guest/fireworks-champion-hat-art.js?v=1";
 import {FIREWORKS_DURATION,FIREWORKS_MAX_SCORE,FIREWORK_TYPES,FIREWORK_STAGES,makeChallenge,validSeed,gradeHit,replayScore,rewardTier,stageAt,shellPosition} from "./rules.js?v=reward2";
 import {KEY_SCORE,FIREWORK_REWARDS,normalizeProgress,CHAMPION_HAT_STREAK} from "./progression.js?v=piratestreasure1";
-import {paintBackdrop,drawIcon,drawShell,makeBurst,drawBursts,drawAtmosphere,BURST_LIFE} from "./art.js?v=nightshow1";
-import {createFireworksShowScene,SHOW_VISTAS,preloadNightScenery} from "./show-scene.js?v=2";
+import {paintBackdrop,drawIcon,drawShell,makeBurst,drawBursts,drawAtmosphere,BURST_LIFE} from "./art.js?v=nightshowrelease";
+import {createFireworksShowScene,SHOW_VISTAS,preloadNightScenery} from "./show-scene.js?v=nightshowrelease";
 import {showTimeline,SHOW_WALL_DURATION,ROUND_CUTS,eventsForCheckpoint,matchClock,matchWallTime} from "./timeline.js?v=1";
 export {FIREWORKS_DURATION,FIREWORKS_MAX_SCORE,FIREWORK_TYPES,FIREWORK_STAGES,makeChallenge,gradeHit,replayScore,rewardTier} from "./rules.js?v=reward2";
 const node=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!=null)n.textContent=String(text);return n;};
@@ -237,6 +237,7 @@ export function createCastleFireworks({
     catch(error){vistaFailed=true;vistaCanvas.hidden=true;console.warn("Night scene fallback",error);}
   }
   function disposeVista(){try{vista?.dispose();}catch{}vista=null;vistaFailed=false;vistaCanvas.hidden=true;}
+  vistaCanvas.addEventListener("webglcontextlost",event=>{if(!vista||!opened||phase!=="playing")return;event.preventDefault();disposeVista();vistaFailed=true;console.warn("Night backdrop GPU context lost; keeping playable classic scenery");requestAnimationFrame(()=>{if(opened&&phase==="playing")draw();});});
   function draw(){
     if(w<1||h<1)resize();if(w<1||h<1)return;
     const c=canvas.getContext("2d");let index=clock.inBreak?clock.round:stageAt(elapsed);c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,canvas.width,canvas.height);
@@ -286,7 +287,7 @@ export function createCastleFireworks({
   }
   function advance(){
     if(phase!=="playing")return;const t=now();if(!Number.isFinite(t))return;
-    const dt=Math.max(0,Math.min(t-last,1000));last=t;
+    const dt=Math.max(0,t-last);last=t;
     if(activeMatch){wallElapsed=Math.max(wallElapsed,matchWallTime(matchAnchor,t));if(t>=matchPollAt){matchPollAt=t+1500;pollMatch();}}
     else if(!paused&&!document.hidden)wallElapsed=Math.min(SHOW_WALL_DURATION,wallElapsed+dt);
     const prior=clock;clock=showTimeline(wallElapsed);elapsed=clock.elapsed;
@@ -350,7 +351,7 @@ export function createCastleFireworks({
   const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
   function clearMatch(){clearTimeout(resultsPollTimer);resultsPollTimer=0;activeMatch=null;matchAnchor=null;matchConfirmed=[];matchSubmitted=-1;matchEpoch++;matchPollPending=false;checkpointPending=false;checkpointRetryAt=0;matchStatusText="";matchFailure=false;}
   async function cancelMatchQueue(){
-    queueGeneration++;const m=activeMatch;clearMatch();cancelQueue.hidden=true;startButton.disabled=false;soloButton.disabled=false;menuStatus.textContent="Left the multiplayer queue. No show reward or key was earned.";phase="menu";
+    queueGeneration++;const m=activeMatch;clearMatch();cancelQueue.hidden=true;startButton.disabled=false;soloButton.disabled=false;menuStatus.textContent="Left the multiplayer queue. No show reward or key was earned.";phase="menu";lobbyCount.textContent=String(lobbyPlayers);lobbyCountLabel.textContent=lobbyPlayers===1?"player on rooftop":"players on rooftop";
     if(m?.matchId)try{await matchTransport.leave(m.matchId,m.token);}catch{}
   }
   async function waitForMatch(initial,gen,fromResult=false){
@@ -486,7 +487,7 @@ export function createCastleFireworks({
     getLobbySocialFrame:()=>opened&&phase==="menu"&&lobbyWalker&&lobbyScene?{scene:lobbyScene.scene,position:{x:lobbyWalker.actor.position.x,y:lobbyWalker.actor.position.y,z:lobbyWalker.actor.position.z},yaw:lobbyWalker.actor.rotation.y}:null,
     setLobbyPlayers(count){
       const n=Math.max(1,Math.min(25,Number(count)||1)),changed=n!==lobbyPlayers,hadPeers=lobbyPlayers>1;
-      if(changed){lobbyPlayers=n;lobbyCount.textContent=String(n);lobbyCountLabel.textContent=n===1?"player on rooftop":"players on rooftop";}
+      if(changed){lobbyPlayers=n;if(phase==="menu"){lobbyCount.textContent=String(n);lobbyCountLabel.textContent=n===1?"player on rooftop":"players on rooftop";}}
       if(lobbyWalker&&(n>1||hadPeers||changed))lobbyWalker.renderPeers?.(changed);
     }
   };

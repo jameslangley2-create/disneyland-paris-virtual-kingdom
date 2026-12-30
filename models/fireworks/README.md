@@ -3,16 +3,12 @@
 A new, original, compact browser implementation of the classic VMK timing
 game. The historical mechanic is preserved: select the matching shell type
 with arrows/buttons, click or touch the shell at the white apex star, and
-earn a timing-based score. Five progressively busier stages use illustrated
-Fantasyland, Adventureland, Tomorrowland, Frontierland and Park View scenes.
-The 75-second format is a short, solo ranked adaptation, not an exact
-recreation of VMK's fifteen rounds / simultaneous-player tournament.
+earn a timing-based score. Five progressively busier stages use original live 3D Fantasyland castle court, western terrace, Discoveryland observatory, mountain overlook and elevated castle balcony perspectives. A show retains 75,000 active milliseconds and 36 shells; four 4,000ms score intermissions make the shared wall clock 91,000ms. The staged multiplayer candidate supports 2–8 players with a solo fallback; it is not an exact reproduction of the old elimination tournament.
 
 Reference: [archived VMK Castle Fireworks rules and Remixed guide](https://www.disneysonlineworlds.com/Castle_Fireworks_Remixed),
 [original game timing discussion](https://www.vmkforums.com/forums/showthread.php?mode=hybrid&t=270),
 and [archived newsletter](https://www.disneysonlineworlds.com/Newsletter_8_January_2007).
-The art, symbols, effects, UI and all source are newly procedural; no Disney
-music, game audio, assets or recordings are included. The original Remixed
+The art, symbols, effects, UI and source are original to Virtual Kingdom, including compact distance geometry derived from its own authored castle and carousel. No protected soundtrack or game assets are fetched or reproduced by this implementation. Existing project audio routing is unchanged. The original Remixed
 "Explode All" and streak multiplier are not included in this first ranked
 ruleset because the server validates a single attempt per shell.
 
@@ -39,9 +35,7 @@ No prizes or leaderboard entries on abort. All actual account/economy
 changes belong to the caller and authenticated server; this module only
 submits the replay and displays the result.
 
-The UI pauses on hidden tabs, has explicit exit confirmation while playing,
-and supports local guest adapters with a nonshared personal best. Canvas
-backdrops are cached and rebuilt only at resize/new stage; DPR is capped.
+Solo shows pause on hidden tabs or explicit exit confirmation; shared matches keep the authoritative clock running while a player is hidden. Canvas input is independent of the decorative Babylon vista and samples the official clock again after a scenic render; DPR is capped. On low GPU performance the background cadence/resolution adapts, and a lost context switches to the playable illustrated fallback. All actual assets are view-only locally until ranked replay submission.
 
 ## Rooftop arrival room
 
@@ -49,8 +43,7 @@ The gallery's actual staircase can now be climbed to the landing. Its door
 opens a fixed-camera, bespoke Babylon.js 3D rooftop inspired by the classic
 VMK lobby: rose-stone turrets, teal conical roofs, three illuminated Gothic
 stairways, gold balustrades, compass-flower mosaic, and a twilight sky.
-The new banner offers Play, Instructions and High Scores; the game remains
-a solo show at present, so the banner does not invent a multiplayer queue.
+The banner offers Play, Solo Show, Instructions and High Scores; when the authenticated feature gate is enabled, Play uses the actual server queue, while Solo Show starts the existing solo path. The private standalone practice preview uses no real account, reward or leaderboard.
 The 3D lobby renders on demand and disposes its separate engine upon Play or
 exit. Unsupported WebGL uses the existing scenic fallback. All original
 challenge, timing, score, leaderboard, prize, pin, abort and reward handling
@@ -63,9 +56,7 @@ and supports tap/click-to-walk (WASD or arrow keys on desktop). A shared
 rooftop layout defines deck limits, posts, railings, towers and stair treads.
 Route finding avoids fixtures and reaches all three violet-lit portals.
 The actual stair surface raises the model to each landing; all numbered doors
-offer the same existing solo fireworks show. Play on the banner remains
-available. The room is deliberately solo for now; it does not fake multiplayer
-queues or remote avatars. Game rules, rewards, pins and leaderboard are unchanged.
+offer the same Fireworks game and Play remains available on the banner. The actual rooftop social presence and the authoritative match count are separate. The real ranked queue never invents participants. The original score/reward, pin and leaderboard contracts are unchanged.
 
 ### Replay progression
 
@@ -97,3 +88,38 @@ UI visit abandons any outstanding ranked token, rather than silently
 restarting it. Practice/local preview cannot advance this reward. Existing
 medals and coin awards are unchanged; daily key rules are documented above. The Rewards card and
 Character Wardrobe show progress; the item remains owned after later resets.
+
+
+## Staged synchronized matches (not enabled in production by this branch)
+
+- Server candidate migration: `supabase/migrations/20261230223831_fireworks_multiplayer_matches.sql`.
+  The feature gate defaults to off. No production schema/flag deployment is
+  implied by this branch or its isolated visual preview.
+- A private match contains 2–8 authenticated players, opaque membership
+  tokens, a common randomly generated seed and UTC startsAt, and a 5-second
+  countdown. With no second player within 20 seconds the queue returns the
+  existing solo fallback. All players may complete all five rounds.
+- Client RPC adapters: `fireworksMatchJoin(requestId)`,
+  `fireworksMatchStatus(matchId)`, `fireworksMatchCheckpoint(matchId, token,
+  round, events)`, `fireworksMatchFinish(matchId, token, events)`, and
+  `fireworksMatchLeave(matchId, token)`. The server independently replays
+  events, validates the current-round window and immutable previous prefix,
+  computes all scores, and reuses the authenticated existing reward receipt.
+  No client-supplied score or prize is accepted. This is a deterministic
+  replay verifier, not proof of human hardware input.
+- Score pauses are synchronized active cuts 15,000 / 29,000 / 43,000 /
+  57,000ms, each four seconds; they do not modify shell timings or grade
+  thresholds. Breaks show verified scores and tied ranks. Final standings
+  refresh until all members are settled. No extra payout for winning; the
+  existing daily key, medal, first-play pin, perfect-streak hat and lifetime
+  perfect-show ranking remain.
+- Private visual preview: `fireworks-preview.html`, served by the isolated
+  `fireworks-preview-server.mjs` localhost development server, can use a
+  local in-memory test match and never touches a production account.
+  A static practice-only build may omit that server and local match transport.
+- The actual staged SQL fixture and regression tests are in
+  `tests/fireworks-match-fixture-server.mjs`,
+  `tests/fireworks-match-db.mjs`, `tests/fireworks-match-concurrency.mjs`.
+  Rules, exact time conversion, and authored geometry budget are verified by
+  `tests/fireworks-rules.mjs`, `tests/fireworks-timeline.mjs` and
+  `tests/fireworks-night-mesh.mjs`.
