@@ -1,3 +1,4 @@
+import {safePortalCanvasTexture,portalLettering} from "../fantasyland/portal-sign-texture.js?v=1";
 import {dock,nearDock,dockBlocks,jungleDockRoom,jungleDockDecks,jungleDockBuildings,jungleDockStaff,jungleBoarding,jungleDockExit} from "./dock-layout.js?v=wide2";
 export {dock,nearDock,dockBlocks} from "./dock-layout.js?v=wide2";
 import {safariCastLook,applySafariUniform} from "./dock-uniform.js?v=1";
@@ -7,17 +8,17 @@ function toolkit(scene,root){
  const B=BABYLON,M=B.MeshBuilder,V=B.Vector3;const batches=new Map(),rawBatches=new Map(),rng=rngSeed(903);
  function mat(n,hex,em=0,spec=.12){const m=new B.StandardMaterial("jungle-dock-"+n,scene);m.diffuseColor=B.Color3.FromHexString(hex);m.specularColor.set(spec,spec,spec);m.specularPower=40;m.emissiveColor=m.diffuseColor.scale(em);return m;}
  const wood=mat("plank","#a36b36"),dark=mat("dark-timber","#58351f"),trim=mat("golden-timber","#dc9d45"),thatch=mat("thatch","#b7a37a"),thatchShade=mat("thatch-dark","#716d50"),thatchSun=mat("thatch-sun","#d0be94"),rope=mat("hemp-rope","#d0b58a"),iron=mat("iron","#39403c"),brass=mat("brass","#dcb269",.05,.65),glass=mat("windows","#384b42",.025,.42),green=mat("enamel","#244d3f"),sand=mat("sand","#d3a96b"),earth=mat("earth","#886944"),leaf=[mat("leaf-forest","#34753e",.28,.035),mat("leaf-jade","#519d4b",.25,.035),mat("leaf-lime","#87bd4e",.24,.035),mat("leaf-deep","#236645",.30,.025)],bark=mat("palm-bark","#947350"),water=mat("water","#36b8b0",.13,.64),amber=mat("lamp-glow","#ffcf72",.8,.1),red=mat("red-cask","#a8442e"),ivory=mat("canvas","#e6d6b2"),rock=[mat("rock-a","#7c7250"),mat("rock-b","#928566"),mat("rock-c","#68644c")];
- function texture(n,w,h,draw){const t=new B.DynamicTexture("jungle-"+n,{width:w,height:h},scene,true);draw(t.getContext(),w,h);t.update();t.anisotropicFilteringLevel=4;return t;}
+ function texture(n,w,h,draw){return safePortalCanvasTexture(scene,"jungle-"+n,w,h,draw);}
  const woodTex=texture("plank-grain",512,128,(c,w,h)=>{const r=rngSeed(44);c.fillStyle="#aa794c";c.fillRect(0,0,w,h);for(let i=0;i<65;i++){const y=r()*h;c.strokeStyle=i%3?"#6b45292d":"#ffdaa34c";c.lineWidth=.5+r()*2;c.beginPath();c.moveTo(0,y);c.bezierCurveTo(150,y+r()*7,340,y-r()*6,w,y+2);c.stroke();}for(let i=0;i<20;i++){c.fillStyle="#5d3b2440";c.fillRect(r()*w,r()*h,2+r()*6,1+r()*2);}});
- wood.diffuseTexture=woodTex;wood.diffuseColor.set(1.0,.83,.61);
- const roofTex=texture("thatch-lines",256,256,(c,w,h)=>{const r=rngSeed(173);c.fillStyle="#c0ac77";c.fillRect(0,0,w,h);for(let i=0;i<180;i++){let x=r()*w;c.strokeStyle=i%2?"#73663b75":"#f5dda080";c.lineWidth=1+r()*1.3;c.beginPath();c.moveTo(x,-2);c.lineTo(x+r()*8-4,h+3);c.stroke();}});roofTex.wrapU=roofTex.wrapV=B.Texture.WRAP_ADDRESSMODE;roofTex.uScale=2.6;roofTex.vScale=1.25;thatch.diffuseTexture=roofTex;thatchShade.diffuseTexture=roofTex;thatchSun.diffuseTexture=roofTex;
+ if(woodTex){wood.diffuseTexture=woodTex;wood.diffuseColor.set(1.0,.83,.61);}
+ const roofTex=texture("thatch-lines",256,256,(c,w,h)=>{const r=rngSeed(173);c.fillStyle="#c0ac77";c.fillRect(0,0,w,h);for(let i=0;i<180;i++){let x=r()*w;c.strokeStyle=i%2?"#73663b75":"#f5dda080";c.lineWidth=1+r()*1.3;c.beginPath();c.moveTo(x,-2);c.lineTo(x+r()*8-4,h+3);c.stroke();}});if(roofTex){roofTex.wrapU=roofTex.wrapV=B.Texture.WRAP_ADDRESSMODE;roofTex.uScale=2.6;roofTex.vScale=1.25;thatch.diffuseTexture=roofTex;thatchShade.diffuseTexture=roofTex;thatchSun.diffuseTexture=roofTex;}
  // Mottled ochre sandy landing rather than flat cream ground.
  const sandTex=texture("sand-grain",256,256,(c,w,h)=>{const r=rngSeed(944);c.fillStyle="#c8a36b";c.fillRect(0,0,w,h);for(let i=0;i<4500;i++){
    const k=r(),v=k<.5?"#6e573e20":k<.84?"#fff2c32a":"#a17c3e45";c.fillStyle=v;c.fillRect(r()*w,r()*h,.8+r()*3.5,.8+r()*2.7);
   }for(let i=0;i<20;i++){let x=r()*w,y=r()*h;const g=c.createRadialGradient(x,y,0,x,y,20+r()*30);g.addColorStop(0,"#97734c44");g.addColorStop(1,"#97734c00");c.fillStyle=g;c.fillRect(x-45,y-45,90,90);}});
- sandTex.wrapU=sandTex.wrapV=B.Texture.WRAP_ADDRESSMODE;sandTex.uScale=5;sandTex.vScale=5;sand.diffuseTexture=sandTex;sand.diffuseColor.set(.97,.92,.82);
+ if(sandTex){sandTex.wrapU=sandTex.wrapV=B.Texture.WRAP_ADDRESSMODE;sandTex.uScale=5;sandTex.vScale=5;sand.diffuseTexture=sandTex;sand.diffuseColor.set(.97,.92,.82);}
  for(const m of leaf){m.twoSidedLighting=true;m.backFaceCulling=false;}
- const waterTex=texture("jungle-water-ripples",512,512,(c,w,h)=>{const r=rngSeed(123),g=c.createLinearGradient(0,0,w,h);g.addColorStop(0,"#166a78");g.addColorStop(.52,"#29a5a0");g.addColorStop(1,"#186e77");c.fillStyle=g;c.fillRect(0,0,w,h);for(let i=0;i<130;i++){const x=r()*w,y=r()*h;c.strokeStyle=i%5?"#b7ffe642":"#d4fff48e";c.lineWidth=.7+r()*2;c.beginPath();c.moveTo(x,y);c.bezierCurveTo(x+8,y-3,x+22,y+3,x+39,y);c.stroke();}});waterTex.wrapU=waterTex.wrapV=B.Texture.WRAP_ADDRESSMODE;waterTex.uScale=4;waterTex.vScale=4;water.diffuseTexture=waterTex;water.diffuseColor.set(.78,.98,.95);water.backFaceCulling=false;
+ const waterTex=texture("jungle-water-ripples",512,512,(c,w,h)=>{const r=rngSeed(123),g=c.createLinearGradient(0,0,w,h);g.addColorStop(0,"#166a78");g.addColorStop(.52,"#29a5a0");g.addColorStop(1,"#186e77");c.fillStyle=g;c.fillRect(0,0,w,h);for(let i=0;i<130;i++){const x=r()*w,y=r()*h;c.strokeStyle=i%5?"#b7ffe642":"#d4fff48e";c.lineWidth=.7+r()*2;c.beginPath();c.moveTo(x,y);c.bezierCurveTo(x+8,y-3,x+22,y+3,x+39,y);c.stroke();}});if(waterTex){waterTex.wrapU=waterTex.wrapV=B.Texture.WRAP_ADDRESSMODE;waterTex.uScale=4;waterTex.vScale=4;water.diffuseTexture=waterTex;water.diffuseColor.set(.78,.98,.95);}water.backFaceCulling=false;
  function add(mesh,x,y,z,m,parent=root,batch=true){mesh.parent=parent;mesh.position.set(x,y,z);mesh.material=m;mesh.isPickable=false;if(batch&&parent===root){if(!batches.has(m))batches.set(m,[]);batches.get(m).push(mesh);}return mesh;}
  const box=(name,x,y,z,w,h,d,m,parent=root,batch=true)=>add(M.CreateBox("jungle-"+name,{width:w,height:h,depth:d},scene),x,y,z,m,parent,batch);
  const cyl=(name,x,y,z,h,b,t,m,n=12,parent=root,batch=true)=>add(M.CreateCylinder("jungle-"+name,{height:h,diameterBottom:b,diameterTop:t,tessellation:n},scene),x,y,z,m,parent,batch);
@@ -29,8 +30,8 @@ function toolkit(scene,root){
   const normals=[];B.VertexData.ComputeNormals(positions,indices,normals);const shape=new B.VertexData();shape.positions=positions;shape.indices=indices;shape.normals=normals;shape.uvs=uvs;const n=new B.Mesh("jungle-"+name,scene);shape.applyToMesh(n);return add(n,0,0,0,m,parent,batch);
  }
  function sign(name,title,subtitle,x,y,z,w,h,parent=root,action=null){
-  const t=texture(name+"-lettering",1024,320,(c,W,H)=>{c.fillStyle="#244d3e";c.fillRect(0,0,W,H);c.strokeStyle="#d9b16c";c.lineWidth=12;c.strokeRect(16,16,W-32,H-32);c.fillStyle="#f7e0a1";c.textAlign="center";c.font="italic bold 102px Georgia";c.fillText(title,W/2,143,W-60);c.font="bold 45px Georgia";c.fillText(subtitle,W/2,248,W-65);});
-  const mat=new B.StandardMaterial("jungle-"+name+"-paint",scene);mat.disableLighting=true;mat.emissiveTexture=t;
+  const t=portalLettering(scene,"jungle-"+name+"-lettering",1024,320,(c,W,H)=>{c.fillStyle="#244d3e";c.fillRect(0,0,W,H);c.strokeStyle="#d9b16c";c.lineWidth=12;c.strokeRect(16,16,W-32,H-32);c.fillStyle="#f7e0a1";c.textAlign="center";c.font="italic bold 102px Georgia";c.fillText(title,W/2,143,W-60);c.font="bold 45px Georgia";c.fillText(subtitle,W/2,248,W-65);},[title,subtitle],{background:[36,77,62],foreground:[247,224,161],border:[217,177,108]});
+  const mat=new B.StandardMaterial("jungle-"+name+"-paint",scene);mat.disableLighting=true;if(t)mat.emissiveTexture=t;else mat.emissiveColor=B.Color3.FromHexString("#244d3e");
   box(name+"-back",x,y,z-.04,w+.12,h+.10,.13,dark,parent,false);
   const p=add(M.CreatePlane("jungle-"+name+"-sign",{width:w,height:h},scene),x,y,z+.037,mat,parent,false);p.rotation.y=Math.PI;
   if(action){p.isPickable=true;p.actionManager=new B.ActionManager(scene);p.actionManager.registerAction(new B.ExecuteCodeAction(B.ActionManager.OnPickTrigger,action));}
@@ -93,7 +94,7 @@ export function buildJungleDockRoom(scene,{makeAvatar,onBoard=()=>{},onExit=()=>
  const skyTexture=t.texture("sunset-dock-skydome",512,512,(c,w,h)=>{
    const grad=c.createLinearGradient(0,0,0,h);grad.addColorStop(0,"#6f99b0");grad.addColorStop(.33,"#9fc0b9");grad.addColorStop(.50,"#e5a173");grad.addColorStop(.59,"#f7bd81");grad.addColorStop(.73,"#7ca8a5");grad.addColorStop(1,"#517f89");c.fillStyle=grad;c.fillRect(0,0,w,h);
  });
- const skyMat=new B.StandardMaterial("jungle-dock-tropical-sky",scene);skyMat.disableLighting=true;skyMat.emissiveTexture=skyTexture;skyMat.backFaceCulling=false;skyMat.specularColor=B.Color3.Black();
+ const skyMat=new B.StandardMaterial("jungle-dock-tropical-sky",scene);skyMat.disableLighting=true;if(skyTexture)skyMat.emissiveTexture=skyTexture;else skyMat.emissiveColor=B.Color3.FromHexString("#735983");skyMat.backFaceCulling=false;skyMat.specularColor=B.Color3.Black();
  const sky=add(M.CreateSphere("jungle-dock-skydome",{diameter:110,segments:24,sideOrientation:B.Mesh.DOUBLESIDE},scene),0,1,0,skyMat,root,false);sky.infiniteDistance=false;sky.isPickable=false;
  add(M.CreateGround("jungle-lagoon",{width:58,height:52},scene),0,-.54,0,water,root,false);
  function island(x,z,rx,rz,h=.55){
@@ -341,6 +342,6 @@ export function buildJungleDockRoom(scene,{makeAvatar,onBoard=()=>{},onExit=()=>
   if(d<5.8&&!w.close&&w.cooldown===0&&!reduce){w.parts.wave?.();w.cooldown=8;}
   w.close=d<6.4;if(d<20||reduce)w.parts.updatePose?.(reduce?0:dt,0,false,false,0);
  }}
- function waterTexMove(dt){t.waterTex.uOffset=(t.waterTex.uOffset+dt*.009)%1;t.waterTex.vOffset=(t.waterTex.vOffset+dt*.003)%1;}
+ function waterTexMove(dt){if(!t.waterTex)return;t.waterTex.uOffset=(t.waterTex.uOffset+dt*.009)%1;t.waterTex.vOffset=(t.waterTex.vOffset+dt*.003)%1;}
  enable(false);return {root,boat,workers,enable,update};
 }
