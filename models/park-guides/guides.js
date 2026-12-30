@@ -1,11 +1,11 @@
 import {guideLayout} from './layout.js?v=station3';
 import {buildEsmeralda} from './esmeralda.js?v=1';
 import {attachCastMember} from './cast/actor.js?v=2';
-import {staffStyle} from './cast/styles.js?v=2';
+import {isAdultOutdoorCast,applyCartoonWinterUniform,applyCartoonIndoorUniform} from './cartoon-wardrobe.js?v=1';
 // Build guides from the same joint-local explorer rig used by guests. Only
 // the visible neutral-pose mesh is retained, batched by material, avoiding a
 // duplicate dressing room, animated limbs, inactive styles or shadow casters.
-export function buildParkGuides(scene,makeAvatar,onTalk,{withHotelLobby=false,placements=guideLayout,castModels=false,onCastReady=null}={}){
+export function buildParkGuides(scene,makeAvatar,onTalk,{withHotelLobby=false,placements=guideLayout,castModels=false,onCastReady=null,cartoonLive=false}={}){
   const B=BABYLON, guides=[];
   for(const placement of placements){
     const before={materials:new Set(scene.materials),textures:new Set(scene.textures),lights:new Set(scene.lights),
@@ -29,12 +29,22 @@ export function buildParkGuides(scene,makeAvatar,onTalk,{withHotelLobby=false,pl
       const look={face:"oval",outfitStyle:"classic",trousers:"#26364b",bottoms:"chinos",
         shoes:"boots",hat:"none",glasses:"none",beard:"none",earrings:"none",freckles:"none",build:"average",
         eyeShape:"almond",eyeSize:"medium",brows:"natural",nose:"classic",...placement.look};
-      const winter=!!staffStyle(placement)?.outdoor;
+      const winter=isAdultOutdoorCast(placement);
       if(winter)Object.assign(look,{outfit:"#45474b",outfitStyle:"classic",trousers:"#27292d",bottoms:"chinos",shoes:"boots"});
       const parts=makeAvatar(scene,source,look);
       parts.updatePose?.(0);
+      if(winter)applyCartoonWinterUniform(scene,parts,placement);
+      else applyCartoonIndoorUniform(scene,parts,placement);
+      const tailored=!!(parts.cartoonWinter||parts.cartoonIndoor);
       const active=parts.meshes.filter(m=>m.isEnabled()&&m.getTotalVertices()>0);
       if(!active.length)throw Error("guide avatar has no visible geometry");
+      const merged=[];
+      if(cartoonLive){
+        // The same stylised sculpt/face as guests; retain its existing joint
+        // controllers for stationary idle, friendly dialogue and gentle turns.
+        source.parent=root;
+        merged.push(...active);
+      }else{
       const groups=new Map();
       for(const mesh of active){
         // Baking at the scene origin keeps the world left/right orientation.
@@ -44,7 +54,6 @@ export function buildParkGuides(scene,makeAvatar,onTalk,{withHotelLobby=false,pl
         if(!groups.has(key))groups.set(key,{material:m,pieces:[]});
         groups.get(key).pieces.push(mesh);
       }
-      const merged=[];
       for(const {material,pieces} of groups.values()){
         // Babylon bakes each mesh's complete world transform into the batch.
         const batch=B.Mesh.MergeMeshes(pieces,true,true);
@@ -58,6 +67,10 @@ export function buildParkGuides(scene,makeAvatar,onTalk,{withHotelLobby=false,pl
       source.dispose(false,false);
       for(const l of scene.lights.filter(l=>!before.lights.has(l)))l.dispose();
       for(const s of scene.skeletons.filter(s=>!before.skeletons.has(s)))s.dispose();
+      }
+      // Legacy décor is retained only if a custom role wardrobe did not
+      // construct it on the cartoon torso. Avoid duplicate badges/collars.
+      if(!tailored){
       const badgeMaterial=new B.StandardMaterial("park-guide-badge-"+placement.id,scene);
       badgeMaterial.diffuseColor=B.Color3.FromHexString("#e9c681");badgeMaterial.specularPower=100;
       const badge=B.MeshBuilder.CreateSphere("park-guide-name-badge-"+placement.id,{diameter:1,segments:10},scene);
@@ -110,12 +123,15 @@ export function buildParkGuides(scene,makeAvatar,onTalk,{withHotelLobby=false,pl
           trim.parent=root;trim.position.set(side*.25,2.08,.014);trim.rotation.z=side*-.1;trim.material=badgeMaterial;merged.push(trim);
         }
       }
+      }
+      if(!cartoonLive){
       const used=new Set(merged.map(m=>m.material));
       for(const m of scene.materials.filter(m=>!before.materials.has(m)&&!used.has(m)))m.dispose(false,false);
       const textures=new Set([...used].flatMap(m=>m?.getActiveTextures?.()||[]));
       for(const t of scene.textures.filter(t=>!before.textures.has(t)&&!textures.has(t)))t.dispose();
+      }
       root.position.set(placement.x,0,placement.z);root.rotation.y=placement.yaw;
-      const guide={...placement,root,meshes:merged};
+      const guide={...placement,root,meshes:merged,cartoonParts:cartoonLive?parts:null};
       // Don't advertise a door when the independently loaded lobby model is
       // unavailable (e.g. an older cached build or fallback recovery scene).
       if(!withHotelLobby&&!guide.lobby&&!guide.caseys&&!guide.storybook&&!guide.emporium&&!guide.meetHandler&&!guide.admissionStaff&&guide.id!=="station"){
@@ -127,10 +143,13 @@ export function buildParkGuides(scene,makeAvatar,onTalk,{withHotelLobby=false,pl
       for(const m of merged){m.isPickable=true;m.actionManager=action;}
       // Keep the known-good material-batched uniform until the authored cast
       // asset is ready. Picking, location, dialogue and merchandise are unchanged.
-      const fallback=merged.slice();
-      guide.actor=attachCastMember(scene,root,placement,{legacyMeshes:fallback,action,enabled:castModels,onReady:meshes=>{
-        guide.meshes.push(...meshes);onCastReady?.(guide,meshes);
-      }});
+      if(cartoonLive)onCastReady?.(guide,merged);
+      else if(castModels&&!tailored){
+        const fallback=merged.slice();
+        guide.actor=attachCastMember(scene,root,placement,{legacyMeshes:fallback,action,enabled:castModels,onReady:meshes=>{
+          guide.meshes.push(...meshes);onCastReady?.(guide,meshes);
+        }});
+      }
       guides.push(guide);
     }catch(error){
       // If a browser loses graphics resources, no invisible helper collision
@@ -153,9 +172,20 @@ export function buildParkGuides(scene,makeAvatar,onTalk,{withHotelLobby=false,pl
 export function updateParkGuides(guides,p,dt,{gateOpened=false,reduceMotion=false,talking=null,inLobby=false,inCaseys=false,inStorybook=false,inEmporium=false,inBoutique=false,inDisneyCo=false,inCandy=false}={}){
   for(const g of guides){
     const dx=p.x-g.x,dz=p.z-g.z,d=Math.hypot(dx,dz);
-    const visible=!!g.lobby===inLobby&&!!g.caseys===inCaseys&&!!g.storybook===inStorybook&&!!g.emporium===inEmporium&&!!g.boutique===inBoutique&&!!g.disneyCo===inDisneyCo&&!!g.candy===inCandy&&(!g.inside||gateOpened)&&d<54;
+    const visible=!!g.lobby===inLobby&&!!g.caseys===inCaseys&&!!g.storybook===inStorybook&&!!g.emporium===inEmporium&&!!g.boutique===inBoutique&&!!g.disneyCo===inDisneyCo&&!!g.candy===inCandy&&(!g.inside||gateOpened)&&d<(g.cartoonParts?34:54);
     if(g.root.isEnabled()!==visible)g.root.setEnabled(visible);
     g.actor?.update(visible,talking===g.id,reduceMotion);
+    if(g.cartoonParts){
+      const parts=g.cartoonParts;
+      parts.fill?.setEnabled(visible);
+      // Skip offscreen and distant animation; no hidden skeletons ticking.
+      if(visible&&(d<15||talking===g.id)){
+        const greeting=talking===g.id;
+        if(greeting&&!g.wasTalking&&!reduceMotion&&!parts.cartoonWinter)parts.wave?.();
+        parts.updatePose?.(reduceMotion?0:dt,0,false,false);
+        g.wasTalking=greeting;
+      }else if(!visible)g.wasTalking=false;
+    }
     if(!visible)continue;
     const angle=Math.atan2(dx,dz)-g.yaw;
     const toward=Math.max(-.52,Math.min(.52,Math.atan2(Math.sin(angle),Math.cos(angle))));
