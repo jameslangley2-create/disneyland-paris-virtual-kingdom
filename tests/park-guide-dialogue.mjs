@@ -27,7 +27,7 @@ const result=new Function("assert","B","shopForGuide","guideLayout","guideDirect
   const engine={getRenderWidth:()=>390,getRenderHeight:()=>844};
   function releaseAllControls(){releases++;}
   function openPanel(type){openedPanel=type;ui.panel.classList.remove("hidden");}
-  const enterButton={click(){state.gateOpened=true;canvas.focus();}};
+  let admissionScan=null;function requestAdmissionScan(fromGuide){assert(fromGuide);admissionScan={phase:"approach"};return true;}
   class Camera{
     constructor(name,alpha,beta,radius,target){Object.assign(this,{name,alpha,beta,radius,target,position:new B.Vector3(0,2,5),fov:1,attached:true});}
     detachControl(){this.attached=false;} attachControl(){this.attached=true;} setTarget(t){this.target=t;}
@@ -41,11 +41,11 @@ const result=new Function("assert","B","shopForGuide","guideLayout","guideDirect
   ${dialogue}
   const admission=guideLayout.find(g=>g.id==="admission");
   const enter=()=>{beginInteraction("guide",admission);updateInteraction(.05);};
-  const exit=()=>{leaveInteraction();updateInteraction(.05);};
+  const exit=()=>{leaveInteraction();updateInteraction(.05);if(admissionScan){state.gateOpened=true;admissionScan=null;}};
   // Valid free-entry assistance only while the player is near the gate.
   enter();assert.equal(elements.speaker.textContent,"Louis");assert.match(span.textContent,/Park Guide/);
   assert(!elements.conversation.classList.contains("hidden"));assert.equal(world.scene.activeCamera.name,"interaction");assert(!camera.attached);assert(!root.enabled);
-  replies[2].click();assert(state.gateOpened);assert.match(elements.line.textContent,/lanes are opening/);assert.equal(document.activeElement,replies[2]);
+  replies[2].click();assert(!state.gateOpened);assert(admissionScan);assert.match(elements.line.textContent,/scan it at a ticket reader/);assert.equal(document.activeElement,replies[2]);
   // Ordinary guides never have the Phoebe treasure topic or a Map reply.
   assert(replies[0].classList.contains("hidden"));assert(replies[0].disabled);
   replies[0].click();assert.equal(openedPanel,"");assert(!elements.conversation.classList.contains("hidden"));
@@ -53,6 +53,7 @@ const result=new Function("assert","B","shopForGuide","guideLayout","guideDirect
   replies[3].focus();interactionKeys({key:"ArrowDown",preventDefault(){}});assert.equal(document.activeElement,replies[1]);
   // Escape restores gameplay camera, original player transform and visibility.
   interactionKeys({key:"Escape",preventDefault(){}});updateInteraction(.05);
+  assert(admissionScan);admissionScan=null;state.gateOpened=true;
   assert.equal(interaction,null);assert.equal(world.scene.activeCamera,camera);assert(camera.attached);assert(root.enabled);
   assert.deepEqual(player.position.asArray(),[4.4,0,54]);assert.equal(world.avatarParts.meshes[0].visibility,1);
   // Nearby but outside the footprint: advice only, no gate opening by helper.
@@ -63,7 +64,7 @@ const result=new Function("assert","B","shopForGuide","guideLayout","guideDirect
     beginInteraction("guide",cast);updateInteraction(.05);
     assert.equal(elements.speaker.textContent,cast.name);
     assert.equal(replies[2].textContent,"Help me enter the park");
-    replies[2].click();assert(state.gateOpened);assert.match(elements.line.textContent,/lanes are opening/);exit();
+    replies[2].click();assert(!state.gateOpened);assert(admissionScan);assert.match(elements.line.textContent,/scan it at a ticket reader/);exit();assert(state.gateOpened);
   }
   const pinHost=guideLayout.find(g=>g.anniversaryHost);
   player.position.set(pinHost.x-1,0,pinHost.z);beginInteraction("guide",pinHost);updateInteraction(.05);assert.equal(elements.speaker.textContent,"Chloé");assert.equal(replies[1].textContent,"Browse Shop");replies[2].click();assert.match(elements.line.textContent,/3,000 credits/);replies[1].click();assert.equal(openedPanel,"shop");assert.equal(state.activeShop,"pin-stall");closePanel();exit();
