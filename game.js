@@ -44,7 +44,7 @@ import {storyRoom,storySpawn,storyBookseller,storyBlocks,storyCameraRadius,drawS
 import {storybookPin,storybookPinArt,purchaseStorybookPin} from "./models/storybook/attendant.js?v=1";
 import {buildEmporiumRoom} from "./models/emporium/room.js?v=vmk2";
 import {emporiumRoom,emporiumEntry,emporiumSpawn,nearEmporiumEntry,emporiumBlocks,emporiumCameraRadius,drawEmporiumMap,esmeralda,emporiumKeeper} from "./models/emporium/layout.js?v=vmk2";
-import {frameShopOverview,setShopCutaway} from "./models/shop-camera/overview.js?v=1";
+import {SHOP_FOLLOW,enterShopFollow,updateShopFollow,leaveShopFollow} from "./models/shop-camera/follow.js?v=2";
 import {fortunePin,fortuneArt,claimGuestFortune,fortuneCopy} from "./models/emporium/fortune.js?v=1";
 
 const nearStoryEntry=(x,z)=>Math.abs(x-storybookStore.entry.x)<1.7&&Math.abs(z-storybookStore.entry.z)<1.9;
@@ -54,8 +54,8 @@ import {buildHotelLobby,buildLobbyEntrance} from "./models/hotel-lobby/lobby.js?
 import {room as lobbyRoom,roomSpawn,lobbyReturn,lobbyEntry,lobbyBlocks,lobbyEntryBlocks,nearLobbyEntry,nearLobbyExit,indoorCameraRadius,drawLobbyMap} from "./models/hotel-lobby/layout.js?v=map2";
 import { finishEsplanade } from "./esplanade-materials.js?v=03";
 import {createExplorer,prepareClassic} from "./avatar.js?v=encounters2";
-import {parkNews} from "./models/esplanade/park-news.js?v=fireworksProgress1";
-import {pavilionClock,newsPoster,standards} from "./models/esplanade/details.js?v=fireworksProgress1";
+import {parkNews} from "./models/esplanade/park-news.js?v=shopFollow1";
+import {pavilionClock,newsPoster,standards} from "./models/esplanade/details.js?v=shopFollow1";
 import {amongFlowers} from "./models/esplanade/court.js";
 import {buildFountain,fountainRadius} from "./models/esplanade/fontaine.js?v=seats1";
 import {buildPinCart,cart} from "./models/pin-cart/cart.js?v=seats1";
@@ -82,7 +82,7 @@ import {normalizeProfile,applyAccountEconomy,createOperationQueue} from "./onlin
 import {createMeetGreets,greetingIds} from "./models/meet-greets/meet-greets.js?v=encounters2";
 import {meetHandlers,meetQueues} from "./models/meet-greets/queues.js?v=encounters2";
 import {guideLayout,guideBlocks,nearestGuide,guideDirections,guideInRange} from "./models/park-guides/layout.js?v=station3";
-const shopLayouts={caseys:{...caseysRoom,id:"caseys"},storybook:{...storyRoom,id:"storybook"},emporium:{...emporiumRoom,id:"emporium"},boutique:{...boutiqueRoom,id:"boutique"},disneyCo:{...disneyCoRoom,id:"disneyCo"},candy:{...candyRoom,id:"candy"}};
+
 const newShopDefinitions={
   disneyCo:{name:"Disney & Co.",nearEntry:nearDisneyCoEntry,nearExit:nearDisneyCoExit,spawn:disneyCoSpawn,returnPoint:disneyCoReturn,blocks:disneyCoBlocks,map:drawDisneyCoMap,rootName:"disney-co-room",build:buildDisneyCoRoom},
   candy:{name:"Boardwalk Candy Palace",nearEntry:nearCandyEntry,nearExit:nearCandyExit,spawn:candySpawn,returnPoint:candyReturn,blocks:candyBlocks,map:drawCandyMap,rootName:"boardwalk-candy-room",build:buildCandyPalace}
@@ -1626,24 +1626,21 @@ function talkToHost(){
   }
   beginInteraction("host");
 }
-function activeShopOverview(){
-  for(const id of ["caseys","storybook","emporium","boutique","disneyCo","candy"])if(world[id]?.inside)return {room:world[id],layout:shopLayouts[id]};
+function activeShopRoom(){
+  for(const id of Object.keys(SHOP_FOLLOW))if(world[id]?.inside)return {room:world[id],config:SHOP_FOLLOW[id]};
   return null;
 }
-function syncShopMiniMap(){document.getElementById("mini-map-open").classList.toggle("hidden",!prefs.map||!!activeShopOverview());}
-function beginShopOverview(room,layout){
- const c=world.camera,b=room.cameraBackup;
- b.shop={mode:c.mode,fov:c.fov,minZ:c.minZ,maxZ:c.maxZ,orthoLeft:c.orthoLeft,orthoRight:c.orthoRight,orthoTop:c.orthoTop,orthoBottom:c.orthoBottom,clear:world.scene.clearColor.clone()};
- c.detachControl();setShopCutaway(room.root,layout,true);
- if(layout.id!=="emporium")world.scene.clearColor=new BABYLON.Color4(.075,.095,.12,1);
- frameShopOverview(c,layout,engine);syncShopMiniMap();
+function syncShopMiniMap(){document.getElementById("mini-map-open").classList.toggle("hidden",!prefs.map||!!activeShopRoom());}
+function beginShopFollow(room,id){
+ const p=world.player.position,spec=SHOP_FOLLOW[id];
+ // Step just inside the entrance if the back wall would otherwise force a
+ // very close camera. Every step is checked against the actual shop layout.
+ if(spec.bound(p.x,p.z,Math.PI/2,spec.max)<spec.desired){
+  for(let i=0;i<6;i++){const next=p.z-.2;if(blocksWalking(p.x,next))break;p.z=next;}
+ }
+ enterShopFollow(world.camera,room,spec,p,BABYLON.Camera.PERSPECTIVE_CAMERA);syncShopMiniMap();
 }
-function endShopOverview(room,layout){
- const c=world.camera,b=room.cameraBackup?.shop;
- setShopCutaway(room.root,layout,false);
- if(b){for(const k of ["mode","fov","minZ","maxZ","orthoLeft","orthoRight","orthoTop","orthoBottom"])c[k]=b[k];world.scene.clearColor=b.clear;}
- c.attachControl(canvas,true);syncShopMiniMap();
-}
+function endShopFollow(room){leaveShopFollow(world.camera,room);syncShopMiniMap();}
 function indoorRoom(){return world.castleTour?.active==="gallery"?castleGalleryRoom:world.castleTour?.active==="cavern"?dragonCavernRoom:world.lobby?.inside?lobbyRoom:world.caseys?.inside?caseysRoom:world.storybook?.inside?storyRoom:world.emporium?.inside?emporiumRoom:world.boutique?.inside?boutiqueRoom:world.disneyCo?.inside?disneyCoRoom:world.candy?.inside?candyRoom:null;}
 function guideInCurrentRoom(g){return !world.castleTour?.active&&!!g.lobby===!!world.lobby?.inside&&!!g.caseys===!!world.caseys?.inside&&!!g.storybook===!!world.storybook?.inside&&!!g.emporium===!!world.emporium?.inside&&!!g.boutique===!!world.boutique?.inside&&!!g.disneyCo===!!world.disneyCo?.inside&&!!g.candy===!!world.candy?.inside;}
 function nearbyParkGuide(){
@@ -1769,12 +1766,12 @@ function toggleCaseys(){
     room.cameraBackup={radius:c.radius,alpha:c.alpha,beta:c.beta,lower:c.lowerRadiusLimit,upper:c.upperRadiusLimit,lowerBeta:c.lowerBetaLimit,upperBeta:c.upperBetaLimit,fogMode:world.scene.fogMode,rotation:world.player.rotation.y};
     room.inside=true;room.root.setEnabled(true);world.scene.fogMode=BABYLON.Scene.FOGMODE_NONE;
     p.set(caseysSpawn.x,0,caseysSpawn.z);world.player.rotation.y=Math.PI;
-    beginShopOverview(room,shopLayouts.caseys);
+    beginShopFollow(room,"caseys");
     showToast("Welcome to Casey's Corner! Meet Charlie at the counter.");
   }else{
     const b=room.cameraBackup;room.inside=false;room.root.setEnabled(false);
     for(const guide of (world.parkGuides||[]))if(guide.caseys)guide.root.setEnabled(false);
-    endShopOverview(room,shopLayouts.caseys);
+    endShopFollow(room);
     p.set(caseysReturn.x,0,caseysReturn.z);
     if(b){c.lowerRadiusLimit=b.lower;c.upperRadiusLimit=b.upper;c.lowerBetaLimit=b.lowerBeta;c.upperBetaLimit=b.upperBeta;c.alpha=b.alpha;c.beta=b.beta;c.radius=b.radius;world.scene.fogMode=b.fogMode;world.player.rotation.y=b.rotation;}
     room.cameraBackup=null;
@@ -1799,12 +1796,12 @@ function toggleStorybook(){
     room.cameraBackup={radius:c.radius,alpha:c.alpha,beta:c.beta,lower:c.lowerRadiusLimit,upper:c.upperRadiusLimit,lowerBeta:c.lowerBetaLimit,upperBeta:c.upperBetaLimit,fogMode:world.scene.fogMode,rotation:world.player.rotation.y};
     room.inside=true;room.root.setEnabled(true);world.scene.fogMode=BABYLON.Scene.FOGMODE_NONE;
     p.set(storySpawn.x,0,storySpawn.z);world.player.rotation.y=Math.PI;
-    beginShopOverview(room,shopLayouts.storybook);
+    beginShopFollow(room,"storybook");
     showToast("Welcome to The Storybook Store! Meet Clara at the counter.");
   }else{
     const b=room.cameraBackup;room.inside=false;room.root.setEnabled(false);
     for(const guide of (world.parkGuides||[]))if(guide.storybook)guide.root.setEnabled(false);
-    endShopOverview(room,shopLayouts.storybook);
+    endShopFollow(room);
     p.set(storybookStore.entry.x,0,storybookStore.entry.z);
     if(b){c.lowerRadiusLimit=b.lower;c.upperRadiusLimit=b.upper;c.lowerBetaLimit=b.lowerBeta;c.upperBetaLimit=b.upperBeta;c.alpha=b.alpha;c.beta=b.beta;c.radius=b.radius;world.scene.fogMode=b.fogMode;world.player.rotation.y=b.rotation;}
     room.cameraBackup=null;
@@ -1858,10 +1855,10 @@ function toggleEmporium(){
   room.cameraBackup={radius:c.radius,alpha:c.alpha,beta:c.beta,lower:c.lowerRadiusLimit,upper:c.upperRadiusLimit,lowerBeta:c.lowerBetaLimit,upperBeta:c.upperBetaLimit,fogMode:world.scene.fogMode,rotation:world.player.rotation.y};
   room.inside=true;room.root.setEnabled(true);el("game-shell").classList.add("emporium-room");world.scene.fogMode=BABYLON.Scene.FOGMODE_NONE;emporiumLighting(room,true);
   multiplayer?.update({visible:false});p.set(emporiumSpawn.x,0,emporiumSpawn.z);world.player.rotation.y=Math.PI;
-  beginShopOverview(room,shopLayouts.emporium);
+  beginShopFollow(room,"emporium");
   if(prefs.musicVolume!=="0")areaMusic.unlock(entranceMusicState());discover("emporium","Main Street Emporium");showToast("Welcome to the Shop of Fortunes!");
  }else{
-  const b=room.cameraBackup;room.inside=false;room.root.setEnabled(false);endShopOverview(room,shopLayouts.emporium);emporiumLighting(room,false);el("game-shell").classList.remove("emporium-room");for(const g of world.parkGuides||[])if(g.emporium)g.root.setEnabled(false);
+  const b=room.cameraBackup;room.inside=false;room.root.setEnabled(false);endShopFollow(room);emporiumLighting(room,false);el("game-shell").classList.remove("emporium-room");for(const g of world.parkGuides||[])if(g.emporium)g.root.setEnabled(false);
   p.set(emporiumEntry.x,0,emporiumEntry.z);if(b){c.lowerRadiusLimit=b.lower;c.upperRadiusLimit=b.upper;c.lowerBetaLimit=b.lowerBeta;c.upperBetaLimit=b.upperBeta;c.alpha=b.alpha;c.beta=b.beta;c.radius=b.radius;world.scene.fogMode=b.fogMode;world.player.rotation.y=b.rotation;}
   room.cameraBackup=null;showToast("Back on Main Street.");
  }
@@ -1881,10 +1878,10 @@ function toggleBoutique(){
   room.cameraBackup={radius:c.radius,alpha:c.alpha,beta:c.beta,lower:c.lowerRadiusLimit,upper:c.upperRadiusLimit,lowerBeta:c.lowerBetaLimit,upperBeta:c.upperBetaLimit,fogMode:world.scene.fogMode,rotation:world.player.rotation.y};
   room.inside=true;room.root.setEnabled(true);world.scene.fogMode=BABYLON.Scene.FOGMODE_NONE;
   multiplayer?.update({visible:false});p.set(boutiqueSpawn.x,0,boutiqueSpawn.z);world.player.rotation.y=Math.PI;
-  beginShopOverview(room,shopLayouts.boutique);showToast("Welcome to La Boutique du Château · Christmas all year!");
+  beginShopFollow(room,"boutique");showToast("Welcome to La Boutique du Château · Christmas all year!");
  }else{
   const b=room.cameraBackup;room.inside=false;room.root.setEnabled(false);for(const g of world.parkGuides||[])if(g.boutique)g.root.setEnabled(false);
-  endShopOverview(room,shopLayouts.boutique);p.set(boutiqueReturn.x,0,boutiqueReturn.z);
+  endShopFollow(room);p.set(boutiqueReturn.x,0,boutiqueReturn.z);
   if(b){c.lowerRadiusLimit=b.lower;c.upperRadiusLimit=b.upper;c.lowerBetaLimit=b.lowerBeta;c.upperBetaLimit=b.upperBeta;c.alpha=Math.PI/2;c.beta=b.beta;c.radius=b.radius;world.scene.fogMode=b.fogMode;world.player.rotation.y=Math.PI;}
   room.cameraBackup=null;c.target.set(p.x,1.5,p.z);showToast("Back in the castle passage.");
  }
@@ -1907,10 +1904,10 @@ function toggleNewShop(){
   room.cameraBackup={radius:c.radius,alpha:c.alpha,beta:c.beta,lower:c.lowerRadiusLimit,upper:c.upperRadiusLimit,lowerBeta:c.lowerBetaLimit,upperBeta:c.upperBetaLimit,fogMode:world.scene.fogMode,rotation:world.player.rotation.y};
   room.inside=true;room.root.setEnabled(true);world.scene.fogMode=BABYLON.Scene.FOGMODE_NONE;
   multiplayer?.update({visible:false});p.set(def.spawn.x,0,def.spawn.z);world.player.rotation.y=Math.PI;
-  beginShopOverview(room,shopLayouts[id]);showToast("Welcome to "+def.name+"!");
+  beginShopFollow(room,id);showToast("Welcome to "+def.name+"!");
  }else{
   const b=room.cameraBackup;room.inside=false;room.root.setEnabled(false);for(const g of world.parkGuides||[])if(g[id])g.root.setEnabled(false);
-  endShopOverview(room,shopLayouts[id]);p.set(def.returnPoint.x,0,def.returnPoint.z);
+  endShopFollow(room);p.set(def.returnPoint.x,0,def.returnPoint.z);
   if(b){c.lowerRadiusLimit=b.lower;c.upperRadiusLimit=b.upper;c.lowerBetaLimit=b.lowerBeta;c.upperBetaLimit=b.upperBeta;c.alpha=b.alpha;c.beta=b.beta;c.radius=b.radius;world.scene.fogMode=b.fogMode;world.player.rotation.y=b.rotation;}
   room.cameraBackup=null;c.target.set(p.x,1.5,p.z);showToast("Back on Main Street.");
  }
@@ -2465,15 +2462,14 @@ async function readEsmeraldaFortune(){
 function beginInteraction(kind,guide=null){
   if(snowWhiteSession||fireworksUI?.isOpen()||seated||interaction||meetGreets?.active||previewEngine||!ui.panel.classList.contains("hidden"))return;
   releaseAllControls();jumpQueued=false;
-  const B=BABYLON,c=world.camera,shop=activeShopOverview();
-  if(shop)setShopCutaway(shop.room.root,shop.layout,false);
+  const B=BABYLON,c=world.camera;
   const view=new B.ArcRotateCamera("interaction",c.alpha,c.beta,c.radius,c.target.clone(),world.scene);
   view.minZ=.045;view.fov=c.fov;
   c.detachControl();
   c.inertialAlphaOffset=c.inertialBetaOffset=c.inertialRadiusOffset=0;
   world.scene.activeCamera=view;
   interaction={kind,guide,view,t:0,closing:false,ready:false,back:0,
-    instant:!!shop||prefs.motion||window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches};
+    instant:prefs.motion||window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches};
   byId("game-shell").classList.add("interacting");byId("game-shell").classList.toggle("emporium-fortune",!!guide?.fortune);
   byId("speaker").textContent=guide?guide.name:"Phoebe";
   conversation.querySelector(".speech span").textContent=guide?(guide.lobby?"Disneyland Hotel · Reception":(guide.caseys||guide.storybook||guide.emporium||guide.boutique||guide.disneyCo||guide.candy||guide.meetHandler)?guide.role:"Park Guide · "+guide.role):"Guest Services";
@@ -2547,7 +2543,7 @@ function updateInteraction(dt){
     }
   }
   if(closing&&a.t===0){
-    world.scene.activeCamera=c;view.dispose();const shop=activeShopOverview();if(shop){setShopCutaway(shop.room.root,shop.layout,true);frameShopOverview(c,shop.layout,engine);}else c.attachControl(canvas,true);
+    world.scene.activeCamera=c;view.dispose();c.attachControl(canvas,true);
     interaction=null;byId("game-shell").classList.remove("interacting","emporium-fortune");
     canvas.focus({preventScroll:true});return;
   }
@@ -2874,8 +2870,8 @@ engine.runRenderLoop(()=>{
   // Keep the third-person camera target locked to the avatar every frame.
   // Follow the translation without recalculating yaw or zoom from the
   // previous camera position. Drag and wheel input stay in control.
-  const shopOverview=activeShopOverview();
-  if(!interaction&&!meetGreets?.active&&shopOverview){frameShopOverview(world.camera,shopOverview.layout,engine);}
+  const shopInside=activeShopRoom();
+  if(!interaction&&!meetGreets?.active&&shopInside){updateShopFollow(world.camera,shopInside.room,shopInside.config,p);castleVistaLift=0;castleVistaActive=false;}
   else if(!interaction&&!meetGreets?.active){
     world.camera.target.set(p.x,p.y+(indoorRoom()?1.94:seated?1.22:1.5),p.z);
     // A short third-person camera under both roofed structures prevents the
@@ -2957,7 +2953,7 @@ engine.runRenderLoop(()=>{
   const mapNow=performance.now();
   if(mapNow-lastMapPaint>=100){
     lastMapPaint=mapNow;
-    if(!interaction&&prefs.map&&!shopOverview&&ui.panel.classList.contains("hidden")){
+    if(!interaction&&prefs.map&&!shopInside&&ui.panel.classList.contains("hidden")){
       const caption=document.querySelector(".mini-map-heading"),zone=mapZoneName(world);
       if(caption&&caption.textContent!==zone)caption.textContent=zone;
       drawZoneMap(document.getElementById("mini-map-canvas"),1,true);
