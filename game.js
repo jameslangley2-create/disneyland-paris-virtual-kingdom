@@ -99,7 +99,7 @@ import {terraceBounds,terraceTables,terraceSeats,terraceBlocks,peerAtTerraceSeat
 import {caseysRoom,caseysSpawn,caseysReturn,caseysExitGoals,caseysWalkBounds,nearCaseysEntry,nearCaseysExit,facingCaseysExit,caseysBlocks,caseysCameraRadius,drawCaseysMap} from "./models/caseys/layout.js?v=photoref1";
 import {renderCaseysMenu,purchaseGuestHotDog,createCaseysEating} from "./models/caseys/food.js?v=pinbook1";
 import {caseysPin,caseysAttendant,purchaseCaseysPin} from "./models/caseys/attendant.js?v=caseysfood1";
-import {createWorldMusic,inMusicArea} from "./audio/room-music.js?v=motors1";
+import {createWorldMusic,inMusicArea} from "./audio/room-music.js?v=fantasytheme1";
 import {onlineConfig} from "./online/config.js?v=social-profile1";
 import {createAccountController} from "./online/account.js?v=favpins1";
 import {localGuestPreviewAllowed,canEnterPark,entryGateView} from "./online/entry-gate.js?v=1";

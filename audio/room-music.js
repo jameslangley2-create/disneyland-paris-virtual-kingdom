@@ -3,6 +3,8 @@
 // deliberate game gesture, and hidden tabs / character creation are silent.
 import {createAreaMusic,inEntranceMusicArea} from './area-music.js?v=4';
 import {terraceBounds} from '../models/caseys/terrace-layout.js?v=caseystatue1';
+import {fantasylandBounds} from '../models/fantasyland/layout.js?v=wide2';
+import {smallWorldBounds} from '../models/small-world/layout.js?v=wide2';
 export const inEmporiumMusicArea=(z={})=>!!(z.entered&&!z.creating&&!z.hidden&&z.indoors&&z.room==='emporium');
 export const inFireworksMusicArea=(z={})=>!!(z.entered&&!z.creating&&!z.hidden&&z.indoors&&['fireworks-lobby','fireworks-game'].includes(z.room));
 // Fantasia Gardens starts at the actual Esplanade gateway (z=84.5).
@@ -23,10 +25,20 @@ export const inMainStreetMusicArea=(z={})=>{
  if(z.indoors)return ['storybook','disneyCo','candy','motors','boutique','castle-gallery','castle-cavern'].includes(z.room);
  return Number.isFinite(z.x)&&Number.isFinite(z.z)&&Math.abs(z.x)<=39.45&&z.z<= (z.cutoffZ??32.5)&&z.z>=-91;
 };
-export const inMusicArea=(z={})=>inEmporiumMusicArea(z)||inFireworksMusicArea(z)||inCaseysMusicArea(z)||inMainStreetMusicArea(z)||inEntranceMusicArea(z);
+// One soundtrack for the whole land, including the adjacent Small World
+// plaza and Imports. The Snow White ride and other isolated rooms stay separate.
+export const inFantasylandMusicArea=(z={})=>{
+ if(!z.entered||z.creating||z.hidden)return false;
+ if(z.indoors)return z.room==='small-world-imports';
+ if(!Number.isFinite(z.x)||!Number.isFinite(z.z))return false;
+ const b=z.x>=fantasylandBounds.minX&&z.x<=fantasylandBounds.maxX&&z.z>=fantasylandBounds.minZ&&z.z<fantasylandBounds.maxZ;
+ const e=z.x>=smallWorldBounds.minX&&z.x<=smallWorldBounds.maxX&&z.z>=smallWorldBounds.minZ&&z.z<=smallWorldBounds.maxZ;
+ return b||e;
+};
+export const inMusicArea=(z={})=>inFantasylandMusicArea(z)||inEmporiumMusicArea(z)||inFireworksMusicArea(z)||inCaseysMusicArea(z)||inMainStreetMusicArea(z)||inEntranceMusicArea(z);
 const clamp=(n,min,max)=>Math.max(min,Math.min(max,n));
 const smooth=t=>t*t*(3-2*t);
-export function createWorldMusic({outdoorOptions={},gardenOptions={},shopOptions={},fireworksOptions={},mainStreetOptions={},caseysOptions={},transitionSeconds=3}={}){
+export function createWorldMusic({outdoorOptions={},gardenOptions={},shopOptions={},fireworksOptions={},mainStreetOptions={},caseysOptions={},fantasylandOptions={},transitionSeconds=3}={}){
  let sharedContext=null;
  const getContext=()=>{if(sharedContext)return sharedContext;const C=globalThis.AudioContext||globalThis.webkitAudioContext;return C?(sharedContext=new C()):null;};
  const mediaOptions={eligible:()=>true,gainScale:()=>1,hardStop:()=>false,createContext:getContext,ownsContext:false};
@@ -36,7 +48,8 @@ export function createWorldMusic({outdoorOptions={},gardenOptions={},shopOptions
   emporium:createAreaMusic({...mediaOptions,url:new URL('./emporium-room-loop.mp3?v=1',import.meta.url).href,...shopOptions}),
   'fireworks-lobby':createAreaMusic({...mediaOptions,url:new URL('./fireworks-lobby-loop.mp3?v=1',import.meta.url).href,...fireworksOptions}),
   'main-street':createAreaMusic({...mediaOptions,url:new URL('./main-street-castle-loop.mp3?v=1',import.meta.url).href,...mainStreetOptions}),
-  caseys:createAreaMusic({...mediaOptions,url:new URL('./caseys-terrace-loop.mp3?v=1',import.meta.url).href,...caseysOptions})
+  caseys:createAreaMusic({...mediaOptions,url:new URL('./caseys-terrace-loop.mp3?v=1',import.meta.url).href,...caseysOptions}),
+  fantasyland:createAreaMusic({...mediaOptions,url:new URL('./fantasyland-courtyard-loop.mp3?v=1',import.meta.url).href,...fantasylandOptions})
  };
  const keys=Object.keys(tracks),zeros=()=>Object.fromEntries(keys.map(k=>[k,0]));
  let weights=zeros(),from=zeros(),target=null,elapsed=0,lastZone=null,unlocked=false,level=.75,disposed=false;
@@ -45,6 +58,7 @@ export function createWorldMusic({outdoorOptions={},gardenOptions={},shopOptions
   if(inFireworksMusicArea(z))return 'fireworks-lobby';
   if(inEmporiumMusicArea(z))return 'emporium';
   if(inCaseysMusicArea(z))return 'caseys';
+  if(inFantasylandMusicArea(z))return 'fantasyland';
   if(inMainStreetMusicArea(z))return 'main-street';
   if(inEntranceMusicArea(z)){
    // A short overlap deadband at the gate prevents repeated handoffs if
