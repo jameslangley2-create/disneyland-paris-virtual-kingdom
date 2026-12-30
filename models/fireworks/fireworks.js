@@ -1,8 +1,9 @@
 import {championHatThumb} from "../guest/fireworks-champion-hat-art.js?v=1";
 import {FIREWORKS_DURATION,FIREWORKS_MAX_SCORE,FIREWORK_TYPES,FIREWORK_STAGES,makeChallenge,validSeed,gradeHit,replayScore,rewardTier,stageAt,shellPosition} from "./rules.js?v=reward2";
 import {KEY_SCORE,FIREWORK_REWARDS,normalizeProgress,CHAMPION_HAT_STREAK} from "./progression.js?v=piratestreasure1";
-import {paintBackdrop,drawIcon,drawShell,makeBurst,drawBursts,drawAtmosphere,BURST_LIFE} from "./art.js?v=nightshowrelease";
-import {createFireworksShowScene,SHOW_VISTAS,preloadNightScenery} from "./show-scene.js?v=nightshowrelease";
+import {paintBackdrop,drawIcon,drawShell,makeBurst,drawBursts,drawAtmosphere,BURST_LIFE} from "./art.js?v=nightshowreview";
+import {createFireworksShowScene,SHOW_VISTAS,preloadNightScenery} from "./show-scene.js?v=nightshowreview";
+import {preloadCachedNightBackdrops,drawCachedNightBackdrop} from "./night-backdrops.js?v=1";
 import {showTimeline,SHOW_WALL_DURATION,ROUND_CUTS,eventsForCheckpoint,matchClock,matchWallTime} from "./timeline.js?v=1";
 export {FIREWORKS_DURATION,FIREWORKS_MAX_SCORE,FIREWORK_TYPES,FIREWORK_STAGES,makeChallenge,gradeHit,replayScore,rewardTier} from "./rules.js?v=reward2";
 const node=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!=null)n.textContent=String(text);return n;};
@@ -16,7 +17,7 @@ const guestSeed=()=>{const a=new Uint32Array(1);if(globalThis.crypto?.getRandomV
 export function createCastleFireworks({
   host=document.getElementById("game-shell"),
   startRun,completeRun,abortRun,getLeaderboard,getPerfectLeaderboard,getProgress,matchTransport=null,previewOnly=false,onOpen=()=>{},onClose=()=>{},reducedMotion=false,
-  ranked=true,avatarFactory=null,avatarAppearance=null,canUseLobby=()=>true,blocksLobbyPeer=()=>false,now=()=>performance.now()
+  ranked=true,forceLiveVista=false,avatarFactory=null,avatarAppearance=null,canUseLobby=()=>true,blocksLobbyPeer=()=>false,now=()=>performance.now()
 }={}){
   if(!host)throw new Error("Fireworks requires a game host");
   const layer=node("section","vk-fireworks");layer.hidden=true;layer.setAttribute("role","dialog");layer.setAttribute("aria-modal","true");layer.setAttribute("aria-label","Castle Fireworks");layer.tabIndex=-1;
@@ -34,7 +35,7 @@ export function createCastleFireworks({
   hud.append(scoreBox,stageBox,timerBox);
   const timerTrack=node("div","fw-timer-track"),timerFill=node("i","fw-timer-fill");timerTrack.append(timerFill);
   const canvasWrap=node("div","fw-canvas-wrap"),vistaCanvas=node("canvas","fw-vista-canvas"),canvas=node("canvas","fw-canvas");vistaCanvas.hidden=true;vistaCanvas.setAttribute("aria-hidden","true");canvas.setAttribute("aria-label","Fireworks display. Select the matching shape then click or tap the shell at the apex star.");
-  canvasWrap.append(vistaCanvas,canvas);
+  const renderModeBadge=node("span","fw-render-mode","LOW-GPU SCENERY");renderModeBadge.hidden=true;renderModeBadge.title="Authored 3D view cache · timing remains live";canvasWrap.append(vistaCanvas,canvas,renderModeBadge);
   const palette=node("div","fw-controls"),paletteTitle=node("div","fw-palette-title");
   const selectedLabel=node("strong","","Star selected"),controlHint=node("span","","Tap a matching symbol or use ← / →");
   paletteTitle.append(selectedLabel,controlHint);
@@ -188,7 +189,7 @@ export function createCastleFireworks({
       const {createFireworksLobbyScene}=await import("./lobby-scene.js?v=walk1");
       if(serial!==lobbySerial||!opened||menu.hidden)return;
       lobbyScene=createFireworksLobbyScene(lobbyCanvas);
-      softwareGraphics=/swiftshader|llvmpipe|software/i.test(lobbyScene?.engine?.getGlInfo?.().renderer||"");
+      softwareGraphics=/swiftshader|llvmpipe|software/i.test(lobbyScene?.engine?.getGlInfo?.().renderer||"");if(softwareGraphics)preloadCachedNightBackdrops(window.innerWidth,window.innerHeight);
       if(!lobbyScene)drawLobbyFallback();else{
         lobbyFallback.hidden=true;lobbyCanvas.hidden=false;lobbyScene.resize?.();
         const built=lobbyScene;
@@ -231,24 +232,29 @@ export function createCastleFireworks({
       hint.textContent=index===0?"Match the shape. Wait for the bright white star. Tap!":"Round "+(index+1)+" · Watch for overlapping shells";
     }
   }
+  function useCachedVista(){vistaFailed=true;vistaCanvas.hidden=true;canvasWrap.dataset.vistaMode="cached";renderModeBadge.hidden=false;preloadCachedNightBackdrops(w||window.innerWidth,h||window.innerHeight);}
   function createVista(){
-    if(vista||vistaFailed||!globalThis.BABYLON)return;
-    try{const compact=w<560||!!window.matchMedia?.('(pointer: coarse)')?.matches;vista=createFireworksShowScene(vistaCanvas,{compact,reducedMotion:reduced,softwareHint:softwareGraphics});vistaCanvas.hidden=false;vista.resize(w,h);}
-    catch(error){vistaFailed=true;vistaCanvas.hidden=true;console.warn("Night scene fallback",error);}
+    if(vista||vistaFailed)return;
+    let recovered=false;try{recovered=sessionStorage.getItem("vk-webgl-recovered")==="1";}catch{}
+    const existingSoftware=globalThis.BABYLON?.EngineStore?.Instances?.some(engine=>/swiftshader|llvmpipe|software/i.test(engine?.getGlInfo?.().renderer||""))||false;
+    if(!globalThis.BABYLON||(!forceLiveVista&&(softwareGraphics||existingSoftware||recovered))){useCachedVista();return;}
+    try{const compact=w<560||!!window.matchMedia?.('(pointer: coarse)')?.matches;vista=createFireworksShowScene(vistaCanvas,{compact,reducedMotion:reduced,softwareHint:softwareGraphics||existingSoftware});if(!forceLiveVista&&vista.getStats?.().software){disposeVista();useCachedVista();return;}vistaCanvas.hidden=false;canvasWrap.dataset.vistaMode="live";renderModeBadge.hidden=true;vista.resize(w,h);}
+    catch(error){disposeVista();useCachedVista();console.warn("Night scene fallback",error);}
   }
-  function disposeVista(){try{vista?.dispose();}catch{}vista=null;vistaFailed=false;vistaCanvas.hidden=true;}
-  vistaCanvas.addEventListener("webglcontextlost",event=>{if(!vista||!opened||phase!=="playing")return;event.preventDefault();disposeVista();vistaFailed=true;console.warn("Night backdrop GPU context lost; keeping playable classic scenery");requestAnimationFrame(()=>{if(opened&&phase==="playing")draw();});});
+  function disposeVista(){try{vista?.dispose();}catch{}vista=null;vistaFailed=false;vistaCanvas.hidden=true;renderModeBadge.hidden=true;delete canvasWrap.dataset.vistaMode;}
+  vistaCanvas.addEventListener("webglcontextlost",event=>{if(!vista||!opened||phase!=="playing")return;event.preventDefault();disposeVista();useCachedVista();console.warn("Night backdrop GPU context lost; keeping playable authored scenery");requestAnimationFrame(()=>{if(opened&&phase==="playing")draw();});});
   function draw(){
     if(w<1||h<1)resize();if(w<1||h<1)return;
     const c=canvas.getContext("2d");let index=clock.inBreak?clock.round:stageAt(elapsed);c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,canvas.width,canvas.height);
-    if(vista){try{vista.render(index,wallElapsed,bursts.map(b=>({...b,now:b.wallNow??b.now})));}catch(error){disposeVista();vistaFailed=true;console.warn("Night vista stopped",error);}}
+    if(vista){try{vista.render(index,wallElapsed,bursts.map(b=>({...b,now:b.wallNow??b.now})));}catch(error){disposeVista();useCachedVista();console.warn("Night vista stopped",error);}}
     // WebGL background work can take a while on a slow GPU. Sample the
     // actual shared/solo clock again AFTER it, before painting target poses
     // and the matching timer. A visible apex must never be stale because
     // the decorative landscape was expensive. Replay grading is unchanged.
     if(phase==="playing"&&(!paused||activeMatch)){advance();updateHud();updateBreak();index=clock.inBreak?clock.round:stageAt(elapsed);}
-    if(!vista){background(index);c.drawImage(backdrop,0,0);}c.setTransform(dpr,0,0,dpr,0,0);
-    if(vista)drawAtmosphere(c,w,h,wallElapsed,reduced,index,vista.glows?.(w,h)||[]);
+    c.setTransform(dpr,0,0,dpr,0,0);let cachedDrawn=false;
+    if(!vista){cachedDrawn=drawCachedNightBackdrop(c,w,h,index,wallElapsed,bursts,reduced);if(!cachedDrawn){c.setTransform(1,0,0,1,0,0);background(index);c.drawImage(backdrop,0,0);c.setTransform(dpr,0,0,dpr,0,0);}}
+    if(vista||cachedDrawn)drawAtmosphere(c,w,h,wallElapsed,reduced,index,vista?.glows?.(w,h)||[]);
     bursts=bursts.filter(b=>wallElapsed-(b.wallNow??b.now)<BURST_LIFE);drawBursts(c,bursts.map(b=>({...b,now:b.wallNow??b.now})),wallElapsed);
     // Input targets remain above every decorative glow or trail.
     if(!clock.inBreak)for(const shell of challenge||[]){if(attempted.has(shell.id))continue;const pose=shellPosition(shell,elapsed,w,h);if(pose.visible)drawShell(c,shell,pose,elapsed,w,h,reduced);}

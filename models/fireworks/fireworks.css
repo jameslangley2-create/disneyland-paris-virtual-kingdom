@@ -253,3 +253,5 @@
 @media(max-width:600px){.fw-round strong{white-space:normal;overflow-wrap:normal;font-size:clamp(12px,3.2vw,15px);line-height:1.08;max-width:100%;text-wrap:balance}.fw-round{min-width:0}.fw-match-row{grid-template-columns:16px minmax(0,1fr) max-content 38px}.fw-match-row small{font-size:8px}}
 
 .fw-intermission,.fw-intermission-card{box-sizing:border-box}.fw-intermission-card{width:min(390px,100%);max-width:100%;min-width:0}.fw-match-standings,.fw-match-row{min-width:0;max-width:100%;box-sizing:border-box}
+
+.fw-render-mode{position:absolute;z-index:2;top:8px;right:8px;pointer-events:none;font-size:9px;font-weight:700;letter-spacing:.07em;color:#d0d5e4;background:#111b2fb0;border:1px solid #8998af45;padding:4px 7px;border-radius:8px}.fw-render-mode[hidden]{display:none}

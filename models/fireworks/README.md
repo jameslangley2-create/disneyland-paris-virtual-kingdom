@@ -35,7 +35,7 @@ No prizes or leaderboard entries on abort. All actual account/economy
 changes belong to the caller and authenticated server; this module only
 submits the replay and displays the result.
 
-Solo shows pause on hidden tabs or explicit exit confirmation; shared matches keep the authoritative clock running while a player is hidden. Canvas input is independent of the decorative Babylon vista and samples the official clock again after a scenic render; DPR is capped. On low GPU performance the background cadence/resolution adapts, and a lost context switches to the playable illustrated fallback. All actual assets are view-only locally until ranked replay submission.
+Solo shows pause on hidden tabs or explicit exit confirmation; shared matches keep the authoritative clock running while a player is hidden. Canvas input is independent of the decorative Babylon vista and samples the official clock again after a scenic render; DPR is capped. On low GPU performance the live background cadence/resolution adapts. Only software rasterizers, recovery mode, or a lost/unsupported context use the authentic cached 3D panorama/foreground layers with animated parallax, sky, colored reflection and live shell particles. The low-GPU badge identifies this fallback; normal hardware always uses live 3D. All actual assets are view-only locally until ranked replay submission.
 
 ## Rooftop arrival room
 

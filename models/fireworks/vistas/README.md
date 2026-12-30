@@ -31,3 +31,11 @@ game assets, photographs, or copyrighted music.
 The existing walkable rooftop lobby remains unchanged by this distance
 scene and is disposed before a show starts; all night-show resources are
 disposed on completion or exit.
+
+* `backdrops/*.webp`: original 3D views rendered from this exact scene at
+  1280×550 wide and 640×880 portrait, with transparent skies and separate
+  finale balcony foreground. Used only when software rendering, recovery
+  mode, or lost/unsupported WebGL makes live 3D unreliable. A slow landscape
+  drift, separate sky haze/twinkle, anchored balcony, particle trails, and
+  gentle burst color reflection animate the cached view. Normal hardware
+  always uses the actual live 3D scene. Twelve compact files total.
