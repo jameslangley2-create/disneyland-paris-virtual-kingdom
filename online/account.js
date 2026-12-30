@@ -8,6 +8,7 @@ const genericError='Online services are temporarily unavailable. Please try agai
 const safeError=e=>{
   const code=e?.code;
   if(code==='42501'&&e?.message==='Park account suspended')return 'Your park account is suspended.';
+  if(code==='42501'&&e?.message==='Park account deleted')return 'Your park account was deleted. Create a new account to visit the park.';
   if(code==='invalid_credentials'||code==='email_not_confirmed')return 'Sign-in was unsuccessful. Check your password and confirm your email first.';
   if(code==='over_email_send_rate_limit'||code==='over_request_rate_limit'||e?.status===429)return 'Too many requests. Please wait and try again.';
   if(code==='weak_password')return 'Choose a stronger password with at least eight characters.';
@@ -196,7 +197,19 @@ export function createAccountController({
     if(Number.isSafeInteger(next.version)&&(!profile||next.version>=profile.version)){profile=next;report(onProfile,structuredClone(profile),{userId:owner,operation:name});notify();}
     // Never return the superseded account's profile.
     return structuredClone(result);
-   }catch(e){if(current()){error(e);}throw Error(current()?'online_request_failed':'account_changed');}
+   }catch(e){
+    // An explicit server identity guard confirms the auth.users row is gone.
+    // Only this exact trusted RPC response invalidates a local session; an
+    // ordinary timeout, auth error or network failure must not sign users out.
+    if(current()&&e?.code==='42501'&&e?.message==='Park account deleted'){
+     transition=true;resetState();
+     try{await c.auth.signOut({scope:'local'});}catch{/* The server already removed the account; discard this in-memory session even offline. */}
+     if(!disposed&&session?.user?.id===owner)handleSession(null,'SIGNED_OUT');
+     if(!disposed&&!session){say(safeError(e));report(onError,safeError(e));}
+     throw Error('account_deleted');
+    }
+    if(current())error(e);throw Error(current()?'online_request_failed':'account_changed');
+   }
   };
   const operation=queue.then(work);queue=operation.catch(()=>{});return operation;
  }
