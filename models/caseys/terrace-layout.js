@@ -13,7 +13,10 @@ export const terraceRails=Object.freeze([
  {x:27.92,z:-63.75,halfW:3.07,halfD:.13},
  {x:18.5,z:-63.75,halfW:1.45,halfD:.13}
 ]);
-export const terraceBlocks=(x,z,pad=.34)=>terraceTables.some(b=>circleBlocks(b,x,z,pad))||terracePosts.some(b=>circleBlocks(b,x,z,pad))||terraceRails.some(b=>boxBlocks(b,x,z,pad));
+// Walk-up statue by the restaurant-side entrance, clear of all eight seats.
+export const caseysStatuePlacement=Object.freeze({x:18.55,z:-52.65,y:.215,yaw:-Math.PI/2,halfW:.55,halfD:.40});
+export const caseysStatueBody=Object.freeze({x:caseysStatuePlacement.x-.14,z:caseysStatuePlacement.z,yaw:caseysStatuePlacement.yaw,halfW:.67,halfD:.60});
+export const terraceBlocks=(x,z,pad=.34)=>terraceTables.some(b=>circleBlocks(b,x,z,pad))||terracePosts.some(b=>circleBlocks(b,x,z,pad))||terraceRails.some(b=>boxBlocks(b,x,z,pad))||boxBlocks(caseysStatuePlacement,x,z,pad)||boxBlocks(caseysStatueBody,x,z,pad);
 // Presence transports two-decimal position & yaw. Only an exact known chair
 // plus seat-facing rotation is recognized. No arbitrary peer pose accepted.
 export function terraceSeatAt(p,yaw){
