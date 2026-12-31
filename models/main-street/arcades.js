@@ -3,6 +3,7 @@ import {isLowMemoryScene,virtualPaint} from "../graphics/low-memory-textures.js?
 // and Discovery Arcades. All geometry, signs, floor and illustrations authored
 // locally. No downloaded photos, official assets or audio embedded.
 import {arcadeLimits as A,arcadeMap,arcadeWalls,arcadePiers,arcadeCases,arcadeBays} from './arcade-layout.js?v=2';
+import {addDiscoveryMarquee} from "./discovery-marquees.js?v=1";
 const palette={
  cream:['#e3cfaa',.09],ivory:['#f3dfbc',.09],stone:['#baa98e',.11],brick:['#a7694f',.07],brickDark:['#805341',.08],
  green:['#2d695e',.30],greenDark:['#204b48',.20],gold:['#bc9954',.43],bronze:['#97663c',.35],
@@ -315,6 +316,7 @@ function buildOne(scene,parent,descriptor,mat,floorMat,compact){
  // ground-level doorways, no collision planes. Signed from both approaches.
  const atlas=d.texture(descriptor.id+'-exhibit-atlas',1024,1024,(c,w,h)=>drawAtlas(c,w,h,liberty));
  const atlasMat=mat[descriptor.id+'-atlas']=new B.StandardMaterial(descriptor.id+'-atlas',scene);atlasMat.diffuseTexture=atlas;atlasMat.specularColor.set(.055,.055,.055);atlasMat.backFaceCulling=false;atlasMat.emissiveColor.set(.14,.11,.08);
+ const discoveryMarquees=[];
  for(const [z,north] of [[A.zStart,true],[A.zEnd,false]]){
   for(const s of [-1,1]){
    box('brick',C+s*3.99,2.35,z,.56,4.7,.37);
@@ -323,8 +325,10 @@ function buildOne(scene,parent,descriptor,mat,floorMat,compact){
   box('brick',C,5.80,z,2*W,.84,.38);box('ivory',C,6.29,z,8.75,.18,.46);
   curve('ivory',t=>[C+3.61*Math.cos(Math.PI*t),3.49+1.76*Math.sin(Math.PI*t),z],26,.14);
   curve('gold',t=>[C+3.38*Math.cos(Math.PI*t),3.49+1.60*Math.sin(Math.PI*t),z+(north?.24:-.24)],24,.046);
-  box('greenDark',C,5.58,z+(north?.24:-.24),4.35,.76,.13);
-  sign(d,descriptor.id+'-atlas',0,C,5.58,z+(north?.32:-.32),4.22,.69,north?'north':'south');
+  if(liberty){
+   box('greenDark',C,5.58,z+(north?.24:-.24),4.35,.76,.13);
+   sign(d,descriptor.id+'-atlas',0,C,5.58,z+(north?.32:-.32),4.22,.69,north?'north':'south');
+  }else discoveryMarquees.push(addDiscoveryMarquee(scene,d,mat,C,z,north));
   // Face sign toward interior as well; light strip under arch.
   sign(d,descriptor.id+'-atlas',0,C,5.58,z+(north?-.24:.24),4.22,.69,north?'south':'north');
   for(let j=-5;j<=5;j++){const angle=Math.PI/2+j*.135;sphere('bulb',C+3.38*Math.cos(angle),3.49+1.60*Math.sin(angle),z+(north?.20:-.20),.057);}
@@ -415,7 +419,7 @@ function buildOne(scene,parent,descriptor,mat,floorMat,compact){
   for(const e of [-1,1]){box('gold',front,.58,z+e*(b.halfD-.13),.037,.84,.034);sphere('bulb',x,2.75,z+e*.84,.047);}
  }
  const stats=d.finish();
- root.metadata={authored:true,walkable:true,theme:descriptor.theme,arcadeId:descriptor.id,periodExhibits:true,detailPass:2,courtMural:true,courtMosaic:true,glazedExhibits:6,portals:[A.zStart,A.zEnd],crossPassage:[A.crossMin,A.crossMax],...stats};
+ root.metadata={authored:true,walkable:true,theme:descriptor.theme,arcadeId:descriptor.id,periodExhibits:true,detailPass:2,courtMural:true,courtMosaic:true,glazedExhibits:6,discoveryMarquees,portals:[A.zStart,A.zEnd],crossPassage:[A.crossMin,A.crossMax],...stats};
  return root;
 }
 export function buildMainStreetArcades(scene,shadows=null){
