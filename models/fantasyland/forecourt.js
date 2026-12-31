@@ -3,12 +3,12 @@
 // https://www.dlpguide.com/guidebook/disneyland-park/fantasyland/blanche-neige-et-les-sept-nains/
 // https://www.designingdisney.com/parks/disneyland-paris/disneyland-park/fantasyland/designing-fantasyland-seven-dwarfs-cottage-shop/
 // No reference photographs, illustrations or music are included.
-import {fantasylandBounds,fantasylandCarousel,fantasylandBuildings,fantasylandBeds,fantasylandGardenBeds,fantasylandFixtures,fantasylandBenches,snowWhiteBuilding,snowWhiteQueueRails} from './layout.js?v=vmkland1';
+import {fantasylandBounds,fantasylandCarousel,fantasylandBuildings,fantasylandBeds,fantasylandGardenBeds,fantasylandFixtures,fantasylandBenches,snowWhiteBuilding,snowWhiteQueueRails} from './layout.js?v=storybook-final1';
 import {smallWorldConnection} from '../small-world/layout.js?v=wide2';
 import {buildFantasylandCarousel} from './carrousel.js?v=vmkland1';
 import {createStorybookPaving,drawHoneyGlass} from './art-surfaces.js?v=vmkland1';
-import {createStorybookGardens} from './garden-art.js?v=vmkland1';
-import {buildSnowWhiteExterior} from '../snow-white/exterior.js?v=paris-memory1';
+import {createStorybookGardens} from './garden-art.js?v=storybook-final1';
+import {buildSnowWhiteExterior} from '../snow-white/exterior.js?v=storybook-final1';
 import {fantasylandRenderProfile,virtualTexture,uploadTypedGeometry} from './render-profile.js?v=vmkland2';
 import {buildSevenDwarfsCottage} from './cottage-exterior.js?v=vmkland1';
 import {buildExcalibur,buildStorybookWell,buildCourtBench,installCourtPracticalLights} from './court-landmarks.js?v=vmkland1';

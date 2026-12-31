@@ -20,9 +20,9 @@ export function createStorybookGardens(scene,parent,shadows,{compact=false,prefi
   if(k==='glass')m.emissiveColor.set(.81,.47,.14);if(k==='bulb'){m.emissiveColor.set(1,.76,.35);m.disableLighting=true;}
  }
  for(const [key,kind,offset] of (compact?[['pinkCard','blossom',731]]:[['leafCard','foliage',219],['pinkCard','blossom',731]])){const m=mats[key],t=botanicalTexture(scene,prefix+'-'+key+'-botanical',compact,kind,seed+offset,tex=>{m.diffuseTexture=tex;TEX.push(tex);});m.diffuseTexture=t;m.useAlphaFromDiffuseTexture=true;m.transparencyMode=B.Material.MATERIAL_ALPHATEST;m.alphaCutOff=.24;m.backFaceCulling=false;m.twoSidedLighting=true;TEX.push(t);}
- for(const [key,kind] of [['foliage','foliage'],['blossom','blossom']]){const m=mats[key],t=botanicalSurfaceTexture(scene,prefix+'-solid-'+key,compact,kind,tex=>{m.diffuseTexture=tex;TEX.push(tex);});m.diffuseTexture=t;m.diffuseColor.set(1,1,1);if(compact){t.uScale=2;t.vScale=1.4;}TEX.push(t);}
+ for(const [key,kind] of [['foliage','foliage'],['blossom','blossom']]){const m=mats[key],t=botanicalSurfaceTexture(scene,prefix+'-solid-'+key,compact,kind,tex=>{m.diffuseTexture=tex;TEX.push(tex);});m.diffuseTexture=t;m.diffuseColor.set(1,1,1);if(compact){t.uScale=1.7;t.vScale=1.25;}TEX.push(t);}
  mats.soil.backFaceCulling=false;
- const card=B.VertexData.CreatePlane({size:1}),compactCrown=B.VertexData.CreateSphere({diameter:2,segments:2});
+ const card=B.VertexData.CreatePlane({size:1}),compactCrown=B.VertexData.CreateSphere({diameter:2,segments:2}),compactInstancedCrown=B.VertexData.CreateSphere({diameter:2,segments:4});
 
  const unitBox=B.VertexData.CreateBox({size:1}),ico=B.VertexData.CreateIcoSphere({radius:1,subdivisions:1,flat:false}),icoDetail=B.VertexData.CreateIcoSphere({radius:1,subdivisions:compact?1:2,flat:false}),tiny=B.VertexData.CreatePolyhedron({type:1,size:1});
  const sphere=B.VertexData.CreateSphere({diameter:1,segments:compact?5:8}),identity=Q.Identity();
@@ -180,7 +180,7 @@ export function createStorybookGardens(scene,parent,shadows,{compact=false,prefi
  }
  function finish(){
   let vertices=0,triangles=0,meshes=0,instanceCount=0;
-  for(const [id,b] of instances){const m=new B.Mesh(prefix+'-instanced-crowns-'+id,scene);uploadTypedGeometry(B,m,compactCrown.positions,compactCrown.normals,compactCrown.uvs,compactCrown.indices);m.material=mats[b.key];m.parent=root;m.isPickable=false;m.receiveShadows=false;m.thinInstanceSetBuffer('matrix',Float32Array.from(b.matrices),16,true);m.thinInstanceRefreshBoundingInfo(true);instanceCount+=b.matrices.length/16;vertices+=m.getTotalVertices();triangles+=m.getTotalIndices()/3;meshes++;}instances.clear();
+  for(const [id,b] of instances){const m=new B.Mesh(prefix+'-instanced-crowns-'+id,scene);uploadTypedGeometry(B,m,compactInstancedCrown.positions,compactInstancedCrown.normals,compactInstancedCrown.uvs,compactInstancedCrown.indices);m.material=mats[b.key];m.parent=root;m.isPickable=false;m.receiveShadows=false;m.thinInstanceSetBuffer('matrix',Float32Array.from(b.matrices),16,true);m.thinInstanceRefreshBoundingInfo(true);instanceCount+=b.matrices.length/16;vertices+=m.getTotalVertices();triangles+=m.getTotalIndices()/3;meshes++;}instances.clear();
   for(const [id,g] of groups){if(!g.i.length)continue;const m=new B.Mesh(prefix+'-batch-'+id.replaceAll('/','-'),scene);uploadTypedGeometry(B,m,g.p,g.n,g.u,g.i,g.c);m.material=mats[g.key];m.parent=root;m.isPickable=false;m.receiveShadows=!compact&&g.key!=='glass';m.alwaysSelectAsActiveMesh=false;vertices+=m.getTotalVertices();triangles+=m.getTotalIndices()/3;meshes++;
     // Only solid trunks and larger manageable canopy batches cast shadows;
     // flower geometry uses its baked sculpted colour and contact silhouettes.

@@ -68,13 +68,16 @@ export function castlePassageCameraRadius(x,z,alpha,beta,desired){
 }
 
 // Avoid placing the follow camera inside tall façades or the rear castle wall.
+// The elevated signs are walk-under fixtures: keep their actual pole-only
+// movement collision, but prevent the follow camera from entering the board.
+const fantasylandCameraSignBoards=fantasylandFixtures.filter(f=>f.id==='small-world-wayfinder'||f.id==='small-world-seam-sign').map(f=>({...f,halfW:f.id==='small-world-wayfinder'?1.81:.12,halfD:f.id==='small-world-wayfinder'?.12:1.81}));
 export function fantasylandCameraRadius(x,z,alpha,beta,desired){
  const dx=Math.cos(alpha)*Math.sin(beta),dz=Math.sin(alpha)*Math.sin(beta);
  for(let r=.5;r<=desired;r+=.20){
-  const px=x+dx*r,pz=z+dz*r;
+  const px=x+dx*r,pz=z+dz*r,Y=2.2+Math.cos(beta)*r;
   if((pz<castlePassage.endZ&&!fantasylandEnvelopeContains(px,pz,.25))||
     (pz>=castlePassage.endZ+.15&&Math.abs(px)>castlePassage.halfW-.25)||
-    fantasylandBuildings.some(b=>boxBlocks(b,px,pz,.27))||(2.2+Math.cos(beta)*r<4.6&&fantasylandGardenBeds.some(b=>b.design==='blossom'&&boxBlocks(b,px,pz,.22)))||circleBlocks(fantasylandCarousel,px,pz,.12)||smallWorldObstacleBlocks(px,pz,.12)||importsExteriorBoxes.some(b=>boxBlocks(b,px,pz,.22)))return Math.max(.9,r-.35);
+    fantasylandBuildings.some(b=>boxBlocks(b,px,pz,.27))||(Y>=1.76&&Y<=3.70&&fantasylandCameraSignBoards.some(b=>boxBlocks(b,px,pz,.27)))||(Y<4.6&&fantasylandGardenBeds.some(b=>b.design==='blossom'&&boxBlocks(b,px,pz,.22)))||circleBlocks(fantasylandCarousel,px,pz,.12)||smallWorldObstacleBlocks(px,pz,.12)||importsExteriorBoxes.some(b=>boxBlocks(b,px,pz,.22)))return Math.max(.9,r-.35);
  }
  return desired;
 }
