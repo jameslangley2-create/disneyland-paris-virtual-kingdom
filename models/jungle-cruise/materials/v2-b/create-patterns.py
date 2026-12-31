@@ -19,7 +19,7 @@ for y in range(H):
     belly=max(0,1-abs(v-.50)*4.8)
     col=(230-46*math.sin(v*math.pi),137-21*math.sin(v*math.pi),53+5*math.sin(v*math.pi))
     col=tuple(col[i]*(1-belly*.88)+(248,233,208)[i]*belly*.88 for i in range(3))
-    wave=u*8.0+math.sin(v*math.tau+u*13)*.19+math.sin(v*17+u*8)*.075
+    wave=u*8.0+math.sin(v*math.tau+u*13)*.19+math.sin(v*math.tau*3+u*8)*.075
     dist=abs((wave+.5)%1-.5)
     stripe=.135+.045*math.sin(u*14+v*4)+.050*math.sin(v*math.pi)
     if dist<stripe*(1-belly*.87) and belly<.89: col=(50,41,29)
@@ -30,22 +30,23 @@ im=Image.new("RGB",(W,H));p=im.load()
 for y in range(H):
  for x in range(W):
     u=x/W;v=y/H
-    wave=u*8+math.sin(v*math.tau+u*12)*.17+math.sin(v*12-u*17)*.10
-    stripe=.225+.067*math.sin(v*18+u*6)
+    wave=u*8+math.sin(v*math.tau+u*12)*.17+math.sin(v*math.tau*2-u*17)*.10
+    stripe=.225+.067*math.sin(v*math.tau*3+u*6)
     dist=abs((wave+.5)%1-.5)
     col=(47,44,40) if dist<stripe else (234,231,216)
     p[x,y]=noise(col,x,y,4)
 save("zebra",im)
 # Giraffe: irregular Voronoi-like spots, naturally softened cream borders.
 pts=[]
-for gy in range(-1,7):
- for gx in range(-1,10):
-    pts.append(((gx+.5+r.uniform(-.22,.22))*W/8,(gy+.5+r.uniform(-.25,.25))*H/5,r.uniform(.71,.94),r.choice([(140,75,34),(151,83,38),(166,92,40),(128,66,34),(156,91,48)])))
+for gy in range(5):
+ for gx in range(8):
+    pts.append((((gx+.5+r.uniform(-.22,.22))*W/8)%W,((gy+.5+r.uniform(-.25,.25))*H/5)%H,r.uniform(.71,.94),r.choice([(140,75,34),(151,83,38),(166,92,40),(128,66,34),(156,91,48)])))
 im=Image.new("RGB",(W,H));p=im.load()
 for y in range(H):
  for x in range(W):
-    a,b=sorted(((xx-x)**2+(yy-y)**2,i) for i,(xx,yy,k,col) in enumerate(pts))[:2]
-    dist=math.sqrt(b[0])-math.sqrt(a[0]);border=6.2+1.2*math.sin(x*.11+y*.14)
+    # Periodic distances create continuous spots along the real skin's seam.
+    a,b=sorted(((min(abs(xx-x),W-abs(xx-x)))**2+(min(abs(yy-y),H-abs(yy-y)))**2,i) for i,(xx,yy,k,col) in enumerate(pts))[:2]
+    dist=math.sqrt(b[0])-math.sqrt(a[0]);border=6.2+1.2*math.sin(x/W*math.tau*9+y/H*math.tau*6)
     col=pts[a[1]][3] if dist>border else (228,196,126)
     p[x,y]=noise(col,x,y,5)
 save("giraffe",im)
@@ -56,7 +57,9 @@ for i in range(97):
     pts=[]
     for j in range(8):
         a=j*math.tau/8;rr=r.uniform(.7,1.28);pts.append((x+math.cos(a)*rx*rr,y+math.sin(a)*ry*rr))
-    d.polygon(pts,fill=r.choice([(93,76,55),(104,83,60),(122,94,61)]))
+    col=r.choice([(93,76,55),(104,83,60),(122,94,61)])
+    for ox in (-W,0,W):
+      for oy in (-H,0,H):d.polygon([(px+ox,py+oy) for px,py in pts],fill=col)
 p=im.load()
 for y in range(H):
  for x in range(W): p[x,y]=noise(p[x,y],x,y,6)

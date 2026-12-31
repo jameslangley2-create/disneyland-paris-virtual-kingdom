@@ -53,7 +53,7 @@ export function createWildlifeB(scene,species,{quality=1,id="wildlife",variant="
     if(j&&i){const k=j*(sides+1)+i;ii.push(k-sides-2,k-1,k-sides-1,k-sides-1,k-1,k);}
    }
   }
-  return skinMesh(n,pp,ii,uv,cc,mt,p);
+  return skinMesh(n,pp,ii,uv,cc,mt,p,sides+1);
  }
  function loftPath(n,knots,mt,p=body,{steps=compact?13:24,sides=compact?10:16,uvScale=.55,uvOffset=0,rough=0,shade=.055}={}){
   // Knots [x,y,z,normalRadius,lateralRadius], tangent lies largely in x/y.
@@ -69,9 +69,13 @@ export function createWildlifeB(scene,species,{quality=1,id="wildlife",variant="
     if(j&&i){const k=j*(sides+1)+i;ii.push(k-sides-2,k-1,k-sides-1,k-sides-1,k-1,k);}
    }
   }
-  return skinMesh(n,pp,ii,uv,cc,mt,p);
+  return skinMesh(n,pp,ii,uv,cc,mt,p,sides+1);
  }
- function skinMesh(n,pp,ii,uv,cc,mt,p){const q=new B.Mesh(n,scene),vd=new B.VertexData(),normals=[];B.VertexData.ComputeNormals(pp,ii,normals);vd.positions=pp;vd.indices=ii;vd.normals=normals;vd.uvs=uv;vd.colors=cc;vd.applyToMesh(q);q.useVertexColors=true;q.hasVertexAlpha=false;return set(q,n,0,0,0,mt,p);}
+ function skinMesh(n,pp,ii,uv,cc,mt,p,stride){const q=new B.Mesh(n,scene),vd=new B.VertexData(),normals=[];B.VertexData.ComputeNormals(pp,ii,normals);
+  // Weld lighting across the duplicated longitudinal UV seam without
+  // welding UV coordinates. This removes unnatural bright dorsal ridges.
+  if(stride)for(let i=0;i<pp.length/3;i+=stride){const a=i*3,b=(i+stride-1)*3;let x=normals[a]+normals[b],y=normals[a+1]+normals[b+1],z=normals[a+2]+normals[b+2],l=Math.hypot(x,y,z)||1;normals[a]=normals[b]=x/l;normals[a+1]=normals[b+1]=y/l;normals[a+2]=normals[b+2]=z/l;}
+  vd.positions=pp;vd.indices=ii;vd.normals=normals;vd.uvs=uv;vd.colors=cc;vd.applyToMesh(q);q.useVertexColors=true;q.hasVertexAlpha=false;return set(q,n,0,0,0,mt,p);}
  function detailEye(p,x,y,z,s=.050,front=1){
   ell("eye socket",x-.008,y,z,s*2.2,s*2.25,s*.83,eyeBrown,p,10);
   ell("bright black eye",x+.009*front,y,z*1.014,s*1.35,s*1.55,s*.91,eye,p,9);

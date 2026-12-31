@@ -33,6 +33,7 @@ def earth(name,dark,light,grit_color,green=False):
     save(name,im)
 earth('forest-bed',(66,75,43),(161,153,92),(108,111,73),True)
 earth('savanna-bed',(163,132,80),(223,201,151),(193,169,115),False)
+earth('temple-ground',(70,63,60),(138,121,107),(106,103,88),True)
 # Weathered basalt flagstones, carefully staggered, chamfered and shaded.
 # Tile edges align at repeats and use separately varied mortar/grain areas.
 base=np.zeros((W,W,3),dtype=np.float32);base[:]=[53,48,44];base+=grit[...,None]*.6
@@ -48,4 +49,4 @@ for row in range(-1,rows+1):
     if r.random()<.55:
        xx=x0+wt*r.uniform(.2,.7);yy=y0+ht*r.uniform(.14,.7)
        d.line([(xx,yy),(xx+r.uniform(5,17),yy+10),(xx+r.uniform(8,22),yy+18),(xx+r.uniform(11,25),yy+29)],fill=tuple(int(c*.70) for c in tint),width=1)
-a=np.asarray(im).astype(float);a+=((smooth_noise(22)-.5)*15+grit*.68)[...,None];m=np.clip((smooth_noise(18)-.78)*.35,0,.16);a=blend(a,[90,104,53],m);save('temple-paving',Image.fromarray(np.uint8(np.clip(a,0,255)),'RGB'))
+a=np.asarray(im).astype(float);a+=((smooth_noise(22)-.5)*28+grit*.85)[...,None];m=np.clip((smooth_noise(15)-.60)*.65,0,.22);a=blend(a,[90,104,53],m);save('temple-paving',Image.fromarray(np.uint8(np.clip(a,0,255)),'RGB'))
