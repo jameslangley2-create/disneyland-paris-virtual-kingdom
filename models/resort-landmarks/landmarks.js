@@ -28,7 +28,7 @@ export async function buildLandmarks(scene,placement=defaultPlacement){
       const mesh=new B.Mesh('landmark-'+name,scene);mesh.parent=roots[zone];v.applyToMesh(mesh);mesh.material=mat;mesh.isPickable=false;mesh.receiveShadows=false;
     }
     function print(name,w,h,draw,alpha=false){
-      let tex;if(isLowMemoryScene(scene)&&name==='daw-arched-lettering'){tex=virtualPaint(scene,name,w,h,draw,1024);tex.hasAlpha=alpha;}else{tex=new B.DynamicTexture(name,{width:w,height:h},scene,true);draw(tex.getContext(),w,h);tex.hasAlpha=alpha;tex.anisotropicFilteringLevel=4;tex.update();}
+      let tex;if(isLowMemoryScene(scene)){tex=virtualPaint(scene,name,w,h,draw,name==='daw-arched-lettering'?1024:name==='daw-tank-marking'?512:768);tex.hasAlpha=alpha;}else{tex=new B.DynamicTexture(name,{width:w,height:h},scene,true);draw(tex.getContext(),w,h);tex.hasAlpha=alpha;tex.anisotropicFilteringLevel=4;tex.update();}
       const m=new B.StandardMaterial(name+'-material',scene);m.disableLighting=true;m.emissiveTexture=tex;m.backFaceCulling=false;
       if(alpha){m.opacityTexture=tex;m.transparencyMode=B.Material.MATERIAL_ALPHABLEND;}
       return m;

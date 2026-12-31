@@ -2,6 +2,7 @@
 // lobby. All geometry and canvas ornament authored for the game; no external
 // imagery or assets. Batched by material; no hundreds of separate draw calls.
 import {lobbyEntry,room,lobbyBoxes,lobbyCircles} from './layout.js?v=1';
+import {isLowMemoryScene,virtualPaint} from '../graphics/low-memory-textures.js?v=1';
 function builder(scene,root,prefix,colors){
  const B=BABYLON,V=B.Vector3,Q=B.Quaternion,materials={},batches=new Map(),cache=new Map();
  for(const [key,value] of Object.entries(colors)){
@@ -32,7 +33,7 @@ function builder(scene,root,prefix,colors){
  }
  function ring(key,x,y,z,r,width=.055,n=32){for(let i=0;i<n;i++){const p=t=>[x+r*Math.cos(t),y,z+r*Math.sin(t)];rod(key,p(i*2*Math.PI/n),p((i+1)*2*Math.PI/n),width,6);}}
  function paint(name,w,h,draw){
-  const tex=new B.DynamicTexture(prefix+name,{width:w,height:h},scene,true),c=tex.getContext();draw(c,w,h);tex.update();tex.anisotropicFilteringLevel=4;
+  let tex;if(name==='carpet'&&isLowMemoryScene(scene))tex=virtualPaint(scene,prefix+name,w,h,draw,768);else{tex=new B.DynamicTexture(prefix+name,{width:w,height:h},scene,true);draw(tex.getContext(),w,h);tex.update();tex.anisotropicFilteringLevel=4;}
   const m=new B.StandardMaterial(prefix+name+'-mat',scene);m.diffuseTexture=tex;m.specularColor.set(.05,.05,.05);m.backFaceCulling=false;return m;
  }
  function plane(name,x,y,z,w,h,yaw,m){const p=B.MeshBuilder.CreatePlane(prefix+name,{width:w,height:h},scene);p.position.set(x,y,z);p.rotation.y=yaw;p.material=m;p.parent=root;p.isPickable=false;return p;}

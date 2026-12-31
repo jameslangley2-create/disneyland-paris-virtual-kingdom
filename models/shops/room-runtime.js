@@ -34,6 +34,33 @@ export function loadShopRoom(scene,room,afterBuild){
   room.shopResources=created(scene,before);room.root=root;return root;
  }catch(error){remove(scene,created(scene,before),root);room.root=null;room.shopResources=null;throw error;}
 }
+// Staged land construction yields between synchronous ownership scopes.
+// A peer/avatar or other resource created during a yield is deliberately
+// excluded from the land's disposal set. No partially built room is exposed.
+export async function loadStagedShopRoom(scene,room,{paint=()=>Promise.resolve(),validate=()=>{},progress=()=>{}}={}){
+ if(room.root)return room.root;
+ const owned=Object.fromEntries(keys.map(k=>[k,[]]));let root=null;
+ try{
+  const steps=room.buildStages();
+  if(!Array.isArray(steps)||!steps.length)throw Error('Land build stages missing');
+  for(let index=0;index<steps.length;index++){
+   validate();const step=steps[index],before=snapshot(scene);
+   try{
+    if(!step||typeof step.build!=='function')throw Error('Invalid land build stage');
+    // Steps themselves must be synchronous: only the scheduler may yield.
+    const result=step.build(root);
+    if(result&&typeof result.then==='function')throw Error('Land stages must be synchronous');
+    if(index===0){root=result;if(!root)throw Error('Land root missing');}
+   }finally{
+    const added=created(scene,before);
+    for(const k of keys)owned[k].push(...added[k]);
+   }
+   progress({label:step.label||'Scenery',completed:index+1,total:steps.length});
+   await paint();validate();
+  }
+  room.shopResources=owned;room.root=root;return root;
+ }catch(error){remove(scene,owned,root);room.root=null;room.shopResources=null;throw error;}
+}
 export function unloadShopRoom(scene,room){
  if(!room?.shopResources)return;
  const resources=room.shopResources,root=room.root;

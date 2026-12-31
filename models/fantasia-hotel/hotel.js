@@ -1,6 +1,7 @@
 // Original Victorian-style exterior, a through entrance rather than playable hotel rooms.
 import {loadExplorer} from '../../avatar.js?v=portrait7';
 import {hotel} from '../fantasia-gardens/layout.js?v=3';
+import {isLowMemoryScene,virtualPaint} from '../graphics/low-memory-textures.js?v=1';
 const palette={stone:['#d3bda0',.11],pink:['#e1a09d',.08],cream:['#f7e6c9',.13],rose:['#a97574',.09],glass:['#647e87',.38],teal:['#20746b',.33],roof:['#8f343b',.17],roofdark:['#713039',.13],gold:['#d9b96f',.52],brick:['#ac604d',.07],amber:['#ffe1a8',.19],canopyGlass:['#7dada2',.15]};
 let pending;
 export function prepareHotel(){return pending??=loadExplorer(new URL('./hotel.glb?v=2',import.meta.url),120000).catch(e=>{console.warn('Hotel detail unavailable; using exterior fallback',e);return null;});}
@@ -71,7 +72,7 @@ export function buildHotel(scene,shadows,{x=hotel.x,z=hotel.z,yaw=hotel.yaw}={})
   box('hotel-fallback-clock-bay',[0,11.67,-3.36],[7.75,10.3,1.05],'pink');
   box('hotel-fallback-canopy',[0,5.38,-5.22],[16.4,.30,3.44],'teal');
   function print(n,w,h,draw,alpha=false){
-    const t=new B.DynamicTexture(n,{width:w,height:h},scene,true),c=t.getContext();draw(c,w,h);t.hasAlpha=alpha;t.anisotropicFilteringLevel=4;t.update();
+    let t;if(isLowMemoryScene(scene)&&w>=768){t=virtualPaint(scene,n,w,h,draw,n==='hotel-entrance-arched-sign'?1024:768);t.hasAlpha=alpha;}else{t=new B.DynamicTexture(n,{width:w,height:h},scene,true);draw(t.getContext(),w,h);t.hasAlpha=alpha;t.anisotropicFilteringLevel=4;t.update();}
     const m=new B.StandardMaterial(n+'-material',scene);m.disableLighting=true;m.emissiveTexture=t;m.backFaceCulling=false;
     if(alpha){m.opacityTexture=t;m.transparencyMode=B.Material.MATERIAL_ALPHABLEND;}return m;
   }

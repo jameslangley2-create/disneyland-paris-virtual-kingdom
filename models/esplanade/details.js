@@ -1,17 +1,19 @@
 import {parkNews} from "./park-news.js?v=eastworld1";
+import {beginVirtualTexture,isLowMemoryScene} from "../graphics/low-memory-textures.js?v=1";
 // Painted lettering and the Paris clock are drawn locally, so a blocked font
 // or artwork request cannot leave an empty panel in the courtyard.
 const tau=Math.PI*2;
 function art(scene,name,width,height,w,h,x,y,z,root,reverse,draw){
   const B=BABYLON;
-  const tex=new B.DynamicTexture(name+"-art",{width,height},scene,true);
-  tex.anisotropicFilteringLevel=4;
+  const compactArt=name==="gazette"&&isLowMemoryScene(scene)?beginVirtualTexture(scene,name+"-art",width,height,768):null;
+  const tex=compactArt?.texture||new B.DynamicTexture(name+"-art",{width,height},scene,true);
+  tex.anisotropicFilteringLevel=compactArt?1:4;
   if(reverse){tex.uScale=-1;tex.uOffset=1;}
   const paint=new B.StandardMaterial(name+"-paint",scene);
   paint.disableLighting=true;paint.emissiveTexture=tex;paint.backFaceCulling=false;
   const plane=B.MeshBuilder.CreatePlane(name,{width:w,height:h},scene);
   plane.parent=root;plane.position.set(x,y,z);plane.material=paint;plane.isPickable=false;
-  draw(tex.getContext());tex.update();
+  draw(compactArt?.ctx||tex.getContext());if(compactArt)compactArt.finish();else tex.update();
   return {tex,plane};
 }
 function star(c,x,y,r,colour){

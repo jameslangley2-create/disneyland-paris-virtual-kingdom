@@ -2,7 +2,7 @@
 // scenery owns its geometry/textures and is genuinely released on return.
 // Front scenery is temporarily disabled (not destroyed) so shops, guides
 // and saved interactions retain their exact state.
-import {loadShopRoom,unloadShopRoom} from '../shops/room-runtime.js?v=1';
+import {loadShopRoom,loadStagedShopRoom,unloadShopRoom} from '../shops/room-runtime.js?v=staged2';
 export const zoneSeam=Object.freeze({enterZ:-88.2,leaveZ:-85.4});
 const alive=o=>!!o&&!(typeof o.isDisposed==='function'&&o.isDisposed())&&o.isDisposed!==true;
 export function desiredFantasylandZone(z,loaded,indoors=false){
@@ -28,29 +28,48 @@ export function captureFrontScenery(scene,player,sharedRoots=[]){
   get hiddenCount(){return hidden.size;}
  };
 }
-export function createFantasylandStreaming(scene,room,front,{before=()=>{},after=()=>{},failed=()=>{},paint=()=>Promise.resolve(),onLoaded=()=>{},onUnloaded=()=>{},decide=desiredFantasylandZone,minimumMs=0,now=()=>performance.now(),delay=ms=>new Promise(r=>setTimeout(r,ms))}={}){
- let busy=false,transition=null;
+export function createFantasylandStreaming(scene,room,front,{before=()=>{},after=()=>{},failed=()=>{},paint=()=>Promise.resolve(),onSuspended=()=>{},onProgress=()=>{},onLoaded=()=>{},onUnloaded=()=>{},validate=()=>{},decide=desiredFantasylandZone,minimumMs=0,now=()=>performance.now(),delay=ms=>new Promise(r=>setTimeout(r,ms))}={}){
+ let busy=false,transition=null,generation=0,disposed=false;
+ function unload(){
+  // Remove rear allocations before restoring front scenery. If one hook
+  // fails, still release the other resources and leave the front usable.
+  try{unloadShopRoom(scene,room);}finally{front.resume();onUnloaded();}
+ }
  function update(z,indoors=false){
+  if(disposed)return null;
   const wanted=decide(z,!!room.root,indoors);
   if(busy||wanted===!!room.root)return transition;
-  busy=true;const started=now();before(wanted);
-  transition=(async()=>{
+  busy=true;const started=now(),id=++generation;
+  const guard=()=>{if(disposed||id!==generation){const e=Error('Land transition cancelled');e.name='AbortError';throw e;}if(wanted)validate();};
+  // Start in a microtask so even a synchronously failing hook cannot leave
+  // a stale transition or busy flag. Movement waits for the painted overlay.
+  transition=Promise.resolve().then(async()=>{
    try{
-    // The loading overlay must be painted before CPU-heavy mesh generation.
-    await paint();
-    if(wanted){front.suspend();await paint();loadShopRoom(scene,room);onLoaded(room.root);}
-    else{unloadShopRoom(scene,room);front.resume();onUnloaded();}
-    await paint();
+    before(wanted);await paint();guard();
+    if(wanted){
+     front.suspend();onSuspended();await paint();guard();
+     if(typeof room.buildStages==='function')await loadStagedShopRoom(scene,room,{paint,validate:guard,progress:onProgress});
+     else loadShopRoom(scene,room);
+     guard();onLoaded(room.root);
+    }else unload();
+    await paint();guard();
+    const min=typeof minimumMs==='function'?minimumMs(wanted):minimumMs,remaining=min-(now()-started);
+    if(remaining>0)await delay(remaining);
+    // A lost WebGL context during the minimum loading-screen delay must not
+    // expose half-rebuilt scenery. Roll back to the safe shared castle seam.
+    guard();
    }catch(error){
-    if(wanted){unloadShopRoom(scene,room);front.resume();onUnloaded();}
-    failed(error,wanted);
+    if(id===generation&&!disposed){
+     if(wanted)try{unload();}catch(cleanup){console.warn('Castle land rollback cleanup',cleanup);}
+     failed(error,wanted);
+    }
    }finally{
-    const elapsed=now()-started,min=typeof minimumMs==='function'?minimumMs(wanted):minimumMs;
-    if(min>elapsed)await delay(min-elapsed);
-    busy=false;transition=null;after(wanted,!!room.root);
+    if(id===generation&&!disposed){busy=false;transition=null;after(wanted,!!room.root);}
    }
-  })();
+  });
   return transition;
  }
- return {update,get busy(){return busy;},get loaded(){return !!room.root;},get hiddenCount(){return front.hiddenCount;},dispose(){unloadShopRoom(scene,room);front.resume();onUnloaded();}};
+ return {update,get busy(){return busy;},get loaded(){return !!room.root;},get hiddenCount(){return front.hiddenCount;},dispose(){
+  if(disposed)return;disposed=true;generation++;busy=false;transition=null;unload();
+ }};
 }
