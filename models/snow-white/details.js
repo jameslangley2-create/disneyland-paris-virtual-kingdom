@@ -2,13 +2,13 @@
 // set pieces and deliberately spotlit surfaces; no imported images/audio.
 const TAU=2*Math.PI,PI=Math.PI,clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),mix=(a,b,t)=>a+(b-a)*t;
 export function createSnowWhiteDetails(scene,api){
- const B=BABYLON,V=B.Vector3,C=B.Color3,{mat,M,mesh,box,ell,cylinder,poly,tube,beam,node,rock,rand,pick,textures,effects,lantern}=api,compact=!!globalThis.window?.matchMedia?.('(pointer: coarse)')?.matches,nseg=n=>compact?Math.max(6,Math.round(n*.65)):n;
+ const B=BABYLON,V=B.Vector3,C=B.Color3,{mat,M,mesh,box,ell,cylinder,poly,tube,beam,node,rock,rand,pick,textures,effects,lantern,mineralTexture}=api,compact=!!globalThis.window?.matchMedia?.('(pointer: coarse)')?.matches,nseg=n=>compact?Math.max(6,Math.round(n*.65)):n;
  const woodDark=mat('carved-timber','#452f2c',.17,.10),woodLight=mat('carved-oak','#976643',.20,.12),woodEdge=mat('carved-highlight','#b98958',.18,.14),copper=mat('copper','#b2754f',.19,.30),pottery=mat('pottery-cream','#dbc6a4',.23,.17),bluePot=mat('pottery-blue','#7399b1',.24,.22),clay=mat('pottery-clay','#ac6050',.23,.12),pewter=mat('pewter','#b8b9b3',.20,.28),cloth=mat('woven-red','#a1535a',.24,.08),clothGold=mat('woven-ochre','#d3ab72',.25,.08),clothBlue=mat('woven-violet','#807db3',.23,.08),
  stoneA=mat('carved-gray','#77828e',.18,.09),stoneB=mat('carved-moss','#788674',.17,.10),stoneC=mat('carved-violet','#635874',.20,.10),moss=mat('moss','#567851',.25,.07),vine=mat('vine','#52763d',.22,.07),leafD=mat('leaf-shadow','#275044',.31,.06),leafA=mat('leaf-turquoise','#3b826f',.31,.06),leafB=mat('leaf-green','#77a25a',.29,.07),leafC=mat('leaf-indigo','#435f90',.30,.07),
  bark=mat('gnarl-bark','#665166',.23,.09),barkHi=mat('gnarl-ridges','#997885',.21,.10),barkLo=mat('gnarl-furrows','#3b314a',.21,.07),barkTeeth=mat('gnarl-teeth','#b08b79',.24,.09),voidM=mat('scenic-void','#0b1020',.09,.01),flame=mat('fire-core','#ffdf91',.85,.13),amber=mat('ambient-fire','#f0b454',.81,.16);
  for(const m of [leafA,leafB,leafC,leafD,barkTeeth,voidM,amber]){m.backFaceCulling=false;m.twoSidedLighting=true;}
- const ore=['#353465','#234f73','#54446e','#235f54'].map((c,i)=>mat('mineral-host-'+i,c,.27,.18)),gemM=['#ffac38','#23d3f2','#f24985','#f4e75c','#986aff','#38f6a0'].map((c,i)=>mat('crystal-'+i,c,.63,.52));
- for(let m of [woodDark,woodLight,woodEdge])m.diffuseTexture=M.wood.diffuseTexture;for(let m of [stoneA,stoneB,stoneC,moss,...ore,bark,barkHi,barkLo])m.diffuseTexture=M.stone3.diffuseTexture;
+ const ore=['#353465','#234f73','#54446e','#235f54'].map((c,i)=>mat('mineral-host-'+i,c,.22,.045)),gemM=['#ffac38','#23d3f2','#f24985','#f4e75c','#986aff','#38f6a0'].map((c,i)=>mat('crystal-'+i,c,.63,.52));
+ for(let m of [woodDark,woodLight,woodEdge])m.diffuseTexture=M.wood.diffuseTexture;for(let m of [stoneA,stoneB,stoneC,moss,bark,barkHi,barkLo])m.diffuseTexture=M.stone3.diffuseTexture;for(const m of ore)m.diffuseTexture=mineralTexture||M.stone3.diffuseTexture;
  function raw(g,m,positions,indices,uvs,col){const d=new B.VertexData(),normal=[];B.VertexData.ComputeNormals(positions,indices,normal);d.positions=positions;d.indices=indices;d.normals=normal;d.uvs=uvs||Array.from({length:positions.length/3},(_,i)=>[positions[i*3]*.4,positions[i*3+1]*.4]).flat();if(col)d.colors=col;const o=new B.Mesh('snow-art-'+m.name,scene);d.applyToMesh(o,false);o.parent=g;o.material=m;o.isPickable=false;return o;}
  function taper(g,m,pts,radii,sides=12,fold=.10){
   const path=B.Curve3.CreateCatmullRomSpline(pts.map(p=>new V(...p)),4,false).getPoints(),N=nseg(sides),P=[],I=[],U=[],co=[];let norm=new V(0,0,1);
@@ -17,11 +17,25 @@ export function createSnowWhiteDetails(scene,api){
   }return raw(g,m,P,I,U,co);
  }
  function rockShape(g,m,x,y,z,w,h,d,angle=0){
-  const P=[],I=[],UV=[],co=[],isOre=ore.includes(m),N=nseg(isOre?13:14),R=nseg(isOre?11:11),seed=rand()*15;
-  for(let j=0;j<=R;j++){let t=j/R,phi=t*PI,r=Math.max(.015,Math.sin(phi)),yy=Math.cos(phi);for(let i=0;i<N;i++){const a=i*TAU/N,f=1+.14*Math.sin(a*5+phi*2+seed)+.09*Math.sin(a*9-phi*7+seed)+.04*Math.cos(phi*12+a*3);P.push(Math.cos(a)*r*f*w*.5,yy*h*.5*(.90+.08*Math.sin(a*3+phi*4)),Math.sin(a)*r*f*d*.5);UV.push(i/N,t*1.3);const v=.83+.12*Math.sin(phi*11+a*3)+.06*Math.cos(a*7+seed);co.push(v,v,v,1);if(j){const A=(j-1)*N+i,B=(j-1)*N+(i+1)%N;I.push(A,A+N,B,B,A+N,B+N);}}}
+  const P=[],I=[],UV=[],co=[],isOre=ore.includes(m),N=isOre?(compact?10:15):nseg(14),R=isOre?(compact?8:12):nseg(11),seed=rand()*15;
+  for(let j=0;j<=R;j++){
+   const t=j/R,phi=t*PI,sin=Math.max(.015,Math.sin(phi)),r=isOre?Math.pow(sin,.63):sin,yy=Math.cos(phi);
+   for(let i=0;i<N;i++){
+    const a=i*TAU/N;
+    // Mine sets are not polished boulders: taller, off-centre broken
+    // ledges, sharply contrasting strata, and flattened facets mimic
+    // the sculpted blacklight-painted mineral walls in Paris.
+    const f=isOre?1+.19*Math.sin(a*3+phi*2.7+seed)+.14*Math.cos(a*5-phi*5.8+seed)+.065*Math.sin(phi*13+a*7):1+.14*Math.sin(a*5+phi*2+seed)+.09*Math.sin(a*9-phi*7+seed)+.04*Math.cos(phi*12+a*3);
+    const lean=isOre?.095*w*Math.sin(seed+phi*1.6):0,yyShape=isOre?Math.sign(yy)*Math.pow(Math.abs(yy),.89):yy;
+    P.push(Math.cos(a)*r*f*w*.5+lean,yyShape*h*.5*(.90+.08*Math.sin(a*3+phi*4)),Math.sin(a)*r*f*d*.5);
+    UV.push(i/N,t*1.3);
+    const v=isOre?clamp(.74+.18*Math.sin(phi*11+a*3+seed)+.13*Math.cos(a*7+seed),.43,1):.83+.12*Math.sin(phi*11+a*3)+.06*Math.cos(a*7+seed);
+    co.push(v,v,v,1);if(j){const A=(j-1)*N+i,B=(j-1)*N+(i+1)%N;I.push(A,A+N,B,B,A+N,B+N);}
+   }
+  }
   const o=raw(g,m,P,I,UV,co);o.position.set(x,y,z);o.rotation.set((rand()-.5)*.15,angle,(rand()-.5)*.14);if(isOre&&!compact){
    const originalN=o.getVerticesData(B.VertexBuffer.NormalKind),originalP=o.getVerticesData(B.VertexBuffer.PositionKind),smoothN=new Map();for(let i=0;i<originalP.length;i+=3)smoothN.set([originalP[i],originalP[i+1],originalP[i+2]].map(v=>v.toFixed(5)).join(','),[originalN[i],originalN[i+1],originalN[i+2]]);
-   o.convertToFlatShadedMesh();const p=o.getVerticesData(B.VertexBuffer.PositionKind),normal=o.getVerticesData(B.VertexBuffer.NormalKind);for(let i=0;i<p.length;i+=3){const q=smoothN.get([p[i],p[i+1],p[i+2]].map(v=>v.toFixed(5)).join(','));if(q){const a=.59*q[0]+.41*normal[i],b=.59*q[1]+.41*normal[i+1],c=.59*q[2]+.41*normal[i+2],l=Math.hypot(a,b,c)||1;normal[i]=a/l;normal[i+1]=b/l;normal[i+2]=c/l;}}
+   o.convertToFlatShadedMesh();const p=o.getVerticesData(B.VertexBuffer.PositionKind),normal=o.getVerticesData(B.VertexBuffer.NormalKind);for(let i=0;i<p.length;i+=3){const q=smoothN.get([p[i],p[i+1],p[i+2]].map(v=>v.toFixed(5)).join(','));if(q){const a=.43*q[0]+.57*normal[i],b=.43*q[1]+.57*normal[i+1],c=.43*q[2]+.57*normal[i+2],l=Math.hypot(a,b,c)||1;normal[i]=a/l;normal[i+1]=b/l;normal[i+2]=c/l;}}
    o.setVerticesData(B.VertexBuffer.NormalKind,normal);
   }return o;
  }
@@ -278,9 +292,9 @@ export function createSnowWhiteDetails(scene,api){
   for(let z=-L/2+.88;z<L/2;z+=3.0){
    for(let s of [-1,1]){box(g,woodDark,s*2.40,1.65,z,.30,3.3,.33);box(g,woodLight,s*2.37,1.64,z+.18,.16,3.20,.028);beam(g,woodDark,[s*2.40,2.51,z],[s*1.66,3.37,z],.21,.23);for(let y of [.22,2.93])box(g,M.iron,s*2.40,y,z,.35,.15,.36);lantern(g,s*2.42,2.70,z+.22,s===-1?M.blueGlow:M.warm);}
    box(g,woodDark,0,3.43,z,5.19,.36,.34);box(g,woodLight,0,3.40,z+.19,5.02,.11,.038);
-   for(let j=0;j<4;j++)rockShape(g,pick(ore),(j-1.5)*1.55,4.65,z+.45,1.88,1.35,1.4,rand()*TAU);
+   const roofN=compact?3:4;for(let j=0;j<roofN;j++)rockShape(g,pick(ore),(j-(roofN-1)/2)*(compact?1.95:1.55),4.82,z+.45,compact?2.13:1.88,1.12,1.45,rand()*TAU);
   }
-  rockShape(g,ore[0],-2.64,.245,1.48,.88,.23,.94,.27);rockShape(g,ore[1],2.69,.245,2.35,.88,.23,.94,-.12);figure(g,'dwarf-doc',-2.64,.365,1.48,.80,2.00);figure(g,'dwarf-dopey',2.69,.365,2.35,.82,-2.01);
+  rockShape(g,ore[0],-2.64,.245,1.48,.88,.23,.94,.27);rockShape(g,ore[1],2.69,.245,2.35,.88,.23,.94,-.12);figure(g,'dwarf-doc',-2.64,.365,1.48,.91,2.00);figure(g,'dwarf-dopey',2.69,.365,2.35,.90,-2.01);
   const cart=node('gem-cart',g,-3.32,.15,4.25);box(cart,woodDark,0,.37,0,1,.65,.98);for(let s of [-1,1]){box(cart,M.iron,s*.52,.38,0,.09,.65,1.03);for(let z of [-.32,.32]){cylinder(cart,M.iron,s*.57,.13,z,.195,.195,.13,0,PI/2,12);cylinder(cart,woodEdge,s*.65,.13,z,.082,.082,.035,0,PI/2,10);}for(let j=0;j<6;j++)box(cart,woodLight,s*.53,.16+j*.10,0,.034,.047,.92);}
   for(let j=0;j<24;j++){let x=(rand()-.5)*.83,z=(rand()-.5)*.81;gem(cart,x,.73+rand()*.16,z,.073+rand()*.10,.26+rand()*.29,j%6,(rand()-.5)*.7,(rand()-.5)*.7);}
   effects.push({node:cart,run(t,reduce){cart.position.x=reduce?-3.32:-3.32+.30*(1+Math.sin(t*.70));}});

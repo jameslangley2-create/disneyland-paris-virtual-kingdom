@@ -2,7 +2,7 @@
 // Scene geometry is built once; pieces are batched by material per scene,
 // with a handful of moving figures and effects retained as local nodes.
 import {createRideCharacterFactory} from "./characters.js?v=parisactor4";
-import {createSnowWhiteDetails} from "./details.js?v=parisactor4";
+import {createSnowWhiteDetails} from "./details.js?v=parisactor5";
 import {sections,laneX} from "./layout.js";
 export function buildSnowWhiteScenery(scene,root,{defer=false}={}){
   const B=BABYLON,V=B.Vector3,C=B.Color3,TAU=Math.PI*2,compact=!!globalThis.window?.matchMedia?.('(pointer: coarse)')?.matches;
@@ -38,6 +38,14 @@ export function buildSnowWhiteScenery(scene,root,{defer=false}={}){
       if(kind==='wood'){const k=value(u*8,v*2.5),grain=value(u*61+k*4.5,v*4);tone=.83+.19*grain+.08*(n-.5);}
       if(kind==='stone'){const q=value(u*15,v*15);tone=.82+.17*n+.06*(q-.5);}
       if(kind==='rock'){tone=.72+.27*n+.055*value(u*11+v*1.4,v*3.1);}
+      if(kind==='ore'){
+        // Hand-painted mineral striations. Branching dark fault lines
+        // and angular strata replace the formerly smooth glossy pigment.
+        const warp=value(u*5.2+2.3,v*4.7+3.1),strata=value(u*8.4+v*2.2+warp*2.6,v*19.7),
+          fault=Math.abs(Math.sin(TAU*(u*3.9+v*.83+warp*.68))),fine=value(u*44,v*47);
+        const cleft=Math.max(0,1-fault/.095),ridge=Math.max(0,1-Math.abs(fault-.16)/.09);
+        tone=.48+.28*n+.21*strata+.08*fine-.22*cleft+.10*ridge;
+      }
       if(kind==='plaster'){tone=.91+.055*(n-.5)+.022*(hash(x,y)-.5);}
       if(kind==='foliage')tone=.79+.22*n+.06*(value(u*24,v*26)-.5);
       if(kind==='water'){const flow=value(u*3,v*7);tone=.78+.13*Math.sin(v*44+flow*10)+.085*Math.sin(v*89+u*7+flow*5)+.065*n;}
@@ -45,7 +53,7 @@ export function buildSnowWhiteScenery(scene,root,{defer=false}={}){
     }
     const t=B.RawTexture.CreateRGBATexture(pixels,size,size,scene,true,false,B.Texture.TRILINEAR_SAMPLINGMODE);t.name='snow-painted-'+kind;t.uScale=kind==='wood'?1.5:2.2;t.vScale=kind==='wood'?1.5:2.2;createdTextures.push(t);return t;
   }
-  const grain=surface('wood'),masonry=surface('stone'),rough=surface('rock'),plaster=surface('plaster'),leafTexture=surface('foliage'),waterColor=surface('water');
+  const grain=surface('wood'),masonry=surface('stone'),rough=surface('rock'),plaster=surface('plaster'),leafTexture=surface('foliage'),waterColor=surface('water'),mineralTexture=surface('ore');
   for(const m of [M.wood,M.darkWood,M.plank])m.diffuseTexture=grain;
   for(const m of [M.stone,M.stone2,M.warmStone])m.diffuseTexture=masonry;
   for(const m of [M.stone3,M.mortar])m.diffuseTexture=rough;
@@ -226,6 +234,11 @@ export function buildSnowWhiteScenery(scene,root,{defer=false}={}){
       spot("cottage-wood-rim",[-5.35,4.70,-4.7],[-3.8,2.85,2.8],"#b178ec",.76,.52,9.4);
       cue=(local,reduce)=>{heroine.intensity=2.03;};
     }
+    if(id==="mine"){
+      // Contrast the cold blacklight mineral seams with a soft warm key
+      // on the two sculpted workers, so their faces remain readable.
+      spot("miner-face",[-.35,3.38,-2.1],[-2.64,1.25,1.48],"#ffdfb4",1.44,.37,6.9);
+    }
     if(id==="finale"){
       spot("painted-valley",[-1.85,4.70,-5.5],[-5.45,2.55,-.60],"#5c7dff",1.10,.62,10);
       spot("bridge-amber-rim",[4.30,4.85,1.2],[2.20,3.40,3.20],"#ffcba0",1.08,.42,8.15);
@@ -293,7 +306,7 @@ export function buildSnowWhiteScenery(scene,root,{defer=false}={}){
     for(const l of stage.lights)l.includedOnlyMeshes=g.getChildMeshes();
   }
 
-  const detail=createSnowWhiteDetails(scene,{mat,M,mesh,box,ell,cylinder,poly,tube,beam,node,rock,rand,pick,textures:createdTextures,effects,lantern});
+  const detail=createSnowWhiteDetails(scene,{mat,M,mesh,box,ell,cylinder,poly,tube,beam,node,rock,rand,pick,textures:createdTextures,effects,lantern,mineralTexture});
   function buildStage(section){
     const context=setup(section),{g,L}=context;
     switch(section.id){
