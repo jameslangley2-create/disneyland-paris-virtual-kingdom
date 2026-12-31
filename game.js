@@ -38,7 +38,7 @@ import {buildCastleBoutique} from "./models/castle-boutique/room.js?v=1";
 import {buildBoutiqueEntrance} from "./models/castle-boutique/entrance.js?v=shopfront1";
 import {boutiqueRoom,boutiqueSpawn,boutiqueReturn,nearBoutiqueEntry,nearBoutiqueExit,boutiqueKeeper,boutiqueBlocks,drawBoutiqueMap,nearFireworksStair,atFireworksDoor,fireworksGalleryReturn,nearCastleUpstairs,castleUpstairsReturn} from "./models/castle-boutique/layout.js?v=hall1";
 import {replayScore,FIREWORKS_DURATION} from "./models/fireworks/rules.js?v=legacy";
-import {createCastleFireworksV4} from "./models/fireworks/fireworks-v7.js?v=compact-retail-0042";
+import {createCastleFireworksV4} from "./models/fireworks/fireworks-v7.js?v=sfx-0043";
 import {SHOW_WALL_DURATION} from "./models/fireworks/timeline-v4.js?v=vmk6slim";
 import {normalizeProgress,completeProgress} from "./models/fireworks/progression.js?v=piratestreasure1";
 import {castleGalleryRoom,castleGallerySpawn,nearCastleGalleryRearExit,dragonCavernRoom,dragonCavernSpawn,castleGalleryBlocks,castleGalleryFloorY,dragonCavernBlocks,castleGalleryCameraRadius,dragonCavernCameraRadius,drawCastleGalleryMap,drawDragonCavernMap} from "./models/castle/interior-layout.js?v=hall1";
@@ -91,8 +91,8 @@ import {room as lobbyRoom,roomSpawn,lobbyReturn,lobbyEntry,lobbyBlocks,lobbyEntr
 import { finishEsplanade } from "./esplanade-materials.js?v=iosfront1";
 import {getLanyardVisible,setLanyardVisible} from "./models/guest/rigged/actor.js?v=1";
 import {createExplorer,prepareClassic} from "./avatar.js?v=vintage1";
-import {parkNews,recentParkNews,phoebeReleaseDialogue} from "./models/esplanade/park-news.js?v=retail-0042";
-import {pavilionClock,newsPoster,standards} from "./models/esplanade/details.js?v=retail-0042";
+import {parkNews,recentParkNews,phoebeReleaseDialogue} from "./models/esplanade/park-news.js?v=sfx-0043";
+import {pavilionClock,newsPoster,standards} from "./models/esplanade/details.js?v=sfx-0043";
 import {amongFlowers} from "./models/esplanade/court.js";
 import {buildAdvertisingBoards,advertisingBlocks,advertisingCameraRadius} from "./models/esplanade/advertising.js?v=remixed-0036";
 import {buildFountain,fountainRadius} from "./models/esplanade/fontaine.js?v=qol-0041";
@@ -2281,7 +2281,7 @@ let fireworksInert=[],fireworksPortraitCache=null;
 function openFireworks(){
  if(!canPlayFireworks())return;
  if(!fireworksPortraitCache)fireworksPortraitCache=createFireworksPortraitCache({B:BABYLON,rigFactory:(scene,look)=>createPeerAvatar(scene,look,null,{studio,highDetail:true}),normalizeLook:normalizePeerAppearance,enabled:()=>!mobileGraphics&&!safeGraphics()&&!/swiftshader|llvmpipe|software/i.test(engine.getGlInfo?.().renderer||""),canBuild:()=>["menu","starting"].includes(fireworksUI?.getPhase())});
- if(!fireworksUI)fireworksUI=createCastleFireworksV4({host:el("game-shell"),previewOnly:!onlineMode,practiceRivals:false,ranked:()=>onlineMode,avatarFactory:(scene,actor)=>createDetailedAvatar(scene,actor),avatarAppearance:()=>({...state.avatar}),canUseLobby:()=>!socialUI?.isOpen()&&!socialUI?.isTyping(),blocksLobbyPeer:(from,to,scene)=>multiplayer?.blocksMove(from,to,{room:"fireworks-rooftop",gateOpened:state.gateOpened,scene})||false,reducedMotion:()=>!!prefs.motion||!!window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches,
+ if(!fireworksUI)fireworksUI=createCastleFireworksV4({host:el("game-shell"),previewOnly:!onlineMode,practiceRivals:false,ranked:()=>onlineMode,avatarFactory:(scene,actor)=>createDetailedAvatar(scene,actor),avatarAppearance:()=>({...state.avatar}),soundVolume:()=>Math.min(1,Number(prefs.musicVolume)/75),canUseLobby:()=>!socialUI?.isOpen()&&!socialUI?.isTyping(),blocksLobbyPeer:(from,to,scene)=>multiplayer?.blocksMove(from,to,{room:"fireworks-rooftop",gateOpened:state.gateOpened,scene})||false,reducedMotion:()=>!!prefs.motion||!!window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches,
   startRun:async()=>{
    if(!onlineMode)return {status:"invalid"};
    const result=await onlineCall(()=>account.fireworksV7.start());

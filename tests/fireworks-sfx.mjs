@@ -1,0 +1,12 @@
+import assert from 'node:assert/strict';
+import {createFireworksSounds,soundForAction} from '../models/fireworks/sound-effects-v7.js';
+assert.equal(soundForAction({kind:'hit'},{points:8,hits:[{quality:'flawless'}]}),'flawless');
+assert.equal(soundForAction({kind:'hit'},{points:4,hits:[{quality:'good'}]}),'pop');
+assert.equal(soundForAction({kind:'hit'},{points:0,hits:[{quality:'wrong'}]}),null);
+assert.equal(soundForAction({kind:'hit'},{points:0,hits:[{quality:'early'}]}),null);
+assert.equal(soundForAction({kind:'finale'},{points:16,hits:[{quality:'good'},{quality:'good'}]}),'finale');
+assert.equal(soundForAction({kind:'finale'},{points:0,hits:[]}),null);
+assert.equal(soundForAction({kind:'select'},{points:8,hits:[{quality:'flawless'}]}),null);
+let t=0,v=0;const audio=[];const effects=createFireworksSounds({volume:()=>v,now:()=>t,createAudio:src=>{let a={src,plays:0,paused:true,load(){},play(){this.plays++;this.paused=false;return Promise.resolve()},pause(){this.paused=true},currentTime:0,volume:1};audio.push(a);return a}});
+effects.prepare();assert.equal(audio.length,0);assert(!effects.play('pop'));v=1;effects.prepare();assert.equal(audio.length,3);assert(effects.play('pop'));assert(!effects.play('pop'));t+=50;assert(effects.play('flawless'));v=.33;t+=50;assert(effects.play('finale'));assert.equal(audio[2].volume,.33);assert.equal(audio.reduce((n,a)=>n+a.plays,0),3);effects.stop();assert(audio.every(a=>a.paused));v=0;assert(!effects.play('pop'));effects.dispose();v=1;assert(!effects.play('pop'));
+console.log('PASS original SFX cue grading, silent misses and selectors, exactly one finale, quiet scaling, rate limit, stop and disposal');

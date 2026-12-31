@@ -5,7 +5,7 @@
 const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),http=require('node:http');
 const root=path.join(__dirname,'..'),ids=['b8c35000-0000-4000-8000-000000000001','b8c35000-0000-4000-8000-000000000002'],names=['Ruby Guest','Olive Guest'];
 const whitelist={vk_get_profile:[],vk_fireworks_leaderboard:[],...Object.fromEntries(Object.entries({start:[],complete:['p_token','p_events'],abort:['p_token'],progress:[],leaderboard:[],games_played_leaderboard:[],match_join:['p_request_id'],match_status:['p_match_id'],match_checkpoint:['p_match_id','p_token','p_round','p_events'],match_finish:['p_match_id','p_token','p_events'],match_leave:['p_match_id','p_token']}).map(([k,v])=>['vk_fireworks_v7_'+k,v]))};
-const media={'.js':'text/javascript','.html':'text/html','.css':'text/css','.png':'image/png','.webp':'image/webp','.svg':'image/svg+xml','.json':'application/json','.bin':'application/octet-stream','.glb':'model/gltf-binary'};
+const media={'.js':'text/javascript','.html':'text/html','.css':'text/css','.wav':'audio/wav','.png':'image/png','.webp':'image/webp','.svg':'image/svg+xml','.json':'application/json','.bin':'application/octet-stream','.glb':'model/gltf-binary'};
 let db,serial=Promise.resolve(),browser;const receipts=[],checkpoints=[],errors=[];
 const first=async(sql,args=[])=>(await db.query(sql,args)).rows[0];
 const as=async i=>{await db.exec('reset role;set role authenticated');await db.query("select set_config('request.jwt.claim.sub',$1,false)",[ids[i]]);};

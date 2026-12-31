@@ -2,16 +2,17 @@
 // account, production calls, fake DOM, synthetic player rewards or DB writes.
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),http=require('node:http');
 const {chromium}=require('playwright');const root=path.join(__dirname,'..'),art=process.env.QA_ARTIFACT_DIR||path.join(root,'qa-fireworks-hud');
-const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.png':'image/png','.webp':'image/webp','.svg':'image/svg+xml','.json':'application/json','.glb':'model/gltf-binary','.bin':'application/octet-stream'};
+const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.wav':'audio/wav','.png':'image/png','.webp':'image/webp','.svg':'image/svg+xml','.json':'application/json','.glb':'model/gltf-binary','.bin':'application/octet-stream'};
 const fixture=`<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/models/fireworks/fireworks.css"><link rel="stylesheet" href="/models/fireworks/fireworks-v4.css"><link rel="stylesheet" href="/models/fireworks/finale-v7.css"><style>html,body{margin:0;overflow:hidden;background:#081326;color:white;font-family:system-ui}#game-shell{position:relative;width:100%;height:100dvh}</style></head><body><main id="game-shell"></main><script type="module">
 import {createCastleFireworksV4} from "/models/fireworks/fireworks-v7.js";
 import {makeChallenge,shellPosition,createScorer} from "/models/fireworks/rules-v7.js";
 import {showTimeline,ROUND_WINDOWS} from "/models/fireworks/timeline-v4.js";
 const seed=14627;let wall=0;
 Object.defineProperty(crypto,"getRandomValues",{value(a){a[0]=seed-1;return a;}});
-const ui=createCastleFireworksV4({host:document.getElementById("game-shell"),previewOnly:true,practiceRivals:true,reducedMotion:true,now:()=>wall,avatarAppearance:()=>({name:"QA Guest"})});
+const cues=[];const soundEffects={prepare(){},play(k){cues.push(k)},stop(){},dispose(){}};
+const ui=createCastleFireworksV4({soundEffects,host:document.getElementById("game-shell"),previewOnly:true,practiceRivals:true,reducedMotion:true,now:()=>wall,avatarAppearance:()=>({name:"QA Guest"})});
 const challenge=makeChallenge(seed),expected=createScorer(seed);
-window.qa={ui,challenge,expected,setWall(n){wall=n;},clock(){return showTimeline(wall);},
+window.qa={ui,challenge,expected,cues,setWall(n){wall=n;},clock(){return showTimeline(wall);},
  atTarget(round){return challenge.find(s=>s.round===round&&!s.finale).target},finale(round){return challenge.find(s=>s.round===round&&s.finale)},wallAt(round,active){return ROUND_WINDOWS[round].wallStart+active-ROUND_WINDOWS[round].activeStart;},
  tap(shell){const clock=showTimeline(wall),canvas=document.querySelector(".fw-canvas"),r=canvas.getBoundingClientRect(),p=shellPosition(shell,clock.elapsed,r.width,r.height);document.querySelectorAll(".fw-type")[shell.type].click();canvas.dispatchEvent(new PointerEvent("pointerdown",{clientX:r.left+p.x,clientY:r.top+p.y,pointerId:1,pointerType:"touch",bubbles:true}));return expected.apply({kind:"hit",id:shell.id,t:Math.floor(clock.elapsed),type:shell.type}).points},
  castFinale(){const clock=showTimeline(wall);document.querySelector(".fw-v4-explode").click();return expected.apply({kind:"finale",t:Math.floor(clock.elapsed),type:0}).points},
@@ -37,18 +38,18 @@ res.writeHead(200,{'Content-Type':types[path.extname(f)]}).end(fs.readFileSync(f
   const first=await page.evaluate(()=>qa.challenge.find(s=>s.round===0));
   await seek(0,first.target);let normal=await verify(false,2);
   if(name==='mobile'||name==='desktop')await page.screenshot({path:path.join(art,'normal-'+name+'.png')});
-  const pts=await page.evaluate(s=>qa.tap(s),first);assert(pts>0);assert.equal(await page.locator('.fw-v7-playbar .fw-score strong').textContent(),String(pts));
+  const pts=await page.evaluate(s=>qa.tap(s),first);assert(pts>0);assert.deepEqual(await page.evaluate(()=>qa.cues),["flawless"]);assert.equal(await page.locator('.fw-v7-playbar .fw-score strong').textContent(),String(pts));
   // Rocket group appears automatically, button available at launch and
   // remains usable before the flash; pressing early consumes the entire group.
   let f=await page.evaluate(()=>qa.finale(1));await seek(1,f.launch-1);await verify(false,2);
-  await seek(1,f.target-700);await verify(true,2);const early=await page.evaluate(()=>qa.castFinale());assert(early>0&&early<4*24);await verify(false,2);
+  await seek(1,f.target-700);await verify(true,2);const early=await page.evaluate(()=>qa.castFinale());assert(early>0&&early<4*24);assert.deepEqual(await page.evaluate(()=>qa.cues),["flawless","finale"]);await verify(false,2);
   // A later stage's seven-symbol bar is the narrowest/worst case; the final
   // synchronized volley is eight shells. Screenshot rising and flash.
   f=await page.evaluate(()=>qa.finale(9));await seek(9,f.target-900);let rising=await verify(true,7);assert.equal(rising.field.h,normal.field.h,'no canvas resize when contextual control appears');
   if(name==='mobile'||name==='landscape'||name==='small-mobile')await page.screenshot({path:path.join(art,'finale-rising-'+name+'.png')});
   await seek(9,f.target);await verify(true,7);assert.equal(await page.locator('.fw-v4-explode').getAttribute('data-finale'),'flash');
   if(name==='mobile')await page.screenshot({path:path.join(art,'finale-flash-mobile.png')});
-  const perfect=await page.evaluate(()=>qa.castFinale());assert(perfect>early&&perfect<=8*24);await verify(false,7);const displayed=Number((await page.locator('.fw-v7-playbar .fw-score strong').textContent()).replace(/,/g,''));assert.equal(displayed,await page.evaluate(()=>qa.expectedScore()));
+  const perfect=await page.evaluate(()=>qa.castFinale());assert(perfect>early&&perfect<=8*24);assert.deepEqual(await page.evaluate(()=>qa.cues),["flawless","finale","finale"]);await verify(false,7);const displayed=Number((await page.locator('.fw-v7-playbar .fw-score strong').textContent()).replace(/,/g,''));assert.equal(displayed,await page.evaluate(()=>qa.expectedScore()));
   // Show finishes naturally; standings and account-free practice result remain.
   await page.evaluate(()=>qa.setWall(442000));await page.waitForSelector('.fw-results:not([hidden])');assert.equal(await page.locator('.fw-results .fw-match-row').count(),8);assert.equal(await page.locator('.fw-results .fw-match-row[data-npc=true]').count(),7);assert.equal(await page.locator('.fw-results .fw-big-score').textContent(),String(displayed));assert.deepEqual(errors,[]);
   console.log(name,width+'x'+height,'sky',normal.field.h,'tray',normal.bar.h,'early',early,'perfect',perfect,'score',displayed);

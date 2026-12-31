@@ -1,3 +1,4 @@
+import {createFireworksSounds,soundForAction} from "./sound-effects-v7.js?v=1";
 import {championHatThumb} from "../guest/fireworks-champion-hat-art.js?v=1";
 import {FIREWORKS_DURATION,FIREWORKS_MAX_SCORE,FIREWORKS_COUNT,FIREWORK_TYPES,FIREWORK_STAGES,ROUND_DURATION,ROUND_COUNTS,ROUNDS_PER_STAGE,FINALE_TARGET,FINALE_LEAD,FINALE_LATE,FINALE_FLAWLESS,BRONZE_SCORE,SILVER_SCORE,GOLD_SCORE,KEY_SCORE,HAT_SCORE,HAT_SHOWS,makeChallenge,validSeed,gradeHit,replayScore,rewardTier,stageAt,shellPosition,createScorer,paletteCount} from "./rules-v7.js?v=finale7";
 import {FIREWORK_REWARDS as LEGACY_REWARDS,normalizeProgress} from "./progression.js?v=piratestreasure1";
@@ -20,12 +21,13 @@ const guestSeed=()=>{const a=new Uint32Array(1);if(globalThis.crypto?.getRandomV
 export function createCastleFireworksV4({
   host=document.getElementById("game-shell"),
   startRun,completeRun,abortRun,getLeaderboard,getGamesPlayedLeaderboard,getProgress,matchTransport=null,previewOnly=true,practiceRivals=true,localMatchTransport=false,getActualPortrait=null,preparePortraits=null,onOpen=()=>{},onClose=()=>{},reducedMotion=false,
-  ranked=false,forceLiveVista=false,avatarFactory=null,avatarAppearance=null,canUseLobby=()=>true,blocksLobbyPeer=()=>false,now=()=>performance.now()
+  ranked=false,forceLiveVista=false,avatarFactory=null,avatarAppearance=null,canUseLobby=()=>true,blocksLobbyPeer=()=>false,now=()=>performance.now(),soundVolume=()=>1,soundEffects=null
 }={}){
   if(!host)throw new Error("Fireworks requires a game host");
   if(!previewOnly&&(typeof startRun!=="function"||typeof completeRun!=="function"||typeof abortRun!=="function"||typeof getProgress!=="function"))throw new Error("Ranked Remixed Fireworks requires the versioned account transport.");
   // Private preview must not contact a live account or claim real rewards.
   if(previewOnly){startRun=null;completeRun=null;abortRun=null;getProgress=null;getLeaderboard=null;getGamesPlayedLeaderboard=null;ranked=false;if(!localMatchTransport||!["127.0.0.1","localhost","::1","[::1]"].includes(globalThis.location?.hostname))matchTransport=null;}
+  const effects=soundEffects||createFireworksSounds({volume:soundVolume});
   const layer=node("section","vk-fireworks vk-fireworks-v4");layer.dataset.protocol="vmk-v7-finale";layer.hidden=true;layer.setAttribute("role","dialog");layer.setAttribute("aria-modal","true");layer.setAttribute("aria-label","Castle Fireworks");layer.tabIndex=-1;
   const titlebar=node("header","fw-titlebar"),brand=node("div","fw-brand");
   function logoHeading(cls){
@@ -522,6 +524,7 @@ export function createCastleFireworksV4({
     // Avoid huge transient arrays when several volleys are fired at once.
     if(bursts.length>32)bursts=bursts.slice(-32);
     const hit=result.hits?.at(-1),total=Number(result.points)||0;
+    const effect=soundForAction(action,result);if(effect)effects.play(effect);
     if(action.kind==="finale")hint.textContent=(result.hits.every(h=>h.quality==="flawless")?"FLAWLESS GRAND FINALE!":"GRAND FINALE")+" · "+result.hits.length+" shells · +"+fmt(total);
     else hint.textContent=hit?(hit.label+(total?" · +"+fmt(total)+" points":" · multiplier reset")):"Miss";
     updateHud();return true;
@@ -696,16 +699,18 @@ export function createCastleFireworksV4({
   function open(options={}){
     if(opened)return false;opened=true;revision++;previousFocus=document.activeElement;
     if(Object.hasOwn(options,"reducedMotion"))reduced=!!options.reducedMotion;
-    layer.hidden=false;onOpen();layer.focus({preventScroll:true});progress=null;chestMessage.textContent="";showMenu();refreshProgress();return true;
+    layer.hidden=false;onOpen();effects.prepare();layer.focus({preventScroll:true});progress=null;chestMessage.textContent="";showMenu();refreshProgress();return true;
   }
   function close(){
     if(!opened)return;
+    effects.stop();
     const old=token,oldMatch=activeMatch,shouldAbort=!!old&&!completedLocal,shouldLeave=!!oldMatch&&(!completedLocal||phase==="starting");queueGeneration++;clearMatch();disposeVista();intermission.hidden=true;
     opened=false;revision++;boardRevision++;progressRevision++;clearInterval(cooldownTimer);cooldownTimer=0;stopLoop();disposeLobby();lobbyPosition=null;layer.classList.remove("fw-lobby-open","fw-v7-playing");phase="closed";layer.hidden=true;token=null;challenge=null;challengeWaves=[];scorer=null;scoreState=null;demoBots=[];demo=false;events=[];attempted.clear();bursts=[];pointer=null;paused=false;completedLocal=false;submitting=false;
     if(oldMatch?.matchId&&shouldLeave)Promise.resolve().then(()=>matchTransport?.leave(oldMatch.matchId,oldMatch.token)).catch(()=>{});else if(!oldMatch&&shouldAbort&&abortRun)Promise.resolve().then(()=>abortRun(old)).catch(()=>{});
     onClose();if(previousFocus?.isConnected)previousFocus.focus?.({preventScroll:true});previousFocus=null;
   }
   function visibility(){
+    if(document.hidden)effects.stop();
     if(!opened||phase!=="playing")return;
     if(document.hidden&&!activeMatch){pauseClock();if(confirmBox.hidden)pauseBox.hidden=false;}else if(!document.hidden&&activeMatch){advance();updateBreak();}
   }
@@ -721,7 +726,7 @@ export function createCastleFireworksV4({
   document.addEventListener("keydown",keydown,true);
   for(const type of ["pointerdown","pointerup","click","touchstart","touchmove","wheel"]){layer.addEventListener(type,e=>e.stopPropagation(),{passive:true});}
   if(globalThis.ResizeObserver){observer=new ResizeObserver(()=>{if(phase==="playing"){resize();draw();}else if(phase==="menu")drawLobby();});observer.observe(layer);observer.observe(canvasWrap);}
-  function destroy(){close();observer?.disconnect();document.removeEventListener("visibilitychange",visibility);document.removeEventListener("keydown",keydown,true);layer.remove();}
+  function destroy(){close();effects.dispose();observer?.disconnect();document.removeEventListener("visibilitychange",visibility);document.removeEventListener("keydown",keydown,true);layer.remove();}
   return {open,close,destroy,isOpen:()=>opened,setReducedMotion(value){reduced=!!value;},getPhase:()=>phase,
     isSocialLobby:()=>opened&&phase==="menu"&&!!lobbyWalker&&details.hidden,
     getSocialHost:()=>layer,
