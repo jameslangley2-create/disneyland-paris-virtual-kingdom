@@ -1,7 +1,7 @@
 import {mountNightCastle,preloadNightCastle} from "./castle-night-loader.js?v=2";
 import {mountNightCarousel,preloadNightCarousel} from "./night-carousel-loader.js?v=1";
 import {paintCloudVeil} from './scenery-painter-v4.js?v=vmk4art';
-import {createV4LandScenery,LAND_SKIES,LAND_PALETTES} from "./land-scenery-v4.js?v=isle1";
+import {createV4LandScenery,LAND_SKIES,LAND_PALETTES} from "./land-scenery-v4.js?v=thunder1";
 export function preloadNightScenery(){return Promise.allSettled([preloadNightCastle(),preloadNightCarousel()]);}
 export {preloadNightCastle};
 // Original live night-park scenery for Castle Fireworks. No external models,
@@ -171,5 +171,18 @@ export function createFireworksShowScene(canvas,{B=globalThis.BABYLON,compact=fa
  function glows(w,h){const list=lands.lampPoints[current]||lamps;return list.filter(p=>current!==0||!p.hiddenInCourt).map(p=>project(p,w,h)).filter(p=>p.z>0&&p.z<1&&p.x>=0&&p.x<w&&p.y>=h*.48&&p.y<h&&(current!==4||(p.x>w*.085&&p.x<w*.915&&p.y<h*.88))).map((p,i)=>({x:p.x,y:p.y,r:i<3?6.5:3.8}));}
  function waterfallClips(w,h){return (lands.fallBounds[current]||[]).map(({a,b})=>[new V(a.x,b.y,b.z),new V(b.x,b.y,b.z),new V(b.x,a.y,a.z),new V(a.x,a.y,a.z)].map(p=>project(p,w,h)).map(p=>({x:clamp(p.x/w,0,1),y:clamp(p.y/h,0,1)})));}
  function riverClip(w,h){return (lands.riverBounds[current]||[]).map(p=>project(p,w,h)).map(p=>({x:clamp(p.x/w,0,1),y:clamp(p.y/h,0,1)}));}
- return {scene,engine,cam,resize,render,glows,waterfallClips,riverClip,setSkyVisible,ready,getStats(){return {software,qualityLevel,renderCostMs:Math.round(renderCost*10)/10,park:stats,lands:lands.stats(),castle:detailedCastle?.metadata||fallbackCastleRoot.metadata,balcony:balcony.metadata,carousel:authoredCarousel?.root.metadata||carouselRoot.metadata};},dispose(){if(disposed)return;disposed=true;scene.dispose();engine.dispose();}};
+ // Project the exact closed scenic track for the static mobile terrain cache.
+ // The moving train itself is omitted from transparent captures.
+ function frontierTrainProjection(w,h){
+  if(current!==3)return null;
+  const route=lands.frontierTrainRoute();if(!route.length)return null;
+  return {total:route.at(-1).d,route:route.map(({p,d,v})=>{
+   const a=project(new V(...p),w,h),b=project(new V(p[0],p[1]+1.8,p[2]),w,h);
+   const x=a.x/w,y=a.y/h,visible=v&&a.z>0&&a.z<1&&x>=0&&x<=1&&y>=.48&&y<=1;
+   return {d,x:clamp(x,0,1),y:clamp(y,0,1),h:clamp(Math.abs(a.y-b.y)/h,.002,.12),v:visible};
+  })};
+ }
+ function setFrontierTrainVisible(value){lands.setFrontierTrainVisible(value);renderedAt=-Infinity;}
+ function frontierTrainState(){return lands.frontierTrainState();}
+ return {scene,engine,cam,resize,render,glows,waterfallClips,riverClip,frontierTrainProjection,setFrontierTrainVisible,frontierTrainState,setSkyVisible,ready,getStats(){return {software,qualityLevel,renderCostMs:Math.round(renderCost*10)/10,park:stats,lands:lands.stats(),castle:detailedCastle?.metadata||fallbackCastleRoot.metadata,balcony:balcony.metadata,carousel:authoredCarousel?.root.metadata||carouselRoot.metadata};},dispose(){if(disposed)return;disposed=true;scene.dispose();engine.dispose();}};
 }

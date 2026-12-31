@@ -1,9 +1,10 @@
+import {drawProjectedFrontierTrain,validFrontierTrainProjection} from "./frontier-train-v7.js?v=thunder1";
 // Low-GPU V4 Fireworks fallback. The three new middle-land layers are
 // transparent captures of our original WebGL scenery, not unrelated art.
 // All simulation, hit tests, sky twinkle, flowing water and firework light
 // remain live. Castle and balcony use the existing verified authored assets.
 import {paintCloudVeil} from './scenery-painter-v4.js?v=vmk4art';
-import {LAND_SKIES} from "./land-scenery-v4.js?v=isle1";
+import {LAND_SKIES} from "./land-scenery-v4.js?v=thunder1";
 const oldBase=new URL('./vistas/backdrops/',import.meta.url),base=new URL('./vistas/backdrops-v4/',import.meta.url),images=new Map();
 let landMeta=null,metaPromise=null,glowLayer=null,glowKey=null;
 const cloudVeils=new Map(),cloudPending=new Set();
@@ -11,7 +12,7 @@ function scheduleCloud(index){if(!LAND_SKIES[index]||cloudVeils.has(index)||clou
 const variantFor=(w,h)=>w/h<1.02?'portrait':'wide';
 const finite=n=>Number.isFinite(n),validPoint=p=>p&&finite(p.x)&&finite(p.y)&&p.x>=0&&p.x<=1&&p.y>=0&&p.y<=1;
 function preloadMeta(){
- if(!metaPromise)metaPromise=fetch(new URL('land-meta.json?v=isle1',base)).then(r=>{if(!r.ok)throw Error('V4 glow metadata unavailable');return r.json();}).then(meta=>{
+ if(!metaPromise)metaPromise=fetch(new URL('land-meta.json?v=thunder1',base)).then(r=>{if(!r.ok)throw Error('V4 glow metadata unavailable');return r.json();}).then(meta=>{
   if(!meta||meta.version!==4)throw Error('Invalid V4 backdrop metadata');
   for(const v of ['wide','portrait']){
    if(!Array.isArray(meta[v])||meta[v].length!==5)throw Error('Invalid V4 backdrop variant');
@@ -19,6 +20,7 @@ function preloadMeta(){
     if(!row||!Array.isArray(row.glows)||row.glows.length>130||row.glows.some(p=>!validPoint(p)||!finite(p.r)||p.r<=0||p.r>.04))throw Error('Invalid V4 glow points');
     if(!Array.isArray(row.falls)||row.falls.length>3||row.falls.some(q=>!Array.isArray(q)||q.length!==4||q.some(p=>!validPoint(p))))throw Error('Invalid waterfall geometry');
     if(!Array.isArray(row.river)||row.river.length>16||row.river.some(p=>!validPoint(p)))throw Error('Invalid river geometry');
+    if(row.train!==undefined&&!validFrontierTrainProjection(row.train))throw Error('Invalid Frontierland train projection');
    }
   }
   landMeta=meta;
@@ -29,7 +31,7 @@ function load(variant,id){
  const key=variant+'-'+id;if(!images.has(key)){
   const img=new Image();img.decoding='async';
   const fromNew=Number.isInteger(id)&&id>0&&id<4;
-  img.src=new URL(key+'.webp?v='+(id===1?'isle1':fromNew?'4art':'2'),fromNew?base:oldBase).href;images.set(key,img);
+  img.src=new URL(key+'.webp?v='+(id===3?'thunder1':id===1?'isle1':fromNew?'4art':'2'),fromNew?base:oldBase).href;images.set(key,img);
  }return images.get(key);
 }
 const ready=im=>im?.complete&&im.naturalWidth>0;
@@ -96,6 +98,7 @@ export function drawCachedNightBackdrop(ctx,w,h,index,time,bursts=[],reduced=fal
  ctx.drawImage(scape,dx,dy,w*1.024,h*1.024);
  const row=landMeta?.[variant]?.[index];animateWater(ctx,w,h,row,time,index,dx,dy,reduced);
  const glow=glowCanvas(variant,index,w,h);if(glow){ctx.save();ctx.globalCompositeOperation='screen';ctx.globalAlpha=reduced?.80:.80+Math.sin(time*.0009+index)*.07;ctx.drawImage(glow,dx,dy,w*1.024,h*1.024);ctx.restore();}
+ if(index===3&&row?.train)drawProjectedFrontierTrain(ctx,w,h,row.train,time,reduced,dx,dy);
  if(frame)ctx.drawImage(frame,0,0,w,h);
  drawFlash(ctx,w,h,time,bursts,reduced,index);return true;
 }

@@ -131,9 +131,28 @@ export function paintBackdrop(ctx,w,h,stage){
     const x=w*.53,y=base-h*.025;path(ctx,[[x-w*.035,y],[x-w*.018,y-h*.21],[x,y-h*.31],[x+w*.018,y-h*.21],[x+w*.035,y]],"#456382","#83abc6",1);ellipse(ctx,x,y-h*.10,w*.115,h*.028,null,-.18,"#7cbbd2",3*s);
     const pX=w*.81,pY=base-h*.15;circle(ctx,pX,pY,h*.040,"#705b84");ellipse(ctx,pX,pY,h*.075,h*.018,null,-.38,"#a48eb4",1.8*s);
   }else if(stage===3){
-    const rng2=seeded(78123);for(let i=0;i<5;i++){const x=w*(.01+i*.24),height=h*(.09+rng2()*.12);path(ctx,[[x-w*.15,base],[x-w*.07,base-height*.8],[x-w*.03,base-height],[x+w*.03,base-height*.94],[x+w*.07,base-height*.41],[x+w*.18,base]],i%2?"#4c3946":"#3a384a","#75575f",.7);}
-    const x=w*.48;ctx.fillStyle="#373044";ctx.fillRect(x-w*.12,base-h*.11,w*.24,h*.11);path(ctx,[[x-w*.14,base-h*.11],[x,base-h*.17],[x+w*.14,base-h*.11]],"#242d42");for(let i=0;i<4;i++)archWindow(ctx,x-w*.085+i*w*.055,base-h*.072,w*.020,h*.044,"#cca267");
-    for(const x1 of [w*.11,w*.86]){line(ctx,[[x1,base],[x1,base-h*.15]],"#283d43",3);line(ctx,[[x1-w*.04,base-h*.11],[x1-w*.04,base-h*.075],[x1,base-h*.075],[x1+w*.035,base-h*.075],[x1+w*.035,base-h*.13]],"#283d43",3);}
+    // Last-resort silhouette of the same Paris Big Thunder island and
+    // riverboat. Normal mobile gameplay uses the actual WebGL cache plus
+    // the continuously projected train.
+    const px=x=>x*w,py=y=>y*h,r2=seeded(78123),ground=py(.935);
+    const peaks=[[.36,.80,.14],[.46,.70,.16],[.54,.66,.15],[.62,.60,.14],[.70,.68,.14],[.78,.74,.17],[.89,.80,.16]];
+    for(const [cx,top,wide] of peaks){const left=cx-wide*.5,right=cx+wide*.5,shade=cx>.55?"#805843":"#684b40";
+     path(ctx,[[px(left-.07),ground],[px(left),py(top+.09)],[px(cx-.018),py(top)],[px(cx+.014),py(top+.025)],[px(right),py(top+.10)],[px(right+.06),ground]],shade,"#58423b",.8);
+     for(let j=1;j<6;j++){const y=py(top+(ground/h-top)*j/6),extent=wide*(.23+j*.065);line(ctx,[[px(cx-extent),y],[px(cx),y+py(.009)],[px(cx+extent),y]],"#a27550",Math.max(.8,w*.0013));}
+    }
+    // Warm tunnel portals and gently curved trestle across the island.
+    line(ctx,[[px(.30),py(.877)],[px(.42),py(.858)],[px(.56),py(.825)],[px(.68),py(.813)],[px(.82),py(.845)]],"#b68d67",Math.max(1.4,w*.0028));
+    for(const x of [.30,.82]){archWindow(ctx,px(x),py(.823),px(.034),py(.047),"#201922");circle(ctx,px(x+.027),py(.855),Math.max(1.2,w*.003),"#ffd592");}
+    for(let i=0;i<9;i++){const x=.33+i*.052,y=.872-i*.006;line(ctx,[[px(x),py(y)],[px(x),ground]],"#73513f",Math.max(1,w*.002));}
+    // Western false fronts and softly lit shop windows in the distance.
+    for(let i=0;i<3;i++){const x=.06+i*.087,h1=.072+(i%2)*.02;ctx.fillStyle=i%2?"#846044":"#664a3e";ctx.fillRect(px(x-.045),ground-py(h1),px(.086),py(h1));path(ctx,[[px(x-.05),ground-py(h1)],[px(x),ground-py(h1+.025)],[px(x+.05),ground-py(h1)]],"#4e4140");for(let j=0;j<2;j++)archWindow(ctx,px(x-.020+j*.04),ground-py(.045),px(.016),py(.026),"#d9aa6b");}
+    // Warm cream paddle steamer and tiered promenade decks.
+    const bx=.32,sy=py(.935);path(ctx,[[px(.105),sy-py(.012)],[px(.54),sy-py(.018)],[px(.51),sy+py(.025)],[px(.151),sy+py(.03)]],"#4e342c","#bd925a",1);
+    for(const [cx,y,ww,hh] of [[bx,.854,.29,.055],[bx+.01,.803,.23,.052],[bx+.07,.762,.086,.043]]){ctx.fillStyle="#a99678";ctx.fillRect(px(cx-ww*.5),py(y),px(ww),py(hh));ctx.fillStyle="#d4bd90";ctx.fillRect(px(cx-ww*.54),py(y-.007),px(ww*1.08),py(.009));for(let j=0;j<Math.max(2,Math.floor(ww/.035));j++){const xx=cx-ww*.41+j*.035;ctx.fillStyle="#f0c883";ctx.fillRect(px(xx),py(y+.018),px(.018),py(.020));}}
+    for(const x of [.27,.32]){line(ctx,[[px(x),py(.82)],[px(x),py(.748)]],"#30272b",Math.max(3,w*.006));line(ctx,[[px(x-.009),py(.75)],[px(x+.009),py(.75)]],"#b28b58",2);}
+    ellipse(ctx,px(.224),py(.913),px(.041),py(.032),"#743c31",0,"#ccaa75",1);
+    for(let i=0;i<8;i++){const q=i*TAU/8;line(ctx,[[px(.224),py(.913)],[px(.224+Math.cos(q)*.036),py(.913+Math.sin(q)*.028)]],"#b6794e",1);}
+    for(let i=0;i<22;i++){const xx=.15+r2()*.76,y=.955+r2()*.04;line(ctx,[[px(xx),py(y)],[px(xx+.012+r2()*.021),py(y)]],i%3?"#3a5065":"#aa8056",.7);}
   }else{
     const s=Math.min(w/790,h/520)*.85;castle(ctx,w*.5,base,s);
     oldTown(ctx,w,h);
