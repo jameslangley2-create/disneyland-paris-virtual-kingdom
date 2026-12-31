@@ -103,7 +103,7 @@ import {createPhoebeWand} from "./models/park-guides/phoebe-wand.js?v=2";
 import {makeDetailTextures} from "./models/main-street/surface-detail.js?v=1";
 import {street,buildMainStreetGround,streetGroundBlocks} from "./models/main-street/street-ground.js?v=streetlife1";
 import {mainStreetBuildings,mainStreetFacadeBlocks} from "./models/main-street/facade-layout.js?v=1";
-import {buildMainStreetFacades} from "./models/main-street/facades.js?v=staged2";
+import {buildMainStreetFacades} from "./models/main-street/facades.js?v=visualrefresh2";
 import {buildMainStreetArcades} from "./models/main-street/arcades.js?v=staged2";
 import {arcadeBlocks,arcadeAt,arcadeMap,arcadeCameraRadius} from "./models/main-street/arcade-layout.js?v=2";
 import {hotelPin,hotelReceptionist,purchaseHotelPin} from "./models/hotel-lobby/reception.js?v=1";
@@ -1055,7 +1055,7 @@ for(const side of [-1,1]){
   // All decorative buildings and the two covered arcades share the walkable
   // outside world. No scene changes, teleporting or purchase required.
   try{
-    mainStreet=buildMainStreetFacades(scene,shadows);
+    mainStreet=buildMainStreetFacades(scene,shadows,{enhancedArchitecture:true});
     buildMainStreetGround(scene,paving,shadows,()=>prefs.motion||!!window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches);
     arcades=buildMainStreetArcades(scene,shadows);
     for(const mesh of scene.meshes.filter(m=>m.name==="main-street-kerb"&&m.position.z<20))mesh.dispose();

@@ -6,7 +6,8 @@ import {buildMotorsExterior} from '../motors/exterior.js?v=motors1';
 import {mainStreetBuildings} from './facade-layout.js?v=1';
 import {OPEN_SHOP_IDS,buildOpenShopfront,scaleStreetFacadeVertices} from "../shopfront/display.js?v=motors1";
 import {makeDetailTextures} from './surface-detail.js?v=1';
-export function buildMainStreetFacades(scene,shadows){
+import {createVictorianArchitecturalKit} from './architecture-kit.js?v=1';
+export function buildMainStreetFacades(scene,shadows,{enhancedArchitecture=false}={}){
  const B=BABYLON,V=B.Vector3,Q=B.Quaternion,root=new B.TransformNode('main-street-facades',scene),compact=!!globalThis.window?.matchMedia?.('(pointer: coarse)')?.matches;
  const mat={},groups=new Map(),trimWhite='#f3e4c7',shadowBrown='#6f5942',gold='#bda16b',dark='#382f30',glassTint='#91b5bd',litGlass='#a39b75';
  function material(key,texture=null){const m=new B.StandardMaterial('main-street-'+key,scene);m.diffuseColor.set(1,1,1);m.specularColor.set(.055,.055,.055);if(['glass','display','metal'].includes(key)){m.specularColor.set(.24,.25,.24);m.specularPower=48;}if(key==='lamp'){m.emissiveColor.set(.45,.29,.13);}if(texture)m.diffuseTexture=texture;mat[key]=m;return m;}
@@ -135,7 +136,8 @@ export function buildMainStreetFacades(scene,shadows){
  }
  const rectPts=(u,y,w,h)=>[[u-w/2,y-h/2],[u+w/2,y-h/2],[u+w/2,y+h/2],[u-w/2,y+h/2]];
  function archPts(u,y,w,h){const r=Math.min(w*.5,h*.43),base=y+h/2-r,p=[[u-w/2,y-h/2],[u+w/2,y-h/2],[u+w/2,base]];for(let j=1;j<=12;j++){const a=j*Math.PI/12;p.push([u+w*.5*Math.cos(a),base+r*Math.sin(a)]);}return p;}
- function window(f,b,u,y,w,h,d=.10,arched=false,sash=true){const points=arched?archPts:rectPts;
+ const architecture=enhancedArchitecture?createVictorianArchitecturalKit({box,quad,polygon,rod,ball,rectPts,archPts,compact}):null;
+ function window(f,b,u,y,w,h,d=.10,arched=false,sash=true){if(architecture){architecture.windowReveal(f,b,u,y,w,h,d,arched,sash);return;}const points=arched?archPts:rectPts;
   polygon(f,'plain',b.trim,points(u,y,w+.12,h+.14),d);polygon(f,'glass',glassTint,points(u,y,w-.12,h-.14),d+.016);
   if(sash){box(f,'plain',b.trim,u,y-.06,d+.036,.046,h-.22,.038);box(f,'plain',b.trim,u,y-.08,d+.037,w-.15,.045,.042);}
   box(f,'stone',b.trim,u,y-h/2-.065,d+.03,w+.25,.135,.15);
@@ -159,7 +161,7 @@ export function buildMainStreetFacades(scene,shadows){
   for(let l=0;l<profile.length-1;l++){const [A,D,Y]=profile[l],[a,d,Z]=profile[l+1],low=[[-A,Y,mid-D],[A,Y,mid-D],[A,Y,mid+D],[-A,Y,mid+D]],up=[[-a,Z,mid-d],[a,Z,mid-d],[a,Z,mid+d],[-a,Z,mid+d]];
    for(let j=0;j<4;j++){const k=(j+1)%4;quad(f,'roof',b.roof,[low[j],low[k],up[k],up[j]]);}}
   const [a,d,Y]=profile.at(-1);box(f,'roof',b.roof,0,Y,mid,a*2,.12,d*2);rod(f,'metal',shadowBrown,[-a,Y+.10,mid+d],[a,Y+.10,mid+d],.026);
-  for(let u=-a+.18;u<a;u+=compact?.50:.32){rod(f,'metal',shadowBrown,[u,Y+.08,mid+d],[u,Y+.24,mid+d],.014,4);if(!compact)ball(f,'metal',gold,u,Y+.26,mid+d,.024,.04,.024);}
+  if(architecture){const N=Math.max(1,Math.floor((a*2-.18)/(compact?.70:.53)));for(let j=0;j<N;j++)architecture.roofCrest(f,-a+.09+j*(a*2-.18)/N,-a+.09+(j+1)*(a*2-.18)/N,Y,mid+d);}else for(let u=-a+.18;u<a;u+=compact?.50:.32){rod(f,'metal',shadowBrown,[u,Y+.08,mid+d],[u,Y+.24,mid+d],.014,4);if(!compact)ball(f,'metal',gold,u,Y+.26,mid+d,.024,.04,.024);}
  }
  const config={
   emporium:{height:7.0,roof:'mansard',rh:1.45,porch:'double',corner:true,tower:'mansard',window:'arch',awn:'stripe'},
@@ -225,7 +227,7 @@ export function buildMainStreetFacades(scene,shadows){
    if(!sideWall&&opts.awn!=='none'&&['walts','deli','flora','mansard','caseys','bakery'].includes(b.style))awning(f,b,u,wy+h/2-.04,ww+.13,.40,opts.awn==='stripe');
    if(!sideWall&&['walts','toys','victoria','clothiers','flora'].includes(b.style)&&j%2===0)flowers(f,u,wy-h/2-.10,.30,ww);
   }
-  if(yTop>6.5)for(let j=0;j<Math.round(w/.45);j++){const u=-w/2+.20+j*.45;box(f,'plain',b.trim,u,yTop-.44,.17,.10,.20,.15);}
+  if(architecture)architecture.cornice(f,b,w,yTop);else if(yTop>6.5)for(let j=0;j<Math.round(w/.45);j++){const u=-w/2+.20+j*.45;box(f,'plain',b.trim,u,yTop-.44,.17,.10,.20,.15);}
  }
  function porch(f,b,w,opts,sideWall=false){
   if(opts.porch==='none'||sideWall)return;const upper=opts.porch==='double'?6.88:3.69,depth=.85;
@@ -233,8 +235,8 @@ export function buildMainStreetFacades(scene,shadows){
   box(f,'plain',b.trim,0,upper-.19,.88,w-.04,.24,.12);
   const n=Math.max(2,Math.round(w/1.75));for(let j=0;j<=n;j++){const u=-w/2+.14+j*(w-.28)/n;if(Math.abs(u)>.70)post(f,b,u,depth,.20,upper-.34);if(opts.porch==='double')post(f,b,u,depth,3.57,6.58);
    if(j<n){const v=-w/2+.14+(j+1)*(w-.28)/n,mid=(u+v)/2;
-    for(let k=1;k<=4;k++){const a=u+(v-u)*k/5;rod(f,'plain',b.trim,[mid,upper-.55,.88],[a,upper-.31,.88],.027,4);}
-    if(opts.porch==='double')for(let k=1;k<=4;k++){const a=u+(v-u)*k/5;rod(f,'plain',b.trim,[mid,3.28,.88],[a,3.48,.88],.023,4);}
+    if(architecture){architecture.verandahBay(f,b,u,v,upper,.86);if(opts.porch==='double')architecture.verandahBay(f,b,u,v,3.58,.86,true);}else{for(let k=1;k<=4;k++){const a=u+(v-u)*k/5;rod(f,'plain',b.trim,[mid,upper-.55,.88],[a,upper-.31,.88],.027,4);}
+    if(opts.porch==='double')for(let k=1;k<=4;k++){const a=u+(v-u)*k/5;rod(f,'plain',b.trim,[mid,3.28,.88],[a,3.48,.88],.023,4);}}
    }
   }
   if(opts.porch==='balcony'||opts.porch==='double')balustrade(f,b,opts.porch==='double'?3.62:3.78,-w/2+.10,w/2-.10,.81);
@@ -323,6 +325,6 @@ export function buildMainStreetFacades(scene,shadows){
   vertices+=b.p.length/3;triangles+=b.i.length/3;if(shadows&&['roof','brick','paint','stone'].includes(b.k))shadows.addShadowCaster(m);
   for(let j=0;j<b.p.length;j+=3){bounds.minX=Math.min(bounds.minX,b.p[j]);bounds.maxX=Math.max(bounds.maxX,b.p[j]);bounds.minZ=Math.min(bounds.minZ,b.p[j+2]);bounds.maxZ=Math.max(bounds.maxZ,b.p[j+2]);}
  }
- root.metadata={authored:true,detailPass:3,authoredSurfaceDetail:true,authoredWindowThemes:Object.keys(themes).length,facades:mainStreetBuildings.length,openShopfronts:4,scenic3DDisplays:1,groundFloorScale:1.50,closedInteriors:true,staticBatches:groups.size,vertices,triangles,bounds,streetCrossing:'Flower/Market Street'};
+ root.metadata={authored:true,detailPass:enhancedArchitecture?4:3,architecture:architecture?.counts??null,authoredSurfaceDetail:true,authoredWindowThemes:Object.keys(themes).length,facades:mainStreetBuildings.length,openShopfronts:4,scenic3DDisplays:1,groundFloorScale:1.50,closedInteriors:true,staticBatches:groups.size,vertices,triangles,bounds,streetCrossing:'Flower/Market Street'};
  return root;
 }
