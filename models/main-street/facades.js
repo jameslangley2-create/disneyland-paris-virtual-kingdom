@@ -1,3 +1,4 @@
+import {facadeAmbientFactor,facadeWallBands} from "./facade-lighting.js?v=1";
 import {beginVirtualTexture,isLowMemoryScene} from "../graphics/low-memory-textures.js?v=1";
 // Reference-led Paris Main Street shopfronts. Solid closed exteriors, no shop
 // inventory or interior interactions. Static geometry assembled directly into
@@ -8,7 +9,7 @@ import {OPEN_SHOP_IDS,buildOpenShopfront,scaleStreetFacadeVertices} from "../sho
 import {makeDetailTextures} from './surface-detail.js?v=1';
 import {createVictorianArchitecturalKit} from './architecture-kit.js?v=1';
 import {createVictorianMaterialAssets,glazingUV,glazingVariant} from './victorian-materials.js?v=1';
-export function buildMainStreetFacades(scene,shadows,{enhancedArchitecture=false,richMaterials=false}={}){
+export function buildMainStreetFacades(scene,shadows,{enhancedArchitecture=false,richMaterials=false,architecturalLighting=false}={}){
  const B=BABYLON,V=B.Vector3,Q=B.Quaternion,root=new B.TransformNode('main-street-facades',scene),compact=!!globalThis.window?.matchMedia?.('(pointer: coarse)')?.matches;
  const mat={},groups=new Map(),trimWhite='#f3e4c7',shadowBrown='#6f5942',gold='#bda16b',dark='#382f30',glassTint='#91b5bd',litGlass='#a39b75';
  function material(key,texture=null){const m=new B.StandardMaterial('main-street-'+key,scene);m.diffuseColor.set(1,1,1);m.specularColor.set(.055,.055,.055);if(['glass','display','metal'].includes(key)){m.specularColor.set(.24,.25,.24);m.specularPower=48;}if(key==='lamp'){m.emissiveColor.set(.45,.29,.13);}if(texture)m.diffuseTexture=texture;mat[key]=m;return m;}
@@ -105,10 +106,12 @@ export function buildMainStreetFacades(scene,shadows,{enhancedArchitecture=false
  }
  displayPaint.finish();displayAtlas.anisotropicFilteringLevel=isLowMemoryScene(scene)?1:compact?2:4;material('vitrine',displayAtlas);mat.vitrine.emissiveColor.set(.33,.25,.16);mat.vitrine.specularColor.set(.08,.07,.06);
  const unitBox=B.VertexData.CreateBox({size:1}),balls=B.VertexData.CreateSphere({diameter:1,segments:compact?3:5}),cylinderCache=new Map(),rodCache=new Map(),colorCache=new Map(),zero=Q.Identity();
- let group='all',bounds={minX:Infinity,maxX:-Infinity,minZ:Infinity,maxZ:-Infinity},numVertices=0;
+ let activeLight=null,shadedVertices=0,group='all',bounds={minX:Infinity,maxX:-Infinity,minZ:Infinity,maxZ:-Infinity},numVertices=0;
  const color=c=>{if(!colorCache.has(c))colorCache.set(c,B.Color3.FromHexString(c));return colorCache.get(c);};
  function bucket(k){const key=group+'-'+k;if(!groups.has(key))groups.set(key,{k,p:[],n:[],uv:[],c:[],i:[]});return groups.get(key);}
- function addColor(b,c,shade=1){const q=color(c);b.c.push(q.r*shade,q.g*shade,q.b*shade,1);}
+ function addColor(b,c,shade=1){const q=color(c);
+  if(activeLight){const i=b.p.length-3,j=b.n.length-3,a=facadeAmbientFactor({x:b.p[i],y:b.p[i+1],z:b.p[i+2],nx:b.n[j],ny:b.n[j+1],nz:b.n[j+2],kind:b.k,...activeLight});shade*=a;if(a<.995)shadedVertices++;}
+  b.c.push(q.r*shade,q.g*shade,q.b*shade,1);}
  function append(k,src,at,scale,quat,hue,shade=1){const b=bucket(k),start=b.p.length/3,m=B.Matrix.FromQuaternionToRef(quat,new B.Matrix()),vv=new V(),nn=new V(),out=new V();
   for(let j=0;j<src.positions.length;j+=3){vv.set(src.positions[j]*scale[0],src.positions[j+1]*scale[1],src.positions[j+2]*scale[2]);V.TransformCoordinatesToRef(vv,m,out);const x=out.x+at[0],y=out.y+at[1],z=out.z+at[2];b.p.push(x,y,z);nn.set(src.normals[j]/scale[0],src.normals[j+1]/scale[1],src.normals[j+2]/scale[2]);V.TransformNormalToRef(nn,m,out);out.normalize();b.n.push(out.x,out.y,out.z);
    if(k==='glass'||k==='display')b.uv.push(src.uvs?.[j/3*2]??0,src.uvs?.[j/3*2+1]??0);else{const u=Math.abs(out.x)>.60?z:x, v=Math.abs(out.y)>.75?z:y;b.uv.push(u/(k==='roof'?2.3:3.15),v/(k==='roof'?1.9:1.68));}addColor(b,hue,shade);}
@@ -116,6 +119,7 @@ export function buildMainStreetFacades(scene,shadows,{enhancedArchitecture=false
  }
  function frame(x,z,yaw){const c=Math.cos(yaw),s=Math.sin(yaw);return {x,z,yaw,c,s,quat:Q.RotationAxis(B.Axis.Y,yaw),at:(u,y,d)=>[x+c*u+s*d,y,z-s*u+c*d]};}
  function box(f,k,hue,u,y,d,w,h,dep,yaw=0){append(k,unitBox,f.at(u,y,d),[w,h,dep],yaw?Q.RotationAxis(B.Axis.Y,f.yaw+yaw):f.quat,hue);}
+ function shell(f,k,hue,u,y,d,w,h,dep){if(!architecturalLighting)return box(f,k,hue,u,y,d,w,h,dep);const lo=y-h/2,hi=y+h/2,ys=facadeWallBands(lo,hi,activeLight.top,activeLight.porch);for(let j=0;j<ys.length-1;j++)box(f,k,hue,u,(ys[j]+ys[j+1])/2,d,w,ys[j+1]-ys[j],dep);}
  function cyl(f,k,hue,u,y,d,r,h,n=10,top=1){const id=n+'/'+top;if(!cylinderCache.has(id))cylinderCache.set(id,B.VertexData.CreateCylinder({height:1,diameterBottom:1,diameterTop:top,tessellation:n}));append(k,cylinderCache.get(id),f.at(u,y,d),[r*2,h,r*2],f.quat,hue);}
  function ball(f,k,hue,u,y,d,rx,ry=rx,rz=rx){append(k,balls,f.at(u,y,d),[rx*2,ry*2,rz*2],f.quat,hue);}
  function rod(f,k,hue,a,d,r,n=6){
@@ -286,6 +290,22 @@ export function buildMainStreetFacades(scene,shadows,{enhancedArchitecture=false
     window(g,b,0,base+1.96,r*.57,.75,.025,true,false);
     for(const q of [-1,1])box(g,'stone',b.trim,q*r*.31,base+1.95,.037,.075,.93,.06);
    }
+   if(architecturalLighting){
+    // Faceted plinth and relief panels make the turret look supported by
+    // the building, instead of a plain cylinder floating above a cornice.
+    cyl(f,'plain','#78664f',u,base+.47,d,r*.99,.10,8,1);
+    cyl(f,'stone',b.trim,u,base+.54,d,r*1.025,.10,8,1);
+    cyl(f,'stone',b.trim,u,base+1.32,d,r*1.018,.09,8,1);
+    for(const a of [-Math.PI/4,0,Math.PI/4]){
+     const P=f.at(u+Math.sin(a)*r*.91,0,d+Math.cos(a)*r*.91),g=frame(P[0],P[2],f.yaw+a);
+     const h=.48,ww=r*.54,cy=base+.93;
+     polygon(g,'plain','#876c56',rectPts(0,cy,ww+.07,h+.10),.018);
+     polygon(g,'paint',b.base,rectPts(0,cy,ww-.05,h-.07),.03);
+     for(const q of [-1,1]){box(g,'stone',b.trim,q*(ww/2+.018),cy,.043,.055,h+.08,.045);}
+     box(g,'stone',b.trim,0,cy+.27,.046,ww+.11,.045,.045);box(g,'stone',b.trim,0,cy-.27,.046,ww+.11,.045,.045);
+    }
+    architecture.counts.turretReliefPanels=(architecture.counts.turretReliefPanels||0)+3;
+   }
    cyl(f,'stone',b.trim,u,base+1.49,d,r+.034,.11,8,1);
    cyl(f,'stone',b.trim,u,base+2.50,d,r+.044,.12,8,1);
    architecture.counts.landmarkTowers=(architecture.counts.landmarkTowers||0)+1;
@@ -337,16 +357,17 @@ export function buildMainStreetFacades(scene,shadows,{enhancedArchitecture=false
  for(const b of mainStreetBuildings){
   group=(b.side>0?'west':'east')+(b.z> -17?'-town':'-plaza');
   const opts=config[b.style],w=b.halfD*2-.075,top=opts.height,street=frame(b.side*14.05,b.z,-b.side*Math.PI/2),backD=-8.68,frontD=.0,dep=frontD-backD,mid=(frontD+backD)/2,clad=opts.brick?'brick':'paint';
+  activeLight=architecturalLighting?{building:b,top,porch:opts.porch}:null;
   // Main volume and authentic cornice/setbacks. A distinct masonry plinth
   // under each facade changes elevation without introducing stairs/collision.
   const endHigh=b.corner==='town'||b.corner==='north',endSign=(endHigh?1:-1)*b.side,cut=b.corner?.55:0,bodyW=w-cut,shift=-endSign*cut/2;
   box(street,'stone',b.trim,shift,.13,mid,bodyW,.24,dep);
   const open=OPEN_SHOP_IDS.includes(b.id),groundD=open?-1.78:b.id==="floras"?-.82:frontD;
-  box(street,'paint',b.base,shift,1.82,(groundD+backD)/2,bodyW,3.29,groundD-backD);
-  box(street,clad,b.base,shift,(top+3.45)/2,mid,bodyW,top-3.45,dep);
+  shell(street,'paint',b.base,shift,1.82,(groundD+backD)/2,bodyW,3.29,groundD-backD);
+  shell(street,clad,b.base,shift,(top+3.45)/2,mid,bodyW,top-3.45,dep);
   box(street,'stone',b.trim,shift,3.50,mid,bodyW,.13,dep+.02);
   box(street,'stone',b.trim,shift,top-.08,mid,bodyW,.16,dep+.045);
-  if(b.corner){box(street,clad,b.base,0,(top+3.4)/2,-.035,w,top-3.4,.07);}
+  if(b.corner){shell(street,clad,b.base,0,(top+3.4)/2,-.035,w,top-3.4,.07);}
   if(b.id==='motors')buildMotorsExterior(scene,root,{x:street.x,z:street.z,yaw:street.yaw,width:w});else groundFront(street,b,w,opts);upperFront(street,b,w,opts,top);porch(street,b,w,opts);
   const roofFront=.25,roofBack=backD+.02;roofVolume(street,b,w+.015,roofBack,roofFront,top+.04,opts.rh,opts.roof);dormers(street,b,w,top,opts);
   if(opts.pediment)gable(street,b,0,top-.06,Math.min(w*.70,3.2),b.style==='harrington'?.66:.74,.16);
@@ -372,6 +393,6 @@ export function buildMainStreetFacades(scene,shadows,{enhancedArchitecture=false
   vertices+=b.p.length/3;triangles+=b.i.length/3;if(shadows&&['roof','brick','paint','stone'].includes(b.k))shadows.addShadowCaster(m);
   for(let j=0;j<b.p.length;j+=3){bounds.minX=Math.min(bounds.minX,b.p[j]);bounds.maxX=Math.max(bounds.maxX,b.p[j]);bounds.minZ=Math.min(bounds.minZ,b.p[j+2]);bounds.maxZ=Math.max(bounds.maxZ,b.p[j+2]);}
  }
- root.metadata={authored:true,detailPass:enhancedArchitecture?4:3,architecture:architecture?.counts??null,authoredVictorianMaterials:richMaterials,authoredSurfaceDetail:true,authoredWindowThemes:Object.keys(themes).length,facades:mainStreetBuildings.length,openShopfronts:4,scenic3DDisplays:1,groundFloorScale:1.50,closedInteriors:true,staticBatches:groups.size,vertices,triangles,bounds,streetCrossing:'Flower/Market Street'};
+ root.metadata={authored:true,detailPass:enhancedArchitecture?4:3,architecture:architecture?.counts??null,authoredVictorianMaterials:richMaterials,architecturalLighting,shadedVertices,authoredSurfaceDetail:true,authoredWindowThemes:Object.keys(themes).length,facades:mainStreetBuildings.length,openShopfronts:4,scenic3DDisplays:1,groundFloorScale:1.50,closedInteriors:true,staticBatches:groups.size,vertices,triangles,bounds,streetCrossing:'Flower/Market Street'};
  return root;
 }
