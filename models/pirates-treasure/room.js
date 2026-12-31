@@ -1,4 +1,5 @@
 import {createPiratesSurfaceMaps,applyPiratesMap,buildPirateCavern} from "./hero-scenery.js?v=piratehero1";
+import {createTreasureRevealEffects,treasureRevealFrame,treasureRevealKind} from "./reveal.js?v=1";
 import {isLowMemoryScene} from "../graphics/low-memory-textures.js?v=1";
 import {portalLettering} from "../fantasyland/portal-sign-texture.js?v=iosmemory1";
 import {piratesRoom,piratesChests,piratesFloorRadius,piratesPortal} from "./layout.js?v=wide2";
@@ -355,10 +356,7 @@ export function buildPiratesTreasureRoom(scene,{onChest=()=>{},onExit=()=>{}}={}
    lootRoot.setEnabled(false);
    const hit=box("chest-click-target",0,1.24,0,2.72,2.50,1.90,black,actor,false);
    hit.visibility=0;hit.isPickable=true;hit.metadata={piratesChest:c.id};hit.actionManager=new B.ActionManager(scene);hit.actionManager.registerAction(new B.ExecuteCodeAction(B.ActionManager.OnPickTrigger,()=>onChest(c.id)));
-   // Tiny preallocated glints: no heavy particle engine or extra draw
-   // calls while closed. Animation is purely presentation after RPC success.
-   const effects=[];for(let i=0;i<10;i++){const p=globe("treasure-glint",0,0,0,.105,.12,.105,i%3?goldLight:amber,base,false);p.isVisible=false;effects.push(p);}
-   actors.push({id:c.id,actor,base,lid,inside,effects,hit,lootRoot});
+   actors.push({id:c.id,actor,base,lid,inside,hit,lootRoot});
  }
  // Reduce draw calls without combining any independently animated node,
  // selectable mesh or treasure glint. All transforms are baked in parent-local space.
@@ -367,7 +365,7 @@ export function buildPiratesTreasureRoom(scene,{onChest=()=>{},onExit=()=>{}}={}
     if(!byMaterial.has(m.material))byMaterial.set(m.material,[]);byMaterial.get(m.material).push(m);}
    for(const [material,parts] of byMaterial){if(parts.length<2)continue;for(const p of parts)p.parent=null;const merged=B.Mesh.MergeMeshes(parts,true,true);merged.parent=parent;merged.name="pirate-batch-"+material.name;merged.isPickable=false;}
  }
- batchLocal(ship);for(const a of actors){batchLocal(a.actor,[a.hit]);batchLocal(a.base,[a.inside,...a.effects]);batchLocal(a.lid);batchLocal(a.lootRoot);}
+ batchLocal(ship);for(const a of actors){batchLocal(a.actor,[a.hit]);batchLocal(a.base,[a.inside]);batchLocal(a.lid);batchLocal(a.lootRoot);}
  // Batch static meshes with valid UVs. The five lids and hit targets remain
  // separate moving objects; static surfaces use low draw call counts.
  for(const [m,parts] of staticParts){const items=parts.filter(p=>!p.isDisposed());if(!items.length)continue;for(const p of items)p.parent=null;
@@ -382,6 +380,8 @@ export function buildPiratesTreasureRoom(scene,{onChest=()=>{},onExit=()=>{}}={}
   const S=add(M.CreatePlane("chest-soft-contact-shadow",{width:4.42,height:4.42},scene),c.x-piratesRoom.x,.059,c.z,sm,root,false);S.rotation.x=Math.PI/2;
   const g=add(M.CreatePlane("warm-chest-pool",{width:5.25,height:5.25},scene),c.x-piratesRoom.x,.075,c.z+1.58,glowMat,root,false);g.rotation.x=Math.PI/2;
  }
+ const revealTexture=texture("reveal-halo",128,128,(c,w,h)=>{const g=c.createRadialGradient(w/2,h/2,2,w/2,h/2,w*.50);g.addColorStop(0,"#fff6ceef");g.addColorStop(.20,"#ffe6aebb");g.addColorStop(.48,"#ffc46769");g.addColorStop(.76,"#efab3822");g.addColorStop(1,"#ffc35b00");c.fillStyle=g;c.fillRect(0,0,w,h);});revealTexture.hasAlpha=true;
+ const revealFX=createTreasureRevealEffects(scene,{root,compact,coinMat,haloTexture:revealTexture,mat,add});
  const lights=[];
  for(const [x,y,z,col,power,range] of [[-9,4.4,1.4,"#ffd19b",1.32,25],[9,4.7,2.3,"#ffca8b",1.42,25],[0,9.0,-11.5,"#91bfce",1.12,31]]){
   const l=new B.PointLight("pirate-room-lamp",new V(x+piratesRoom.x,y,z),scene);l.diffuse=B.Color3.FromHexString(col);l.specular=l.diffuse.scale(.48);l.intensity=power;l.range=range;l.setEnabled(false);lights.push(l);
@@ -402,25 +402,29 @@ export function buildPiratesTreasureRoom(scene,{onChest=()=>{},onExit=()=>{}}={}
   }
  }
  let reveal=null;
- function reset(){reveal=null;for(const a of actors){a.base.rotation.z=0;a.lid.rotation.x=0;a.inside.isVisible=false;a.lootRoot.setEnabled(false);for(const p of a.effects)p.isVisible=false;}}
- function open(id,reduced=false,onComplete=()=>{}){if(disposed){onComplete();return;}reset();const a=actors.find(a=>a.id===id);if(!a){onComplete();return;}if(reduced){a.lid.rotation.x=-1.23;a.inside.isVisible=true;a.lootRoot.setEnabled(true);onComplete();return;}
-  reveal={a,time:0,onComplete};}
- function update(dt){if(disposed||!root.isEnabled())return;waterTex.uOffset=(waterTex.uOffset+dt*.008)%1;if(maps.water.normal)maps.water.normal.uOffset=waterTex.uOffset;if(!reveal)return;const r=reveal,a=r.a;r.time+=Math.min(.07,dt);const t=r.time;
-  a.base.rotation.z=t<.68?Math.sin(t*42)*.035*(1-t/.68):0;
-  if(t>.55){const q=Math.min(1,(t-.55)/.62);a.lid.rotation.x=-1.23*(1-(1-q)**3);a.inside.isVisible=true;a.lootRoot.setEnabled(true);}
-  for(let i=0;i<a.effects.length;i++){let p=a.effects[i],life=(t-.70-i*.031);p.isVisible=life>0&&life<1.22;if(p.isVisible){let f=life/1.22,ang=i*2.399;p.position.set(Math.cos(ang)*(.12+f*1.15),1.12+f*2.2,Math.sin(ang)*(.12+f*.96));p.scaling.setAll(.08+.07*Math.sin(Math.PI*f));}}
-  if(t>=2){for(const p of a.effects)p.isVisible=false;reveal=null;r.onComplete();}
+ function callback(r,phase){if(!r||r.lastPhase===phase)return;r.lastPhase=phase;try{r.onPhase(phase);}catch(error){console.warn("Treasure reveal phase",error);}}
+ function notifyComplete(r){if(!r||r.called)return;r.called=true;try{r.onComplete();}catch(error){console.warn("Treasure reveal completion",error);}}
+ function reset(){const r=reveal;reveal=null;revealFX.clear();for(const a of actors){a.base.rotation.z=0;a.lid.rotation.x=0;a.inside.isVisible=false;a.lootRoot.setEnabled(false);}notifyComplete(r);}
+ function completeReveal(){const r=reveal;if(!r)return false;reveal=null;r.a.base.rotation.z=0;r.a.lid.rotation.x=-1.23;r.a.inside.isVisible=true;r.a.lootRoot.setEnabled(true);revealFX.clear();notifyComplete(r);return true;}
+ function open(id,reduced=false,onComplete=()=>{},{kind="normal",onPhase=()=>{}}={}){
+  if(disposed){onComplete();return;}reset();const a=actors.find(a=>a.id===id);if(!a){onComplete();return;}
+  const r={a,time:0,onComplete,onPhase,kind:treasureRevealKind(kind),lastPhase:null,called:false};
+  reveal=r;if(reduced){completeReveal();return;}revealFX.begin(a,r.kind);callback(r,"suspense");
+ }
+ function update(dt){if(disposed||!root.isEnabled())return;waterTex.uOffset=(waterTex.uOffset+dt*.008)%1;if(maps.water.normal)maps.water.normal.uOffset=waterTex.uOffset;if(!reveal)return;const r=reveal,a=r.a;r.time+=Math.min(.12,Math.max(0,Number(dt)||0));const f=treasureRevealFrame(r.kind,r.time);
+  a.base.rotation.z=f.roll;a.lid.rotation.x=f.lid;a.inside.isVisible=f.loot;a.lootRoot.setEnabled(f.loot);revealFX.update(f);
+  if(f.complete){completeReveal();return;}callback(r,f.stage);
  }
  function enable(on){if(disposed)return;lighting(on);root.setEnabled(on);for(const l of lights)l.setEnabled(on);if(!on)reset();}
  function dispose(){if(disposed)return;enable(false);disposed=true;
   // These are room-local materials and textures, never shared park assets.
-  for(const l of lights)l.dispose();root.dispose(false,false);
+  revealFX.dispose();for(const l of lights)l.dispose();root.dispose(false,false);
   for(const m of ownedMaterials)m.dispose(false,false);
   for(const t of ownedTextures)t.dispose();
  }
  root.metadata={pirateHero:true,compact,authoredCavern:caveHero.metadata,interactiveChests:actors.length,ownedMaterials:ownedMaterials.length,ownedTextures:ownedTextures.length};
  enable(false);
- return {root,actors,enable,reset,open,update,lights,dispose};
+ return {root,actors,enable,reset,open,update,completeReveal,revealFX,lights,dispose,get reveal(){return reveal?{kind:reveal.kind,time:reveal.time,stage:reveal.lastPhase}:null;}};
 }
 
 // Temporary Fantasyland portal: actual timber arch, nautical shield, rope,

@@ -18,3 +18,20 @@
 .pirates-treasure-dialog.pirates-revealing{background:transparent;align-items:flex-start;pointer-events:none;padding-top:18px}.pirates-revealing .pirates-treasure-card{width:auto;max-width:80%;padding:12px 20px;background:#122734dc}.pirates-revealing .pirates-treasure-card>small,.pirates-revealing .pirates-odds,.pirates-revealing .pirates-treasure-balance,.pirates-revealing button{display:none}.pirates-revealing .pirates-treasure-card h2{font-size:21px;margin:0}.pirates-revealing .pirates-treasure-card p{font-size:12px;margin:5px 0 0}
 
 .pirates-odds small{display:block;margin-left:35px;color:#cab892;font-size:11px}.pirates-reward-visual{display:grid;justify-items:center;gap:8px;margin:8px auto 12px}.pirates-reward-visual[hidden]{display:none}.pirates-reward-visual svg,.pirates-reward-visual .pin-art{width:105px;height:105px;max-width:100%;object-fit:contain}.pirates-reward-rarity{font:800 12px "DM Sans",sans-serif;letter-spacing:1.7px;padding:5px 9px;border-radius:6px;background:#203744;color:#eed8ae}.pirates-reward-rarity.rare{background:#174c62;color:#a4e8f0}.pirates-reward-rarity.ultra{background:#503372;color:#f5d693}
+
+/* Full-screen transparent modal shields gameplay during the verified reveal.
+   The chest stays visible while its actual lid opens. Only the canonical
+   item's art/name rises after the physical open phase. */
+.pirates-treasure-dialog.pirates-revealing{pointer-events:auto;padding-top:max(12px,env(safe-area-inset-top));background:radial-gradient(ellipse at 50% 49%,transparent 37%,#0710184a 100%)}
+#game-shell.pirates-dialog-open > .pirates-treasure-hud{visibility:hidden}
+#game-shell.pirates-dialog-open:has(.pirates-revealing) > :not(#renderCanvas):not(.pirates-treasure-dialog){visibility:hidden!important;pointer-events:none!important}
+.pirates-reveal-item{position:absolute;left:50%;top:23%;transform:translate(-50%,0);display:grid;justify-items:center;gap:5px;max-width:min(85vw,380px);text-align:center;pointer-events:none;filter:drop-shadow(0 5px 11px #1a0d00b0);animation:pirate-item-rise .52s cubic-bezier(.2,.7,.22,1) both}
+.pirates-reveal-item[hidden]{display:none}
+.pirates-reveal-item strong{max-width:100%;padding:5px 12px;border:1px solid #e7be71b9;border-radius:8px;background:#162630ea;color:#fff0c6;text-shadow:0 1px 3px #000;font:800 14px/1.25 "DM Sans",sans-serif}
+.pirates-reveal-item svg,.pirates-reveal-item .pin-art,.pirates-reveal-item img{width:78px;height:78px;object-fit:contain;filter:drop-shadow(0 0 10px #ffd671a0)}
+.pirates-reveal-item.ultra svg,.pirates-reveal-item.ultra .pin-art,.pirates-reveal-item.ultra img{width:96px;height:96px;filter:drop-shadow(0 0 17px #ffe6a8d0)}
+.pirates-reveal-coin{display:grid;place-items:center;width:59px;height:59px;border:3px double #fff0ae;border-radius:50%;background:radial-gradient(circle at 40% 32%,#fff5b8,#eaba50 56%,#a46e22);color:#9b5b21;font:700 29px Georgia,serif;box-shadow:0 0 22px #ffca6ba0}
+@keyframes pirate-item-rise{from{opacity:0;transform:translate(-50%,22px) scale(.86)}to{opacity:1;transform:translate(-50%,0) scale(1)}}
+@media(max-width:520px){.pirates-reveal-item{top:25%}.pirates-reveal-item strong{font-size:12px}.pirates-reveal-item svg,.pirates-reveal-item .pin-art,.pirates-reveal-item img{width:57px;height:57px}.pirates-reveal-item.ultra svg,.pirates-reveal-item.ultra .pin-art,.pirates-reveal-item.ultra img{width:71px;height:71px}.pirates-reveal-coin{width:47px;height:47px;font-size:23px}}
+@media(max-height:430px) and (orientation:landscape){.pirates-reveal-item{top:25%}.pirates-reveal-item svg,.pirates-reveal-item .pin-art,.pirates-reveal-item img{width:48px;height:48px}}
+@media(prefers-reduced-motion:reduce){.pirates-reveal-item{animation:none}}
