@@ -28,7 +28,7 @@ function blocked(x,z){
   [...gardenFixtures,...promenadeCircles.filter(b=>!(Math.abs(b.x)===12&&b.z===40)&&!(b.x>0&&b.z===30)&&!(Math.abs(b.x)>15&&b.z<25))].some(b=>circleBlocks(b,x,z));
 }
 for(const t of HIDDEN_MICKEY_TARGETS){
- const [x,,z]=t.anchor;assert.equal(zone(x,z),t.zone,t.id);
+ const [x,,z]=t.anchor;assert.equal(zone(x,z),t.zone,t.id);assert(Math.hypot(t.surfaceAnchor[0]-x,t.surfaceAnchor[2]-z)<=.900001,'visual inlay must stay in server distance envelope');assert.equal(zone(t.surfaceAnchor[0],t.surfaceAnchor[2]),t.zone);
  const valid=[];
  for(const d of [2.0,2.6,3.4,4.2,5.0])for(let i=0;i<24;i++){
   const a=i*Math.PI/12,dx=Math.cos(a),dz=Math.sin(a),px=x+d*dx,pz=z+d*dz;
@@ -42,6 +42,8 @@ assert(!evaluatePhoto(mark,{...view,eye:[0,2.47,-4]}).valid);assert(!evaluatePho
 assert(!evaluatePhoto({...mark,normal:[0,0,1]},view).valid);
 assert(!evaluatePhoto(mark,{...view,forward:photoDirection(.7,0)}).valid);
 assert(!evaluatePhoto(mark,{...view,visible:(_eye,p)=>p[0]!==.25}).valid);
+assert.equal(evaluatePhoto(mark,{...view,visible:(_eye,p)=>p[0]!==.4}).reason,'blocked','occluded contour must reject even if all three lobe centres are visible');
+assert.equal(evaluatePhoto({...mark,normal:[Math.sqrt(.91),0,-.3]},view).reason,'angle','grazing silhouette must reject');
 assert(!evaluatePhoto({...mark,samples:[...mark.samples,[1.8,3,3]]},view).valid);
 assert.equal(choosePhoto([{...mark,normal:[0,0,1]},mark],view).mark,mark);
 const valid={status:'progress',foundIds:[],count:0,total:20,newPins:[]};assert.deepEqual(normalizeHiddenMickeyReply(valid),valid);
@@ -69,6 +71,7 @@ const wall=B.MeshBuilder.CreateBox('actual-nonpickable-wall',{width:2,height:3,d
 assert(!photoLineVisible(scene,eye,target,player),'non-pickable physical wall must block photograph');
 wall.setEnabled(false);assert(photoLineVisible(scene,eye,target,player));
 refreshHiddenMickeyMarkers(scene,{x:target[0],z:target[2]},player);
+ground.position.y=-.15;ground.computeWorldMatrix(true);refreshHiddenMickeyMarkers(scene,{x:target[0],z:target[2]},player);assert(m.metadata.center[1]>.07,'underlying landscape cannot sink a ground inlay');
 rearParent.dispose(false,true);assert.equal(hiddenMickeyMarkers(scene).length,17);front.dispose(false,true);assert.equal(hiddenMickeyMarkers(scene).length,0);
 assert.equal(scene.materials.length,baselineMaterials);assert.equal(scene.textures.length,0);scene.dispose();engine.dispose();
 console.log('PASS 20 unique outdoor photo approaches; real 3D inlays and non-pickable wall occlusion; exact streamed disposal; portrait/desktop framing, duplicate and invalid receipts; practice 20 finds without awarded pins.');

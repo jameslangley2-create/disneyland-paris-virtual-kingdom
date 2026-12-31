@@ -34,7 +34,7 @@ const server=http.createServer((req,res)=>{
    q.state.gateOpened=true;q.releaseAllControls();
    const marker=mesh.metadata,t=marker.target;
    const norm=marker.normal,c=marker.center;const candidates=[];
-   outer: for(const d of (['hm08','hm14'].includes(id)?[4.0,3.4,2.8,2.3,4.8,5.6]:[2.3,2.8,3.4,4.0,4.8,5.6]))for(let k=0;k<24;k++){
+   outer: for(const d of (['hm08','hm11','hm14','hm15'].includes(id)?[4.0,3.4,2.8,2.3,4.8,5.6]:[2.3,2.8,3.4,4.0,4.8,5.6]))for(let k=0;k<24;k++){
     const a=k*Math.PI/12,px=c[0]+Math.cos(a)*d,pz=c[2]+Math.sin(a)*d;
     if(q.blocksWalking(px,pz))continue;
     const z=px>40&&px<=124&&pz>=113&&pz<=129?'village':px>=-40&&px<=40&&pz>54&&pz<=145?'esplanade':'park';
@@ -89,7 +89,8 @@ const server=http.createServer((req,res)=>{
   await page.locator('#portal-play').click();await page.waitForFunction(()=>__hmQA.worldControlsAvailable(),{},{timeout:240000});
   assert(await page.evaluate(()=>!!__hmQA.world.hiddenMickeyFront&&!!__hmQA.hiddenMickey&&__hmQA.engine.webGLVersion>0));await waitFrame();
   const original=await wallet();assert.equal((await qInfo()).markCount,17);
-  const ids=process.env.QA_SUBSET?process.env.QA_SUBSET.split(','):Array.from({length:17},(_,i)=>'hm'+String(i+1).padStart(2,'0'));
+  const standard=Array.from({length:17},(_,i)=>'hm'+String(i+1).padStart(2,'0')),priority=(process.env.QA_PRIORITY||'').split(',').filter(id=>standard.includes(id));
+  const ids=process.env.QA_SUBSET?process.env.QA_SUBSET.split(','):[...new Set([...priority,...standard])];
   let found=0;
   if(process.env.QA_SCAN==='1'){
    const report=[];for(const id of ids){const p=await prepareMark(id);report.push(p);console.log('scan',id,JSON.stringify(p));}
@@ -97,7 +98,7 @@ const server=http.createServer((req,res)=>{
    for(const id of ['hm18','hm19','hm20']){const p=await prepareMark(id);report.push(p);console.log('scan',id,JSON.stringify(p));}
    fs.writeFileSync(path.join(out,mode+'-anchor-scan.json'),JSON.stringify(report,null,2));console.log('ANCHOR_SCAN',report.filter(r=>r.missing).map(r=>r.id));return;
   }
-  for(const id of ids){const p=await openMark(id);if(found===0)await shot('viewfinder');if(id==='hm08'||id==='hm14')await shot(id+'-scenic');await photo(++found,found===1?'found':found===10?'ten-found':id==='hm14'?'wall-found':null);if(found===1){await photo(found);assert.match(await page.locator('[data-hm-result-title]').innerText(),/Already/);await aim({yaw:p.yaw+Math.PI,elevation:p.elevation});await photo(found);assert.match(await page.locator('[data-hm-message]').innerText(),/No hidden Mickey/);}await closeMark();}
+  for(const id of ids){const p=await openMark(id);if(found===0)await shot('viewfinder');if(['hm08','hm11','hm14','hm15'].includes(id))await shot(id+'-scenic');await photo(++found,found===1?'found':found===10?'ten-found':id==='hm14'?'wall-found':null);if(found===1){await photo(found);assert.match(await page.locator('[data-hm-result-title]').innerText(),/Already/);await aim({yaw:p.yaw+Math.PI,elevation:p.elevation});await photo(found);assert.match(await page.locator('[data-hm-message]').innerText(),/No hidden Mickey/);}await closeMark();}
   if(!process.env.QA_SUBSET){
    await place(0,-87.75);await page.locator('#renderCanvas').focus();await page.keyboard.down('w');await page.waitForFunction(()=>__hmQA.stream.busy||__hmQA.stream.loaded);await page.keyboard.up('w');await page.waitForFunction(()=>__hmQA.stream.loaded&&!__hmQA.stream.busy);await waitFrame();
    for(const id of ['hm18','hm19','hm20']){await openMark(id);await photo(++found,found===20?'all-found':null);if(found===20){await page.locator('.hm-album-button').click();if(process.env.QA_PIN_ASSETS||fs.existsSync(path.join(root,'models/pins/hidden-mickey-2019/barnyard-concert.webp'))){await page.waitForFunction(()=>[...document.querySelectorAll('.hm-milestone-image')].every(i=>i.complete&&i.naturalWidth>0&&!i.hidden));}await shot('journal-complete');await page.locator('.hm-raise').click();}await closeMark();}
