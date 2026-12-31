@@ -18,7 +18,7 @@ const entries=[
  ['hm11','park',     'Town Square',       -2.95,  .45,  20,     NX,    'limestone', .18, 0],
  ['hm12','park',     'Main Street',       12.95,  .64,  -1,     NX,    'bronze',    .17, 0],
  ['hm13','park',     'Main Street',       -6.9,   .125, -17,    U,     'mosaic',    .25, -.38],
- ['hm14','park',     'Liberty Arcade',    31.52,  1.16, 3.4,   NX,    'iron',      .175, 0],
+ ['hm14','park',     'Liberty Arcade',    31.52,  .58,   3.4,   NX,    'iron',      .175, 0],
  ['hm15','park',     'Discovery Arcade', -31.52,  1.32, -28.7,  PX,    'bronze',    .18, 0],
  ['hm16','park',     'Castle Plaza',       3.0,   .165, -64.5,  U,     'stone',     .23, .10],
  ['hm17','park',     'Castle Plaza',      -6.8,   .22,  -54.4,  PX,    'limestone', .15, 0],
