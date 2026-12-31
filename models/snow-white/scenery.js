@@ -2,7 +2,7 @@
 // Scene geometry is built once; pieces are batched by material per scene,
 // with a handful of moving figures and effects retained as local nodes.
 import {createRideCharacterFactory} from "./characters.js?v=parisactor4";
-import {createSnowWhiteDetails} from "./details.js?v=heroscenes1";
+import {createSnowWhiteDetails} from "./details.js?v=heroscenes2";
 import {sections,laneX} from "./layout.js";
 export function buildSnowWhiteScenery(scene,root,{defer=false}={}){
   const B=BABYLON,V=B.Vector3,C=B.Color3,TAU=Math.PI*2,compact=!!globalThis.window?.matchMedia?.('(pointer: coarse)')?.matches;
@@ -253,7 +253,7 @@ export function buildSnowWhiteScenery(scene,root,{defer=false}={}){
       const before=C.FromHexString("#f2d0bc"),after=C.FromHexString("#a8e8b7"),a=C.FromHexString("#8669db"),b=C.FromHexString("#77bc9e");
       cue=(local,reduce)=>{const x=Math.max(0,Math.min(1,(local-.32)/.32)),f=x*x*(3-2*x);keyLight.diffuse.copyFromFloats(before.r+(after.r-before.r)*f,before.g+(after.g-before.g)*f,before.b+(after.b-before.b)*f);flood.diffuse.copyFromFloats(a.r+(b.r-a.r)*f,a.g+(b.g-a.g)*f,a.b+(b.b-a.b)*f);};
     }
-    if(id==="forest")spot("forest-bark-graze",[1.18,4.52,-1.45],[-3.72,2.03,1.45],"#7997cc",.71,.53,8.6);
+    if(id==="forest")spot("forest-bark-graze",[-.55,4.40,-4.50],[-3.65,2.20,-2.55],"#7997cc",1.06,.61,9.0);
     if(["forest","mine"].includes(section.id)){const color=section.id==="mine"?"#32f1b5":"#986bdc";const glow=new B.PointLight("snow-blacklight-"+section.id,new V(laneX(section.lane)+right*1.7*dir,1.7,mid+2.7*dir),scene);glow.diffuse=C.FromHexString(color);glow.intensity=section.id==="mine"?.94:.60;glow.range=8.6;localLights.push(glow);lights.push(glow);}
     // Small selective pools of coloured reflected light on the authentic
     // story beats; they only illuminate this stage, never the park.

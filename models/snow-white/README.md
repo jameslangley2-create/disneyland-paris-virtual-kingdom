@@ -121,3 +121,5 @@ turns, actor positions, car and camera samples, entry/exit/reward logic and
 music are not changed. Use `tests/snow-white-hero-visual.cjs` with
 `QA_BASELINE_DIR` to capture paired actual seated views in compact and desktop
 WebGL and measure geometry, decoded texture estimates, route poses and cleanup.
+
+Actual compact WebGL review confirmed more continuous fractured mine scenery and carved cottage detail. The bridge faces now use separate planar dressed-face vertices and outward normals on the bevels to avoid false concavity under stage lights. The haunted-forest ceiling retains its restrained nocturnal palette, with a slightly more legible mirror-free bark rim at the actual first approach.

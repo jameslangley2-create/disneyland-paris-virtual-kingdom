@@ -521,7 +521,7 @@ export function createSnowWhiteDetails(scene,api){
  // mood and the track's upper sightline, with muted blue-violet rim light.
  function forestCeilingPaint(ctx,W,H){
   const sky=ctx.createRadialGradient(W*.51,H*.42,0,W*.51,H*.42,W*.64);
-  sky.addColorStop(0,'#252849');sky.addColorStop(.36,'#1f2140');sky.addColorStop(.73,'#131a31');sky.addColorStop(1,'#0c1223');ctx.fillStyle=sky;ctx.fillRect(0,0,W,H);
+  sky.addColorStop(0,'#39456b');sky.addColorStop(.36,'#283451');sky.addColorStop(.73,'#19273e');sky.addColorStop(1,'#121d32');ctx.fillStyle=sky;ctx.fillRect(0,0,W,H);
   const hash=i=>{const a=Math.sin(i*141.79+4.39)*82193.12;return a-Math.floor(a);};
   for(const side of [-1,1])for(let layer=0;layer<3;layer++){
    const x0=side<0?0:W,sg=-side;
@@ -708,15 +708,25 @@ export function createSnowWhiteDetails(scene,api){
  // corner outlines and subtle per-block pigments. The same affordable
  // profile is used at both LODs (old desktop ashlar was much heavier).
  function bridgeAshlar(g,m,x,y,z,w,h,d,r=.025,ry=0){
-  const W=w*.5,H=h*.5,D=d*.5,b=Math.min(r,W*.29,H*.29,D*.92),P=[],I=[],U=[],co=[];
-  const outline=[[W-b,H],[W,H-b],[W,-H+b],[W-b,-H],[-W+b,-H],[-W,-H+b],[-W,H-b],[-W+b,H]];
-  const jitter=(i)=>.024*Math.sin(x*7.73+y*13.15+z*2.95+i*4.07);
+  const W=w*.5,H=h*.5,D=d*.5,b=Math.min(r,W*.20,H*.20,D*.67),P=[],I=[],U=[],co=[];
+  const outline=[[W-b,H],[W,H-b],[W,-H+b],[W-b,-H],[-W+b,-H],[-W,-H+b],[-W,H-b],[-W+b,H]],rings=[];
+  const jitter=i=>.021*Math.sin(x*7.73+y*13.15+z*2.95+i*4.07);
+  // Separate the genuinely flat dressed faces from beveled side normals.
+  // Side winding is outward in Babylon's left-handed mesh convention:
+  // cap-to-wall smoothing must never turn the stone into a hollow pillow.
+  function vert(p,t){P.push(...p);U.push(.5+p[0]/(w*1.02),.5+p[1]/(h*1.02));co.push(t,t,t,1);}
   for(let j=0;j<4;j++){
-   const outer=j===1||j===2,Z=[-D,-D+b,D-b,D][j],f=outer?1:.96-(b/Math.max(W,H))*.48;
-   for(let i=0;i<8;i++){const [u,v]=outline[i],s=1+jitter(i);P.push(u*f*s,v*f*s,Z);U.push(.5+u/(w*1.02),.5+v/(h*1.02));const t=clamp((outer?.82:.95)+.035*Math.sin(i*2.7+x*2.1+y),.76,1.03);co.push(t,t,t,1);if(j){const A=(j-1)*8+i,B=(j-1)*8+(i+1)%8;I.push(A,A+8,B,B,A+8,B+8);}}
+   const outer=j===1||j===2,Z=[-D,-D+b,D-b,D][j],f=outer?1:.97-(b/Math.max(W,H))*.35,ring=[];
+   for(let i=0;i<8;i++){const [u,v]=outline[i],q=1+jitter(i),p=[u*f*q,v*f*q,Z];ring.push(p);const t=clamp((outer?.86:.94)+.020*Math.sin(i*2.7+x*2.1+y),.82,.99);vert(p,t);if(j){const A=(j-1)*8+i,B=(j-1)*8+(i+1)%8;I.push(A,B,A+8,B,B+8,A+8);}}
+   rings.push(ring);
   }
-  for(const j of [0,3]){const a=P.length/3;P.push(0,0,j===0?-D:D);U.push(.5,.5);co.push(1,1,1,1);for(let i=0;i<8;i++){const c=j*8+i,e=j*8+(i+1)%8;I.push(...(j===0?[a,e,c]:[a,c,e]));}}
-  const o=raw(g,m,P,I,U,co);o.name='snow-hero-chamfered-ashlar';o.position.set(x,y,z);o.rotation.y=ry;o.rotation.z=(rand()-.5)*.016;return o;
+  for(const j of [0,3]){
+   const a=P.length/3,shade=.96+.02*Math.sin(x*4.2+y*6.1);
+   vert([0,0,j===0?-D:D],shade);
+   for(let i=0;i<8;i++)vert(rings[j][i],shade+.012*Math.sin(i*1.9+x*2.2));
+   for(let i=0;i<8;i++){const c=a+1+i,e=a+1+(i+1)%8;I.push(...(j===0?[a,e,c]:[a,c,e]));}
+  }
+  const o=raw(g,m,P,I,U,co);o.name='snow-hero-chamfered-ashlar';o.metadata={snowHeroAshlar:true,flatDressedFaces:true};o.position.set(x,y,z);o.rotation.y=ry;o.rotation.z=(rand()-.5)*.016;return o;
  }
  function finaleSet(g,L,figure,arch){
   // Arrival to joyful 2026-style painted blue forest, romantic distant
