@@ -25,7 +25,7 @@ await db.exec(`
 `);
 for(let i=0;i<ids.length;i++)await db.query("insert into auth.users(id,email,created_at,email_confirmed_at) values($1,$2,now(),now())",[ids[i],`matchqa${i}@example.invalid`]);
 const migrationDir=new URL('../supabase/migrations/',import.meta.url);
-for(const file of (await readdir(migrationDir)).filter(n=>n.endsWith('.sql')&&n<='20261230223831_fireworks_multiplayer_matches.sql').sort()){
+for(const file of (await readdir(migrationDir)).filter(n=>n.endsWith('.sql')&&n<=(process.env.VK_LEGACY_TEST_MIGRATION_MAX||'20261230223831_fireworks_multiplayer_matches.sql')).sort()){
  try{await db.exec(await readFile(new URL(file,migrationDir),'utf8'));}catch(e){console.error('MIGRATION FAILED',file);throw e;}
 }
 const first=async(sql,args=[])=> (await db.query(sql,args)).rows[0];

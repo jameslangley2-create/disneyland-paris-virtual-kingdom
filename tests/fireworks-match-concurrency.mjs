@@ -58,7 +58,7 @@ try{
  grant usage on schema realtime to authenticated,anon;`);
  for(let i=0;i<users.length;i++)await admin.query('insert into auth.users(id,email,created_at,email_confirmed_at) values($1,$2,now(),now())',[users[i],`concurrency${i}@example.invalid`]);
  const directory=new URL('../supabase/migrations/',import.meta.url);
- for(const file of (await readdir(directory)).filter(n=>n.endsWith('.sql')&&n<='20261230223831_fireworks_multiplayer_matches.sql').sort()){
+ for(const file of (await readdir(directory)).filter(n=>n.endsWith('.sql')&&n<=(process.env.VK_LEGACY_TEST_MIGRATION_MAX||'20261230223831_fireworks_multiplayer_matches.sql')).sort()){
   try{await admin.query(await readFile(new URL(file,directory),'utf8'));}catch(e){console.error('MIGRATION FAILED',file);throw e;}
  }
  await admin.query('update vk_private.online_settings set fireworks_enabled=true,social_enabled=true,fireworks_match_enabled=true');
