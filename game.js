@@ -1,6 +1,6 @@
 import {beginVirtualTexture,compactPosterURL,isLowMemoryScene} from "./models/graphics/low-memory-textures.js?v=1";
 import {buildSmallWorldDistrict} from "./models/small-world/builder.js?v=visualrefresh3";
-import {createSmallWorldRide,SMALL_WORLD_DURATION} from "./models/small-world/ride.js?v=sw5";
+import {createSmallWorldRide,SMALL_WORLD_DURATION} from "./models/small-world/ride.js?v=sw6";
 import {nearSmallWorldBoarding} from "./models/small-world/layout.js?v=wide2";
 import {createFantasylandTwilight} from "./models/fantasyland/twilight.js?v=storybook-safe2";
 import {smallWorldBounds,smallWorldConnection,smallWorldFacade,smallWorldWater,smallWorldGlobe,smallWorldBeds,smallWorldBoarding,smallWorldExit} from "./models/small-world/layout.js?v=wide2";
@@ -27,7 +27,7 @@ import {sirMickeysRoom,sirMickeysSpawn,sirMickeysReturn,nearSirMickeysEntry,near
 import {isFantasyTallHat} from "./models/sir-mickeys/catalogue.js?v=1";
 import {buildTrackedSirMickeysGuide,releaseTrackedSirMickeysGuide} from "./models/sir-mickeys/guide-lifecycle.js?v=1";
 import {buildZoneTrackedGuide,releaseZoneTrackedGuides} from "./models/park-guides/zone-lifecycle.js?v=staged2";
-import {buildMotorsRoom} from "./models/motors/room.js?v=motors1";
+import {buildMotorsRoom} from "./models/motors/room.js?v=vintage-display1";
 import {motorsRoom,motorsSpawn,motorsReturn,nearMotorsEntry,nearMotorsExit,motorsAttendant,motorsBlocks,drawMotorsMap} from "./models/motors/layout.js?v=motors1";
 import {buildCandyPalace} from "./models/candy-palace/room.js?v=price50";
 import {candyRoom,candySpawn,candyReturn,nearCandyEntry,nearCandyExit,candyAttendant,candyBlocks,drawCandyMap} from "./models/candy-palace/layout.js?v=1";
@@ -46,7 +46,7 @@ import {nearbyCastleStory} from "./models/castle/gallery-stories.js?v=1";
 import {castleExteriorReturn,castleTourAction} from "./models/castle/tour-navigation.js?v=hall1";
 import {parkMapBounds,parkMapProjection,mapZoneName,mapHeadingVector} from "./models/park-map.js?v=eastworld1";
 import {grantCharacterMaster,characterMasterJournal} from "./models/character-master/quest.js?v=1";
-import {clothing,kits,owned,equip,buyClothing,slots} from "./wardrobe.js?v=portrait7-sir1";
+import {clothing,kits,owned,equip,buyClothing,slots} from "./wardrobe.js?v=vintage1";
 import {parkBoundaryBlocks,buildParkBoundaryFences} from "./models/main-street/park-boundary.js?v=wide2";
 import {buildParisCastle} from "./models/castle/castle.js?v=rearstone2";
 import {buildFantasylandForecourt} from "./models/fantasyland/forecourt.js?v=visualrefresh3";
@@ -55,7 +55,7 @@ import {piratesRoom,piratesSpawn,piratesReturn,piratesPortal,piratesChests,nearP
 import {createPiratesTreasureUI} from "./ui/pirates-treasure.js?v=1";
 import {pirateHatThumb} from "./models/guest/pirate-treasure-hat-art.js?v=1";
 import {fantasylandBounds,snowWhiteBuilding,snowWhiteEntrance,snowWhiteReturn,nearSnowWhiteEntrance,fantasylandBlocks,fantasylandCameraRadius,castlePassageCameraRadius,fantasylandBuildings,fantasylandBeds,fantasylandGardenBeds,fantasylandBenches,fantasylandCarousel} from "./models/fantasyland/layout.js?v=storybook-safe2";
-import {createSnowWhiteRideAsync} from "./models/snow-white/ride.js?v=parisactor7";
+import {createSnowWhiteRideAsync} from "./models/snow-white/ride.js?v=transition1";
 import {buildCastlePlaza} from "./models/castle/plaza.js?v=iosfront1";
 import {castleApproachBlocks,castlePlazaBeds,castlePlazaBenches,castleBridge} from "./models/castle/plaza-layout.js?v=wide2";
 import {buildLandscapeGround,buildLandscapeBelts,landscapeCameraRadius} from "./models/park-landscape/landscape.js?v=visualrefresh1";
@@ -90,7 +90,7 @@ import {buildHotelLobby,buildLobbyEntrance} from "./models/hotel-lobby/lobby.js?
 import {room as lobbyRoom,roomSpawn,lobbyReturn,lobbyEntry,lobbyBlocks,lobbyEntryBlocks,nearLobbyEntry,nearLobbyExit,indoorCameraRadius,drawLobbyMap} from "./models/hotel-lobby/layout.js?v=map2";
 import { finishEsplanade } from "./esplanade-materials.js?v=iosfront1";
 import {getLanyardVisible,setLanyardVisible} from "./models/guest/rigged/actor.js?v=1";
-import {createExplorer,prepareClassic} from "./avatar.js?v=portrait7";
+import {createExplorer,prepareClassic} from "./avatar.js?v=vintage1";
 import {parkNews,recentParkNews,phoebeReleaseDialogue} from "./models/esplanade/park-news.js?v=phase2-0040";
 import {pavilionClock,newsPoster,standards} from "./models/esplanade/details.js?v=phase2-0040";
 import {amongFlowers} from "./models/esplanade/court.js";
@@ -98,7 +98,7 @@ import {buildAdvertisingBoards,advertisingBlocks,advertisingCameraRadius} from "
 import {buildFountain,fountainRadius} from "./models/esplanade/fontaine.js?v=portrait7-sir1";
 import {buildPinCart,cart} from "./models/pin-cart/cart.js?v=portrait7-sir1";
 import {buildParkGuides,updateParkGuides} from "./models/park-guides/guides.js?v=portrait7-sir1";
-import {phoebeCartoonLook,applyCartoonPhoebe} from "./models/park-guides/cartoon-wardrobe.js?v=portrait7-sir1";
+import {phoebeCartoonLook,applyCartoonPhoebe} from "./models/park-guides/cartoon-wardrobe.js?v=vintage1";
 import {createPhoebeWand} from "./models/park-guides/phoebe-wand.js?v=2";
 import {makeDetailTextures} from "./models/main-street/surface-detail.js?v=1";
 import {street,buildMainStreetGround,streetGroundBlocks} from "./models/main-street/street-ground.js?v=visualrefresh3";
@@ -117,17 +117,17 @@ import {createWorldMusic,inMusicArea} from "./audio/room-music.js?v=fantasytheme
 import {onlineConfig} from "./online/config.js?v=social-profile1";
 import {createAccountController} from "./online/account.js?v=finale7";
 import {localGuestPreviewAllowed,canEnterPark,entryGateView} from "./online/entry-gate.js?v=1";
-import {createSocialPresence} from "./online/social-presence.js?v=portrait7-sir1";
+import {createSocialPresence} from "./online/social-presence.js?v=park-directory1";
 import {roomForWorld,socialGroundY} from "./online/social-rooms.js?v=portrait7-sir1";
-import {createPeerAvatar,normalizePeerAppearance} from "./online/peer-avatar.js?v=portrait7-sir1";
+import {createPeerAvatar,normalizePeerAppearance} from "./online/peer-avatar.js?v=vintage1-sir1";
 import {createFireworksPortraitCache} from "./models/fireworks/portrait-cache-v6.js?v=remixed-0036";
-import {createSocialUI} from "./online/social-ui.js?v=quietfocus1";
+import {createSocialUI} from "./online/social-ui.js?v=park-directory1";
 import {fetchPublicCharacter} from "./online/public-profile.js?v=portrait7-sir1";
-import {createCharacterProfile} from "./ui/character-profile.js?v=portrait7-sir1";
+import {createCharacterProfile} from "./ui/character-profile.js?v=vintage1";
 import {FACE_PRESET_IDS,FACE_PRESET_LABELS,normalizeFacePreset} from "./models/guest/face-presets.js?v=1";
 import {createFacePresetPicker} from "./ui/face-preset-picker.js?v=1";
 import {renderShopCatalogue} from "./ui/emporium-shop.js?v=motors1";
-import {catalogueFor,shopForGuide,outdoorShopPoints,defaultShopTab} from "./ui/shop-catalogue.js?v=portrait7-sir1";
+import {catalogueFor,shopForGuide,outdoorShopPoints,defaultShopTab} from "./ui/shop-catalogue.js?v=vintage1";
 import {pinById,pinArtwork} from "./models/pins/catalogue.js?v=eastworld1";
 import {createPinbook} from "./ui/pinbook.js?v=eastworld1";
 import {normalizeProfile,applyAccountEconomy,createOperationQueue} from "./online/progress.js?v=favpins1";
@@ -161,7 +161,7 @@ if(useGuest||avatarLab==="1"){
   let timer;
   try{
     const mod=await Promise.race([
-      useGuest?import("./models/guest/stylised.js?v=portrait7")
+      useGuest?import("./models/guest/stylised.js?v=vintage1")
               :import("./experiments/anatomical-avatar/anatomical.js"),
       new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error("Avatar loading timed out")),6000);})
     ]);
@@ -1252,7 +1252,7 @@ for(const side of [-1,1]){
       shadows.addShadowCaster(m);
     }
   });
-  player.getChildMeshes().filter(m=>/avatar-(tailored-jacket|head|hair-cap|swept-quiff|forearm|upper-arm|thigh|calf|shoe-upper|shoe-sole|long-lock|royal-cloak|hair-bun|textured-tousle|soft-curl|high-curls|round-ear|tee-sleeve|bare-arm|shorts)|^anatomical-(face|hair-short02|hair-bob02|hair-long01|fitted-crop)$/.test(m.name)).forEach(m=>shadows.addShadowCaster(m));
+  player.getChildMeshes().filter(m=>/avatar-(vintage-tee-body|tailored-jacket|head|hair-cap|swept-quiff|forearm|upper-arm|thigh|calf|shoe-upper|shoe-sole|long-lock|royal-cloak|hair-bun|textured-tousle|soft-curl|high-curls|round-ear|tee-sleeve|bare-arm|shorts)|^anatomical-(face|hair-short02|hair-bob02|hair-long01|fitted-crop)$/.test(m.name)).forEach(m=>shadows.addShadowCaster(m));
   // Fine architectural trim makes the shopfronts read as built structures rather than plain blocks.
   scene.meshes.filter(m=>m.name==="shop-window-lower" || m.name==="window").forEach((m,i)=>{
     const frame=BABYLON.MeshBuilder.CreateBox("window-frame-detail",{width:m.getBoundingInfo().boundingBox.extendSize.x*2+.24,height:m.getBoundingInfo().boundingBox.extendSize.y*2+.24,depth:.12},scene);
@@ -1435,8 +1435,6 @@ function displayAccountStatus(){
     if(note)note.textContent=entry.note;
     titlePortal?.update(entry);
   }
-  const status=el("online-status");
-  if(status){status.hidden=!onlineMode;status.textContent=onlineMode?(accountStatus||"Online"):"";}
 }
 function acceptProfile(raw,{avatar=false}={}){
   const profile=normalizeProfile(raw,{validPin:id=>!!pinById(id),validClothing:id=>Object.hasOwn(clothing,id)});
@@ -1494,7 +1492,7 @@ function startOnlineWorld(){
     socialUI.setEnabled(true);socialUI.setConnection({state:"connecting",zone:null});
     multiplayer=createSocialPresence({client:account.client,user:account.session.user,world,
       rigFactory:(scene,look,onPick,detail)=>createPeerAvatar(scene,look,onPick,{...detail,studio}),
-      onStatus:status=>{const st=status?.state;accountStatus=st==="online"?"Online · "+(status.peers+1)+" nearby":st==="indoors"?"Online · indoors":st==="unavailable"?"Social features unavailable":st==="offline"?"Online · disconnected":"Connecting…";socialUI?.setConnection(status);displayAccountStatus();},
+      onStatus:status=>{const st=status?.state;accountStatus=st==="online"?"Online":st==="indoors"?"Online · indoors":st==="unavailable"?"Social features unavailable":st==="offline"?"Online · disconnected":"Connecting…";socialUI?.setConnection(status);displayAccountStatus();},
       onData:data=>{socialUI?.setEnabled(true);socialUI?.setData(data);},
       onPeer:peer=>{if(worldControlsAvailable()||fireworksUI?.isSocialLobby())socialUI?.showPeer(peer);}
     });
@@ -3348,7 +3346,7 @@ engine.runRenderLoop(()=>{
   // The illustrated title and account form fully cover the 3D scene. Do not
   // burn mobile GPU time rendering the hidden park while signing in.
   const audioDt=Math.min(engine.getDeltaTime()/1000,.25);
-  if(previewEngine||!el("splash-screen").classList.contains("splash-dismissed")){if(publicCharacterProfile?.isOpen())syncWorldSocial(Math.min(audioDt,.05),false);updateEntranceMusic(audioDt);return;}
+  if(previewEngine||!el("splash-screen").classList.contains("splash-dismissed")){if(publicCharacterProfile?.isOpen())syncWorldSocial(Math.min(audioDt,.05),false);else if(worldEntered&&previewEngine)multiplayer?.update({visible:false});updateEntranceMusic(audioDt);return;}
   const dt=Math.min(engine.getDeltaTime()/1000,.05);
   if(fireworksUI?.isOpen()){
     socialUI?.setRooftopHost?.(fireworksUI.isSocialLobby()?fireworksUI.getSocialHost():null);
@@ -3357,9 +3355,9 @@ engine.runRenderLoop(()=>{
   }
   socialUI?.setRooftopHost?.(null);
   if(jungleUI?.isOpen()){syncWorldSocial(0);updateEntranceMusic(audioDt);return;}
-  if(smallWorldSession){if(!document.hidden&&smallWorldSession.phase==="riding")updateSmallWorld(Math.min(engine.getDeltaTime()/1000,.10));updateEntranceMusic(audioDt);return;}
-  if(snowWhiteSession?.phase==="riding"){if(!document.hidden){updateSnowWhite(Math.min(engine.getDeltaTime()/1000,.10));world.scene.render();}updateEntranceMusic(audioDt);return;}
-  if(syncDistrictTransition()){updateEntranceMusic(audioDt);return;}
+  if(smallWorldSession){multiplayer?.update({visible:false});if(!document.hidden&&smallWorldSession.phase==="riding")updateSmallWorld(Math.min(engine.getDeltaTime()/1000,.10));updateEntranceMusic(audioDt);return;}
+  if(snowWhiteSession?.phase==="riding"){multiplayer?.update({visible:false});if(!document.hidden){updateSnowWhite(Math.min(engine.getDeltaTime()/1000,.10));world.scene.render();}updateEntranceMusic(audioDt);return;}
+  if(syncDistrictTransition()){multiplayer?.update({visible:false});updateEntranceMusic(audioDt);return;}
   const forwardInput=(keys.has("w")?1:0)-(keys.has("s")?1:0)+state.moveZ;
   const sideInput=(keys.has("d")?1:0)-(keys.has("a")?1:0)+state.moveX;
   const inputLength=Math.hypot(forwardInput,sideInput);
@@ -3391,7 +3389,7 @@ engine.runRenderLoop(()=>{
     if(!stepBlocked(player.x,nextZ))player.z=nextZ;
     heading=Math.atan2(moveX,moveZ);
   }
-  if(syncDistrictTransition()){updateEntranceMusic(audioDt);return;}
+  if(syncDistrictTransition()){multiplayer?.update({visible:false});updateEntranceMusic(audioDt);return;}
   let turn=0;
   if(heading!==null&&canMove&&!seated){
     // Turn along the shorter arc. Movement and collisions still use the

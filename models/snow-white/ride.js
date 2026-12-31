@@ -1,5 +1,6 @@
 import {SNOW_WHITE_DURATION,SNOW_WHITE_ORIGIN,trackLength,sections,sampleSnowWhite,railSamples} from "./layout.js";
-import {buildSnowWhiteScenery} from "./scenery.js?v=parisactor7";
+import {buildSnowWhiteScenery} from "./scenery.js?v=transition1";
+import {buildSnowTransitions} from "./transitions.js?v=1";
 export {SNOW_WHITE_DURATION,SNOW_WHITE_ORIGIN,sections,sampleSnowWhite,trackLength};
 
 // Construction takes place only when the player boards. Synchronous
@@ -59,6 +60,7 @@ function assembleRide(scene,root,S,{reducedMotion=false,onComplete=()=>{},onAbor
   box(shell,M.black,19.5,5.64,0,53.5,.25,70);
   for(const x of [-6.55,45.55])box(shell,M.black,x,2.7,0,.40,5.5,70);
   for(const z of [-34.8,34.8])box(shell,M.black,19.5,2.7,z,53.5,5.5,.38);
+  const turnLights=buildSnowTransitions(scene,shell,S);
   // Curved rail ribbons and timber ties are original procedural geometry.
   const railMaterial=mat("running-rail","#74747e",.15,.26),guideRail=mat("guide-rail","#343945",.12,.20),tieMaterial=M.darkWood;
   function trackRibbon(offset,width,height,name,material){
@@ -143,7 +145,7 @@ function assembleRide(scene,root,S,{reducedMotion=false,onComplete=()=>{},onAbor
     return {position:new V(x,y+.68,z),yaw:q.yaw,cameraPosition,cameraTarget,sceneId:q.stage.id,sceneTitle:q.stage.title,progress:q.progress,elapsed,duration:SNOW_WHITE_DURATION};
   };
   function place(){
-    current=sampleSnowWhite(elapsed);cart.position.set(current.x,0,current.z);cart.rotation.y=current.yaw;
+    current=sampleSnowWhite(elapsed);for(const t of turnLights)t.light.setEnabled(active&&current.z*t.sign>22.5&&current.x>t.minX-1&&current.x<t.maxX+1);cart.position.set(current.x,0,current.z);cart.rotation.y=current.yaw;
     const idx=sections.findIndex(s=>s.id===current.stage.id);
     // Neighboring stage preload prevents a pop at each curtain/turn. Other
     // show rooms remain disabled while the guest is elsewhere.

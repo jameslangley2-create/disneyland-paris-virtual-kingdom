@@ -18,6 +18,7 @@ export const clothing={
  "motors-caseys-top":["outfitStyle", "caseys all-star", "Casey's All-Star baseball jersey", 95, "#eadcc4"],
  "motors-caseys-trousers":["bottoms", "caseys pinstripe trousers", "Casey's pinstripe trousers", 65, "#eadcc4"],
  "motors-caseys-cap":["hat", "caseys baseball cap", "Casey's All-Star cap", 55],
+ "motors-vintage-mickey-tee":["outfitStyle", "vintage mickey tee", "Vintage Mickey Tee", 150, "#f5f2e9"],
  "sorcerer-fleece":["outfitStyle", "sorcerer fleece", "Sorcerer's Apprentice fleece jacket", 150, "#e6dfd1"],
  ears:["hat","round ears","Classic black ears",70],
  varsity:["outfitStyle","varsity","Navy varsity jacket",105,"#21395c"],

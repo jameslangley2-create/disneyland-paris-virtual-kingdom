@@ -522,3 +522,7 @@
 @media(max-aspect-ratio:4/5){.castle-loading-caption{top:42%;width:min(240px,74vw)}.castle-loading-art{background-size:150% auto;background-position:center bottom}.castle-loading-promo{left:7%;right:7%;bottom:7%;gap:8px}.castle-loading-promo b{font-size:clamp(29px,8vw,39px)}.castle-loading-promo em{font-size:clamp(12px,4vw,19px)}}
 @media(max-height:410px) and (orientation:landscape){.castle-loading-caption{top:42%;padding:13px 15px 11px}.castle-loading-promo{bottom:4%;gap:5px}.castle-loading-promo b{font-size:clamp(26px,4.3vw,39px)}.castle-loading-promo em{font-size:15px}}
 .low-motion .castle-loading-fill{transition:none}@media(prefers-reduced-motion:reduce){.castle-loading-fill{transition:none}}
+
+/* Keep the wallet anchored on the right without the permanent world branding. */
+#game-shell > .topbar{justify-content:flex-end;background:none;}
+#game-shell.emporium-room > .topbar{background:none;}

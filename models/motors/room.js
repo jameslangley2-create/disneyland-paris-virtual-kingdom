@@ -1,3 +1,4 @@
+import {buildVintageMickeyMannequin} from "./vintage-display.js?v=1";
 import {motorsRoom,motorsFixtures} from './layout.js?v=motors1';
 import {motorsBuilder,touringCar,framedText} from './geometry.js?v=motors1';
 // Authored replica-inspired room: real DLP motor showroom heritage retained as
@@ -114,14 +115,16 @@ export function buildMotorsRoom(scene){
   if(table.id==='accessory-table'){for(let j=0;j<3;j++){let x=table.x+(j-1)*.53;cylinder('cream',[x,1.27,table.z],.24,.065);cylinder(garment[next++%garment.length],[x,1.40,table.z],.17,.23,'y',.75);box('brass',x,1.41,table.z+.17,.09,.05,.025);}}
   else{folds(table.x,1.27,table.z,3);folds(table.x,.49,table.z,2);}
  }
- const mn=motorsFixtures.find(f=>f.id==='mannequins');box('oakDark',mn.x,.16,mn.z,2*mn.halfW,.27,2*mn.halfD);
- for(const j of [-1,1]){
-  const x=mn.x+j*.66,z=mn.z;const k=j>0?'navy':'forest';
-  cylinder('brass',[x,.37,z],.28,.10);rod('brass',[x,.37,z],[x,1.07,z],.035);box('black',x-.15,.64,z,.24,.60,.21);box('black',x+.15,.64,z,.24,.60,.21);
-  cylinder(k,[x,1.38,z],.31,.74,'y',1.17);ball('cream',x,1.85,z,.14,.18,.13);
-  for(const a of [-1,1]){rod(k,[x+a*.33,1.68,z],[x+a*.43,1.16,z],.105);ball('cream',x+a*.43,1.15,z,.09);}
-  box('ivory',x,1.61,z+.295,.11,.25,.025);
- }
+ // Featured wearable display. The footprint is unchanged, so the shop's
+ // door, aisle and reachable counter remain clear. Turn the mannequin
+ // towards the central walkway instead of the street-facing wall.
+ const mn=motorsFixtures.find(f=>f.id==='mannequins');
+ cylinder('oakDark',[mn.x,.17,mn.z],.73,.29);cylinder('brass',[mn.x,.035,mn.z],.76,.07);
+ cylinder('brass',[mn.x,.32,mn.z],.75,.05);cylinder('oakDark',[mn.x,.375,mn.z],.69,.06);
+ const vintageDisplay=buildVintageMickeyMannequin(B,scene,root,{x:mn.x,z:mn.z,compact:!!globalThis.window?.matchMedia?.('(pointer: coarse)')?.matches});
+ const teeTag=paint('vintage-tee-placard',512,192,(c,w,h)=>framedText(c,w,h,'VINTAGE MICKEY TEE','150 PARK COINS','#4b3023'));
+ box('brass',mn.x-.731,.18,mn.z,.055,.28,1.08);
+ plane('vintage-tee-placard',mn.x-.766,.18,mn.z,1.02,.24,Math.PI/2,teeTag);
  // Cash desk with glass brass point-of-sale showcase, antique oil/tins/tools.
  box('oakDark',0,.61,-7.4,8.4,1.2,1.44);box('oak',0,1.29,-7.4,8.65,.17,1.58);
  for(let j=0;j<8;j++){box('oak',-3.67+j*1.05,.62,-6.65,.84,.77,.086);box('brass',-3.67+j*1.05,.62,-6.59,.72,.038,.035);}
@@ -135,6 +138,7 @@ export function buildMotorsRoom(scene){
  }
  const clock=paint('reverse-clock',256,256,(c,w,h)=>{c.fillStyle='#f5e4b7';c.fillRect(0,0,w,h);c.strokeStyle='#6a4530';c.lineWidth=12;c.beginPath();c.arc(w/2,h/2,w*.46,0,Math.PI*2);c.stroke();c.textAlign='center';c.textBaseline='middle';c.fillStyle='#3d342b';c.font='bold 21px Georgia';for(let i=1;i<=12;i++){const a=-i*Math.PI/6-Math.PI/2;c.fillText(String(i),w/2+Math.cos(a)*92,h/2+Math.sin(a)*92);}c.strokeStyle='#423428';c.lineWidth=6;c.beginPath();c.moveTo(128,128);c.lineTo(93,72);c.moveTo(128,128);c.lineTo(190,130);c.stroke();});
  plane('reverse-clock',0,3.9,-D+.4,1.35,1.35,Math.PI,clock);
- root.metadata={authored:true,heritage:'1911 touring car showroom',walkable:true,...g.finish(),clothingRacks:3,displayCabinets:2};
+ const batch=g.finish(),display=vintageDisplay.getChildMeshes(),displayVertices=display.reduce((n,m)=>n+m.getTotalVertices(),0),displayTriangles=display.reduce((n,m)=>n+m.getTotalIndices()/3,0);
+ root.metadata={authored:true,heritage:'1911 touring car showroom',walkable:true,...batch,vertices:batch.vertices+displayVertices,triangles:batch.triangles+displayTriangles,vintageDisplayVertices:displayVertices,clothingRacks:3,displayCabinets:2};
  return root;
 }

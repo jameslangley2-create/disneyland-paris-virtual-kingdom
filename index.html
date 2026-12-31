@@ -7,8 +7,8 @@
   <meta name="description" content="Explore Disneyland Paris Virtual Kingdom, a browser-based 3D park world.">
   <title>Disneyland Paris Virtual Kingdom</title>
   <link rel="preload" as="image" href="./ui/portal/welcome.webp">
-  <link rel="stylesheet" href="./style.css?v=vmkpromo1">
-  <link rel="stylesheet" href="./online/social.css?v=rooftophud1">
+  <link rel="stylesheet" href="./style.css?v=park-directory1">
+  <link rel="stylesheet" href="./online/social.css?v=park-directory1">
   <link rel="stylesheet" href="./ui/character-profile.css?v=pinbook2">
   <link rel="stylesheet" href="./ui/pinbook.css?v=2">
   <link rel="stylesheet" href="./ui/emporium-shop.css?v=wikipinart1">
@@ -133,8 +133,7 @@
           <div class="settings-actions"><button id="reset-settings">Restore defaults</button><button id="save-settings">Apply &amp; close</button></div>
         </dialog>
     <span id="fps-label" class="hidden">FPS</span>
-    <header class="topbar"><small id="online-status" class="online-status" hidden role="status"></small>
-      <div class="brand"><span class="brand-mark">✦</span><div><strong>VIRTUAL KINGDOM</strong><small>DISNEYLAND PARIS</small></div></div>
+    <header class="topbar" aria-label="Park wallet">
       <div class="wallet"><span>✧</span><strong id="coin-count">250</strong><small>COINS</small></div>
     </header>
     <button id="mini-map-toggle" class="mini-map-toggle" type="button" aria-expanded="false" aria-controls="mini-map-open" aria-label="Show mini-map"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="m2 5 6-3 8 3 6-3v17l-6 3-8-3-6 3Z M8 2v17 M16 5v17"/></svg><span>Map</span></button>
