@@ -72,8 +72,13 @@ export function buildCastlePlaza(scene,shadows){
  const water=pattern('castle-moat-water',512,512,(c,w,h)=>{const g=c.createLinearGradient(0,0,w,h);g.addColorStop(0,'#3b7987');g.addColorStop(.48,'#76a7ad');g.addColorStop(1,'#4a8b98');c.fillStyle=g;c.fillRect(0,0,w,h);for(let k=0;k<6;k++){const x=(k*109+50)%512,y=(k*137+70)%512,r=85+(k%3)*25,G=c.createRadialGradient(x,y,1,x,y,r);G.addColorStop(0,'rgba(211,226,193,.28)');G.addColorStop(1,'rgba(116,170,174,0)');c.fillStyle=G;c.fillRect(x-r,y-r,r*2,r*2);}for(let i=0;i<120;i++){const x=(i*91+43)%512,y=(i*53+11)%512;c.strokeStyle=i%3?'rgba(222,239,224,.19)':'rgba(30,81,99,.22)';c.lineWidth=1+(i%3)*.6;c.beginPath();c.moveTo(x,y);c.quadraticCurveTo(x+18,y+4,x+38+(i%5)*12,y-2);c.stroke();}});
  for(const side of [-1,1]){
   ground('castle-moat-'+side,side*10.50,-68.75,11.6,5.25,water,.132,5.5);
-  box('rock',side*16.45,.32,-69.0,.9,.52,5.5);
-  for(let i=0;i<8;i++){const x=side*(6.5+i*1.3);ell('rock',x,.09,-71.1,.74,.38,.68,6);}
+  if(side<0)box('rock',side*16.45,.32,-69.0,.9,.52,5.5); // west outer bank uses the bespoke stratified grotto edge
+  for(let i=0;i<8;i++){const x=side*(6.5+i*1.3);
+   // Existing shore rocks must not fill the Dragon's Lair cave mouth. The
+   // new rough rock jambs provide the same waterline at the western path.
+   if(side===1&&Math.abs(x-dragonWestPath.x)<2.1)continue;
+   ell('rock',x,.09,-71.1,.74,.38,.68,6);
+  }
  }
  const bridgeZ=(castleBridge.z0+castleBridge.z1)/2,bridgeD=castleBridge.z0-castleBridge.z1;
  ground('castle-bridge-paving',0,bridgeZ,9.20,bridgeD+.36,paving,.151,4.8);

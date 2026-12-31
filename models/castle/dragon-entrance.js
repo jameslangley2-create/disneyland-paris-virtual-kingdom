@@ -17,8 +17,13 @@ export function buildDragonWestEntrance(scene,parent,{compact=false}={}){
   c.beginPath();c.moveTo(0,y+dy*.7);for(let i=0;i<=12;i++)c.lineTo(i*size/12,y+dy*.7+dy*.16*Math.sin(i*.88+j));c.strokeStyle=j%4===0?'rgba(44,52,46,.35)':'rgba(52,61,49,.17)';c.lineWidth=j%4===0?size/220:size/430;c.stroke();}
  for(let j=0;j<(compact?850:2200);j++){const x=rnd()*size,y=rnd()*size;let a=.025+rnd()*.13;c.fillStyle=j%3?'rgba(53,59,48,'+a+')':'rgba(227,216,187,'+a+')';c.fillRect(x,y,1+rnd()*size/110,1+rnd()*size/190);}
  for(let j=0;j<15;j++){const x=rnd()*size,y=rnd()*size;const sh=c.createRadialGradient(x,y,0,x,y,size*.13);sh.addColorStop(0,j%3?'rgba(56,78,54,.15)':'rgba(190,154,103,.14)');sh.addColorStop(1,'rgba(90,100,70,0)');c.fillStyle=sh;c.fillRect(x-size*.13,y-size*.13,size*.26,size*.26);}
- tex.update();tex.anisotropicFilteringLevel=compact?2:4;
- material('stone','#e0dfd3',tex);material('deep','#555e54',tex);material('floor','#8b8e7b',tex);material('foliage','#617f49').backFaceCulling=false;material('moss','#597449').backFaceCulling=false;material('deadleaf','#998b59');material('wood','#635944');material('iron','#3e453d');material('brass','#ba9b5f');material('amber','#e7bc75',null,'#a8793d');
+ tex.update();tex.wrapU=B.Texture.WRAP_ADDRESSMODE;tex.wrapV=B.Texture.WRAP_ADDRESSMODE;tex.anisotropicFilteringLevel=compact?2:4;
+ material('stone','#e0dfd3',tex);material('deep','#555e54',tex,'#131810');
+ const fs=compact?128:256,ft=new B.DynamicTexture('dragon-grotto-worn-threshold',fs,scene,true),fc=ft.getContext();
+ fc.fillStyle='#b2a898';fc.fillRect(0,0,fs,fs);
+ for(let j=0;j<5;j++)for(let i=-1;i<5;i++){const x=(i+(j%2)*.48)*fs/4,y=j*fs/5,w=fs/4,h=fs/5;fc.fillStyle=['#a99e8f','#b9ae9a','#aaa491','#b4aa98'][(i+j+12)%4];fc.fillRect(x+1,y+1,w-2,h-2);fc.fillStyle='rgba(75,65,52,.18)';fc.fillRect(x+1,y+h-3,w-2,1);}
+ for(let j=0;j<400;j++){fc.fillStyle=j%2?'rgba(80,69,54,.08)':'rgba(245,231,204,.14)';fc.fillRect((j*67)%fs,(j*39)%fs,1+j%3,1);}
+ ft.update();ft.wrapU=B.Texture.WRAP_ADDRESSMODE;ft.wrapV=B.Texture.WRAP_ADDRESSMODE;material('floor','#b3b09f',ft);material('foliage','#617f49').backFaceCulling=false;material('moss','#597449').backFaceCulling=false;material('canopy','#547447');material('canopyDark','#405f3c');material('deadleaf','#998b59');material('wood','#635944');material('iron','#3e453d');material('brass','#ba9b5f');material('amber','#e7bc75',null,'#a8793d');
  const buckets=new Map();function bucket(k){if(!buckets.has(k))buckets.set(k,{p:[],i:[],uv:[],n:[],co:[]});return buckets.get(k);}
  // Flat planar facets with coherent projection per connected face. Every
  // triangle uses its own normal; no crushed interpolation on rock seams.
@@ -47,20 +52,32 @@ export function buildDragonWestEntrance(scene,parent,{compact=false}={}){
  // dark mossy stone textured in depth, rather than a front-facing void.
  const center=world([0,1.60,-2.91]);for(let i=0;i<Inner.length-1;i++)tri('deep',[Inner[i],Inner[i+1],center],.48+rnd()*.12);
  tri('deep',[Inner.at(-1),Inner[0],center],.55);
- quad('floor',layer[0][0],Inner[0],Inner.at(-1),layer[0].at(-1),.85,'xz');
+ const bottomRings=[layer[0],Middle,Inner];
+ for(let j=0;j<bottomRings.length-1;j++){const a=bottomRings[j],b=bottomRings[j+1];quad('floor',[a[0][0]-.025,.165,a[0][2]],[b[0][0]-.025,.165,b[0][2]],[b.at(-1)[0]+.025,.165,b.at(-1)[2]],[a.at(-1)[0]+.025,.165,a.at(-1)[2]],.85-j*.14,'xz');}
+ // Rear wall is curved around the floor; close the tiny triangular base
+ // with the same worn limestone so no grass or water can show through.
+ quad('floor',[Inner[0][0]-.025,.165,Inner[0][2]],[Inner[0][0]-.025,.165,center[2]],[Inner.at(-1)[0]+.025,.165,center[2]],[Inner.at(-1)[0]+.025,.165,Inner.at(-1)[2]],.56,'xz');
+ // A thin flush limestone sill bridges the final 12cm from the existing
+ // paving to the cave reveal. It remains beyond the movement boundary.
+ quad('floor',[wx-1.51,.166,path.z1+.056],layer[0][0],layer[0].at(-1),[wx+1.51,.166,path.z1+.056],.95,'xz');
  // Closed angular rocks used for bedding, contour steps and weathered
  // outcrops. Project the visible facets coherently; no sphere "boulders".
- function rock(x,y,z,w,h,d,shade=.9){const rings=[[.84,0],[1,.18],[.96,.33],[.78,.44],[.88,.60],[.60,.78],[.55,.93],[.32,1]],N=compact?7:9,phase=rnd()*.4,f=Array.from({length:N},()=>.82+rnd()*.17),P=rings.map(([s,H],j)=>Array.from({length:N},(_,i)=>{const t=i*2*Math.PI/N+phase;return[x+w*.5*s*f[i]*Math.cos(t),y+h*H+(j===0?0:(rnd()-.5)*h*.055),z+d*.5*s*f[i]*Math.sin(t)];}));
+ function rock(x,y,z,w,h,d,shade=.9){const rings=[[.92,0],[1,.18],[.92,.34],[.94,.48],[.80,.65],[.69,.83],[.37,1]],N=compact?7:9,phase=rnd()*.4,f=Array.from({length:N},()=>.78+rnd()*.21),P=rings.map(([s,H],j)=>{const offX=j===0?0:(rnd()-.5)*w*.16,offZ=j===0?0:(rnd()-.5)*d*.18;return Array.from({length:N},(_,i)=>{const t=i*2*Math.PI/N+phase,skew=.90+rnd()*.12;return[x+offX+w*.5*s*f[i]*skew*Math.cos(t),y+h*H+(j===0?0:(rnd()-.5)*h*.065),z+offZ+d*.5*s*f[i]*skew*Math.sin(t)];});});
   for(let j=0;j<P.length-1;j++)for(let i=0;i<N;i++){const q=(i+1)%N;quad('stone',P[j][i],P[j][q],P[j+1][q],P[j+1][i],shade*(.78+rnd()*.22),Math.abs(Math.cos((i+.5)*2*Math.PI/N+phase))>.72?'zy':'xy');}
   const cap=[x,y+h*.99,z];for(let i=0;i<N;i++)tri('stone',[P.at(-1)[i],P.at(-1)[(i+1)%N],cap],shade*.95,'xz');}
  // Interlocking abutments at sides of the opening; horizontal strata
  // overlap the broader wall, and the arch remains free of any protrusion.
- for(const [x,y,z,w,h,d,s] of [[10.75,.05,-71.88,2.45,2.1,2.4,.98],[11.18,1.42,-72.05,2.25,2.4,1.9,.99],[11.62,3.23,-72.25,2.0,2.45,1.7,1],[12.1,4.95,-73.12,2.35,1.85,1.45,.96],[16.31,.05,-71.35,1.55,2.25,2.15,.93],[16.40,1.54,-72.15,1.60,2.30,1.75,.96],[16.15,3.22,-73.10,1.65,1.7,1.6,.98],[17.45,.05,-72.72,2.4,1.6,2.8,.94],[17.77,.06,-74.32,2.4,2.3,2.4,.9]])rock(x,y,z,w,h,d,s);
+ for(const [x,y,z,w,h,d,s] of [[10.75,.05,-71.88,2.70,1.9,2.4,.98],[11.18,1.42,-72.05,2.45,1.75,1.9,.99],[11.62,2.88,-72.40,2.2,1.8,1.7,1],[12.1,4.38,-73.12,2.35,1.50,1.45,.96],[16.31,.05,-71.35,1.55,2.25,2.15,.93],[16.40,1.54,-72.15,1.60,2.30,1.75,.96],[16.15,3.22,-73.10,1.65,1.7,1.6,.98],[17.45,.05,-72.72,2.4,1.6,2.8,.94],[17.77,.06,-74.32,2.4,2.3,2.4,.9]])rock(x,y,z,w,h,d,s);
+ // Low stratified stone at the old moat's outer edge, in place of the
+ // straight featureless retaining box. Entirely beyond the existing walk.
+ for(let i=0;i<5;i++)rock(16.43,.035,-66.75-i*.88,.86,.40+(i%2)*.12,1.12,.96);
  // A low descending rockwork bank screens the unstreamed background along
  // an already non-walkable moat edge, not a new zone or collision change.
  for(const t of [[18.7,0,-74.8,3.2,1.3,3.0],[19.5,0,-77.0,3.6,2.0,3.2],[17.9,0,-78.5,3.4,2.5,3.3]])rock(...t,.85);
  const meshes=new Map();function add(m,k,x,y,z){m.position.set(x,y,z);m.parent=root;m.material=mat[k];m.isPickable=false;m.receiveShadows=true;if(!meshes.has(k))meshes.set(k,[]);meshes.get(k).push(m);return m;}
  function box(k,x,y,z,w,h,d){return add(M.CreateBox('dragon-grotto-'+k,{width:w,height:h,depth:d},scene),k,x,y,z);}
+ function shrub(k,x,y,z,rx,ry,rz){const m=add(M.CreateSphere('dragon-grotto-'+k,{diameter:1,segments:compact?3:4},scene),k,x,y,z);m.scaling.set(2*rx,2*ry,2*rz);m.rotation.y=rnd()*Math.PI;return m;}
+
  function rod(k,a,b,r){const A=V.FromArray(a),D=V.FromArray(b).subtract(A);const m=add(M.CreateCylinder('dragon-grotto-'+k,{height:D.length(),diameter:2*r,tessellation:8},scene),k,...A.add(D.scale(.5)).asArray());m.rotationQuaternion=B.Quaternion.FromUnitVectorsToRef(V.Up(),D.normalize(),new B.Quaternion());return m;}
  // Small clumps of native-looking evergreen plants follow actual ledges,
  // never encroach on the interaction rectangle or hide the mouth/sign.
@@ -70,9 +87,19 @@ export function buildDragonWestEntrance(scene,parent,{compact=false}={}){
    tri(k,[base,L,mid],shade);tri(k,[L,tip,mid],shade);tri(k,[base,mid,R],shade*.90);tri(k,[R,mid,tip],shade*.90);
   }
  }
+ // Grounded, layered evergreens close the view around the existing outer
+ // rock bank without building the unloaded Fantasyland courtyard behind it.
+ // Each silhouette uses a few coarse compact meshes plus detailed fronds.
+ for(const [x,y,z,r] of [[17.68,.94,-72.95,.85],[19.05,1.28,-74.78,1.05],[19.65,1.52,-77.10,1.15],[18.13,1.84,-78.50,1.1],[20.18,.12,-74.5,1.25]]){
+  shrub('canopyDark',x,y+r*.28,z,r*.68,r*.46,r*.52);
+  for(let i=0;i<5;i++){const a=i*2.399963;shrub(i%2?'canopy':'canopyDark',x+Math.cos(a)*r*.46,y+r*(.30+.20*(i%2)),z+Math.sin(a)*r*.42,r*.42,r*.36,r*.41);}
+ }
  // Bracket lanterns mounted to the actual cave jambs, not floating in its
  // center. Their emissive faces avoid adding a real point light on mobile.
  for(const side of [-1,1]){const x=wx+side*1.69,z=front-.03;box('iron',x,2.27,z-.09,.18,.42,.08);rod('iron',[x,2.39,z],[x,2.39,z+.21],.035);rod('iron',[x,2.39,z+.21],[x,2.18,z+.21],.026);box('amber',x,2.02,z+.20,.19,.30,.16);box('iron',x,1.84,z+.2,.25,.055,.22);box('iron',x,2.19,z+.20,.26,.075,.22);for(const sx of [-1,1])for(const sz of [-1,1])rod('iron',[x+sx*.10,1.86,z+.2+sz*.085],[x+sx*.10,2.16,z+.2+sz*.085],.014);}
+ // A pair of tiny amber markers further inside gives the recess actual
+ // visual depth and direction. They are decorative, never interactive.
+ for(const side of [-1,1]){const x=wx+side*1.22,z=front-1.52;box('iron',x,1.58,z,.12,.29,.10);box('amber',x-side*.075,1.58,z+.03,.10,.16,.11);box('iron',x-side*.075,1.48,z+.03,.14,.035,.14);box('iron',x-side*.075,1.68,z+.03,.14,.035,.14);}
  function sign(name,x,y,z,w,h,subtitle){
   const t=new B.DynamicTexture('dragon-grotto-'+name+'-art',{width:compact?512:768,height:compact?160:240},scene,true),ct=t.getContext(),W=t.getSize().width,H=t.getSize().height;
   ct.fillStyle='#263f36';ct.fillRect(0,0,W,H);ct.strokeStyle='#ae955d';ct.lineWidth=W*.014;ct.strokeRect(W*.027,H*.08,W*.946,H*.84);ct.strokeStyle='#d6c48c';ct.lineWidth=W*.004;ct.strokeRect(W*.044,H*.13,W*.912,H*.74);ct.fillStyle='#eee0b4';ct.textAlign='center';ct.textBaseline='middle';ct.font='bold '+Math.round(W*.069)+'px Georgia';ct.fillText('LA TANIÈRE DU DRAGON',W/2,H*.40,W*.85);ct.font=Math.round(W*.039)+'px Georgia';ct.fillText(subtitle,W/2,H*.72,W*.84);t.update();const sm=new B.StandardMaterial('dragon-grotto-'+name,scene);sm.diffuseTexture=t;sm.emissiveColor.set(.20,.17,.10);sm.specularColor.set(.04,.04,.04);sm.backFaceCulling=false;
