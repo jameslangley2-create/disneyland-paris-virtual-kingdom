@@ -37,7 +37,7 @@ let totalNormal=0,totalSafe=0;
 for(const [label,build,textures] of cases){
  let shapes;
  for(const safe of [false,true]){
-  const e=new B.NullEngine(),s=new B.Scene(e);s.metadata={vkLowMemory:safe};
+  const e=new B.NullEngine();e.getCaps().maxTextureSize=8192;Object.defineProperty(e,'needPOTTextures',{value:false,configurable:true});const s=new B.Scene(e);s.metadata={vkLowMemory:safe};
   const r=await build(s);assert(r,label+' missing');
   const vertices=s.meshes.reduce((n,m)=>n+m.getTotalVertices(),0);
   const results=[];
@@ -60,7 +60,7 @@ assert(totalSafe<totalNormal*.65,'targeted front texture savings insufficient');
 console.log('PASS authored mobile texture budget',JSON.stringify({targetedNormalMiB:+(totalNormal/1048576).toFixed(2),targetedSafeMiB:+(totalSafe/1048576).toFixed(2),savedMiB:+((totalNormal-totalSafe)/1048576).toFixed(2)}));
 // The former boot-resident hotel interior now uses the ordinary scoped room
 // allocator. Repeated mobile visits must release all resources exactly.
-const e=new B.NullEngine(),s=new B.Scene(e);s.metadata={vkLowMemory:true};
+const e=new B.NullEngine();e.getCaps().maxTextureSize=8192;Object.defineProperty(e,'needPOTTextures',{value:false,configurable:true});const s=new B.Scene(e);s.metadata={vkLowMemory:true};
 const keys=['meshes','materials','textures','geometries','transformNodes','lights'],metrics=()=>Object.fromEntries(keys.map(k=>[k,s[k].length]));
 const base=metrics(),room={root:null,build:()=>buildHotelLobby(s)};
 for(let i=0;i<3;i++){loadShopRoom(s,room);assert(room.root&&!room.root.isEnabled());room.root.setEnabled(true);assert(room.root.isEnabled());const verts=s.meshes.reduce((n,m)=>n+m.getTotalVertices(),0);assert(verts>0);console.log('hotel scoped visit',i+1,verts,metrics());unloadShopRoom(s,room);assert(room.root===null);assert.deepEqual(metrics(),base);}
