@@ -12,7 +12,7 @@ export function createEmporiumFacadeArt({box,ball,cyl,rod,polygon,quad,rectPts,f
  const glyphs=compact?compactGlyphs:desktopGlyphs;
  const counts={marquees:0,raisedLetters:0,borderBulbs:0,verticalFaces:0,stainedGlassBays:0,verandahLacePanels:0};
  const copper='#774737',darkGold='#79501f',gold='#c69b48',red='#a84157',redShadow='#7e2b43',cream='#fff1d2',wood='#7e3e36',woodHi='#b07156',lead='#343d3e';
- const tx=x=>(x-CROP[0])/CROP[2],ty=y=>1-(y-CROP[1])/CROP[3];
+ const clampUV=v=>Math.max(0,Math.min(1,v)),tx=x=>clampUV((x-CROP[0])/CROP[2]),ty=y=>clampUV(1-(y-CROP[1])/CROP[3]);
  function letter(f,g,map,uv,d,depth){
   // Top surface mapped directly to the exact photographic letter face.
   for(const [x0,y0,x1,y1] of g.rects){
@@ -39,7 +39,7 @@ export function createEmporiumFacadeArt({box,ball,cyl,rod,polygon,quad,rectPts,f
   counts.borderBulbs++;
  }
  function horizontal(f,u,y,w,h,d){
-  const map=(x,Y)=>[u+w*.5-tx(x)*w,y-h*.5+ty(Y)*h],uv=(x,Y)=>[(u+w*.5-x)/w,(Y-y+h*.5)/h];
+  const map=(x,Y)=>[u+w*.5-tx(x)*w,y-h*.5+ty(Y)*h],uv=(x,Y)=>[clampUV((u+w*.5-x)/w),clampUV((Y-y+h*.5)/h)];
   // Actual red painted timber enclosure; not a transparent floating frame.
   box(f,'plain',redShadow,u,y,d-.065,w+.025,h+.025,.125);
   box(f,'plain',red,u,y,d-.024,w+.012,h+.010,.055);
