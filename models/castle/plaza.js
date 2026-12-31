@@ -103,7 +103,6 @@ export function buildCastlePlaza(scene,shadows){
  // seam; no extra width is added to the playable/collision corridor.
  box('stoneShadow',DP.x,.095,(DP.z0+DP.z1)/2,DP.halfW*2-.025,.13,DP.z0-DP.z1+.15);
  ground('dragon-west-paved-walk',DP.x,(DP.z0+DP.z1)/2,DP.halfW*2,DP.z0-DP.z1+.12,paving,.165,3);
- ground('dragon-west-approach-apron',DP.x,-64.71,DP.halfW*2,1.0,paving,.164,3);
  for(const side of [-1,1]){
   const x=DP.x+side*DP.halfW;
   // Lower weathered parapet with individual capstones; ornamented posts

@@ -19,7 +19,12 @@ export function buildParisCastle(scene,shadows,{tourReady=false,walkThrough=fals
    if(kind==='diamondSlate'){c.strokeStyle='rgba(225,210,164,.35)';c.lineWidth=2;for(let x=-n;x<n*2;x+=n/4){c.beginPath();c.moveTo(x,0);c.lineTo(x+n,n);c.stroke();c.beginPath();c.moveTo(x+n,0);c.lineTo(x,n);c.stroke();}}
   }else if(kind==='limestone'){c.fillStyle='#e1ded3';c.fillRect(0,0,n,n);for(let i=0;i<1600;i++){const l=155+rnd()*90;c.fillStyle='rgba('+l+','+l+','+(l-4)+',.10)';c.fillRect(rnd()*n,rnd()*n,1+rnd()*2.5,1+rnd()*1.8);}}
   else if(kind==='wood'){c.fillStyle='#d4c9b5';c.fillRect(0,0,n,n);for(let x=0;x<n;x+=4){c.strokeStyle='rgba(74,46,28,'+(.045+rnd()*.12)+')';c.beginPath();c.moveTo(x,0);c.bezierCurveTo(x+2,n*.35,x-3,n*.59,x+1,n);c.stroke();}for(let x=0;x<n;x+=n/7){c.fillStyle='rgba(50,33,23,.23)';c.fillRect(x,0,1.3,n);}}
-  else if(kind==='rock'){c.fillStyle='#c0c1b8';c.fillRect(0,0,n,n);for(let i=0;i<1100;i++){let l=148+rnd()*93;c.fillStyle='rgba('+l+','+(l-3)+','+(l-7)+',.13)';c.fillRect(rnd()*n,rnd()*n,1+rnd()*5,1+rnd()*3);}for(let i=0;i<23;i++){const x=rnd()*n,y=rnd()*n;c.strokeStyle='rgba(58,62,53,.12)';c.lineWidth=.8;c.beginPath();c.moveTo(x,0);c.lineTo(x+7,y);c.lineTo(x-3,n);c.stroke();}}
+  else if(kind==='rock'){c.fillStyle='#c0c1b8';c.fillRect(0,0,n,n);for(let i=0;i<1100;i++){let l=148+rnd()*93;c.fillStyle='rgba('+l+','+(l-3)+','+(l-7)+',.13)';c.fillRect(rnd()*n,rnd()*n,1+rnd()*5,1+rnd()*3);}for(let i=0;i<23;i++){const x=rnd()*n,y=rnd()*n;c.strokeStyle='rgba(58,62,53,.12)';c.lineWidth=.8;c.beginPath();c.moveTo(x,0);c.lineTo(x+7,y);c.lineTo(x-3,n);c.stroke();}
+   // Muted consistent rock strata integrate the retained adjacent crags
+   // with the bespoke dragon grotto and soften their otherwise bare faces.
+   // Deterministic curves consume no random samples used by the architecture.
+   for(let j=0;j<18;j++){const y=j*n/18;c.beginPath();c.moveTo(0,y);for(let i=1;i<=12;i++)c.lineTo(i*n/12,y+n*.012*Math.sin(i*.78+j*.6));c.strokeStyle=j%4===0?'rgba(57,69,58,.19)':'rgba(82,92,73,.09)';c.lineWidth=j%4===0?1.4:.65;c.stroke();c.beginPath();c.moveTo(0,y+2);for(let i=1;i<=12;i++)c.lineTo(i*n/12,y+2+n*.012*Math.sin(i*.78+j*.6));c.strokeStyle='rgba(245,233,208,.14)';c.lineWidth=.8;c.stroke();}
+  }
   t.update();t.wrapU=B.Texture.WRAP_ADDRESSMODE;t.wrapV=B.Texture.WRAP_ADDRESSMODE;t.anisotropicFilteringLevel=compact?2:4;return t;
  }
  mat('stone',tex('ashlar',512));mat('pink',tex('pinkAshlar',256));mat('trim',tex('limestone',128));mat('roof',tex('slate',512));mat('roofPattern',tex('diamondSlate',512));mat('plain');mat('metal');mat('gold');mat('wood',tex('wood',128));mat('rock',tex('rock',256));mat('lamp',null,[.38,.26,.11]);
@@ -129,7 +134,11 @@ export function buildParisCastle(scene,shadows,{tourReady=false,walkThrough=fals
  ]){
   // The independent scenic grotto now replaces these front rock chunks.
   // They would otherwise fill its tunnel; keep them in the closed fallback.
-  if(walkThrough&&((x===14.2&&z===-72.9)||(x===12.0&&z===-73.8)||(x===14.15&&z===-76.1)))continue;
+  if(walkThrough&&((x===14.2&&z===-72.9)||(x===12.0&&z===-73.8)||(x===14.15&&z===-76.1))){
+   // Consume the same deterministic samples as the old crag so all
+   // unrelated castle rockwork and later architecture stay identical.
+   for(let j=0;j<(compact?12:16);j++)rnd();continue;
+  }
   crag(x,z,w,d,h,i);
  }
  // Broad, closed masonry fortress base. Recessed pointed great arch at the
