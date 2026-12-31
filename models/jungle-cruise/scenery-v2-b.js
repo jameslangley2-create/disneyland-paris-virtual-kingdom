@@ -1,0 +1,430 @@
+// Jungle Cruise V2 private-playtest scenery: authored, in-world 3D tableaux.
+// The protocol's river/animal coordinates are authoritative. All large scenery
+// lives on the banks; no baked reference screenshots, audio, or static backdrops.
+import {createJungleArtKit} from "./scenery-v2-helpers.js";
+
+const PI=Math.PI, TAU=PI*2;
+const layouts={
+ temple:{length:32,bends:[0,-2.1,-1,1.2,0],halfWidth:4.3,bankPalette:"temple"},
+ tent:{length:32,bends:[0,1.7,.8,-1.5,0],halfWidth:5,bankPalette:"tent"},
+ safari:{length:32,bends:[0,-1.2,.8,2,0],halfWidth:5.2,bankPalette:"safari"},
+};
+// Theme light suggestions, to be applied by the renderer, not duplicate lights.
+export const sceneryBLighting=Object.freeze({
+ temple:{ambient:"#c99ca7",sun:"#ffb270",ground:"#754f42",river:"#72584a",fog:"#4c3745",intensity:.84},
+ tent:{ambient:"#b4d6d9",sun:"#ffdf9d",ground:"#3e604d",river:"#237d82",fog:"#293b53",intensity:1.00},
+ safari:{ambient:"#e5d3ad",sun:"#ffe2a5",ground:"#8b6a3f",river:"#2b9c91",fog:"#a38061",intensity:1.10},
+});
+function random(seed){let s=seed;return()=>((s=Math.imul(s,1664525)+1013904223>>>0)/4294967296);}
+function centreAt(x,L){const p=Math.max(0,Math.min(3.9999,4*x/L.length));const i=Math.floor(p);return L.bends[i]+(L.bends[i+1]-L.bends[i])*(p-i);}
+function sceneThemeName(n){return n==="temple"||n==="tent"||n==="safari"?n:null;}
+
+export function buildSceneB(scene,name,options={}){
+ name=sceneThemeName(name);
+ if(!name)throw Error("Unknown Jungle scenery B scene");
+ const B=globalThis.BABYLON,quality=options.quality??1,compact=quality<.9||options.compact===true;
+ const L=layouts[name],seed=options.seed??{temple:527,tent:761,safari:419}[name];
+ const rng=random(seed);
+ const k=createJungleArtKit(scene,{quality,name:"jungle-v2-"+name,seed});
+ const {root,mat,node,V,box,ellipsoid,cylinder,tube,custom}=k;
+ const Anim=k.addAnimation,extraTextures=new Map();
+ function material(n,hex,{texture,spec=.06,emit=0,alpha=1,backFace=true}={}){
+  const m=k.material(n,hex,spec,emit,{alpha,twoSided:!backFace});
+  if(texture){
+   const shared={rock:mat.rock.diffuseTexture,wood:mat.wood.diffuseTexture,soil:mat.earth.diffuseTexture,leaf:mat.leafMid.diffuseTexture}[texture];
+   if(shared)m.diffuseTexture=shared;
+   else {try{let tex=extraTextures.get(texture);if(!tex){tex=k.ownTexture(new B.Texture(new URL("./materials/"+texture+".webp",import.meta.url).href,scene));tex.anisotropicFilteringLevel=compact?2:4;extraTextures.set(texture,tex);}m.diffuseTexture=tex;}catch{}}
+  }
+  return m;
+ }
+ const sandstone=[
+  material("weathered-grey-stone","#a3917a",{texture:"rock",spec:.06}),
+  material("sunset-stone","#b38f69",{texture:"rock",spec:.05}),
+  material("charcoal-stone","#776d69",{texture:"rock",spec:.04}),
+  material("mossy-stone","#6e7755",{texture:"rock",spec:.045}),
+  material("rose-stone","#b08b75",{texture:"rock",spec:.05}),
+ ];
+ const warm=[material("saffron-rock","#b99a69",{texture:"rock"}),material("clay-rock","#97734b",{texture:"rock"}),material("granite-warm","#b6b3a0",{texture:"rock"})];
+ const stucco=material("abas-stone","#5b4034",{texture:"rock",spec:.04});
+ const timber=material("field-teak","#97774b",{texture:"wood",spec:.08});
+ const fadedTimber=material("faded-teak","#c19c61",{texture:"wood",spec:.07});
+ const canvas=material("khaki-canvas","#c8af74",{texture:"v2-b/canvas",spec:.045,backFace:false});
+ const canvasShade=material("dark-canvas","#88764c",{texture:"v2-b/canvas",spec:.03,backFace:false});
+ const canvasLight=material("ivory-canvas-seam","#e1c58e",{spec:.07});
+ const ochre=material("ochre-clay","#ae885d",{texture:"soil"});
+ const goldGrass=material("savanna-grass","#c0a458",{spec:.027,backFace:false});
+ const paleGrass=material("pale-grass","#dbbc72",{spec:.035,backFace:false});
+ const deepGrass=material("green-grass-blades","#688343",{spec:.04,backFace:false});
+ const copper=material("bronze-copper","#986542",{spec:.38});
+ const brass=mat.brass,wood=mat.wood,woodDark=mat.woodDark,rope=mat.rope;
+ const flameAmber=material("amber-lantern-glass","#ffbc59",{spec:.08,emit:.75});
+ const flameCore=material("lantern-fire","#ffeb95",{spec:.06,emit:1});
+ const lanternGlass=material("field-glass","#ffc36c",{alpha:.83,emit:.28,backFace:false});
+ const navy=material("blue-field-blanket","#557d81",{texture:"v2-b/canvas"});
+ const paper=material("old-field-map","#dfc790",{spec:.025});
+ const iron=mat.iron,black=material("deep-shadow","#262721",{spec:.02});
+ const waterFall=name==="temple"?material("amber-falling-water","#e88d57",{alpha:.71,emit:.14,backFace:false})
+ :material("cascade-blue","#89ddd1",{alpha:.83,emit:.25,backFace:false});
+ const ffoam=material("foamy-cascade","#e4f2dd",{alpha:.64,emit:.22,backFace:false});
+ const leafGold=mat.leafGold||goldGrass,leafMid=mat.leafMid,leafLight=mat.leafLight,leafDeep=mat.leafDeep;
+ const stoneTex=mat.rock;
+ const Y=(x,z)=>k.bankY(x,z,L);
+ const Z=(x,side,dist)=>centreAt(x,L)+side*(L.halfWidth+dist);
+ function block(n,x,y,z,w,h,d,i=0,p=root,yaw=0){return box(n,x,y,z,w,h,d,sandstone[(i+5)%5],p,yaw);}
+ function setRotation(m,rx=0,ry=0,rz=0){m.rotation.set(rx,ry,rz);return m;}
+ function group(n,x,y,z){const p=node(n,root);p.position.set(x,y,z);return p;}
+ function bankNode(n,x,side,offset){let z=Z(x,side,offset);return group(n,x,Y(x,z),z);}
+ // Ribbons and curved solid panels; both sides receive actual lighting.
+ function ribbon(n,path,width,material,p=root,axis="x"){
+  const pp=[],uv=[],ix=[];
+  for(let j=0;j<path.length;j++){const [x,y,z]=path[j],w=(typeof width==="number"?width:width[j])/2;
+   if(axis==="z")pp.push(x,y,z-w,x,y,z+w);else pp.push(x-w,y,z,x+w,y,z);
+   uv.push(0,j/(path.length-1),1,j/(path.length-1));if(j){let a=j*2-2,b=j*2;ix.push(a,b,a+1,a+1,b,b+1);}}
+  return custom(n,pp,ix,material,p,uv);
+ }
+ function groundPatch(n,x,z,w,d,material,color=1){
+  const points=[],idx=[],uv=[],rows=5,cols=5;
+  for(let j=0;j<=rows;j++)for(let i=0;i<=cols;i++){let px=x+(i/cols-.5)*w,pz=z+(j/rows-.5)*d;
+   points.push(px,Y(px,pz)+.022,pz);uv.push(px*.28,pz*.28);}
+  for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){let a=j*(cols+1)+i,b=a+cols+1;idx.push(a,b,a+1,a+1,b,b+1);}
+  return custom(n,points,idx,material,root,uv);
+ }
+ function lantern(n,x,y,z,p,scale=1,stone=false){
+  const q=node(n,p);q.position.set(x,y,z);q.scaling.setAll(scale);
+  const m=stone?copper:iron;
+  cylinder("lantern-bottom",0,.10,0,.11,.37,.29,m,q,10);
+  cylinder("glass-amber",0,.32,0,.39,.25,.23,lanternGlass,q,12);
+  cylinder("lantern-cap",0,.58,0,.15,.33,.09,m,q,10);
+  const loop=tube("carry-handle",[[0,.65,-.08],[0,.80,-.10],[0,.87,0],[0,.80,.10],[0,.65,.08]],.025,m,q,{sides:6});
+  for(let j=0;j<4;j++){let a=j*PI/2;box("lantern-frame",Math.cos(a)*.14,.33,Math.sin(a)*.14,.038,.42,.038,m,q);}
+  ellipsoid("glowing wick",0,.27,0,.12,.19,.12,flameCore,q,9);
+  return q;
+ }
+ function fieldLamp(x,z,h=1.65){
+  const p=group("field-lantern",x,Y(x,z),z);
+  tube("bent-pole",[[0,0,0],[0,h,0],[.13,h+.10,0],[.42,h+.1,0]],.052,woodDark,p,{sides:7});
+  lantern("hanging-camp-lamp",.40,h-.58,0,p,.81);
+ }
+ function crate(x,y,z,w=.65,h=.53,d=.54,p=root,yaw=0){
+  const q=node("expedition wooden crate",p);q.position.set(x,y,z);q.rotation.y=yaw;
+  box("crate-core",0,h/2,0,w,h,d,timber,q);
+  for(let side of [-1,1]){
+   for(let j=0;j<2;j++){let yy=.075+j*(h-.15);box("crate-timber-band",0,yy,side*(d*.5+.015),w+.04,.10,.055,woodDark,q);}
+   for(let i=0;i<2;i++){let xx=(-.5+i)*w*.83;box("crate-upright-band",xx,h*.5,side*(d*.5+.025),.10,h+.03,.06,fadedTimber,q);}
+   const m=box("diag-crate-strut",0,h*.5,side*(d*.5+.036),.08,Math.hypot(w*.80,h*.7),.065,woodDark,q);m.rotation.z=side*.68;
+  }
+  for(let j=0;j<4;j++)box("crate-planked-lid",0,h+.02,-d*.37+j*d*.25,w+.015,.045,d*.22,fadedTimber,q);
+  return q;
+ }
+ function trunk(x,y,z,w=.8,p=root,yaw=0){
+  const q=node("field luggage",p);q.position.set(x,y,z);q.rotation.y=yaw;
+  box("travel-trunk",0,.25,0,w,.43,.49,woodDark,q);
+  ellipsoid("leather-domed-cap",0,.49,0,w,.22,.48,timber,q,10);
+  for(let x of [-w*.33,w*.33])box("leather-strap",x,.28,-.258,.095,.47,.04,brass,q);
+  box("brass-latch",0,.30,-.274,.16,.16,.08,brass,q);
+  tube("carry-loop",[[-.14,.32,-.30],[-.1,.21,-.32],[.1,.21,-.32],[.14,.32,-.30]],.03,woodDark,q,{sides:6});
+ }
+ // Wave strips end at water edge, never inside the navigable channel.
+ function cascade(x,z,height,width,side=1){
+  const p=group("bank cascade",x,0,z);
+  p.metadata={noBatch:true};
+  for(let j=0;j<Math.ceil(width/.55);j++){
+   const xx=(j-(Math.ceil(width/.55)-1)/2)*.55;
+   ribbon("sheet waterfall",
+    [[xx,height,0],[xx+.05,height*.78,-side*.34],[xx-.03,height*.44,-side*.68],[xx,height*.12,-side*.95],[xx,.015,-side*1.18]],
+    [.53,.60,.66,.73,.85],waterFall,p);
+   for(let a=0;a<3;a++){
+    let l=xx+.09+(a-1)*.15;const thin=ribbon("falling white glints",[[l,height,0],[l,height*.51,-side*.59],[l,.02,-side*1.15]],.045,ffoam,p);
+    thin.visibility=.65+(a%2)*.23;
+   }
+  }
+  const droplets=[];
+  for(let j=0;j<(compact?11:23);j++){
+   const xx=(rng()-.5)*width;
+   const m=ellipsoid("water mist droplet",xx,.12,-side*1.18,.09,.11,.09,ffoam,p,7);
+   droplets.push([m,xx,rng()]);
+  }
+  if(Anim)Anim(t=>{
+   const secs=t/1000;
+   for(const [m,xx,phase] of droplets){const q=(secs*.85+phase)%1; m.position.set(xx+.12*Math.sin(phase*10+q*PI),.03+.51*Math.sin(PI*q),-side*(1.11+q*.70));m.visibility=.7*(1-q);}
+  });
+  return p;
+ }
+ // Common bank composition, high jungle layers behind the staging beaches.
+ const themes={
+  temple:{deepWater:"#543345",shallowWater:"#9e6150",glint:"#e9bd89",sand:"#ba8d74",earth:"#91705e",grass:"#66594f"},
+  tent:{deepWater:"#176579",shallowWater:"#2f9c9a",glint:"#cbf4e0",sand:"#b2aa88",earth:"#a2ac75",grass:"#73965a"},
+  safari:{deepWater:"#177f83",shallowWater:"#5ebbac",glint:"#f6edc7",sand:"#d2b27d",earth:"#c0a064",grass:"#bea451"}
+ };
+ k.terrain(L,{palette:themes[name],extent:18});
+ for(const side of [-1,1]){
+  // Background vegetation is denser on the far / positive-z bank; modest
+  // foreground cover sits below the camera sightline to animal locations.
+  for(let j=0;j<(compact?26:38);j++){
+   const x=-3+j*38/(compact?25:37)+(rng()-.5)*.6, z=Z(x,side,.25+rng()*.5);
+   if(j%4===0)k.rock(x,Y(x,z)+.05,z,.27+rng()*.37,{moss:true,seed:j+471});
+   else k.plant(x,z,.24+rng()*.22,{y:Y(x,z),seed:seed+j*17+side,type:j%3===0?"fern":"monstera"});
+  }
+  for(let j=0;j<(compact?17:26);j++){
+   const x=-3+j*38/(compact?16:25)+(rng()-.5)*.9;
+   const offset=(side>0?5.0:6.8)+rng()*2.5,z=Z(x,side,offset);
+   if(name==="safari"){if(j%3===0)acacia(x,z,.78+rng()*.30,side>0);}
+   else if(side>0&&j%3===0)k.hardwood(x,z,.98+rng()*.38,{y:Y(x,z),seed:seed+j*31});
+   else if(j%2===0)k.palm(x,z,(side>0?1.10:.68)+rng()*.29,{y:Y(x,z),seed:seed+j*51});
+   else k.plant(x,z,.55+rng()*.72,{y:Y(x,z),seed:seed+j*73,type:j%3===0?"banana":"monstera"});
+  }
+  // Edge-to-bank clusters remain low and leave good shot lanes toward x≈3,7...
+  for(let j=0;j<(compact?19:30);j++){
+   const x=-2+j*36/(compact?18:29)+(rng()-.5)*.8, z=Z(x,side,3.7+rng()*1.2);
+   if(j%5===0)k.rock(x,Y(x,z)+.06,z,.70+rng()*.7,{moss:name!=="safari",seed:seed+j});
+   else if(name!=="safari")k.plant(x,z,.48+rng()*.45,{y:Y(x,z),seed:seed+j*11,type:j%3===0?"fern":"monstera"});
+   if(name==="safari")grassTuft(x,Y(x,z),z,.35+rng()*.45,true);
+  }
+ }
+ // Foreground flower clusters, water-margin lilies. Neither blocks movement.
+ if(name!=="temple")for(let i=0;i<(compact?7:13);i++){
+  let x=1+i*30/(compact?6:12),z=Z(x,i%2?1:-1,-.06-rng()*.22);
+  k.lily(x,z,.42+rng()*.24,{seed:seed+i,bloom:i%4===0});
+ }
+ if(name==="temple")buildTemple();
+ if(name==="tent")buildCamp();
+ if(name==="safari")buildSavanna();
+ // Real, short perching branches exactly beneath the protocol's toucan origins.
+ const perches=name==="temple"?[[16,6.3,1.2]]:name==="tent"?[[11,7,1.2],[30,7,1.4]]:[];
+ for(const [x,d,y] of perches){const z=centreAt(x,L)+d,ground=Y(x,z);
+  tube("weathered toucan perch",[[x-.48,ground,z+.36],[x-.39,ground+.32,z+.20],[x-.26,y-.03,z+.06],[x+.48,y-.035,z-.01]],.067,woodDark,root,{radii:[.14,.10,.075,.035],sides:8});
+ }
+ const metrics=k.finish();
+ root.metadata={...(root.metadata||{}),jungleScene:name,canonicalLayout:L,artVersion:"v2-b"};
+ return {root,metrics,lighting:sceneryBLighting[name],shadowCasters:k.shadowCasters,update:(t,state)=>k.update(t,state),dispose(){k.dispose();}};
+
+ function templeColumn(p,x,z,h=3.4){
+  block("squared-column-plinth",x,.12,z,.90,.24,.96,2,p);
+  block("column-base-moulding",x,.33,z,.76,.18,.80,0,p);
+  for(let j=0;j<6;j++){block("column-shaft-ashlar",x,.56+j*(h-.66)/6,z,.54,(h-.72)/6,.62,j%2,p);if(j%2===1)block("shaft-carved-line",x,.56+j*(h-.66)/6,z-.323,.41,.045,.035,2,p);}
+  block("column-capital",x,h-.18,z,.78,.24,.78,1,p);
+  for(let s of [-1,1])block("column-capital-detail",x+s*.2,h-.25,z-.41,.16,.14,.10,0,p);
+ }
+ function carvedFace(p,x,y,z,s=1){
+  // Original stylised guardian bas-relief, sculptural depth rather than decal.
+  const q=node("carved river guardian",p);q.position.set(x,y,z);q.scaling.setAll(s);
+  block("relief-tablet",0,0,0,1.45,1.88,.27,0,q);
+  for(let i=0;i<3;i++)block("crown-banded-headdress",0,.77+i*.12,-.18,1.44-i*.14,.10,.13,1,q);
+  ellipsoid("guardian-cheek-volume",0,-.05,-.20,1.0,1.17,.32,sandstone[1],q,14);
+  for(let sgn of [-1,1]){
+   ellipsoid("guardian-outer-eyes",sgn*.29,.20,-.38,.33,.21,.10,sandstone[2],q,10);
+   block("heavy-brow",sgn*.29,.35,-.38,.48,.11,.18,0,q);
+   block("ear-ornament",sgn*.61,-.12,-.28,.17,.40,.18,1,q);
+  }
+  ellipsoid("bridge-of-nose",0,-.03,-.42,.24,.42,.24,sandstone[0],q,12);
+  ellipsoid("split-mouth",0,-.42,-.40,.56,.12,.10,sandstone[2],q,12);
+  ellipsoid("guardian-lower-lip",0,-.49,-.40,.49,.12,.13,sandstone[1],q,12);
+  for(let j=0;j<3;j++)block("neck-relief-band",0,-.67-j*.09,-.23,1.01-j*.07,.055,.10,j%2,q);
+ }
+ function buildTemple(){
+  // Tiered plinth with arcaded doorway, crumbling flanks and warm sconces.
+  const tx=17.6,baseZ=Z(tx,1,8.3),p=group("Forbidden Temple - stepped sanctuary",tx,Y(tx,baseZ),baseZ);
+  for(let j=0;j<4;j++){
+   const w=10.0-j*.68,d=6.5-j*.50,y=.27+j*.36;
+   block("temple-stepped-terrace",0,y,.15,w,.38,d,j%3,p);
+   const num=Math.ceil(w/.78);
+   for(let i=0;i<num;i++)block("terrace-individual-edge-block",-w/2+(i+.5)*w/num,y,-d*.5+.09,w/num-.024,.30,.28,(i+j)%5,p);
+  }
+  const temY=1.55,doorWidth=1.80;
+  // Don't put a solid front face across the doorway: stone wings and reveal.
+  for(let side of [-1,1]){
+   block("sanctuary-wing",side*2.25,temY+1.20,.4,2.64,2.4,3.8,2,p);
+   for(let row=0;row<5;row++)for(let j=0;j<5;j++){const x=side*(.99+j*.52)+(row%2-.5)*.11;
+    block("ashlar-frontage",x,temY+.27+row*.46,-1.51,.48,.42,.37,(row+j+1)%5,p);}
+   templeColumn(p,side*3.05,-1.94,temY+2.8);
+  }
+  block("interior rear wall",0,temY+1.16,.87,2.05,2.38,.27,2,p);
+  box("darkened chamber",0,temY+1.11,.69,doorWidth,2.19,.05,black,p);
+  // Lintel and layered corbel arch.
+  for(let j=0;j<6;j++){let width=3.15-j*.30;block("corbelled-portal-lintel",0,temY+2.35+j*.18,-1.69,width,.22,.70,j%5,p);}
+  for(let s of [-1,1]){
+   block("portal jamb",s*1.06,temY+1.12,-1.76,.39,2.20,.51,0,p); carvedFace(p,s*2.45,temY+1.35,-1.66,.73);
+   lantern("ritual wall lantern",s*1.38,temY+.93,-2.06,p,1.18,true);
+  }
+  block("heavy-entablature",0,temY+3.10,.28,7.90,.33,4.26,1,p);
+  // Stepped tower, recessed triangles and relief band.
+  for(let j=0;j<5;j++){
+   const w=6.85-j*.92,d=3.9-j*.48,y=temY+3.38+j*.36;
+   block("stepped roof-tower",0,y,.37,w,.36,d,j%5,p);
+   for(let x=-w/2+.28;x<w/2-.10;x+=.56)block("roof-coping-relief",x,y+.08,-d*.5+.36,.27,.16,.16,(j+1)%4,p);
+  }
+  carvedFace(p,0,temY+3.59,-1.70,.85);
+  // Wide entrance steps, stop inland behind the dynamic wildlife beach.
+  for(let j=0;j<8;j++){
+   const h=.19*(8-j);block("weathered approach-step",0,h*.5,-2.00-j*.31,2.8+j*.07,h,.33,(j+3)%5,p);
+   for(let q of [-1,1])block("step-cheek",q*(1.56+j*.035),h*.5+.06,-2.00-j*.31,.17,h+.14,.31,(j+1)%4,p);
+  }
+  // Wing retaining walls are broken offset stonework, not identical cliffs.
+  for(let i=0;i<17;i++){
+   const x=tx-11.8+i*1.44,z=Z(x,1,5.4+.48*Math.sin(i*.7)),yy=Y(x,z);
+   for(let j=0;j<2+(i%3===0?1:0);j++)block("retaining-wall ashlar",x+(j%2)*.13,yy+.28+j*.54,z,1.41,.50,.78,(i+j)%5);
+   if(i%4===1)block("retaining-wall cope",x,yy+1.51,z,1.47,.22,.99,0);
+   if(i%5===2)k.vine([[x,yy+1.61,z-.42],[x-.18,yy+.95,z-.50],[x+.10,yy+.12,z-.59]],{seed:i+seed});
+  }
+  // Left bank terrace and active spouts. Water only cascades to edge.
+  const cx=6.3,cz=Z(cx,1,1.45),gy=Y(cx,cz),ledge=group("temple waterfall rockwork",cx,gy,cz);
+  for(let i=0;i<5;i++)block("cascade ledge stone",(-2+i)*.62,.58+(i%2)*.23,.58,.63,1.28+(i%2)*.44,1.04,(i+1)%5,ledge);
+  for(let i=0;i<4;i++){block("old carved water-spout",(-1.5+i)*.66,1.22,.01,.47,.44,.45,i%5,ledge);}
+  cascade(cx,cz,gy+1.48,2.55,1);
+  // Broken near-bank wall fragments and fallen engraved pillars; keep low.
+  for(let i=0;i<5;i++){const x=3+i*6.6,z=Z(x,-1,4.15),yy=Y(x,z);let q=block("fallen temple stone",x,yy+.24,z,.81, .46,.61,i);q.rotation.y=.17*i; q.rotation.z=(i%2?1:-1)*.16; if(i%2===0)k.plant(x+.3,z-.4,.38,{y:Y(x+.3,z-.4)});}
+  // Temple flagstone clearing in front of portal.
+  const pathZ=Z(tx,-1,4.4);
+  for(let i=0;i<12;i++){const x=tx-5.6+i*.98,z=pathZ+.30*Math.sin(i*.8),y=Y(x,z);const tile=block("broken riverside paving slab",x,y+.06,z,.89,.095,.75,i%5);tile.rotation.y=.10*Math.sin(i);}
+  // Root-and-vine overgrowth around the structure.
+  for(let i=0;i<7;i++){const x=tx-4+i*1.35,z=baseZ-2.13; k.vine([[x,Y(x,z)+3.8,z],[x+.35,Y(x,z)+2.55,z-.14],[x-.15,Y(x,z)+1.80,z-.21]],{seed:seed+i*11});}
+ }
+ function tent(p,x,z,w=3.8,length=3.2,h=2.65,angle=0,start=0){
+  const q=node("expedition canvas tent",p);q.position.set(x,start,z);q.rotation.y=angle;
+  // 3D raised canvas ridge, sagging sides, double layer with seams and rolls.
+  const pp=[],ii=[],uv=[],N=12,M=6;
+  for(let side of [-1,1]){
+   const base=pp.length/3;
+   for(let j=0;j<=N;j++)for(let i=0;i<=M;i++){
+    const u=i/M,v=j/N,zz=(v-.5)*length,xx=side*u*(w/2),yy=h-(h-.10)*u+.13*Math.sin(PI*u)-.11*Math.sin(PI*v)*Math.sin(PI*u);
+    pp.push(xx,yy,zz);uv.push(u,v);
+    if(i&&j){const a=base+(j-1)*(M+1)+i-1,b=a+(M+1);ii.push(a,b,a+1,a+1,b,b+1);}
+   }
+  }
+  custom("stitched weathered canvas roof",pp,ii,canvas,q,uv);
+  // Closed rear fabric panel with slight shading and open split front.
+  custom("canvas-back-gable",[-w/2,.10,length/2,0,h,length/2,w/2,.10,length/2], [0,1,2],canvasShade,q,[0,0,.5,1,1,0]);
+  for(const side of [-1,1]){
+   const a=side*w/2, mid=side*w*.22, zFront=-length/2-.02;
+   custom("open tent flap",[a,.10,zFront,0,h,zFront,mid,.32,zFront-.24,a*.72,.04,zFront-.14],[0,1,2,0,2,3],canvasShade,q,[0,0,.5,1,.65,.15,1,0]);
+   tube("folded hem of flap",[[0,h,zFront],[side*.65,h*.63,zFront-.04],[mid,.34,zFront-.23]],.037,canvasLight,q,{sides:6});
+   tube("tie-back cord",[[mid,.33,zFront-.23],[side*1.18,.64,zFront+.02],[side*1.38,.49,zFront+.03]],.026,rope,q,{sides:6});
+  }
+  // Roof seam lines and corner rope.
+  for(let j=0;j<=5;j++){let zz=-length/2+j*length/5;for(let side of [-1,1])tube("canvas sewn seam",[[0,h+.012,zz],[side*w*.25,h*.58+.09,zz],[side*w*.5,.12,zz]],.016,canvasLight,q,{sides:5});}
+  for(let z of [-length/2,length/2])cylinder("campaign pole",0,h/2,z,h,.085,.075,timber,q,9);
+  tube("ridge pole",[[0,h-.035,-length/2-.18],[0,h-.035,length/2+.18]],.06,fadedTimber,q,{sides:7});
+  for(let side of [-1,1])for(let zz of [-length/2,length/2]){
+   tube("guy-rope",[[side*w*.41,.38,zz],[side*w*.65,.035,zz+Math.sign(zz)*.55]],.020,rope,q,{sides:5});
+   const peg=cylinder("guy-rope-peg",side*w*.65,.10,zz+Math.sign(zz)*.54,.22,.075,.054,timber,q,6);peg.rotation.z=side*.23;
+  }
+  box("folding camp floor",0,.07,0,w*.86,.12,length*.93,woodDark,q);
+  for(let j=0;j<10;j++)box("camp floor plank",0,.143,-length*.44+j*length*.088,w*.84,.03,.13,fadedTimber,q);
+  box("travel blanket",-w*.21,.22,.48,.69,.18,1.35,navy,q);
+  box("folding camp bunk",-w*.21,.16,.48,.78,.14,1.49,timber,q);
+  ellipsoid("folded pillow",-w*.21,.35,.99,.59,.18,.48,canvasLight,q,12);
+  crate(w*.25,.16,.68,.54,.49,.54,q,.06);
+  lantern("tent entrance lamp",w*.24,1.10,-length*.48,q,.78);
+  return q;
+ }
+ function buildCamp(){
+  // Expedition encampment on positive-z bank, visible below the canopies.
+  const x=10.8,z=Z(x,1,5.05),yy=Y(x,z),p=group("Explorer expedition camp",x,yy,z);
+  groundPatch("camp weathered clearing",x,z,8.1,4.3,ochre);
+  tent(p,-1.65,0,4.0,3.4,2.75,.10,.05);
+  tent(p,2.6,1.45,2.5,2.7,1.90,-.17,.15);
+  // Folding field table with map, camp stool and trunks.
+  const table=node("cartographer field table",p);table.position.set(.8,.05,-1.65);
+  box("table-top",0,.86,0,1.24,.075,.78,fadedTimber,table);
+  for(let sx of [-1,1])for(let sz of [-1,1])tube("folding-table-leg",[[sx*.48,.02,sz*.26],[sx*.52,.43,-sz*.23],[sx*.48,.85,sz*.24]],.046,woodDark,table,{sides:7});
+  box("unrolled expedition chart",-.18,.907,.02,.67,.018,.48,paper,table);
+  for(let j=0;j<3;j++)tube("map contour ink",[[-.48,.92,-.14+j*.10],[-.15,.92,-.18+j*.10],[.12,.92,.09+j*.08]],.012,woodDark,table,{sides:4});
+  tube("rolled chart",[[.27,.95,-.21],[.27,.95,.28]],.073,paper,table,{sides:10});
+  lantern("map-table oil lamp",.43,.89,-.13,table,.57);
+  for(let i=0;i<2;i++){const q=node("campaign stool",table);q.position.set(i?-.65:.62,0,-.66);box("canvas seat",0,.45,0,.42,.06,.36,canvas,q);
+   for(let s of [-1,1])tube("crossed stool leg",[[s*.17,.01,-.14],[-s*.15,.44,.14]],.043,timber,q,{sides:6});}
+  for(let i=0;i<3;i++)crate(2.95+i*.58,0,-.80,.50,.46,.51,p,i*.13);
+  trunk(-3.2,0,-1.18,.92,p,.20);
+  trunk(-2.9,0,-1.73,.73,p,-.12);
+  // Small field fire in surrounded stone ring, with warm glowing flames.
+  const fire=node("campfire ash ring",p);fire.position.set(-.80,.06,-2.06);
+  for(let i=0;i<10;i++)ellipsoid("fire-ring ash stone",Math.cos(i*TAU/10)*.44,.09,Math.sin(i*TAU/10)*.44,.25,.18,.22,stoneTex,fire,8);
+  for(let i=0;i<4;i++){let a=i*PI/4;tube("burnt branches",[[-Math.cos(a)*.38,.08,-Math.sin(a)*.38],[Math.cos(a)*.38,.15,Math.sin(a)*.38]],.063,woodDark,fire,{sides:6});}
+  fire.metadata={noBatch:true};
+  const flames=[];
+  for(let i=0;i<5;i++){let a=i*TAU/5;let m=ellipsoid("campfire orange flame",.14*Math.cos(a),.21,.14*Math.sin(a),.15,.40+.12*rng(),.15,i%2?flameAmber:flameCore,fire,8);flames.push(m);}
+  if(Anim)Anim(t=>{flames.forEach((m,i)=>{m.scaling.y=.78+.23*Math.sin(t*.012+i*3)+.13*Math.sin(t*.027+i);});});
+  fieldLamp(x-4.8,Z(x-4.8,1,3.65));fieldLamp(x+3.7,Z(x+3.7,1,3.52));
+  // Waterfall behind clearing, blue-white moving water against mossy rocks.
+  for(let i=0;i<5;i++){const sx=23.8+(i-2)*.83,sz=Z(sx,1,2.15+(.2*i)),y=Y(sx,sz);
+   k.rock(sx,y+.45,sz,1.23,{moss:true,seed:seed+23+i});if(i%2===0)k.rock(sx+.23,y+1.14,sz+.32,.83,{moss:true,seed:seed+53+i});}
+  const fallx=23.8,fallz=Z(fallx,1,1.33);cascade(fallx,fallz,Y(fallx,fallz)+2.15,2.1,1);
+  // Small abandoned tributary lookout and field equipment.
+  const nx=25.6,nz=Z(nx,-1,4.55),n=group("supply lookout",nx,Y(nx,nz),nz);
+  box("timber lookout platform",0,.17,0,2.1,.22,1.33,timber,n);
+  for(let side of [-1,1])for(let sz of [-1,1])cylinder("lookout posts",side*.90,.47,sz*.56,.94,.15,.15,woodDark,n,7);
+  box("lookout rail",0,.86,-.56,1.95,.10,.105,fadedTimber,n);
+  for(let x of [-.89,0,.89])cylinder("rail posts",x,.62,-.56,.55,.10,.10,timber,n,7);
+  crate(-.50,.29,.14,.60,.50,.48,n,.15);trunk(.40,.29,.14,.72,n,-.10);lantern("lookout light",.65,.28,-.28,n,.64);
+ }
+ function grassTuft(x,y,z,s,gold=true){
+  const pp=[],ix=[],uv=[],n=compact?4:7;
+  for(let i=0;i<n;i++){
+   let a=rng()*TAU,len=s*(.5+rng()*.63),w=s*.055,base=pp.length/3;const px=x+(rng()-.5)*s*.24,pz=z+(rng()-.5)*s*.24;
+   const dx=Math.cos(a),dz=Math.sin(a),sideX=-dz*w,sideZ=dx*w;
+   pp.push(px-sideX,y,pz-sideZ,px+sideX,y,pz+sideZ,px+dx*len*.25+sideX*.42,y+len*.64,pz+dz*len*.25+sideZ*.42,px+dx*len*.25-sideX*.42,y+len*.64,pz+dz*len*.25-sideZ*.42,px+dx*len*.59,y+len*.94,pz+dz*len*.59);
+   uv.push(0,0,1,0,1,.65,0,.65,.5,1);ix.push(base,base+1,base+2,base,base+2,base+3,base+3,base+2,base+4);
+  }
+  custom("sculpted tapered savanna grass blades",pp,ix,gold?(rng()>.45?goldGrass:paleGrass):deepGrass);
+ }
+ function acacia(x,z,s,far=true){
+  const yy=Y(x,z),p=group("savanna umbrella thorn acacia",x,yy,z);p.scaling.setAll(s);
+  const h=far?3.40:2.05;
+  const lean=(rng()-.5)*.40;
+  tube("acacia trunk",[[0,0,0],[lean*.45,h*.45,0],[lean,h*.76,.12],[lean+.2,h,.10]],.17,woodDark,p,{radii:[.25,.19,.14,.07],sides:10});
+  for(let i=0;i<5;i++){
+   const a=i*TAU/5+rng()*.34,r=1.2+rng()*.45,xx=Math.cos(a)*r,zz=Math.sin(a)*r;
+   tube("wide umbrella branch",[[lean,h*.59,0],[xx*.46,h*.83,zz*.46],[xx,h+(.11*(i%3)),zz]],.085,timber,p,{radii:[.14,.10,.04],sides:6});
+   const c=ellipsoid("broad angular canopy",xx,h+.22,zz,1.58,.64,1.35,i%2?leafMid:leafGold,p,8);c.rotation.y=a;
+   ellipsoid("lateral canopy fringe",xx*.78,h+.32,zz*.78,1.43,.65,1.47,leafLight,p,8);
+  }
+  ellipsoid("centre umbrella canopy",lean+.12,h+.47,.15,2.22,.85,1.8,leafGold,p,10);
+ }
+ function buildSavanna(){
+  // Golden open river and farther sandstone ridgeline, bright expedition
+  // party traces tell the environment's story without crowding animal zones.
+  for(let i=0;i<(compact?17:25);i++){
+   let x=-3+i*38/(compact?16:24),z=Z(x,1,6.1+rng()*2.6),yy=Y(x,z);
+   const h=1.5+rng()*2.15;
+   const q=ellipsoid("weathered golden sandstone ridge",x, yy+h*.38,z,2.15+rng()*1.25,h,1.70+rng()*1.6,warm[i%3],root,compact?7:10);q.rotation.y=rng()*TAU;
+   // Horizontal strata thinner than the main cliff.
+   if(i%3===1)ellipsoid("stone strata band",x-.18,yy+h*.33,z-.12,2.4,.16,1.64,warm[(i+1)%3],root,9);
+  }
+  for(let side of [-1,1])for(let j=0;j<(compact?55:95);j++){
+   const x=-2+rng()*36,z=Z(x,side,.52+rng()*3.7),yy=Y(x,z);
+   // Sparse grasses never conceal shore animals; some tall behind them.
+   const size=.22+rng()*.44+(Math.abs(z-centreAt(x,L))-L.halfWidth>3?.15:0);
+   grassTuft(x,yy,z,size,true);
+  }
+  // Fallen expedition equipment, trunk stacks, torn canvas and an old
+  // wheelbarrow cart on the far bank (asymmetrical original reconstruction).
+  const x=18.4,z=Z(x,1,7.2),p=group("Lost Safari Party abandoned trail",x,Y(x,z),z);
+  // Large sandstone arch framing a dark, overgrown recess.
+  for(let j=0;j<9;j++){
+   const a=j*PI/8,xx=2.44*Math.cos(a),yy=.52+2.0*Math.sin(a);
+   const q=ellipsoid("cracked sandstone arch block",xx,yy,1.20,1.12,.94,.93,warm[j%3],p,compact?8:11);q.rotation.z=.15*Math.sin(j*2);
+  }
+  box("deep shaded arch recess",0,1.04,1.73,3.96,2.33,.13,black,p);
+  // A timber-and-canvas shelter from the lost exploration party.
+  const q=node("abandoned shelter",p);q.position.set(-2.05,0,-.65);q.rotation.y=.14;
+  for(let i=0;i<3;i++)cylinder("shelter post",i*.74-1,.82,i%2*.03,1.64,.10,.09,sandstone[1],q,7);
+  custom("slanted torn canvas roof",[-1.1,1.75,0,1.15,1.58,0,1.05,1.42,-1.23,.27,1.50,-1.10,.05,1.45,-1.27,-1.1,1.57,-1.3],[0,1,2,0,2,3,0,3,4,0,4,5],canvasShade,q,[0,0,1,0,1,1,.58,.92,.48,1,0,1]);
+  for(let i=0;i<3;i++){let w=.39+i*.07;crate(-.67+i*.69,0,-.50,w,.40+i*.04,.42,q,i*.13);}
+  trunk(-.18,0,-1.13,.74,q,.20);
+  // Original two-wheel handcart, overturned axle, loose rope and packs.
+  const cart=node("overturned luggage cart",p);cart.position.set(1.45,.07,-.8);cart.rotation.y=-.48;cart.rotation.z=-.17;
+  box("cart-deck",0,.35,0,1.10,.17,1.42,fadedTimber,cart);
+  for(let side of [-1,1]){
+   for(let j=0;j<3;j++)box("cart-panel",side*.46,.52,(j-1)*.43,.12,.31,.40,timber,cart);
+   tube("cart-pull-shaft",[[side*.37,.34,-.55],[side*.40,.30,-1.38],[side*.43,.25,-1.58]],.049,woodDark,cart,{sides:6});
+   const wheel=node("cart-wheel",cart);wheel.position.set(side*.66,.35,.17);wheel.rotation.z=PI/2;
+   const rim=B.MeshBuilder.CreateTorus("weathered iron-rim",{diameter:.66,thickness:.055,tessellation:compact?14:22},scene);rim.material=iron;rim.parent=wheel;rim.isPickable=false;
+   cylinder("wooden wheel-hub",0,0,0,.13,.15,.15,woodDark,wheel,8);
+   for(let j=0;j<8;j++){let a=j*TAU/8;tube("spoke",[[0,0,0],[.30*Math.cos(a),0,.30*Math.sin(a)]],.020,fadedTimber,wheel,{sides:5});}
+  }
+  crate(2.74,0,-1.20,.48,.45,.46,p,-.28);trunk(3.17,0,-.30,.67,p,.15);
+  fieldLamp(x-3.5,Z(x-3.5,1,3.66));
+  // Foreground expedition rope rail, ground basket and grass clusters.
+  for(let i=0;i<5;i++){const px=7.6+i*1.26,pz=Z(px,-1,4.05),yy=Y(px,pz);cylinder("weathered safari trail marker",px,yy+.32,pz,.64,.11,.10,woodDark,root,7);if(i<4){const nx=px+1.26,nz=Z(nx,-1,4.05);tube("sagging trail rope",[[px,yy+.55,pz],[(px+nx)/2,yy+.39,(pz+nz)/2],[nx,Y(nx,nz)+.55,nz]],.025,rope,root,{sides:6});}}
+ }
+}
