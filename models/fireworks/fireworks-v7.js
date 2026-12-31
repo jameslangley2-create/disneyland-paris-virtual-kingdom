@@ -19,13 +19,13 @@ const guestSeed=()=>{const a=new Uint32Array(1);if(globalThis.crypto?.getRandomV
 
 export function createCastleFireworksV4({
   host=document.getElementById("game-shell"),
-  startRun,completeRun,abortRun,getLeaderboard,getGamesPlayedLeaderboard,getLegacyLeaderboard,getRemixedArchiveLeaderboard,getProgress,matchTransport=null,previewOnly=true,practiceRivals=true,localMatchTransport=false,getActualPortrait=null,preparePortraits=null,onOpen=()=>{},onClose=()=>{},reducedMotion=false,
+  startRun,completeRun,abortRun,getLeaderboard,getGamesPlayedLeaderboard,getProgress,matchTransport=null,previewOnly=true,practiceRivals=true,localMatchTransport=false,getActualPortrait=null,preparePortraits=null,onOpen=()=>{},onClose=()=>{},reducedMotion=false,
   ranked=false,forceLiveVista=false,avatarFactory=null,avatarAppearance=null,canUseLobby=()=>true,blocksLobbyPeer=()=>false,now=()=>performance.now()
 }={}){
   if(!host)throw new Error("Fireworks requires a game host");
   if(!previewOnly&&(typeof startRun!=="function"||typeof completeRun!=="function"||typeof abortRun!=="function"||typeof getProgress!=="function"))throw new Error("Ranked Remixed Fireworks requires the versioned account transport.");
   // Private preview must not contact a live account or claim real rewards.
-  if(previewOnly){startRun=null;completeRun=null;abortRun=null;getProgress=null;getLeaderboard=null;getGamesPlayedLeaderboard=null;getLegacyLeaderboard=null;getRemixedArchiveLeaderboard=null;ranked=false;if(!localMatchTransport||!["127.0.0.1","localhost","::1","[::1]"].includes(globalThis.location?.hostname))matchTransport=null;}
+  if(previewOnly){startRun=null;completeRun=null;abortRun=null;getProgress=null;getLeaderboard=null;getGamesPlayedLeaderboard=null;ranked=false;if(!localMatchTransport||!["127.0.0.1","localhost","::1","[::1]"].includes(globalThis.location?.hostname))matchTransport=null;}
   const layer=node("section","vk-fireworks vk-fireworks-v4");layer.dataset.protocol="vmk-v7-finale";layer.hidden=true;layer.setAttribute("role","dialog");layer.setAttribute("aria-modal","true");layer.setAttribute("aria-label","Castle Fireworks");layer.tabIndex=-1;
   const titlebar=node("header","fw-titlebar"),brand=node("div","fw-brand");
   function logoHeading(cls){
@@ -103,12 +103,12 @@ export function createCastleFireworksV4({
   how.append(prizes,node("p","fw-pin-note",(previewOnly?"ISOLATED PRACTICE · No live accounts, coins, pins, keys or ranked scores. ":"Ranked solo and multiplayer shows award verified account rewards. Park cast members fill empty seats for a full eight-place show; they earn no prizes or public rankings. ")+"Five stages, two 40-second rounds each. Five synchronized finale volleys, short round announcements and 8-second stage standings. Full show: 7m 22s. "+FIREWORKS_COUNT+" fireworks."),node("p","fw-pin-note","Champion Hat target: score "+fmt(HAT_SCORE)+"+ in "+HAT_SHOWS+" completed ranked shows, not necessarily consecutive. "+(previewOnly?"Practice tracks the target locally but never awards the real hat.":"Your permanent hat appears in Character → Wardrobe.")));
   leader.append(node("span","fw-kicker","KINGDOM LEADERBOARD"));
   const rankTabs=node("div","fw-ranking-tabs"),bestTab=btn("Best single show","fw-secondary",()=>selectRanking(false)),playedTab=btn("Games played","fw-secondary",()=>selectRanking(true));
-  rankTabs.style.cssText="display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 8px";bestTab.style.flex="1 1 auto";playedTab.style.flex="1 1 auto";rankTabs.setAttribute("aria-label","Fireworks ranking type");const archiveTab=btn("Previous Remixed","fw-secondary",()=>selectRanking("remixed"));archiveTab.hidden=!getRemixedArchiveLeaderboard;archiveTab.style.flex="1 1 auto";const legacyTab=btn("Classic archive","fw-secondary",()=>selectRanking("legacy"));legacyTab.style.flex="1 1 auto";legacyTab.hidden=!getLegacyLeaderboard;rankTabs.append(bestTab,playedTab,archiveTab,legacyTab);leader.append(rankTabs);
-  const bestPanel=node("section",""),playedPanel=node("section",""),legacyPanel=node("section",""),archivePanel=node("section","");
+  rankTabs.style.cssText="display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 8px";bestTab.style.flex="1 1 auto";playedTab.style.flex="1 1 auto";rankTabs.setAttribute("aria-label","Fireworks ranking type");rankTabs.append(bestTab,playedTab);leader.append(rankTabs);
+  const bestPanel=node("section",""),playedPanel=node("section","");
   const boardLabel=node("p","fw-board-label","Loading scores…"),boardRows=node("div","fw-board-rows");bestPanel.append(node("h3","","Best single show"),boardLabel,boardRows);
   const playedLabel=node("p","fw-board-label","Loading games played…"),playedRows=node("div","fw-board-rows");playedPanel.append(node("h3","","Games played"),playedLabel,playedRows);
-  playedRows.setAttribute("aria-label","Completed shows");const legacyLabel=node("p","fw-board-label","Loading archive…"),legacyRows=node("div","fw-board-rows");legacyPanel.append(node("h3","","Classic score archive"),legacyLabel,legacyRows);const archiveRows=node("div","fw-board-rows"),archiveLabel=node("p","fw-board-label","Loading archive…");archivePanel.append(node("h3","","Previous Remixed scores"),archiveLabel,archiveRows);leader.append(bestPanel,playedPanel,archivePanel,legacyPanel);
-  function selectRanking(which){const pick=which==="remixed"?"remixed":which==="legacy"?"legacy":which?"played":"best";for(const [k,panel,tab] of [["best",bestPanel,bestTab],["played",playedPanel,playedTab],["remixed",archivePanel,archiveTab],["legacy",legacyPanel,legacyTab]]){panel.hidden=k!==pick;tab.setAttribute("aria-pressed",String(k===pick));tab.style.borderColor=k===pick?"#e8c77b":"";}}
+  playedRows.setAttribute("aria-label","Completed shows");leader.append(bestPanel,playedPanel);
+  function selectRanking(which){const pick=which?"played":"best";for(const [k,panel,tab] of [["best",bestPanel,bestTab],["played",playedPanel,playedTab]]){panel.hidden=k!==pick;tab.setAttribute("aria-pressed",String(k===pick));tab.style.borderColor=k===pick?"#e8c77b":"";}}
   selectRanking(false);
   const refreshBoard=btn("Refresh scores","fw-secondary fw-refresh",()=>loadLeaderboard());leader.append(refreshBoard);
   rewards.append(node("span","fw-kicker","CASTLE GAMES COLLECTION"),node("h3","","Medals & Castle Keys"));
@@ -557,12 +557,12 @@ export function createCastleFireworksV4({
   canvas.addEventListener("pointermove",e=>{if(e.pointerType==="touch"){pointer=null;return;}const b=canvas.getBoundingClientRect();pointer={x:(e.clientX-b.left)*w/b.width,y:(e.clientY-b.top)*h/b.height};});
   canvas.addEventListener("pointerleave",()=>{pointer=null;});
   async function loadLeaderboard(){
-    const r=++boardRevision;boardRows.replaceChildren();playedRows.replaceChildren();legacyRows.replaceChildren();archiveRows.replaceChildren();boardLabel.textContent="Loading scores…";playedLabel.textContent="Loading games played…";refreshBoard.disabled=true;
+    const r=++boardRevision;boardRows.replaceChildren();playedRows.replaceChildren();boardLabel.textContent="Loading scores…";playedLabel.textContent="Loading games played…";refreshBoard.disabled=true;
     const paint=async(fetch,rows,label,played)=>{
       try{
         const data=previewOnly?practiceLeaderboard(played):await fetch?.();if(r!==boardRevision||!opened)return;
         const entries=Array.isArray(data)?data:data?.entries;
-        label.textContent=previewOnly?"This device only · your completed practice shows; NPCs are not ranked.":played?"Completed verified shows · practice and aborted runs excluded":rows===archiveRows?"Previous Remixed challenge · preserved scores":rows===legacyRows?"Original ranked version · scores out of 36,000 (separate from Remixed)":"Best verified Grand Finale shows · maximum "+fmt(FIREWORKS_MAX_SCORE);
+        label.textContent=previewOnly?"This device only · your completed practice shows; NPCs are not ranked.":played?"Completed verified shows · practice and aborted runs excluded":"Best verified Grand Finale shows · maximum "+fmt(FIREWORKS_MAX_SCORE);
         if(!Array.isArray(entries)){label.textContent="Ranking unavailable right now.";return;}
         if(!entries.length){rows.append(node("div","fw-board-empty",played?"Complete a show to record your first game.":"Finish a show to set your personal best."));return;}
         entries.slice(0,10).forEach((entry,index)=>{
@@ -571,7 +571,7 @@ export function createCastleFireworksV4({
         });
       }catch{if(r===boardRevision&&opened)label.textContent="Could not load scores. Try again.";}
     };
-    await Promise.all([paint(getLeaderboard,boardRows,boardLabel,false),paint(getGamesPlayedLeaderboard,playedRows,playedLabel,true),...(getRemixedArchiveLeaderboard?[paint(getRemixedArchiveLeaderboard,archiveRows,archiveLabel,false)]:[]),...(getLegacyLeaderboard?[paint(getLegacyLeaderboard,legacyRows,legacyLabel,false)]:[])]);
+    await Promise.all([paint(getLeaderboard,boardRows,boardLabel,false),paint(getGamesPlayedLeaderboard,playedRows,playedLabel,true)]);
     if(r===boardRevision)refreshBoard.disabled=false;
   }
   function showMenu(){
