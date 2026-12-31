@@ -1,3 +1,4 @@
+import {normalizeHiddenMickeyReply,validHiddenMickeyId} from '../models/hidden-mickey/protocol.js?v=1';
 import {createFireworksV7Transport} from "./fireworks-v7-transport.js?v=finale7";
 import {createFireworksV6Transport} from "./fireworks-v6-transport.js?v=remixed-0036";
 import {normalizePiratesTreasureProgress,normalizePiratesTreasureOpening,validPiratesChest} from "../models/pirates-treasure/protocol.js?v=treasure-hunt1";
@@ -351,6 +352,14 @@ export function createAccountController({
    return {status:a.status,coinsAwarded:a.coinsAwarded,pinAwarded:a.pinAwarded,profile:checkedProfile(a.profile),progress:checkedFireworkProgress(a.progress)};
   });
  }
+ function hiddenMickeyProgress(){
+  if(!profile)return Promise.reject(Error('profile_required'));
+  return rpc('vk_hidden_mickey_progress',{},data=>normalizeHiddenMickeyReply(data,checkedProfile));
+ }
+ function hiddenMickeyRecord(id){
+  if(!profile||!validHiddenMickeyId(id))return Promise.reject(Error('invalid_hidden_mickey_target'));
+  return rpc('vk_hidden_mickey_record',{p_target_id:id},data=>normalizeHiddenMickeyReply(data,checkedProfile));
+ }
  function piratesTreasureProgress(){
   if(!profile)return Promise.reject(Error("profile_required"));
   return rpc("vk_pirates_treasure_progress_v2",{},data=>normalizePiratesTreasureProgress(unwrapRide(data)));
@@ -456,7 +465,7 @@ export function createAccountController({
  const openLogin=()=>open('login'),openRegister=()=>open('register');
  function dispose(){disposed=true;resetState();subscription?.unsubscribe();dialog?.element.remove();trigger?.removeEventListener('click',openLogin);registerTrigger?.removeEventListener('click',openRegister);}
  trigger?.addEventListener('click',openLogin);registerTrigger?.addEventListener('click',openRegister);
- return {bootstrap,open,openLogin,openRegister,close,signOut,loadProfile,saveProfile,saveFavoritePins,economy,visitFortune,caseysBuyFood,caseysChallengeProgress,caseysChallengeStart,caseysChallengeFinish,caseysChallengeAbort,rideStart,rideComplete,rideAbort,jungleStart,jungleComplete,jungleAbort,jungleLeaderboard,jungleV2Status,jungleV2Start,jungleV2Complete,jungleV2Abort,jungleV2Leaderboard,fireworksStart,fireworksComplete,fireworksAbort,fireworksLeaderboard,fireworksPerfectLeaderboard,fireworksProgress,fireworksV6,fireworksV7,fireworksChest,piratesTreasureProgress,piratesTreasureOpen,setLocked,dispose,
+ return {bootstrap,open,openLogin,openRegister,close,signOut,loadProfile,saveProfile,saveFavoritePins,economy,visitFortune,caseysBuyFood,caseysChallengeProgress,caseysChallengeStart,caseysChallengeFinish,caseysChallengeAbort,rideStart,rideComplete,rideAbort,jungleStart,jungleComplete,jungleAbort,jungleLeaderboard,jungleV2Status,jungleV2Start,jungleV2Complete,jungleV2Abort,jungleV2Leaderboard,fireworksStart,fireworksComplete,fireworksAbort,fireworksLeaderboard,fireworksPerfectLeaderboard,fireworksProgress,fireworksV6,fireworksV7,fireworksChest,piratesTreasureProgress,piratesTreasureOpen,hiddenMickeyProgress,hiddenMickeyRecord,setLocked,dispose,
   // For UI-less tests and custom embedding; same validation and restrictions.
   login:(email,password)=>submit('login',{email,password}),register:(email,password)=>submit('register',{email,password}),requestReset:email=>submit('reset',{email}),updatePassword:password=>submit('recovery',{password}),
   get message(){return message;},get client(){return client;},get session(){return recovery?null:session;},get profile(){return profile&&structuredClone(profile);},get configured(){return configured;},get status(){return status();}};

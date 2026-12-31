@@ -1,3 +1,4 @@
+import {hiddenMickeyPinsById,hiddenMickeyPinArt} from './hidden-mickey-2019.js?v=1';
 import {anniversaryPinsById,anniversaryPinArt} from "./anniversary.js?v=1";
 // Shared pin catalogue and artwork. Both the live game and the public guide
 // use this module: add new metadata/art here (or to an imported collection).
@@ -16,6 +17,7 @@ const caseysChallengePin=Object.freeze({id:"caseys-challenge-pin",name:"Casey’
 const caseysChallengeURL=new URL("./caseys-challenge.webp?v=1",import.meta.url).href;
 export const pinCatalog=Object.freeze({
  ...anniversaryPinsById,
+ ...hiddenMickeyPinsById,
  [safariPin.id]:safariPin,
  [caseysChallengePin.id]:caseysChallengePin,
  ...buyablePinsById,
@@ -45,6 +47,7 @@ export const pinCatalog=Object.freeze({
 export function pinById(id){return Object.hasOwn(pinCatalog,id)?pinCatalog[id]:null;}
 let artSequence=0;
 export function pinArtwork(pin,size=""){
+ if(Object.hasOwn(hiddenMickeyPinsById,pin.id))return hiddenMickeyPinArt(pin,size);
  if(Object.hasOwn(anniversaryPinsById,pin.id))return anniversaryPinArt(pin,size);
  if(Object.hasOwn(buyablePinsById,pin.id))return buyablePinArt(pin,size);
  if(pin.id===alphaTesterPin.id)return alphaTesterArt(size);

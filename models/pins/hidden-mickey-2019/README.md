@@ -1,0 +1,11 @@
+# 2019 Hidden Mickey · Disney Short Films
+
+Seven individually collectible Virtual Kingdom pins, from the Walt Disney World 2019 Hidden Mickey Wave C short-film collection. The user approved their enlarged, actual Pinbook-renderer image on 31 December 2026 at 13:11 UK time. The final approved review image is fingerprinted in `asset-provenance.json`.
+
+The five ParkBound originals were recovered at their original full resolution, matched visually and numerically to the approved render, trimmed to their photographed silhouettes and losslessly encoded as 512px maximum WebP. Plane Crazy and the purple Steamboat Willie (Chaser) are visually identified even though the original provider labels these particular photo files incorrectly. The exact full source URLs and original SHA-256 values are recorded for provenance. The approved Barnyard Concert and normal Steamboat Willie photo pixels were isolated from the approved enlarged review without redrawing or upscaling because the original full-size Pin & Pop images are no longer retrievable. Their transparent crops retain the exact approved interior pixel data, and only the former card-background edge was unmatted. All seven files are local and require no runtime network request to another provider. The five original-source tonal fits have median interior channel differences of approximately 2–6 of 255 levels before downsampling versus the approved render; purple enamel remains purple, with its original photograph detail intact.
+
+- Barnyard Concert: photograph 10 different Hidden Mickeys, bound to the collecting account.
+- Steamboat Willie: photograph all 20 different Hidden Mickeys, bound to the collecting account.
+- Barn Dance, Plane Crazy, Skeleton Dance, Steamboat Willie (Chaser), Two Gun Mickey: Rare Pirates Treasure chest exclusives; tradeable after collection, never sold by a shop, and not quest rewards. Chest odds remain governed by the authoritative treasure protocol and backend.
+
+Source: [Pin & Pop series](https://pinandpop.com/series/2019-hidden-mickey-disney-short-films) and [ParkBound Collections](https://parkboundapps.com/collections/series/a4ac8de4-6e53-5251-a465-b605b04f9be7). All pin designs and artwork are owned by the respective rights holders; Virtual Kingdom is an unofficial fan recreation.
