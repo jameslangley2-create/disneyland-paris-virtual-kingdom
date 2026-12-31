@@ -66,6 +66,14 @@ const server=http.createServer(async(req,res)=>{
  const read=()=>runFixture(()=>rpc('vk_pirates_treasure_progress_v2'));
  const wallet=()=>runFixture(()=>rpc('vk_get_profile'));
  const before=await wallet();assert.equal((await read()).keys,0);
+ // Real Guest Services dialogue launches the authenticated journal after
+ // restoring the ordinary park camera; it must not hand out milestones.
+ await place(-20.1,113);await page.locator('#guest-services').waitFor({state:'visible'});await page.locator('#guest-services').click();
+ await page.locator('#guest-hidden-mickey-button').waitFor({state:'visible'});await page.locator('#guest-hidden-mickey-button').click();assert.match(await page.locator('#line').textContent(),/twenty Hidden Mickeys/i);
+ await page.locator('#guest-hidden-mickey-button').click();await page.locator('.hm-journal').waitFor({state:'visible'});await page.waitForFunction(()=>document.querySelector('[data-hm-journal-count]')?.textContent?.includes('0 of 20'));
+ await page.screenshot({path:path.join(artifacts,'phoebe-hidden-mickey-journal-mobile.png'),timeout:120000});
+ await page.locator('.hm-raise').click();await page.getByRole('button',{name:'Lower camera and return to park'}).click();await page.waitForFunction(()=>__qaFace.worldControlsAvailable());
+ assert.equal((await runFixture(()=>rpc('vk_hidden_mickey_progress'))).count,0);console.log('PASS actual Phoebe dialogue and authenticated photo journal, no false discovery');
  await place(0,-87.75);await page.locator('#renderCanvas').focus();await page.keyboard.down('w');await page.waitForFunction(()=>__qaFace.stream.busy||__qaFace.stream.loaded,{},{timeout:180000});await page.keyboard.up('w');await page.waitForFunction(()=>__qaFace.stream.loaded&&!__qaFace.stream.busy,{},{timeout:180000});
  await place(-42.7,-132.65);await page.waitForFunction(()=>__qaFace.canBoardSmallWorld());await page.locator('#small-world-action').click();await page.waitForFunction(()=>__qaFace.sw?.phase==='riding'&&__qaFace.sw?.token,{},{timeout:120000});
  const aborted=await page.evaluate(()=>__qaFace.sw.token);await page.locator('#small-world-exit').click();await page.waitForFunction(()=>!__qaFace.sw&&__qaFace.worldControlsAvailable());

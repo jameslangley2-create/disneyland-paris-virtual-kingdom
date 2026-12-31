@@ -19,8 +19,11 @@ await db.exec(`
  grant usage on schema realtime to authenticated,anon;
 `);
 const folder=new URL('../supabase/migrations/',import.meta.url),files=(await readdir(folder)).filter(n=>n.endsWith('.sql')).sort();
-for(const f of files.filter(n=>!/_avatar_face_presets\.sql$|_sir_mickeys_clothing\.sql$|_sir_mickeys_social_room\.sql$|_fireworks_v6_ranked_show\.sql$|_jungle_cruise_v2\.sql$/.test(n))) await db.exec(await readFile(new URL(f,folder),'utf8'));
-for(const suffix of ['_avatar_face_presets.sql','_sir_mickeys_clothing.sql','_sir_mickeys_social_room.sql','_fireworks_v6_ranked_show.sql']) await db.exec(await readFile(new URL(files.find(f=>f.endsWith(suffix)),folder),'utf8'));
+// Historical V2 rollout fixture: apply only preceding migrations in their
+// chronological order. Later fireworks/trading/treasure schemas must not be
+// loaded before their prerequisites or before the V2 rollout being tested.
+const v2Migration=files.find(f=>f.endsWith('_jungle_cruise_v2.sql'));
+for(const f of files.filter(n=>n<v2Migration))await db.exec(await readFile(new URL(f,folder),'utf8'));
 const first=async(sql,args=[])=> (await db.query(sql,args)).rows[0];
 const rpc=async(fn,args=[])=> (await first('select public.'+fn+'('+args.map((_,i)=>'$'+(i+1)).join(',')+') as value',args)).value;
 const impersonate=async(user,role='authenticated',anon=false)=>{await db.exec('reset role; set role '+role+';');await db.query("select set_config('request.jwt.claim.sub',$1,false),set_config('request.jwt.claim.is_anonymous',$2,false)",[user,String(anon)]);};
