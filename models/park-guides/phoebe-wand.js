@@ -35,6 +35,11 @@ export function createPhoebeWand(scene,parts){
    if(mesh){mesh.name="phoebe-minnie-wand-"+mat.name;mesh.parent=root;mesh.material=mat;mesh.isPickable=false;meshes.push(mesh);}
  }
  parts.meshes.push(...meshes);
+ // Use this NPC's own authored facial morph, when the portrait rig is
+ // available. The procedural compatibility face already has a sculpted smile.
+ const faceMesh=parts.meshes.find(m=>m.name==="avatar-head"&&m.morphTargetManager);
+ const faceTargets=faceMesh?.morphTargetManager;
+ const smile=faceTargets&&Array.from({length:faceTargets.numTargets},(_,i)=>faceTargets.getTarget(i)).find(t=>t.name==="smile");
  let armed=true,age=3,triggered=0;
  function update(dt=0,distance=Infinity,reducedMotion=false){
   const step=Math.max(0,Math.min(.05,Number(dt)||0));
@@ -42,14 +47,21 @@ export function createPhoebeWand(scene,parts){
   if(distance<=8.5&&armed){armed=false;age=reducedMotion?3:0;triggered++;if(!reducedMotion)parts.wave?.();}
   if(reducedMotion)age=3;else age=Math.min(3,age+step);
   const smooth=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)};
-  const lift=smooth(age/.35)*smooth((2.25-age)/.45),wobble=Math.sin((age-.35)*Math.PI*3.5)*lift;
-  // Counter hand stays untouched. Lift the free arm out from her torso and
-  // sweep the wrist through two gentle arcs; the wand never leaves the grip.
+  // Raise to temple height, hold two lively wrist-led sweeps, then return
+  // smoothly to the counter's idle pose. The arm stays outside the enlarged
+  // child head and the sculpted pigtails, with the wand raised above her bows.
+  const lift=smooth(age/.38)*smooth((2.25-age)/.43);
+  const flickPhase=Math.max(0,Math.min(1,(age-.40)/1.34));
+  const flickEnvelope=smooth(flickPhase/.10)*smooth((1-flickPhase)/.12);
+  const wobble=Math.sin(flickPhase*Math.PI*4)*flickEnvelope*lift;
   const arm=parts.armPivots[1],elbow=parts.elbowPivots[1],wrist=parts.wrists[1];
-  arm.rotation.set(-.12-.33*lift,-.075+.09*lift,.18+.11*lift+.12*wobble);
-  elbow.rotation.x=-1.23-.22*lift;
-  wrist.rotation.set(-.23+.26*lift,-.14+.32*wobble,.035-.12*wobble);
-  grip.rotation.z=.08+.09*lift;
+  arm.rotation.set(-.12-1.83*lift,-.075+.23*lift,.18+.51*lift+.025*wobble);
+  elbow.rotation.x=-1.23+.19*lift;
+  wrist.rotation.set(-.23+1.43*lift+.17*wobble,-.14+.04*lift+.09*wobble,.035-.14*wobble);
+  grip.rotation.z=.08;
+  // The standard pose updates the shared expression first; boost only
+  // Phoebe's existing smile morph while she is greeting.
+  if(smile&&lift>0)smile.influence=Math.max(smile.influence,.96*lift);
   parts.syncPoseJoints?.();
  }
  update(0,Infinity,true);

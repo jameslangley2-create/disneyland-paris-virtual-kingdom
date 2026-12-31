@@ -1,0 +1,207 @@
+/* Scoped park overlay: never style unrelated park HUD or shops. */
+
+.jcv2-app{color-scheme:dark;--paper:#f8e4b6;--gold:#d5b66f;--line:#8b7648;--dark:#10201d;--panel:#172c29;--river:#152c22;font-family:system-ui,-apple-system,sans-serif;color:var(--paper);background:#0e1b18}
+.jcv2-app *{box-sizing:border-box}
+.jcv2-app button,.jcv2-app select{font:inherit}
+.jcv2-app button{cursor:pointer;background:linear-gradient(#354c3a,#1b3028);color:var(--paper);border:1px solid #b89b5d;border-radius:9px;font-weight:700;padding:8px 12px;box-shadow:0 2px 6px #080e0c66}
+.jcv2-app button:hover:not(:disabled),.jcv2-app button:focus-visible{background:#415643;outline:2px solid #f0d99a;outline-offset:2px}
+.jcv2-app button:disabled{opacity:.45;cursor:not-allowed}
+.jcv2-app button[aria-pressed=true],.jcv2-app button.held{background:linear-gradient(#d1b36f,#977133);color:#18211b;border-color:#f5e8bb}
+.jcv2-app small{letter-spacing:.12em;font-size:.69rem;font-weight:700;color:#dbc48d}
+.jcv2-app{width:min(100%,1420px);padding:env(safe-area-inset-top) max(12px,env(safe-area-inset-right)) env(safe-area-inset-bottom) max(12px,env(safe-area-inset-left));display:flex;flex-direction:column;gap:7px;min-height:100svh}
+.jcv2-app .boot{margin:auto}
+.jcv2-app .safari-header{display:flex;align-items:center;gap:12px;padding:10px 2px 4px}
+.jcv2-app .brand{display:flex;align-items:center;gap:8px;min-width:0}
+.jcv2-app .compass{font-size:2.4rem;color:#e7c57a;text-shadow:0 0 11px #d5b66f66;line-height:1}
+.jcv2-app .brand h1,.jcv2-app .intro h2,.jcv2-app .appearance-dialog h2{font-family:Georgia,serif;margin:0;font-weight:normal;text-shadow:0 2px 3px #000}
+.jcv2-app .brand h1{font-size:clamp(23px,3.2vw,37px)}
+.jcv2-app .brand small{display:block;font-size:.61rem}
+.jcv2-app .tag{margin-left:auto;white-space:nowrap;border:1px solid #796d44;border-radius:30px;padding:5px 9px;font-size:.62rem;letter-spacing:.14em;font-weight:bold;color:#d5bd83}
+.jcv2-app .header-actions{display:flex;gap:5px}
+.jcv2-app .header-actions button{min-height:36px}
+.jcv2-app .hud{display:grid;grid-template-columns:1.5fr 1.7fr 1fr 1fr 1fr;border:1px solid var(--line);background:linear-gradient(#26392e,#142820);border-radius:12px;padding:6px 8px;box-shadow:0 2px 7px #0008}
+.jcv2-app .hud>div{padding:2px 10px;min-width:0;border-right:1px solid #73694955}
+.jcv2-app .hud>div:last-child{border-right:0}
+.jcv2-app .hud small{display:block;white-space:nowrap;color:#cdb580}
+.jcv2-app .hud strong{font-family:Georgia,serif;font-size:clamp(16px,2.5vw,24px);font-variant-numeric:tabular-nums;font-weight:normal;display:block}
+.jcv2-app .hud .score strong{color:#ffdb80;font-weight:bold}
+.jcv2-app .meter small span{float:right}
+.jcv2-app .gauge{height:12px;margin:7px 0 3px;background:#0a1a12;border:1px solid #6e7743;border-radius:20px;overflow:hidden}
+.jcv2-app .gauge i{display:block;background:linear-gradient(90deg,#b58943,#9bc872);height:100%;width:100%;transition:width .2s}
+.jcv2-app .gauge i.low{background:#db8256}
+.jcv2-app .room-line{display:flex;align-items:center;gap:10px;font-size:.82rem;padding:2px 6px}
+.jcv2-app .room-line div:first-child{display:flex;gap:10px;align-items:center}
+.jcv2-app .route{height:6px;flex:1;border:1px solid #8d7e48;border-radius:10px;background:linear-gradient(to right,#caac68 var(--route,0%),#31483a var(--route,0%));min-width:22px;max-width:30%}
+.jcv2-app .room-line>span{opacity:.7;font-size:.75rem;white-space:nowrap}
+.jcv2-app .stage{flex:1;min-height:0;display:flex;align-items:center;justify-content:center}
+.jcv2-app .playfield{position:relative;width:100%;aspect-ratio:16/9;max-height:calc(100svh - 232px);max-width:calc((100svh - 232px) * 16 / 9);overflow:hidden;background:#254c35;border:0;outline:2px solid #9e8855;outline-offset:-2px;border-radius:9px;box-shadow:0 8px 26px #0006;isolation:isolate;touch-action:none}
+.jcv2-app .river{display:block;position:absolute;inset:0;width:100%;height:100%;touch-action:none;outline:none;cursor:crosshair}
+.jcv2-app .reticle{position:absolute;pointer-events:none;transform:translate(-50%,-50%);color:#fff5b3;border:2px solid currentColor;box-shadow:0 0 5px #1118;z-index:2}
+.jcv2-app .reticle::before,.jcv2-app .reticle::after{content:"";position:absolute;inset:-4px;border:solid currentColor;border-width:4px 0;clip-path:polygon(0 0,24% 0,24% 100%,0 100%,0 0,76% 0,100% 0,100% 100%,76% 100%,76% 0)}
+.jcv2-app .reticle span{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);line-height:1;font-size:16px;text-shadow:0 1px 3px #000}
+.jcv2-app .reticle b{position:absolute;left:50%;top:101%;transform:translateX(-50%);white-space:nowrap;background:#132019cc;font-size:9px;padding:2px 4px;letter-spacing:.12em}
+.jcv2-app .reticle.focused{color:#ff514e;box-shadow:0 0 13px #f4474790}
+.jcv2-app .flash{position:absolute;inset:0;pointer-events:none;background:#fff;opacity:0;z-index:3}
+.jcv2-app .flash.take{animation:jcv2-flash .25s ease-out}@keyframes jcv2-flash{0%{opacity:.32}100%{opacity:0}}
+.jcv2-app .photo-feedback,.jcv2-app .room-announcement{position:absolute;pointer-events:none;left:50%;transform:translate(-50%,6px);background:#23382de8;border:1px solid #c7aa62;padding:7px 16px;border-radius:30px;color:#fff0b5;opacity:0;white-space:nowrap;z-index:4;transition:opacity .15s,transform .15s}
+.jcv2-app .photo-feedback{bottom:8%;font-weight:bold}
+.jcv2-app .photo-feedback.bad{color:#ffd2af;background:#4e342cef}
+.jcv2-app .room-announcement{top:7%;font-family:Georgia,serif;font-size:clamp(.8rem,2.4vw,1.2rem)}
+.jcv2-app .photo-feedback.show,.jcv2-app .room-announcement.show{opacity:1;transform:translate(-50%,0)}
+.jcv2-app .expedition-overlay{position:absolute;inset:0;z-index:5;display:grid;place-items:center;background:linear-gradient(110deg,#071912b8,#0b1e1740);overflow:auto}
+.jcv2-app .expedition-overlay[hidden],.jcv2-app .reticle[hidden]{display:none}
+.jcv2-app .intro{width:min(91%,440px);max-height:96%;overflow:auto;text-align:center;padding:clamp(7px,2.2vw,20px);border:1px solid var(--gold);border-radius:13px;background:linear-gradient(160deg,#264233ee,#13291ff5);box-shadow:0 7px 24px #0008}
+.jcv2-app .intro h2{font-size:clamp(22px,4vw,36px);color:#ffe6a5}
+.jcv2-app .intro p{margin:7px 0;line-height:1.34;color:#f8e9c7;font-size:clamp(10px,1.6vw,14px)}
+.jcv2-app .intro .practice{color:#b9c5a1;font-size:11px}
+.jcv2-app .intro button{margin:4px 2px;background:#b48c48;color:#142219;border-color:#edcf89}
+.jcv2-app .intro button[data-action=appearance]{background:#233a2d;color:#efdbac}
+.jcv2-app .controls{display:flex;align-items:stretch;justify-content:center;gap:12px;padding:3px 0}
+.jcv2-app .steering,.jcv2-app .engine-controls{display:flex;flex-direction:column;align-items:center;gap:4px}
+.jcv2-app .steering>div,.jcv2-app .engine-controls>div{display:flex;gap:5px}
+.jcv2-app .controls button{min-width:54px;min-height:44px;touch-action:none;user-select:none;-webkit-user-select:none}
+.jcv2-app .steering button{font-size:1.18rem;min-width:64px}
+.jcv2-app .engine-controls button{font-size:.79rem}
+.jcv2-app .help{display:flex;justify-content:center;gap:16px;color:#acb9a0;font-size:.68rem;line-height:1.4;text-align:center;padding:1px 0 7px}
+.jcv2-app .appearance-dialog{max-width:min(92%,620px);max-height:85svh;overflow:auto;color:var(--paper);background:#172e25;border:2px solid #b89b5d;border-radius:14px;padding:18px}
+.jcv2-app .appearance-dialog::backdrop{background:#08180dcc}
+.jcv2-app .appearance-dialog header{display:flex;align-items:center;justify-content:space-between}
+.jcv2-app .appearance-dialog p{font-size:.86rem;line-height:1.4}
+.jcv2-app .presets{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.jcv2-app .appearance-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.jcv2-app .appearance-fields label{display:flex;flex-direction:column;gap:3px;font-size:.78rem;color:#d4c694}
+.jcv2-app .appearance-fields select{width:100%;min-height:34px;color:#f5e3ae;background:#112019;border:1px solid #71845a;border-radius:6px}
+.jcv2-app .lanyard{display:flex;align-items:center;gap:8px;margin:13px 0}
+.jcv2-app .save-look{width:100%;background:#bd9a59;color:#1a281c}
+.jcv2-app .results>strong{display:block;font-family:Georgia,serif;font-size:clamp(21px,4vw,35px);color:#ffe6a5}
+.jcv2-app .result-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:5px;margin:5px 0}
+.jcv2-app .result-grid span{background:#1022187a;padding:4px;font-size:11px}
+.jcv2-app .result-grid b{display:block;font-size:16px}
+@media(max-width:650px) and (orientation:portrait){
+.jcv2-app{padding-left:7px;padding-right:7px;gap:8px;min-height:100svh;justify-content:flex-start}
+.jcv2-app .safari-header{gap:5px}
+.jcv2-app .brand small{font-size:.48rem;letter-spacing:.08em}
+.jcv2-app .brand h1{font-size:24px}
+.jcv2-app .compass{font-size:27px}
+.jcv2-app .brand{gap:4px}
+.jcv2-app .tag{font-size:.49rem;padding:4px 5px;letter-spacing:.06em}
+.jcv2-app .header-actions{gap:3px}
+.jcv2-app .header-actions button{padding:6px 7px;font-size:.72rem}
+.jcv2-app .hud{grid-template-columns:1.25fr 1.5fr 1fr .85fr .85fr;padding:5px 2px}
+.jcv2-app .hud>div{padding:3px 4px}
+.jcv2-app .hud small{font-size:.51rem;letter-spacing:.03em}
+.jcv2-app .hud strong{font-size:15px}
+.jcv2-app .gauge{height:8px;margin-top:7px}
+.jcv2-app .room-line{padding:2px 3px;gap:4px;font-size:.75rem}
+.jcv2-app .room-line div:first-child{gap:5px}
+.jcv2-app .room-line small{font-size:.5rem}
+.jcv2-app .route{max-width:20%}
+.jcv2-app .stage{flex:0 1 auto;display:block}
+.jcv2-app .playfield{width:100%;max-width:none;max-height:none}
+.jcv2-app .controls{flex-wrap:wrap;justify-content:space-evenly;gap:10px;margin-top:6px}
+.jcv2-app .steering,.jcv2-app .engine-controls{flex:1}
+.jcv2-app .controls button{min-height:48px;min-width:46px}
+.jcv2-app .steering button{min-width:62px}
+.jcv2-app .intro{padding:6px 12px;width:94%}
+.jcv2-app .intro h2{font-size:22px}
+.jcv2-app .intro p{font-size:10px}
+.jcv2-app .intro small{font-size:8px}
+.jcv2-app .intro button{font-size:11px;padding:6px 10px;margin:2px}
+.jcv2-app .intro .practice{font-size:9px}
+.jcv2-app .help{flex-direction:column;gap:2px;margin-top:6px}
+.jcv2-app .reticle{border-width:1px}
+.jcv2-app .reticle b{font-size:7px}
+.jcv2-app .appearance-fields{grid-template-columns:1fr 1fr}}
+@media(max-height:500px) and (orientation:landscape){
+.jcv2-app{display:grid;grid-template-columns:minmax(0,1fr) 140px;grid-template-rows:33px 38px 21px minmax(0,1fr);gap:3px;height:100svh;padding:3px 8px}
+.jcv2-app .safari-header{grid-column:1/-1;padding:0}
+.jcv2-app .brand h1{font-size:21px}
+.jcv2-app .brand small{font-size:.44rem}
+.jcv2-app .compass{font-size:24px}
+.jcv2-app .tag{font-size:.5rem}
+.jcv2-app .header-actions button{min-height:27px;padding:2px 7px;font-size:.72rem}
+.jcv2-app .hud{grid-column:1/-1;padding:2px 5px}
+.jcv2-app .hud small{font-size:8px}
+.jcv2-app .hud strong{font-size:15px}
+.jcv2-app .gauge{height:7px;margin:4px 0}
+.jcv2-app .room-line{grid-column:1/-1;font-size:.72rem;padding:0}
+.jcv2-app .room-line small{font-size:.55rem}
+.jcv2-app .stage{grid-column:1;align-self:stretch}
+.jcv2-app .playfield{max-width:calc((100svh - 110px)*16/9);max-height:calc(100svh - 110px);width:100%}
+.jcv2-app .controls{grid-column:2;grid-row:4;flex-direction:column;justify-content:center;gap:6px;padding:2px}
+.jcv2-app .controls small{font-size:.58rem}
+.jcv2-app .controls button{min-height:36px;min-width:38px;padding:3px 5px}
+.jcv2-app .steering button{min-width:52px}
+.jcv2-app .engine-controls button{font-size:.62rem}
+.jcv2-app .help{display:none}
+.jcv2-app .intro{padding:5px 10px}
+.jcv2-app .intro h2{font-size:23px}
+.jcv2-app .intro p{font-size:10px}
+.jcv2-app .intro button{padding:4px 8px;font-size:11px}
+.jcv2-app .intro .practice{font-size:9px}}
+.jcv2-app .expedition-overlay.inspection{display:flex;align-items:flex-end;justify-content:center;background:linear-gradient(transparent 73%,#0c211cc0);padding:9px}
+.jcv2-app .skipper-caption{border:1px solid #c5a35c;background:#1b3227ef;border-radius:9px;padding:7px 10px;display:flex;align-items:center;justify-content:space-between;gap:10px;width:min(94%,480px)}
+.jcv2-app .skipper-caption small,.jcv2-app .skipper-caption b{display:block}
+.jcv2-app .skipper-caption small{font-size:.58rem}
+.jcv2-app .skipper-caption b{font-size:.83rem}
+.jcv2-app .skipper-caption button{padding:6px 12px}
+.jcv2-app .arrow{display:inline-block;width:0;height:0;border-top:9px solid transparent;border-bottom:9px solid transparent}
+.jcv2-app .arrow.left{border-right:13px solid currentColor}
+.jcv2-app .arrow.right{border-left:13px solid currentColor}
+.jcv2-app .phone-tip{display:none}
+@media(max-width:650px) and (orientation:portrait){
+.jcv2-app .safari-header{flex-wrap:wrap;align-content:flex-start}
+.jcv2-app .brand{flex:1}
+.jcv2-app .brand h1{white-space:nowrap;font-size:24px}
+.jcv2-app .brand small{white-space:nowrap;letter-spacing:.05em}
+.jcv2-app .header-actions button{min-width:43px}
+.jcv2-app .tag{display:none}
+.jcv2-app .playfield.focus-view,.jcv2-app .playfield.inspecting{aspect-ratio:4/3}
+.jcv2-app .controls{gap:13px;margin-top:8px}
+.jcv2-app .controls button{min-height:52px}
+.jcv2-app .phone-tip{display:inline;color:#dcc58b}}
+.jcv2-app .outside-targets{position:absolute;top:2%;right:2%;z-index:4;pointer-events:none;color:#fde7b0;background:#203b2ce8;border:1px solid #af9459;border-radius:20px;padding:4px 8px;font-size:.68rem;max-width:86%;text-align:right}
+.jcv2-app .outside-targets[hidden]{display:none}
+@media(max-width:650px) and (orientation:portrait){
+.jcv2-app .playfield.focus-view{aspect-ratio:10/11;max-height:calc(100svh - 245px)}
+.jcv2-app .playfield.inspecting{aspect-ratio:1;max-height:calc(100svh - 245px)}
+.jcv2-app .controls{gap:12px;margin-top:4px}
+.jcv2-app .safari-header{padding:7px 3px 3px}
+.jcv2-app .header-actions button{white-space:nowrap}
+.jcv2-app .intro h2{font-size:28px}
+.jcv2-app .intro p{font-size:12px}
+.jcv2-app .intro small{font-size:9px}
+.jcv2-app .intro button{font-size:12px;padding:8px 10px}
+.jcv2-app .skipper-caption{margin-bottom:3px}
+.jcv2-app .outside-targets{font-size:.6rem}}
+@media(max-width:650px) and (orientation:portrait) and (max-height:680px){
+.jcv2-app{gap:5px}
+.jcv2-app .controls{gap:6px;padding:2px 0}
+.jcv2-app .controls button{min-height:43px}
+.jcv2-app .help{display:none}
+.jcv2-app .playfield.focus-view,.jcv2-app .playfield.inspecting{max-height:calc(100svh - 195px)}}
+.jcv2-app .skipper-badge{width:38px;height:38px;border-radius:50%;object-fit:cover;border:1px solid #d6b66f;box-shadow:0 0 8px #151c17;flex:none}
+.jcv2-app .skipper-badge[hidden],.jcv2-app .compass[hidden]{display:none}
+@media(max-width:650px) and (orientation:portrait){
+.jcv2-app .skipper-badge{width:33px;height:33px}}
+@media(max-height:500px) and (orientation:landscape){
+.jcv2-app .skipper-badge{width:27px;height:27px}}
+.jcv2-app .tap-tip{color:#dcc58b;font-weight:700}
+.jcv2-app .keyboard-tip{display:inline}@media(pointer:coarse){
+.jcv2-app .keyboard-tip{display:none}}@media(max-width:650px) and (orientation:portrait){
+.jcv2-app .help{margin-top:1px}
+.jcv2-app .controls{margin-top:2px;gap:7px}
+.jcv2-app .steering,.jcv2-app .engine-controls{flex:0 1 auto}
+.jcv2-app .steering button{min-width:55px}
+.jcv2-app .tap-tip{font-size:.76rem}}
+
+.jc-v2-overlay{position:absolute;inset:0;z-index:130;overflow:hidden;display:flex;justify-content:center;background:radial-gradient(ellipse at 50% 20%,#263e31,#0b1714 74%);color:#f8e4b6;overscroll-behavior:none;touch-action:none}
+.jc-v2-overlay[hidden],.jc-v2-overlay [hidden]{display:none!important}
+.jc-v2-overlay:focus{outline:none}
+.jcv2-app{box-sizing:border-box;min-height:0!important;height:100%;overflow:auto;overscroll-behavior:contain;background:transparent}
+.jcv2-app .safari-ranks{list-style-position:inside;padding:0;text-align:left;margin:.3rem 0;font-size:.8rem}
+.jcv2-app .safari-ranks li{padding:3px 0}
+.jcv2-app .intro .pin-won{color:#ffe29b;font-weight:bold}
+.jcv2-app .header-actions [data-action=exit]{min-width:35px;font-size:1.25rem;padding:1px 7px}
+.jcv2-app .boot{max-width:90%;text-align:center}
+@media(max-width:355px) and (orientation:portrait){.jcv2-app .brand h1{font-size:21px}.jcv2-app .header-actions{gap:2px}.jcv2-app .header-actions button{min-width:30px;padding:3px 4px}.jcv2-app .header-actions button span{display:none}.jcv2-app .header-actions [data-action=exit]{min-width:28px}.jcv2-app .brand small{font-size:.45rem}}
