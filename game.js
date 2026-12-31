@@ -118,7 +118,10 @@ import {createWorldMusic,inMusicArea} from "./audio/room-music.js?v=fantasytheme
 import {onlineConfig} from "./online/config.js?v=social-profile1";
 import {createAccountController} from "./online/account.js?v=pin-retirement1";
 import {localGuestPreviewAllowed,canEnterPark,entryGateView} from "./online/entry-gate.js?v=1";
-import {createSocialPresence} from "./online/social-presence.js?v=rooms2";
+import {createSocialPresence,socialZone} from "./online/social-presence.js?v=rooms2";
+import {buildHiddenMickeyMarkers} from "./models/hidden-mickey/markers.js?v=1";
+import {createHiddenMickeyPractice} from "./models/hidden-mickey/protocol.js?v=1";
+import {createHiddenMickeyCamera} from "./ui/hidden-mickey-camera.js?v=1";
 import {roomForWorld,socialGroundY} from "./online/social-rooms.js?v=rooms2";
 import {createPeerAvatar,normalizePeerAppearance} from "./online/peer-avatar.js?v=vintage1-sir1";
 import {createFireworksPortraitCache} from "./models/fireworks/portrait-cache-v6.js?v=remixed-0036";
@@ -290,6 +293,7 @@ let framingFace=false,turning=false;
 const originalDetails={};
 const newAccountAvatar={...state.avatar};
 let accountSuspended=false,account=null,onlineMode=false,onlineProfile=null,onlineUserId=null,worldEntered=false,multiplayer=null,socialUI=null,characterProfile=null,publicCharacterProfile=null;
+let hiddenMickey=null;
 let activePanelType=null,accountStatus="guest",candidateUserId=null,profileLoading=false,profileLoadPromise=null;
 const accountQueue=createOperationQueue(),pendingClaims=new Set(),claimRetry=new Map();
 
@@ -1099,7 +1103,8 @@ for(const side of [-1,1]){
         {label:"the Jungle Cruise entrance",build:rear=>{const jungle=buildJunglePortal(scene,()=>jungleDockInteract(),{lowMemory});jungle.parent=rear;jungleDock.portal=jungle;}},
         {label:"the Small World promenade",build:rear=>{district=buildSmallWorldDistrict(scene,zoneShadows,{reducedMotion:reduced,...profile});if(!district)throw Error("Small World scenery unavailable");district.parent=rear;smallWorldRoom.root=district;}},
         {label:"Small World Imports",build:()=>{const ext=buildImportsExterior(scene,{lowMemory});ext.parent=district;}},
-        {label:"Sir Mickey’s Boutique",build:rear=>{buildSirMickeysExterior(scene,rear,profile);}}
+        {label:"Sir Mickey’s Boutique",build:rear=>{buildSirMickeysExterior(scene,rear,profile);}},
+        {label:"courtyard details",build:rear=>{buildHiddenMickeyMarkers(scene,"rear",{parent:rear,player});}}
       ];
     }};
     try{fantasylandRoom.preview=buildFantasylandPortalPreview(scene);}catch(error){scene.getTransformNodeByName("fantasyland-portal-vista")?.dispose();console.warn("Fantasyland arch preview unavailable",error);}
@@ -1266,7 +1271,9 @@ for(const side of [-1,1]){
     const joint=BABYLON.MeshBuilder.CreateBox("paving-joint",{width:21.7,height:.018,depth:.035},scene);
     joint.position.set(0,.065,z); joint.material=jointMat;
   }
-  return {scene,player,camera,castleMarker,shopMarker,leftGatePivot,rightGatePivot,avatarParts,benches,hasGardens,hasFantasia,hasHotel,advertising,village,parisCastle,castlePlaza,fantasyland,fantasylandRoom,smallWorldRoom,pirates,jungleDock,castleGroundFloor,admission,town,streetscape,lobby,caseys,storybook,emporium,boutique,disneyCo,candy,motors,imports,sirMickeys,castleTour,parkGuides,pendingParkGuides,mainStreet,arcades,caseysTerrace};
+  let hiddenMickeyFront=null;
+  if(hasGardens&&mainStreet&&fantasyland)try{hiddenMickeyFront=buildHiddenMickeyMarkers(scene,"front",{player});}catch(error){console.warn("Hidden Mickey details unavailable",error);}
+  return {scene,player,camera,castleMarker,shopMarker,leftGatePivot,rightGatePivot,avatarParts,benches,hiddenMickeyFront,hasGardens,hasFantasia,hasHotel,advertising,village,parisCastle,castlePlaza,fantasyland,fantasylandRoom,smallWorldRoom,pirates,jungleDock,castleGroundFloor,admission,town,streetscape,lobby,caseys,storybook,emporium,boutique,disneyCo,candy,motors,imports,sirMickeys,castleTour,parkGuides,pendingParkGuides,mainStreet,arcades,caseysTerrace};
 }
 
 function createFallbackAvatar(scene,player){
@@ -1473,6 +1480,7 @@ function startGameMode(wantsOnline){
   displayAccountStatus();
 }
 function stopOnlineWorld(){
+  hiddenMickey?.close({restoreFocus:false});
   const current=multiplayer;multiplayer=null;current?.destroy({leave:account?.session?.user?.id===onlineUserId});socialUI?.setEnabled(false);
 }
 function startOnlineWorld(){
@@ -2724,7 +2732,7 @@ async function buyShopItem(item){
   if(activePanelType==="shop"&&!ui.panel.classList.contains("hidden")&&state.activeShop===id)showShopCatalogue();
  }
 }
-function openPanel(type){if(type==="quest"||caseysChallengeActive())return;
+function openPanel(type){if(type==="hidden-mickey"){openHiddenMickeyCamera();return;}if(type==="quest"||caseysChallengeActive()||hiddenMickey?.isOpen)return;
   if(admissionScan||jungleUI?.isOpen()||piratesUI?.isOpen||snowWhiteSession||fireworksUI?.isOpen())return;
   socialUI?.close();characterProfile?.close();
   activePanelType=type;
@@ -3177,6 +3185,7 @@ if(world.fantasylandRoom){
  const syncPortalVistas=rear=>{world.fantasylandRoom.preview?.setEnabled(!rear);world.fantasylandRoom.mainStreetPreview?.setEnabled(rear);};
  fantasylandStreaming=createFantasylandStreaming(world.scene,world.fantasylandRoom,front,{
   before:rear=>{
+    hiddenMickey?.close({restoreFocus:false});
     transitionGraphicsEpoch=graphicsContextLossEpoch;if(rear)try{sessionStorage.setItem("vk-zone-transition-inflight","1");}catch(_){}
     releaseAllControls();jumpQueued=false;heading=null;verticalVelocity=0;
     world.player.position.y=0;
@@ -3225,9 +3234,29 @@ function syncDistrictTransition(){
  }
  return false;
 }
-const worldControlsAvailable=()=>!fantasylandStreaming?.busy&&!caseysChallengeActive()&&!caseysEatQueued&&!caseysEating&&!caseysFoodPending&&!admissionScan&&!jungleUI?.isOpen()&&!piratesUI?.isOpen&&!fireworksUI?.isOpen()&&!snowWhiteSession&&!smallWorldSession&&!interaction&&!meetGreets?.active&&!previewEngine&&!settings.open&&!socialUI?.isOpen()&&!socialUI?.isTyping()&&!characterProfile?.isOpen()&&
+const worldControlsAvailable=()=>!hiddenMickey?.isOpen&&!fantasylandStreaming?.busy&&!caseysChallengeActive()&&!caseysEatQueued&&!caseysEating&&!caseysFoodPending&&!admissionScan&&!jungleUI?.isOpen()&&!piratesUI?.isOpen&&!fireworksUI?.isOpen()&&!snowWhiteSession&&!smallWorldSession&&!interaction&&!meetGreets?.active&&!previewEngine&&!settings.open&&!socialUI?.isOpen()&&!socialUI?.isTyping()&&!characterProfile?.isOpen()&&
   el("splash-screen").classList.contains("splash-dismissed")&&
   creator.classList.contains("hidden")&&ui.panel.classList.contains("hidden");
+// The first-person photo quest is a separate camera, not a forced zoom of
+// the ordinary follow camera. Presence keeps its normal authenticated
+// heartbeat while photographing; the server owns all progress and rewards.
+const hiddenMickeyPractice=localGuestPreview?createHiddenMickeyPractice():null;
+function hiddenMickeyZone(){return indoorRoom()?null:socialZone(world.player.position,state.gateOpened,true,null);}
+function hiddenMickeyStanding(){return !!world.hiddenMickeyFront&&worldEntered&&!studioRequested&&!seated&&!indoorRoom()&&world.player.position.y<.12&&!accountSuspended&&!graphicsContextLost&&!!hiddenMickeyZone()&&(onlineMode||!!hiddenMickeyPractice);}
+if(world.hiddenMickeyFront)try{
+ hiddenMickey=createHiddenMickeyCamera({host:el("game-shell"),canvas,scene:world.scene,player:world.player,camera:world.camera,launchButton:el("hidden-mickey-launch"),
+  canOpen:()=>hiddenMickeyStanding()&&worldControlsAvailable(),
+  canRemain:()=>hiddenMickeyStanding()&&!fantasylandStreaming?.busy&&!settings.open&&!socialUI?.isOpen()&&!interaction&&!meetGreets?.active&&!fireworksUI?.isOpen()&&!jungleUI?.isOpen()&&!smallWorldSession&&!snowWhiteSession&&ui.panel.classList.contains("hidden"),
+  releaseControls:()=>{releaseAllControls();verticalVelocity=0;heading=null;},
+  getZone:hiddenMickeyZone,isPractice:()=>!onlineMode&&!!hiddenMickeyPractice,reduceMotion:()=>prefs.motion||window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches,
+  lookSettings:()=>({sensitivity:prefs.sensitivity,invert:prefs.invert}),
+  getProgress:async()=>{if(!onlineMode&&hiddenMickeyPractice)return hiddenMickeyPractice.progress();const r=await onlineCall(()=>account.hiddenMickeyProgress());if(r.profile)acceptProfile(r.profile);return r;},
+  recordPhoto:async id=>{if(!onlineMode&&hiddenMickeyPractice)return hiddenMickeyPractice.record(id);const r=await onlineCall(()=>account.hiddenMickeyRecord(id));if(r.profile)acceptProfile(r.profile);return r;},
+  onMessage:showToast
+ });
+}catch(error){console.warn("Hidden Mickey camera unavailable",error);}
+function openHiddenMickeyCamera(){return hiddenMickey?.open()||false;}
+function openHiddenMickeyJournal(){return hiddenMickey?.open({journal:true})||false;}
 const isTypingTarget=target=>target instanceof HTMLElement && (target.isContentEditable || /INPUT|TEXTAREA|SELECT|BUTTON/.test(target.tagName));
 window.addEventListener("keydown",e=>{
  if(caseysChallengeActive()){
@@ -3250,6 +3279,7 @@ window.addEventListener("keydown",e=>{
     return;
   }
   if(!worldControlsAvailable()||isTypingTarget(e.target))return;
+  if(key==="c"&&!e.repeat){e.preventDefault();openHiddenMickeyCamera();return;}
   if(key==="g"&&!e.repeat){waveToPark();return;}
   if(key==="e"&&!e.repeat){
     if(piratesAvailable()){e.preventDefault();piratesInteract();return;}
@@ -3386,7 +3416,9 @@ engine.runRenderLoop(()=>{
   if(jungleUI?.isOpen()){syncWorldSocial(0);updateEntranceMusic(audioDt);return;}
   if(smallWorldSession){multiplayer?.update({visible:false});if(!document.hidden&&smallWorldSession.phase==="riding")updateSmallWorld(Math.min(engine.getDeltaTime()/1000,.10));updateEntranceMusic(audioDt);return;}
   if(snowWhiteSession?.phase==="riding"){multiplayer?.update({visible:false});if(!document.hidden){updateSnowWhite(Math.min(engine.getDeltaTime()/1000,.10));world.scene.render();}updateEntranceMusic(audioDt);return;}
-  if(syncDistrictTransition()){multiplayer?.update({visible:false});updateEntranceMusic(audioDt);return;}
+  if(syncDistrictTransition()){hiddenMickey?.close({restoreFocus:false});multiplayer?.update({visible:false});updateEntranceMusic(audioDt);return;}
+  hiddenMickey?.update();
+  if(hiddenMickey?.isOpen){syncWorldSocial(dt);updateEntranceMusic(audioDt);if(!document.hidden&&!graphicsContextLost)world.scene.render();return;}
   const forwardInput=(keys.has("w")?1:0)-(keys.has("s")?1:0)+state.moveZ;
   const sideInput=(keys.has("d")?1:0)-(keys.has("a")?1:0)+state.moveX;
   const inputLength=Math.hypot(forwardInput,sideInput);
@@ -3704,7 +3736,7 @@ engine.runRenderLoop(()=>{
   const coveredRidePreparation=!!snowWhiteSession?.prepareAbort&&snowWhiteSession.phase==="starting"&&!castleLoading.classList.contains("hidden")&&el("game-shell").classList.contains("zone-loading")&&(safeGraphics()||!!window.matchMedia?.("(pointer: coarse)")?.matches||engine.getCaps().maxTextureSize<2048);
   if(!coveredRidePreparation)world.scene.render();
 });
-engine.onContextLostObservable?.add(()=>{graphicsRecovered=true;graphicsContextLost=true;graphicsContextLossEpoch++;try{sessionStorage.setItem("vk-webgl-recovered","1");}catch(_){}releaseAllControls();});
+engine.onContextLostObservable?.add(()=>{hiddenMickey?.close({restoreFocus:false});graphicsRecovered=true;graphicsContextLost=true;graphicsContextLossEpoch++;try{sessionStorage.setItem("vk-webgl-recovered","1");}catch(_){}releaseAllControls();});
 engine.onContextRestoredObservable?.add(()=>{graphicsRecovered=true;graphicsContextLost=false;world.scene.metadata={...(world.scene.metadata||{}),vkLowMemory:true};if(BABYLON.MaterialFlags)BABYLON.MaterialFlags.BumpTextureEnabled=false;setResolution();world.scene.shadowsEnabled=false;world.scene.markAllMaterialsAsDirty?.(BABYLON.Material.AllDirtyFlag);showToast("Graphics recovered in compatibility mode.");});
 window.addEventListener("resize",()=>{setResolution();engine.resize();previewEngine?.resize();});
 setTimeout(()=>document.getElementById("loading")?.classList.add("done"),850);
