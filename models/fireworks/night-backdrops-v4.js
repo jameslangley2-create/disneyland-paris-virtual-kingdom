@@ -2,9 +2,12 @@
 // transparent captures of our original WebGL scenery, not unrelated art.
 // All simulation, hit tests, sky twinkle, flowing water and firework light
 // remain live. Castle and balcony use the existing verified authored assets.
+import {paintCloudVeil} from './scenery-painter-v4.js?v=vmk4scenery';
 import {LAND_SKIES} from "./land-scenery-v4.js?v=vmk4scenery";
 const oldBase=new URL('./vistas/backdrops/',import.meta.url),base=new URL('./vistas/backdrops-v4/',import.meta.url),images=new Map();
 let landMeta=null,metaPromise=null,glowLayer=null,glowKey=null;
+const cloudVeils=new Map(),cloudPending=new Set();
+function scheduleCloud(index){if(!LAND_SKIES[index]||cloudVeils.has(index)||cloudPending.has(index))return;cloudPending.add(index);const build=()=>{try{const c=document.createElement('canvas');c.width=256;c.height=128;paintCloudVeil(c.getContext('2d'),256,128,index);cloudVeils.set(index,c);}finally{cloudPending.delete(index);}};if(typeof requestIdleCallback==='function')requestIdleCallback(build,{timeout:600});else setTimeout(build,40);}
 const variantFor=(w,h)=>w/h<1.02?'portrait':'wide';
 const finite=n=>Number.isFinite(n),validPoint=p=>p&&finite(p.x)&&finite(p.y)&&p.x>=0&&p.x<=1&&p.y>=0&&p.y<=1;
 function preloadMeta(){
@@ -31,7 +34,7 @@ function load(variant,id){
 }
 const ready=im=>im?.complete&&im.naturalWidth>0;
 export function preloadCachedNightBackdrops(w,h){
- try{preloadMeta();const variant=variantFor(Math.max(1,w),Math.max(1,h));for(let i=0;i<5;i++)load(variant,i);load(variant,'balcony');}catch{}
+ try{preloadMeta();const variant=variantFor(Math.max(1,w),Math.max(1,h));for(let i=0;i<5;i++){load(variant,i);scheduleCloud(i);}load(variant,'balcony');}catch{}
 }
 function glowCanvas(variant,index,w,h){
  const row=landMeta?.[variant]?.[index];if(!row){preloadMeta();return null;}
@@ -81,8 +84,9 @@ const oldPalette=['#050c28','#111c42','#282c56','#403251','#523756'];
 function paintSky(ctx,w,h,index,time,reduced){
  const pal=LAND_SKIES[index]||oldPalette,stops=LAND_SKIES[index]?[0,.33,.60,.82,1]:[0,.56,.72,.90,1],g=ctx.createLinearGradient(0,0,0,h);
  for(let i=0;i<stops.length;i++)g.addColorStop(stops[i],pal[i]);ctx.fillStyle=g;ctx.fillRect(0,0,w,h);
+ const veil=cloudVeils.get(index);if(veil){const shift=reduced?0:Math.sin(time*.00007+index*.6)*w*.008;ctx.drawImage(veil,-w*.012+shift,0,w*1.024,h);}else scheduleCloud(index);
  // Broad low-contrast haze drifts independently of the anchored balcony.
- const hx=w*(.43+(reduced?0:.12*Math.sin(time*.00013+index))),hy=h*(index===2?.75:.43),rad=Math.max(w,h)*.54,z=ctx.createRadialGradient(hx,hy,0,hx,hy,rad),hue=index===2?'#ff9c6420':index===1?'#82c9df19':'#7c89bd14';
+ const hx=w*(.43+(reduced?0:.12*Math.sin(time*.00013+index))),hy=h*(index===2?.75:.43),rad=Math.max(w,h)*.54,z=ctx.createRadialGradient(hx,hy,0,hx,hy,rad),hue=index===2?'#df834c17':index===1?'#82c9df19':'#7c89bd14';
  z.addColorStop(0,hue);z.addColorStop(.46,index===2?'#ce569710':'#596fa309');z.addColorStop(1,'#6f7eac00');ctx.fillStyle=z;ctx.fillRect(0,0,w,h);
 }
 export function drawCachedNightBackdrop(ctx,w,h,index,time,bursts=[],reduced=false){

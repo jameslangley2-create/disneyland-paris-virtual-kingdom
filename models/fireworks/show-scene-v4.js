@@ -1,5 +1,6 @@
 import {mountNightCastle,preloadNightCastle} from "./castle-night-loader.js?v=2";
 import {mountNightCarousel,preloadNightCarousel} from "./night-carousel-loader.js?v=1";
+import {paintCloudVeil} from './scenery-painter-v4.js?v=vmk4scenery';
 import {createV4LandScenery,LAND_SKIES,LAND_PALETTES} from "./land-scenery-v4.js?v=vmk4scenery";
 export function preloadNightScenery(){return Promise.allSettled([preloadNightCastle(),preloadNightCarousel()]);}
 export {preloadNightCastle};
@@ -118,9 +119,10 @@ export function createFireworksShowScene(canvas,{B=globalThis.BABYLON,compact=fa
   let q=seed;const random=()=>((q=Math.imul(q,1664525)+1013904223>>>0)/4294967296);
   const tint=name==='2'?'rgba(210,117,112,.08)':name==='1'?'rgba(88,154,169,.10)':'rgba(97,124,186,.105)';
   for(let i=0;i<19;i++){const x=random()*512,y=59+random()*95,rw=40+random()*85,haze=c.createRadialGradient(x,y,0,x,y,rw);haze.addColorStop(0,tint);haze.addColorStop(1,'rgba(38,59,123,0)');c.save();c.translate(x,y);c.scale(1,.14+random()*.11);c.translate(-x,-y);c.fillStyle=haze;c.fillRect(x-rw,y-rw,rw*2,rw*2);c.restore();}
+  if(name!=='default'){const veil=document.createElement('canvas');veil.width=256;veil.height=128;paintCloudVeil(veil.getContext('2d'),256,128,Number(name));c.drawImage(veil,0,0,512,256);}
   tx.update(false);return tx;
  }
- skyTextures[0]=makeSky('default',defaultSky,81029);skyTextures[4]=skyTextures[0];for(const [index,palette] of Object.entries(LAND_SKIES)){const tx=makeSky(index,palette,81231+Number(index)*17);tx.vScale=-1;tx.vOffset=1;skyTextures[index]=tx;}
+ skyTextures[0]=makeSky('default',defaultSky,81029);skyTextures[4]=skyTextures[0];for(const [index,palette] of Object.entries(LAND_SKIES)){const tx=makeSky(index,palette,81231+Number(index)*17);tx.vScale=-1;tx.vOffset=1;tx.wrapU=B.Texture.CLAMP_ADDRESSMODE;skyTextures[index]=tx;}
  const sky=B.MeshBuilder.CreateSphere('fw-night-sky-dome',{diameter:410,segments:12,sideOrientation:B.Mesh.BACKSIDE},scene);const skyMat=new B.StandardMaterial('fw-night-sky-mat',scene);skyMat.diffuseTexture=skyTextures[0];skyMat.emissiveColor.set(1,1,1);skyMat.disableLighting=true;skyMat.backFaceCulling=false;sky.material=skyMat;sky.infiniteDistance=true;sky.applyFog=false;sky.isPickable=false;
  // Distinct land sunsets sit on a camera-relative distant plane, behind all
  // world geometry. This keeps the warm horizon/gradient correctly framed
@@ -160,7 +162,7 @@ export function createFireworksShowScene(canvas,{B=globalThis.BABYLON,compact=fa
   // animate it less frequently; the independent input layer stays responsive.
   const flashFrame=software&&flashChanged&&wall-renderedAt>250;
   if(!change&&!flashFrame&&wall-renderedAt<1000/targetFps)return true;rendered=time;renderedAt=wall;lastFlashKey=flashKey;
-  if(!reducedMotion){sky.rotation.y=time*.000005;if(authoredCarousel)authoredCarousel.rotor.rotation.y=-time*.000065;else carouselRoot.rotation.y=time*.000065;moon.intensity=.78+.035*Math.sin(time*.0007);pink.intensity=2.2+.35*Math.sin(time*.0011);blue.intensity=1.8+.30*Math.cos(time*.0012);}
+  if(!reducedMotion){sky.rotation.y=time*.000005;if(LAND_PALETTES[index])skyTextures[index].uOffset=.008*Math.sin(time*.00007+index*.6);if(authoredCarousel)authoredCarousel.rotor.rotation.y=-time*.000065;else carouselRoot.rotation.y=time*.000065;moon.intensity=.78+.035*Math.sin(time*.0007);pink.intensity=2.2+.35*Math.sin(time*.0011);blue.intensity=1.8+.30*Math.cos(time*.0012);}
   lands.update(index,time,reducedMotion);
   if(burst&&!reducedMotion){const age=(time-burst.now)/1050,c=B.Color3.FromHexString(burst.color||['#77c8ff','#ffd36d','#ef8fdb','#ff907f','#a5e4ac','#ffd9a0','#bfc9ff'][burst.type]||'#ffffff');light.diffuse.copyFrom(c);light.intensity=(LAND_PALETTES[index]?3.35:2.25)*Math.pow(1-age,1.6);const forward=cam.getDirection(B.Axis.Z),side=cam.getDirection(B.Axis.X),origin=cam.position.add(forward.scale(LAND_PALETTES[index]?48:22)).add(side.scale((burst.x/(stageWidth||1)-.5)*22));light.position.copyFrom(origin);light.position.y=LAND_PALETTES[index]?12.4:Math.max(15,light.position.y+7);}else light.intensity=0;
   scene.render();const after=globalThis.performance?.now?.()??wall;renderedAt=after;const cost=after-wall;renderCost=renderCost?renderCost*.88+cost*.12:cost;slowFrames=renderCost>28?slowFrames+1:Math.max(0,slowFrames-1);if(!captureMode&&!qualityLevel&&slowFrames>(software?4:12)){qualityLevel=1;engine.setHardwareScalingLevel(software?compact?1.9:1.65:safeMobile?1.75:compact?1.6:1.25);engine.resize();}return true;
