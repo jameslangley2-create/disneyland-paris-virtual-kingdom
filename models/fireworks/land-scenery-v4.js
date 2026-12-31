@@ -1,3 +1,5 @@
+import {buildDiscoverylandVista} from "./discoveryland-vista-v7.js?v=disc1";
+import {buildFrontierlandVista,updateFrontierlandTrain} from "./frontierland-v7.js?v=thunder1";
 import {buildAdventureIsleVista} from "./adventure-isle-v7.js?v=isle1";
 import {paintSurfaceMap} from './scenery-painter-v4.js?v=vmk4art';
 // Original Paris-inspired night scenes for the private V4 Fireworks show.
@@ -24,7 +26,7 @@ function rawMesh(B,scene,root,name,material,positions,indices,uvs,colors=null){
  mesh.parent=root;mesh.material=material;mesh.isPickable=false;mesh.freezeWorldMatrix();return mesh;
 }
 export function createV4LandScenery(B,scene,{compact=false,group,materials}){
- const V=B.Vector3,rand=seeded(481193),landRoots={},lampPoints={},fallBounds={},riverBounds={},animated={},lighting={},materialsOwned=[];
+ const V=B.Vector3,rand=seeded(481193),landRoots={},lampPoints={},fallBounds={},riverBounds={},animated={},lighting={},materialsOwned=[];let frontierTrainVisible=true;
  const color=hex=>B.Color3.FromHexString(hex);
  function mat(key,hex,opts={}){
    const m=new B.StandardMaterial('fw-v4-'+key,scene);materials[key]=m;materialsOwned.push(m);
@@ -38,7 +40,7 @@ export function createV4LandScenery(B,scene,{compact=false,group,materials}){
  const defs={
   jSoil:'#223536',jBank:'#34494b',jRock:'#dae3da',jCliff:'#354e55',jDark:'#182c26',jTrunk:'#554535',jCanopy:'#1d4736',jCanopyDeep:'#132f2d',jCanopyLight:'#3f6e49',jFrond:'#315d48',jFrondLight:'#589361',jStone:'#858b75',jStoneDark:'#4e6156',jStoneLight:'#a1aa90',jRoof:'#655342',jTrim:'#bb9764',jMoss:'#4d774b',jFern:'#3a6249',jPlank:'#665045',jShipHull:'#986740',jShipTrim:'#d0a56d',jShipRed:'#88513c',jSail:'#b8ac8a',jSailShadow:'#847864',jRig:'#504337',jSkullRelief:'#bdc0b0',
   dDark:'#2c2832',dBase:'#49414a',dStone:'#756458',dCopper:'#79614a',dCopperDeep:'#493a35',dCopperLight:'#b07e45',dTeal:'#3b625e',dTealDeep:'#264a50',dTealLight:'#58837e',dGold:'#b28b44',dIron:'#4f4857',dBrass:'#9c754c',dWood:'#4b4039',dLampStand:'#45434c',dPave:'#716056',dPaveDark:'#4c494b',dFlowerCoral:'#b56153',dFlowerViolet:'#826a96',dFlowerLeaf:'#476949',
-  fSoil:'#4a3534',fCliff:'#e6d3bc',fShore:'#76503c',fRock:'#98613e',fBark:'#605041',fPine:'#263735',fPineLight:'#385247',fWood:'#68503c',fWoodLight:'#9b7951',fWoodDark:'#423c35',fWall:'#82694c',fWallLight:'#9c7752',fRoof:'#4f4e4d',fRust:'#925e45',fTrail:'#8b624a',fGrass:'#626146',fStone:'#ad7952'
+  fSoil:'#4a3534',fCliff:'#e6d3bc',fShore:'#76503c',fRock:'#98613e',fBark:'#605041',fPine:'#263735',fPineLight:'#385247',fWood:'#68503c',fWoodLight:'#9b7951',fWoodDark:'#423c35',fWall:'#82694c',fWallLight:'#9c7752',fRoof:'#4f4e4d',fRust:'#925e45',fTrail:'#8b624a',fGrass:'#626146',fStone:'#ad7952',fRail:'#887b69',fTrainDark:'#302d2c',fTrainRed:'#8f4233',fTrainBrass:'#b89254',fTrainWheel:'#383536',fBoatHull:'#5b382c',fBoatDeck:'#ab8e65',fBoatCream:'#ded1af',fBoatTrim:'#c3a06a',fBoatRed:'#a34f36'
  };
  for(const [k,hex] of Object.entries(defs))mat(k,hex);
  const jGlint=mat('jGlint','#91bfd1',{emissive:'#527f91',alpha:.62,twoSided:true});
@@ -46,6 +48,8 @@ export function createV4LandScenery(B,scene,{compact=false,group,materials}){
  materials.jSail.backFaceCulling=false;materials.jRig.backFaceCulling=false;materials.jSkullRelief.backFaceCulling=false;
  const lamp=mat('landLamp','#ffe2a0',{unlit:true}),jWater=mat('jWater','#285c76',{emissive:'#0d2638',twoSided:true}),jFalls=mat('jFalls','#89c6df',{emissive:'#2b5d80',twoSided:true}),jFoam=mat('jFoam','#8dc4ca',{emissive:'#24484d',alpha:.54,twoSided:true});
  const dGlass=mat('dGlass','#ffd09a',{unlit:true}), dGoldLight=mat('dGoldLight','#e7ae64',{unlit:true}),dGlassBlue=mat('dGlassBlue','#96d3e7',{unlit:true});
+ const fMineDark=mat('fMineDark','#16131a',{unlit:true,twoSided:true});materials.fRail.backFaceCulling=false;materials.fStone.backFaceCulling=false;materials.fBoatCream.backFaceCulling=false;materials.fBoatCream.emissiveColor.set(.10,.075,.045);materials.fBoatTrim.emissiveColor.set(.035,.025,.014);
+ for(const k of ['fRail','fTrainBrass','fBoatTrim']){materials[k].specularColor.set(.22,.16,.10);materials[k].specularPower=45;}
  const fFlame=mat('fFlame','#ffb04b',{unlit:true}),fFlameCore=mat('fFlameCore','#ffe9ab',{unlit:true});
  const fRiver=mat('fRiver','#405e80',{emissive:'#222f45',twoSided:true}), fWaterGlint=mat('fWaterGlint','#9aadb9',{emissive:'#5c6480',alpha:.68,twoSided:true}),fAmberGlint=mat('fAmberGlint','#cba477',{emissive:'#966744',alpha:.60,twoSided:true});
  for(const key of ['dGold','dBrass','dCopperLight','dCopper']){materials[key].specularColor.set(.37,.26,.13);materials[key].specularPower=55;}
@@ -67,7 +71,7 @@ export function createV4LandScenery(B,scene,{compact=false,group,materials}){
   }} });leafCardTex.hasAlpha=true;leafCardMat.diffuseTexture=leafCardTex;leafCardMat.useAlphaFromDiffuseTexture=true;leafCardMat.transparencyMode=B.Material.MATERIAL_ALPHATEST;leafCardMat.alphaCutOff=.42;leafCardMat.specularColor.set(.015,.018,.012);
  function makeLeafCards(root){const p=[],ix=[],uv=[];return{branch(x,y,z,w,h,yaw){const b=p.length/3,dx=Math.cos(yaw)*w*.5,dz=Math.sin(yaw)*w*.5;p.push(x-dx,y-h*.5,z-dz,x+dx,y-h*.5,z+dz,x+dx,y+h*.5,z+dz,x-dx,y+h*.5,z-dz);ix.push(b,b+1,b+2,b,b+2,b+3);uv.push(0,0,1,0,1,1,0,1);},finish(){if(p.length)return rawMesh(B,scene,root,'fw-v4-layered-leaf-branches',leafCardMat,p,ix,uv);}};}
  const bark=texture('aged-bark',64,128,(c,w,h)=>{const r=seeded(1804);c.fillStyle='#bbb3a2';c.fillRect(0,0,w,h);for(let i=0;i<120;i++){const x=r()*w,y=r()*h;c.fillStyle=i%2?'#594f3b4f':'#eeead553';c.beginPath();c.moveTo(x,y);c.lineTo(x+.4+r()*1.8,y+16+r()*67);c.lineTo(x+2+r()*2,y+11+r()*43);c.closePath();c.fill();}});for(const k of ['jTrunk','fBark','jPlank'])materials[k].diffuseTexture=bark;
- const planks=texture('boardwalk-planks',128,128,(c,w,h)=>{const r=seeded(6318);c.fillStyle='#b5a18e';c.fillRect(0,0,w,h);for(let y=0;y<h;y+=16){const v=145+Math.round(r()*67);c.fillStyle='rgb('+v+','+Math.round(v*.91)+','+Math.round(v*.8)+')';c.fillRect(0,y,w,15);c.fillStyle='#57463b88';c.fillRect(0,y+15,w,1);for(let k=0;k<14;k++){c.fillStyle=k%2?'#ebe5cf36':'#30291f25';c.fillRect(r()*w,y+1+r()*12,12+r()*41,.55+r());}for(let x=0;x<w;x+=45){c.fillStyle='#3b332e99';c.fillRect(x+(y%32?18:0),y+1,1,13);}}});for(const k of ['fWood','fWoodDark','fWoodLight','fWall','fWallLight','dWood','jPlank','jShipHull','jShipRed'])materials[k].diffuseTexture=planks;
+ const planks=texture('boardwalk-planks',128,128,(c,w,h)=>{const r=seeded(6318);c.fillStyle='#b5a18e';c.fillRect(0,0,w,h);for(let y=0;y<h;y+=16){const v=145+Math.round(r()*67);c.fillStyle='rgb('+v+','+Math.round(v*.91)+','+Math.round(v*.8)+')';c.fillRect(0,y,w,15);c.fillStyle='#57463b88';c.fillRect(0,y+15,w,1);for(let k=0;k<14;k++){c.fillStyle=k%2?'#ebe5cf36':'#30291f25';c.fillRect(r()*w,y+1+r()*12,12+r()*41,.55+r());}for(let x=0;x<w;x+=45){c.fillStyle='#3b332e99';c.fillRect(x+(y%32?18:0),y+1,1,13);}}});for(const k of ['fWood','fWoodDark','fWoodLight','fWall','fWallLight','dWood','jPlank','jShipHull','jShipRed','fBoatHull','fBoatDeck','fBoatRed'])materials[k].diffuseTexture=planks;
  // A small woven sail atlas is unique to Adventure Isle; no new large texture.
  const sailCloth=texture('adventure-woven-sail',64,64,(c,w,h)=>{const r=seeded(14753);c.fillStyle='#bcb4a0';c.fillRect(0,0,w,h);for(let y=0;y<h;y+=2){c.fillStyle=y%4?'#d7cfb22b':'#6e654b23';c.fillRect(0,y,w,.8);}for(let x=0;x<w;x+=3){c.fillStyle='#eadbbe24';c.fillRect(x,0,.7,h);}for(let i=0;i<110;i++){c.fillStyle=i%2?'#e2d5b845':'#665c4b30';c.fillRect(r()*w,r()*h,.7+r(),1+r()*2);}for(const x of [1,31,62]){c.fillStyle='#61584533';c.fillRect(x,0,1,h);}});materials.jSail.diffuseTexture=sailCloth;materials.jSail.emissiveTexture=sailCloth;materials.jSail.emissiveColor.set(.26,.20,.11);materials.jSail.specularColor.set(.035,.032,.025);
  const paving=texture('discovery-cobbles',128,128,(c,w,h)=>{const r=seeded(4564);c.fillStyle='#77716b';c.fillRect(0,0,w,h);for(let y=0;y<h;y+=8){for(let x=-16;x<w;x+=16){const v=133+Math.round(r()*58);c.fillStyle='rgb('+v+','+Math.round(v*.97)+','+Math.round(v*.92)+')';c.fillRect(x+(y%16?8:0)+1,y+1,14,6);c.fillStyle='#bbb29f30';c.fillRect(x+(y%16?8:0)+1,y+2,13,1);}}});paving.uScale=paving.vScale=9;materials.dPave.diffuseTexture=paving;
@@ -337,8 +341,7 @@ export function createV4LandScenery(B,scene,{compact=false,group,materials}){
   pavilion(17.4,39,6.6,5.3,2.8);pavilion(25,43,5.3,3.8,2.3);pavilion(-28,35,5.4,4,2.5);pavilion(35,50,7.3,5.1,3.0);pavilion(-35,46,6.3,4.4,2.7);
   for(let j=0;j<7;j++){const x=31+j*2.4,z=29+(j%2)*.9;g.tube('dIron',x,.59,z,.12,1.18,7);g.ell('dGold',x,1.21,z,.22,.22,.22);if(j<6){g.rod('dBrass',[x,.86,z],[x+2.4,.86,29+((j+1)%2)*.9],.051,6);g.rod('dIron',[x,.38,z],[x+2.4,.38,29+((j+1)%2)*.9],.043,6);}}
   for(let j=0;j<10;j++){const x=-37+j*7.1,z=14+(j%3)*3.2;g.tube('dStone',x,.12,z,1.06,.21,12);g.canopy('jCanopyDeep',x,.35,z,1.85,.69,1.61);g.canopy('jCanopyLight',x+.25,.68,z,1.20,.73,1.05);}
-  const ox=18.5,oz=26.0,oy=3.8;g.tube('dCopperDeep',ox,.55,oz,1.45,1.1,16,.8);g.tube('dBrass',ox,1.44,oz,.50,.74,12,.8);g.rod('dGold',[ox,1.62,oz],[ox,oy,oz],.15,8);g.ell('dTealLight',ox,oy,oz,1.7,1.7,1.7);const rotor=animated.orrery=new B.TransformNode('fw-v4-orrery-rotor',scene);rotor.parent=root;rotor.position.set(ox,oy,oz);const rg=group(rotor);rg.ell('dGoldLight',1.8,.38,-.15,.28,.27,.28);
-  for(let j=0;j<28;j++){const a=j*Math.PI/14,b=(j+1)*Math.PI/14;rg.rod('dGold',[2.05*Math.cos(a),.68*Math.sin(a),1.35*Math.sin(a)],[2.05*Math.cos(b),.68*Math.sin(b),1.35*Math.sin(b)],.065,6);}rg.finish();for(const m of rotor.getChildMeshes())m.unfreezeWorldMatrix();
+  animated.discovery=buildDiscoverylandVista({B,scene,root,g,group,materials,compact,lamps,cx,cz,roofProfile,A,E});
   for(const [x,z] of [[-25,16],[-17,21],[-9,22],[0,23],[9,21],[16,17],[25,15],[29,29],[-33,28],[-14,30]])lantern(g,lamps,x,0,z,'dLampStand',.92);
   // A rich foreground promenade frames the observatory: a shallow
   // inlaid medallion, copper rail, cast pillars, fountain and planters.
@@ -376,28 +379,13 @@ export function createV4LandScenery(B,scene,{compact=false,group,materials}){
   g.box('fSoil',0,-.55,35,150,1.0,133);
   const westernRiver=[[4,-15,30],[4,0,26],[2,14,23],[-2,25,17],[-4,34,15],[0,43,13],[7,53,11]];waterRibbon(root,'fw-v4-rivers-of-far-west',westernRiver,'fRiver',.07);riverBounds[3]=[...westernRiver.map(([x,z,r])=>new V(x-r,.07,z)),...westernRiver.slice().reverse().map(([x,z,r])=>new V(x+r,.07,z))];
   const bands=[[.62,.39,.26],[.83,.54,.33],[.78,.48,.30],[.92,.64,.40],[.65,.42,.27],[.91,.68,.45],[.71,.47,.32]];
-  const masses=[[-43,65,13,7.3,1.2,.88,76],[-29,60,17,7.8,1.2,.78,44],[-15,67,14,7.6,1,.65,47],[2,59,15,9.8,1,.88,48],[12,52,13.0,12.5,1,.80,82],[19.5,55,9.2,15.3,.85,.9,39],[9.3,55,6.6,17.2,.77,.94,22],[14.4,48,5.1,19.6,.57,.72,35],[20.9,49,4.8,15.4,.64,.78,41],[4.1,48,4.8,11.8,.88,.95,51],[25.4,56,12,9.5,.98,.76,58],[34.4,64,15,8.5,1.1,.72,63],[-1.4,47,5.6,10.4,.82,.72,65],[-28,44,8.5,4.6,1.2,.75,68],[44,67,13.5,6.4,1.2,.84,74],[22,43,2.4,5.7,.83,.86,88],[8.2,40,4.0,4.9,1.05,.70,91]];
+  const masses=[[-43,65,13,7.3,1.2,.88,76],[-29,60,17,7.8,1.2,.78,44],[-15,67,14,7.6,1,.65,47],[2,59,15,10.2,1,.88,48],[9.7,52,12.8,13.3,1,.83,82],[18.0,55,9.5,15.0,.92,.87,39],[6.8,53.9,6.5,16.8,.81,.92,22],[12.8,48.8,5.7,19.3,.64,.75,35],[19.9,50,4.95,17.0,.68,.80,41],[2.6,46.8,5.4,13.4,.94,.88,51],[25.2,56,10.9,10.25,.98,.76,58],[34.4,64,15,8.5,1.1,.72,63],[-2.6,47,6.0,11.1,.94,.77,65],[-28,44,8.5,4.6,1.2,.75,68],[44,67,13.5,6.4,1.2,.84,74],[22.8,45.7,3.8,8.2,.9,.80,88],[8.3,40.7,4.1,5.4,1.08,.76,91]];
   for(let i=0;i<masses.length;i++)outcrop(root,'fw-v4-sandstone-strata-'+i,...masses[i],'fCliff',bands);
   for(let i=0;i<(compact?32:55);i++){const side=i%2?-1:1,z=2+rand()*42,x=side*(18+rand()*28),y=.22+rand()*.8;g.canopy(i%3?'fRock':'fShore',x,y,z,2+rand()*3.5,.7+rand()*2.3,1.8+rand()*3);if(i%3===0)g.canopy('fGrass',x+.35,y+.48,z,1.7,.8,1.45);}
   for(let i=0;i<(compact?30:55);i++){const side=i%2?-1:1,z=7+rand()*35,x=side*(15.9+rand()*15);g.canopy(i%4?'fGrass':'fPine',x,.5+rand()*.46,z,1.3+rand()*1.5,.57+rand()*.7,1.8+rand());}
-  // Big Thunder trestle and mine shaft at the foot of the amber mountains.
-  const railPath=[[-38,1.3,35],[-29,1.65,36],[-20,1.8,37],[-12,2.0,38],[-7,2.3,41],[-2,2.8,43],[3,3.3,45],[7,4.0,46],[11,4.6,47],[15,5.0,49],[18,5.25,52],[22,4.7,55],[27,3.8,58],[33,2.2,60],[42,1.0,67]];
-  for(let i=0;i<railPath.length-1;i++){const A=railPath[i],C=railPath[i+1],dx=C[0]-A[0],dz=C[2]-A[2],s=Math.hypot(dx,dz),nx=-dz/s,nz=dx/s;
-    for(const side of [-1,1])g.rod('fWoodLight',[A[0]+side*nx*.58,A[1],A[2]+side*nz*.58],[C[0]+side*nx*.58,C[1],C[2]+side*nz*.58],.075,6);
-    for(let j=0;j<6;j++){const f=j/6,x=mix(A[0],C[0],f),y=mix(A[1],C[1],f),z=mix(A[2],C[2],f);g.rod('fWoodDark',[x+nx*.78,y-.09,z+nz*.78],[x-nx*.78,y-.09,z-nz*.78],.084,5);}
-    if(i%2===0||i<5){for(const side of [-1,1])g.rod('fWood',[A[0]+nx*side*.74,.1,A[2]+nz*side*.74],[A[0]+nx*side*.60,A[1]-.14,A[2]+nz*side*.60],.16,7);g.rod('fWoodDark',[A[0]-nx*.70,.4,A[2]-nz*.70],[A[0]+nx*.70,A[1]-.25,A[2]+nz*.70],.10,6);g.rod('fWoodDark',[A[0]+nx*.70,.4,A[2]+nz*.70],[A[0]-nx*.70,A[1]-.25,A[2]-nz*.70],.10,6);}
-  }
-  // A tiny lantern-lit scenic train traverses the timber trestle. This
-  // has no gameplay, score, collision or multiplayer state. The fixed
-  // 3D rail path is the source of both the model motion and the fallback.
-  const trainCars=[],distances=[0];for(let i=1;i<railPath.length;i++)distances.push(distances[i-1]+Math.hypot(railPath[i][0]-railPath[i-1][0],railPath[i][1]-railPath[i-1][1],railPath[i][2]-railPath[i-1][2]));
-  for(let i=0;i<3;i++){const node=new B.TransformNode('fw-v4-mine-train-'+i,scene);node.parent=root;const tg=group(node);
-    tg.box('fWoodDark',0,.20,0,.95,.24,1.48);for(const [x,z] of [[-.45,-.49],[.45,-.49],[-.45,.49],[.45,.49]])tg.ell('dIron',x,.045,z,.24,.30,.30);
-    if(i===0){tg.rod('dCopperDeep',[0,.50,-.53],[0,.50,.57],.33,10);tg.box('fWoodLight',0,.65,-.46,.80,.78,.66);tg.roof('fRust',0,1.04,-.46,.92,.29,.77);tg.tube('fWoodDark',0,.92,.32,.13,.35,8,.63);tg.tube('fRust',0,1.12,.32,.19,.09,8,.67);tg.ell('landLamp',0,.58,.67,.20,.25,.14);}
-    else{for(const side of [-1,1])tg.box('fWoodLight',side*.39,.56,0,.09,.56,1.32);for(const side of [-1,1])tg.box('fRust',0,.55,side*.59,.77,.57,.10);tg.ell('fRock',0,.63,.05,.72,.49,.90);tg.box('fWoodDark',0,.80,-.56,.88,.12,.16);}
-    tg.finish();for(const m of node.getChildMeshes())m.unfreezeWorldMatrix();node.setEnabled(false);trainCars.push(node);
-  }animated.train={path:railPath,distances,cars:trainCars};
-  g.box('fWoodDark',5.4,3.1,42.0,3.1,3.4,1.8);g.box('fWood',5.4,4.92,41.94,3.73,.34,2.1);g.box('fRust',5.4,5.31,41.94,3.4,.27,1.82);g.box('landLamp',4.22,4.25,40.93,.22,.30,.22);lamps.push(new V(4.22,4.25,40.90));
+  // Original Paris-style island railway and riverboat. Shared path moves
+  // the actual 3D train and the low-GPU projected cache identically.
+  animated.train=buildFrontierlandVista({B,scene,root,g,lamps,compact,materials,rawMesh,outcrop,lantern,reflectionPatch,group});
   // Western town beside the river: low gold windows, false fronts, plank
   // trim and timber water tower, so the silhouette is distinct from the castle.
   function shack(x,z,w,d,h,step){const paint=step%2?'fWall':'fWoodLight';g.box(paint,x,h*.5,z,w,h,d);g.roof('fRoof',x,h,z,w+.25,1.0,d+.24);g.box('fWoodDark',x,h*.57,z-d*.5-.10,w+.14,h*1.14,.15);g.box(step%2?'fWallLight':'fWoodLight',x,h*.65,z-d*.5-.20,w*.93,h*.74,.12);
@@ -454,10 +442,9 @@ export function createV4LandScenery(B,scene,{compact=false,group,materials}){
  }
  function stats(){const out={};for(const [idx,root] of Object.entries(landRoots)){const ms=root.getChildMeshes();out[idx]={meshes:ms.length,vertices:ms.reduce((n,m)=>n+(m.getTotalVertices?.()||0),0),triangles:ms.reduce((n,m)=>n+(m.getTotalIndices?.()||0)/3,0)};}return out;}
  function setStage(index){for(const [idx,root] of Object.entries(landRoots)){const active=Number(idx)===index;root.setEnabled(active);lighting[idx].key.setEnabled(active);lighting[idx].fill.setEnabled(active);}}
-  function moveTrain(time,reduced){
-  const train=animated.train;if(!train)return;const {path,distances,cars}=train,total=distances.at(-1),head=reduced?total*.44:(time*.001*2.28)%(total+11)-3;
-  for(let c=0;c<cars.length;c++){const d=head-c*1.65,node=cars[c];if(d<0||d>total){node.setEnabled(false);continue;}node.setEnabled(true);let i=0;while(i<distances.length-2&&distances[i+1]<d)i++;const a=path[i],b=path[i+1],f=(d-distances[i])/(distances[i+1]-distances[i]);node.position.set(mix(a[0],b[0],f),mix(a[1],b[1],f)+.06,mix(a[2],b[2],f));node.rotation.y=Math.atan2(b[0]-a[0],b[2]-a[2]);}
- }
- function update(index,time,reduced){if(index===3)moveTrain(time,reduced);if(reduced)return;const s=time*.001;if(index===1){cascadeTex.vOffset=(s*.24)%1;jRipples.uOffset=(s*.024)%1;jRipples.vOffset=(s*.031)%1;lighting[1].key.intensity=1.9+Math.sin(s*.83)*.13;lighting[1].fill.intensity=1.40+Math.sin(s*1.09)*.09;}else if(index===2){lighting[2].key.intensity=2.5+Math.sin(s*.70)*.12;if(animated.orrery)animated.orrery.rotation.y=s*.26;}else if(index===3){fRipples.uOffset=(s*.028)%1;fRipples.vOffset=(s*.018)%1;lighting[3].key.intensity=2.5+Math.sin(s*.76)*.11;if(animated.hearth){animated.hearth.scaling.y=.90+Math.sin(s*4.2)*.10+Math.sin(s*7.3)*.055;animated.hearth.scaling.x=animated.hearth.scaling.z=1+Math.sin(s*3.1)*.06;}}}
- return {roots:landRoots,lampPoints,fallBounds,riverBounds,stats,setStage,update,materials:materialsOwned};
+ function moveTrain(time,reduced){updateFrontierlandTrain(animated.train,time,reduced,frontierTrainVisible);}
+ function setFrontierTrainVisible(value){frontierTrainVisible=!!value;if(!frontierTrainVisible)for(const car of animated.train?.cars||[])car.setEnabled(false);}
+ function frontierTrainState(){return (animated.train?.cars||[]).map(c=>({x:c.position.x,y:c.position.y,z:c.position.z,visible:c.isEnabled()}));}
+ function update(index,time,reduced){if(index===2)animated.discovery?.update(time,reduced);if(index===3)moveTrain(time,reduced);if(reduced)return;const s=time*.001;if(index===1){cascadeTex.vOffset=(s*.24)%1;jRipples.uOffset=(s*.024)%1;jRipples.vOffset=(s*.031)%1;lighting[1].key.intensity=1.9+Math.sin(s*.83)*.13;lighting[1].fill.intensity=1.40+Math.sin(s*1.09)*.09;}else if(index===2){lighting[2].key.intensity=2.5+Math.sin(s*.70)*.12;}else if(index===3){fRipples.uOffset=(s*.028)%1;fRipples.vOffset=(s*.018)%1;lighting[3].key.intensity=2.5+Math.sin(s*.76)*.11;if(animated.hearth){animated.hearth.scaling.y=.90+Math.sin(s*4.2)*.10+Math.sin(s*7.3)*.055;animated.hearth.scaling.x=animated.hearth.scaling.z=1+Math.sin(s*3.1)*.06;}}}
+ return {roots:landRoots,lampPoints,fallBounds,riverBounds,stats,setStage,update,discovery:animated.discovery,materials:materialsOwned,frontierTrainRoute:()=>animated.train?.path||[],setFrontierTrainVisible,frontierTrainState};
 }
