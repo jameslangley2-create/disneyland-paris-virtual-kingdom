@@ -2,7 +2,7 @@
 // All geometry and hand-painted motifs are local. No external media/audio.
 import {smallWorldBounds as bounds,smallWorldConnection,smallWorldFacade as F,smallWorldBoarding,smallWorldExit,smallWorldGlobe as G,smallWorldWater as W,smallWorldCanopies,smallWorldBeds,smallWorldPosts,smallWorldLamps,smallWorldQueueRails,smallWorldPaths} from './layout.js?v=wide2';
 import {createStorybookPaving} from '../fantasyland/art-surfaces.js?v=vmkland1';
-import {createStorybookGardens} from '../fantasyland/garden-art.js?v=vmkland1';
+import {createStorybookGardens} from '../fantasyland/garden-art.js?v=storybook-final1';
 import {buildSmallWorldArrivalGlobe} from './arrival-globe.js?v=vmkland1';
 import {fantasylandRenderProfile,virtualTexture,uploadTypedGeometry} from '../fantasyland/render-profile.js?v=vmkland2';
 const PI=Math.PI,TAU=PI*2;

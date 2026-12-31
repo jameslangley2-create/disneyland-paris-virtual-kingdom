@@ -119,3 +119,38 @@ The same guarded candidate then successfully boarded, restored portrait FOV
 return position, and entered a fresh preparation again; there were no guest
 credit changes. Current UI/backend integration by the parent may add other
 independent fixes; no production deployment was performed from this branch.
+
+## Final visual A/B and isolated minor refinement
+
+Actual desktop WebGL source scenes rendered fourteen views (matched original
+before/after camera poses, architecture, globe, and two Queen cameo states).
+The widened flower-lined Paris blueprint and dark twilight contrast make
+substantial progress toward the supplied VMK mood while remaining less
+painterly and densely lit than its fixed isometric artwork. The full desktop
+rear source scene used 1,316,916 vertices versus 637,699 in the prior live
+scene; mobile intentionally uses a separate geometry/texture tier.
+
+Actual 390×844 compact WebGL A/B verified a warmer readable Snow White title
+using its original texture for the emissive wash, with restrained baked
+stone bounce/lantern colour and no new GPU textures or lights. A trial of
+scalloped low-poly petal meshes looked worse than the original detailed
+compact blossom clusters and was rejected. The retained improvement merely
+smooths the shared hardware-instanced crown sphere (2→4 segments) and
+moderates leaf/blossom texture tiling, preserving all existing flowers,
+plant positions and the conservative no-instancing fallback. Actual compact
+render passed again, with the no-instancing budget identical: 259,984
+vertices, 227,638 triangles, 8,851,840 bytes (~8.44 MiB) estimated textures,
+328 meshes, 350 nodes, zero added lights, and exact two-cycle resource
+cleanup. Only the shared thin-instance template grows; 449 crown instances
+remain unchanged. This visual-only refinement was tested in real WebGL
+model previews and component/route tests, not another full guest-app cycle.
+
+A separate camera-only obstruction test for both elevated existing Small
+World wayfinder boards now shortens the exact previously occluded ray from
+10 to 3.55 near the carousel. Movement still checks only the same existing
+poles, with ~31k sampled collision cells unchanged. Actual controlled
+comparison cleared the sign from the foreground. All 19 BFS destinations
+remained reachable at body radii 0.34 and 0.50; Queen window geometry, timed
+behavior, low-memory allocation and teardown tests passed. The final source
+branch is deliberately separate from the integrated avatar/backend release;
+merge its exact model files and three cache-tag substitutions only.

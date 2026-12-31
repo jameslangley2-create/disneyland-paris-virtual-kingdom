@@ -2,12 +2,12 @@
 // based on the two user-supplied reference views. No photo textures, game
 // meshes, ride recordings or other external media. The current blueprint,
 // queue, interaction threshold and collision footprint are unchanged.
-import {snowWhiteBuilding as S,snowWhiteEntrance} from '../fantasyland/layout.js?v=wide2';
+import {snowWhiteBuilding as S,snowWhiteEntrance} from '../fantasyland/layout.js?v=storybook-final1';
 const PI=Math.PI,TAU=PI*2;
 
 function meshKit(scene,root,compact,characterOnly=false,lowMemory=compact){
  const B=BABYLON,V=B.Vector3,Q=B.Quaternion,groups=new Map(),cache=new Map(),materials={},zero=Q.Identity();
- const palette={ashlar:'#d3d0c4',ashlarDark:'#b0aaa0',block:'#c8c1b3',trim:'#e9e2cf',ivory:'#f2e9d2',plaster:'#fff1d8',oak:'#c28d56',oakLight:'#d9a66b',oakDark:'#805b38',roof:'#6b9287',roofLight:'#79a697',roofDeep:'#50766b',iron:'#564a41',gold:'#c3a066',lamp:['#edc69a',.45,.42],blueGlass:['#4a92a7',.30,.11],dark:'#2d2a2b',window:'#474c50',leads:'#8a806f',curtain:'#64404e',stoneShadow:'#9b948a',sign:'#d9c8a8',queenBlack:'#242532',queenPurple:'#58356d',queenWhite:'#f6ecdb',queenSkin:'#e9bfab',queenLip:'#aa3950',queenBrow:'#28232b',queenGold:'#e6ba5a'};
+ const palette={ashlar:'#d3d0c4',ashlarDark:'#b0aaa0',block:'#c8c1b3',trim:'#e9e2cf',ivory:'#f2e9d2',plaster:'#fff1d8',oak:'#c28d56',oakLight:'#d9a66b',oakDark:'#805b38',roof:'#6b9287',roofLight:'#79a697',roofDeep:'#50766b',iron:'#564a41',gold:'#c3a066',lamp:['#edc69a',.45,.63],blueGlass:['#4a92a7',.30,.24],dark:'#2d2a2b',window:'#474c50',leads:'#8a806f',curtain:'#64404e',stoneShadow:'#9b948a',sign:'#d9c8a8',queenBlack:'#242532',queenPurple:'#58356d',queenWhite:'#f6ecdb',queenSkin:'#e9bfab',queenLip:'#aa3950',queenBrow:'#28232b',queenGold:'#e6ba5a'};
  for(const [key,val] of Object.entries(palette)){if(characterOnly!==key.startsWith('queen'))continue;const [hex,spec=.08,em=0]=Array.isArray(val)?val:[val],m=materials[key]=new B.StandardMaterial('snow-paris-'+key,scene);m.diffuseColor=B.Color3.FromHexString(hex);m.specularColor.set(spec,spec,spec);m.specularPower=48;m.backFaceCulling=false;if(em)m.emissiveColor=m.diffuseColor.scale(em);}
  const unit=B.VertexData.CreateBox({size:1}),orb=B.VertexData.CreateIcoSphere({radius:.5,subdivisions:characterOnly?(lowMemory?1:compact?2:3):compact?1:2,flat:false});
  const p=new V(),n=new V(),out=new V(),rot=new B.Matrix();
@@ -64,6 +64,9 @@ function meshKit(scene,root,compact,characterOnly=false,lowMemory=compact){
   }}
  },'#b7b2a5');
  for(const key of ['ashlar','ashlarDark','block','stoneShadow'])if(rough.diffuseTexture)materials[key].diffuseTexture=rough.diffuseTexture;
+  // The west-facing frontage lies in the sunset shadow. A restrained baked
+  // stone bounce keeps carved detail legible on the no-extra-light iOS tier.
+  if(compact)for(const key of ['ashlar','block','trim','ivory'])materials[key].emissiveColor.set(.070,.055,.043);
  const mortar=paint('limed-plaster',256,256,(c,W,H)=>{c.fillStyle='#fff1da';c.fillRect(0,0,W,H);for(let i=0;i<3700;i++){c.fillStyle=i%2?'#fff4d522':'#917e6420';c.fillRect(rnd()*W,rnd()*H,1+rnd()*3,1+rnd()*3);}},'#e9dcc2');
  if(mortar.diffuseTexture)materials.plaster.diffuseTexture=mortar.diffuseTexture;
  const timber=paint('oak-grain',256,512,(c,W,H)=>{
@@ -220,12 +223,15 @@ export function buildSnowWhiteExterior(scene,parent,shadows=null,{nearby=null,re
   const cx=W/2,cy=H-8,outer=W*.495,R=outer*(inR/outR),rr=(outer+R)/2;
   for(const [r,color,lw] of [[outer-8,'#665947',7],[outer-19,'#eee0c4',6],[R+8,'#6b5948',5],[R+16,'#e8d5b4',3]]){c.strokeStyle=color;c.lineWidth=lw;c.beginPath();c.arc(cx,cy,r,PI,TAU);c.stroke();}
   c.font='bold 52px Georgia';c.textAlign='center';c.textBaseline='middle';const letters=[...'Blanche-Neige et les Sept Nains'],widths=letters.map(x=>c.measureText(x).width+2.2),total=widths.reduce((a,b)=>a+b,0),ratio=Math.min(1,(rr*2.54)/total);let along=-total*ratio/2;
-  for(let i=0;i<letters.length;i++){const advance=widths[i]*ratio,a=-PI/2+(along+advance/2)/rr;c.save();c.translate(cx+rr*Math.cos(a),cy+rr*Math.sin(a));c.rotate(a+PI/2);c.lineWidth=2.1;c.strokeStyle='#8b6840';c.strokeText(letters[i],0,1);c.fillStyle='#f1c778';c.fillText(letters[i],0,0);c.restore();along+=advance;}
+  for(let i=0;i<letters.length;i++){const advance=widths[i]*ratio,a=-PI/2+(along+advance/2)/rr;c.save();c.translate(cx+rr*Math.cos(a),cy+rr*Math.sin(a));c.rotate(a+PI/2);c.lineWidth=4.2;c.strokeStyle='#684627';c.strokeText(letters[i],0,1);c.fillStyle='#ffe1a2';c.fillText(letters[i],0,0);c.restore();along+=advance;}
   // Small scroll terminals, deliberately original carved ornament.
   for(const theta of [PI+.13,TAU-.13]){
    const X=cx+rr*Math.cos(theta),Y=cy+rr*Math.sin(theta);c.strokeStyle='#8e795b';c.lineWidth=4;c.beginPath();c.arc(X,Y,20,0,TAU);c.stroke();for(let j=0;j<4;j++){const a=j*PI/2;c.beginPath();c.ellipse(X+Math.cos(a)*12,Y+Math.sin(a)*12,9,5,a,0,TAU);c.stroke();}
   }
  },'#d0bda0');
+ // Reuse the title's own texture as a warm, very subtle sign wash, adding
+ // no allocation, new light, geometry or shader sampler texture object.
+ titleMat.emissiveColor.set(.18,.145,.10);if(titleMat.diffuseTexture)titleMat.emissiveTexture=titleMat.diffuseTexture;
  function titlePoint(theta,r,d){return [u0+r*Math.cos(theta),spring+r*Math.sin(theta),d];}
  const uv=([u,y])=>[(outR-(u-u0))/(2*outR),(y-spring)/outR*.965+.018];
  for(let i=0;i<n*2;i++){const a=i*PI/(n*2),b=(i+1)*PI/(n*2),P=[titlePoint(a,inR,titleZ),titlePoint(b,inR,titleZ),titlePoint(b,outR,titleZ),titlePoint(a,outR,titleZ)];
