@@ -2,7 +2,7 @@
 // Scene geometry is built once; pieces are batched by material per scene,
 // with a handful of moving figures and effects retained as local nodes.
 import {createRideCharacterFactory} from "./characters.js?v=parisactor4";
-import {createSnowWhiteDetails} from "./details.js?v=parisactor6";
+import {createSnowWhiteDetails} from "./details.js?v=parisactor7";
 import {sections,laneX} from "./layout.js";
 export function buildSnowWhiteScenery(scene,root,{defer=false}={}){
   const B=BABYLON,V=B.Vector3,C=B.Color3,TAU=Math.PI*2,compact=!!globalThis.window?.matchMedia?.('(pointer: coarse)')?.matches;
