@@ -14,7 +14,7 @@ export const guideLayout=Object.freeze([
     openedDirections:"The entrance lanes are open! Pass through any clear lane, enjoy the open Station Plaza and then continue beneath Main Street Station.",
     moreLabel:"Can I visit the hotel?",
     more:"Yes. The hotel lobby has its own entrance on the right-hand side of the hotel as you face it. Visiting the lobby does not require entering the park."},
-  {id:"station",name:"Amélie",role:"Main Street Welcome",x:-6.1,z:30.2,yaw:0,r:.42,inside:true,
+  {id:"station",name:"Amélie",role:"Main Street Welcome",x:-8.7,z:25.65,yaw:0,r:.42,inside:true,
     look:{gender:"female",skin:"#f1c7a5",hair:"#a8753e",hairStyle:"ponytail",eyes:"blue",outfit:"#245666"},
     greeting:"Bienvenue dans le parc! Welcome to Town Square.",
     directions:"Main Street Station is above you; you can see the Disneyland Railroad, which will open in a future update. Take either side of the gazebo and follow the tram tracks towards the castle. For covered routes, take Liberty Arcade on your left or Discovery Arcade on your right. Both lead towards Central Plaza.",

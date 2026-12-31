@@ -1,5 +1,5 @@
 import {castleHall,onDragonWestPath} from './castle/ground-layout.js?v=hall1';
-import {stationPlaza} from "./fantasia-gardens/layout.js?v=station2";
+import {stationPlaza} from "./fantasia-gardens/layout.js?v=arrival2";
 // A park-facing plan: -Z leads to the castle and +X is visitor-left.
 // Both axes rotate together so west/east are never accidentally mirrored.
 export function parkMapBounds({village=false,mainStreet=true,fantasyland=false}={}){

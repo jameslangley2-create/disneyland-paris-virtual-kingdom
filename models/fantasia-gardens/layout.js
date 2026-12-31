@@ -38,29 +38,34 @@ export const hotel={x:0,z:49.8,yaw:Math.PI,halfW:40,openingHalf:7.2,frontZ:54.95
 export const admissionPosts=[-6.55,-4.0,-1.50,1.50,4.0,6.55].map(x=>({x,z:hotel.admissionZ,r:.31}));
 export const ticketBooths=[-1,1].map(s=>({x:s*5.9,z:52.35,halfW:1.02,halfD:1.15}));
 export const admissionLanes=admissionPosts.slice(0,-1).map((p,i)=>({x:p.x+.31,z:p.z,length:admissionPosts[i+1].x-p.x-.62}));
-export const station={z:32.5,halfW:10.8,halfD:2.75};
-// Separate open-air Station Plaza, inspired by the real entrance courtyard.
-// Gate-to-station grows from 9.75 to 13.95 game metres without relocating
-// Town Square, Main Street, the hotel, Fantasia Gardens or multiplayer zones.
-export const stationPlaza=Object.freeze({z0:station.z+station.halfD,z1:hotel.backZ,halfW:13.5});
+export const station={z:29.5,halfW:10.8,halfD:2.75};
+// The hotel's ticket lanes and gardens are untouched. Moving only the
+// entire station + authored railway 3 game metres toward Town Square
+// gives a longer 13.15m outdoor plaza; correctly wide paved shoulders
+// reach 16.8m half-width, instead of the previous constant 10.8m.
+export const stationPlaza=Object.freeze({z0:station.z+station.halfD,z1:hotel.backZ,halfW:16.8});
 export const stationPlazaEdge=Object.freeze([
-  {z:stationPlaza.z0,w:station.halfW},{z:stationPlaza.z0+1.95,w:stationPlaza.halfW},
-  {z:stationPlaza.z1-1.6,w:stationPlaza.halfW},{z:stationPlaza.z1,w:station.halfW}
+ {z:stationPlaza.z0,w:station.halfW},{z:stationPlaza.z0+2.85,w:stationPlaza.halfW},
+ {z:stationPlaza.z1-3.0,w:stationPlaza.halfW},{z:stationPlaza.z1-.60,w:12.0},
+ {z:stationPlaza.z1,w:10.8}
 ]);
 export function stationPlazaHalfWidth(z){
-  for(let i=1;i<stationPlazaEdge.length;i++){const a=stationPlazaEdge[i-1],b=stationPlazaEdge[i];if(z<=b.z)return a.w+(b.w-a.w)*Math.max(0,(z-a.z)/(b.z-a.z));}
-  return station.halfW;
+ for(let i=1;i<stationPlazaEdge.length;i++){const a=stationPlazaEdge[i-1],b=stationPlazaEdge[i];if(z<=b.z)return a.w+(b.w-a.w)*Math.max(0,(z-a.z)/(b.z-a.z));}
+ return stationPlazaEdge.at(-1).w;
 }
-export const stationPlazaPlanters=Object.freeze([-1,1].map(s=>({x:s*11.7,z:40.3,rx:1.17,rz:1.92})));
+export const stationPlazaPlanters=Object.freeze([-1,1].flatMap(s=>[
+ {x:s*13.9,z:36.85,rx:1.18,rz:1.38},{x:s*13.9,z:40.85,rx:1.18,rz:1.38}
+]));
 export function stationPlazaBlocks(x,z,pad=.34){return stationPlazaPlanters.some(b=>ellipseBlocks(b,x,z,pad));}
+// Legacy isolated-plaza helper retained for callers outside the game.
+// In gameplay, arrival-camera.js permits the actual open portals.
 export function stationPlazaCameraRadius(x,z,alpha,beta,desired=10){
-  const dx=Math.cos(alpha)*Math.sin(beta),dz=Math.sin(alpha)*Math.sin(beta);
-  for(let r=.95;r<=desired;r+=.15){
-    const X=x+dx*r,Z=z+dz*r;
-    const onHotel=Z>=hotel.backZ-.20||Z<=stationPlaza.z0+.20;
-    if(onHotel||Math.abs(X)>stationPlazaHalfWidth(Z)-.2||stationPlazaBlocks(X,Z,.08))return Math.max(.85,r-.25);
-  }
-  return desired;
+ const dx=Math.cos(alpha)*Math.sin(beta),dz=Math.sin(alpha)*Math.sin(beta);
+ for(let r=.22;r<=desired+.08;r+=.105){const R=Math.min(r,desired),X=x+dx*R,Z=z+dz*R;
+  if(Z>=hotel.backZ-.20||Z<=stationPlaza.z0+.20||Math.abs(X)>stationPlazaHalfWidth(Z)-.20||stationPlazaBlocks(X,Z,.08))return Math.max(.12,R-.14);
+  if(R===desired)break;
+ }
+ return desired;
 }
 export const stationPiers=[-10.2,-3.5,3.5,10.2].flatMap(x=>[station.z-2.34,station.z+2.34].map(z=>({x,z,r:.69})));
 export function gateLeafBlocks(lane,x,z,angle,pad=.34){

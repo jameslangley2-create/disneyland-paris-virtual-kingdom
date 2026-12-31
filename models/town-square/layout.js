@@ -11,6 +11,6 @@ export const flagGarden={x:0,z:13.7,rx:2.42,rz:2.05};
 export const cityHall={x:29.6,z:30.5,halfW:4.25,halfD:6.10};
 export const hallPorch={x:24.82,z:cityHall.z,halfW:.63,halfD:3.10};
 export const hallApproach={x:18.75,z:30.62,halfW:6.85,halfD:1.93};
-export const townLamps=[-1,1].flatMap(s=>[{x:s*10.5,z:26.5,r:.24},{x:s*10.5,z:18.9,r:.24}]);
+export const townLamps=[-1,1].flatMap(s=>[{x:s*10.5,z:24.2,r:.24},{x:s*10.5,z:18.9,r:.24}]);
 export function flagGardenBlocks(x,z,pad=.34){return ((x-flagGarden.x)/(flagGarden.rx+pad))**2+((z-flagGarden.z)/(flagGarden.rz+pad))**2<=1;}
 export function townSquareBlocks(x,z,pad=.34){return circleBlocks(bandstand,x,z,pad)||bandstandSteps.some(b=>boxBlocks(b,x,z,pad))||flagGardenBlocks(x,z,pad)||[cityHall,hallPorch].some(b=>boxBlocks(b,x,z,pad))||townLamps.some(b=>circleBlocks(b,x,z,pad));}

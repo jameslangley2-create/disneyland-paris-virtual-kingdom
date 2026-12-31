@@ -1,6 +1,6 @@
 // Original, material-batched Victorian park admission and elevated station.
 // Decorative ticket windows; free park entry uses the existing button.
-import {admissionPosts,admissionLanes,ticketBooths,station,stationPiers} from '../fantasia-gardens/layout.js?v=station2';
+import {admissionPosts,admissionLanes,ticketBooths,station,stationPiers} from '../fantasia-gardens/layout.js?v=arrival2';
 import {installBespokeAsset} from '../bespoke/assets.js?v=station3';
 import {buildStationArt} from './station-plaza.js?v=1';
 import {beginVirtualTexture,isLowMemoryScene} from '../graphics/low-memory-textures.js?v=1';

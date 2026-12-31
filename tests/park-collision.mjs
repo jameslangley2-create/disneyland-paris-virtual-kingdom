@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {hubBenches,promenadeBenches,gardenFootprints,gardenFixtures,promenadeBoxes,promenadeCircles,boxBlocks,circleBlocks,nearestSeat,seatPosition,standPosition,localPoint,worldPoint} from '../park-collision.js';
-import {townSquareBlocks,bandstand,bandstandSteps,flagGarden,cityHall,hallPorch,townLamps} from '../models/town-square/layout.js';
+import {townSquareBlocks,bandstand,bandstandSteps,flagGarden,cityHall,hallPorch,hallApproach,townLamps} from '../models/town-square/layout.js';
 import {atBoundary} from '../perimeter.js';
 import {amongFlowers} from '../models/esplanade/court.js';
 import {pond,floral,sideBeds,parterres,hotel,admissionPosts,admissionLanes,gateLeafBlocks,ticketBooths,stationPiers,station,stationBlocks,fantasiaBlocks,atAdmission} from '../models/fantasia-gardens/layout.js';
@@ -37,7 +37,7 @@ for(const b of [...ticketBooths,...admissionPosts,...stationPiers])assert(blocke
 for(const lane of admissionLanes){
  const x=lane.x+lane.length/2;assert(gateLeafBlocks(lane,x,lane.z,0));assert(!gateLeafBlocks(lane,x,lane.z,Math.PI/2));assert(!blocked(x,lane.z));
 }
-for(const x of [-6.8,0,6.8])for(let z=31;z<=38;z+=.25)assert(!stationBlocks(x,z),"three station portals remain open");
+for(const x of [-6.8,0,6.8])for(let z=station.z-4;z<=station.z+4;z+=.25)assert(!stationBlocks(x,z),"three station portals remain open");
 assert(!blocked(0,hotel.admissionZ+1),'open central passage');
 assert(atAdmission(0,53)&&!atAdmission(12,53)&&!atAdmission(0,61.5),'admission prompt only beneath hotel');
 // Breadth-first grid check: each path reaches admission without clipping the
@@ -59,6 +59,6 @@ for(const side of [-1,1]){
 }
 // Approach City Hall via the preserved shop gap, without clipping a tree,
 // doorstep, old shop side wall or gazebo. The walk ends at the porch facade.
-for(let x=10.5;x<=23.5;x+=.25)assert(!blocked(x,31.5),'City Hall approach '+x);
+for(let x=10.5;x<=23.5;x+=.25)assert(!blocked(x,hallApproach.z),'City Hall approach '+x);
 for(let z=31;z<=38;z+=.25)assert(!townSquareBlocks(0,z),'station center remains open');
 console.log('PASS both Town Square promenades, City Hall approach and all shared footprints');
