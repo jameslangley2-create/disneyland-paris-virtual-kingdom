@@ -1,6 +1,6 @@
 import {mountNightCastle,preloadNightCastle} from "./castle-night-loader.js?v=2";
 import {mountNightCarousel,preloadNightCarousel} from "./night-carousel-loader.js?v=1";
-import {createCastleCourtVista} from "./castle-court-v7.js?v=court1";
+import {createCastleCourtVista} from "./castle-court-v7.js?v=court2";
 import {paintCloudVeil} from './scenery-painter-v4.js?v=vmk4art';
 import {createV4LandScenery,LAND_SKIES,LAND_PALETTES} from "./land-scenery-v4.js?v=isle1";
 export function preloadNightScenery(){return Promise.allSettled([preloadNightCastle(),preloadNightCarousel()]);}

@@ -115,6 +115,30 @@ export function createCastleCourtVista(B,scene,{compact,group,materials}){
   for(let j=0;j<3;j++){const a=(j+.5)*TAU/3;ell('courtLamp',x+Math.cos(a)*1.22,.16,z+Math.sin(a)*1.22,.12,.09,.12);}
  }
  for(const s of [-1,1])fountain(10+s*5.20,28.95);
+ // Petals are faceted, gently cup-shaped indexed geometry grouped by
+ // pigment. Their tiny scale does not justify a whole UV sphere per petal.
+ const bloomData={};
+ function flowerPiece(k,ps,ix){
+  const b=bloomData[k]??={p:[],i:[],u:[]},off=b.p.length/3;
+  b.p.push(...ps.flat());b.i.push(...ix.map(v=>v+off));for(let j=0;j<ps.length;j++)b.u.push(.5,.5);
+ }
+ function bloom(x,y,z,k,phase){
+  const size=.096;
+  for(let j=0;j<5;j++){
+   const a=phase+j*TAU/5,dx=Math.cos(a),dz=Math.sin(a),sx=-dz,sz=dx;
+   flowerPiece(k,[[x,y,z],[x+dx*size*.53+sx*size*.48,y+.027,z+dz*size*.53+sz*size*.48],[x+dx*size,y+.046,z+dz*size],[x+dx*size*.53-sx*size*.48,y+.021,z+dz*size*.53-sz*size*.48]],[0,1,2,0,2,3]);
+  }
+  const rr=.022;flowerPiece('courtFlower',[[x-rr,y+.016,z],[x,y+.018,z+rr],[x+rr,y+.016,z],[x,y+.018,z-rr]],[0,1,2,0,2,3]);
+  // Stem and two angled, folded leaves support the visible bloom.
+  const c=Math.cos(phase)*.032,v=Math.sin(phase)*.032;
+  flowerPiece('courtLeafLight',[[x-c*.18,.26,z-v*.18],[x+c*.18,.26,z+v*.18],[x+c*.18,y,z+v*.18],[x-c*.18,y,z-v*.18]],[0,1,2,0,2,3]);
+  for(const f of [-1,1])flowerPiece('courtLeaf',[[x,.32,z],[x+f*c-.7*v,.36,z+f*v+.7*c],[x+f*c*3,.40,z+f*v*3],[x+f*c+.7*v,.36,z+f*v-.7*c]],[0,1,2,0,2,3]);
+ }
+ function finishFlowers(){
+  for(const [k,data] of Object.entries(bloomData)){
+   const m=new B.Mesh('fw-court-flower-batch-'+k,scene),vd=new B.VertexData();vd.positions=data.p;vd.indices=data.i;vd.uvs=data.u;vd.normals=[];B.VertexData.ComputeNormals(data.p,data.i,vd.normals);vd.applyToMesh(m);m.material=materials[k];m.material.backFaceCulling=false;m.material.twoSidedLighting=true;m.parent=root;m.isPickable=false;m.freezeWorldMatrix();
+  }
+ }
  // Formal Paris garden borders. Staggered low shrubs and flowers bring
  // geometry and colour to the lower corners without crowding the sky.
  function border(x,z,rx,rz,kind){
@@ -128,8 +152,8 @@ export function createCastleCourtVista(B,scene,{compact,group,materials}){
   const cols=['courtPink','courtRose','courtLilac','courtFlower'];
   for(let j=0;j<(compact?22:34);j++){
    const a=j*2.399,rad=Math.sqrt(rnd())*.79,xx=x+Math.cos(a)*rx*rad,zz=z+Math.sin(a)*rz*rad,yy=.45+rnd()*.21;
-   canopy('courtLeafLight',xx,.31,zz,.23,.18,.23);ell(cols[(j+kind)%4],xx,yy,zz,.19,.125,.17);
-   if(j%3===0){ell(cols[(j+kind)%4],xx+.083,yy-.025,zz+.02,.12,.102,.11);ell('courtFlower',xx-.01,yy+.045,zz,.072,.048,.07);}
+   if(j%3===0)canopy('courtLeafLight',xx,.31,zz,.26,.22,.25);
+   bloom(xx,yy-.04,zz,cols[(j+kind)%4],a);
   }
   // Low formal topiary forms stay well below the tallest castle battlements.
   if(kind%2){tube('courtCopper',x,.48,z,.06,.72,7);canopy('courtHedge',x,.94,z,.72,.72,.72);canopy('courtLeaf',x-.12,1.06,z-.04,.57,.51,.54);canopy('courtHedge',x,1.42,z,.43,.50,.44);}
@@ -162,7 +186,8 @@ export function createCastleCourtVista(B,scene,{compact,group,materials}){
   box('glassBlue',tx,2.23,zz-.29,.33,.70,.04);
  }
  arcade(-1.50,38.7,-1);arcade(21.5,38.7,1);
- const stats=g.finish();
+ const batched=g.finish();finishFlowers();
+ const stats={vertices:root.getChildMeshes().reduce((n,m)=>n+m.getTotalVertices(),0),triangles:root.getChildMeshes().reduce((n,m)=>n+m.getTotalIndices()/3,0),batches:root.getChildMeshes().length,batched:batched.batches};root.metadata=stats;
  // Only the court receives these low warm washes; the castle and all other
  // vistas have exactly their existing lights.
  const meshes=root.getChildMeshes(),lights=[];
