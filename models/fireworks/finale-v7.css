@@ -6,3 +6,108 @@
 .vk-fireworks-v4[data-protocol=vmk-v7-finale] .fw-v4-explode[data-finale=flash]{background:#fff1a8;color:#292044;border-color:#fffde0;box-shadow:0 0 22px #ffe77d, inset 0 0 0 2px #d3a74d}
 .vk-fireworks-v4[data-protocol=vmk-v7-finale] .fw-v7-finale-cue{position:absolute;z-index:4;left:50%;top:5%;transform:translateX(-50%);max-width:95%;width:max-content;pointer-events:none;padding:7px 12px;border-radius:12px;border:2px solid #d6ba80;background:#191632ed;color:#fbe7ae;text-align:center;font-size:clamp(11px,2.8vw,18px);font-weight:900;letter-spacing:.05em;text-shadow:0 1px 3px #111;box-sizing:border-box}
 .vk-fireworks-v4[data-protocol=vmk-v7-finale] .fw-v7-finale-cue[data-flash=true]{background:#fff4b9;color:#30203a;border-color:white;text-shadow:none;box-shadow:0 0 16px #ffe9a0}
+
+/* Compact VMK-inspired gameplay tray. Old V7 pages with the previous cached
+   script are unaffected; all new styling is scoped to the compact stage. */
+.vk-fireworks-v4.fw-v7-playing>.fw-titlebar{display:none!important}
+.vk-fireworks-v4 .fw-v7-full-stage{
+ width:100%;max-width:none;flex:1;min-height:0;padding:0;
+ display:flex;flex-direction:column;gap:0;align-self:stretch;
+}
+.vk-fireworks-v4 .fw-v7-full-stage[hidden]{display:none!important}
+.vk-fireworks-v4 .fw-v7-full-stage .fw-canvas-wrap{
+ flex:1 1 0;min-height:0;border:0;border-radius:0;box-shadow:none;
+}
+.vk-fireworks-v4 .fw-v7-full-stage .fw-render-mode{display:none!important}
+.vk-fireworks-v4 .fw-v7-play-close{
+ position:absolute;z-index:9;top:max(7px,env(safe-area-inset-top));right:max(7px,env(safe-area-inset-right));
+ border:1px solid #dfc17f88;border-radius:50%;width:35px;height:35px;color:#fff0c9;
+ background:#101c31c9;font:600 24px/1 system-ui,sans-serif;display:grid;place-items:center;
+ box-shadow:0 2px 9px #0006;touch-action:manipulation;
+}
+.vk-fireworks-v4 .fw-v7-playbar{
+ --tray-row:48px;
+ flex:0 0 auto;display:grid;grid-template-columns:minmax(92px,auto) minmax(0,1fr) minmax(76px,auto);
+ grid-template-rows:var(--tray-row);grid-template-areas:"logo pal score";
+ align-items:center;column-gap:12px;row-gap:0;
+ margin:0;padding:4px max(8px,env(safe-area-inset-right)) max(5px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));
+ border:0;border-top:1px solid #d1ba7b99;border-radius:0;
+ background:linear-gradient(180deg,#223952 0%,#101f37 47%,#0a152a 100%);box-shadow:0 -3px 13px #07132577;
+}
+.vk-fireworks-v4 .fw-v7-playbar[data-finale=true]{
+ grid-template-columns:minmax(92px,auto) minmax(0,1fr) minmax(98px,auto) minmax(76px,auto);
+ grid-template-areas:"logo pal all score";
+}
+.vk-fireworks-v4 .fw-v7-playbar .fw-v7-bar-logo{
+ grid-area:logo;display:flex;align-items:center;justify-content:center;margin:0;min-width:0;width:112px;line-height:1;
+}
+.vk-fireworks-v4 .fw-v7-playbar .fw-v7-bar-logo img{
+ display:block;width:100%;height:auto;max-height:45px;object-fit:contain;filter:drop-shadow(0 2px 4px #0008);
+}
+.vk-fireworks-v4 .fw-v7-playbar .fw-palette,
+.vk-fireworks-v4 .fw-v7-playbar .fw-palette[data-unlocked="7"]{
+ grid-area:pal;display:grid;grid-template-columns:repeat(var(--fw-v4-unlocked,2),minmax(0,1fr));
+ width:min(100%,calc(var(--fw-v4-unlocked,2) * 54px));justify-self:center;gap:4px;align-self:stretch;align-items:center;min-width:0;
+}
+.vk-fireworks-v4 .fw-v7-playbar .fw-type,
+.vk-fireworks-v4 .fw-v7-playbar .fw-palette[data-unlocked="7"] .fw-type{
+ display:grid;place-items:center;gap:0;padding:3px;min-width:0;min-height:0;height:42px;
+ border:1px solid #7f95a45e;border-radius:8px;background:linear-gradient(145deg,#20364e,#15253b);
+}
+.vk-fireworks-v4 .fw-v7-playbar .fw-type[aria-pressed=true]{
+ border:2px solid var(--firework-color);background:#334c64;
+ box-shadow:inset 0 0 0 1px #ffffff29,0 0 6px color-mix(in srgb,var(--firework-color) 34%,transparent);
+}
+.vk-fireworks-v4 .fw-v7-playbar .fw-type[hidden]{display:none!important}
+.vk-fireworks-v4 .fw-v7-playbar .fw-type span,.vk-fireworks-v4 .fw-v7-playbar .fw-type small{display:none!important}
+.vk-fireworks-v4 .fw-v7-playbar .fw-icon,
+.vk-fireworks-v4 .fw-v7-playbar .fw-palette[data-unlocked="7"] .fw-icon{width:31px;height:31px;flex:none}
+.vk-fireworks-v4 .fw-v7-playbar .fw-score{
+ grid-area:score;align-self:stretch;justify-self:stretch;min-width:0;gap:0;padding:2px 8px;border:0;
+ background:transparent;border-radius:0;box-shadow:none;display:flex;flex-direction:column;justify-content:center;align-items:flex-end;
+}
+.vk-fireworks-v4 .fw-v7-playbar .fw-score>span{font:700 9px/1.05 system-ui,sans-serif;color:#edcf9a;letter-spacing:.09em}
+.vk-fireworks-v4 .fw-v7-playbar .fw-score>strong{font:800 26px/1.07 system-ui,sans-serif;color:#fff1cf;font-variant-numeric:tabular-nums;white-space:nowrap;text-shadow:0 1px 2px #000}
+.vk-fireworks-v4 .fw-v7-playbar .fw-score-target,.vk-fireworks-v4 .fw-v7-playbar .fw-v4-rank-pill{display:none!important}
+.vk-fireworks-v4 .fw-v7-playbar .fw-palette-title,.vk-fireworks-v4 .fw-v7-playbar .fw-live-hint,.vk-fireworks-v4 .fw-v7-playbar .fw-v4-explode small{
+ position:absolute!important;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0,0,0,0);clip-path:inset(50%);white-space:nowrap;border:0;
+}
+.vk-fireworks-v4 .fw-v7-playbar .fw-v4-explode{
+ grid-area:all;justify-self:stretch;align-self:center;min-height:0;height:40px;width:100%;margin:0;padding:4px 7px;
+ border-radius:8px;display:grid;place-items:center;border:1px solid #e1ca8e;
+ background:linear-gradient(#7058a0,#3a2855);color:#fff1d2;box-shadow:inset 0 0 0 1px #ffffff25;
+}
+.vk-fireworks-v4 .fw-v7-playbar .fw-v4-explode strong{font:800 11px/1.13 system-ui,sans-serif;letter-spacing:.015em;white-space:nowrap}
+.vk-fireworks-v4 .fw-v7-playbar .fw-v4-explode[hidden]{display:none!important}
+.vk-fireworks-v4 .fw-v7-playbar .fw-v4-explode[data-finale=flash]{
+ background:linear-gradient(#fff7bc,#e6bd57);color:#302044;border-color:#fffbd0;
+ box-shadow:0 0 12px #f5df79a6,inset 0 0 0 1px #fff8c3;
+}
+/* One unified tray, two tightly packed rows on portrait phone screens.
+   Fixed row heights prevent the sky from moving when a finale becomes available. */
+@media(max-width:599px) and (orientation:portrait){
+ .vk-fireworks-v4 .fw-v7-playbar,.vk-fireworks-v4 .fw-v7-playbar[data-finale=true]{
+  grid-template-columns:minmax(68px,1fr) minmax(84px,1fr) minmax(68px,1fr);
+  grid-template-rows:30px 42px;grid-template-areas:"logo all score" "pal pal pal";
+  row-gap:3px;column-gap:5px;padding:3px max(5px,env(safe-area-inset-right)) max(4px,env(safe-area-inset-bottom)) max(5px,env(safe-area-inset-left));
+ }
+ .vk-fireworks-v4 .fw-v7-playbar .fw-v7-bar-logo{justify-self:start;width:82px}
+ .vk-fireworks-v4 .fw-v7-playbar .fw-v7-bar-logo img{max-height:31px}
+ .vk-fireworks-v4 .fw-v7-playbar .fw-score{padding:0 4px;gap:0;flex-direction:row;justify-content:flex-end;align-items:center}
+ .vk-fireworks-v4 .fw-v7-playbar .fw-score>span{font-size:8px;margin-right:4px}
+ .vk-fireworks-v4 .fw-v7-playbar .fw-score>strong{font-size:23px}
+ .vk-fireworks-v4 .fw-v7-playbar .fw-palette,.vk-fireworks-v4 .fw-v7-playbar .fw-palette[data-unlocked="7"]{width:min(100%,calc(var(--fw-v4-unlocked,2) * 50px));gap:3px}
+ .vk-fireworks-v4 .fw-v7-playbar .fw-type,.vk-fireworks-v4 .fw-v7-playbar .fw-palette[data-unlocked="7"] .fw-type{height:40px;padding:3px}
+ .vk-fireworks-v4 .fw-v7-playbar .fw-icon,.vk-fireworks-v4 .fw-v7-playbar .fw-palette[data-unlocked="7"] .fw-icon{width:27px;height:27px}
+ .vk-fireworks-v4 .fw-v7-playbar .fw-v4-explode{height:28px;padding:2px 5px}
+ .vk-fireworks-v4 .fw-v7-playbar .fw-v4-explode strong{font-size:10px}
+}
+@media(max-height:500px) and (orientation:landscape){
+ .vk-fireworks-v4 .fw-v7-playbar{--tray-row:42px;column-gap:7px;padding-top:2px}
+ .vk-fireworks-v4 .fw-v7-playbar .fw-v7-bar-logo{width:91px}
+ .vk-fireworks-v4 .fw-v7-playbar .fw-v7-bar-logo img{max-height:38px}
+ .vk-fireworks-v4 .fw-v7-playbar .fw-type,.vk-fireworks-v4 .fw-v7-playbar .fw-palette[data-unlocked="7"] .fw-type{height:37px}
+ .vk-fireworks-v4 .fw-v7-playbar .fw-icon,.vk-fireworks-v4 .fw-v7-playbar .fw-palette[data-unlocked="7"] .fw-icon{width:28px;height:28px}
+ .vk-fireworks-v4 .fw-v7-playbar .fw-v4-explode{height:35px}
+ .vk-fireworks-v4 .fw-v7-playbar .fw-score>strong{font-size:24px}
+}

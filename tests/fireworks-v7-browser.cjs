@@ -70,7 +70,7 @@ async function fixtureShift(matchId,wall){
  browser=await chromium.launch({...(executable?{executablePath:executable}:{}),headless:true,args:['--no-sandbox','--disable-dev-shm-usage','--disable-gpu']});
  const pages=[];
  for(let i=0;i<2;i++){const c=await browser.newContext({viewport:i?{width:390,height:844}:{width:844,height:390},deviceScaleFactor:1});await c.route('**/*',r=>r.request().url().startsWith(url+'/')?r.continue():r.abort());const p=await c.newPage();p.on('pageerror',e=>errors.push(e.message));await p.goto(url+'/qa?actor='+i);await p.waitForFunction(()=>window.qaReady===true);pages.push(p);}
- await pages[0].getByRole('button',{name:'PLAY',exact:true}).click();await pages[1].getByRole('button',{name:'PLAY',exact:true}).click();await Promise.all(pages.map(p=>p.waitForSelector('.fw-stage:not([hidden])',{timeout:30000})));
+ await pages[0].getByRole('button',{name:'PLAY MULTIPLAYER',exact:true}).click();await pages[1].getByRole('button',{name:'PLAY MULTIPLAYER',exact:true}).click();await Promise.all(pages.map(p=>p.waitForSelector('.fw-stage:not([hidden])',{timeout:30000})));
  const match=await Promise.all(pages.map(p=>p.evaluate(()=>window.qaMatch)));assert.equal(match[0].matchId,match[1].matchId);assert.equal(match[0].seed,match[1].seed);assert.equal(match[0].startsAt,match[1].startsAt);
  const rules=await import('../models/fireworks/rules-v7.js'),timeline=await import('../models/fireworks/timeline-v4.js');
  const art=process.env.QA_ARTIFACT_DIR;if(art){fs.mkdirSync(art,{recursive:true});await pages[1].screenshot({path:path.join(art,'remixed-ranked-game.png')});}
@@ -80,7 +80,7 @@ async function fixtureShift(matchId,wall){
    const w=timeline.ROUND_WINDOWS[round],shell=shells.find(s=>s.round===round);
    if(round>0)await fixtureShift(match[0].matchId,w.wallStart+shell.target-w.activeStart-1500);
    await new Promise(r=>setTimeout(r,round===0?2900:2000));
-   if(round%2===1){await fixtureShift(match[0].matchId,w.wallStart+34200);await Promise.all(pages.map(p=>p.waitForFunction(()=>document.querySelector(".fw-v4-explode")?.dataset.finale==="rising",{},{timeout:3000})));if(round===1&&art)await pages[1].screenshot({path:path.join(art,"grand-finale-rising.png")});await Promise.all(pages.map(p=>p.waitForFunction(round=>(window.qaFinaleRounds||[]).includes(round),round,{timeout:5000})));}
+   if(round%2===1){await fixtureShift(match[0].matchId,w.wallStart+34200);await Promise.all(pages.map(p=>p.waitForFunction(()=>document.querySelector(".fw-v4-explode")?.dataset.finale==="rising"&&!document.querySelector(".fw-v4-explode").hidden,{},{timeout:3000})));if(round===1&&art)await pages[1].screenshot({path:path.join(art,"grand-finale-rising.png")});await Promise.all(pages.map(p=>p.waitForFunction(round=>(window.qaFinaleRounds||[]).includes(round),round,{timeout:5000})));}
    if(round===9){await fixtureShift(match[0].matchId,timeline.SHOW_WALL_DURATION+100);break;}
    await fixtureShift(match[0].matchId,w.wallEnd+125);
    const until=Date.now()+4200;while(Date.now()<until&&checkpoints.filter(x=>x.round===round&&x.status==='accepted').length<2)await new Promise(r=>setTimeout(r,100));

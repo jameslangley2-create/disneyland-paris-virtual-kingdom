@@ -37,9 +37,9 @@ export function createCastleFireworksV4({
   brand.append(logoHeading("fw-title"),node("span","fw-kicker",previewOnly?"PRIVATE PLAYTEST · NO LIVE REWARDS":"VIRTUAL KINGDOM  ·  CASTLE GAMES"));
   const closeButton=btn("×","fw-close",()=>requestClose());closeButton.setAttribute("aria-label","Close Castle Fireworks");
   titlebar.append(brand,closeButton);
-  const stage=node("div","fw-stage");stage.hidden=true;
+  const stage=node("div","fw-stage fw-v7-full-stage");stage.hidden=true;
   const hud=node("div","fw-hud"),scoreBox=node("div","fw-score"),scoreValue=node("strong","","0"),scoreLabel=node("span","","TOTAL SCORE");
-  const targetLabel=node("small","fw-score-target","PRACTICE");scoreBox.append(scoreLabel,scoreValue,targetLabel);
+  const targetLabel=node("small","fw-score-target","PRACTICE");scoreLabel.textContent="SCORE";scoreValue.setAttribute("aria-label","Current score");scoreBox.append(scoreLabel,scoreValue,targetLabel);
   const multCard=node("section","fw-score fw-v4-multiplier"),multValue=node("strong","","×1.0"),multStreak=node("small","","0 flawless streak");
   multCard.append(node("span","","MULTIPLIER"),multValue,multStreak);
   const timerBox=node("div","fw-score fw-time"),timerValue=node("strong","","0:40"),timerLabel=node("span","","ROUND TIME");timerBox.append(timerLabel,timerValue);
@@ -51,21 +51,24 @@ export function createCastleFireworksV4({
   const introEmblem=node("span","fw-stage-intro-emblem"),introName=node("strong","fw-stage-intro-name"),introRound=node("span","fw-stage-intro-round");
   introEmblem.setAttribute("aria-hidden","true");roundIntro.append(introEmblem,introName,introRound);
   const areaThemes=[["fantasy","♜"],["adventure","❦"],["discovery","☼"],["frontier","✶"],["finale","✦"]];
-  const renderModeBadge=node("span","fw-render-mode","LOW-GPU SCENERY");renderModeBadge.hidden=true;renderModeBadge.title="Authored 3D view cache · timing remains live";const finaleCue=node("div","fw-v7-finale-cue");finaleCue.hidden=true;finaleCue.setAttribute("aria-hidden","true");canvasWrap.append(vistaCanvas,canvas,renderModeBadge,roundIntro,finaleCue);
-  const palette=node("div","fw-controls"),paletteTitle=node("div","fw-palette-title");
+  const renderModeBadge=node("span","fw-render-mode","LOW-GPU SCENERY");renderModeBadge.hidden=true;renderModeBadge.title="Authored 3D view cache · timing remains live";const playClose=btn("×","fw-v7-play-close",()=>requestClose());playClose.setAttribute("aria-label","Close Castle Fireworks");canvasWrap.append(vistaCanvas,canvas,renderModeBadge,roundIntro,playClose);
+  const palette=node("div","fw-controls fw-v7-playbar"),paletteTitle=node("div","fw-palette-title");palette.setAttribute("aria-label","Fireworks controls");
   const selectedLabel=node("strong","","Star selected"),controlHint=node("span","","2 symbols unlocked");
   paletteTitle.append(selectedLabel,controlHint);
   const paletteButtons=node("div","fw-palette"),typeButtons=[];
   FIREWORK_TYPES.forEach(type=>{
-    const button=btn("","fw-type",()=>{if(!clock.inBreak&&!paused&&phase==="playing")select(type.id);});button.setAttribute("aria-label","Select "+type.name);button.setAttribute("aria-pressed","false");
+    const button=btn("","fw-type",()=>{if(!clock.inBreak&&!paused&&phase==="playing")select(type.id);});button.setAttribute("aria-label","Select "+type.name);button.setAttribute("aria-pressed","false");button.title=type.name+" · "+(type.id+1);
     const icon=node("canvas","fw-icon");icon.width=60;icon.height=60;drawIcon(icon.getContext("2d"),type.id,30,30,23);
     button.append(icon,node("span","",type.name),node("small","",String(type.id+1)));button.style.setProperty("--firework-color",type.color);paletteButtons.append(button);typeButtons.push(button);
   });
-  const explodeButton=btn("","fw-v4-explode",()=>explodeAll()),explodeTitle=node("strong","","✦ GRAND FINALE"),explodeState=node("small","","At the end of every second round");
-  explodeButton.append(explodeTitle,explodeState);explodeButton.setAttribute("aria-label","Grand Finale: burst the synchronized volley");
+  const explodeButton=btn("","fw-v4-explode",()=>explodeAll()),explodeTitle=node("strong","","✦ EXPLODE ALL"),explodeState=node("small","","Available during a finale volley");explodeButton.hidden=true;
+  explodeButton.append(explodeTitle,explodeState);explodeButton.setAttribute("aria-label","Explode All finale fireworks");
   const hint=node("div","fw-live-hint","Match the shape. Wait for the white flash. Tap!");
   hint.setAttribute("role","status");hint.setAttribute("aria-live","polite");
-  palette.append(paletteTitle,paletteButtons,explodeButton,hint);stage.append(hud,timerTrack,canvasWrap,palette);
+  const barLogo=logoHeading("fw-v7-bar-logo");
+  // The timer, multiplier and streak continue to update in the same scorer;
+  // only the redundant visual cards have been removed from gameplay.
+  palette.append(barLogo,paletteButtons,explodeButton,scoreBox,paletteTitle,hint);stage.append(canvasWrap,palette);
   // Fixed-camera bespoke rooftop room, with its UI separated from the
   // existing scoring and round controller. The gallery door opens here.
   const menu=node("div","fw-menu fw-rooftop-menu"),lobbyView=node("div","fw-lobby-view"),lobbyCanvas=node("canvas","fw-lobby-canvas"),lobbyFallback=node("canvas","fw-lobby-fallback");
@@ -73,12 +76,13 @@ export function createCastleFireworksV4({
   const banner=node("section","fw-lobby-banner"),crest=node("div","fw-lobby-crest");
   crest.append(logoHeading("fw-lobby-name"),node("span","fw-lobby-edition",previewOnly?"PRIVATE PLAYTEST · NO REWARDS":"VIRTUAL KINGDOM"));
   const panels=node("div","fw-lobby-panels"),buttons=node("div","fw-lobby-buttons"),status=node("div","fw-lobby-ready");
-  const startButton=btn("PLAY","fw-lobby-button fw-start",()=>begin());const soloButton=btn("PLAY WITH CAST","fw-lobby-button fw-solo",()=>begin(false,true));soloButton.hidden=!matchTransport;
+  const primaryPlayLabel=previewOnly&&!matchTransport?"SOLO WITH CAST":"PLAY MULTIPLAYER";
+  const startButton=btn(primaryPlayLabel,"fw-lobby-button fw-start",()=>begin());const soloButton=btn("SOLO WITH CAST","fw-lobby-button fw-solo",()=>begin(false,true));soloButton.hidden=!matchTransport;
   const instructionsButton=btn("INSTRUCTIONS","fw-lobby-button",()=>showDetails("instructions"));
   const highScoresButton=btn("HIGH SCORES","fw-lobby-button",()=>showDetails("scores"));
   highScoresButton.hidden=false;buttons.append(startButton,soloButton,instructionsButton,highScoresButton);
   const lobbyCount=node("strong","","1"),lobbyCountLabel=node("span","","player on rooftop");status.append(node("span","","On the rooftop"),lobbyCount,lobbyCountLabel);
-  const previewMode=node("p","fw-v4-preview-mode",previewOnly&&!matchTransport&&practiceRivals?"PLAY: seven familiar park Cast Member NPCs · no live rewards":"");previewMode.hidden=!previewOnly||!!matchTransport||!practiceRivals;
+  const previewMode=node("p","fw-v4-preview-mode",previewOnly&&!matchTransport&&practiceRivals?"SOLO WITH CAST: seven familiar park Cast Member NPCs · no live rewards":"");previewMode.hidden=!previewOnly||!!matchTransport||!practiceRivals;
   panels.append(buttons,status);const menuStatus=node("p","fw-menu-status","");menuStatus.setAttribute("role","status");
   const rewardButton=btn("✦ REWARDS & KEYS","fw-rewards-link",()=>showDetails("rewards"));
   rewardButton.hidden=!getProgress;
@@ -89,7 +93,7 @@ export function createCastleFireworksV4({
   const how=node("section","fw-card"),leader=node("section","fw-card fw-board"),rewards=node("section","fw-card fw-rewards");
   how.append(node("span","fw-kicker","HOW TO PLAY"),node("h3","","Aim for flawless"));
   const steps=node("ol","fw-steps");
-  [["1","Select a shape","Two shapes to begin; seven by the finale. Tap the symbol or use left/right arrows (keys 1–7). Matching shells have a larger touch area."],["2","Watch the sky","Follow the brilliant trail. A bright white halo marks the generous flawless window; timing tightens gradually with each new stage."],["3","Keep the multiplier","Flawless: 8 × the current multiplier. Each flawless raises it by 0.5 to ×3. A non-flawless attempt resets it; letting a shell pass is safe."],["4","Grand Finale","At the end of each second round, a volley rises together. Wait for the bright flash and tap GRAND FINALE (or SPACE) once. The selected shape does not matter; a perfect press bursts every finale shell flawlessly!"]].forEach(([n,heading,desc])=>{
+  [["1","Select a shape","Two shapes to begin; seven by the finale. Tap the symbol or use left/right arrows (keys 1–7). Matching shells have a larger touch area."],["2","Watch the sky","Follow the brilliant trail. A bright white halo marks the generous flawless window; timing tightens gradually with each new stage."],["3","Keep the multiplier","Flawless: 8 × the current multiplier. Each flawless raises it by 0.5 to ×3. A non-flawless attempt resets it; letting a shell pass is safe."],["4","Grand Finale","At the end of each second round, a volley rises together. Wait for the bright flash and tap EXPLODE ALL (or SPACE) once. The selected shape does not matter. You may explode the group as soon as it launches; wait for the bright flash to burst every shell flawlessly!"]].forEach(([n,heading,desc])=>{
     const item=node("li","fw-step");item.append(node("span","fw-step-num",n));const txt=node("div","");txt.append(node("strong","",heading),node("small","",desc));item.append(txt);steps.append(item);
   });how.append(steps);
   const prizes=node("div","fw-prizes");
@@ -330,16 +334,16 @@ export function createCastleFireworksV4({
     // One short themed location title at the opening of each round.
     // It fades before the first shell reaches its scoring window at ~2.6s.
     const introAge=clock.roundElapsed;
-    roundIntro.hidden=clock.inBreak||clock.complete||introAge>=1800;
+    roundIntro.hidden=clock.level===4||clock.inBreak||clock.complete||introAge>=1800;
     if(!roundIntro.hidden)roundIntro.style.opacity=String(Math.max(0,Math.min(1,(1800-introAge)/600)));
     const finale=finaleState();
     const blocked=clock.inBreak||clock.complete||paused||!confirmBox.hidden;
-    explodeButton.disabled=blocked||!finale.visible||finale.used;
-    explodeButton.dataset.finale=finale.used?"used":finale.flash?"flash":finale.visible?"rising":finale.ended?"missed":"waiting";
-    explodeTitle.textContent=finale.flash&&!finale.used?"✦ BURST NOW!":"✦ GRAND FINALE";
-    explodeState.textContent=clock.inBreak?"BETWEEN ROUNDS":finale.used?"VOLLEY COMPLETE":finale.ended?"VOLLEY ENDED":finale.flash?"FLAWLESS WINDOW · TAP NOW":finale.visible?"WATCH THE SHELLS · WAIT FOR FLASH":clock.round%2===1?"FINAL VOLLEY AT END OF ROUND":"AFTER THE NEXT ROUND";
-    finaleCue.hidden=blocked||finale.used||!finale.visible;
-    if(!finaleCue.hidden){finaleCue.dataset.flash=String(finale.flash);finaleCue.textContent=finale.flash?"✦ BURST NOW! ✦":clock.level===4?"GRAND FINALE · WAIT FOR THE FLASH":"STAGE FINALE · WAIT FOR THE FLASH";}
+    const canExplode=!blocked&&finale.visible&&!finale.used;
+    explodeButton.disabled=!canExplode;explodeButton.hidden=!canExplode;
+    palette.dataset.finale=String(canExplode);
+    explodeButton.dataset.finale=finale.flash?"flash":"rising";
+    explodeTitle.textContent="✦ EXPLODE ALL";
+    explodeState.textContent=finale.flash?"Flawless timing window":"Tap when the rising fireworks flash";
     explodeButton.style.setProperty("--fw-v4-cooldown","0");
     const roster=currentRoster(),required=clock.inBreak?clock.round:clock.round-1;const shown=displayRoster(roster,required),self=rankedRows(shown).find(p=>p.isSelf);
     rankPill.hidden=!self;
@@ -571,13 +575,13 @@ export function createCastleFireworksV4({
     if(r===boardRevision)refreshBoard.disabled=false;
   }
   function showMenu(){
-    if(!opened)return;stopLoop();disposeVista();clearMatch();scorer=null;scoreState=null;challenge=null;challengeWaves=[];events=[];attempted.clear();bursts=[];demoBots=[];demo=false;phase="menu";menu.hidden=false;stage.hidden=true;result.hidden=true;confirmBox.hidden=true;pauseBox.hidden=true;intermission.hidden=true;cancelQueue.hidden=true;replayCancel.hidden=true;soloButton.hidden=!matchTransport;soloButton.disabled=false;
-    preloadNightScenery().catch(()=>{});menuStatus.textContent="";startButton.disabled=false;startButton.textContent="PLAY";walkTip.textContent="Loading rooftop…";previewMode.hidden=!previewOnly||!!matchTransport||!practiceRivals;doorAction.hidden=true;details.hidden=true;layer.classList.add("fw-lobby-open");renderProgress();requestAnimationFrame(drawLobby);
+    if(!opened)return;stopLoop();disposeVista();clearMatch();scorer=null;scoreState=null;challenge=null;challengeWaves=[];events=[];attempted.clear();bursts=[];demoBots=[];demo=false;phase="menu";layer.classList.remove("fw-v7-playing");menu.hidden=false;stage.hidden=true;result.hidden=true;confirmBox.hidden=true;pauseBox.hidden=true;intermission.hidden=true;cancelQueue.hidden=true;replayCancel.hidden=true;soloButton.hidden=!matchTransport;soloButton.disabled=false;
+    preloadNightScenery().catch(()=>{});menuStatus.textContent="";startButton.disabled=false;startButton.textContent=primaryPlayLabel;walkTip.textContent="Loading rooftop…";previewMode.hidden=!previewOnly||!!matchTransport||!practiceRivals;doorAction.hidden=true;details.hidden=true;layer.classList.add("fw-lobby-open");renderProgress();requestAnimationFrame(drawLobby);
   }
   const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
   function clearMatch(){clearTimeout(resultsPollTimer);resultsPollTimer=0;activeMatch=null;castField=[];soloCastSelf=null;matchAnchor=null;matchConfirmed=[];matchSubmitted=-1;matchEpoch++;matchPollPending=false;checkpointPending=false;checkpointRetryAt=0;matchStatusText="";matchFailure=false;matchClosedRounds.clear();}
   async function cancelMatchQueue(){
-    queueGeneration++;const m=activeMatch;clearMatch();cancelQueue.hidden=true;replayCancel.hidden=true;startButton.disabled=false;startButton.textContent="PLAY";soloButton.disabled=false;againButton.disabled=false;const message="Left the multiplayer queue. No show reward or key was earned.";phase=queueReturnPhase;menuStatus.textContent=message;replayStatus.textContent=phase==="results"?message:"";lobbyCount.textContent=String(lobbyPlayers);lobbyCountLabel.textContent=lobbyPlayers===1?"player on rooftop":"players on rooftop";
+    queueGeneration++;const m=activeMatch;clearMatch();cancelQueue.hidden=true;replayCancel.hidden=true;startButton.disabled=false;startButton.textContent=primaryPlayLabel;soloButton.disabled=false;againButton.disabled=false;const message="Left the multiplayer queue. No show reward or key was earned.";phase=queueReturnPhase;menuStatus.textContent=message;replayStatus.textContent=phase==="results"?message:"";lobbyCount.textContent=String(lobbyPlayers);lobbyCountLabel.textContent=lobbyPlayers===1?"player on rooftop":"players on rooftop";
     if(m?.matchId)try{await matchTransport.leave(m.matchId,m.token);}catch{}
   }
   async function waitForMatch(initial,gen,fromResult=false){
@@ -613,7 +617,7 @@ export function createCastleFireworksV4({
       if(r!==revision||!opened||gen!==queueGeneration){if(activeMatch?.matchId)try{await matchTransport.leave(activeMatch.matchId,activeMatch.token);}catch{}else if(data?.token&&abortRun)try{await abortRun(data.token);}catch{}return;}
       const joined=!!activeMatch&&["playing","break","finished"].includes(data?.status)&&(!data.durationMs||Number(data.durationMs)===FIREWORKS_DURATION);
       if((!joined&&!["started","active"].includes(data?.status))||!validSeed(data.seed)){
-        phase=priorPhase;const message=data?.status==="busy"||data?.status==="active_solo"?"Another show is already running. Finish or close it first.":data?.status==="cooldown"?"The next show starts soon. Try again in "+Math.max(1,Number(data.remainingSeconds)||15)+" seconds.":data?.status==="cancelled"?"Multiplayer queue cancelled.":data?.status==="active_other_version"||data?.status==="active_legacy"?"An older show is running. Finish it in your original tab, then return.":"Could not start a show. Try again or choose Play with Cast.";if(fromResult){replayStatus.textContent=message;if(data?.status==="cooldown")cooldown(Math.max(1,Number(data.remainingSeconds)||15));}else menuStatus.textContent=message;refreshProgress();return;
+        phase=priorPhase;const message=data?.status==="busy"||data?.status==="active_solo"?"Another show is already running. Finish or close it first.":data?.status==="cooldown"?"The next show starts soon. Try again in "+Math.max(1,Number(data.remainingSeconds)||15)+" seconds.":data?.status==="cancelled"?"Multiplayer queue cancelled.":data?.status==="active_other_version"||data?.status==="active_legacy"?"An older show is running. Finish it in your original tab, then return.":"Could not start a show. Try again or choose Solo with Cast.";if(fromResult){replayStatus.textContent=message;if(data?.status==="cooldown")cooldown(Math.max(1,Number(data.remainingSeconds)||15));}else menuStatus.textContent=message;refreshProgress();return;
       }
       token=data.token??null;seed=data.seed;scorer=createScorer(seed);challenge=scorer.challenge||makeChallenge(seed);
       challengeWaves=Array.from({length:ROUND_COUNTS.length},(_,i)=>challenge.filter(sh=>sh.round===i));
@@ -627,11 +631,11 @@ export function createCastleFireworksV4({
         if(joined){castField=makeCastField(seed,(activeMatch.players||[]).length);}
         else {const look=typeof avatarAppearance==="function"?avatarAppearance():avatarAppearance;soloCastSelf={id:"solo-self",nickname:safeName(look?.name),look,isSelf:true};castField=makeCastField(seed,1);}
       }
-      clearInterval(cooldownTimer);cooldownTimer=0;disposeLobby();layer.classList.remove("fw-lobby-open");menu.hidden=true;result.hidden=true;stage.hidden=false;phase="playing";reduced=typeof reducedMotion==="function"?!!reducedMotion():reduced;intermission.hidden=true;cancelQueue.hidden=true;matchResults.hidden=true;matchPollAt=0;
+      clearInterval(cooldownTimer);cooldownTimer=0;disposeLobby();layer.classList.remove("fw-lobby-open");layer.classList.add("fw-v7-playing");menu.hidden=true;result.hidden=true;stage.hidden=false;phase="playing";reduced=typeof reducedMotion==="function"?!!reducedMotion():reduced;intermission.hidden=true;cancelQueue.hidden=true;matchResults.hidden=true;matchPollAt=0;
       select(0);layer.dataset.mode=demo?"demo":joined?"match":soloCastSelf?"cast-solo":"solo";brand.querySelector(".fw-kicker").textContent=previewOnly?(demo?"PRIVATE PLAYTEST · SIMULATED MATCH":"PRIVATE PLAYTEST · NO LIVE REWARDS"):"VIRTUAL KINGDOM · CASTLE GAMES";layer.focus({preventScroll:true});resize();createVista();last=now();paused=false;updateHud();updateBreak();draw();
       if(document.hidden&&!activeMatch){pauseClock();pauseBox.hidden=false;}raf=requestAnimationFrame(tick);
-    }catch(error){if(opened&&r===revision&&gen===queueGeneration){phase=priorPhase;const msg=previewOnly&&!matchTransport?"Could not start practice. Please retry.":"Could not start multiplayer. Try Play with Cast or retry.";if(fromResult)replayStatus.textContent=msg;else menuStatus.textContent=msg;if(activeMatch?.matchId)try{await matchTransport?.leave(activeMatch.matchId,activeMatch.token);}catch{}clearMatch();}}
-    finally{if(opened&&r===revision&&gen===queueGeneration){startButton.disabled=false;soloButton.disabled=false;startButton.textContent="PLAY";againButton.disabled=false;cancelQueue.hidden=true;replayCancel.hidden=true;}}
+    }catch(error){if(opened&&r===revision&&gen===queueGeneration){phase=priorPhase;const msg=previewOnly&&!matchTransport?"Could not start practice. Please retry.":"Could not start multiplayer. Try Solo with Cast or retry.";if(fromResult)replayStatus.textContent=msg;else menuStatus.textContent=msg;if(activeMatch?.matchId)try{await matchTransport?.leave(activeMatch.matchId,activeMatch.token);}catch{}clearMatch();}}
+    finally{if(opened&&r===revision&&gen===queueGeneration){startButton.disabled=false;soloButton.disabled=false;startButton.textContent=primaryPlayLabel;againButton.disabled=false;cancelQueue.hidden=true;replayCancel.hidden=true;}}
   }
   function refreshFinalStandings(){
     clearTimeout(resultsPollTimer);resultsPollTimer=0;
@@ -655,7 +659,7 @@ export function createCastleFireworksV4({
   }
   function finish(){
     if(phase!=="playing"||completedLocal)return;
-    completedLocal=true;elapsed=FIREWORKS_DURATION;stopLoop();disposeVista();phase="results";confirmBox.hidden=true;pauseBox.hidden=true;intermission.hidden=true;stage.hidden=true;result.hidden=false;if(activeMatch){events=eventsForCheckpoint(matchConfirmed,events,ROUND_COUNTS.length-1);syncLocalScore();}
+    completedLocal=true;elapsed=FIREWORKS_DURATION;stopLoop();disposeVista();phase="results";layer.classList.remove("fw-v7-playing");confirmBox.hidden=true;pauseBox.hidden=true;intermission.hidden=true;stage.hidden=true;result.hidden=false;if(activeMatch){events=eventsForCheckpoint(matchConfirmed,events,ROUND_COUNTS.length-1);syncLocalScore();}
     resultValue=replayScore(seed,events);if(previewOnly&&!activeMatch)recordPractice(resultValue);resultSummary(resultValue);if(demo||previewOnly&&soloCastSelf){matchResults.hidden=false;paintStandings(matchResults,currentRoster(true),{final:true});}resultPin.hidden=true;resultProgress.hidden=true;retryButton.hidden=true;againButton.hidden=true;lobbyButton.hidden=true;replayStatus.textContent="";
     resultReward.textContent=matchFailure?"Match membership ended · no ranked reward":practice&&!activeMatch?(soloCastSelf?"Practice with park cast · no ranked reward":"Practice show · no ranked reward"):"Verifying your performance…";
     if(previewOnly&&!activeMatch){resultProgress.hidden=false;resultProgress.replaceChildren(node("strong","",resultValue.score>=HAT_SCORE?"Hat target reached!":"Champion Hat target: "+fmt(HAT_SCORE)+"+"),node("small","",(practiceStats.self?.hatShows||0)+" / "+HAT_SHOWS+" qualifying practice shows · no live prize"));}if(matchFailure||practice&&!activeMatch){againButton.hidden=false;lobbyButton.hidden=false;cooldown(0);return;}
@@ -697,7 +701,7 @@ export function createCastleFireworksV4({
   function close(){
     if(!opened)return;
     const old=token,oldMatch=activeMatch,shouldAbort=!!old&&!completedLocal,shouldLeave=!!oldMatch&&(!completedLocal||phase==="starting");queueGeneration++;clearMatch();disposeVista();intermission.hidden=true;
-    opened=false;revision++;boardRevision++;progressRevision++;clearInterval(cooldownTimer);cooldownTimer=0;stopLoop();disposeLobby();lobbyPosition=null;layer.classList.remove("fw-lobby-open");phase="closed";layer.hidden=true;token=null;challenge=null;challengeWaves=[];scorer=null;scoreState=null;demoBots=[];demo=false;events=[];attempted.clear();bursts=[];pointer=null;paused=false;completedLocal=false;submitting=false;
+    opened=false;revision++;boardRevision++;progressRevision++;clearInterval(cooldownTimer);cooldownTimer=0;stopLoop();disposeLobby();lobbyPosition=null;layer.classList.remove("fw-lobby-open","fw-v7-playing");phase="closed";layer.hidden=true;token=null;challenge=null;challengeWaves=[];scorer=null;scoreState=null;demoBots=[];demo=false;events=[];attempted.clear();bursts=[];pointer=null;paused=false;completedLocal=false;submitting=false;
     if(oldMatch?.matchId&&shouldLeave)Promise.resolve().then(()=>matchTransport?.leave(oldMatch.matchId,oldMatch.token)).catch(()=>{});else if(!oldMatch&&shouldAbort&&abortRun)Promise.resolve().then(()=>abortRun(old)).catch(()=>{});
     onClose();if(previousFocus?.isConnected)previousFocus.focus?.({preventScroll:true});previousFocus=null;
   }
