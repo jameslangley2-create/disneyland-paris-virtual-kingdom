@@ -1,7 +1,7 @@
 import {mountNightCastle,preloadNightCastle} from "./castle-night-loader.js?v=2";
 import {mountNightCarousel,preloadNightCarousel} from "./night-carousel-loader.js?v=1";
 import {paintCloudVeil} from './scenery-painter-v4.js?v=vmk4art';
-import {createV4LandScenery,LAND_SKIES,LAND_PALETTES} from "./land-scenery-v4.js?v=isle1";
+import {createV4LandScenery,LAND_SKIES,LAND_PALETTES} from "./land-scenery-v4.js?v=disc1";
 export function preloadNightScenery(){return Promise.allSettled([preloadNightCastle(),preloadNightCarousel()]);}
 export {preloadNightCastle};
 // Original live night-park scenery for Castle Fireworks. No external models,
@@ -171,5 +171,7 @@ export function createFireworksShowScene(canvas,{B=globalThis.BABYLON,compact=fa
  function glows(w,h){const list=lands.lampPoints[current]||lamps;return list.filter(p=>current!==0||!p.hiddenInCourt).map(p=>project(p,w,h)).filter(p=>p.z>0&&p.z<1&&p.x>=0&&p.x<w&&p.y>=h*.48&&p.y<h&&(current!==4||(p.x>w*.085&&p.x<w*.915&&p.y<h*.88))).map((p,i)=>({x:p.x,y:p.y,r:i<3?6.5:3.8}));}
  function waterfallClips(w,h){return (lands.fallBounds[current]||[]).map(({a,b})=>[new V(a.x,b.y,b.z),new V(b.x,b.y,b.z),new V(b.x,a.y,a.z),new V(a.x,a.y,a.z)].map(p=>project(p,w,h)).map(p=>({x:clamp(p.x/w,0,1),y:clamp(p.y/h,0,1)})));}
  function riverClip(w,h){return (lands.riverBounds[current]||[]).map(p=>project(p,w,h)).map(p=>({x:clamp(p.x/w,0,1),y:clamp(p.y/h,0,1)}));}
- return {scene,engine,cam,resize,render,glows,waterfallClips,riverClip,setSkyVisible,ready,getStats(){return {software,qualityLevel,renderCostMs:Math.round(renderCost*10)/10,park:stats,lands:lands.stats(),castle:detailedCastle?.metadata||fallbackCastleRoot.metadata,balcony:balcony.metadata,carousel:authoredCarousel?.root.metadata||carouselRoot.metadata};},dispose(){if(disposed)return;disposed=true;scene.dispose();engine.dispose();}};
+ function discoveryMetadata(w,h){if(current!==2||!lands.discovery)return null;return lands.discovery.projectMetadata(v=>{const p=project(v,w,h);return{x:p.x/w,y:p.y/h};});}
+ function setDiscoveryMotionVisible(on){lands.discovery?.cacheVisible(on);renderedAt=-Infinity;}
+ return {scene,engine,cam,resize,render,glows,waterfallClips,riverClip,setSkyVisible,discoveryMetadata,setDiscoveryMotionVisible,ready,getStats(){return {software,qualityLevel,renderCostMs:Math.round(renderCost*10)/10,park:stats,lands:lands.stats(),castle:detailedCastle?.metadata||fallbackCastleRoot.metadata,balcony:balcony.metadata,carousel:authoredCarousel?.root.metadata||carouselRoot.metadata};},dispose(){if(disposed)return;disposed=true;scene.dispose();engine.dispose();}};
 }

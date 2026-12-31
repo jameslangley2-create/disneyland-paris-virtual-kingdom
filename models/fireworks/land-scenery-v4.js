@@ -1,3 +1,4 @@
+import {buildDiscoverylandVista} from "./discoveryland-vista-v7.js?v=disc1";
 import {buildAdventureIsleVista} from "./adventure-isle-v7.js?v=isle1";
 import {paintSurfaceMap} from './scenery-painter-v4.js?v=vmk4art';
 // Original Paris-inspired night scenes for the private V4 Fireworks show.
@@ -337,8 +338,7 @@ export function createV4LandScenery(B,scene,{compact=false,group,materials}){
   pavilion(17.4,39,6.6,5.3,2.8);pavilion(25,43,5.3,3.8,2.3);pavilion(-28,35,5.4,4,2.5);pavilion(35,50,7.3,5.1,3.0);pavilion(-35,46,6.3,4.4,2.7);
   for(let j=0;j<7;j++){const x=31+j*2.4,z=29+(j%2)*.9;g.tube('dIron',x,.59,z,.12,1.18,7);g.ell('dGold',x,1.21,z,.22,.22,.22);if(j<6){g.rod('dBrass',[x,.86,z],[x+2.4,.86,29+((j+1)%2)*.9],.051,6);g.rod('dIron',[x,.38,z],[x+2.4,.38,29+((j+1)%2)*.9],.043,6);}}
   for(let j=0;j<10;j++){const x=-37+j*7.1,z=14+(j%3)*3.2;g.tube('dStone',x,.12,z,1.06,.21,12);g.canopy('jCanopyDeep',x,.35,z,1.85,.69,1.61);g.canopy('jCanopyLight',x+.25,.68,z,1.20,.73,1.05);}
-  const ox=18.5,oz=26.0,oy=3.8;g.tube('dCopperDeep',ox,.55,oz,1.45,1.1,16,.8);g.tube('dBrass',ox,1.44,oz,.50,.74,12,.8);g.rod('dGold',[ox,1.62,oz],[ox,oy,oz],.15,8);g.ell('dTealLight',ox,oy,oz,1.7,1.7,1.7);const rotor=animated.orrery=new B.TransformNode('fw-v4-orrery-rotor',scene);rotor.parent=root;rotor.position.set(ox,oy,oz);const rg=group(rotor);rg.ell('dGoldLight',1.8,.38,-.15,.28,.27,.28);
-  for(let j=0;j<28;j++){const a=j*Math.PI/14,b=(j+1)*Math.PI/14;rg.rod('dGold',[2.05*Math.cos(a),.68*Math.sin(a),1.35*Math.sin(a)],[2.05*Math.cos(b),.68*Math.sin(b),1.35*Math.sin(b)],.065,6);}rg.finish();for(const m of rotor.getChildMeshes())m.unfreezeWorldMatrix();
+  animated.discovery=buildDiscoverylandVista({B,scene,root,g,group,materials,compact,lamps,cx,cz,roofProfile,A,E});
   for(const [x,z] of [[-25,16],[-17,21],[-9,22],[0,23],[9,21],[16,17],[25,15],[29,29],[-33,28],[-14,30]])lantern(g,lamps,x,0,z,'dLampStand',.92);
   // A rich foreground promenade frames the observatory: a shallow
   // inlaid medallion, copper rail, cast pillars, fountain and planters.
@@ -458,6 +458,6 @@ export function createV4LandScenery(B,scene,{compact=false,group,materials}){
   const train=animated.train;if(!train)return;const {path,distances,cars}=train,total=distances.at(-1),head=reduced?total*.44:(time*.001*2.28)%(total+11)-3;
   for(let c=0;c<cars.length;c++){const d=head-c*1.65,node=cars[c];if(d<0||d>total){node.setEnabled(false);continue;}node.setEnabled(true);let i=0;while(i<distances.length-2&&distances[i+1]<d)i++;const a=path[i],b=path[i+1],f=(d-distances[i])/(distances[i+1]-distances[i]);node.position.set(mix(a[0],b[0],f),mix(a[1],b[1],f)+.06,mix(a[2],b[2],f));node.rotation.y=Math.atan2(b[0]-a[0],b[2]-a[2]);}
  }
- function update(index,time,reduced){if(index===3)moveTrain(time,reduced);if(reduced)return;const s=time*.001;if(index===1){cascadeTex.vOffset=(s*.24)%1;jRipples.uOffset=(s*.024)%1;jRipples.vOffset=(s*.031)%1;lighting[1].key.intensity=1.9+Math.sin(s*.83)*.13;lighting[1].fill.intensity=1.40+Math.sin(s*1.09)*.09;}else if(index===2){lighting[2].key.intensity=2.5+Math.sin(s*.70)*.12;if(animated.orrery)animated.orrery.rotation.y=s*.26;}else if(index===3){fRipples.uOffset=(s*.028)%1;fRipples.vOffset=(s*.018)%1;lighting[3].key.intensity=2.5+Math.sin(s*.76)*.11;if(animated.hearth){animated.hearth.scaling.y=.90+Math.sin(s*4.2)*.10+Math.sin(s*7.3)*.055;animated.hearth.scaling.x=animated.hearth.scaling.z=1+Math.sin(s*3.1)*.06;}}}
- return {roots:landRoots,lampPoints,fallBounds,riverBounds,stats,setStage,update,materials:materialsOwned};
+ function update(index,time,reduced){if(index===2)animated.discovery?.update(time,reduced);if(index===3)moveTrain(time,reduced);if(reduced)return;const s=time*.001;if(index===1){cascadeTex.vOffset=(s*.24)%1;jRipples.uOffset=(s*.024)%1;jRipples.vOffset=(s*.031)%1;lighting[1].key.intensity=1.9+Math.sin(s*.83)*.13;lighting[1].fill.intensity=1.40+Math.sin(s*1.09)*.09;}else if(index===2){lighting[2].key.intensity=2.5+Math.sin(s*.70)*.12;}else if(index===3){fRipples.uOffset=(s*.028)%1;fRipples.vOffset=(s*.018)%1;lighting[3].key.intensity=2.5+Math.sin(s*.76)*.11;if(animated.hearth){animated.hearth.scaling.y=.90+Math.sin(s*4.2)*.10+Math.sin(s*7.3)*.055;animated.hearth.scaling.x=animated.hearth.scaling.z=1+Math.sin(s*3.1)*.06;}}}
+ return {roots:landRoots,lampPoints,fallBounds,riverBounds,stats,setStage,update,discovery:animated.discovery,materials:materialsOwned};
 }
