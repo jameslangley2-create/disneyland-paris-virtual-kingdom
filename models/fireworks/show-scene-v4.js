@@ -176,9 +176,24 @@ export function createFireworksShowScene(canvas,{B=globalThis.BABYLON,compact=fa
  function frontierTrainProjection(w,h){
   if(current!==3)return null;
   const route=lands.frontierTrainRoute();if(!route.length)return null;
-  return {total:route.at(-1).d,route:route.map(({p,d,v})=>{
+  // Cache-only line of sight against the actual static 3D mountain and
+  // foreground paddle steamer. A whole tiny car is suppressed near a
+  // real occluder edge rather than drawn on top of its baked silhouette.
+  // These rays run once while producing metadata, never during gameplay.
+  const blockers=new Set((lands.roots[3]?.getChildMeshes()||[]).filter(m=>m.isEnabled()&&m.isVisible&&(!m.material||m.material.alpha>=.98)&&/riverboat|fBoat|sandstone-strata|island-ledge|mine-dark|mine-recess/i.test(m.name)));
+  const clear=(p,i)=>{
+   if(!blockers.size||!scene.pickWithRay)return true;
+   const prev=route[Math.max(0,i-1)].p,next=route[Math.min(route.length-1,i+1)].p,dx=next[0]-prev[0],dz=next[2]-prev[2],l=Math.hypot(dx,dz)||1;
+   for(const offset of [-.66,0,.66]){
+    const target=new V(p[0]+dx/l*offset,p[1]+.88,p[2]+dz/l*offset),delta=target.subtract(cam.position),dist=delta.length();
+    if(dist<1)continue;const ray=new B.Ray(cam.position.clone(),delta.scale(1/dist),dist-.38);
+    if(scene.pickWithRay(ray,m=>blockers.has(m),true)?.hit)return false;
+   }
+   return true;
+  };
+  return {total:route.at(-1).d,route:route.map(({p,d,v},i)=>{
    const a=project(new V(...p),w,h),b=project(new V(p[0],p[1]+1.8,p[2]),w,h);
-   const x=a.x/w,y=a.y/h,visible=v&&a.z>0&&a.z<1&&x>=0&&x<=1&&y>=.48&&y<=1;
+   const x=a.x/w,y=a.y/h,visible=v&&a.z>0&&a.z<1&&x>=0&&x<=1&&y>=.48&&y<=1&&clear(p,i);
    return {d,x:clamp(x,0,1),y:clamp(y,0,1),h:clamp(Math.abs(a.y-b.y)/h,.002,.12),v:visible};
   })};
  }
