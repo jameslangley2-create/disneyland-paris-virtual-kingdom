@@ -8,7 +8,7 @@ from math import sin,cos,pi,sqrt,hypot
 import random,sys
 sys.path.insert(0,str(Path(__file__).resolve().parent.parent))
 import author_assets as lib
-from author_assets import Asset,TAU,MATERIALS
+from author_assets import Asset as SharedAsset,TAU,MATERIALS
 lib.OUT=Path(__file__).resolve().parent
 R=random.Random(159128)
 MATERIALS.update({
@@ -19,6 +19,28 @@ MATERIALS.update({
  'casey-slate0':('#5d6465',.02,.77),'casey-slate1':('#687273',.02,.74),'casey-slate2':('#788082',.02,.74),
  'casey-shingle0':('#b6a697',.02,.77),'casey-shingle1':('#c1b3a4',.02,.75),'casey-shingle2':('#d0c0ae',.02,.78)
 })
+class Asset(SharedAsset):
+ def export(self):
+  # Isolated tile sheets are deliberately lightweight. The shared exporter
+  # uses volume-based normal inference, which is ambiguous for a face with
+  # no connected edges. Explicitly enforce upward roof tile normals after
+  # recalculation; normal and winding now agree in the actual GLB.
+  bpy,bmesh=lib.bpy,lib.bmesh
+  bpy.ops.wm.read_factory_settings(use_empty=True);totals=[]
+  for key,(verts,faces,smooth) in self.parts.items():
+   name=f'{self.name}-{key}';mesh=bpy.data.meshes.new(name)
+   mesh.from_pydata([(x,-z,y) for x,y,z in verts],[],faces);mesh.update()
+   bm=bmesh.new();bm.from_mesh(mesh);bmesh.ops.recalc_face_normals(bm,faces=bm.faces);bm.normal_update()
+   if key.startswith(('casey-slate','casey-shingle')):
+    for face in bm.faces:
+     if all(len(edge.link_faces)==1 for edge in face.edges) and face.normal.z<0:face.normal_flip()
+   bm.to_mesh(mesh);bm.free()
+   obj=bpy.data.objects.new(name,mesh);bpy.context.collection.objects.link(obj);mesh.materials.append(lib.mat(key))
+   for i,poly in enumerate(mesh.polygons):poly.use_smooth=smooth[i] if i<len(smooth) else False
+   mesh.update();mesh.calc_loop_triangles();totals.append((len(mesh.vertices),len(mesh.loop_triangles)))
+  bpy.ops.export_scene.gltf(filepath=str(lib.OUT/(self.name+'.glb')),export_format='GLB',export_yup=True,export_normals=True,export_texcoords=False,export_materials='EXPORT',export_animations=False)
+  print('ASSET',self.name,'vertices',sum(x[0] for x in totals),'triangles',sum(x[1] for x in totals),'parts',len(totals),flush=True)
+
 I='casey-ivory';C='casey-cream';S='casey-shadow';Y='casey-siding';R1='casey-red';R2='casey-wine';G='casey-gold';T='casey-teal';GL='casey-glazing';DK='casey-dark';AM='casey-amber'
 def box(a,k,c,size):
  x,y,z=c;w,h,d=[p/2 for p in size]
@@ -122,22 +144,27 @@ def panel(a,u,y,w,h,d):
  bevel(a,C,(u,y,d+.036),(w-.075,h-.06,.028),.010)
  bevel(a,Y,(u,y,d+.055),(w-.18,h-.13,.026),.010)
 def roofpanel(a,p00,p10,p11,p01,keys,pitchRows=9):
- # Individually shaped, overlapping edge shingle sheets laid on four actual
- # slope polygons; uniform triangle counts with colour variation and seams.
- a.add(keys[0],[p00,p10,p11,p01],[(0,1,2,3)])
+ # A thin solid roof deck and individually shaped staggered slate/shingle
+ # courses, with an actual narrow raised edge. Never overlap co-planar
+ # faces: real browser QA detected flicker on the first draft.
+ p=[p00,p10,p11,p01]
+ under=[(x,y-.060,z) for x,y,z in p]
+ a.add(keys[0],p+under,[(0,3,2,1),(4,5,6,7),(0,1,5,4),(1,2,6,5),(2,3,7,6),(3,0,4,7)])
  def lerp(a,b,t):return tuple((1-t)*x+t*y for x,y in zip(a,b))
- def q(u,v):
+ def q(u,v,offset=.022):
   h=lerp(p00,p10,u);j=lerp(p01,p11,u);p=lerp(h,j,v)
-  return (p[0],p[1]+.012,p[2])
+  return (p[0],p[1]+offset,p[2])
  width=hypot(p10[0]-p00[0],p10[2]-p00[2]);N=max(4,int(width/.36))
  for k in range(pitchRows):
-  v0=k/pitchRows;v1=min(1,(k+1.12)/pitchRows)
+  v0=(k+.025)/pitchRows;v1=min(1,(k+.968)/pitchRows)
   for j in range(N):
-   u0=(j+.13*(k%2))/N;u1=min(1,(j+.94+.13*(k%2))/N)
+   u0=(j+.13*(k%2)+.022)/N;u1=min(1,(j+.94+.13*(k%2))/N)
    if u0>=1:continue
    if k%2 and j==0:u0=0
-   p=[q(u0,v0),q(u1,v0),q(u1,v1),q(u0,v1)]
-   a.add(keys[(j*7+k*3+R.randrange(3))%3],p,[(0,1,2,3)])
+   p=[q(u0,v0,.035),q(u1,v0,.035),q(u1,v1,.022),q(u0,v1,.022)]
+   # Roof tiles don't need a hidden underside: correct upward normals
+   # are enforced by the specialized export pass, without extra triangles.
+   a.add(keys[(j*7+k*3+R.randrange(3))%3],p,[(0,3,2,1)])
  # raised pale trim at slope boundary
  for lo,hi in [(p00,p01),(p10,p11)]:
   a.rod(C,(lo[0],lo[1]+.025,lo[2]),(hi[0],hi[1]+.025,hi[2]),.036,7)

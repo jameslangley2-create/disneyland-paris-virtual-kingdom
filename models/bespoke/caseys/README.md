@@ -21,14 +21,14 @@ finish.
 
 | Model | Geometry | Transfer |
 |---|---:|---:|
-| caseys-hero-facade.glb | 34,414 triangles, 14 material batches | 1,125,424 bytes |
-| caseys-hero-canopy.glb | 42,028 triangles, 8 material batches | 1,045,320 bytes |
+| caseys-hero-facade.glb | 34,574 triangles, 14 material batches | 1,134,052 bytes |
+| caseys-hero-canopy.glb | 42,188 triangles, 8 material batches | 1,053,976 bytes |
 
-The same model source was optimized from 139,202 to 76,442 total triangles
+The same model source was optimized from 139,202 to 76,762 total triangles
 using inexpensive hard-edged micro trim and single-profile lathed spindles;
 the new canopy is approximately the same triangle count as the old canopy.
 The bespoke upper facade replaces 4,876 fallback triangles, for a net
-+29,538 at this specific landmark. Embedded material color and four shared,
++29,698 at this specific landmark. Embedded material color and four shared,
 small original runtime finish patterns give dimensional painted siding,
 roof texture and glazing without large image files. Assets load asynchronously
 through the existing bounded GLB decoder and atomically replace just their
@@ -41,3 +41,5 @@ Regenerate:
 `PYTHONDONTWRITEBYTECODE=1 blender -b -t 4 --python models/bespoke/caseys/author_caseys.py`.
 Visual QA: `tests/caseys-hero-visual.cjs`, exact GLB CPU/NullEngine QA:
 `tests/caseys-hero-assets.mjs`.
+
+Roof QA caught overlapping coplanar sheets and ambiguous isolated face normal inference. Staggered courses now have gaps and shallow graduated edges on a thin solid deck; the exporter explicitly enforces upward normals for isolated roof tiles. GLB tests verify the resulting roof normals, footprint and material/geometry budgets.

@@ -11,7 +11,12 @@ globalThis.fetch=async(url)=>{const p=fileURLToPath(url);assert(p.startsWith(roo
 const files=['caseys-hero-facade','caseys-hero-canopy'];const assetSummary=[];
 for(const [i,name] of files.entries()){
  const b=fs.readFileSync(path.join(root,'models/bespoke/caseys/'+name+'.glb')),parts=decodeBespokeGLB(b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength));let triangles=0,vertices=0;const bounds={min:[Infinity,Infinity,Infinity],max:[-Infinity,-Infinity,-Infinity]};
- for(const p of parts){triangles+=p.indices.length/3;vertices+=p.positions.length/3;for(let j=0;j<p.positions.length;j+=3){const [x,y,z]=p.positions.slice(j,j+3);for(let k=0;k<3;k++){bounds.min[k]=Math.min(bounds.min[k],p.positions[j+k]);bounds.max[k]=Math.max(bounds.max[k],p.positions[j+k]);}if(i===0){assert(x>=13-1e-5&&x<=23+1e-5&&z>=-49-1e-5&&z<=-41.6+1e-5,'outside original facade '+[x,y,z]);}
+ for(const p of parts){
+  // Most roof material normals belong to exterior tiles; only the thin
+  // solid deck undersides and cap boxes should face down. This caught the
+  // exporter choosing arbitrary normals on disconnected roof sheets.
+  if(/^casey-(slate|shingle)[0-2]$/.test(p.key)){let up=0,down=0;for(let k=1;k<p.normals.length;k+=3){if(p.normals[k]>.01)up++;if(p.normals[k]<-.01)down++;}assert(up>0&&up/(up+down)>.91,'inverted daylight roof tile normals '+p.key);}
+  triangles+=p.indices.length/3;vertices+=p.positions.length/3;for(let j=0;j<p.positions.length;j+=3){const [x,y,z]=p.positions.slice(j,j+3);for(let k=0;k<3;k++){bounds.min[k]=Math.min(bounds.min[k],p.positions[j+k]);bounds.max[k]=Math.max(bounds.max[k],p.positions[j+k]);}if(i===0){assert(x>=13-1e-5&&x<=23+1e-5&&z>=-49-1e-5&&z<=-41.6+1e-5,'outside original facade '+[x,y,z]);}
  else if(y<2.2){assert(terracePosts.some(p=>Math.hypot(x-p.x,z-p.z)<=p.r+.002),'new low geometry not covered by existing post '+[x,y,z]);}}}
  assert(triangles<56000&&vertices<95000);assert(b.length<3000000);assetSummary.push({name,triangles,vertices,parts:parts.length,bytes:b.length,bounds});}
 console.log('GLB budgets and footprint',JSON.stringify(assetSummary));
