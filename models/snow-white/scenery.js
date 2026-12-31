@@ -194,7 +194,7 @@ export function buildSnowWhiteScenery(scene,root,{defer=false}={}){
     cauldron:[M.stone3,M.darkWood,"#a6de9b"],boat:[M.stone3,M.water,"#86bcdb"],forest:[M.night,M.darkWood,"#6e95bd"],apple:[M.night,M.darkWood,"#ecc68a"],
     cliff:[M.stone3,M.twilight,"#96a1d7"],finale:[M.sky,M.green,"#ffe0b4"],unload:[M.cream,M.wood,"#f3d2a1"]
   };
-  function stageWing(back,id){return ["boarding","unload","cottage","finale"].includes(id)?back:M.black;}
+  function stageWing(back,id){if(id==="finale")return M.darkGreen;if(["boarding","unload","cottage"].includes(id))return back;if(["forest","apple","queen-window"].includes(id))return M.night;return M.stone3;}
   function setup(section){
     const count=effects.length,L=Math.abs(section.to-section.from),g=node(section.id,root,laneX(section.lane),0,(section.to+section.from)/2);g.rotation.y=section.direction===1?0:Math.PI;
     // Scenery side walls and floor trim. Track corridor stays 3.0m clear.

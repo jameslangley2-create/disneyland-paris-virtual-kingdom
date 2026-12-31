@@ -61,9 +61,13 @@ export function buildLandscapeGround(scene){
  base.position.set(15,-.075,-8);base.material=m;base.parent=root;base.isPickable=false;base.receiveShadows=false;root.metadata={authored:true,horizonGround:true};
  return root;
 }
-export function buildLandscapeBelts(scene,kind,{parent=null,compact=false,village=true,lowMemory=false}={}){
+export function buildLandscapeBelts(scene,kind,{parent=null,compact=false,village=true,lowMemory=false,enhancedCanopies=false}={}){
  const B=BABYLON,V=B.Vector3,root=new B.TransformNode('park-landscape-'+kind,scene);if(parent)root.parent=parent;
- const courtCanopy=kind==='court'?createCourtCanopyKit(B,scene,root,{compact,lowMemory}):null;
+ // Optional Phase 3 visual finish for the wooded skyline beyond the existing
+ // Main Street arcades and plaza, and the distant horizon seen from Fantasyland.
+ // No new land, trees, camera constraints or walking geometry.
+ const enhanced=enhancedCanopies&&(kind==='front'||kind==='horizon');
+ const courtCanopy=kind==='court'||enhanced?createCourtCanopyKit(B,scene,root,{compact:compact||kind==='horizon',lowMemory}):null;
  // Use separate segment batches so normal frustum culling and front zone
  // suspension continue to work. Avoid geometry/material churn per tree.
  const source=B.VertexData.CreateIcoSphere({radius:1,subdivisions:lowMemory||kind==='horizon'?1:2,flat:false});
@@ -89,7 +93,7 @@ export function buildLandscapeBelts(scene,kind,{parent=null,compact=false,villag
  function finish(d,k,s){if(!d.i.length)return;const mesh=new B.Mesh('landscape-'+kind+'-'+s+'-'+k,scene),v=new B.VertexData();v.positions=lowMemory?Float32Array.from(d.p):d.p;v.normals=lowMemory?Float32Array.from(d.n):d.n;v.colors=lowMemory?Float32Array.from(d.c):d.c;v.indices=lowMemory?(d.p.length/3<=65535?Uint16Array:Uint32Array).from(d.i):d.i;v.applyToMesh(mesh);mesh.material=mats[k];mesh.parent=root;mesh.isPickable=false;mesh.receiveShadows=false;triangles+=d.i.length/3;batches++;}
  for(let si=0;si<lines.length;si++){
   const s=lines[si],dx=s.b[0]-s.a[0],dz=s.b[1]-s.a[1],L=Math.hypot(dx,dz),ux=dx/L,uz=dz/L,nx=-uz,nz=ux;
-  const refined=!!courtCanopy&&courtLandscape.includes(s)&&!s.courtOnly;
+  const refined=!!courtCanopy&&((kind==='court'&&courtLandscape.includes(s)&&!s.courtOnly)||(enhanced&&(kind==='horizon'||frontLandscape.indexOf(s)>=6)));
   const earth=makeBatch(),bark=makeBatch(),growth=makeBatch(),steps=Math.max(2,Math.ceil(L/3.5)),across=6;
   // Both faces slope softly into the terrain, not a straight retaining wall.
   for(let i=0;i<=steps;i++){const t=i/steps,U=t*L,top=s.h*(.84+.16*Math.sin(U*.29+si));for(let j=0;j<=across;j++){
@@ -119,6 +123,6 @@ export function buildLandscapeBelts(scene,kind,{parent=null,compact=false,villag
   finish(earth,'earth',si);finish(bark,'bark',si);finish(growth,'growth',si);
   if(refined){const detail=courtCanopy.finishSegment(si);triangles+=detail.triangles;batches+=detail.batches;}
  }
- root.metadata={authored:true,kind,trees,bushes,triangles,batches,...(courtCanopy?{courtyardCanopy:courtCanopy.metadata}:{})};
+ root.metadata={authored:true,kind,trees,bushes,triangles,batches,...(courtCanopy?{[enhanced?'scenicCanopy':'courtyardCanopy']:courtCanopy.metadata}:{})};
  return root;
 }

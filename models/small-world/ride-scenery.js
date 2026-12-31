@@ -52,7 +52,7 @@ export function createSmallWorldMaterials(B,scene){
   }
  `},{attributes:["position","color"],uniforms:["worldViewProjection","world","time","wash"]});water.backFaceCulling=false;water.setFloat("time",0);water.setColor3("wash",new B.Color3(.50,.65,1));}
  catch(error){water=make("water",.025,.50);}
- return {solid:painted,pattern,glow:make("illuminated-ornament",.12,.20),water,shell:make("theatre-shell",.012,.03)};
+ return {solid:painted,pattern,glow:make("illuminated-ornament",.12,.20),water,shell:make("theatre-shell",.043,.03)};
 }
 // One mesh per material group (and moving pivot), with real coloured 3D
 // surfaces. Shared vertex data avoids creating separate Babylon objects for
@@ -285,7 +285,26 @@ function drawTheatre(B,scene,root,batch,theme,compact){
  for(const x of [-8.4,-2.6,2.6,8.4]){
   g.box("#19233e",x,7.98,0,.19,.16,42,0,"shell");
   for(let z=-17.5;z<18;z+=3.8){g.box("#151e34",x,7.83,z,.27,.26,.54,0,"shell");g.ell(pick(["yellow","aqua","rose"],Math.floor(z+20)),x,7.67,z,.092,.07,.12,0,"glow");}
- }for(const side of [-1,1])g.box("night",side*14.2,4.15,0,.30,8.6,44,0,"shell");
+ }
+ // Illusion of a finished theatre rather than an exposed featureless ceiling.
+ // Delicate gilded trim and country-coloured inset light boxes repeat above
+ // the scenery, with no extra point lights or independent materials.
+ for(const side of [-1,1]){
+  g.box("#766a67",side*5.74,7.8,0,.075,.085,41,0,"shell");
+  g.box("#53556b",side*7.22,7.79,0,.075,.09,41,0,"shell");
+  for(let j=0;j<7;j++){
+   const Z=-16.5+j*5.5,X=side*6.70;
+   g.box("#26354c",X,7.90,Z,1.12,.105,.82,0,"shell");
+   g.box(shade(palette[j%3],.60),X,7.819,Z,.75,.035,.52,0,"shell");
+   for(const d of [-1,1])g.box("#b8a477",X+d*.45,7.78,Z,.05,.045,.68,0,"shell");
+   if(j%2===1){
+    g.rod("#977c5a",[X,7.75,Z],[X,6.33,Z],.022,5);
+    g.star(palette[(j+1)%3],X,6.24,Z,.39,8,.58,side*PI/2,"solid");
+    g.star("gold",X+side*.04,6.24,Z,.225,8,.60,side*PI/2,"glow");
+   }
+  }
+ }
+ for(const side of [-1,1])g.box("night",side*14.2,4.15,0,.30,8.6,44,0,"shell");
  for(const z of [-21,21])g.box("night",0,4.0,z,29,8.8,.30,0,"shell");
  // Tall backdrop panels, soft pinprick stars, gold geometric trims.
  for(const side of [-1,1]){

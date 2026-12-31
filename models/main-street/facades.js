@@ -1,3 +1,4 @@
+import {facadeAmbientFactor,facadeWallBands} from "./facade-lighting.js?v=1";
 import {beginVirtualTexture,isLowMemoryScene} from "../graphics/low-memory-textures.js?v=1";
 // Reference-led Paris Main Street shopfronts. Solid closed exteriors, no shop
 // inventory or interior interactions. Static geometry assembled directly into
@@ -6,7 +7,10 @@ import {buildMotorsExterior} from '../motors/exterior.js?v=motors1';
 import {mainStreetBuildings} from './facade-layout.js?v=1';
 import {OPEN_SHOP_IDS,buildOpenShopfront,scaleStreetFacadeVertices} from "../shopfront/display.js?v=motors1";
 import {makeDetailTextures} from './surface-detail.js?v=1';
-export function buildMainStreetFacades(scene,shadows){
+import {createEmporiumFacadeArt} from './emporium-facade-art.js?v=4';
+import {createVictorianArchitecturalKit} from './architecture-kit.js?v=1';
+import {createVictorianMaterialAssets,glazingUV,glazingVariant} from './victorian-materials.js?v=1';
+export function buildMainStreetFacades(scene,shadows,{enhancedArchitecture=false,richMaterials=false,architecturalLighting=false}={}){
  const B=BABYLON,V=B.Vector3,Q=B.Quaternion,root=new B.TransformNode('main-street-facades',scene),compact=!!globalThis.window?.matchMedia?.('(pointer: coarse)')?.matches;
  const mat={},groups=new Map(),trimWhite='#f3e4c7',shadowBrown='#6f5942',gold='#bda16b',dark='#382f30',glassTint='#91b5bd',litGlass='#a39b75';
  function material(key,texture=null){const m=new B.StandardMaterial('main-street-'+key,scene);m.diffuseColor.set(1,1,1);m.specularColor.set(.055,.055,.055);if(['glass','display','metal'].includes(key)){m.specularColor.set(.24,.25,.24);m.specularPower=48;}if(key==='lamp'){m.emissiveColor.set(.45,.29,.13);}if(texture)m.diffuseTexture=texture;mat[key]=m;return m;}
@@ -23,6 +27,22 @@ export function buildMainStreetFacades(scene,shadows){
  for(const [kind,level] of [['paint',.34],['brick',.56]]){const maps=makeDetailTextures(scene,kind,{compact:detailCompact});const m=material(kind,maps.diffuse);if(maps.bump){m.bumpTexture=maps.bump;m.bumpTexture.level=level;}}
  material('roof',texture('street-slate','slate'));
  material('plain');material('metal');material('fabric');material('lamp');material('glass',texture('street-glazing','glass',128));material('display',texture('street-glazing-shop-display','display',128));
+ // James's supplied Paris marquee restored as one small shared original
+ // texture. Both gold lettering and painted fascia sample this same image.
+ const emporiumMarquee=material('emporiumMarquee'),emporiumLetter=material('emporiumLetter'),emporiumGlass=material('emporiumGlass');
+ emporiumMarquee.emissiveColor.set(.12,.09,.07);emporiumLetter.emissiveColor.set(.19,.13,.04);
+ emporiumLetter.specularColor.set(.24,.18,.08);emporiumLetter.specularPower=48;
+ emporiumGlass.emissiveColor.set(.11,.13,.14);emporiumGlass.specularColor.set(.21,.29,.26);emporiumGlass.specularPower=52;
+ let emporiumTexture;
+ const fallbackEmporium=()=>{emporiumMarquee.diffuseTexture=null;emporiumLetter.diffuseTexture=null;emporiumMarquee.diffuseColor.copyFrom(B.Color3.FromHexString('#bd5266'));emporiumLetter.diffuseColor.copyFrom(B.Color3.FromHexString('#dabc6a'));emporiumMarquee.transparencyMode=B.Material.MATERIAL_OPAQUE;};
+ emporiumTexture=new B.Texture(new URL('./emporium-marquee.webp?v=1',import.meta.url).href,scene,false,true,B.Texture.TRILINEAR_SAMPLINGMODE,undefined,fallbackEmporium);
+ emporiumTexture.wrapU=emporiumTexture.wrapV=B.Texture.CLAMP_ADDRESSMODE;emporiumTexture.hasAlpha=true;emporiumTexture.anisotropicFilteringLevel=compact?1:4;
+ emporiumMarquee.diffuseTexture=emporiumTexture;emporiumLetter.diffuseTexture=emporiumTexture;
+ emporiumMarquee.useAlphaFromDiffuseTexture=true;emporiumMarquee.transparencyMode=B.Material.MATERIAL_ALPHATEST;emporiumMarquee.alphaCutOff=.35;
+ // Keep the random sequence used for existing planted details identical.
+ // Replace the old diffuse textures only after their original generation.
+ const authentic=richMaterials?createVictorianMaterialAssets(scene,{compact:detailCompact}):null;
+ if(authentic){for(const [k,t] of [['glass',authentic.glazing],['stone',authentic.stone],['roof',authentic.roof]]){const old=mat[k].diffuseTexture;mat[k].diffuseTexture=t;old?.dispose();}mat.glass.specularColor.set(.30,.33,.34);mat.glass.specularPower=76;mat.glass.ambientColor.set(.07,.09,.10);}
  const labels={
  'emporium':['EMPORIUM','DRY GOODS · FANCY GOODS'],'emporium-country':['COUNTRY GOODS','EMPORIUM · STATIONERY'],'emporium-flower':['EMPORIUM','BANGLES & BEADS'],
  'walts':["WALT'S",'AN AMERICAN RESTAURANT'],'lillys':["LILLY'S BOUTIQUE",'HOME COLLECTION'],'disney-co':['DISNEY & CO.','TOYS · DOLLS · NOVELTIES'],'caseys':["CASEY'S CORNER",'AMERICAN BALLPARK CLASSICS'],
@@ -99,10 +119,12 @@ export function buildMainStreetFacades(scene,shadows){
  }
  displayPaint.finish();displayAtlas.anisotropicFilteringLevel=isLowMemoryScene(scene)?1:compact?2:4;material('vitrine',displayAtlas);mat.vitrine.emissiveColor.set(.33,.25,.16);mat.vitrine.specularColor.set(.08,.07,.06);
  const unitBox=B.VertexData.CreateBox({size:1}),balls=B.VertexData.CreateSphere({diameter:1,segments:compact?3:5}),cylinderCache=new Map(),rodCache=new Map(),colorCache=new Map(),zero=Q.Identity();
- let group='all',bounds={minX:Infinity,maxX:-Infinity,minZ:Infinity,maxZ:-Infinity},numVertices=0;
+ let activeLight=null,shadedVertices=0,group='all',bounds={minX:Infinity,maxX:-Infinity,minZ:Infinity,maxZ:-Infinity},numVertices=0;
  const color=c=>{if(!colorCache.has(c))colorCache.set(c,B.Color3.FromHexString(c));return colorCache.get(c);};
  function bucket(k){const key=group+'-'+k;if(!groups.has(key))groups.set(key,{k,p:[],n:[],uv:[],c:[],i:[]});return groups.get(key);}
- function addColor(b,c,shade=1){const q=color(c);b.c.push(q.r*shade,q.g*shade,q.b*shade,1);}
+ function addColor(b,c,shade=1){const q=color(c);
+  if(activeLight){const i=b.p.length-3,j=b.n.length-3,a=facadeAmbientFactor({x:b.p[i],y:b.p[i+1],z:b.p[i+2],nx:b.n[j],ny:b.n[j+1],nz:b.n[j+2],kind:b.k==='emporiumMarquee'||b.k==='emporiumLetter'?'sign':b.k,...activeLight});shade*=a;if(a<.995)shadedVertices++;}
+  b.c.push(q.r*shade,q.g*shade,q.b*shade,1);}
  function append(k,src,at,scale,quat,hue,shade=1){const b=bucket(k),start=b.p.length/3,m=B.Matrix.FromQuaternionToRef(quat,new B.Matrix()),vv=new V(),nn=new V(),out=new V();
   for(let j=0;j<src.positions.length;j+=3){vv.set(src.positions[j]*scale[0],src.positions[j+1]*scale[1],src.positions[j+2]*scale[2]);V.TransformCoordinatesToRef(vv,m,out);const x=out.x+at[0],y=out.y+at[1],z=out.z+at[2];b.p.push(x,y,z);nn.set(src.normals[j]/scale[0],src.normals[j+1]/scale[1],src.normals[j+2]/scale[2]);V.TransformNormalToRef(nn,m,out);out.normalize();b.n.push(out.x,out.y,out.z);
    if(k==='glass'||k==='display')b.uv.push(src.uvs?.[j/3*2]??0,src.uvs?.[j/3*2+1]??0);else{const u=Math.abs(out.x)>.60?z:x, v=Math.abs(out.y)>.75?z:y;b.uv.push(u/(k==='roof'?2.3:3.15),v/(k==='roof'?1.9:1.68));}addColor(b,hue,shade);}
@@ -110,6 +132,7 @@ export function buildMainStreetFacades(scene,shadows){
  }
  function frame(x,z,yaw){const c=Math.cos(yaw),s=Math.sin(yaw);return {x,z,yaw,c,s,quat:Q.RotationAxis(B.Axis.Y,yaw),at:(u,y,d)=>[x+c*u+s*d,y,z-s*u+c*d]};}
  function box(f,k,hue,u,y,d,w,h,dep,yaw=0){append(k,unitBox,f.at(u,y,d),[w,h,dep],yaw?Q.RotationAxis(B.Axis.Y,f.yaw+yaw):f.quat,hue);}
+ function shell(f,k,hue,u,y,d,w,h,dep){if(!architecturalLighting)return box(f,k,hue,u,y,d,w,h,dep);const lo=y-h/2,hi=y+h/2,ys=facadeWallBands(lo,hi,activeLight.top,activeLight.porch);for(let j=0;j<ys.length-1;j++)box(f,k,hue,u,(ys[j]+ys[j+1])/2,d,w,ys[j+1]-ys[j],dep);}
  function cyl(f,k,hue,u,y,d,r,h,n=10,top=1){const id=n+'/'+top;if(!cylinderCache.has(id))cylinderCache.set(id,B.VertexData.CreateCylinder({height:1,diameterBottom:1,diameterTop:top,tessellation:n}));append(k,cylinderCache.get(id),f.at(u,y,d),[r*2,h,r*2],f.quat,hue);}
  function ball(f,k,hue,u,y,d,rx,ry=rx,rz=rx){append(k,balls,f.at(u,y,d),[rx*2,ry*2,rz*2],f.quat,hue);}
  function rod(f,k,hue,a,d,r,n=6){
@@ -120,7 +143,8 @@ export function buildMainStreetFacades(scene,shadows){
  // Flat outward-facing geometry with an explicit normal; layers sit just in
  // front of the opaque structural wall, never behind a hole into the shops.
  function polygon(f,k,hue,points,d,uvFunc=null){const b=bucket(k),start=b.p.length/3,minU=Math.min(...points.map(p=>p[0])),maxU=Math.max(...points.map(p=>p[0])),minY=Math.min(...points.map(p=>p[1])),maxY=Math.max(...points.map(p=>p[1]));
-  for(const [u,y] of points){const p=f.at(u,y,d);b.p.push(...p);b.n.push(f.s,0,f.c);const uv=uvFunc?uvFunc(u,y):[(maxU-u)/Math.max(.001,maxU-minU),(y-minY)/Math.max(.001,maxY-minY)];b.uv.push(...uv);addColor(b,hue);}
+  const center=f.at((minU+maxU)/2,(minY+maxY)/2,d),variant=authentic&&k==='glass'?glazingVariant(center[0],center[2],center[1]):0;
+  for(const [u,y] of points){const p=f.at(u,y,d);b.p.push(...p);b.n.push(f.s,0,f.c);let uv=uvFunc?uvFunc(u,y):[(maxU-u)/Math.max(.001,maxU-minU),(y-minY)/Math.max(.001,maxY-minY)];if(authentic&&k==='glass')uv=glazingUV(...uv,variant,authentic.size);b.uv.push(...uv);addColor(b,authentic&&k==='glass'?'#e1e9e8':hue);}
   // Clockwise according to Babylon's left-handed front normals.
   for(let j=1;j+1<points.length;j++)b.i.push(start,start+j+1,start+j);
  }
@@ -135,7 +159,9 @@ export function buildMainStreetFacades(scene,shadows){
  }
  const rectPts=(u,y,w,h)=>[[u-w/2,y-h/2],[u+w/2,y-h/2],[u+w/2,y+h/2],[u-w/2,y+h/2]];
  function archPts(u,y,w,h){const r=Math.min(w*.5,h*.43),base=y+h/2-r,p=[[u-w/2,y-h/2],[u+w/2,y-h/2],[u+w/2,base]];for(let j=1;j<=12;j++){const a=j*Math.PI/12;p.push([u+w*.5*Math.cos(a),base+r*Math.sin(a)]);}return p;}
- function window(f,b,u,y,w,h,d=.10,arched=false,sash=true){const points=arched?archPts:rectPts;
+ const architecture=enhancedArchitecture?createVictorianArchitecturalKit({box,quad,polygon,rod,ball,rectPts,archPts,compact}):null;
+ const emporiumArt=createEmporiumFacadeArt({box,ball,cyl,rod,polygon,quad,rectPts,frame,compact});
+ function window(f,b,u,y,w,h,d=.10,arched=false,sash=true){if(architecture){architecture.windowReveal(f,b,u,y,w,h,d,arched,sash);return;}const points=arched?archPts:rectPts;
   polygon(f,'plain',b.trim,points(u,y,w+.12,h+.14),d);polygon(f,'glass',glassTint,points(u,y,w-.12,h-.14),d+.016);
   if(sash){box(f,'plain',b.trim,u,y-.06,d+.036,.046,h-.22,.038);box(f,'plain',b.trim,u,y-.08,d+.037,w-.15,.045,.042);}
   box(f,'stone',b.trim,u,y-h/2-.065,d+.03,w+.25,.135,.15);
@@ -159,7 +185,7 @@ export function buildMainStreetFacades(scene,shadows){
   for(let l=0;l<profile.length-1;l++){const [A,D,Y]=profile[l],[a,d,Z]=profile[l+1],low=[[-A,Y,mid-D],[A,Y,mid-D],[A,Y,mid+D],[-A,Y,mid+D]],up=[[-a,Z,mid-d],[a,Z,mid-d],[a,Z,mid+d],[-a,Z,mid+d]];
    for(let j=0;j<4;j++){const k=(j+1)%4;quad(f,'roof',b.roof,[low[j],low[k],up[k],up[j]]);}}
   const [a,d,Y]=profile.at(-1);box(f,'roof',b.roof,0,Y,mid,a*2,.12,d*2);rod(f,'metal',shadowBrown,[-a,Y+.10,mid+d],[a,Y+.10,mid+d],.026);
-  for(let u=-a+.18;u<a;u+=compact?.50:.32){rod(f,'metal',shadowBrown,[u,Y+.08,mid+d],[u,Y+.24,mid+d],.014,4);if(!compact)ball(f,'metal',gold,u,Y+.26,mid+d,.024,.04,.024);}
+  if(architecture){const N=Math.max(1,Math.floor((a*2-.18)/(compact?.70:.53)));for(let j=0;j<N;j++)architecture.roofCrest(f,-a+.09+j*(a*2-.18)/N,-a+.09+(j+1)*(a*2-.18)/N,Y,mid+d);}else for(let u=-a+.18;u<a;u+=compact?.50:.32){rod(f,'metal',shadowBrown,[u,Y+.08,mid+d],[u,Y+.24,mid+d],.014,4);if(!compact)ball(f,'metal',gold,u,Y+.26,mid+d,.024,.04,.024);}
  }
  const config={
   emporium:{height:7.0,roof:'mansard',rh:1.45,porch:'double',corner:true,tower:'mansard',window:'arch',awn:'stripe'},
@@ -198,7 +224,7 @@ export function buildMainStreetFacades(scene,shadows){
    box(f,'stone',b.trim,0,.19,.07,w-.02,.22,.11);box(f,'stone',b.trim,0,3.35,.09,w-.03,.20,.19);box(f,'plain',b.trim,0,3.54,.12,w-.02,.17,.19);
    buildOpenShopfront(scene,root,{id:b.id,x:f.x,z:f.z,yaw:f.yaw,width:w,doorW,doorTop:2.59,plateY:2.73,doorDepth:open?1.82:.72,windowOnly:!open});
    if(!open)portal(f,b,0,doorW,2.68,.075);
-   sign(f,id,0,3.12,Math.min(w-.65,4.75),.53,.20);
+   if(b.id==='emporium'&&!sideWall)emporiumArt.windows(f,w);else sign(f,id,0,3.12,Math.min(w-.65,4.75),.53,.20);
    return;
   }
   const top=3.55;box(f,'plain',b.accent,0,1.75,-.01,w-.04,3.43,.075);box(f,'stone',b.trim,0,.19,.07,w-.02,.22,.11);box(f,'stone',b.trim,0,3.35,.09,w-.03,.20,.19);box(f,'plain',b.trim,0,3.54,.12,w-.02,.17,.19);
@@ -225,20 +251,21 @@ export function buildMainStreetFacades(scene,shadows){
    if(!sideWall&&opts.awn!=='none'&&['walts','deli','flora','mansard','caseys','bakery'].includes(b.style))awning(f,b,u,wy+h/2-.04,ww+.13,.40,opts.awn==='stripe');
    if(!sideWall&&['walts','toys','victoria','clothiers','flora'].includes(b.style)&&j%2===0)flowers(f,u,wy-h/2-.10,.30,ww);
   }
-  if(yTop>6.5)for(let j=0;j<Math.round(w/.45);j++){const u=-w/2+.20+j*.45;box(f,'plain',b.trim,u,yTop-.44,.17,.10,.20,.15);}
+  if(architecture)architecture.cornice(f,b,w,yTop);else if(yTop>6.5)for(let j=0;j<Math.round(w/.45);j++){const u=-w/2+.20+j*.45;box(f,'plain',b.trim,u,yTop-.44,.17,.10,.20,.15);}
  }
  function porch(f,b,w,opts,sideWall=false){
   if(opts.porch==='none'||sideWall)return;const upper=opts.porch==='double'?6.88:3.69,depth=.85;
   box(f,'stone',b.trim,0,upper+.04,.48,w-.07,.16,.89);box(f,'plain',b.trim,0,upper+.17,.52,w-.06,.10,.95);
   box(f,'plain',b.trim,0,upper-.19,.88,w-.04,.24,.12);
-  const n=Math.max(2,Math.round(w/1.75));for(let j=0;j<=n;j++){const u=-w/2+.14+j*(w-.28)/n;if(Math.abs(u)>.70)post(f,b,u,depth,.20,upper-.34);if(opts.porch==='double')post(f,b,u,depth,3.57,6.58);
+  const n=Math.max(2,Math.round(w/1.75));for(let j=0;j<=n;j++){const u=-w/2+.14+j*(w-.28)/n;if(Math.abs(u)>.70)post(f,b,u,depth,.20,upper-.34);if(opts.porch==='double'&&b.id!=='emporium')post(f,b,u,depth,3.57,6.58);
    if(j<n){const v=-w/2+.14+(j+1)*(w-.28)/n,mid=(u+v)/2;
-    for(let k=1;k<=4;k++){const a=u+(v-u)*k/5;rod(f,'plain',b.trim,[mid,upper-.55,.88],[a,upper-.31,.88],.027,4);}
-    if(opts.porch==='double')for(let k=1;k<=4;k++){const a=u+(v-u)*k/5;rod(f,'plain',b.trim,[mid,3.28,.88],[a,3.48,.88],.023,4);}
+    if(architecture){architecture.verandahBay(f,b,u,v,upper,.86);if(opts.porch==='double')architecture.verandahBay(f,b,u,v,3.58,.86,true);}else{for(let k=1;k<=4;k++){const a=u+(v-u)*k/5;rod(f,'plain',b.trim,[mid,upper-.55,.88],[a,upper-.31,.88],.027,4);}
+    if(opts.porch==='double')for(let k=1;k<=4;k++){const a=u+(v-u)*k/5;rod(f,'plain',b.trim,[mid,3.28,.88],[a,3.48,.88],.023,4);}}
    }
   }
   if(opts.porch==='balcony'||opts.porch==='double')balustrade(f,b,opts.porch==='double'?3.62:3.78,-w/2+.10,w/2-.10,.81);
   for(let j=0;j<n;j++){const u=-w/2+(j+.5)*w/n;ball(f,'lamp','#f4d8a1',u,Math.min(upper-.48,3.21),.63,.078,.108,.078);}
+  if(b.id==='emporium')emporiumArt.porchLace(f,b,w,depth,n,upper);
  }
  function dormers(f,b,w,top,opts){
   if(opts.roof!=='mansard')return;const n=Math.max(1,Math.min(3,Math.floor(w/2.75)));
@@ -246,14 +273,71 @@ export function buildMainStreetFacades(scene,shadows){
  }
  function turret(f,b,w,top,opts,endSign){
   if(!opts.tower)return;const r=Math.min(1.02,w*.24),u=endSign*(w/2-r-.095),d=-.12,base=top-.7; // all radial pieces sit inside the collision plan
+  if(architecture&&b.style==='caseys'){
+   // Casey's Paris corner has a tall square pavilion, not the generic
+   // round kiosk. The lower engaged section overlaps the facade eaves.
+   const s=r*.73,P=f.at(u,0,d),g=frame(P[0],P[2],f.yaw),y=top+.93;
+   box(g,'paint',b.base,0,top+.05,0,s*2,1.76,s*2);
+   box(g,'stone',b.trim,0,top-.78,0,s*2+.12,.17,s*2+.12);
+   for(const a of [-1,1]){box(g,'stone',b.trim,a*(s-.08),top+.04,s+.008,.14,1.7,.075);}
+   architecture.moulding(g,b,0,top+.82,s-.025,s*2+.12,.18,.095);
+   window(g,b,0,top+.16,s*.88,1.07,s+.015,true,false);
+   // Steep, dark mansard with a central pointed dormer and cream bargeboard.
+   roofVolume(g,b,s*2+.14,-s-.055,s+.055,y,1.93,'mansard');
+   box(g,'paint',b.base,0,y+.34,s*.48,s*.84,.66,.18);
+   window(g,b,0,y+.34,s*.55,.52,s*.60,true,false);
+   gable(g,b,0,y+.69,s*.97,.55,s*.63);
+   rod(g,'metal',gold,[0,y+2.03,0],[0,y+2.31,0],.022,5);
+   ball(g,'metal',gold,0,y+2.31,0,.044,.067,.044);
+   architecture.counts.landmarkTowers=(architecture.counts.landmarkTowers||0)+1;
+   return;
+  }
   cyl(f,'stone',b.base,u,base+.91,d,r,.92,8,1);cyl(f,'plain',b.trim,u,base+1.43,d,r+.035,.15,8,1);
   cyl(f,'paint',b.base,u,base+1.99,d,r*.89,1.0,8,1);cyl(f,'plain',b.trim,u,base+2.51,d,r*.95,.13,8,1);
   // Front aperture and paired cornice columns on the exposed octagon.
   window(f,b,u,base+1.96,r*.87,.89,d+r*.87+.015,true,false);
+  if(architecture&&(b.style==='walts'||b.style==='mansard'||b.style==='emporium')){
+   // The projecting octagonal Paris tower has recessed apertures on the
+   // oblique faces as well as the street-facing casement; each face is
+   // modeled in its own tangent frame.
+   for(const a of [-Math.PI/4,Math.PI/4]){
+    const P=f.at(u+Math.sin(a)*r*.81,0,d+Math.cos(a)*r*.81),g=frame(P[0],P[2],f.yaw+a);
+    window(g,b,0,base+1.96,r*.57,.75,.025,true,false);
+    for(const q of [-1,1])box(g,'stone',b.trim,q*r*.31,base+1.95,.037,.075,.93,.06);
+   }
+   if(architecturalLighting){
+    // Faceted plinth and relief panels make the turret look supported by
+    // the building, instead of a plain cylinder floating above a cornice.
+    cyl(f,'plain','#78664f',u,base+.47,d,r*.99,.10,8,1);
+    cyl(f,'stone',b.trim,u,base+.54,d,r*1.025,.10,8,1);
+    cyl(f,'stone',b.trim,u,base+1.32,d,r*1.018,.09,8,1);
+    for(const a of [-Math.PI/4,0,Math.PI/4]){
+     const P=f.at(u+Math.sin(a)*r*.91,0,d+Math.cos(a)*r*.91),g=frame(P[0],P[2],f.yaw+a);
+     const h=.48,ww=r*.54,cy=base+.93;
+     polygon(g,'plain','#876c56',rectPts(0,cy,ww+.07,h+.10),.018);
+     polygon(g,'paint',b.base,rectPts(0,cy,ww-.05,h-.07),.03);
+     for(const q of [-1,1]){box(g,'stone',b.trim,q*(ww/2+.018),cy,.043,.055,h+.08,.045);}
+     box(g,'stone',b.trim,0,cy+.27,.046,ww+.11,.045,.045);box(g,'stone',b.trim,0,cy-.27,.046,ww+.11,.045,.045);
+    }
+    architecture.counts.turretReliefPanels=(architecture.counts.turretReliefPanels||0)+3;
+   }
+   cyl(f,'stone',b.trim,u,base+1.49,d,r+.034,.11,8,1);
+   cyl(f,'stone',b.trim,u,base+2.50,d,r+.044,.12,8,1);
+   architecture.counts.landmarkTowers=(architecture.counts.landmarkTowers||0)+1;
+  }
   const roofR=r*.97;
   if(opts.tower==='dome'){for(const [Y,R,H,T] of [[2.59,roofR,.26,.96],[2.86,roofR*.96,.28,.78],[3.17,roofR*.75,.34,.57],[3.49,roofR*.43,.31,.19]])cyl(f,'roof',b.roof,u,base+Y,d,R,H,10,T);}
-  else{cyl(f,'roof',b.roof,u,base+2.90,d,roofR,.79,8,.55);cyl(f,'cream' in mat?'cream':'plain',b.trim,u,base+3.32,d,roofR*.57,.11,8,1);}
-  const end=base+(opts.tower==='dome'?3.65:3.39);rod(f,'metal',gold,[u,end,d],[u,end+.29,d],.028,5);ball(f,'metal',gold,u,end+.29,d,.060,.09,.060);
+  else if(architecture&&opts.tower==='mansard'){
+   // Flower Street's flared slate mansard has distinctive ivory ribs and
+   // broad cap. They sit over the actual sloping roof, not a floating sign.
+   cyl(f,'roof',b.roof,u,base+2.86,d,roofR,.65,8,.70);
+   cyl(f,'roof',b.roof,u,base+3.30,d,roofR*.70,.30,8,.58);
+   cyl(f,'plain',b.trim,u,base+3.49,d,roofR*.49,.14,8,1);
+   for(const a of [-Math.PI/4,0,Math.PI/4]){
+    rod(f,'stone',b.trim,[u+Math.sin(a)*roofR,base+2.54,d+Math.cos(a)*roofR],[u+Math.sin(a)*roofR*.40,base+3.45,d+Math.cos(a)*roofR*.40],.028,5);
+   }
+  }else{cyl(f,'roof',b.roof,u,base+2.90,d,roofR,.79,8,.55);cyl(f,'cream' in mat?'cream':'plain',b.trim,u,base+3.32,d,roofR*.57,.11,8,1);}
+  const end=base+(opts.tower==='dome'?3.65:architecture&&opts.tower==='mansard'?3.55:3.39);rod(f,'metal',gold,[u,end,d],[u,end+.29,d],.028,5);ball(f,'metal',gold,u,end+.29,d,.060,.09,.060);
  }
  function cornerReturn(f,b,w,opts,yTop,sideId=b.id){
   // end-wall depth is only 0.20; all ground geometry remains within z0/z1.
@@ -280,25 +364,38 @@ export function buildMainStreetFacades(scene,shadows){
    }
    if(opts.porch==='double'||opts.porch==='balcony')balustrade(f,b,3.63,-wallw*.43,wallw*.43,.32);
   }
-  sign(f,sideId,0,3.0,Math.min(4.8,w-.7),.54,.135);
+  if(b.id==='emporium'){
+   emporiumArt.windows(f,w,true);emporiumArt.porchLace(f,b,wallw,.32,4,yTop-.21,true);
+   emporiumArt.horizontal(f,0,3.16,Math.min(4.85,w-.7),.70,.405);
+  }else sign(f,sideId,0,3.0,Math.min(4.8,w-.7),.54,.135);
  }
  function sidePlaque(f,b,u,id){sign(f,id,u,2.95,2.2,.47,.08);}
  // Architectural shell creation: preserve four contiguous blocks and solid
  // rear walls. Every element uses the shared building plan.
- for(const b of mainStreetBuildings){
+ for(const source of mainStreetBuildings){
+  // The landmark Emporium has the photographed honey-ochre cladding and
+  // ivory cast-iron veranda, without affecting adjacent shop colour schemes.
+  const b=source.id==='emporium'?{...source,base:'#e2bb84',trim:'#fff0d0',accent:'#a74447',roof:'#62675f'}:source;
   group=(b.side>0?'west':'east')+(b.z> -17?'-town':'-plaza');
   const opts=config[b.style],w=b.halfD*2-.075,top=opts.height,street=frame(b.side*14.05,b.z,-b.side*Math.PI/2),backD=-8.68,frontD=.0,dep=frontD-backD,mid=(frontD+backD)/2,clad=opts.brick?'brick':'paint';
+  activeLight=architecturalLighting?{building:b,top,porch:opts.porch}:null;
   // Main volume and authentic cornice/setbacks. A distinct masonry plinth
   // under each facade changes elevation without introducing stairs/collision.
   const endHigh=b.corner==='town'||b.corner==='north',endSign=(endHigh?1:-1)*b.side,cut=b.corner?.55:0,bodyW=w-cut,shift=-endSign*cut/2;
   box(street,'stone',b.trim,shift,.13,mid,bodyW,.24,dep);
   const open=OPEN_SHOP_IDS.includes(b.id),groundD=open?-1.78:b.id==="floras"?-.82:frontD;
-  box(street,'paint',b.base,shift,1.82,(groundD+backD)/2,bodyW,3.29,groundD-backD);
-  box(street,clad,b.base,shift,(top+3.45)/2,mid,bodyW,top-3.45,dep);
+  shell(street,'paint',b.base,shift,1.82,(groundD+backD)/2,bodyW,3.29,groundD-backD);
+  shell(street,clad,b.base,shift,(top+3.45)/2,mid,bodyW,top-3.45,dep);
   box(street,'stone',b.trim,shift,3.50,mid,bodyW,.13,dep+.02);
   box(street,'stone',b.trim,shift,top-.08,mid,bodyW,.16,dep+.045);
-  if(b.corner){box(street,clad,b.base,0,(top+3.4)/2,-.035,w,top-3.4,.07);}
+  if(b.corner){shell(street,clad,b.base,0,(top+3.4)/2,-.035,w,top-3.4,.07);}
   if(b.id==='motors')buildMotorsExterior(scene,root,{x:street.x,z:street.z,yaw:street.yaw,width:w});else groundFront(street,b,w,opts);upperFront(street,b,w,opts,top);porch(street,b,w,opts);
+  if(b.id==='emporium'){
+   // Mount on the lower veranda fascia rather than behind the posts; all
+   // depths remain inside the old collision footprint.
+   emporiumArt.horizontal(street,0,3.16,Math.min(w-.45,5.0),.72,.974);
+   emporiumArt.verticalBlade(street,w);emporiumArt.cornerChamfer();
+  }
   const roofFront=.25,roofBack=backD+.02;roofVolume(street,b,w+.015,roofBack,roofFront,top+.04,opts.rh,opts.roof);dormers(street,b,w,top,opts);
   if(opts.pediment)gable(street,b,0,top-.06,Math.min(w*.70,3.2),b.style==='harrington'?.66:.74,.16);
   if(b.style==='harrington')sign(street,'harrington-date',0,top+.20,1.05,.42,.34);
@@ -323,6 +420,6 @@ export function buildMainStreetFacades(scene,shadows){
   vertices+=b.p.length/3;triangles+=b.i.length/3;if(shadows&&['roof','brick','paint','stone'].includes(b.k))shadows.addShadowCaster(m);
   for(let j=0;j<b.p.length;j+=3){bounds.minX=Math.min(bounds.minX,b.p[j]);bounds.maxX=Math.max(bounds.maxX,b.p[j]);bounds.minZ=Math.min(bounds.minZ,b.p[j+2]);bounds.maxZ=Math.max(bounds.maxZ,b.p[j+2]);}
  }
- root.metadata={authored:true,detailPass:3,authoredSurfaceDetail:true,authoredWindowThemes:Object.keys(themes).length,facades:mainStreetBuildings.length,openShopfronts:4,scenic3DDisplays:1,groundFloorScale:1.50,closedInteriors:true,staticBatches:groups.size,vertices,triangles,bounds,streetCrossing:'Flower/Market Street'};
+ root.metadata={authored:true,detailPass:enhancedArchitecture?4:3,architecture:architecture?.counts??null,authoredVictorianMaterials:richMaterials,architecturalLighting,shadedVertices,authoredSurfaceDetail:true,authoredWindowThemes:Object.keys(themes).length,emporiumArt:emporiumArt.counts,facades:mainStreetBuildings.length,openShopfronts:4,scenic3DDisplays:1,groundFloorScale:1.50,closedInteriors:true,staticBatches:groups.size,vertices,triangles,bounds,streetCrossing:'Flower/Market Street'};
  return root;
 }

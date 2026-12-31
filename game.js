@@ -1,6 +1,6 @@
 import {beginVirtualTexture,compactPosterURL,isLowMemoryScene} from "./models/graphics/low-memory-textures.js?v=1";
-import {buildSmallWorldDistrict} from "./models/small-world/builder.js?v=sw-open1";
-import {createSmallWorldRide,SMALL_WORLD_DURATION} from "./models/small-world/ride.js?v=sw5";
+import {buildSmallWorldDistrict} from "./models/small-world/builder.js?v=visualrefresh3";
+import {createSmallWorldRide,SMALL_WORLD_DURATION} from "./models/small-world/ride.js?v=sw6";
 import {nearSmallWorldBoarding} from "./models/small-world/layout.js?v=wide2";
 import {createFantasylandTwilight} from "./models/fantasyland/twilight.js?v=storybook-safe2";
 import {smallWorldBounds,smallWorldConnection,smallWorldFacade,smallWorldWater,smallWorldGlobe,smallWorldBeds,smallWorldBoarding,smallWorldExit} from "./models/small-world/layout.js?v=wide2";
@@ -49,16 +49,16 @@ import {grantCharacterMaster,characterMasterJournal} from "./models/character-ma
 import {clothing,kits,owned,equip,buyClothing,slots} from "./wardrobe.js?v=vintage1";
 import {parkBoundaryBlocks,buildParkBoundaryFences} from "./models/main-street/park-boundary.js?v=wide2";
 import {buildParisCastle} from "./models/castle/castle.js?v=rearstone2";
-import {buildFantasylandForecourt} from "./models/fantasyland/forecourt.js?v=phase2a";
+import {buildFantasylandForecourt} from "./models/fantasyland/forecourt.js?v=visualrefresh3";
 import {buildPiratesTreasureRoom,buildPiratesPortal} from "./models/pirates-treasure/room.js?v=iosmemory1";
 import {piratesRoom,piratesSpawn,piratesReturn,piratesPortal,piratesChests,nearPiratesPortal,nearPiratesExit,piratesPortalBlocks,piratesRoomBlocks,nearestPiratesChest,piratesCameraRadius,drawPiratesMap} from "./models/pirates-treasure/layout.js?v=wide2";
 import {createPiratesTreasureUI} from "./ui/pirates-treasure.js?v=1";
 import {pirateHatThumb} from "./models/guest/pirate-treasure-hat-art.js?v=1";
 import {fantasylandBounds,snowWhiteBuilding,snowWhiteEntrance,snowWhiteReturn,nearSnowWhiteEntrance,fantasylandBlocks,fantasylandCameraRadius,castlePassageCameraRadius,fantasylandBuildings,fantasylandBeds,fantasylandGardenBeds,fantasylandBenches,fantasylandCarousel} from "./models/fantasyland/layout.js?v=storybook-safe2";
-import {createSnowWhiteRideAsync} from "./models/snow-white/ride.js?v=parisactor7";
+import {createSnowWhiteRideAsync} from "./models/snow-white/ride.js?v=transition1";
 import {buildCastlePlaza} from "./models/castle/plaza.js?v=iosfront1";
 import {castleApproachBlocks,castlePlazaBeds,castlePlazaBenches,castleBridge} from "./models/castle/plaza-layout.js?v=wide2";
-import {buildLandscapeGround,buildLandscapeBelts,landscapeCameraRadius} from "./models/park-landscape/landscape.js?v=phase2canopy";
+import {buildLandscapeGround,buildLandscapeBelts,landscapeCameraRadius} from "./models/park-landscape/landscape.js?v=visualrefresh1";
 import {buildPerimeter,atBoundary} from "./perimeter.js?v=2";
 import {buildDisneyVillage} from "./models/disney-village/village.js?v=staged2";
 import {buildVillageRoute} from "./models/disney-village/route.js?v=1";
@@ -101,9 +101,9 @@ import {buildParkGuides,updateParkGuides} from "./models/park-guides/guides.js?v
 import {phoebeCartoonLook,applyCartoonPhoebe} from "./models/park-guides/cartoon-wardrobe.js?v=vintage1";
 import {createPhoebeWand} from "./models/park-guides/phoebe-wand.js?v=2";
 import {makeDetailTextures} from "./models/main-street/surface-detail.js?v=1";
-import {street,buildMainStreetGround,streetGroundBlocks} from "./models/main-street/street-ground.js?v=streetlife1";
+import {street,buildMainStreetGround,streetGroundBlocks} from "./models/main-street/street-ground.js?v=emporium1";
 import {mainStreetBuildings,mainStreetFacadeBlocks} from "./models/main-street/facade-layout.js?v=1";
-import {buildMainStreetFacades} from "./models/main-street/facades.js?v=staged2";
+import {buildMainStreetFacades} from "./models/main-street/facades.js?v=emporium1";
 import {buildMainStreetArcades} from "./models/main-street/arcades.js?v=staged2";
 import {arcadeBlocks,arcadeAt,arcadeMap,arcadeCameraRadius} from "./models/main-street/arcade-layout.js?v=2";
 import {hotelPin,hotelReceptionist,purchaseHotelPin} from "./models/hotel-lobby/reception.js?v=1";
@@ -680,7 +680,7 @@ function makeScene() {
   applySurface(red,scene,"surface-painted-red","#9d5144","grain",2,2);
   applySurface(cream,scene,"surface-painted-cream","#f0dfbd","grain",2,2);
   const ground = BABYLON.MeshBuilder.CreateGround("park-ground",{width:220,height:220},scene); ground.material=grass;
-  try{buildLandscapeGround(scene);buildLandscapeBelts(scene,"horizon",{compact,lowMemory:safeGraphics()});}catch(error){console.warn("Distant landscape unavailable",error);}
+  try{buildLandscapeGround(scene);buildLandscapeBelts(scene,"horizon",{compact,lowMemory:safeGraphics(),enhancedCanopies:true});}catch(error){console.warn("Distant landscape unavailable",error);}
   const plaza = BABYLON.MeshBuilder.CreateGround("plaza",{width:54,height:62},scene); plaza.position.y=.025; plaza.material=paving;
   const path = BABYLON.MeshBuilder.CreateGround("main-street",{width:22,height:112},scene); path.position.set(0,.04,38); path.material=paving;
   // Stone kerbs define the edges of the Main Street promenade.
@@ -1056,8 +1056,8 @@ for(const side of [-1,1]){
   // All decorative buildings and the two covered arcades share the walkable
   // outside world. No scene changes, teleporting or purchase required.
   try{
-    mainStreet=buildMainStreetFacades(scene,shadows);
-    buildMainStreetGround(scene,paving,shadows,()=>prefs.motion||!!window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches);
+    mainStreet=buildMainStreetFacades(scene,shadows,{enhancedArchitecture:true,richMaterials:true,architecturalLighting:true});
+    buildMainStreetGround(scene,paving,shadows,()=>prefs.motion||!!window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches,{detailedCrowns:true});
     arcades=buildMainStreetArcades(scene,shadows);
     for(const mesh of scene.meshes.filter(m=>m.name==="main-street-kerb"&&m.position.z<20))mesh.dispose();
   }catch(error){
@@ -1105,7 +1105,7 @@ for(const side of [-1,1]){
     try{fantasylandRoom.mainStreetPreview=buildMainStreetPortalPreview(scene);}catch(error){scene.getTransformNodeByName("main-street-portal-vista")?.dispose();console.warn("Main Street arch preview unavailable",error);}
 
   }
-  try{buildLandscapeBelts(scene,"front",{compact,village:!!village,lowMemory:safeGraphics()});}catch(error){console.warn("Park planting unavailable",error);}
+  try{buildLandscapeBelts(scene,"front",{compact,village:!!village,lowMemory:safeGraphics(),enhancedCanopies:true});}catch(error){console.warn("Park planting unavailable",error);}
   if(mainStreet)try{buildParkBoundaryFences(scene,shadows,!!castlePlaza);}catch(error){console.warn("Park perimeter detail fallback",error);}
   // Retain the former small castle only as a fallback.
   if(!parisCastle){
