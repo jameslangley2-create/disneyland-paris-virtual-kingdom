@@ -1923,11 +1923,11 @@ function ensurePiratesUI(){
      if(reduced){room.model.open(chest.id,true,resolve,{kind:reward.kind});return;}
      const portrait=engine.getRenderWidth()/Math.max(1,engine.getRenderHeight())<.8;
      const front=Math.PI/2-chest.yaw,guest=Math.atan2(p.z-chest.z,p.x-chest.x),side=Math.atan2(Math.sin(guest-front),Math.cos(guest-front));
-     const backup=room.revealCamera={alpha:camera.alpha,beta:camera.beta,radius:camera.radius,lower:camera.lowerRadiusLimit,upper:camera.upperRadiusLimit,lowerBeta:camera.lowerBetaLimit,upperBeta:camera.upperBetaLimit,target:camera.target.clone(),desiredRadius:room.desiredRadius,lastCameraRadius:room.lastCameraRadius,chest,elapsed:0,startRadius:portrait?7.9:7.3,endRadius:portrait?7.15:6.2};
-     camera.alpha=front+(side>=0?-.27:.27);camera.beta=1.22;camera.lowerRadiusLimit=2;camera.upperRadiusLimit=9;camera.radius=backup.startRadius;
+     const backup=room.revealCamera={alpha:camera.alpha,beta:camera.beta,radius:camera.radius,lower:camera.lowerRadiusLimit,upper:camera.upperRadiusLimit,lowerBeta:camera.lowerBetaLimit,upperBeta:camera.upperBetaLimit,target:camera.target.clone(),desiredRadius:room.desiredRadius,lastCameraRadius:room.lastCameraRadius,chest,fov:camera.fov,elapsed:0,startRadius:portrait?8.7:7.3,endRadius:portrait?8.15:6.2,targetX:chest.x+(p.x-chest.x)*(portrait?.30:.08),targetZ:chest.z+(p.z-chest.z)*(portrait?.30:.08)};
+     const offset=portrait&&Math.abs(side)>.4?.12:.30;camera.alpha=front+(side>=0?-offset:offset);camera.beta=1.22;camera.fov=portrait?Math.max(backup.fov,1.00):backup.fov;camera.lowerRadiusLimit=2;camera.upperRadiusLimit=9;camera.radius=backup.startRadius;
      camera.inertialAlphaOffset=camera.inertialBetaOffset=camera.inertialRadiusOffset=0;
      let settled=false,timer=null;
-     const finish=()=>{if(settled)return;settled=true;clearTimeout(timer);if(room.revealCamera===backup){camera.alpha=backup.alpha;camera.beta=backup.beta;camera.lowerRadiusLimit=backup.lower;camera.upperRadiusLimit=backup.upper;camera.lowerBetaLimit=backup.lowerBeta;camera.upperBetaLimit=backup.upperBeta;camera.radius=backup.radius;camera.target.copyFrom(backup.target);room.desiredRadius=backup.desiredRadius;room.lastCameraRadius=backup.lastCameraRadius;room.revealCamera=null;camera.getViewMatrix(true);}resolve();};
+     const finish=()=>{if(settled)return;settled=true;clearTimeout(timer);if(room.revealCamera===backup){camera.alpha=backup.alpha;camera.beta=backup.beta;camera.lowerRadiusLimit=backup.lower;camera.upperRadiusLimit=backup.upper;camera.lowerBetaLimit=backup.lowerBeta;camera.upperBetaLimit=backup.upperBeta;camera.fov=backup.fov;camera.radius=backup.radius;camera.target.copyFrom(backup.target);room.desiredRadius=backup.desiredRadius;room.lastCameraRadius=backup.lastCameraRadius;room.revealCamera=null;camera.getViewMatrix(true);}resolve();};
      // If a backgrounded or context-lost renderer stops ticking, complete the
      // purchased item's presentation and restore the normal camera. Receipt
      // is already verified and the player is never stranded in a modal.
@@ -3626,7 +3626,7 @@ engine.runRenderLoop(()=>{
     }else if(world.pirates?.inside){
       const room=world.pirates,show=room.revealCamera;
       if(show){
-        show.elapsed+=dt;const q=Math.min(1,show.elapsed/1.45),e=q*q*(3-2*q);c.radius=show.startRadius+(show.endRadius-show.startRadius)*e;c.target.set(show.chest.x,1.82,show.chest.z);
+        show.elapsed+=dt;const q=Math.min(1,show.elapsed/1.45),e=q*q*(3-2*q);c.radius=show.startRadius+(show.endRadius-show.startRadius)*e;c.target.set(show.targetX,1.82,show.targetZ);
       }else{
         if(Math.abs(c.radius-room.lastCameraRadius)>.08)room.desiredRadius=Math.max(.8,Math.min(10,c.radius));
         const upper=piratesCameraRadius(p.x,p.z,c.alpha,c.beta,10);c.upperRadiusLimit=upper;c.lowerRadiusLimit=Math.min(1.2,upper);c.lowerBetaLimit=.85;c.upperBetaLimit=1.50;c.radius=Math.min(room.desiredRadius,upper);room.lastCameraRadius=c.radius;

@@ -151,7 +151,15 @@ const server=http.createServer(async(req,res)=>{
  await page.screenshot({path:path.join(artifacts,'treasure-room-authenticated-mobile.png'),timeout:120000});
  await place(660,-5.45);await page.locator('#pirates-action').waitFor({state:'visible'});await page.locator('#pirates-action').click();await page.waitForFunction(()=>__qaFace.piratesUI?.isOpen);
  await page.screenshot({path:path.join(artifacts,'treasure-chest-offer-mobile.png'),timeout:120000});
- await page.locator('.pirates-primary').click();await page.waitForFunction(()=>__qaFace.piratesUI?.progress?.openedToday&&!__qaFace.piratesUI?.isBusy);
+ const cameraBefore=await page.evaluate(()=>({alpha:__qaFace.world.camera.alpha,beta:__qaFace.world.camera.beta}));
+ await page.locator('.pirates-primary').click();
+ await page.waitForFunction(()=>__qaFace.world.pirates.revealCamera&&__qaFace.piratesUI?.isBusy&&document.querySelector('.pirates-treasure-dialog').classList.contains('pirates-revealing'));
+ assert.equal(await page.locator('.pirates-secondary').isDisabled(),true);
+ await page.screenshot({path:path.join(artifacts,'treasure-chest-cinematic-mobile.png'),timeout:120000});
+ await page.waitForFunction(()=>__qaFace.piratesUI?.progress?.openedToday&&!__qaFace.piratesUI?.isBusy);
+ const cameraAfter=await page.evaluate(()=>({alpha:__qaFace.world.camera.alpha,beta:__qaFace.world.camera.beta,reveal:__qaFace.world.pirates.revealCamera}));
+ assert.equal(cameraAfter.reveal,null);assert(Math.abs(cameraAfter.alpha-cameraBefore.alpha)<.02);assert(Math.abs(cameraAfter.beta-cameraBefore.beta)<.02);
+ console.log('PASS confirmed opening enters cinematic and restores prior camera after canonical receipt');
  const treasure=await read();assert.equal(treasure.keys,1);assert(treasure.openedToday);assert(treasure.opening);assert.equal(treasure.available,false);
  await page.screenshot({path:path.join(artifacts,'treasure-chest-reveal-mobile.png'),timeout:120000});
  const reuse=await runFixture(()=>rpc('vk_pirates_treasure_open_v2',[1]));assert.equal(reuse.status,'already_opened');assert.deepEqual(reuse.reward,treasure.opening);assert.equal((await read()).keys,1);

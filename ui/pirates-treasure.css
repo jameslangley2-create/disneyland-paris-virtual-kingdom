@@ -35,3 +35,5 @@
 @media(max-width:520px){.pirates-reveal-item{top:25%}.pirates-reveal-item strong{font-size:12px}.pirates-reveal-item svg,.pirates-reveal-item .pin-art,.pirates-reveal-item img{width:57px;height:57px}.pirates-reveal-item.ultra svg,.pirates-reveal-item.ultra .pin-art,.pirates-reveal-item.ultra img{width:71px;height:71px}.pirates-reveal-coin{width:47px;height:47px;font-size:23px}}
 @media(max-height:430px) and (orientation:landscape){.pirates-reveal-item{top:25%}.pirates-reveal-item svg,.pirates-reveal-item .pin-art,.pirates-reveal-item img{width:48px;height:48px}}
 @media(prefers-reduced-motion:reduce){.pirates-reveal-item{animation:none}}
+
+.pirates-odds[hidden]{display:none}
