@@ -35,7 +35,7 @@ export function buildStationPlaza(scene,shadows){
  for(let j=0;j<16;j++){c.save();c.rotate(j*Math.PI/8);c.fillStyle=j%2?'#957d62':'#e4d0a5';c.beginPath();c.moveTo(0,-174);c.lineTo(15,-119);c.lineTo(0,-90);c.lineTo(-15,-119);c.closePath();c.fill();c.restore();}
  c.strokeStyle='#7a6c55';c.lineWidth=12;c.beginPath();c.arc(0,0,76,0,Math.PI*2);c.stroke();
  for(let j=0;j<8;j++){const a=j*Math.PI/4;c.beginPath();c.moveTo(0,0);c.lineTo(70*Math.sin(a),70*Math.cos(a));c.stroke();}
- c.fillStyle='#e7d2ab';c.beginPath();c.arc(0,0,18,0,Math.PI*2);c.fill();c.fillStyle='#65543e';c.textAlign='center';c.save();c.rotate(Math.PI);c.font='bold 23px Georgia';c.fillText('MAIN STREET',0,111);c.font='bold 18px Georgia';c.fillText('RAILROAD',0,133);c.restore();canvasTex.update();canvasTex.anisotropicFilteringLevel=4;
+ c.fillStyle='#e7d2ab';c.beginPath();c.arc(0,0,18,0,Math.PI*2);c.fill();c.fillStyle='#65543e';c.textAlign='center';c.save();c.font='bold 23px Georgia';c.fillText('MAIN STREET',0,111);c.font='bold 18px Georgia';c.fillText('RAILROAD',0,133);c.restore();canvasTex.update();canvasTex.anisotropicFilteringLevel=4;
  const mm=new B.StandardMaterial('station-plaza-medallion-finish',scene);mm.diffuseTexture=canvasTex;mm.specularColor.set(.045,.045,.04);
  const disk=M.CreateDisc('station-plaza-medallion',{radius:2.85,tessellation:72},scene);disk.parent=root;disk.position.set(0,.146,(stationPlaza.z0+stationPlaza.z1)/2);disk.rotation.x=Math.PI/2;disk.material=mm;disk.receiveShadows=true;disk.isPickable=false;
  // Side planting islands leave the three through lanes and central axis free.

@@ -4,7 +4,7 @@
 import {hotel,station,stationPiers,stationPlaza,stationPlazaHalfWidth,stationPlazaPlanters,admissionPosts,canopyPosts,ticketBooths,ellipseBlocks,boxFootprint} from '../fantasia-gardens/layout.js?v=arrival2';
 import {bandstand,townLamps,cityHall} from '../town-square/layout.js?v=arrival2';
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n)),smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t);};
-export const arrivalCameraZone=(x,z)=>Math.abs(x)<19.2&&z>=station.z-14.2&&z<=hotel.canopyFrontZ+.12;
+export const arrivalCameraZone=(x,z)=>z>=station.z-14.2&&z<=hotel.canopyFrontZ+.12&&Math.abs(x)<(z>stationPlaza.z1?7.5:z>=stationPlaza.z0?stationPlaza.halfW+.40:12.2);
 const portalPiers=[-10.2,-3.5,3.5,10.2];
 // The authored station's elliptical underside is at 3.49m at the pier
 // and 4.28m in the centre. The railway deck extends to the Town Square side.

@@ -35,7 +35,7 @@ Map station markers are drawn after the underlying Town Square paving.
 ## Evidence
 
 `node tests/station-plaza.mjs` verifies dimensions, all three passageways,
-clear side walk routes, centerline 13m camera clearance, 14,976 safe sampled
+clear side walk routes, centerline 13m camera clearance, 13,536 safe sampled
 orbit rays, easing and actual map zone labels.
 Existing entry controller, park collision, park boundary, Main Street
 navigation, and Town Square streetscape regression tests remain applicable.

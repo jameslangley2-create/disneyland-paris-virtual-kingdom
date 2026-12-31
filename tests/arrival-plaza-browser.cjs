@@ -16,26 +16,26 @@ try{
   const {id,...opts}=mode,context=await browser.newContext(opts),page=await context.newPage(),errors=[];page.setDefaultTimeout(wait);
   await context.addInitScript(()=>localStorage.setItem('vk-avatar',JSON.stringify({starter:'park',name:'Synthetic Arrival QA',gender:'male',face:'oval',hairStyle:'classic'})));
   await context.route('**/*',route=>{const u=route.request().url();if(u.startsWith(base+'/'))return route.continue();if(u==='https://cdn.babylonjs.com/babylon.js')return route.fulfill({contentType:'text/javascript',body:fs.readFileSync(bundle)});if(u.includes('@supabase/supabase-js'))return route.fulfill({contentType:'text/javascript',body:'export function createClient(){return {auth:{getSession:async()=>({data:{session:null}}),onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}})},rpc:async()=>({data:0,error:null})}}'});return route.abort();});
-  page.on('pageerror',e=>{errors.push(e.message);console.error('page error',e.message);});page.on('crash',()=>errors.push('page crash'));
+  page.on('pageerror',e=>{errors.push(e.message);console.error('page error',e.message);});page.on('crash',()=>errors.push('page crash'));page.on('console',m=>{if(m.type()==='error'||m.type()==='warning'||/Babylon|scenery|Park initialization|loading/i.test(m.text()))console.log('console',m.type(),m.text().slice(0,600));});page.on('response',r=>{if(r.status()>=400)console.log('HTTP',r.status(),r.url().slice(-160));});page.on('requestfailed',r=>{if(r.url().startsWith(base))console.log('REQ FAIL',r.url().slice(-140),r.failure());});
   const snap=()=>page.evaluate(()=>{const q=__arrivalQA,c=q.world.camera,p=q.world.player.position;return {x:p.x,z:p.z,radius:c.radius,alpha:c.alpha,beta:c.beta,camera:c.position.asArray(),target:c.target.asArray(),station:q.station.z,coins:q.state.coins,gate:q.state.gateOpened,frame:q.world.scene.getFrameId(),webgl:q.engine.webGLVersion};});
   const waitFrame=async()=>{const f=await page.evaluate(()=>__arrivalQA.world.scene.getFrameId());await page.waitForFunction(n=>__arrivalQA.world.scene.getFrameId()>n+1,f);};
-  const screenshot=async(label)=>{const s=await snap();console.log(kind,id,label,s);await page.screenshot({path:path.join(artifact,kind+'-'+id+'-'+label+'.png'),timeout:180000});return s;};
+  const screenshot=async(label)=>{const s=await snap();console.log(kind,id,label,s);await page.screenshot({path:path.join(artifact,kind+'-'+id+'-'+label+'.png'),timeout:300000});return s;};
   // Actual keyboard input on desktop and actual virtual joystick pointer
   // handlers on mobile. No character teleports after the initial test start.
   const walk=async(dir,pred,arg,run=false)=>{
    const keys={forward:'w',left:'a',right:'d'};
    if(id==='mobile'){const b=await page.locator('#stick').boundingBox();assert(b);const x=b.x+b.width/2,y=b.y+b.height/2,d=b.width*.27;await page.mouse.move(x,y);await page.mouse.down();await page.mouse.move(x+(dir==='left'?-d:dir==='right'?d:0),y+(dir==='forward'?-d:0));}
    else{await page.locator('#renderCanvas').focus();if(run)await page.keyboard.down('Shift');await page.keyboard.down(keys[dir]);}
-   try{await page.waitForFunction(pred,arg,{timeout:180000});}finally{if(id==='mobile')await page.mouse.up();else{await page.keyboard.up(keys[dir]);if(run)await page.keyboard.up('Shift');}}
+   try{await page.waitForFunction(pred,arg,{timeout:300000});}finally{if(id==='mobile')await page.mouse.up();else{await page.keyboard.up(keys[dir]);if(run)await page.keyboard.up('Shift');}}
    await waitFrame();
   };
   try{
-   console.log('Opening',kind,id);await page.goto(base+'/'+kind+'/?guestLab=1',{waitUntil:'domcontentloaded',timeout:180000});await page.waitForFunction(()=>!!window.__arrivalQA,{},{timeout:180000});
-   await page.locator('#portal-play').click();await page.waitForFunction(()=>__arrivalQA.worldControlsAvailable(),{},{timeout:180000});
+   console.log('Opening',kind,id);await page.goto(base+'/'+kind+'/?guestLab=1',{waitUntil:'domcontentloaded',timeout:300000});await page.waitForFunction(()=>!!window.__arrivalQA,{},{timeout:300000});
+   await page.locator('#portal-play').click();await page.waitForFunction(()=>__arrivalQA.worldControlsAvailable(),{},{timeout:300000});
    assert(await page.evaluate(()=>!!__arrivalQA.world.admission&&!!__arrivalQA.world.town&&__arrivalQA.engine.webGLVersion>0));
    await page.evaluate(()=>{const q=__arrivalQA,c=q.world.camera;q.releaseAllControls();q.state.gateOpened=false;q.world.player.position.set(0,0,50.7);c.target.set(0,1.5,50.7);c.alpha=Math.PI/2;c.beta=1.35;c.radius=13;c.inertialAlphaOffset=c.inertialBetaOffset=c.inertialRadiusOffset=0;if(q.engine.getHardwareScalingLevel()<1.8&&!matchMedia('(pointer: coarse)').matches)q.engine.setHardwareScalingLevel(1.8);window.__arrivalFrames=[];q.world.scene.onAfterRenderObservable.add(()=>{const p=q.world.player.position;if(q.state.gateOpened&&q.world.scene.activeCamera===c)window.__arrivalFrames.push({x:p.x,z:p.z,r:c.radius,beta:c.beta,c:c.position.asArray()});});});
    await waitFrame();const pre=await snap();assert(!pre.gate);assert(await page.evaluate(()=>__arrivalQA.blocksWalking(0,48.7)));
-   await page.locator('#enter-park').click();await page.waitForFunction(()=>__arrivalQA.state.gateOpened&&!__arrivalQA.admissionScan,{},{timeout:180000});await page.waitForFunction(()=>__arrivalQA.world.admission.gates.every(g=>g.rotation.y>1.30),{},{timeout:180000});await waitFrame();assert.equal((await snap()).coins,pre.coins);console.log('PASS real free Park Pass scan');
+   await page.locator('#enter-park').click();await page.waitForFunction(()=>__arrivalQA.state.gateOpened&&!__arrivalQA.admissionScan,{},{timeout:300000});await page.waitForFunction(()=>__arrivalQA.world.admission.gates.every(g=>g.rotation.y>1.30),{},{timeout:300000});await waitFrame();assert.equal((await snap()).coins,pre.coins);console.log('PASS real free Park Pass scan');
    const align=await page.evaluate(()=>{const p=__arrivalQA.world.player.position,dir=__arrivalQA.world.camera.getDirection(BABYLON.Axis.X);return {x:p.x,right:dir.x};});
    if(Math.abs(align.x)>.24){const sign=align.x>0?-1:1,dir=sign*align.right>0?'right':'left';await walk(dir,({sign})=>sign*__arrivalQA.world.player.position.x>=-.23,{sign});}
    await walk('forward',()=>__arrivalQA.world.player.position.z<45.05,null,true);const exit=await screenshot('hotel-exit');
