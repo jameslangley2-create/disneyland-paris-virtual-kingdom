@@ -6,6 +6,9 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const v3=a=>new BABYLON.Vector3(...a);
 const asArray=v=>[v.x,v.y,v.z];
 const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+// Approved Pinbook assets are supplied by the independently staged catalogue;
+// no duplicate image files or alternative placeholder art in the quest.
+const rewardArt=r=>new URL('../models/pins/hidden-mickey-2019/'+(r.count===10?'barnyard-concert':'steamboat-willie')+'.webp?v=hidden-mickey-2019-v1',import.meta.url).href;
 const cameraIcon='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h4l2-3h6l2 3h4v14H3z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><circle cx="12" cy="14" r="4" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>';
 export function createHiddenMickeyCamera({
  host,canvas,scene,player,camera,launchButton,
@@ -35,11 +38,14 @@ export function createHiddenMickeyCamera({
    <p>Look closely at the park's architecture, paving and decorative details. Find and photograph all 20 hidden Mickey silhouettes; no character photos count.</p>
    <div class="hm-journal-progress"><span data-hm-journal-count>0 of 20 photographed</span><progress value="0" max="20" aria-label="Hidden Mickey quest progress"></progress></div>
    <div class="hm-stamps" data-hm-stamps></div>
-   <div class="hm-milestones">${HIDDEN_MICKEY_REWARDS.map(r=>`<div data-hm-milestone="${r.count}"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="9" cy="10" r="7"/><circle cx="31" cy="10" r="7"/><circle cx="20" cy="24" r="14"/></svg><div><strong>${r.label}</strong><small>${r.count} photos · Exclusive pin</small></div><b data-hm-reward-state>LOCKED</b></div>`).join('')}</div>
+   <div class="hm-milestones">${HIDDEN_MICKEY_REWARDS.map(r=>`<div data-hm-milestone="${r.count}"><img class="hm-milestone-image" src="${rewardArt(r)}" alt="${r.label} collectible pin" loading="lazy"><div><strong>${r.label}</strong><small>${r.count} photos · Exclusive pin</small></div><b data-hm-reward-state>LOCKED</b></div>`).join('')}</div>
    <p class="hm-journal-tip">Walk to a new spot after lowering your camera. Raise it again, drag to aim, keep the complete silhouette visible and take the shot.</p>
    <button class="hm-raise" type="button" data-hm-journal-close>RAISE CAMERA</button>
   </div>
  </section>`;
+ // An older independent checkout may not yet carry the catalogue. Keep
+ // the reward name accessible even when its approved image is unavailable.
+ for(const image of overlay.querySelectorAll('.hm-milestone-image'))image.addEventListener('error',()=>{image.hidden=true;},{once:true});
  host.append(overlay);
  const $=sel=>overlay.querySelector(sel),lookPad=$('.hm-look-pad'),shutter=$('.hm-shutter'),message=$('[data-hm-message]'),journal=$('.hm-journal'),stamps=$('[data-hm-stamps]'),count=$('[data-hm-count]'),resultBox=$('.hm-photo-result'),lastPhoto=$('[data-hm-photo]'),albumButton=$('.hm-album-button');
  for(let i=0;i<HIDDEN_MICKEY_TOTAL;i++){

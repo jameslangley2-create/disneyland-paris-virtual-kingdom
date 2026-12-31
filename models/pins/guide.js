@@ -2,7 +2,7 @@
 // definitions the live game uses. No accounts, wallet, inventory, or RPCs.
 import {PIRATE_TREASURE_PIN_IDS,PIRATE_TREASURE_SHORT_FILM_IDS} from '../pirates-treasure/protocol.js?v=treasure-hunt1';
 import {pinCatalog,pinById} from './catalogue.js?v=hidden-mickey-2019-v1';
-import {catalogueFor,stores,shopFallbackOnly} from '../../ui/shop-catalogue.js?v=pin-retirement1';
+import {catalogueFor,stores,shopFallbackOnly} from '../../ui/shop-catalogue.js?v=arcade-walkthrough1';
 export const AVAILABILITY=Object.freeze({buyable:'In shops now',fallback:'Legacy / fallback shop',reward:'Earn in game',unavailable:'Not currently obtainable'});
 const treasureRewardIds=new Set([...PIRATE_TREASURE_PIN_IDS,...PIRATE_TREASURE_SHORT_FILM_IDS]);
 export function pinGuideEntries(now=Date.now()){

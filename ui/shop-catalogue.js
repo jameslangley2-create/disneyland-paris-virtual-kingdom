@@ -13,7 +13,7 @@ const core=[
  ["fireworks-pin",110,"A sparkling keepsake of park fireworks.",false]
 ];
 export const stores=Object.freeze({
- emporium:{name:"The Emporium",location:"Main Street, U.S.A.",intro:"Park classics, Hong Kong Main Street and retro attraction treasures. Visit Esmeralda for her fortune reward.",pins:[[mainStreetPin.id,mainStreetPin.price,"A classic Main Street U.S.A. collectible, exclusively at the Emporium.",true],...core,...buyableStock("emporium")],clothes:"all"},
+ emporium:{name:"The Emporium",location:"Main Street, U.S.A.",intro:"Park classics, Hong Kong Main Street and retro attraction treasures. Visit Esmeralda for her fortune reward.",pins:[[mainStreetPin.id,mainStreetPin.price,"A classic Main Street U.S.A. collectible, exclusively at the Emporium.",true],...core,["arcade-pin",90,"A limited launch celebration pin of Discovery Arcade.",true],...buyableStock("emporium")],clothes:"all"},
  "pin-stall":{name:"Pin Shop",location:"Esplanade",intro:ALPHA_TESTER_ON_SALE?"Collect beautiful enamel souvenirs. The exclusive Alpha Tester pin is available only during alpha.":"Collect beautiful enamel souvenirs at the park’s pin cart.",pins:[...(ALPHA_TESTER_ON_SALE?[[alphaTesterPin.id,alphaTesterPin.price,"Founding Collection · Rare limited edition. Available only during the alpha period, one per player.",true]]:[]),...core,...buyableStock("pin-stall")]},
  hotel:{name:"Disneyland Hotel",location:"Disneyland Hotel · Reception",intro:"A limited edition hotel keepsake and destination pins from Disney parks around the world.",pins:[["disneyland-hotel-pin",200,"Limited edition hotel souvenir.",true],...buyableStock("hotel")]},
  caseys:{name:"Casey’s Corner",location:"Main Street, U.S.A.",intro:"Ballpark souvenirs and American retro transportation pins.",pins:[["caseys-hotdog-pin",openPrice,"Open edition Casey's Corner souvenir.",true],...buyableStock("caseys")]},
@@ -47,9 +47,9 @@ export function shopForGuide(g){
  return null;
 }
 
-// Source of truth for outdoor point-of-sale locations. Full Main Street has
-// Discovery Arcade; three legacy counters exist only in the fallback world.
-const fullOutdoor=Object.freeze([{id:"arcade",x:-27.5,z:10,name:"Discovery Arcade souvenirs"}]);
+// The full Main Street arcades are walk-through routes, not outdoor shops.
+// The Discovery Arcade pin is sold by the Emporium at its existing price.
+const fullOutdoor=Object.freeze([]);
 const fallbackOutdoor=Object.freeze([{id:"cafe",x:-17,z:22,name:"Café Belle"},{id:"arcade",x:17,z:22,name:"Discovery Arcade"},{id:"gifts",x:-17,z:39,name:"Castle Gifts"},{id:"bakery",x:17,z:39,name:"Market Street Bakery"}]);
 export const outdoorShopPoints=fullMainStreet=>fullMainStreet?fullOutdoor:fallbackOutdoor;
 export const shopFallbackOnly=id=>fallbackOutdoor.some(s=>s.id===id)&&!fullOutdoor.some(s=>s.id===id);

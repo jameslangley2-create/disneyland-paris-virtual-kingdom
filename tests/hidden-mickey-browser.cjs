@@ -7,6 +7,7 @@ if(!B||!fs.existsSync(B))throw Error('Set BABYLON_JS');fs.mkdirSync(out,{recursi
 const mime={'.js':'text/javascript','.html':'text/html','.css':'text/css','.glb':'model/gltf-binary','.png':'image/png','.webp':'image/webp','.svg':'image/svg+xml','.json':'application/json','.mp3':'audio/mpeg','.wav':'audio/wav','.jpg':'image/jpeg','.bin':'application/octet-stream'};
 const server=http.createServer((req,res)=>{
  const u=new URL(req.url,'http://localhost');let p=path.resolve(root,'.'+decodeURIComponent(u.pathname));if(u.pathname.endsWith('/'))p=path.join(p,'index.html');
+ if(p.startsWith(path.join(root,'models/pins/hidden-mickey-2019')+path.sep)&&!fs.existsSync(p)&&process.env.QA_PIN_ASSETS){const asset=path.join(process.env.QA_PIN_ASSETS,path.basename(p));if(fs.existsSync(asset)){res.setHeader('Content-Type','image/webp');return res.end(fs.readFileSync(asset));}}
  if(!p.startsWith(root+path.sep)||!fs.existsSync(p)||!fs.statSync(p).isFile())return res.writeHead(404).end();
  res.setHeader('Content-Type',mime[path.extname(p)]||'application/octet-stream');let bytes=fs.readFileSync(p);
  if(p===path.join(root,'game.js'))bytes=Buffer.concat([bytes,Buffer.from('\nwindow.__hmQA={world,state,engine,hiddenMickey,worldControlsAvailable,blocksWalking,releaseAllControls,hiddenMickeyZone,stream:fantasylandStreaming,openHiddenMickeyJournal};')]);
@@ -21,6 +22,7 @@ const server=http.createServer((req,res)=>{
  await context.route('**/*',route=>{const u=route.request().url();if(u.startsWith(base+'/'))return route.continue();if(u==='https://cdn.babylonjs.com/babylon.js')return route.fulfill({contentType:'text/javascript',body:fs.readFileSync(B)});if(u.includes('@supabase/supabase-js'))return route.fulfill({contentType:'text/javascript',body:'export function createClient(){return {auth:{getSession:async()=>({data:{session:null}}),onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}})},rpc:async()=>({data:0,error:null})}}'});return route.abort();});
  const page=await context.newPage(),errors=[];page.setDefaultTimeout(180000);page.on('pageerror',e=>{errors.push(e.message);console.error('page error',e.message)});page.on('crash',()=>errors.push('page crash'));page.on('console',m=>{if(m.type()==='warning'||m.type()==='error')console.log('console',m.type(),m.text().slice(0,220));});
  const count=()=>page.evaluate(()=>window.__hmQA.hiddenMickey.progress?.count??0);
+ const wallet=()=>page.evaluate(()=>({pins:[...__hmQA.state.pins],coins:__hmQA.state.coins,discoveries:[...__hmQA.state.discoveries]}));
  const waitFrame=async()=>{const f=await page.evaluate(()=>window.__hmQA.world.scene.getFrameId());await page.waitForFunction(n=>window.__hmQA.world.scene.getFrameId()>n,f);};
  const shot=async label=>{await page.screenshot({path:path.join(out,mode+'-'+label+'.png'),timeout:120000});};
  const qInfo=()=>page.evaluate(()=>({cam:__hmQA.world.scene.activeCamera?.name,markCount:__hmQA.world.scene.meshes.filter(m=>m.metadata?.hiddenMickey&&m.isEnabled()).length,count:__hmQA.hiddenMickey.progress?.count,actorVisible:__hmQA.world.player.getChildMeshes().some(m=>m.isVisible),parkControls:__hmQA.worldControlsAvailable(),lost:!!__hmQA.engine._contextWasLost}));
@@ -32,15 +34,15 @@ const server=http.createServer((req,res)=>{
    q.state.gateOpened=true;q.releaseAllControls();
    const marker=mesh.metadata,t=marker.target;
    const norm=marker.normal,c=marker.center;const candidates=[];
-   outer: for(const d of (['hm08','hm14'].includes(id)?[4.0,3.4,2.8,2.3,4.8,5.6]:[2.3,2.8,3.4,4.0,4.8,5.6]))for(let k=0;k<24;k++){
+   outer: for(const d of (['hm08','hm11','hm14','hm15'].includes(id)?[4.0,3.4,2.8,2.3,4.8,5.6]:[2.3,2.8,3.4,4.0,4.8,5.6]))for(let k=0;k<24;k++){
     const a=k*Math.PI/12,px=c[0]+Math.cos(a)*d,pz=c[2]+Math.sin(a)*d;
     if(q.blocksWalking(px,pz))continue;
     const z=px>40&&px<=124&&pz>=113&&pz<=129?'village':px>=-40&&px<=40&&pz>54&&pz<=145?'esplanade':'park';
     if(z!==t.zone)continue;
     const eye=[px,2.47,pz],diff=c.map((v,i)=>v-eye[i]),length=Math.hypot(...diff),f=diff.map(v=>v/length);
     const v=geom.evaluatePhoto(marker,{eye,forward:f,aspect:innerWidth/innerHeight,visible:(a,b)=>mod.photoLineVisible(q.world.scene,a,b,q.world.player)});
-    if(v.valid)candidates.push({px,pz,f,score:v.score});
-    if(candidates.length>=3)break outer;
+    if(v.valid){const facing=norm.reduce((sum,n,i)=>sum-n*f[i],0);candidates.push({px,pz,f,score:v.score-facing*.75});}
+    if(candidates.length>=10)break outer;
    }
    candidates.sort((a,b)=>a.score-b.score);
    if(!candidates.length)return {id,missing:true,host:marker.host,center:c,normal:norm};
@@ -68,9 +70,11 @@ const server=http.createServer((req,res)=>{
   await aim(p);await waitFrame();return p;
  }
  async function photo(expected,label=null){
+  const before=await wallet();
   await page.locator('.hm-shutter').click();
   await page.waitForFunction(()=>!document.querySelector('.hm-shutter').disabled);
   const n=await count();if(n!==expected){const text=await page.locator('[data-hm-message]').innerText();throw Error('Expected '+expected+' photos, got '+n+': '+text);}
+  assert.deepEqual(await wallet(),before,'Practice photography itself cannot modify the economy');
   if(label)await shot(label);
  }
  async function closeMark(){
@@ -84,8 +88,9 @@ const server=http.createServer((req,res)=>{
   console.log('Opening actual game',mode);await page.goto(base+'/?guestLab=1',{waitUntil:'domcontentloaded',timeout:240000});await page.waitForFunction(()=>!!window.__hmQA,{},{timeout:240000});
   await page.locator('#portal-play').click();await page.waitForFunction(()=>__hmQA.worldControlsAvailable(),{},{timeout:240000});
   assert(await page.evaluate(()=>!!__hmQA.world.hiddenMickeyFront&&!!__hmQA.hiddenMickey&&__hmQA.engine.webGLVersion>0));await waitFrame();
-  const original=await page.evaluate(()=>({pins:[...__hmQA.state.pins],coins:__hmQA.state.coins}));assert.equal((await qInfo()).markCount,17);
-  const ids=process.env.QA_SUBSET?process.env.QA_SUBSET.split(','):Array.from({length:17},(_,i)=>'hm'+String(i+1).padStart(2,'0'));
+  const original=await wallet();assert.equal((await qInfo()).markCount,17);
+  const standard=Array.from({length:17},(_,i)=>'hm'+String(i+1).padStart(2,'0')),priority=(process.env.QA_PRIORITY||'').split(',').filter(id=>standard.includes(id));
+  const ids=process.env.QA_SUBSET?process.env.QA_SUBSET.split(','):[...new Set([...priority,...standard])];
   let found=0;
   if(process.env.QA_SCAN==='1'){
    const report=[];for(const id of ids){const p=await prepareMark(id);report.push(p);console.log('scan',id,JSON.stringify(p));}
@@ -93,14 +98,14 @@ const server=http.createServer((req,res)=>{
    for(const id of ['hm18','hm19','hm20']){const p=await prepareMark(id);report.push(p);console.log('scan',id,JSON.stringify(p));}
    fs.writeFileSync(path.join(out,mode+'-anchor-scan.json'),JSON.stringify(report,null,2));console.log('ANCHOR_SCAN',report.filter(r=>r.missing).map(r=>r.id));return;
   }
-  for(const id of ids){const p=await openMark(id);if(found===0)await shot('viewfinder');if(id==='hm08'||id==='hm14')await shot(id+'-scenic');await photo(++found,found===1?'found':found===10?'ten-found':id==='hm14'?'wall-found':null);if(found===1){await photo(found);assert.match(await page.locator('[data-hm-result-title]').innerText(),/Already/);await aim({yaw:p.yaw+Math.PI,elevation:p.elevation});await photo(found);assert.match(await page.locator('[data-hm-message]').innerText(),/No hidden Mickey/);}await closeMark();}
+  for(const id of ids){const p=await openMark(id);if(found===0)await shot('viewfinder');if(['hm08','hm11','hm14','hm15'].includes(id))await shot(id+'-scenic');await photo(++found,found===1?'found':found===10?'ten-found':id==='hm14'?'wall-found':null);if(found===1){await photo(found);assert.match(await page.locator('[data-hm-result-title]').innerText(),/Already/);await aim({yaw:p.yaw+Math.PI,elevation:p.elevation});await photo(found);assert.match(await page.locator('[data-hm-message]').innerText(),/No hidden Mickey/);}await closeMark();}
   if(!process.env.QA_SUBSET){
    await place(0,-87.75);await page.locator('#renderCanvas').focus();await page.keyboard.down('w');await page.waitForFunction(()=>__hmQA.stream.busy||__hmQA.stream.loaded);await page.keyboard.up('w');await page.waitForFunction(()=>__hmQA.stream.loaded&&!__hmQA.stream.busy);await waitFrame();
-   for(const id of ['hm18','hm19','hm20']){await openMark(id);await photo(++found,found===20?'all-found':null);if(found===20){await page.locator('.hm-album-button').click();await shot('journal-complete');await page.locator('.hm-raise').click();}await closeMark();}
+   for(const id of ['hm18','hm19','hm20']){await openMark(id);await photo(++found,found===20?'all-found':null);if(found===20){await page.locator('.hm-album-button').click();if(process.env.QA_PIN_ASSETS||fs.existsSync(path.join(root,'models/pins/hidden-mickey-2019/barnyard-concert.webp'))){await page.waitForFunction(()=>[...document.querySelectorAll('.hm-milestone-image')].every(i=>i.complete&&i.naturalWidth>0&&!i.hidden));}await shot('journal-complete');await page.locator('.hm-raise').click();}await closeMark();}
    await place(0,-85.9,-Math.PI/2);await page.locator('#renderCanvas').focus();await page.keyboard.down('w');await page.waitForFunction(()=>__hmQA.stream.busy||!__hmQA.stream.loaded);await page.keyboard.up('w');await page.waitForFunction(()=>!__hmQA.stream.loaded&&!__hmQA.stream.busy);await waitFrame();
    assert.equal((await qInfo()).markCount,17);
-  }else{await page.evaluate(()=>__hmQA.openHiddenMickeyJournal());await page.waitForFunction(()=>__hmQA.hiddenMickey.isOpen&&!document.querySelector('.hm-journal').hidden);await shot('journal');await closeMark();}
-  const final=await page.evaluate(()=>({pins:[...__hmQA.state.pins],coins:__hmQA.state.coins}));assert.deepEqual(final,original,'Practice may never award production pins or coins');assert.deepEqual(errors,[]);
+  }else{await page.evaluate(()=>__hmQA.openHiddenMickeyJournal());await page.waitForFunction(()=>__hmQA.hiddenMickey.isOpen&&!document.querySelector('.hm-journal').hidden);if(process.env.QA_PIN_ASSETS||fs.existsSync(path.join(root,'models/pins/hidden-mickey-2019/barnyard-concert.webp'))){await page.waitForFunction(()=>[...document.querySelectorAll('.hm-milestone-image')].every(i=>i.complete&&i.naturalWidth>0&&!i.hidden));}await shot('journal');await closeMark();}
+  const final=await wallet();assert.deepEqual(final.pins,original.pins,'Practice may never award production pins');const discoveries=final.discoveries.filter(id=>!original.discoveries.includes(id));assert(discoveries.every(id=>['castle','emporium'].includes(id)));assert.equal(final.coins,original.coins+50*discoveries.length,'Only pre-existing park discovery rewards may change wallet');console.log('Existing discovery rewards while crossing park',discoveries,final.coins-original.coins);assert.deepEqual(errors,[]);
   console.log('PASS actual '+mode+' park entry, first-person camera, visible framed shots, duplicate/off-target rejection, quest journal, preserved park controls and no synthetic rewards; '+found+' photos');
  }catch(e){console.error(e);await page.screenshot({path:path.join(out,mode+'-failure.png'),timeout:20000}).catch(()=>{});process.exitCode=1;}
  finally{await browser.close();server.close();}

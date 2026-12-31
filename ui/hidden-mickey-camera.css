@@ -57,13 +57,13 @@
 .hm-stamp.found svg{opacity:1}
 .hm-milestones{display:grid;gap:7px}
 .hm-milestones>div{display:flex;align-items:center;gap:9px;padding:8px 10px;border:1px solid #d4bb803b;border-radius:9px;background:#111f31}
-.hm-milestones svg{width:31px;height:31px;fill:#b8ad8f;flex:none}
+.hm-milestones .hm-milestone-image{width:42px;height:42px;object-fit:contain;flex:none;filter:drop-shadow(0 2px 3px #0008)}
 .hm-milestones>div>div{flex:1;min-width:0}
 .hm-milestones strong{display:block;font-size:12px;color:#f4e2bd}
 .hm-milestones small{display:block;font-size:10px;color:#b4c3d5;margin-top:2px}
 .hm-milestones b{font-size:8px;color:#9baabe;letter-spacing:.05em}
 .hm-milestones>div.earned{border-color:#e0c37e;background:#263d3b}
-.hm-milestones>div.earned svg,.hm-milestones>div.earned b{fill:#f0db9a;color:#f0db9a}
+.hm-milestones>div.earned b{color:#f0db9a}
 .hm-journal-tip{font-size:10px!important;color:#aebfd2!important}
 .hm-raise{display:block;width:100%;min-height:42px;margin-top:9px;border:1px solid #f4db9f;border-radius:10px;background:linear-gradient(145deg,#f2dba4,#ba8f49);color:#162336}
 @media(max-width:640px){

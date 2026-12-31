@@ -8,7 +8,7 @@ const A='b8c20000-0000-4000-8000-000000000044',B1='b8c20000-0000-4000-8000-00000
 let db,serial=Promise.resolve(),saves=0,ageRide=null;
 const session={user:{id:A,email:'synthetic-local-only@example.test'},access_token:'local-test-session'};
 const sdk=`export function createClient(){return {auth:{getSession:async()=>({data:{session:${JSON.stringify(session)}}}),onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}})},rpc:async(name,args={})=>{const r=await fetch('/qa-rpc',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,args})});return r.json();}}}`;
-const whitelist={vk_ride_start:['p_ride_id'],vk_ride_complete:['p_ride_id','p_token'],vk_ride_abort:['p_ride_id','p_token'],vk_pirates_treasure_progress_v2:[],vk_pirates_treasure_open_v2:['p_chest'],vk_hidden_mickey_progress:[],vk_pin_trade:['p_action','p_trade_id','p_player_id','p_revision','p_pins'],vk_social_chat:['p_text'],vk_fireworks_v7_progress:[],vk_get_profile:[],vk_save_profile:['p_avatar','p_displayed_pins','p_active_pin'],vk_social_room_sync:['p_stream','p_sequence','p_zone','p_position','p_yaw','p_wave'],vk_social_sync:['p_zone','p_position','p_yaw','p_wave'],vk_social_leave:[],vk_fireworks_progress:[],vk_social_friend:['p_player_id','p_action'],vk_social_peer_profile:['p_player_id'],vk_economy_action:['p_kind','p_id']};
+const whitelist={vk_ride_start:['p_ride_id'],vk_ride_complete:['p_ride_id','p_token'],vk_ride_abort:['p_ride_id','p_token'],vk_pirates_treasure_progress_v2:[],vk_pirates_treasure_open_v2:['p_chest'],vk_hidden_mickey_progress:[],vk_hidden_mickey_record:['p_target_id'],vk_pin_trade:['p_action','p_trade_id','p_player_id','p_revision','p_pins'],vk_social_chat:['p_text'],vk_fireworks_v7_progress:[],vk_get_profile:[],vk_save_profile:['p_avatar','p_displayed_pins','p_active_pin'],vk_social_room_sync:['p_stream','p_sequence','p_zone','p_position','p_yaw','p_wave'],vk_social_sync:['p_zone','p_position','p_yaw','p_wave'],vk_social_leave:[],vk_fireworks_progress:[],vk_social_friend:['p_player_id','p_action'],vk_social_peer_profile:['p_player_id'],vk_economy_action:['p_kind','p_id']};
 function flatten(v){return v&&typeof v==='object'&&!Array.isArray(v)?JSON.stringify(v):v;}
 const first=async (sql,args=[]) =>(await db.query(sql,args)).rows[0];
 async function rpc(fn,args=[]){return (await first('select public.'+fn+'('+args.map((_,i)=>'$'+(i+1)).join(',')+') as value',args.map(flatten))).value;}
@@ -23,7 +23,7 @@ const server=http.createServer(async(req,res)=>{
    const work=serial.then(async()=>{try{if(name==='vk_social_sync'||name==='vk_social_room_sync')await refreshOtherGuests();if(!Object.hasOwn(whitelist,name))return {data:null,error:{message:'Local test RPC not implemented',code:'0A000'}};if(name==='vk_ride_complete'&&ageRide===args.p_ride_id){const n=ageRide==='small-world'?228:151;ageRide=null;await db.exec('reset role');await db.query("update vk_private.ride_attempts set started_at=started_at-($1::int*interval '1 second'),expires_at=expires_at-($1::int*interval '1 second') where token=$2 and user_id=$3 and status='active'",[n,args.p_token,A]);await become(A);}if(name==='vk_save_profile')saves++;return {data:await rpc(name,whitelist[name].map(k=>args[k])),error:null};}catch(e){return{data:null,error:{message:e.message,code:e.code}}}});serial=work.catch(()=>{});response=await work;res.setHeader('Content-Type','application/json');res.end(JSON.stringify(response));return;
  }
  if(!p.startsWith(root)||!fs.existsSync(p)){res.writeHead(404).end();return;}res.setHeader('Content-Type',media[path.extname(p)]||'application/octet-stream');let bytes=fs.readFileSync(p);
- if(p===path.join(root,'game.js'))bytes=Buffer.concat([bytes,Buffer.from('\nwindow.__qaFace={state,stream:fantasylandStreaming,worldControlsAvailable,releaseAllControls,canBoardSmallWorld,updateSmallWorld,canBoardSnowWhite,updateSnowWhite,get sw(){return smallWorldSession},get snow(){return snowWhiteSession},get piratesUI(){return piratesUI},facePicker,toggleEmporium,openFireworks,get roof(){return fireworksUI?.getLobbySocialFrame()},get previewScene(){return previewScene},get previewParts(){return previewParts},get worldEntered(){return worldEntered},get studio(){return studio},get onlineMode(){return onlineMode},get onlineProfile(){return onlineProfile},get multiplayer(){return multiplayer},get world(){return world},get engine(){return engine},get interaction(){return interaction}};')]);res.end(bytes);
+ if(p===path.join(root,'game.js'))bytes=Buffer.concat([bytes,Buffer.from('\nwindow.__qaFace={state,stream:fantasylandStreaming,hiddenMickey,blocksWalking,worldControlsAvailable,releaseAllControls,canBoardSmallWorld,updateSmallWorld,canBoardSnowWhite,updateSnowWhite,get sw(){return smallWorldSession},get snow(){return snowWhiteSession},get piratesUI(){return piratesUI},facePicker,toggleEmporium,openFireworks,get roof(){return fireworksUI?.getLobbySocialFrame()},get previewScene(){return previewScene},get previewParts(){return previewParts},get worldEntered(){return worldEntered},get studio(){return studio},get onlineMode(){return onlineMode},get onlineProfile(){return onlineProfile},get multiplayer(){return multiplayer},get world(){return world},get engine(){return engine},get interaction(){return interaction}};')]);res.end(bytes);
 });
 (async()=>{
  const {PGlite}=await import(process.env.PGLITE_MODULE?pathToFileURL(path.resolve(process.env.PGLITE_MODULE)).href:'@electric-sql/pglite');db=new PGlite();
@@ -74,6 +74,62 @@ const server=http.createServer(async(req,res)=>{
  await page.screenshot({path:path.join(artifacts,'phoebe-hidden-mickey-journal-mobile.png'),timeout:120000});
  await page.locator('.hm-raise').click();await page.getByRole('button',{name:'Lower camera and return to park'}).click();await page.waitForFunction(()=>__qaFace.worldControlsAvailable());
  assert.equal((await runFixture(()=>rpc('vk_hidden_mickey_progress'))).count,0);console.log('PASS actual Phoebe dialogue and authenticated photo journal, no false discovery');
+ async function prepareMark(id){
+  return page.evaluate(async id=>{
+   const q=window.__qaFace,mod=await import('/models/hidden-mickey/markers.js?v=1'),geom=await import('/models/hidden-mickey/framing.js?v=1'),B=BABYLON;
+   const mesh=mod.hiddenMickeyMarkers(q.world.scene).find(m=>m.metadata.id===id);if(!mesh)throw Error('Missing active mark '+id);
+   mod.refreshHiddenMickeyMarkers(q.world.scene,new B.Vector3(...mesh.metadata.target.anchor),q.world.player);
+   q.state.gateOpened=true;q.releaseAllControls();
+   const marker=mesh.metadata,t=marker.target;
+   const norm=marker.normal,c=marker.center;const candidates=[];
+   outer: for(const d of (['hm08','hm14'].includes(id)?[4.0,3.4,2.8,2.3,4.8,5.6]:[2.3,2.8,3.4,4.0,4.8,5.6]))for(let k=0;k<24;k++){
+    const a=k*Math.PI/12,px=c[0]+Math.cos(a)*d,pz=c[2]+Math.sin(a)*d;
+    if(q.blocksWalking(px,pz))continue;
+    const z=px>40&&px<=124&&pz>=113&&pz<=129?'village':px>=-40&&px<=40&&pz>54&&pz<=145?'esplanade':'park';
+    if(z!==t.zone)continue;
+    const eye=[px,2.47,pz],diff=c.map((v,i)=>v-eye[i]),length=Math.hypot(...diff),f=diff.map(v=>v/length);
+    const v=geom.evaluatePhoto(marker,{eye,forward:f,aspect:innerWidth/innerHeight,visible:(a,b)=>mod.photoLineVisible(q.world.scene,a,b,q.world.player)});
+    if(v.valid){const facing=norm.reduce((sum,n,i)=>sum-n*f[i],0);candidates.push({px,pz,f,score:v.score-facing*.75});}
+    if(candidates.length>=10)break outer;
+   }
+   candidates.sort((a,b)=>a.score-b.score);
+   if(!candidates.length)return {id,missing:true,host:marker.host,center:c,normal:norm};
+   const chosen=candidates[0],{px,pz,f}=chosen;
+   q.world.player.position.set(px,0,pz);q.world.camera.target.set(px,1.5,pz);
+   const yaw=Math.atan2(f[0],f[2]),elevation=Math.asin(f[1]);q.world.camera.alpha=Math.atan2(-f[2],-f[0]);q.world.camera.beta=Math.PI/2+elevation;q.world.camera.radius=9;q.world.camera.inertialAlphaOffset=q.world.camera.inertialBetaOffset=q.world.camera.inertialRadiusOffset=0;
+   return {id,px,pz,yaw,elevation,host:marker.host,center:c,normal:norm};
+  },id);
+ }
+ async function aim(target){
+  for(let i=0;i<8;i++){
+   const now=await page.evaluate(()=>{const cam=window.__qaFace.hiddenMickey.camera,v=cam.getDirection(BABYLON.Axis.Z);return {yaw:Math.atan2(v.x,v.z),elevation:Math.atan2(v.y,Math.hypot(v.x,v.z))};});
+   let dx=Math.atan2(Math.sin(target.yaw-now.yaw),Math.cos(target.yaw-now.yaw))/.0046,dy=-(target.elevation-now.elevation)/.0046;
+   if(Math.abs(dx)<2&&Math.abs(dy)<2)return;
+   const b=await page.locator('.hm-look-pad').boundingBox(),x=b.x+b.width/2,y=b.y+b.height/2;
+   dx=Math.max(-b.width*.35,Math.min(b.width*.35,dx));dy=Math.max(-b.height*.32,Math.min(b.height*.32,dy));
+   await page.mouse.move(x,y);await page.mouse.down();await page.mouse.move(x+dx,y+dy,{steps:3});await page.mouse.up();
+  }
+ }
+
+ if(process.env.QA_PHOTO_ONLY==='1'){
+  const count=()=>runFixture(()=>rpc('vk_hidden_mickey_progress'));
+  const target=await prepareMark('hm01');assert(!target.missing,JSON.stringify(target));
+  await page.locator('#hidden-mickey-launch').click();
+  await page.waitForFunction(()=>__qaFace.hiddenMickey.isOpen&&!document.querySelector('.hm-shutter').disabled);
+  await aim(target);
+  await page.locator('.hm-shutter').click();
+  await page.waitForFunction(()=>!document.querySelector('.hm-shutter').disabled&&__qaFace.hiddenMickey.progress?.count===1);
+  assert.equal((await count()).count,1);assert.deepEqual((await count()).foundIds,['hm01']);
+  await page.screenshot({path:path.join(artifacts,'hidden-mickey-authenticated-found-mobile.png'),timeout:120000});
+  await page.locator('.hm-shutter').click();await page.waitForFunction(()=>!document.querySelector('.hm-shutter').disabled);
+  assert.equal((await count()).count,1);assert.match(await page.locator('[data-hm-result-title]').innerText(),/Already/);
+  assert.equal((await wallet()).coins,before.coins);
+  await page.locator('.hm-close').click();await page.waitForFunction(()=>__qaFace.worldControlsAvailable());
+  assert.deepEqual(errors,[]);console.log('PASS authenticated real shutter, actual room heartbeat, canonical persistent discovery, duplicate and no economy change');
+  await place(-27.5,10);await page.waitForFunction(()=>__qaFace.state.nearStore===null&&document.querySelector('#visit-shop').classList.contains('hidden'));
+  await page.screenshot({path:path.join(artifacts,'discovery-arcade-no-prompt-mobile.png'),timeout:120000});
+  console.log('PASS full Main Street arcade approach has no souvenir prompt or purchase interception');await context.close();return;
+ }
  await place(0,-87.75);await page.locator('#renderCanvas').focus();await page.keyboard.down('w');await page.waitForFunction(()=>__qaFace.stream.busy||__qaFace.stream.loaded,{},{timeout:180000});await page.keyboard.up('w');await page.waitForFunction(()=>__qaFace.stream.loaded&&!__qaFace.stream.busy,{},{timeout:180000});
  await place(-42.7,-132.65);await page.waitForFunction(()=>__qaFace.canBoardSmallWorld());await page.locator('#small-world-action').click();await page.waitForFunction(()=>__qaFace.sw?.phase==='riding'&&__qaFace.sw?.token,{},{timeout:120000});
  const aborted=await page.evaluate(()=>__qaFace.sw.token);await page.locator('#small-world-exit').click();await page.waitForFunction(()=>!__qaFace.sw&&__qaFace.worldControlsAvailable());

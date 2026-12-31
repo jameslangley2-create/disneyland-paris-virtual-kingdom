@@ -73,8 +73,8 @@ function pickSurface(scene,anchor,normal,range,player,maxShift=.55){
  return {point:hit.pickedPoint,normal:outward,host:hit.pickedMesh?.name||null};
 }
 function placeMesh(scene,mesh,player){
- const B=BABYLON,t=mesh.metadata.target,n=asVec(t.normal),nominal=asVec(t.anchor);
- let snap=pickSurface(scene,t.anchor,t.normal,.57,player,.54);
+ const B=BABYLON,t=mesh.metadata.target,n=asVec(t.normal),nominal=asVec(t.surfaceAnchor||t.anchor);
+ let snap=pickSurface(scene,t.surfaceAnchor||t.anchor,t.normal,.57,player,.54);
  // Never sink a ground inlay into an underlying landscape layer when the
  // decorative pavement is temporarily omitted from collision picking.
  if(snap&&n.y>.8&&snap.point.y<nominal.y-.08)snap=null;

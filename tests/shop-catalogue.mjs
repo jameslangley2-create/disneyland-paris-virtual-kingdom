@@ -5,7 +5,7 @@ import {catalogueFor,shopForGuide,stores} from '../ui/shop-catalogue.js';
 const pinById=id=>({id,name:id,rarity:'Collectible'});
 const fortune={id:'esmeralda-pin',name:'Esmeralda’s Fortune'};
 const expected={
- emporium:[['main-street-usa-pin',50],['castle-pin',50],['mouse-icon-pin',125],['fireworks-pin',110]],
+ emporium:[['main-street-usa-pin',50],['castle-pin',50],['mouse-icon-pin',125],['fireworks-pin',110],['arcade-pin',90]],
  'pin-stall':[['alpha-tester-pin',2000],['castle-pin',50],['mouse-icon-pin',125],['fireworks-pin',110]],
  hotel:[['disneyland-hotel-pin',200]],caseys:[['caseys-hotdog-pin',50]],storybook:[['storybook-store-pin',50]],
  disneyCo:[['disney-co-toy-pin',50]],candy:[['candy-palace-pin',50]],boutique:[['castle-holiday-pin',125]],
