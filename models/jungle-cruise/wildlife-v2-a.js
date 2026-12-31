@@ -225,9 +225,14 @@ export function createWildlifeA(scene,species,{quality=1,id='a',variant='adult',
  const root=K.markDynamic(K.node('protocol actor '+species+' '+id)),model=K.markDynamic(K.node('animated original '+species+' sculpt',root));
  const s=String(species).toLowerCase();let actor;
  if(s==='elephant')actor=elephant(K,M,model,{variant});else if(s==='hippo'||s==='hippopotamus')actor=hippo(K,M,model);else if(s==='crocodile'||s==='croc')actor=crocodile(K,M,model);else{root.dispose(false,false);if(own)K.dispose();return null;}
+ // Water displacement and gently spreading white highlights mark real
+ // emerged water targets instead of making them look like floating toys.
+ const B=globalThis.BABYLON,rippleRoot=K.markDynamic(K.node('animal water displacement',root)),rings=[];
+ for(let i=0;i<2;i++){const q=B.MeshBuilder.CreateTorus('animated animal concentric ripple',{diameter:1,thickness:.017,tessellation:K.low?18:28},scene);q.parent=rippleRoot;q.material=M.foam;q.position.y=.018+i*.001;q.isPickable=false;q.receiveShadows=false;q.metadata={noShadow:true};rings.push(q);}
+ rippleRoot.setEnabled(false);
  let disposed=false;
  return {root,height:actor.height,
-  update(t,state){if(!disposed)actor.update(t,state);},
+  update(t,state={}){if(disposed)return;actor.update(t,state);const em=state.emerge??1,water=!!state.water&&em>.10;rippleRoot.setEnabled(water);if(water){const r=s==='elephant'?[1.70,1.08]:s==='hippo'?[1.42,.88]:[1.76,.55];for(let i=0;i<rings.length;i++){const u=(t*.00063+i/rings.length)%1,k=.73+u*.94;rings[i].scaling.set(r[0]*k,.58,r[1]*k);rings[i].visibility=(1-u)*Math.min(.62,em*.64);}}},
   shadowCasters:root.getChildMeshes().filter(m=>m.material!==M.foam&&m.receiveShadows),
   dispose(){if(disposed)return;disposed=true;if(own)K.dispose();else root.dispose(false,false);}
  };
@@ -266,9 +271,9 @@ function canister(K,kind,model){
 export function createPropA(scene,kind,{quality=1,kit=null,id='prop',radius=null}={}){
  const own=!kit,K=kit||createJungleArtKit(scene,{quality,name:'jungle-v2-prop-kit-'+id}),B=globalThis.BABYLON,root=K.markDynamic(K.node('real protocol '+kind+' '+id)),model=K.markDynamic(K.node('original floating '+kind+' model',root)),s=String(kind).toLowerCase();
  if(s==='rock')rockProp(K,model,radius,id);else if(s==='fuel'||s==='film')canister(K,s,model);else{root.dispose(false,false);if(own)K.dispose();return null;}
- mergeStatic(K,model);const ring=B.MeshBuilder.CreateTorus('subtle floating object wavelet',{diameter:s==='rock'?.55:.64,thickness:.017,tessellation:K.low?16:24},scene);ring.parent=root;ring.position.y=.022;ring.material=K.mat.foam;ring.isPickable=false;ring.receiveShadows=false;ring.metadata={noShadow:true};
+ mergeStatic(K,model);if(s!=='rock')model.scaling.setAll(1.42);const ring=B.MeshBuilder.CreateTorus('subtle floating object wavelet',{diameter:s==='rock'?.55:.84,thickness:.017,tessellation:K.low?16:24},scene);ring.parent=root;ring.position.y=.022;ring.material=K.mat.foam;ring.isPickable=false;ring.receiveShadows=false;ring.metadata={noShadow:true};
  let disposed=false;
- return {root,height:s==='rock'?.65:.56,shadowCasters:root.getChildMeshes().filter(q=>q!==ring&&q.receiveShadows),update(t){
+ return {root,height:s==='rock'?.65:.79,shadowCasters:root.getChildMeshes().filter(q=>q!==ring&&q.receiveShadows),update(t){
   if(disposed)return;const f=t*.001;
   if(s!=='rock'){model.position.y=.045*Math.sin(f*2.5+String(id).length);model.rotation.y=.35*Math.sin(f*.65)+.8;}
   const u=(f*.63+String(id).length*.13)%1,k=1+u*.62;ring.scaling.set(k,.7,k*.72);ring.visibility=(1-u)*.36;

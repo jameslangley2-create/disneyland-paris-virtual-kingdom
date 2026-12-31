@@ -32,7 +32,7 @@ export function createJungleArtKit(scene,{quality=1,name='jungle-art-v2',seed=7}
   const t=new B.Texture(new URL('./materials/'+n+'.webp',import.meta.url).href,scene,false,true,B.Texture.TRILINEAR_SAMPLINGMODE);
   t.wrapU=t.wrapV=B.Texture.WRAP_ADDRESSMODE;t.uScale=t.vScale=scale;t.anisotropicFilteringLevel=low?2:4;textures.push(t);return t;
  }
- const leafTex=tex('leaf'),stoneTex=tex('rock'),woodTex=tex('wood'),soilTex=tex('soil'),canopyTex=tex('v2-canopy',1.4),barkTex=tex('v2-bark');
+ const leafTex=tex('leaf'),stoneTex=tex('rock'),woodTex=tex('wood'),soilTex=tex('soil'),canopyTex=tex('v2-canopy',1.4),barkTex=tex('v2-bark'),thatchTex=tex('v2-thatch',1.2);
  const mat={
   sand:material('sand','#f1d6a4'),earth:material('earth','#a58d57'),grass:material('grass','#4f7334'),moss:material('moss','#738942'),
   rock:material('rock','#c6c0a4'),rockDark:material('rock-dark','#8f9381'),stone:material('weathered-cut-stone','#d0b78c'),
@@ -51,6 +51,7 @@ export function createJungleArtKit(scene,{quality=1,name='jungle-art-v2',seed=7}
  for(const k of ['wood','woodDark','woodLight','bark','thatch'])mat[k].diffuseTexture=woodTex;
  for(const k of ['leafDeep','leafMid','leafLight','leafGold','leafDark']){mat[k].diffuseTexture=leafTex;mat[k].specularPower=21;mat[k].twoSidedLighting=true;}
  for(const k of ['canopyDeep','canopyMid','canopyDark'])mat[k].diffuseTexture=canopyTex;
+ mat.thatch.diffuseTexture=thatchTex;mat.thatch.diffuseColor.set(.95,.89,.79);mat.thatch.specularColor.set(.018,.018,.018);
  mat.bark.diffuseTexture=barkTex;mat.bark.diffuseColor.set(.91,.90,.82);
  mat.earth.diffuseTexture=soilTex;
  const resolve=m=>typeof m==='string'?mat[m]||mat.stone:m||mat.stone;

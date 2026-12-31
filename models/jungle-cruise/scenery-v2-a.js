@@ -138,6 +138,7 @@ function cascade(K,x,z,{width=3.05,height=3.6,seed=121}={}){
   K.rock(xx,y,zz,s,{height:.69+height*.045,width:1.1,depth:1.2,seed:seed*71+k*10+j,material:k===0?'rockDark':'rock',moss:j%3!==0});
  }
  for(let i=0;i<5;i++){const s=.4+r()*.41;K.rock(x+(i-2)*width*.33,baseY+height*.72+r()*.18,z+.50,s,{height:.4,width:1.25,depth:.8,seed:seed*12+i});}
+ for(const side of [-1,1]){const xx=x+side*width*.63,zz=z+.25;K.rock(xx,K.bankY(xx,zz)+.35,zz,.74,{height:.65,depth:1.3,seed:seed+side,moss:false});K.plant(xx,zz+.41,.67,{type:'monstera',seed:seed+181+side,leaves:5});}
  K.shadeStamp(x,z+.5,width*.6,width*.48,.35);
  const shader=B.Effect.ShadersStore;
  if(!shader.vkJungleV2FallsVertexShader){
@@ -169,7 +170,24 @@ function cascade(K,x,z,{width=3.05,height=3.6,seed=121}={}){
 }
 function ancientRelief(K,layout){
  const x=6.0,z=centre(x,layout)+layout.halfWidth+4.30,y=bankY(x,z,layout),{mat,root}=K,r=seededRandom(8190);
- // Weathered temple garden relic behind the far-bank bathing lawn.
+ // Weathered temple garden relic integrated into an old, partly
+ // vine-covered ruined pavilion. Broken sandstone columns, layered cornices
+ // and a deep inset carved face are true world geometry.
+ for(let i=0;i<3;i++){const w=5.3-i*.42,dd=1.48-i*.23;stoneBlock(K,'ancient three-tier weathered plinth',x,y+.09+i*.16,z+.03,w,.17,dd,i%2?mat.stoneLight:mat.rock,root,.075);}
+ for(const side of [-1,1]){
+  const cx=x+side*2.0;
+  for(let row=0;row<(side<0?7:5);row++){
+   const h=.37+(r()-.5)*.06,xx=cx+(r()-.5)*.05,zz=z+.05+(r()-.5)*.07;
+   stoneBlock(K,'broken sculpted sandstone colonnade',xx,y+.52+row*.39,zz,.62+(row%2)*.09,h,.79,mat.stone,root,.055);
+   if(row%2===0)stoneBlock(K,'recessed weathered masonry join',xx,y+.51+row*.39,zz-.41,.49,.06,.05,mat.rockDark,root,.018);
+  }
+  for(let j=0;j<2;j++){
+   const yy=y+.47+(side<0?7:5)*.39+j*.13;
+   stoneBlock(K,'fragmented carved column capital',cx,yy,z+.06,.86-j*.1,.13,.90-j*.1,j%2?mat.stone:mat.stoneLight,root,.07);
+  }
+  K.plant(cx+side*.42,z-.30,.77,{type:'monstera',seed:690+side,leaves:5});
+  K.rock(cx+side*.51,y+.16,z-.35,.34,{height:.51,seed:181+side,moss:false});
+ }
  for(let j=0;j<7;j++)for(let i=0;i<4;i++){
   const xx=x+(i-1.5)*.75+(j%2)*.13,yy=y+.25+j*.44;
   stoneBlock(K,'chamfered hand-cut sandstone block',xx,yy,z,.72,.40,.70,j%3===0?mat.rock:mat.stone,root,.065);
@@ -186,6 +204,8 @@ function ancientRelief(K,layout){
  const p=[xx-.13,cy+.15,front-.14,xx+.13,cy+.15,front-.14,xx,cy+.41,front-.07,xx,cy-.14,front-.19,xx-.18,cy-.09,front-.05,xx+.18,cy-.09,front-.05],ix=[0,2,1,0,1,3,0,3,4,1,5,3,3,5,4];K.custom('beveled relief nose',p,ix,mat.stone,root);
  K.tube('smile carved in aged stone',[[xx-.38,cy-.38,front-.11],[xx-.19,cy-.43,front-.14],[xx+.13,cy-.43,front-.13],[xx+.36,cy-.36,front-.11]],.045,mat.rockDark,root,{sides:7});
  stoneBlock(K,'flared weathered top cornice',x,y+3.15,z,3.22,.27,1.03,mat.stone,root,.08);
+ stoneBlock(K,'layered carved lintel band',x,y+3.34,z+.025,3.42,.16,1.06,mat.stoneLight,root,.06);
+ for(let i=0;i<7;i++)stoneBlock(K,'individual recessed lintel ornament',x+(i-3)*.43,y+3.17,z-.55,.22,.16,.09,mat.rock,root,.04);
  for(let i=0;i<7;i++){const vx=x+(i-3)*.46,top=y+3.30,zz=z-.42;K.vine([[vx,top,zz],[vx+.07,top-.37,zz-.14],[vx-.07,top-.74,zz-.16],[vx+.11,top-1.15-r()*.32,zz-.15]],{seed:99+i,leafSize:.20});}
 }
 function pool(K,layout){
@@ -214,7 +234,7 @@ function roofPanel(K,p,x,y,z,w,d,rise,{material=K.mat.thatch,layers=true}={}){
   if(layers){
    for(let j=0;j<n;j++){const t=(j+.5)/n,xx=x+side*dx*t,yy=y+rise*(1-t)+.10*Math.sin(t*Math.PI)+.025,pts=[];
     for(let k=0;k<8;k++){let s=k/7;pts.push([xx+.014*Math.sin(k*3),yy+.02*Math.sin(k*1.6+j),z-d/2+d*s]);}
-    K.tube('layered thatch woven roof course',pts,.032,j%3===0?K.mat.woodDark:K.mat.rope,p,{sides:6});
+    K.tube('layered thatch woven roof course',pts,.032,j%3===0?K.mat.thatch:K.mat.rope,p,{sides:6});
    }
   }
   K.tube('overhanging carved eave',[[x+side*dx,y,z-d/2],[x+side*dx,y-.02,z+d/2]],.095,K.mat.woodDark,p,{sides:8});
