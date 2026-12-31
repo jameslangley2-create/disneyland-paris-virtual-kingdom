@@ -91,8 +91,8 @@ import {room as lobbyRoom,roomSpawn,lobbyReturn,lobbyEntry,lobbyBlocks,lobbyEntr
 import { finishEsplanade } from "./esplanade-materials.js?v=iosfront1";
 import {getLanyardVisible,setLanyardVisible} from "./models/guest/rigged/actor.js?v=1";
 import {createExplorer,prepareClassic} from "./avatar.js?v=vintage1";
-import {parkNews,recentParkNews,phoebeReleaseDialogue} from "./models/esplanade/park-news.js?v=vistas-0045";
-import {pavilionClock,newsPoster,standards} from "./models/esplanade/details.js?v=vistas-0045";
+import {parkNews,recentParkNews,phoebeReleaseDialogue} from "./models/esplanade/park-news.js?v=trading2";
+import {pavilionClock,newsPoster,standards} from "./models/esplanade/details.js?v=trading2";
 import {amongFlowers} from "./models/esplanade/court.js";
 import {buildAdvertisingBoards,advertisingBlocks,advertisingCameraRadius} from "./models/esplanade/advertising.js?v=remixed-0036";
 import {buildFountain,fountainRadius} from "./models/esplanade/fontaine.js?v=qol-0041";
