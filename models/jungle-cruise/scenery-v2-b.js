@@ -148,7 +148,7 @@ export function buildSceneB(scene,name,options={}){
    let a=i*TAU/segs,r=j/steps,xx=x+Math.cos(a)*radius*r,zz=z+Math.sin(a)*radius*.73*r;
    p.push(xx,.009,zz);uv.push(.5+.5*Math.cos(a)*r,.5+.5*Math.sin(a)*r);
    cols.push(1,1,1,.54*Math.pow(1-r,1.6));
-   if(i){let k=1+(j-1)*(segs+1)+i;if(j===1)idx.push(0,k,k-1);else idx.push(k-segs-2,k,k-1,k-segs-2,k-segs-1,k);}
+   if(i){let k=1+(j-1)*(segs+1)+i;if(j===1)idx.push(0,k-1,k);else idx.push(k-segs-2,k-1,k,k-segs-2,k,k-segs-1);}
   }
   const mesh=custom("warm reflected light on river",p,idx,m,root,uv,cols);mesh.hasVertexAlpha=true;mesh.receiveShadows=false;mesh.metadata={noBatch:true,noShadow:true};mesh.alphaIndex=6;
  }
@@ -292,7 +292,7 @@ void main(){vec2 uv=vUV;float v=uv.y-time*.78;float warp=N(vec2(uv.x*5.,v*6.));f
  }
  function pavingPatch(x,z,w,d){
   const pp=[x,outerY(x,z)+.038,z],ix=[],uv=[x*.31,z*.31],cc=[1,1,1,.98],N=6,C=30;
-  for(let j=1;j<=N;j++)for(let i=0;i<=C;i++){const a=i/C*TAU,r=j/N,rag=1+.11*Math.sin(a*3+x)+.09*Math.cos(a*7+z),xx=x+Math.cos(a)*w*.5*r*rag,zz=z+Math.sin(a)*d*.5*r*rag;pp.push(xx,outerY(xx,zz)+.038,zz);uv.push(xx*.31,zz*.31);cc.push(1,1,1,Math.min(1,(1-r)*4.2));if(i){let k=1+(j-1)*(C+1)+i;if(j===1)ix.push(0,k,k-1);else ix.push(k-C-2,k,k-1,k-C-2,k-C-1,k);}}
+  for(let j=1;j<=N;j++)for(let i=0;i<=C;i++){const a=i/C*TAU,r=j/N,rag=1+.11*Math.sin(a*3+x)+.09*Math.cos(a*7+z),xx=x+Math.cos(a)*w*.5*r*rag,zz=z+Math.sin(a)*d*.5*r*rag;pp.push(xx,outerY(xx,zz)+.038,zz);uv.push(xx*.31,zz*.31);cc.push(1,1,1,Math.min(1,(1-r)*4.2));if(i){let k=1+(j-1)*(C+1)+i;if(j===1)ix.push(0,k-1,k);else ix.push(k-C-2,k-1,k,k-C-2,k,k-C-1);}}
   const q=custom("irregular surviving ancient flagstones",pp,ix,paving,root,uv,cc);q.hasVertexAlpha=true;q.receiveShadows=false;q.metadata={noBatch:true,noShadow:true};
  }
  // Natural elevation behind animal beaches and footpaths. These softly
@@ -303,7 +303,7 @@ void main(){vec2 uv=vUV;float v=uv.y-time*.78;float warp=N(vec2(uv.x*5.,v*6.));f
   for(let j=1;j<=N;j++)for(let i=0;i<=C;i++){const a=i/C*TAU,r=j/N,rag=1+.09*Math.sin(a*3+x)+.065*Math.cos(a*7+z),xx=x+Math.cos(a)*rx*r*rag,zz=z+Math.sin(a)*rz*r*rag;
    let high=h*Math.pow(Math.max(0,1-r*r),1.65)*(1+.13*Math.sin(a*4+x)*r),yy=outerY(xx,zz)+high-.025*r*r;
    pp.push(xx,yy,zz);uv.push(xx*.31,zz*.31);let shade=.94+.12*(1-r)+.055*Math.sin(a*3+r*4+x);cc.push(shade,shade,shade,1);
-   if(i){let k=1+(j-1)*(C+1)+i;if(j===1)ix.push(0,k,k-1);else ix.push(k-C-2,k,k-1,k-C-2,k-C-1,k);}}
+   if(i){let k=1+(j-1)*(C+1)+i;if(j===1)ix.push(0,k-1,k);else ix.push(k-C-2,k-1,k,k-C-2,k,k-C-1);}}
   return custom("soft raised natural bank relief",pp,ix,moundMat,root,uv,cc);
  }
  function buildBankRelief(){
@@ -404,7 +404,7 @@ void main(){vec2 uv=vUV;float v=uv.y-time*.78;float warp=N(vec2(uv.x*5.,v*6.));f
  }
  function buildTemple(){
   // Tiered plinth with arcaded doorway, crumbling flanks and warm sconces.
-  const tx=17.6,baseZ=Z(tx,1,7.5),p=group("Forbidden Temple - stepped sanctuary",tx,Y(tx,baseZ),baseZ);p.scaling.setAll(.88);
+  const tx=17.6,baseZ=Z(tx,1,7.5),p=group("Forbidden Temple - stepped sanctuary",tx,Y(tx,baseZ),baseZ);p.scaling.setAll(.88);k.shadeStamp(tx+.35,baseZ+.25,5.0,3.75,.30);
   for(let j=0;j<4;j++){
    const w=10.0-j*.68,d=6.5-j*.50,y=.27+j*.36;
    block("temple-stepped-terrace",0,y,.15,w,.38,d,j%3,p);
@@ -469,7 +469,7 @@ void main(){vec2 uv=vUV;float v=uv.y-time*.78;float warp=N(vec2(uv.x*5.,v*6.));f
    Anim(t=>fs.forEach(([f,sy],i)=>f.scaling.y=sy*(.77+.22*Math.sin(t*.014+i)+.11*Math.cos(t*.029+i*2))));
   }
   // Broken near-bank wall fragments and fallen engraved pillars; keep low.
-  for(let i=0;i<5;i++){const x=3+i*6.6,z=Z(x,-1,4.15),yy=Y(x,z);let q=block("fallen temple stone",x,yy+.23,z,.95,.44,.64,i);q.rotation.y=.31*i;q.rotation.z=(i%2?1:-1)*.16;for(let j=0;j<3;j++){let xx=x+(j-1)*.69,zz=z-.30+.11*Math.sin(j*3+i),q=block("scattered eroded ruin block",xx,Y(xx,zz)+.15,zz,.61,.27,.5,(i+j)%5);q.rotation.y=.3*Math.sin(i*4+j);q.rotation.z=.09*Math.sin(j+i);}if(i%2===0){k.plant(x+.3,z-.4,.55,{y:Y(x+.3,z-.4),type:"fern",leaves:5});k.vine([[x,yy+.48,z],[x+.37,yy+.3,z-.34],[x+.65,yy+.03,z-.50]],{seed:seed+i,leafSize:.29});}}
+  for(let i=0;i<5;i++){const x=3+i*6.6,z=Z(x,-1,4.15),yy=Y(x,z);k.shadeStamp(x,z,1.32,.78,.22);let q=block("fallen temple stone",x,yy+.23,z,.95,.44,.64,i);q.rotation.y=.31*i;q.rotation.z=(i%2?1:-1)*.16;for(let j=0;j<3;j++){let xx=x+(j-1)*.69,zz=z-.30+.11*Math.sin(j*3+i),q=block("scattered eroded ruin block",xx,Y(xx,zz)+.15,zz,.61,.27,.5,(i+j)%5);q.rotation.y=.3*Math.sin(i*4+j);q.rotation.z=.09*Math.sin(j+i);}if(i%2===0){k.plant(x+.3,z-.4,.55,{y:Y(x+.3,z-.4),type:"fern",leaves:5});k.vine([[x,yy+.48,z],[x+.37,yy+.3,z-.34],[x+.65,yy+.03,z-.50]],{seed:seed+i,leafSize:.29});}}
   // Temple flagstone clearing in front of portal.
   const pathZ=Z(tx,-1,4.4);
   for(let i=0;i<12;i++){const x=tx-5.6+i*.98,z=pathZ+.30*Math.sin(i*.8),y=Y(x,z);const tile=block("broken riverside paving slab",x,y+.06,z,.89,.095,.75,i%5);tile.rotation.y=.10*Math.sin(i);}
@@ -522,7 +522,7 @@ void main(){vec2 uv=vUV;float v=uv.y-time*.78;float warp=N(vec2(uv.x*5.,v*6.));f
  function buildCamp(){
   // Expedition encampment on positive-z bank, visible below the canopies.
   const x=10.8,z=Z(x,1,5.05),yy=Y(x,z),p=group("Explorer expedition camp",x,yy,z);
-  groundPatch("camp weathered clearing",x,z,8.1,4.3,ochre);
+  groundPatch("camp weathered clearing",x,z,8.1,4.3,ochre);k.shadeStamp(x-.9,z+.1,4.1,2.25,.25);
   tent(p,-1.65,0,4.0,3.4,2.75,.10,.05);
   tent(p,2.6,1.45,2.5,2.7,1.90,-.17,.15);
   // Folding field table with map, camp stool and trunks.
@@ -615,7 +615,7 @@ void main(){vec2 uv=vUV;float v=uv.y-time*.78;float warp=N(vec2(uv.x*5.,v*6.));f
   for(let j=0;j<(compact?22:37);j++){const x=-2+j*36/(compact?21:36),side=j%2?1:-1,z=Z(x,side,3.0+.44*Math.sin(j*4)),y=Y(x,z),size=.50+rng()*.44;grassTuft(x,y,z,size,true);if(j%4===1)outerBush(x+.35,z+side*.27,size*.57,true);if(j%5===0)k.rock(x-.26,y+.10,z,.41+rng()*.33,{height:.57,width:1.08,depth:.82,moss:false,material:warm[j%3],seed:seed+j*81});}
   // Fallen expedition equipment, trunk stacks, torn canvas and an old
   // wheelbarrow cart on the far bank (asymmetrical original reconstruction).
-  const x=18.4,z=Z(x,1,7.2),p=group("Lost Safari Party abandoned trail",x,Y(x,z),z);
+  const x=18.4,z=Z(x,1,7.2),p=group("Lost Safari Party abandoned trail",x,Y(x,z),z);k.shadeStamp(x+.2,z+.8,3.65,2.6,.25);
   // Large sandstone arch framing a dark, overgrown recess.
   for(let j=0;j<11;j++){
    const a=j*PI/10,xx=2.10*Math.cos(a),yy=.66+2.04*Math.sin(a),q=k.rock(xx,yy,1.18,1,{height:.51+(j%2)*.07,width:.51+(j%3)*.025,depth:.67,moss:false,material:warm[j%3],parent:p,seed:seed+j*31});q.rotation.z=.14*Math.sin(j*2);

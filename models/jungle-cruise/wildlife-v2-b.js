@@ -103,13 +103,13 @@ export function createWildlifeB(scene,species,{quality=1,id="wildlife",variant="
  }
  function cat(kind){
   const isLion=kind==="lion",isHyena=kind==="hyena",isTiger=kind==="tiger";
-  const size=isHyena?.75:1;
-  const base=isTiger?M("tiger-pattern","#ffffff",{texture:"tiger"}):isHyena?M("hyena-pattern","#fff6dc",{texture:"hyena"}):M("lion-tawny","#c4aa78",{texture:"fur"});
+  const size=isHyena?.83:1;
+  const base=isTiger?M("tiger-pattern","#ffffff",{texture:"tiger"}):isHyena?M("hyena-pattern","#fff6dc",{texture:"hyena"}):M("lion-tawny","#a98954",{texture:"fur"});
   const pale=isHyena?M("hyena-throat","#ba9e7a"):M("cream-cat-belly","#eee0bc");
   const darkFur=isTiger?M("tiger-ear-black","#342a23"):M("lion-mane-dark","#624328");
   const muzzle=isLion?M("lion-muzzle","#e4c895"):isTiger?M("tiger-white","#f3e9d5"):M("hyena-smoky-muzzle","#7d6657");
-  const y=isHyena?.60:.75;
-  const hy=isHyena?.83:1;
+  const y=isHyena?.62:.75;
+  const hy=isHyena?.72:1;
   const ka=[[-.88*size,y-.035,.025,.032],[-.77*size,y-.026,.18*hy,.17],[-.53*size,y-.022,.253*hy,.229],[-.24*size,y-.005,.246,.248], [.05*size,y+.01,.240,.236],[.33*size,y+.058,.306,.270],[.52*size,y+.12,.295,.229],[.68*size,y+.14,.177,.156],[.755*size,y+.14,.075,.075]];
   loftX("continuous cat flank, chest and haunch skin",ka,base,body,{uvScale:1,rough:.025});
   // A broad smooth cream belly patch follows the body's lower curvature.
@@ -121,7 +121,7 @@ export function createWildlifeB(scene,species,{quality=1,id="wildlife",variant="
   for(let s of [-1,1]){
    ell("whisker cheek",.31*size,-.044,s*.11,.26*size,.20,.20,muzzle,head,13);
    detailEye(head,.24*size,.100,s*.165,.047);
-   ear(head,.005,.205,s*.132,.16*size,.205,.16,base,pink,s*.15);
+   ear(head,isLion?.09:.005,isLion?.31:isHyena?.24:.205,s*(isLion?.22:.132),.16*size,isHyena?.245:.205,isHyena?.19:.16,base,pink,s*.15);
    ell("ear dark outer spot",-.008,.246,s*.152,.12,.12,.08,darkFur,head,9);
    if(!compact){for(let i=0;i<3;i++)tube("short curved whisker",[[.40*size,-.046+i*.025,s*.105],[.45*size,-.052+i*.035,s*(.18+i*.017)]],.008,ivory,head,null,5);}
   }
@@ -138,7 +138,7 @@ export function createWildlifeB(scene,species,{quality=1,id="wildlife",variant="
    // not a flat texture: light sienna and umber sculpted curls.
    const mane=M("lion-mane-gold","#88623e",{texture:"mane"});
    const maneDark=M("lion-mane-shadow","#63472e",{texture:"mane"});
-   loftX("continuous carved lion mane ruff",[[-.40,-.02,.055,.06],[-.28,-.035,.27,.25],[-.16,-.045,.425,.350],[-.025,-.018,.461,.387],[.105,.013,.36,.303],[.19,.045,.255,.211],[.245,.01,.02,.03]],mane,head,{steps:compact?18:33,sides:compact?18:28,rough:.12,shade:.09});
+   loftX("continuous carved lion mane ruff",[[-.40,-.02,.055,.06],[-.28,-.035,.27,.25],[-.16,-.045,.425,.350],[-.025,-.018,.461,.387],[.085,.013,.35,.295],[.145,.045,.235,.193],[.195,.01,.02,.03]],mane,head,{steps:compact?18:33,sides:compact?18:28,rough:.12,shade:.09});
    // Tapered locks flowing downward follow the ruff silhouette, instead of
    // a ring of separate spherical balls; each crosses the continuous mane.
    for(let i=0;i<(compact?8:13);i++){
@@ -155,6 +155,7 @@ export function createWildlifeB(scene,species,{quality=1,id="wildlife",variant="
   }
   tail=node("tail-root",-.75*size,y+.03,0);
   if(isTiger)loftPath("continuous ringed tiger tail",[[0,0,0,.080,.080],[-.27,.06,.08,.071,.071],[-.53,.16,.16,.058,.058],[-.70,.28,.20,.045,.045],[-.75,.39,.15,.025,.025],[-.755,.41,.15,.006,.006]],base,tail,{steps:compact?16:28,sides:10,uvScale:.52});
+  else if(isHyena){loftPath("short sloping hyena tail",[[0,0,0,.07,.065],[-.12,-.095,.025,.068,.061],[-.25,-.19,.04,.051,.046],[-.31,-.28,.035,.015,.018]],base,tail,{steps:compact?10:18,sides:10,uvScale:.35});ell("dark hyena tail brush",-.28,-.25,.035,.14,.17,.12,darkFur,tail,10);}
   else{
    tube("long sinewy cat tail",[[0,0,0],[-.18,.07,.08],[-.38,.12,.14],[-.57,.30,.13]],.054,base,tail,[.069,.049,.042,.038],8);
    ell("tail-tip tuft",-.59,.30,.13,.23,.16,.15,darkFur,tail,10);
