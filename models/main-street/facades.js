@@ -7,6 +7,7 @@ import {buildMotorsExterior} from '../motors/exterior.js?v=motors1';
 import {mainStreetBuildings} from './facade-layout.js?v=1';
 import {OPEN_SHOP_IDS,buildOpenShopfront,scaleStreetFacadeVertices} from "../shopfront/display.js?v=motors1";
 import {makeDetailTextures} from './surface-detail.js?v=1';
+import {createEmporiumFacadeArt} from './emporium-facade-art.js?v=1';
 import {createVictorianArchitecturalKit} from './architecture-kit.js?v=1';
 import {createVictorianMaterialAssets,glazingUV,glazingVariant} from './victorian-materials.js?v=1';
 export function buildMainStreetFacades(scene,shadows,{enhancedArchitecture=false,richMaterials=false,architecturalLighting=false}={}){
@@ -26,6 +27,18 @@ export function buildMainStreetFacades(scene,shadows,{enhancedArchitecture=false
  for(const [kind,level] of [['paint',.34],['brick',.56]]){const maps=makeDetailTextures(scene,kind,{compact:detailCompact});const m=material(kind,maps.diffuse);if(maps.bump){m.bumpTexture=maps.bump;m.bumpTexture.level=level;}}
  material('roof',texture('street-slate','slate'));
  material('plain');material('metal');material('fabric');material('lamp');material('glass',texture('street-glazing','glass',128));material('display',texture('street-glazing-shop-display','display',128));
+ // James's supplied Paris marquee restored as one small shared original
+ // texture. Both gold lettering and painted fascia sample this same image.
+ const emporiumMarquee=material('emporiumMarquee'),emporiumLetter=material('emporiumLetter'),emporiumGlass=material('emporiumGlass');
+ emporiumMarquee.emissiveColor.set(.12,.09,.07);emporiumLetter.emissiveColor.set(.19,.13,.04);
+ emporiumLetter.specularColor.set(.24,.18,.08);emporiumLetter.specularPower=48;
+ emporiumGlass.emissiveColor.set(.11,.13,.14);emporiumGlass.specularColor.set(.21,.29,.26);emporiumGlass.specularPower=52;
+ let emporiumTexture;
+ const fallbackEmporium=()=>{emporiumMarquee.diffuseTexture=null;emporiumLetter.diffuseTexture=null;emporiumMarquee.diffuseColor.copyFrom(B.Color3.FromHexString('#bd5266'));emporiumLetter.diffuseColor.copyFrom(B.Color3.FromHexString('#dabc6a'));emporiumMarquee.transparencyMode=B.Material.MATERIAL_OPAQUE;};
+ emporiumTexture=new B.Texture(new URL('./emporium-marquee.webp?v=1',import.meta.url).href,scene,false,true,B.Texture.TRILINEAR_SAMPLINGMODE,undefined,fallbackEmporium);
+ emporiumTexture.wrapU=emporiumTexture.wrapV=B.Texture.CLAMP_ADDRESSMODE;emporiumTexture.hasAlpha=true;emporiumTexture.anisotropicFilteringLevel=compact?1:4;
+ emporiumMarquee.diffuseTexture=emporiumTexture;emporiumLetter.diffuseTexture=emporiumTexture;
+ emporiumMarquee.useAlphaFromDiffuseTexture=true;emporiumMarquee.transparencyMode=B.Material.MATERIAL_ALPHATEST;emporiumMarquee.alphaCutOff=.35;
  // Keep the random sequence used for existing planted details identical.
  // Replace the old diffuse textures only after their original generation.
  const authentic=richMaterials?createVictorianMaterialAssets(scene,{compact:detailCompact}):null;
@@ -110,7 +123,7 @@ export function buildMainStreetFacades(scene,shadows,{enhancedArchitecture=false
  const color=c=>{if(!colorCache.has(c))colorCache.set(c,B.Color3.FromHexString(c));return colorCache.get(c);};
  function bucket(k){const key=group+'-'+k;if(!groups.has(key))groups.set(key,{k,p:[],n:[],uv:[],c:[],i:[]});return groups.get(key);}
  function addColor(b,c,shade=1){const q=color(c);
-  if(activeLight){const i=b.p.length-3,j=b.n.length-3,a=facadeAmbientFactor({x:b.p[i],y:b.p[i+1],z:b.p[i+2],nx:b.n[j],ny:b.n[j+1],nz:b.n[j+2],kind:b.k,...activeLight});shade*=a;if(a<.995)shadedVertices++;}
+  if(activeLight){const i=b.p.length-3,j=b.n.length-3,a=facadeAmbientFactor({x:b.p[i],y:b.p[i+1],z:b.p[i+2],nx:b.n[j],ny:b.n[j+1],nz:b.n[j+2],kind:b.k==='emporiumMarquee'||b.k==='emporiumLetter'?'sign':b.k,...activeLight});shade*=a;if(a<.995)shadedVertices++;}
   b.c.push(q.r*shade,q.g*shade,q.b*shade,1);}
  function append(k,src,at,scale,quat,hue,shade=1){const b=bucket(k),start=b.p.length/3,m=B.Matrix.FromQuaternionToRef(quat,new B.Matrix()),vv=new V(),nn=new V(),out=new V();
   for(let j=0;j<src.positions.length;j+=3){vv.set(src.positions[j]*scale[0],src.positions[j+1]*scale[1],src.positions[j+2]*scale[2]);V.TransformCoordinatesToRef(vv,m,out);const x=out.x+at[0],y=out.y+at[1],z=out.z+at[2];b.p.push(x,y,z);nn.set(src.normals[j]/scale[0],src.normals[j+1]/scale[1],src.normals[j+2]/scale[2]);V.TransformNormalToRef(nn,m,out);out.normalize();b.n.push(out.x,out.y,out.z);
@@ -147,6 +160,7 @@ export function buildMainStreetFacades(scene,shadows,{enhancedArchitecture=false
  const rectPts=(u,y,w,h)=>[[u-w/2,y-h/2],[u+w/2,y-h/2],[u+w/2,y+h/2],[u-w/2,y+h/2]];
  function archPts(u,y,w,h){const r=Math.min(w*.5,h*.43),base=y+h/2-r,p=[[u-w/2,y-h/2],[u+w/2,y-h/2],[u+w/2,base]];for(let j=1;j<=12;j++){const a=j*Math.PI/12;p.push([u+w*.5*Math.cos(a),base+r*Math.sin(a)]);}return p;}
  const architecture=enhancedArchitecture?createVictorianArchitecturalKit({box,quad,polygon,rod,ball,rectPts,archPts,compact}):null;
+ const emporiumArt=createEmporiumFacadeArt({box,ball,cyl,rod,polygon,quad,rectPts,frame,compact});
  function window(f,b,u,y,w,h,d=.10,arched=false,sash=true){if(architecture){architecture.windowReveal(f,b,u,y,w,h,d,arched,sash);return;}const points=arched?archPts:rectPts;
   polygon(f,'plain',b.trim,points(u,y,w+.12,h+.14),d);polygon(f,'glass',glassTint,points(u,y,w-.12,h-.14),d+.016);
   if(sash){box(f,'plain',b.trim,u,y-.06,d+.036,.046,h-.22,.038);box(f,'plain',b.trim,u,y-.08,d+.037,w-.15,.045,.042);}
@@ -210,7 +224,7 @@ export function buildMainStreetFacades(scene,shadows,{enhancedArchitecture=false
    box(f,'stone',b.trim,0,.19,.07,w-.02,.22,.11);box(f,'stone',b.trim,0,3.35,.09,w-.03,.20,.19);box(f,'plain',b.trim,0,3.54,.12,w-.02,.17,.19);
    buildOpenShopfront(scene,root,{id:b.id,x:f.x,z:f.z,yaw:f.yaw,width:w,doorW,doorTop:2.59,plateY:2.73,doorDepth:open?1.82:.72,windowOnly:!open});
    if(!open)portal(f,b,0,doorW,2.68,.075);
-   sign(f,id,0,3.12,Math.min(w-.65,4.75),.53,.20);
+   if(b.id==='emporium'&&!sideWall)emporiumArt.windows(f,w);else sign(f,id,0,3.12,Math.min(w-.65,4.75),.53,.20);
    return;
   }
   const top=3.55;box(f,'plain',b.accent,0,1.75,-.01,w-.04,3.43,.075);box(f,'stone',b.trim,0,.19,.07,w-.02,.22,.11);box(f,'stone',b.trim,0,3.35,.09,w-.03,.20,.19);box(f,'plain',b.trim,0,3.54,.12,w-.02,.17,.19);
@@ -243,7 +257,7 @@ export function buildMainStreetFacades(scene,shadows,{enhancedArchitecture=false
   if(opts.porch==='none'||sideWall)return;const upper=opts.porch==='double'?6.88:3.69,depth=.85;
   box(f,'stone',b.trim,0,upper+.04,.48,w-.07,.16,.89);box(f,'plain',b.trim,0,upper+.17,.52,w-.06,.10,.95);
   box(f,'plain',b.trim,0,upper-.19,.88,w-.04,.24,.12);
-  const n=Math.max(2,Math.round(w/1.75));for(let j=0;j<=n;j++){const u=-w/2+.14+j*(w-.28)/n;if(Math.abs(u)>.70)post(f,b,u,depth,.20,upper-.34);if(opts.porch==='double')post(f,b,u,depth,3.57,6.58);
+  const n=Math.max(2,Math.round(w/1.75));for(let j=0;j<=n;j++){const u=-w/2+.14+j*(w-.28)/n;if(Math.abs(u)>.70)post(f,b,u,depth,.20,upper-.34);if(opts.porch==='double'&&b.id!=='emporium')post(f,b,u,depth,3.57,6.58);
    if(j<n){const v=-w/2+.14+(j+1)*(w-.28)/n,mid=(u+v)/2;
     if(architecture){architecture.verandahBay(f,b,u,v,upper,.86);if(opts.porch==='double')architecture.verandahBay(f,b,u,v,3.58,.86,true);}else{for(let k=1;k<=4;k++){const a=u+(v-u)*k/5;rod(f,'plain',b.trim,[mid,upper-.55,.88],[a,upper-.31,.88],.027,4);}
     if(opts.porch==='double')for(let k=1;k<=4;k++){const a=u+(v-u)*k/5;rod(f,'plain',b.trim,[mid,3.28,.88],[a,3.48,.88],.023,4);}}
@@ -251,6 +265,7 @@ export function buildMainStreetFacades(scene,shadows,{enhancedArchitecture=false
   }
   if(opts.porch==='balcony'||opts.porch==='double')balustrade(f,b,opts.porch==='double'?3.62:3.78,-w/2+.10,w/2-.10,.81);
   for(let j=0;j<n;j++){const u=-w/2+(j+.5)*w/n;ball(f,'lamp','#f4d8a1',u,Math.min(upper-.48,3.21),.63,.078,.108,.078);}
+  if(b.id==='emporium')emporiumArt.porchLace(f,b,w,depth,n,upper);
  }
  function dormers(f,b,w,top,opts){
   if(opts.roof!=='mansard')return;const n=Math.max(1,Math.min(3,Math.floor(w/2.75)));
@@ -349,12 +364,18 @@ export function buildMainStreetFacades(scene,shadows,{enhancedArchitecture=false
    }
    if(opts.porch==='double'||opts.porch==='balcony')balustrade(f,b,3.63,-wallw*.43,wallw*.43,.32);
   }
-  sign(f,sideId,0,3.0,Math.min(4.8,w-.7),.54,.135);
+  if(b.id==='emporium'){
+   emporiumArt.windows(f,w,true);emporiumArt.porchLace(f,b,wallw,.32,4,yTop-.21,true);
+   emporiumArt.horizontal(f,0,3.16,Math.min(4.85,w-.7),.70,.405);
+  }else sign(f,sideId,0,3.0,Math.min(4.8,w-.7),.54,.135);
  }
  function sidePlaque(f,b,u,id){sign(f,id,u,2.95,2.2,.47,.08);}
  // Architectural shell creation: preserve four contiguous blocks and solid
  // rear walls. Every element uses the shared building plan.
- for(const b of mainStreetBuildings){
+ for(const source of mainStreetBuildings){
+  // The landmark Emporium has the photographed honey-ochre cladding and
+  // ivory cast-iron veranda, without affecting adjacent shop colour schemes.
+  const b=source.id==='emporium'?{...source,base:'#e2bb84',trim:'#fff0d0',accent:'#a74447',roof:'#62675f'}:source;
   group=(b.side>0?'west':'east')+(b.z> -17?'-town':'-plaza');
   const opts=config[b.style],w=b.halfD*2-.075,top=opts.height,street=frame(b.side*14.05,b.z,-b.side*Math.PI/2),backD=-8.68,frontD=.0,dep=frontD-backD,mid=(frontD+backD)/2,clad=opts.brick?'brick':'paint';
   activeLight=architecturalLighting?{building:b,top,porch:opts.porch}:null;
@@ -369,6 +390,12 @@ export function buildMainStreetFacades(scene,shadows,{enhancedArchitecture=false
   box(street,'stone',b.trim,shift,top-.08,mid,bodyW,.16,dep+.045);
   if(b.corner){shell(street,clad,b.base,0,(top+3.4)/2,-.035,w,top-3.4,.07);}
   if(b.id==='motors')buildMotorsExterior(scene,root,{x:street.x,z:street.z,yaw:street.yaw,width:w});else groundFront(street,b,w,opts);upperFront(street,b,w,opts,top);porch(street,b,w,opts);
+  if(b.id==='emporium'){
+   // Mount on the lower veranda fascia rather than behind the posts; all
+   // depths remain inside the old collision footprint.
+   emporiumArt.horizontal(street,0,3.16,Math.min(w-.45,5.0),.72,.974);
+   emporiumArt.verticalBlade(street,w);emporiumArt.cornerChamfer();
+  }
   const roofFront=.25,roofBack=backD+.02;roofVolume(street,b,w+.015,roofBack,roofFront,top+.04,opts.rh,opts.roof);dormers(street,b,w,top,opts);
   if(opts.pediment)gable(street,b,0,top-.06,Math.min(w*.70,3.2),b.style==='harrington'?.66:.74,.16);
   if(b.style==='harrington')sign(street,'harrington-date',0,top+.20,1.05,.42,.34);
@@ -393,6 +420,6 @@ export function buildMainStreetFacades(scene,shadows,{enhancedArchitecture=false
   vertices+=b.p.length/3;triangles+=b.i.length/3;if(shadows&&['roof','brick','paint','stone'].includes(b.k))shadows.addShadowCaster(m);
   for(let j=0;j<b.p.length;j+=3){bounds.minX=Math.min(bounds.minX,b.p[j]);bounds.maxX=Math.max(bounds.maxX,b.p[j]);bounds.minZ=Math.min(bounds.minZ,b.p[j+2]);bounds.maxZ=Math.max(bounds.maxZ,b.p[j+2]);}
  }
- root.metadata={authored:true,detailPass:enhancedArchitecture?4:3,architecture:architecture?.counts??null,authoredVictorianMaterials:richMaterials,architecturalLighting,shadedVertices,authoredSurfaceDetail:true,authoredWindowThemes:Object.keys(themes).length,facades:mainStreetBuildings.length,openShopfronts:4,scenic3DDisplays:1,groundFloorScale:1.50,closedInteriors:true,staticBatches:groups.size,vertices,triangles,bounds,streetCrossing:'Flower/Market Street'};
+ root.metadata={authored:true,detailPass:enhancedArchitecture?4:3,architecture:architecture?.counts??null,authoredVictorianMaterials:richMaterials,architecturalLighting,shadedVertices,authoredSurfaceDetail:true,authoredWindowThemes:Object.keys(themes).length,emporiumArt:emporiumArt.counts,facades:mainStreetBuildings.length,openShopfronts:4,scenic3DDisplays:1,groundFloorScale:1.50,closedInteriors:true,staticBatches:groups.size,vertices,triangles,bounds,streetCrossing:'Flower/Market Street'};
  return root;
 }
