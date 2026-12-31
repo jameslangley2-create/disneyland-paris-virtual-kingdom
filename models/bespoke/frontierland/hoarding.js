@@ -35,8 +35,8 @@ export function buildHoarding(B,scene,parent,{compact=false,shadows=null}={}){
  const painted=new B.StandardMaterial('frontier-hoarding-paint',scene);painted.diffuseColor.set(1,1,1);painted.specularColor.set(.025,.025,.025);painted.emissiveColor.set(.06,.055,.043);painted.backFaceCulling=false;
  // Use authored, resolution-bounded SVG files; no remote fonts or images.
  // A static same-origin SVG decodes as a normal GPU texture.
- const texture=new B.Texture(new URL(compact?'./hoarding-art-compact.svg?v=1':'./hoarding-art.svg?v=1',import.meta.url).href,scene,compact,true,compact?B.Texture.BILINEAR_SAMPLINGMODE:B.Texture.TRILINEAR_SAMPLINGMODE);
- texture.wrapU=texture.wrapV=B.Texture.CLAMP_ADDRESSMODE;texture.anisotropicFilteringLevel=compact?2:4;painted.diffuseTexture=texture;art.material=painted;art.receiveShadows=true;
+ if(typeof document!=='undefined'){const texture=new B.Texture(new URL(compact?'./hoarding-art-compact.svg?v=1':'./hoarding-art.svg?v=1',import.meta.url).href,scene,compact,true,compact?B.Texture.BILINEAR_SAMPLINGMODE:B.Texture.TRILINEAR_SAMPLINGMODE);
+ texture.wrapU=texture.wrapV=B.Texture.CLAMP_ADDRESSMODE;texture.anisotropicFilteringLevel=compact?2:4;painted.diffuseTexture=texture;}else painted.diffuseColor=color(B,'#e6d8be');art.material=painted;art.receiveShadows=true;
  function post(x,z){box('post',x,H/2+.025,z,h.postWidth,H+.075,.23);box('postEdge',x-.036,H/2+.025,z+.127,.05,H+.075,.032);box('postBase',x,.115,z,.25,.23,.35);for(const y of [.42,H-.35])box('bolt',x,y,z+.137,.052,.052,.024);}
  for(let j=0;j<=h.panelCount;j++)post(-h.width/2+j*W,f+.015);
  // Two posts and solid painted returns each end prevent visible side gaps.
@@ -55,7 +55,7 @@ export function buildFrontierlandTeaser(scene,shadows,options={}){
  const ground=B.MeshBuilder.CreateBox('frontierland-construction-ground',{width:21.0,height:.26,depth:10.45},scene);ground.position.set(0,-.13,-1.05);ground.parent=root;ground.isPickable=false;ground.receiveShadows=true;
  const soil=new B.StandardMaterial('frontierland-construction-earth',scene);soil.diffuseColor=color(B,'#85735e');soil.specularColor.set(.02,.02,.02);ground.material=soil;
  root.metadata={closed:true,teaserOnly:true,placement:p,wall:wall.metadata,gateLoaded:false};
- root.gateLoading=loadGateway(B,scene,new URL('./fort-comstock-gateway.glb?v=1',import.meta.url),{parent:root,mirrorX:!scene.useRightHandedSystem}).then(result=>{
+ root.gateLoading=typeof document==='undefined'?Promise.resolve(false):loadGateway(B,scene,new URL('./fort-comstock-gateway.glb?v=1',import.meta.url),{parent:root,mirrorX:!scene.useRightHandedSystem}).then(result=>{
   if(root.isDisposed?.()||scene.isDisposed){result.root.dispose(false,true);return false;}
   for(const mesh of result.root.getChildMeshes()){mesh.isPickable=false;if(shadows)shadows.addShadowCaster(mesh);}
   root.metadata={...root.metadata,gateLoaded:true,gateTriangles:result.triangleCount,gateVertices:result.vertexCount};return true;
