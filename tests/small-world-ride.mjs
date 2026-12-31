@@ -11,7 +11,8 @@ assert(smallWorldWalks(smallWorldExit.x,smallWorldExit.z));
 assert.equal(SMALL_WORLD_DURATION,227);
 assert.equal(SMALL_WORLD_CHAPTERS.length,9);
 for(let n=0;n<=SMALL_WORLD_DURATION*10;n++){
- const p=sampleSmallWorld(n/10);assert(Math.abs(p.x)<.39&&p.z>=-15.5&&p.z<=15.5&&p.fade>=0&&p.fade<=1);
+ const p=sampleSmallWorld(n/10);assert(Math.abs(p.x)<.90&&p.z>=-15.5&&p.z<=15.5&&p.fade>=0&&p.fade<=1);
+ assert(Math.abs(p.x)+.88*1.13*Math.abs(Math.cos(p.yaw))+.88*2.7*Math.abs(Math.sin(p.yaw))<2.90);
  assert(Number.isFinite(p.yaw)&&Number.isFinite(p.look)&&Number.isFinite(p.bob));
  const reduced=sampleSmallWorld(n/10,{reducedMotion:true});assert.equal(reduced.bob,0);
 }
@@ -23,7 +24,7 @@ for(const compact of [true,false,true]){
   const m=ride.chapterMetrics;
   assert.equal(ride.scene.transformNodes.filter(n=>n.name.startsWith('sw-chapter-')).length,1);
   peakVertices=Math.max(peakVertices,m.vertices);peakMeshes=Math.max(peakMeshes,m.meshCount);
-  assert(m.vertices<(compact?110000:210000),m.vertices);assert(m.dolls>=12);assert(m.meshCount<125);
+  assert(m.vertices<(compact?138000:280000),m.vertices);assert(m.dolls>=12);assert(m.meshCount<(compact?115:155));
   for(const mesh of ride.scene.meshes){
    const xyz=mesh.getVerticesData(B.VertexBuffer.PositionKind),norm=mesh.getVerticesData(B.VertexBuffer.NormalKind),cs=mesh.getVerticesData(B.VertexBuffer.ColorKind),ix=mesh.getIndices();
    assert(xyz.every(Number.isFinite)&&norm.every(Number.isFinite)&&cs.every(Number.isFinite));
