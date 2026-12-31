@@ -130,6 +130,14 @@ Then visit http://localhost:8000.
 - Start in the arrival hub; approach the entrance and choose **Enter the Park**
 - Walk to the castle and the Emporium to discover them
 
+## Virtual Kingdom 0.5 — park visual refresh (Build 0046)
+
+- Main Street: authored architectural relief and window reveals, baked facade shadow shading, richer Victorian material details, original dimensional illuminated Emporium signs, bespoke Blender-authored Casey’s Corner storefront and canopy, and readable raised fascia signs.
+- Arrival: expanded station forecourt with 16.95m gate-to-station separation (previously 13.95m), paved width up to 33.6m (previously 21.6m), height-aware camera clearance and gradual recovery after the gates. Town Square flagstaff no longer obscures the aligned Main Street camera.
+- Fantasyland: compact sculptural foliage, original Snow White gilded sign and warm entry recess, original timed Queen cameo, richer cottage joinery and fractured mine scenery, and Small World regional lighting/material polish. Existing ride routes, timing and rewards are unchanged.
+- No new playable land. Existing accounts, economy, social systems and all Build 0045 Fireworks features remain intact.
+- Visual validation uses actual matched Babylon WebGL desktop and compact browser renders, an iPhone-sized Chromium full-game guest test (hotel visits and castle crossings), camera/navigation regressions and exact resource cleanup. Physical iPhone Safari testing remains outstanding.
+
 ## Virtual Kingdom 0.4 — visual transformation foundation
 
 - Directional daylight with a browser-sized shadow map and soft percentage-closer filtering
