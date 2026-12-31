@@ -163,7 +163,7 @@ export function buildSceneB(scene,name,options={}){
   for(let j=0;j<(compact?26:38);j++){
    const x=-3+j*38/(compact?25:37)+(rng()-.5)*.6, z=Z(x,side,.25+rng()*.5);
    if(j%4===0)k.rock(x,Y(x,z)+.05,z,.27+rng()*.37,{moss:true,seed:j+471});
-   else k.plant(x,z,.24+rng()*.22,{y:Y(x,z),seed:seed+j*17+side,type:j%3===0?"fern":"monstera"});
+   else k.plant(x,z,.24+rng()*.22,{y:Y(x,z),seed:seed+j*17+side,type:j%3===0?"fern":"monstera",leaves:j%3===0?(compact?4:7):null});
   }
   for(let j=0;j<(compact?17:26);j++){
    const x=-3+j*38/(compact?16:25)+(rng()-.5)*.9;
@@ -171,13 +171,13 @@ export function buildSceneB(scene,name,options={}){
    if(name==="safari"){if(j%3===0)acacia(x,z,.78+rng()*.30,side>0);}
    else if(side>0&&j%3===0)k.hardwood(x,z,.98+rng()*.38,{y:Y(x,z),seed:seed+j*31});
    else if(j%2===0)k.palm(x,z,(side>0?1.10:.68)+rng()*.29,{y:Y(x,z),seed:seed+j*51});
-   else k.plant(x,z,.55+rng()*.72,{y:Y(x,z),seed:seed+j*73,type:j%3===0?"banana":"monstera"});
+   else k.plant(x,z,.55+rng()*.72,{y:Y(x,z),seed:seed+j*73,type:j%3===0?"banana":"monstera",leaves:compact?5:null});
   }
   // Edge-to-bank clusters remain low and leave good shot lanes toward x≈3,7...
   for(let j=0;j<(compact?19:30);j++){
    const x=-2+j*36/(compact?18:29)+(rng()-.5)*.8, z=Z(x,side,3.7+rng()*1.2);
    if(j%5===0)k.rock(x,Y(x,z)+.06,z,.70+rng()*.7,{moss:name!=="safari",seed:seed+j});
-   else if(name!=="safari")k.plant(x,z,.48+rng()*.45,{y:Y(x,z),seed:seed+j*11,type:j%3===0?"fern":"monstera"});
+   else if(name!=="safari")k.plant(x,z,.48+rng()*.45,{y:Y(x,z),seed:seed+j*11,type:j%5===0?"fern":"monstera",leaves:j%5===0?(compact?4:6):null});
    if(name==="safari")grassTuft(x,Y(x,z),z,.35+rng()*.45,true);
   }
  }

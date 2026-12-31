@@ -29,7 +29,7 @@ export function createWildlifeB(scene,species,{quality=1,id="wildlife",variant="
  const body=new B.TransformNode("wildlife-pose-root",scene);body.parent=root;
  const scale=(variant==="calf"||variant==="young")?.74:1;
  root.scaling.setAll(scale);
- let head=null,tail=null,wing=[],legs=[],secondary=[],phase=(String(id).split("").reduce((s,c)=>s+c.charCodeAt(0),0)%73)/73*TAU;
+ let head=null,tail=null,wing=[],legs=[],earPivots=[],gorillaArms=[],phase=(String(id).split("").reduce((s,c)=>s+c.charCodeAt(0),0)%73)/73*TAU;
  const rigidNodes=[];
  const V=(x,y,z)=>new B.Vector3(x,y,z);
  const node=(n,x=0,y=0,z=0,p=body)=>{const q=new B.TransformNode(n,scene);q.parent=p;q.position.set(x,y,z);rigidNodes.push(q);return q;};
@@ -43,8 +43,10 @@ export function createWildlifeB(scene,species,{quality=1,id="wildlife",variant="
   ell("catchlight",x+.010,y+s*.25,z*1.030,s*.42,s*.42,s*.35,eyeWhite,p,7);
  }
  function ear(p,x,y,z,w,h,d,mt,inner,rz=0){
-  const e=ell("rounded pinna",x,y,z,w,h,d,mt,p,11);e.rotation.z=rz;
-  const a=ell("inner ear",x+.014,y,z*1.075,w*.65,h*.65,d*.34,inner,p,10);a.rotation.z=rz;
+  const pivot=node("independent ear pivot",x,y,z,p);pivot.rotation.z=rz;
+  ell("rounded pinna",0,0,0,w,h,d,mt,pivot,11);
+  ell("inner ear",.014,0,Math.sign(z)*Math.abs(z)*.075,w*.65,h*.65,d*.34,inner,pivot,10);
+  earPivots.push({p:pivot,sign:Math.sign(z)||1,rz});
  }
  function fourLegs(bodyType,long,frontY,hindY,span,w,mt,hoof,style){
   for(let i=0;i<4;i++){
@@ -187,7 +189,7 @@ export function createWildlifeB(scene,species,{quality=1,id="wildlife",variant="
    tube("curved gorilla forearm",[[.01,-.11,s*.06],[-.03,-.35,s*.13],[.15,-.65,s*.11],[.23,-.85,s*.10]],.13,fur,shoulder,[.16,.16,.12,.105],10);
    ell("knuckle walking hand",.265,-.92,s*.10,.28,.18,.24,skin,shoulder,12);
    for(let j=0;j<3;j++)ell("individual knuckles",.33,-.94,s*.10+(j-1)*.057,.12,.10,.07,palm,shoulder,8);
-   legs.push({p:shoulder,sign:s*.64});
+   legs.push({p:shoulder,sign:s*.64});gorillaArms.push({p:shoulder,sign:s});
    const hind=node("folded hindleg",-.29,.59,s*.21);
    ell("gorilla powerful thigh",-.07,-.11,s*.03,.35,.44,.32,fur,hind,13);
    tube("short bent lower limb",[[-.05,-.19,0],[-.17,-.38,.015],[.04,-.49,.029]],.12,fur,hind,[.15,.12,.105],9);
@@ -268,12 +270,20 @@ export function createWildlifeB(scene,species,{quality=1,id="wildlife",variant="
   body.scaling.set(.88+.12*emerge,.45+.55*emerge,.88+.12*emerge);
   const crouch=(1-emerge)*(species==="toucan"?.06:.12);
   body.position.y=-crouch+Math.sin(tt*3.0)*.012*emerge;
-  if(head){head.rotation.y=.125*Math.sin(tt*1.6+phase);head.rotation.z=.060*Math.sin(tt*1.9+phase*.6);}
-  if(tail){tail.rotation.y=.29*Math.sin(tt*2.5+phase);tail.rotation.z=.09*Math.cos(tt*1.9);}
+  // Each species has a readable silhouette gesture even at room scale:
+  // a curious bird's head tilt, browsing equids, alert cats, slow primates.
+  const headYaw=species==="toucan"?.34:species==="giraffe"?.21:species==="zebra"?.17:.125;
+  const headPitch=species==="toucan"?.15:species==="giraffe"?.069:species==="gorilla"?.105:.060;
+  if(head){head.rotation.y=headYaw*Math.sin(tt*(species==="toucan"?2.4:1.6)+phase);head.rotation.z=headPitch*Math.sin(tt*1.9+phase*.6);}
+  if(tail){tail.rotation.y=(species==="lion"||species==="tiger"?.43:.29)*Math.sin(tt*2.5+phase);tail.rotation.z=.09*Math.cos(tt*1.9);}
+  for(const ear of earPivots){const twitch=Math.pow(Math.max(0,Math.sin(tt*2.65+ear.sign*1.7)),8);ear.p.rotation.y=ear.sign*.15*twitch;ear.p.rotation.z=ear.rz+ear.sign*.12*twitch;}
   // Idle hoof/knuckle weight shifts, not constant running. Dynamic snapshot
   // sets locomotion if an animal is meant to walk.
   const gait=state.moving===true?.23:.034,omega=state.moving===true?5.2:2.1;
   for(const {p,sign} of legs)p.rotation.z=sign*gait*Math.sin(tt*omega);
+  // Periodic, subtle primate display: one arm raises and lowers rather than
+  // an implausible perpetual walk, preserving the bank/ground origin.
+  if(gorillaArms.length&&emerge>.8){const gesture=Math.pow(Math.max(0,Math.sin(tt*.9+phase)),8);for(const a of gorillaArms){a.p.rotation.z+=gesture*(a.sign<0?.65:.32);a.p.rotation.y=a.sign*gesture*.15;}}
   for(const {p,sign} of wing)p.rotation.x=sign*(state.flying?.50:.065)*Math.sin(tt*(state.flying?8.8:2.8)+phase);
  }
  return {root,height:heights[species]*scale,update,setPose:update,metrics:()=>{const ms=root.getChildMeshes();return{meshes:ms.length,vertices:ms.reduce((a,b)=>a+b.getTotalVertices(),0)};},dispose(){if(disposed)return;disposed=true;root.dispose(false,false);kit.release();}};
