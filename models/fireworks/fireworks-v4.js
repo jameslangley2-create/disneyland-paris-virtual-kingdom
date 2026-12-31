@@ -126,8 +126,8 @@ export function createCastleFireworksV4({
   const againButton=btn("Play again","fw-primary",()=>begin(true));againButton.hidden=true;
   const resultProgress=node("div","fw-result-progress");resultProgress.hidden=true;
   const replayStatus=node("p","fw-replay-status","");
-  const lobbyButton=btn("Back to rooftop","fw-secondary",()=>showMenu());lobbyButton.hidden=true;
-  const doneButton=btn("Return to castle","fw-secondary",()=>close());resultActions.append(retryButton,againButton,lobbyButton,doneButton);
+  const lobbyButton=btn("Back to rooftop","fw-secondary",async()=>{if(phase==="starting")await cancelMatchQueue();if(opened)showMenu();});lobbyButton.hidden=true;
+  const doneButton=btn("Return to castle","fw-secondary",()=>close()),replayCancel=btn("Leave match queue","fw-secondary",()=>cancelMatchQueue());replayCancel.hidden=true;resultActions.append(retryButton,againButton,replayCancel,lobbyButton,doneButton);
   resultCard.append(resultKicker,resultHeading,resultMedal,resultScore,node("span","fw-result-score-label","FINAL SCORE"),resultStats,resultReward,resultPin,resultProgress,replayStatus,resultActions);
   result.append(resultCard);
   const confirmBox=node("div","fw-confirm");confirmBox.hidden=true;
@@ -143,7 +143,7 @@ export function createCastleFireworksV4({
   layer.append(titlebar,menu,stage,result,intermission,confirmBox,pauseBox);host.append(layer);
 
   let progress=null,progressRevision=0,cooldownTimer=0,cooldownUntil=0;
-  let opened=false,phase="closed",revision=0,boardRevision=0,raf=0,observer=null,previousFocus=null;
+  let opened=false,phase="closed",queueReturnPhase="menu",revision=0,boardRevision=0,raf=0,observer=null,previousFocus=null;
   let softwareGraphics=false,lobbyScene=null,lobbyWalker=null,lobbyPosition=null,lobbyDoor=null,lobbyLoading=false,lobbyTried=false,lobbySerial=0,lobbyPlayers=1;
   let challenge=null,challengeWaves=[],scorer=null,scoreState=null,events=[],attempted=new Set(),elapsed=0,last=0,score=0,hits=0,flawless=0,selected=0,stageIndex=-1,waveIndex=-1,bursts=[],pointer=null,lastPalette=-1;
   let demo=false,demoBots=[],demoName="ParkGuest",practicePlayedWithRivals=false,matchClosedRounds=new Set(),lastRankSignature="";
@@ -552,13 +552,13 @@ export function createCastleFireworksV4({
     if(r===boardRevision)refreshBoard.disabled=false;
   }
   function showMenu(){
-    if(!opened)return;stopLoop();disposeVista();clearMatch();scorer=null;scoreState=null;challenge=null;challengeWaves=[];events=[];attempted.clear();bursts=[];demoBots=[];demo=false;phase="menu";menu.hidden=false;stage.hidden=true;result.hidden=true;confirmBox.hidden=true;pauseBox.hidden=true;intermission.hidden=true;cancelQueue.hidden=true;soloButton.hidden=!(matchTransport||previewOnly&&practiceRivals);soloButton.disabled=false;
+    if(!opened)return;stopLoop();disposeVista();clearMatch();scorer=null;scoreState=null;challenge=null;challengeWaves=[];events=[];attempted.clear();bursts=[];demoBots=[];demo=false;phase="menu";menu.hidden=false;stage.hidden=true;result.hidden=true;confirmBox.hidden=true;pauseBox.hidden=true;intermission.hidden=true;cancelQueue.hidden=true;replayCancel.hidden=true;soloButton.hidden=!(matchTransport||previewOnly&&practiceRivals);soloButton.disabled=false;
     preloadNightScenery().catch(()=>{});menuStatus.textContent="";startButton.disabled=false;startButton.textContent="PLAY";walkTip.textContent="Loading rooftop…";previewMode.hidden=!previewOnly||!!matchTransport||!practiceRivals;doorAction.hidden=true;details.hidden=true;layer.classList.add("fw-lobby-open");renderProgress();requestAnimationFrame(drawLobby);
   }
   const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
   function clearMatch(){clearTimeout(resultsPollTimer);resultsPollTimer=0;activeMatch=null;matchAnchor=null;matchConfirmed=[];matchSubmitted=-1;matchEpoch++;matchPollPending=false;checkpointPending=false;checkpointRetryAt=0;matchStatusText="";matchFailure=false;matchClosedRounds.clear();}
   async function cancelMatchQueue(){
-    queueGeneration++;const m=activeMatch;clearMatch();cancelQueue.hidden=true;startButton.disabled=false;soloButton.disabled=false;menuStatus.textContent="Left the multiplayer queue. No show reward or key was earned.";phase="menu";lobbyCount.textContent=String(lobbyPlayers);lobbyCountLabel.textContent=lobbyPlayers===1?"player on rooftop":"players on rooftop";
+    queueGeneration++;const m=activeMatch;clearMatch();cancelQueue.hidden=true;replayCancel.hidden=true;startButton.disabled=false;startButton.textContent="PLAY";soloButton.disabled=false;againButton.disabled=false;const message="Left the multiplayer queue. No show reward or key was earned.";phase=queueReturnPhase;menuStatus.textContent=message;replayStatus.textContent=phase==="results"?message:"";lobbyCount.textContent=String(lobbyPlayers);lobbyCountLabel.textContent=lobbyPlayers===1?"player on rooftop":"players on rooftop";
     if(m?.matchId)try{await matchTransport.leave(m.matchId,m.token);}catch{}
   }
   async function waitForMatch(initial,gen,fromResult=false){
@@ -571,7 +571,7 @@ export function createCastleFireworksV4({
       const n=Array.isArray(d.players)?d.players.filter(p=>p.status!=="left").length:1;
       const left=d.status==="scheduled"?Math.max(0,Math.ceil((Date.parse(d.startsAt)-Date.parse(d.serverNow))/1000)):Math.max(0,Math.ceil((Date.parse(d.joinDeadline)-Date.parse(d.serverNow))/1000));
       stateText(d.status==="scheduled"?"Match starts in "+(Number.isFinite(left)?left:5)+"s · "+n+" players":"Waiting for players · "+n+" / 8 · solo fallback in "+(Number.isFinite(left)?left:20)+"s");
-      lobbyCount.textContent=String(n);lobbyCountLabel.textContent="players queued";cancelQueue.hidden=false;
+      lobbyCount.textContent=String(n);lobbyCountLabel.textContent="players queued";cancelQueue.hidden=fromResult;replayCancel.hidden=!fromResult;
       await delay(650);if(!opened||gen!==queueGeneration)break;
       const at=now();d=await matchTransport.status(d.matchId);if(d?.matchId)applyMatchState(d,at);
     }
@@ -579,7 +579,7 @@ export function createCastleFireworksV4({
   }
   async function begin(fromResult=false,forceSolo=false){
     if(!opened||phase!==(fromResult?"results":"menu")||(fromResult&&againButton.disabled))return;
-    const priorPhase=phase,r=revision,gen=++queueGeneration;lobbyWalker?.stop();phase="starting";startButton.disabled=true;soloButton.disabled=true;startButton.textContent="PREPARING…";againButton.disabled=true;menuStatus.textContent="";replayStatus.textContent="";clearMatch();
+    const priorPhase=phase,r=revision,gen=++queueGeneration;queueReturnPhase=priorPhase;lobbyWalker?.stop();phase="starting";startButton.disabled=true;soloButton.disabled=true;startButton.textContent="PREPARING…";againButton.disabled=true;menuStatus.textContent="";replayStatus.textContent="";clearMatch();
     try{
       practice=previewOnly||!startRun;let data=null;demo=previewOnly&&!matchTransport&&practiceRivals&&!forceSolo&&(!fromResult||practicePlayedWithRivals);practicePlayedWithRivals=demo;
       if(matchTransport&&!forceSolo&&(isRanked()||previewOnly)){
@@ -606,7 +606,7 @@ export function createCastleFireworksV4({
       select(0);layer.dataset.mode=demo?"demo":joined?"match":"solo";brand.querySelector(".fw-kicker").textContent=previewOnly?(demo?"PRIVATE PLAYTEST · SIMULATED MATCH":"PRIVATE PLAYTEST · NO LIVE REWARDS"):"VIRTUAL KINGDOM · CASTLE GAMES";layer.focus({preventScroll:true});resize();createVista();last=now();paused=false;updateHud();updateBreak();draw();
       if(document.hidden&&!activeMatch){pauseClock();pauseBox.hidden=false;}raf=requestAnimationFrame(tick);
     }catch(error){if(opened&&r===revision&&gen===queueGeneration){phase=priorPhase;const msg="Could not start multiplayer. Try Solo Show or retry.";if(fromResult)replayStatus.textContent=msg;else menuStatus.textContent=msg;if(activeMatch?.matchId)try{await matchTransport?.leave(activeMatch.matchId,activeMatch.token);}catch{}clearMatch();}}
-    finally{if(opened&&r===revision&&gen===queueGeneration){startButton.disabled=false;soloButton.disabled=false;startButton.textContent="PLAY";againButton.disabled=false;cancelQueue.hidden=true;}}
+    finally{if(opened&&r===revision&&gen===queueGeneration){startButton.disabled=false;soloButton.disabled=false;startButton.textContent="PLAY";againButton.disabled=false;cancelQueue.hidden=true;replayCancel.hidden=true;}}
   }
   function refreshFinalStandings(){
     clearTimeout(resultsPollTimer);resultsPollTimer=0;
@@ -671,7 +671,7 @@ export function createCastleFireworksV4({
   }
   function close(){
     if(!opened)return;
-    const old=token,oldMatch=activeMatch,shouldAbort=!!old&&!completedLocal,shouldLeave=!!oldMatch&&!completedLocal;queueGeneration++;clearMatch();disposeVista();intermission.hidden=true;
+    const old=token,oldMatch=activeMatch,shouldAbort=!!old&&!completedLocal,shouldLeave=!!oldMatch&&(!completedLocal||phase==="starting");queueGeneration++;clearMatch();disposeVista();intermission.hidden=true;
     opened=false;revision++;boardRevision++;progressRevision++;clearInterval(cooldownTimer);cooldownTimer=0;stopLoop();disposeLobby();lobbyPosition=null;layer.classList.remove("fw-lobby-open");phase="closed";layer.hidden=true;token=null;challenge=null;challengeWaves=[];scorer=null;scoreState=null;demoBots=[];demo=false;events=[];attempted.clear();bursts=[];pointer=null;paused=false;completedLocal=false;submitting=false;
     if(oldMatch?.matchId&&shouldLeave)Promise.resolve().then(()=>matchTransport?.leave(oldMatch.matchId,oldMatch.token)).catch(()=>{});else if(!oldMatch&&shouldAbort&&abortRun)Promise.resolve().then(()=>abortRun(old)).catch(()=>{});
     onClose();if(previousFocus?.isConnected)previousFocus.focus?.({preventScroll:true});previousFocus=null;
