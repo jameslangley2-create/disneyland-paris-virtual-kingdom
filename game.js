@@ -58,7 +58,7 @@ import {fantasylandBounds,snowWhiteBuilding,snowWhiteEntrance,snowWhiteReturn,ne
 import {createSnowWhiteRideAsync} from "./models/snow-white/ride.js?v=parisactor7";
 import {buildCastlePlaza} from "./models/castle/plaza.js?v=iosfront1";
 import {castleApproachBlocks,castlePlazaBeds,castlePlazaBenches,castleBridge} from "./models/castle/plaza-layout.js?v=wide2";
-import {buildLandscapeGround,buildLandscapeBelts,landscapeCameraRadius} from "./models/park-landscape/landscape.js?v=phase2canopy";
+import {buildLandscapeGround,buildLandscapeBelts,landscapeCameraRadius} from "./models/park-landscape/landscape.js?v=visualrefresh1";
 import {buildPerimeter,atBoundary} from "./perimeter.js?v=2";
 import {buildDisneyVillage} from "./models/disney-village/village.js?v=staged2";
 import {buildVillageRoute} from "./models/disney-village/route.js?v=1";
@@ -679,7 +679,7 @@ function makeScene() {
   applySurface(red,scene,"surface-painted-red","#9d5144","grain",2,2);
   applySurface(cream,scene,"surface-painted-cream","#f0dfbd","grain",2,2);
   const ground = BABYLON.MeshBuilder.CreateGround("park-ground",{width:220,height:220},scene); ground.material=grass;
-  try{buildLandscapeGround(scene);buildLandscapeBelts(scene,"horizon",{compact,lowMemory:safeGraphics()});}catch(error){console.warn("Distant landscape unavailable",error);}
+  try{buildLandscapeGround(scene);buildLandscapeBelts(scene,"horizon",{compact,lowMemory:safeGraphics(),enhancedCanopies:true});}catch(error){console.warn("Distant landscape unavailable",error);}
   const plaza = BABYLON.MeshBuilder.CreateGround("plaza",{width:54,height:62},scene); plaza.position.y=.025; plaza.material=paving;
   const path = BABYLON.MeshBuilder.CreateGround("main-street",{width:22,height:112},scene); path.position.set(0,.04,38); path.material=paving;
   // Stone kerbs define the edges of the Main Street promenade.
@@ -1104,7 +1104,7 @@ for(const side of [-1,1]){
     try{fantasylandRoom.mainStreetPreview=buildMainStreetPortalPreview(scene);}catch(error){scene.getTransformNodeByName("main-street-portal-vista")?.dispose();console.warn("Main Street arch preview unavailable",error);}
 
   }
-  try{buildLandscapeBelts(scene,"front",{compact,village:!!village,lowMemory:safeGraphics()});}catch(error){console.warn("Park planting unavailable",error);}
+  try{buildLandscapeBelts(scene,"front",{compact,village:!!village,lowMemory:safeGraphics(),enhancedCanopies:true});}catch(error){console.warn("Park planting unavailable",error);}
   if(mainStreet)try{buildParkBoundaryFences(scene,shadows,!!castlePlaza);}catch(error){console.warn("Park perimeter detail fallback",error);}
   // Retain the former small castle only as a fallback.
   if(!parisCastle){
