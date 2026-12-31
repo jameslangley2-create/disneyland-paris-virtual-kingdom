@@ -1,7 +1,7 @@
 import {mountNightCastle,preloadNightCastle} from "./castle-night-loader.js?v=2";
 import {mountNightCarousel,preloadNightCarousel} from "./night-carousel-loader.js?v=1";
 import {paintCloudVeil} from './scenery-painter-v4.js?v=vmk4art';
-import {createV4LandScenery,LAND_SKIES,LAND_PALETTES} from "./land-scenery-v4.js?v=vmk4art";
+import {createV4LandScenery,LAND_SKIES,LAND_PALETTES} from "./land-scenery-v4.js?v=isle1";
 export function preloadNightScenery(){return Promise.allSettled([preloadNightCastle(),preloadNightCarousel()]);}
 export {preloadNightCastle};
 // Original live night-park scenery for Castle Fireworks. No external models,
@@ -9,7 +9,7 @@ export {preloadNightCastle};
 // the particle input layer remains the original deterministic 2D game.
 export const SHOW_VISTAS=Object.freeze([
  {name:'Fantasyland · Castle court',pos:[10,6.4,20],aim:[10,10.2,44]},
- {name:'Adventureland · Jungle falls',pos:[0,5.3,-23],aim:[0,23,48]},
+ {name:'Adventureland · Adventure Isle',pos:[0,5.3,-23],aim:[0,23,48]},
  {name:'Discoveryland · Space Mountain',pos:[5.3,5.0,-18],aim:[2.2,22,45]},
  {name:'Frontierland · Big Thunder Mountain',pos:[0,5.35,-25],aim:[0,25,49]},
  {name:'Grand finale · Castle balcony',pos:[0,9,-14],aim:[0,19,44]}

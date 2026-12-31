@@ -1,3 +1,4 @@
+import {buildAdventureIsleVista} from "./adventure-isle-v7.js?v=isle1";
 import {paintSurfaceMap} from './scenery-painter-v4.js?v=vmk4art';
 // Original Paris-inspired night scenes for the private V4 Fireworks show.
 // Separate actual world-space stage roots; only one is enabled at a time.
@@ -35,12 +36,14 @@ export function createV4LandScenery(B,scene,{compact=false,group,materials}){
    return m;
  }
  const defs={
-  jSoil:'#223536',jBank:'#34494b',jRock:'#dae3da',jCliff:'#354e55',jDark:'#182c26',jTrunk:'#554535',jCanopy:'#1d4736',jCanopyDeep:'#132f2d',jCanopyLight:'#3f6e49',jFrond:'#315d48',jFrondLight:'#589361',jStone:'#858b75',jStoneDark:'#4e6156',jStoneLight:'#a1aa90',jRoof:'#655342',jTrim:'#bb9764',jMoss:'#4d774b',jFern:'#3a6249',jPlank:'#665045',
+  jSoil:'#223536',jBank:'#34494b',jRock:'#dae3da',jCliff:'#354e55',jDark:'#182c26',jTrunk:'#554535',jCanopy:'#1d4736',jCanopyDeep:'#132f2d',jCanopyLight:'#3f6e49',jFrond:'#315d48',jFrondLight:'#589361',jStone:'#858b75',jStoneDark:'#4e6156',jStoneLight:'#a1aa90',jRoof:'#655342',jTrim:'#bb9764',jMoss:'#4d774b',jFern:'#3a6249',jPlank:'#665045',jShipHull:'#795139',jShipTrim:'#d0a56d',jShipRed:'#88513c',jSail:'#b8ac8a',jSailShadow:'#847864',jRig:'#504337',jSkullRelief:'#d2d9ce',
   dDark:'#2c2832',dBase:'#49414a',dStone:'#756458',dCopper:'#79614a',dCopperDeep:'#493a35',dCopperLight:'#b07e45',dTeal:'#3b625e',dTealDeep:'#264a50',dTealLight:'#58837e',dGold:'#b28b44',dIron:'#4f4857',dBrass:'#9c754c',dWood:'#4b4039',dLampStand:'#45434c',dPave:'#716056',dPaveDark:'#4c494b',dFlowerCoral:'#b56153',dFlowerViolet:'#826a96',dFlowerLeaf:'#476949',
   fSoil:'#4a3534',fCliff:'#e6d3bc',fShore:'#76503c',fRock:'#98613e',fBark:'#605041',fPine:'#263735',fPineLight:'#385247',fWood:'#68503c',fWoodLight:'#9b7951',fWoodDark:'#423c35',fWall:'#82694c',fWallLight:'#9c7752',fRoof:'#4f4e4d',fRust:'#925e45',fTrail:'#8b624a',fGrass:'#626146',fStone:'#ad7952'
  };
  for(const [k,hex] of Object.entries(defs))mat(k,hex);
  const jGlint=mat('jGlint','#91bfd1',{emissive:'#527f91',alpha:.62,twoSided:true});
+ const jAmberGlint=mat('jAmberGlint','#caa064',{emissive:'#a76b32',alpha:.65,twoSided:true}),jCave=mat('jCave','#141c23',{unlit:true});
+ materials.jSail.backFaceCulling=false;materials.jRig.backFaceCulling=false;materials.jSkullRelief.backFaceCulling=false;
  const lamp=mat('landLamp','#ffe2a0',{unlit:true}),jWater=mat('jWater','#285c76',{emissive:'#0d2638',twoSided:true}),jFalls=mat('jFalls','#89c6df',{emissive:'#2b5d80',twoSided:true}),jFoam=mat('jFoam','#8dc4ca',{emissive:'#24484d',alpha:.54,twoSided:true});
  const dGlass=mat('dGlass','#ffd09a',{unlit:true}), dGoldLight=mat('dGoldLight','#e7ae64',{unlit:true}),dGlassBlue=mat('dGlassBlue','#96d3e7',{unlit:true});
  const fFlame=mat('fFlame','#ffb04b',{unlit:true}),fFlameCore=mat('fFlameCore','#ffe9ab',{unlit:true});
@@ -64,7 +67,7 @@ export function createV4LandScenery(B,scene,{compact=false,group,materials}){
   }} });leafCardTex.hasAlpha=true;leafCardMat.diffuseTexture=leafCardTex;leafCardMat.useAlphaFromDiffuseTexture=true;leafCardMat.transparencyMode=B.Material.MATERIAL_ALPHATEST;leafCardMat.alphaCutOff=.42;leafCardMat.specularColor.set(.015,.018,.012);
  function makeLeafCards(root){const p=[],ix=[],uv=[];return{branch(x,y,z,w,h,yaw){const b=p.length/3,dx=Math.cos(yaw)*w*.5,dz=Math.sin(yaw)*w*.5;p.push(x-dx,y-h*.5,z-dz,x+dx,y-h*.5,z+dz,x+dx,y+h*.5,z+dz,x-dx,y+h*.5,z-dz);ix.push(b,b+1,b+2,b,b+2,b+3);uv.push(0,0,1,0,1,1,0,1);},finish(){if(p.length)return rawMesh(B,scene,root,'fw-v4-layered-leaf-branches',leafCardMat,p,ix,uv);}};}
  const bark=texture('aged-bark',64,128,(c,w,h)=>{const r=seeded(1804);c.fillStyle='#bbb3a2';c.fillRect(0,0,w,h);for(let i=0;i<120;i++){const x=r()*w,y=r()*h;c.fillStyle=i%2?'#594f3b4f':'#eeead553';c.beginPath();c.moveTo(x,y);c.lineTo(x+.4+r()*1.8,y+16+r()*67);c.lineTo(x+2+r()*2,y+11+r()*43);c.closePath();c.fill();}});for(const k of ['jTrunk','fBark','jPlank'])materials[k].diffuseTexture=bark;
- const planks=texture('boardwalk-planks',128,128,(c,w,h)=>{const r=seeded(6318);c.fillStyle='#b5a18e';c.fillRect(0,0,w,h);for(let y=0;y<h;y+=16){const v=145+Math.round(r()*67);c.fillStyle='rgb('+v+','+Math.round(v*.91)+','+Math.round(v*.8)+')';c.fillRect(0,y,w,15);c.fillStyle='#57463b88';c.fillRect(0,y+15,w,1);for(let k=0;k<14;k++){c.fillStyle=k%2?'#ebe5cf36':'#30291f25';c.fillRect(r()*w,y+1+r()*12,12+r()*41,.55+r());}for(let x=0;x<w;x+=45){c.fillStyle='#3b332e99';c.fillRect(x+(y%32?18:0),y+1,1,13);}}});for(const k of ['fWood','fWoodDark','fWoodLight','fWall','fWallLight','dWood','jPlank'])materials[k].diffuseTexture=planks;
+ const planks=texture('boardwalk-planks',128,128,(c,w,h)=>{const r=seeded(6318);c.fillStyle='#b5a18e';c.fillRect(0,0,w,h);for(let y=0;y<h;y+=16){const v=145+Math.round(r()*67);c.fillStyle='rgb('+v+','+Math.round(v*.91)+','+Math.round(v*.8)+')';c.fillRect(0,y,w,15);c.fillStyle='#57463b88';c.fillRect(0,y+15,w,1);for(let k=0;k<14;k++){c.fillStyle=k%2?'#ebe5cf36':'#30291f25';c.fillRect(r()*w,y+1+r()*12,12+r()*41,.55+r());}for(let x=0;x<w;x+=45){c.fillStyle='#3b332e99';c.fillRect(x+(y%32?18:0),y+1,1,13);}}});for(const k of ['fWood','fWoodDark','fWoodLight','fWall','fWallLight','dWood','jPlank','jShipHull','jShipRed'])materials[k].diffuseTexture=planks;
  const paving=texture('discovery-cobbles',128,128,(c,w,h)=>{const r=seeded(4564);c.fillStyle='#77716b';c.fillRect(0,0,w,h);for(let y=0;y<h;y+=8){for(let x=-16;x<w;x+=16){const v=133+Math.round(r()*58);c.fillStyle='rgb('+v+','+Math.round(v*.97)+','+Math.round(v*.92)+')';c.fillRect(x+(y%16?8:0)+1,y+1,14,6);c.fillStyle='#bbb29f30';c.fillRect(x+(y%16?8:0)+1,y+2,13,1);}}});paving.uScale=paving.vScale=9;materials.dPave.diffuseTexture=paving;
  const sediment=texture('sandstone-strata',128,128,(c,w,h)=>{
    const r=seeded(80210);c.fillStyle='#c5b99f';c.fillRect(0,0,w,h);
@@ -93,7 +96,7 @@ export function createV4LandScenery(B,scene,{compact=false,group,materials}){
   for(const key of keys){const m=materials[key];m.diffuseTexture=diffuse;if(normal)m.bumpTexture=normal;m.specularPower=style==='copper'||style==='verdigris'?68:19;if(style==='copper')m.specularColor.set(.32,.23,.15);else if(style==='verdigris')m.specularColor.set(.17,.21,.19);}
  }
  craftedSurface('sandstone',['fCliff','fRock','fShore'],1,2.7);
- craftedSurface('wet-cliff',['jRock','jCliff','jStoneDark','jStone'],1,2.9);
+ craftedSurface('wet-cliff',['jRock','jCliff','jStoneDark','jStone','jSkullRelief'],1,2.9);
  craftedSurface('copper',['dCopper','dCopperDeep','dCopperLight','dBrass'],1.3,1.75);
  craftedSurface('verdigris',['dTeal','dTealDeep','dTealLight'],1.3,1.9);
  craftedSurface('pave',['dPave','dPaveDark'],7,2.1);
@@ -199,11 +202,13 @@ export function createV4LandScenery(B,scene,{compact=false,group,materials}){
   // down its authored curved profile, so it reads at both viewport ratios.
   outcrop(root,'fw-v4-cascade-centre-rock',0,47,11.9,11.0,1.17,.62,185,'jRock',bands);g.box('jCliff',0,4.7,45.7,16.5,9.4,8.7);
   for(let i=0;i<12;i++){const x=-12+i*2.3;g.ell(i%3?'jCliff':'jStoneDark',x,9.8+rand()*.42,39.2,2.8+rand(),.84+rand()*.6,1.5+rand());if(i%2===0)g.canopy('jMoss',x,10.3,39,2.75,.60,1.44);}
-  waterfall(root,'fw-v4-main-cascade-west',-3.0,7.1,[[10.0,38.5,1,0],[9.6,38.0,1,0],[8.8,37.8,.95,-.1],[6.8,37.1,.88,.0],[4.2,36.6,.93,.12],[2.0,35.7,1,.16],[.45,33.9,1.18,.20]]);
-  waterfall(root,'fw-v4-main-cascade-east',2.1,5.6,[[10.2,38.6,.96,0],[9.7,38.05,1,0],[8.8,37.7,.97,.1],[6.8,37.25,.89,.16],[4.2,36.4,.94,.1],[2.0,35.4,1,.24],[.43,33.7,1.24,.28]]);
-  waterfall(root,'fw-v4-side-cascade',11.6,3.9,[[8.2,37.7,.95,0],[7.8,37.3,.92,0],[5.3,36.5,.84,-.1],[3.2,35.6,.93,0],[.42,33.6,1.4,.2]]);
-  foam(root,-.3,.85,33.2,15.6,1.6);foam(root,11.9,.6,32.9,6.6,1.15);foam(root,1.2,.43,29.1,12.8,.55);foam(root,10.3,.28,27.8,6.5,.43);
-  fallBounds[1]=[{a:new V(-7.5,.35,33.9),b:new V(6.2,10.15,38.7)},{a:new V(9.0,.35,33.6),b:new V(14.2,8.3,37.7)}];
+  // Keep the cascade as atmospheric background water, not the whole vista.
+  waterfall(root,'fw-v4-main-cascade-east',2.7,5.35,[[10.2,38.6,.96,0],[9.7,38.05,1,0],[8.8,37.7,.97,.1],[6.8,37.25,.89,.16],[4.2,36.4,.94,.1],[2.0,35.4,1,.24],[.43,33.7,1.24,.28]]);
+  waterfall(root,'fw-v4-side-cascade',7.2,2.25,[[8.2,37.7,.95,0],[7.8,37.3,.92,0],[5.3,36.5,.84,-.1],[3.2,35.6,.93,0],[.42,33.6,1.4,.2]]);
+  foam(root,2.5,.73,33.2,7.0,1.35);foam(root,7.4,.52,32.9,3.5,1.10);foam(root,3.6,.36,29.1,6.0,.52);
+  // Cache animation is confined to the visible lower-left cascade strip;
+  // the bridge and ship occlude the upper/right falls in this camera.
+  fallBounds[1]=[{a:new V(-.6,.35,33.9),b:new V(1.65,5.6,37.35)}];
   // Rocks and multi-tiered forest silhouettes around the water's edge.
   for(let i=0;i<(compact?35:66);i++){const side=i%2?1:-1,x=side*(13.0+rand()*22),z=4+rand()*48,y=.3+rand()*.95;g.ell(i%3?'jCliff':'jStoneDark',x,y,z,2+rand()*4,.7+rand()*2,2+rand()*3);if(i%2===0)g.canopy('jMoss',x+.3,y+.72,z,2.7,.96,1.87);}
   for(let i=0;i<(compact?32:54);i++){const side=i%2?-1:1,z=2+rand()*37,x=side*(12.5+rand()*17);g.canopy(i%3?'jFern':'jCanopyDeep',x,.45+rand()*.8,z,1.9+rand()*1.5,1.0+rand(),1.2+rand()*1.6);}
@@ -234,7 +239,7 @@ export function createV4LandScenery(B,scene,{compact=false,group,materials}){
    g.box('jStone',x,5.32,z,5.8*s,.30,1.46*s);g.box('jStoneLight',x,5.62,z,5.25*s,.28,1.36*s);g.roof('jRoof',x,5.79,z,5.5*s,1.25,1.75*s);for(let j=0;j<5;j++)g.box('jStoneDark',x-2*s+j*s,5.34,z-.76*s,.40*s,.18,.10);
    lantern(g,lamps,x-3.1*s,.5,z-1.0*s,'jTrim',.82);lantern(g,lamps,x+3.1*s,.5,z-1.0*s,'jTrim',.82);
   }
-  ruin(-18.7,23,.80);ruin(21.0,30,.60);
+  ruin(-21.7,31,.68);ruin(24.0,35,.58);
   for(let j=0;j<17;j++){const z=8+j*.81,x=-12.8-.12*j;g.box('jPlank',x,.36,z,2.45,.16,.77,.10);if(j%4===0){g.rod('jPlank',[x+1.05,0,z],[x+1.05,1.30,z],.09,7);g.rod('jPlank',[x-1.05,0,z],[x-1.05,1.30,z],.09,7);if(j<16){g.rod('jTrim',[x+1.05,1.1,z],[x+.57,1.1,z+3.2],.065,6);g.rod('jTrim',[x-1.05,1.1,z],[x-1.53,1.1,z+3.2],.065,6);}}}
   for(const [x,z] of [[-13,12],[-18,8],[-31,24],[15,13],[24,9],[34,22],[-16,33],[21,39]])lantern(g,lamps,x,0,z,'jTrim',.82);
   // Distinct giant banana fan plants, long creepers and a second moss
@@ -256,8 +261,9 @@ export function createV4LandScenery(B,scene,{compact=false,group,materials}){
    if(i%2===0){const h=3.0+(i%3)*.44;g.rod('jMoss',[x,0,z],[x+.22,h,z+.14],.035,5);for(let j=0;j<4;j++){const a=j*1.7+i,len=.7+(j%2)*.30;fronds.leaf([[x,j*h/4+.6,z],[x+Math.cos(a)*len*.55,j*h/4+.88,z+Math.sin(a)*len*.55],[x+Math.cos(a)*len,j*h/4+.50,z+Math.sin(a)*len]],.105,[-Math.sin(a),Math.cos(a)]);}}
   }
   for(const x of [-10.8,10.8]){g.box('jPlank',x,.30,16.6,4.2,.14,2.3);for(const side of [-1,1]){g.rod('jPlank',[x+side*1.7,-.1,15.65],[x+side*1.7,1.1,15.65],.09,7);g.rod('jTrim',[x+side*1.7,.85,15.65],[x+side*1.7,.85,17.5],.060,6);}lantern(g,lamps,x+1.6,.44,17.4,'jTrim',.66);}
+  buildAdventureIsleVista({B,scene,root,g,lamps,compact,materials,rawMesh,outcrop,lantern,reflectionPatch});
   reflectionPatch(root,'fw-v4-waterfall-shimmer',[[-2,26,8.2,15,compact?30:54],[4,29,6,12,compact?20:38],[11,30,3.0,10,compact?10:22]],'jGlint',9881);
-  g.finish();fronds.finish();lightFronds.finish();for(const v of Object.values(crowns))v.finish();leafCards.finish();contactShadows(root,1,[[-18.7,23,4.5,3.1],[21,30,4.0,2.6],[-18,13,3.9,2.7],[18,13,3.5,2.8],[-26,17,5,3.8],[27,18,4.4,3.4]]);pools(root,lamps,1);return root;
+  g.finish();fronds.finish();lightFronds.finish();for(const v of Object.values(crowns))v.finish();leafCards.finish();contactShadows(root,1,[[-21.7,31,4.5,3.1],[24,35,4.0,2.6],[-18,13,3.9,2.7],[18,13,3.5,2.8],[-26,17,5,3.8],[27,18,4.4,3.4]]);pools(root,lamps,1);return root;
  }
  function discovery(){
   const root=landRoots[2]=new B.TransformNode('fw-v4-discoveryland',scene),g=group(root),lamps=lampPoints[2]=[];
