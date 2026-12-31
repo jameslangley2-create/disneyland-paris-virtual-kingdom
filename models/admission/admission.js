@@ -2,7 +2,7 @@
 // Decorative ticket windows; free park entry uses the existing button.
 import {admissionPosts,admissionLanes,ticketBooths,station,stationPiers} from '../fantasia-gardens/layout.js?v=arrival2';
 import {installBespokeAsset} from '../bespoke/assets.js?v=station3';
-import {buildStationArt} from './station-plaza.js?v=1';
+import {buildStationArt} from './station-plaza.js?v=arrival2';
 import {beginVirtualTexture,isLowMemoryScene} from '../graphics/low-memory-textures.js?v=1';
 export function buildAdmission(scene,shadows){
   const B=BABYLON,M=B.MeshBuilder,V=B.Vector3,root=new B.TransformNode('covered-park-admission',scene);
@@ -263,7 +263,7 @@ export function buildAdmission(scene,shadows){
   // Atomically lift out the previous station only; tickets, scanner gates,
   // floor and poster frames remain intact if the new GLB is unavailable.
   installBespokeAsset(scene,root,'station',[{x:0,z:station.z}],fallback,shadows).then(ok=>{
-   if(ok&&!scene.isDisposed&&!root.isDisposed()){try{buildStationArt(scene,root);root.metadata.stationDetailPass=3;}catch(e){console.warn('Station signage fallback',e);}}
+   if(ok&&!scene.isDisposed&&!root.isDisposed()){try{buildStationArt(scene,root,{z:sz});root.metadata.stationDetailPass=3;}catch(e){console.warn('Station signage fallback',e);}}
   });
   root.metadata={authored:true,lanes:gates.length,station:true,stationDetailPass:2,admissionDetailPass:3,modernScanners:true,freeEntry:true};return {root,gates,setOpen};
 }
