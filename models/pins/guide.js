@@ -1,7 +1,7 @@
 // Public, static read-only view built from the same registry and shop
 // definitions the live game uses. No accounts, wallet, inventory, or RPCs.
-import {PIRATE_TREASURE_PIN_IDS} from '../pirates-treasure/protocol.js?v=pin-retirement1';
-import {pinCatalog,pinById} from './catalogue.js?v=pin-retirement1';
+import {PIRATE_TREASURE_PIN_IDS} from '../pirates-treasure/protocol.js?v=treasure-hunt1';
+import {pinCatalog,pinById} from './catalogue.js?v=hidden-mickey-2019-v1';
 import {catalogueFor,stores,shopFallbackOnly} from '../../ui/shop-catalogue.js?v=pin-retirement1';
 export const AVAILABILITY=Object.freeze({buyable:'In shops now',fallback:'Legacy / fallback shop',reward:'Earn in game',unavailable:'Not currently obtainable'});
 export function pinGuideEntries(now=Date.now()){

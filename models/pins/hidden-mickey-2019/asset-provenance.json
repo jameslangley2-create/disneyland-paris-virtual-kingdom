@@ -1,0 +1,261 @@
+{
+  "approval": "User approved enlarged renderer review on 31 Dec 2026, 13:11 UTC. Original photo provenance and exact PNG render SHA-256 below.",
+  "approved_review_sha256": "87d36bc3f183266e711445993f63f32e55db538f92b5e0c0837f0882e3e92916",
+  "artworks": [
+    {
+      "derived_from": "parkbound-barn-dance.png",
+      "original_sha256": "610552252efbb4c052aed5813d623cbb73cfc13de9579c87b3505b2062408f0e",
+      "source_image_dimensions": [
+        1600,
+        1600
+      ],
+      "tonal_fit": {
+        "fit_scale": 0.2000451351410052,
+        "fit_offsets": [
+          -16.699363541094296,
+          -25.096435577542582
+        ],
+        "contrast": 0.9898386949851982,
+        "brightness_offset": 0.3202134510508708,
+        "chroma": 0.9983037096050403,
+        "median_pixel_difference": 2.452874078368687,
+        "original_bbox": [
+          120,
+          247,
+          1480,
+          1352
+        ],
+        "approved_bounds": [
+          9,
+          24,
+          279,
+          245
+        ]
+      },
+      "artwork_method": "Exact previously-approved original photo; alpha trim and robust tonal match to the approved rendered image; no artwork modification.",
+      "slug": "barn-dance",
+      "sha256": "b098038f83837232ca5c6891c767abab1b15d3496a5d398d2c3498da50a69649",
+      "dimensions": [
+        512,
+        416
+      ],
+      "bytes": 173316,
+      "source_page": "https://parkboundapps.com/collections/pins/38a264dc-1d9d-550d-abcd-30565495c34d",
+      "original_url": "https://ldbkeexnplgynvoqxcjm.supabase.co/storage/v1/object/public/pin-images/catalog-curated/hidden-mickey-2019/38a264dc-1d9d-550d-abcd-30565495c34d-the-barn-dance-short-film.png"
+    },
+    {
+      "derived_from": "hidden-mickey-enlarged-finish-review.png",
+      "source_image_dimensions": [
+        1920,
+        1208
+      ],
+      "approved_cell": [
+        589,
+        218,
+        877,
+        491
+      ],
+      "artwork_method": "Exact approved rendered photo pixels; silhouette separated from former blue card; no redraw/upscale. The original high-resolution public photo could not be retrieved.",
+      "slug": "barnyard-concert",
+      "sha256": "d3f3f7726f20e3c4d6060949d4a01ae41d921313a83cb39c5b12a05652fb40e9",
+      "dimensions": [
+        272,
+        217
+      ],
+      "bytes": 40978,
+      "source_page": "https://pinandpop.com/pins/26722/2019-hidden-mickey-disney-short-films-barnyard-concert",
+      "original_url": null
+    },
+    {
+      "derived_from": "parkbound-barnyard-mislabeled.png",
+      "original_sha256": "e56c85f24f18562e97989140e18a7363ede6bee0bf8919bd5cae328451693a2a",
+      "source_image_dimensions": [
+        1600,
+        1600
+      ],
+      "tonal_fit": {
+        "fit_scale": 0.200095761824455,
+        "fit_offsets": [
+          -16.71824598117683,
+          -25.102204968502907
+        ],
+        "contrast": 1.0760015534750482,
+        "brightness_offset": -11.484889329443163,
+        "chroma": 0.6694843407809656,
+        "median_pixel_difference": 3.080752209489617,
+        "original_bbox": [
+          120,
+          263,
+          1480,
+          1336
+        ],
+        "approved_bounds": [
+          9,
+          26,
+          279,
+          242
+        ]
+      },
+      "artwork_method": "Exact previously-approved original photo; alpha trim and robust tonal match to the approved rendered image; no artwork modification.",
+      "slug": "plane-crazy",
+      "sha256": "106c1243c290404ac16d62a342837e749d00a157d6f3f676d9142c6291cee811",
+      "dimensions": [
+        512,
+        404
+      ],
+      "bytes": 142158,
+      "source_page": "https://parkboundapps.com/collections/pins/479fdf2a-291f-5b0f-9de2-0bd47fab78e4",
+      "original_url": "https://ldbkeexnplgynvoqxcjm.supabase.co/storage/v1/object/public/pin-images/catalog-curated/hidden-mickey-2019/479fdf2a-291f-5b0f-9de2-0bd47fab78e4-the-barnyard-concert-short-film.png",
+      "source_label_note": "The source catalogue\u2019s page/image name is mislabeled: the actual recovered photograph is visually verified against the correct approved design and Pin & Pop series metadata. Correct game name retained."
+    },
+    {
+      "derived_from": "parkbound-skeleton.png",
+      "original_sha256": "e42d0f16c9888602a9cc572e2cedb65a73138fef2ce385bf9c7ab48cbdda6487",
+      "source_image_dimensions": [
+        643,
+        538
+      ],
+      "tonal_fit": {
+        "fit_scale": 0.45613080318504917,
+        "fit_offsets": [
+          -3.358818037167267,
+          12.070280081629965
+        ],
+        "contrast": 1.0743551118907324,
+        "brightness_offset": -11.737773228182041,
+        "chroma": 0.6500000000000001,
+        "median_pixel_difference": 3.173823142990888,
+        "original_bbox": [
+          26,
+          22,
+          618,
+          517
+        ],
+        "approved_bounds": [
+          11,
+          22,
+          277,
+          247
+        ]
+      },
+      "artwork_method": "Exact previously-approved original photo; alpha trim and robust tonal match to the approved rendered image; no artwork modification.",
+      "slug": "skeleton-dance",
+      "sha256": "3abf27683fb19c8e6b26f325a9812ae0a12c43317c616c9c4c936998aa28794c",
+      "dimensions": [
+        512,
+        428
+      ],
+      "bytes": 171286,
+      "source_page": "https://parkboundapps.com/collections/pins/0bf60358-5562-427d-84d2-8742bf0caa9b",
+      "original_url": "https://ldbkeexnplgynvoqxcjm.supabase.co/storage/v1/object/public/pin-images/0bf60358-5562-427d-84d2-8742bf0caa9b_1779484933_clean.png"
+    },
+    {
+      "derived_from": "hidden-mickey-enlarged-finish-review.png",
+      "source_image_dimensions": [
+        1920,
+        1208
+      ],
+      "approved_cell": [
+        133,
+        699,
+        421,
+        971
+      ],
+      "artwork_method": "Exact approved rendered photo pixels; silhouette separated from former blue card; no redraw/upscale. The original high-resolution public photo could not be retrieved.",
+      "slug": "steamboat-willie",
+      "sha256": "1181d9110091e89b1d1b6bb473b6ee9dd950b8254f75b5ba084a6e73ef2cd497",
+      "dimensions": [
+        271,
+        221
+      ],
+      "bytes": 32320,
+      "source_page": "https://pinandpop.com/pins/26717/2019-hidden-mickey-disney-short-films-steamboat-willie",
+      "original_url": null
+    },
+    {
+      "derived_from": "parkbound-plane-mislabeled.png",
+      "original_sha256": "78f1cac65a3de54dea077dead916032e28cd8a73db3b45cf55f61a75ccece6c7",
+      "source_image_dimensions": [
+        1600,
+        1600
+      ],
+      "tonal_fit": {
+        "fit_scale": 0.20003168915437342,
+        "fit_offsets": [
+          -16.67481287032279,
+          -24.680342454733076
+        ],
+        "contrast": 1.0419431682299558,
+        "brightness_offset": 2.540326610540803,
+        "chroma": 1.3444657318471422,
+        "median_pixel_difference": 5.674783513710196,
+        "original_bbox": [
+          120,
+          259,
+          1480,
+          1341
+        ],
+        "approved_bounds": [
+          9,
+          26,
+          279,
+          243
+        ]
+      },
+      "artwork_method": "Exact previously-approved original photo; alpha trim and robust tonal match to the approved rendered image; no artwork modification.",
+      "slug": "steamboat-willie-chaser",
+      "sha256": "117a6182d77bae2c4f552b7985b019516f7d244e28a0b427a45497a400e91c86",
+      "dimensions": [
+        512,
+        407
+      ],
+      "bytes": 218708,
+      "source_page": "https://parkboundapps.com/collections/pins/6daf890c-4172-56ec-83c1-650c913e0f95",
+      "original_url": "https://ldbkeexnplgynvoqxcjm.supabase.co/storage/v1/object/public/pin-images/catalog-curated/hidden-mickey-2019/6daf890c-4172-56ec-83c1-650c913e0f95-plane-crazy-short-film.png",
+      "source_label_note": "The source catalogue\u2019s page/image name is mislabeled: the actual recovered photograph is visually verified against the correct approved design and Pin & Pop series metadata. Correct game name retained."
+    },
+    {
+      "derived_from": "parkbound-two-gun.png",
+      "original_sha256": "7a162564a904198b2d5cb4542df8e33b4defe451b966cc8842aed4701747a051",
+      "source_image_dimensions": [
+        1600,
+        1600
+      ],
+      "tonal_fit": {
+        "fit_scale": 0.20005104796880427,
+        "fit_offsets": [
+          -16.6887039616899,
+          -24.69702038060555
+        ],
+        "contrast": 1.0700679316640302,
+        "brightness_offset": -10.625327219685028,
+        "chroma": 0.6500000000000002,
+        "median_pixel_difference": 3.6402844759534503,
+        "original_bbox": [
+          120,
+          255,
+          1480,
+          1345
+        ],
+        "approved_bounds": [
+          9,
+          26,
+          279,
+          244
+        ]
+      },
+      "artwork_method": "Exact previously-approved original photo; alpha trim and robust tonal match to the approved rendered image; no artwork modification.",
+      "slug": "two-gun-mickey",
+      "sha256": "762aa7b3ab685dced39233a6c70dead0167ac70267564ea62c3c992e06f53cea",
+      "dimensions": [
+        512,
+        410
+      ],
+      "bytes": 151282,
+      "source_page": "https://parkboundapps.com/collections/pins/46add825-12fd-50e5-bece-036869275108",
+      "original_url": "https://ldbkeexnplgynvoqxcjm.supabase.co/storage/v1/object/public/pin-images/catalog-curated/hidden-mickey-2019/46add825-12fd-50e5-bece-036869275108-two-gun-mickey-short-film.png"
+    }
+  ],
+  "series_source": "https://pinandpop.com/series/2019-hidden-mickey-disney-short-films",
+  "artwork_source_note": "All pin artwork belongs to the respective rights holders. Images retained from the approved review and source photography; no runtime external fetches. The seven lossless WebP files are bounded to 512 pixels, or exact smaller screenshot crops."
+}

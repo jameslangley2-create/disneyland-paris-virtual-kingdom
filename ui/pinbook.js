@@ -1,7 +1,7 @@
 // The Pinbook is an inventory presentation only. Authoritative ownership,
 // lanyard and favourite persistence are provided by the live game controller.
-import {pinGuideEntries,AVAILABILITY} from '../models/pins/guide.js?v=pin-retirement1';
-import {pinArtwork} from '../models/pins/catalogue.js?v=pin-retirement1';
+import {pinGuideEntries,AVAILABILITY} from '../models/pins/guide.js?v=hidden-mickey-2019-v1';
+import {pinArtwork} from '../models/pins/catalogue.js?v=hidden-mickey-2019-v1';
 const categories=[
  ['main','Main Street U.S.A.','M18 84V38L50 14l32 24v46M12 84h76M28 84V50h12v34m20 0V50h12v34M50 14V4M42 26h16'],
  ['attractions','Attractions','M7 86 39 24l15 29 15-19 24 52ZM28 45l11-21 10 20M66 45l3-11 7 11'],
@@ -23,7 +23,7 @@ export function pinbookCategory(entry){
  if(series==='Castle Games'||series==='Main Street Games'||series==='Seasonal Celebrations'||id==='fireworks-pin')return 'events';
  if(series==='Adventureland Adventures'||attractions.has(id))return 'attractions';
  if(series==='Park Icons'||series==='Resort Memories'||resort.has(id))return 'resort';
- if(series==='Magic Collectibles')return 'magic';
+ if(series==='Magic Collectibles'||series==='2019 Hidden Mickey · Disney Short Films')return 'magic';
  // A future series still appears in the complete book immediately.
  if(/character/i.test(series))return 'characters';
  if(/attraction|adventure|ride/i.test(series))return 'attractions';
@@ -162,7 +162,7 @@ export function createPinbook({host,getState,getFavorites=()=>[],onToggleFavorit
    if(chosen.prices.length)detailRow(dl,'Price',chosen.prices.map(p=>p.toLocaleString('en-GB')).join(' / ')+' Park Coins');
    if(chosen.release)detailRow(dl,'Release',chosen.release);
    detail.append(dl,node('p','pb-hint',describeAvailability(chosen)));
-   if(chosen.treasureEligible)detail.append(node('p','pb-treasure','May also appear in an eligible Rare Pirates Treasure chest.'));
+   if(chosen.treasureEligible&&chosen.availability!=='reward')detail.append(node('p','pb-treasure','May also appear in an eligible Rare Pirates Treasure chest.'));
    const actions=node('div','pb-detail-actions');
    const wear=button('pb-gold',worn?'Remove from lanyard':'Display on lanyard',async()=>{if(!isOwned)return;try{await onToggleLanyard(chosen.id);}catch{onNotify('Lanyard could not be saved.');}if(root?.isConnected&&!disposed)render();});
    wear.disabled=!isOwned||(!worn&&displayed.size>=15);
