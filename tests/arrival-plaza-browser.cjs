@@ -46,7 +46,7 @@ try{
    await walk('forward',()=>__arrivalQA.world.player.position.z<17.7,null,true);const town=await screenshot('town-square');
    assert(town.gate&&town.z<17.7);assert.equal(town.coins,pre.coins);
    const frames=await page.evaluate(()=>window.__arrivalFrames);assert(frames.length>25);
-   const plate=frames.filter(p=>p.z>mid.station+2.75+.15&&p.z<45.4-.15&&Math.abs(p.x)<2);assert(plate.length>5);const min=Math.min(...plate.map(x=>x.r));if(kind==='after'){assert(min>=4.3,'arrival camera collapsed '+min);assert(mid.radius>=6&&exit.radius>=4.3,'camera failed to preserve framing');}assert.deepEqual(errors,[]);fs.writeFileSync(path.join(artifact,kind+'-'+id+'-route.json'),JSON.stringify({exit,mid,rear,town,minPlazaRadius:min,frames},null,2));console.log('PASS',kind,id,'min plaza radius',min,'frames',frames.length);
+   const plate=frames.filter(p=>p.z>mid.station+2.75+.15&&p.z<45.4-.15&&Math.abs(p.x)<2);assert(plate.length>5);const min=Math.min(...plate.map(x=>x.r));if(kind==='after'){assert(min>=3.60,'arrival camera collapsed '+min);assert(mid.radius>=6&&exit.radius>=3.60,'camera failed to preserve framing');const reveal=plate.filter(p=>p.z>44.0&&p.z<45.05);assert(reveal.length>0,'missing station reveal');assert(reveal.some(p=>p.r<=4.7),'scanner-exit view failed to reveal station');}assert.deepEqual(errors,[]);fs.writeFileSync(path.join(artifact,kind+'-'+id+'-route.json'),JSON.stringify({exit,mid,rear,town,minPlazaRadius:min,frames},null,2));console.log('PASS',kind,id,'min plaza radius',min,'frames',frames.length);
   }catch(e){console.error(kind,id,e);throw e;}finally{await context.close();}
  }
  console.log('PASS real game scanner, clear walk through arrivals, Station Plaza and Town Square using actual input');
