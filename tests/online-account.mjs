@@ -43,8 +43,8 @@ const client={
    if(name==='vk_ride_start')return {data:rideStartResult};
    if(name==='vk_ride_complete')return {data:rideCompleteResult};
    if(name==='vk_ride_abort')return {data:rideAbortResult};
-   if(name==='vk_pirates_treasure_progress')return {data:pirateProgress};
-   if(name==='vk_pirates_treasure_open')return {data:pirateResult};
+   if(name==='vk_pirates_treasure_progress_v2')return {data:pirateProgress};
+   if(name==='vk_pirates_treasure_open_v2')return {data:pirateResult};
    if(name==='vk_fireworks_progress')return {data:fireProgress};
    if(name==='vk_fireworks_complete')return {data:fireResult};
    if(name==='vk_get_profile')return {data:{...profile,unexpected_secret:'never forward'}};
@@ -83,7 +83,7 @@ pirateProgress={...pirateProgress,keys:0,openedToday:true,available:false,openin
 profile={...profile,coins:profile.coins+250,pins:['castle-pin'],version:profile.version+1};
 pirateResult={status:'opened',profile,progress:pirateProgress,reward:treasureReward};
 assert.equal((await controller.piratesTreasureOpen(3)).reward.pinId,'castle-pin');
-assert.deepEqual(rpcCalls.at(-1),{name:'vk_pirates_treasure_open',args:{p_chest:3}});
+assert.deepEqual(rpcCalls.at(-1),{name:'vk_pirates_treasure_open_v2',args:{p_chest:3}});
 pirateResult={...pirateResult,status:'already_opened'};assert.equal((await controller.piratesTreasureOpen(4)).reward.chestNumber,3);
 pirateResult={...pirateResult,reward:{...treasureReward,pinId:'alpha-tester-pin'}};
 await assert.rejects(controller.piratesTreasureOpen(4),/online_request_failed/);

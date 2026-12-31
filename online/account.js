@@ -353,11 +353,11 @@ export function createAccountController({
  }
  function piratesTreasureProgress(){
   if(!profile)return Promise.reject(Error("profile_required"));
-  return rpc("vk_pirates_treasure_progress",{},data=>normalizePiratesTreasureProgress(unwrapRide(data)));
+  return rpc("vk_pirates_treasure_progress_v2",{},data=>normalizePiratesTreasureProgress(unwrapRide(data)));
  }
  function piratesTreasureOpen(chest){
   if(!profile||!validPiratesChest(chest))return Promise.reject(Error("invalid_pirate_chest"));
-  return rpc("vk_pirates_treasure_open",{p_chest:chest},data=>{
+  return rpc("vk_pirates_treasure_open_v2",{p_chest:chest},data=>{
    const a=unwrapRide(data);
    if(!a||!["opened","already_opened","no_key","invalid"].includes(a.status))throw Error("invalid_pirate_open");
    const progress=normalizePiratesTreasureProgress(a.progress),reward=normalizePiratesTreasureOpening(a.reward);
