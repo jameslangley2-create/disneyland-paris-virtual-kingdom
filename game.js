@@ -50,7 +50,7 @@ import {piratesRoom,piratesSpawn,piratesReturn,piratesPortal,piratesChests,nearP
 import {createPiratesTreasureUI} from "./ui/pirates-treasure.js?v=1";
 import {pirateHatThumb} from "./models/guest/pirate-treasure-hat-art.js?v=1";
 import {fantasylandBounds,snowWhiteBuilding,snowWhiteEntrance,snowWhiteReturn,nearSnowWhiteEntrance,fantasylandBlocks,fantasylandCameraRadius,castlePassageCameraRadius,fantasylandBuildings,fantasylandBeds,fantasylandGardenBeds,fantasylandBenches,fantasylandCarousel} from "./models/fantasyland/layout.js?v=storybook-safe2";
-import {createSnowWhiteRideAsync} from "./models/snow-white/ride.js?v=snowvisual2";
+import {createSnowWhiteRideAsync} from "./models/snow-white/ride.js?v=parisactor2";
 import {buildCastlePlaza} from "./models/castle/plaza.js?v=iosfront1";
 import {castleApproachBlocks,castlePlazaBeds,castlePlazaBenches,castleBridge} from "./models/castle/plaza-layout.js?v=wide2";
 import {buildLandscapeGround,buildLandscapeBelts,landscapeCameraRadius} from "./models/park-landscape/landscape.js?v=iosmemory1";
@@ -86,7 +86,7 @@ import {room as lobbyRoom,roomSpawn,lobbyReturn,lobbyEntry,lobbyBlocks,lobbyEntr
 import { finishEsplanade } from "./esplanade-materials.js?v=iosfront1";
 import {getLanyardVisible,setLanyardVisible} from "./models/guest/rigged/actor.js?v=1";
 import {createExplorer,prepareClassic} from "./avatar.js?v=portrait7";
-import {parkNews,recentParkNews} from "./models/esplanade/park-news.js?v=storybook-portrait-0017";
+import {parkNews,recentParkNews} from "./models/esplanade/park-news.js?v=storybook-portrait-0034";
 import {pavilionClock,newsPoster,standards} from "./models/esplanade/details.js?v=eastworld1";
 import {amongFlowers} from "./models/esplanade/court.js";
 import {buildAdvertisingBoards,advertisingBlocks,advertisingCameraRadius} from "./models/esplanade/advertising.js?v=iosfront1";
