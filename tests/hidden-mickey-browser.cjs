@@ -28,6 +28,7 @@ const server=http.createServer((req,res)=>{
   return page.evaluate(async id=>{
    const q=window.__hmQA,mod=await import('/models/hidden-mickey/markers.js?v=1'),geom=await import('/models/hidden-mickey/framing.js?v=1'),B=BABYLON;
    const mesh=mod.hiddenMickeyMarkers(q.world.scene).find(m=>m.metadata.id===id);if(!mesh)throw Error('Missing active mark '+id);
+   mod.refreshHiddenMickeyMarkers(q.world.scene,new B.Vector3(...mesh.metadata.target.anchor),q.world.player);
    q.state.gateOpened=true;q.releaseAllControls();
    const marker=mesh.metadata,t=marker.target;
    const norm=marker.normal,c=marker.center;const candidates=[];
