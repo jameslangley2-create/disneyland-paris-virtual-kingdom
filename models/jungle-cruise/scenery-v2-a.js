@@ -131,15 +131,16 @@ function cascade(K,x,z,{width=3.05,height=3.6,seed=121}={}){
   K.rock(xx,y,zz,s,{height:.69+height*.045,width:1.1,depth:1.2,seed:seed*71+k*10+j,material:k===0?'rockDark':'rock',moss:true});
  }
  for(let i=0;i<5;i++){const s=.4+r()*.41;K.rock(x+(i-2)*width*.33,baseY+height*.72+r()*.18,z+.50,s,{height:.4,width:1.25,depth:.8,seed:seed*12+i});}
+ K.shadeStamp(x,z+.5,width*.6,width*.48,.35);
  const shader=B.Effect.ShadersStore;
  if(!shader.vkJungleV2FallsVertexShader){
   shader.vkJungleV2FallsVertexShader='precision highp float;attribute vec3 position;attribute vec2 uv;uniform mat4 worldViewProjection;varying vec2 vUV;void main(){vUV=uv;gl_Position=worldViewProjection*vec4(position,1.);}';
-  shader.vkJungleV2FallsFragmentShader=`precision highp float;varying vec2 vUV;uniform float time;float H(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}void main(){vec2 uv=vUV;float f=sin(uv.x*38.+sin(uv.y*13.-time*2.3)*.72)*.5+.5;float band=smoothstep(.18,.90,f);float micro=H(floor(vec2(uv.x*30.,(uv.y-time*.55)*31.)));float foam=pow(smoothstep(.38,1.,band),1.5)*.64 + smoothstep(.68,.99,micro)*.17 + uv.y*.16;vec3 c=mix(vec3(.21,.53,.54),vec3(.94,1.,.96),foam+.17);float edge=smoothstep(.0,.08,uv.x)*smoothstep(0.,.08,1.-uv.x);gl_FragColor=vec4(c,(.66+.28*foam)*edge);}`;
+  shader.vkJungleV2FallsFragmentShader=`precision highp float;varying vec2 vUV;uniform float time;float H(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}void main(){vec2 uv=vUV;float f=sin(uv.x*38.+sin(uv.y*13.-time*2.3)*.72)*.5+.5;float band=smoothstep(.18,.90,f);float micro=H(floor(vec2(uv.x*30.,(uv.y-time*.55)*31.)));float foam=pow(smoothstep(.38,1.,band),1.5)*.64 + smoothstep(.68,.99,micro)*.17 + uv.y*.16;vec3 c=mix(vec3(.17,.47,.52),vec3(.96,1.,.98),clamp(foam+.22,0.,1.));float edge=smoothstep(.0,.08,uv.x)*smoothstep(0.,.08,1.-uv.x);gl_FragColor=vec4(c,(.66+.28*foam)*edge);}`;
  }
  const fl=K.own(new B.ShaderMaterial('authored scrolling waterfall sheets',K.root.getScene(),{vertex:'vkJungleV2Falls',fragment:'vkJungleV2Falls'},{attributes:['position','uv'],uniforms:['worldViewProjection','time'],needAlphaBlending:true}));fl.backFaceCulling=false;fl.setFloat('time',0);
  for(let side=0;side<2;side++){
   const u=side===0?1:.64,xx=x+(side===0?-.31:.76),w=width*(side===0?.55:.27),hh=height*(side===0?.90:.72),p=[],ix=[],uv=[],R=16,C=12;
-  const path=[[baseY+hh,z+.37],[baseY+hh-.20,z-.02],[baseY+hh*.67,z-.14],[baseY+hh*.42,z-.43],[baseY+hh*.27,z-.71],[.07,z-1.21]];
+  const path=[[baseY+hh,z+.37],[baseY+hh-.20,z-.02],[baseY+hh*.67,z-.14],[baseY+hh*.42,z-.43],[baseY+hh*.27,z-.71],[.07,z-1.70]];
   for(let j=0;j<=R;j++){
    const t=j/R,jj=t*(path.length-1),i=Math.min(path.length-2,Math.floor(jj)),f=jj-i,y=path[i][0]+(path[i+1][0]-path[i][0])*f,zz=path[i][1]+(path[i+1][1]-path[i][1])*f;
    for(let k=0;k<=C;k++){const s=k/C,shift=(s-.5)*w*(.92+.17*Math.sin(t*3.14));p.push(xx+shift+.04*Math.sin(t*13+k*.7),y+.055*Math.sin(s*12+t*18),zz+.028*Math.sin(k*1.7+j));uv.push(s,t);
@@ -154,8 +155,8 @@ function cascade(K,x,z,{width=3.05,height=3.6,seed=121}={}){
  }
  // Low pool ripples around the fall's base.
  const rip=K.markDynamic(K.node('cascade impact ripples')),rings=[];
- for(let j=0;j<4;j++){const q=B.MeshBuilder.CreateTorus('impact concentric foam',{diameter:1,thickness:.028,tessellation:K.low?18:30},K.root.getScene());q.parent=rip;q.material=mat.foam;q.position.set(x,.025,z-1.22);q.scaling.z=.6;q.isPickable=false;rings.push(q);}
- K.addAnimation(t=>{const s=t/1000;fl.setFloat('time',s);for(const p of particles){const u=(s*p.speed+p.delay)%1,aa=p.a,rad=u*.60;p.mesh.position.set(x+p.off+Math.cos(aa)*rad,.10+Math.sin(Math.PI*u)*.60,z-1.18+Math.sin(aa)*rad*.70);p.mesh.scaling.y=p.baseY*(.55+u*.55);p.mesh.visibility=1-u*.80;}
+ for(let j=0;j<4;j++){const q=B.MeshBuilder.CreateTorus('impact concentric foam',{diameter:1,thickness:.028,tessellation:K.low?18:30},K.root.getScene());q.parent=rip;q.material=mat.foam;q.position.set(x,.025,z-1.71);q.scaling.z=.6;q.isPickable=false;rings.push(q);}
+ K.addAnimation(t=>{const s=t/1000;fl.setFloat('time',s);for(const p of particles){const u=(s*p.speed+p.delay)%1,aa=p.a,rad=u*.60;p.mesh.position.set(x+p.off+Math.cos(aa)*rad,.10+Math.sin(Math.PI*u)*.60,z-1.69+Math.sin(aa)*rad*.70);p.mesh.scaling.y=p.baseY*(.55+u*.55);p.mesh.visibility=1-u*.80;}
  for(let j=0;j<rings.length;j++){const u=(s*.55+j/rings.length)%1,m=rings[j],q=.65+u*1.65;m.scaling.set(q,.7,q*.64);m.visibility=(1-u)*.63;}
  });
 }
@@ -181,12 +182,12 @@ function ancientRelief(K,layout){
  for(let i=0;i<7;i++){const vx=x+(i-3)*.46,top=y+3.30,zz=z-.42;K.vine([[vx,top,zz],[vx+.07,top-.37,zz-.14],[vx-.07,top-.74,zz-.16],[vx+.11,top-1.15-r()*.32,zz-.15]],{seed:99+i,leafSize:.20});}
 }
 function pool(K,layout){
- const ex=[{x:6,z:centre(6,layout)+layout.halfWidth+4.2,rx:2.1,rz:1.0},{x:30.0,z:centre(30,layout)+layout.halfWidth+2.8,rx:2.4,rz:1.8}];
+ const ex=[{x:6,z:centre(6,layout)+layout.halfWidth+4.2,rx:2.1,rz:1.0},{x:30.0,z:centre(31.6,layout)+layout.halfWidth+3.3,rx:3.0,rz:2.0}];
  // Avoid all near/far animal habitat patches for large static decoration.
  for(const [x,offset] of [[4,7.0],[17,6.2],[22,-6.6],[26,7.8]])ex.push({x,z:centre(x,layout)+offset,rx:1.3,rz:.9});
  lushBanks(K,layout,{seed:9167,exclusions:ex});
  ancientRelief(K,layout);
- const fx=30.0,fz=centre(fx,layout)+layout.halfWidth+1.33;cascade(K,fx,fz,{width:2.65,height:3.35,seed:14});
+ const fx=31.6,fz=centre(fx,layout)+layout.halfWidth+1.80;cascade(K,fx,fz,{width:3.4,height:3.65,seed:14});
  // Bright ginger clusters and broadleaf islands on the far-bank edge.
  for(const [x,s] of [[1,.72],[7,.87],[11,.70],[20,.9],[24,.64],[31,.70]]){
   const z=centre(x,layout)+layout.halfWidth+3.7;
@@ -403,16 +404,16 @@ function distantFringe(K,layout,id){
  for(let x=-ext+2;x<L+ext-1;x+=3.7){
   const inRoom=x>=-2&&x<=L+2,z0=centre(x,layout),z=z0+(inRoom?W+8.8:W+3.6)+(r()-.5)*2.2;
   const h=2.7+r()*1.6,base=K.bankY(x,z),sz=1.5+r()*.6;
-  K.cylinder('distant rainforest tree stem',x,base+h*.46,z,h*.92,.30,.17,K.mat.bark,K.root,7);
+  K.cylinder('distant rainforest tree stem',x,base+h*.46,z,h*.92,.30,.17,K.mat.bark,K.root,7);K.shadeStamp(x+1,z+.7,sz*1.45,sz*1.2,.25);
   for(let k=0;k<2;k++){
-   const q=K.ellipsoid('far forest layered canopy',x+(k-.5)*.7,base+h+(k-.5)*.5,z+(r()-.5)*.7,sz*1.85,sz*1.28,sz*1.8,palette[(k+Math.round(r()*2))%3],K.root,6);
+   const q=K.canopy(x+(k-.5)*.7,base+h+(k-.5)*.5,z+(r()-.5)*.7,sz*1.85,sz*1.28,sz*1.8,palette[(k+Math.round(r()*2))%3],K.root,Math.floor(r()*918));
    q.rotation.y=r()*TAU;
   }
  }
  // Foreground outskirts, low textural shrubs and palm shadows, never obscuring animals.
  for(let x=-ext+3;x<L+ext-2;x+=3.5){
-  const z=centre(x,layout)-W-(x>=0&&x<=L?10.8:4.0)-(r()*2),base=K.bankY(x,z);
-  for(let k=0;k<2;k++){const s=1.0+r()*.45;K.ellipsoid('outer fern mound',x+(k-.5)*.9,base+.37,z+(k-.5)*.8,s*1.7,.85,s*1.5,palette[(k+Math.round(r()*2))%3],K.root,5);}
+  const z=centre(x,layout)-W-(x>=0&&x<=L?9.0:4.0)-(r()*3.8),base=K.bankY(x,z);
+  for(let k=0;k<2;k++){const s=1.0+r()*.45;K.canopy(x+(k-.5)*.9,base+.37,z+(k-.5)*.8,s*1.7,.85,s*1.5,palette[(k+Math.round(r()*2))%3],K.root,Math.floor(r()*752));}K.shadeStamp(x,z,1.25,.84,.25);
  }
 }
 export function buildSceneA(scene,name,options={}){

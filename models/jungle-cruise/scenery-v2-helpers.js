@@ -19,6 +19,7 @@ export function createJungleArtKit(scene,{quality=1,name='jungle-art-v2',seed=7}
  const low=qualityLow(quality),random=seededRandom(seed),V=(x=0,y=0,z=0)=>new B.Vector3(x,y,z);
  const root=new B.TransformNode(name,scene),materials=[],textures=[],animations=[],leafBatches=new Map();
  let terrainLayout=null,waterShader=null,disposed=false,finished=false;
+ const staticShade=[];
  const node=(n,p=root)=>{const q=new B.TransformNode(n,scene);q.parent=p??root;return q;};
  function material(n,hex,spec=.055,em=0,opt={}){
   const m=new B.StandardMaterial(name+'-'+n,scene);m.diffuseColor=B.Color3.FromHexString(hex);m.specularColor.set(spec,spec,spec);m.specularPower=opt.specPower??36;
@@ -31,7 +32,7 @@ export function createJungleArtKit(scene,{quality=1,name='jungle-art-v2',seed=7}
   const t=new B.Texture(new URL('./materials/'+n+'.webp',import.meta.url).href,scene,false,true,B.Texture.TRILINEAR_SAMPLINGMODE);
   t.wrapU=t.wrapV=B.Texture.WRAP_ADDRESSMODE;t.uScale=t.vScale=scale;t.anisotropicFilteringLevel=low?2:4;textures.push(t);return t;
  }
- const leafTex=tex('leaf'),stoneTex=tex('rock'),woodTex=tex('wood'),soilTex=tex('soil'),canopyTex=tex('v2-canopy',1.4);
+ const leafTex=tex('leaf'),stoneTex=tex('rock'),woodTex=tex('wood'),soilTex=tex('soil'),canopyTex=tex('v2-canopy',1.4),barkTex=tex('v2-bark');
  const mat={
   sand:material('sand','#f1d6a4'),earth:material('earth','#a58d57'),grass:material('grass','#4f7334'),moss:material('moss','#738942'),
   rock:material('rock','#c6c0a4'),rockDark:material('rock-dark','#8f9381'),stone:material('weathered-cut-stone','#d0b78c'),
@@ -50,6 +51,7 @@ export function createJungleArtKit(scene,{quality=1,name='jungle-art-v2',seed=7}
  for(const k of ['wood','woodDark','woodLight','bark','thatch'])mat[k].diffuseTexture=woodTex;
  for(const k of ['leafDeep','leafMid','leafLight','leafGold','leafDark']){mat[k].diffuseTexture=leafTex;mat[k].specularPower=21;mat[k].twoSidedLighting=true;}
  for(const k of ['canopyDeep','canopyMid','canopyDark'])mat[k].diffuseTexture=canopyTex;
+ mat.bark.diffuseTexture=barkTex;mat.bark.diffuseColor.set(.91,.90,.82);
  mat.earth.diffuseTexture=soilTex;
  const resolve=m=>typeof m==='string'?mat[m]||mat.stone:m||mat.stone;
  const add=(mesh,x,y,z,m,parent=root)=>{mesh.parent=parent||root;mesh.position.set(x,y,z);mesh.material=resolve(m);mesh.isPickable=false;mesh.receiveShadows=true;return mesh;};
@@ -169,8 +171,42 @@ float sunpatch=smoothstep(.37,.76,N(p*.21+vec2(2.4,1.7))); c+=glintColor*((brigh
   add(q,x,y,z,material,parent);q.scaling.set(size*width,size*height,size*depth);q.rotation.y=yaw??r()*TAU;
   return q;
  }
+ function sculptCanopy(x,y,z,w,h,d,m,parent=root,seed=7){
+  // Irregular lobed silhouettes with UV-mapped clusters of actual tiny leaves.
+  const Bq=B.MeshBuilder.CreateSphere('sculpted scalloped rainforest crown',{diameter:1,segments:low?6:9},scene),p=Bq.getVerticesData(B.VertexBuffer.PositionKind),ix=Bq.getIndices(),colors=[],normals=[];
+  for(let i=0;i<p.length;i+=3){const a=p[i],b=p[i+1],c=p[i+2],k=1+.13*Math.sin(a*15+c*8+seed)*Math.sin(b*14+c*6)+.12*Math.sin(c*12-b*13+seed*.37)+.064*Math.sin(a*28+b*9);
+   p[i]=a*k;p[i+1]=b*k;p[i+2]=c*k;const shade=.83+.30*(b+.5)+.06*Math.sin(a*11+c*8);colors.push(shade,shade,shade,1);
+  }
+  B.VertexData.ComputeNormals(p,ix,normals);Bq.setVerticesData(B.VertexBuffer.PositionKind,p);Bq.setVerticesData(B.VertexBuffer.NormalKind,normals);Bq.setVerticesData(B.VertexBuffer.ColorKind,colors);Bq.useVertexColors=true;
+  add(Bq,x,y,z,m,parent);Bq.scaling.set(w,h,d);return Bq;
+ }
+ function shadeStamp(x,z,rx,rz,alpha=.24){
+  if(terrainLayout&&!finished)staticShade.push({x,z,rx,rz,alpha});
+ }
+ function flushShade(){
+  if(!terrainLayout||!staticShade.length)return;
+  // Dappled ground shadows are actual soft transparent geometry, not a
+  // post-effect; a single shader draw on mobile. The alpha is radial and
+  // softly leaf-patterned. Ground conforming vertices avoid floating discs.
+  const S=B.Effect.ShadersStore;
+  if(!S.vkJungleV2ShadeVertexShader){
+   S.vkJungleV2ShadeVertexShader='precision highp float;attribute vec3 position;attribute vec2 uv;attribute vec4 color;uniform mat4 worldViewProjection;varying vec2 vUV;varying float opacity;void main(){vUV=uv;opacity=color.r;gl_Position=worldViewProjection*vec4(position,1.);}';
+   S.vkJungleV2ShadeFragmentShader='precision highp float;varying vec2 vUV;varying float opacity;void main(){vec2 p=vUV*2.-1.;float r=length(p);float d=1.-smoothstep(.22,1.,r);float pattern=.64+.36*pow(.5+.5*sin(p.x*15.+p.y*13.)*sin(p.y*19.-p.x*8.),2.);gl_FragColor=vec4(.055,.078,.020,d*pattern*opacity);}';
+  }
+  const sm=own(new B.ShaderMaterial(name+'-dapple-shadows',scene,{vertex:'vkJungleV2Shade',fragment:'vkJungleV2Shade'},{attributes:['position','uv','color'],uniforms:['worldViewProjection'],needAlphaBlending:true}));sm.backFaceCulling=false;sm.disableDepthWrite=true;
+  const P=[],U=[],I=[],C=[],W=terrainLayout.halfWidth,steps=low?3:5;
+  for(const q of staticShade){const base=P.length/3,A=q.alpha*(low?1:.53);
+   for(let i=0;i<=steps;i++)for(let j=0;j<=steps;j++){
+    const u=j/steps,v=i/steps,x=q.x+(u*2-1)*q.rx,z=q.z+(v*2-1)*q.rz,y=getBank(x,z)+.036,d=Math.abs(z-getCentre(x))-W;
+    P.push(x,y,z);U.push(u,v);C.push(d>.65?A*Math.min(1,(d-.65)/.5):0,1,1,1);
+    if(i&&j){const k=base+i*(steps+1)+j;I.push(k-steps-2,k-1,k-steps-1,k-steps-1,k-1,k);}
+   }
+  }
+  const q=custom('authored jungle dapple ground shadows',P,I,sm,root,U,C);q.receiveShadows=false;q.metadata={noBatch:true,noShadow:true};staticShade.length=0;
+ }
  const leafMaterials=[mat.leafDeep,mat.leafMid,mat.leafLight,mat.leafGold,mat.leafDark];
  function plant(x,z,size=1,{y=getBank(x,z),type='fern',seed:rs=hash(x+':'+z+':plant'),parent=root,color=null,leaves=null}={}){
+  shadeStamp(x+.09,z+.08,size*.84,size*.75,.19);
   const r=seededRandom(rs),n=leaves??(type==='grass'?(low?9:15):type==='monstera'?7:type==='banana'?6:9),a0=r()*TAU;
   for(let i=0;i<n;i++){
    const a=a0+i*TAU/n+(r()-.5)*.38,mt=color||leafMaterials[Math.floor(r()*leafMaterials.length)];
@@ -189,6 +225,7 @@ float sunpatch=smoothstep(.37,.76,N(p*.21+vec2(2.4,1.7))); c+=glintColor*((brigh
   }
  }
  function palm(x,z,size=1,{y=getBank(x,z),seed:rs=hash(x+':'+z+':palm'),parent=root,kind='coconut',lean=null}={}){
+  shadeStamp(x+size*1.2,z+size*.86,size*2.0,size*1.68,.32);shadeStamp(x,z,size*.60,size*.52,.33);
   const r=seededRandom(rs),height=size*(kind==='fan'?3.8:4.9),angle=r()*TAU,L=lean??size*(.6+r()*.9),
    pts=[],radii=[],steps=low?9:13;
   for(let j=0;j<=steps;j++){const t=j/steps;pts.push([x+Math.cos(angle)*L*t*t,y+height*t,z+Math.sin(angle)*L*t*t]);radii.push(size*(.22-.11*t+.015*Math.sin(t*84)));}
@@ -215,6 +252,7 @@ float sunpatch=smoothstep(.37,.76,N(p*.21+vec2(2.4,1.7))); c+=glintColor*((brigh
   for(let j=0;j<4;j++){let a=rot+j*TAU/4;ellipsoid('coconut cluster',top[0]+.17*size*Math.cos(a),top[1]-.12*size,top[2]+.17*size*Math.sin(a),.24*size,.31*size,.25*size,mat.woodDark,parent,8);}
  }
  function hardwood(x,z,size=1,{y=getBank(x,z),seed:rs=hash(x+':'+z+':tree'),parent=root,canopy=1}={}){
+  shadeStamp(x+size*1.6,z+size*1.0,size*2.65,size*2.1,.40);shadeStamp(x,z,size*.76,size*.66,.37);
   const r=seededRandom(rs),h=size*(4.7+r()*1.5),a0=r()*TAU,lean=size*.65;
   tube('tropical hardwood trunk',[[x,y,z],[x+.12*size,y+h*.27,z],[x+Math.cos(a0)*lean*.7,y+h*.65,z+Math.sin(a0)*lean*.7],[x+Math.cos(a0)*lean,y+h,z+Math.sin(a0)*lean]],.3*size,mat.bark,parent,{radii:[.40*size,.29*size,.19*size,.105*size],sides:12});
   // Buttressed roots grounded in terrain.
@@ -228,7 +266,7 @@ float sunpatch=smoothstep(.37,.76,N(p*.21+vec2(2.4,1.7))); c+=glintColor*((brigh
    for(let j=0;j<puffCount;j++){
     const px=xx+Math.cos(a+j*2.4)*size*.40,pz=zz+Math.sin(a+j*2.4)*size*.40,py=yy+j*size*.29,sz=size*(.94+r()*.35),m=[mat.leafDark,mat.leafDeep,mat.leafMid][(i+j)%3];
     // low broad irregular crowns with visible leaf tips at silhouette.
-    const q=ellipsoid('dense irregular canopy cluster',px,py,pz,sz*1.85,sz*.99,sz*1.65,[mat.canopyDark,mat.canopyDeep,mat.canopyMid][(i+j)%3],parent,8);
+    const q=sculptCanopy(px,py,pz,sz*1.85,sz*.99,sz*1.65,[mat.canopyDark,mat.canopyDeep,mat.canopyMid][(i+j)%3],parent,rs+i*19+j*7);
     q.rotation.y=r()*TAU;
     const tips=low?5:9;for(let k=0;k<tips;k++)leaf([px,py+.18*sz,pz],a+k*TAU/tips,sz*(.91+r()*.52),sz*(.25+r()*.11),sz*.35,m,{parent,steps:6,cut:.2,drop:.23});
    }
@@ -241,6 +279,7 @@ float sunpatch=smoothstep(.37,.76,N(p*.21+vec2(2.4,1.7))); c+=glintColor*((brigh
   }
  }
  function flower(x,y,z,size=.3,{parent=root,color='flowerRed',seed:rs=hash(x+':'+z+':flower')}={}){
+  shadeStamp(x+size*1.6,z+size*1.0,size*2.65,size*2.1,.40);shadeStamp(x,z,size*.76,size*.66,.37);
   const r=seededRandom(rs),h=size*(1.4+r()),a0=r()*TAU; tube('flower stem',[[x,y,z],[x,y+h*.58,z+.03*size],[x,y+h,z]],.025*size,mat.leafDeep,parent,{sides:6});
   for(let i=0;i<5;i++)leaf([x,y+h,z],a0+i*TAU/5,size*.64,size*.25,size*.12,color,{parent,steps:6,drop:.05,cut:.03});
   ellipsoid('pollen centre',x,y+h+.025*size,z,size*.25,size*.18,size*.25,mat.brass,parent,6);
@@ -261,7 +300,7 @@ float sunpatch=smoothstep(.37,.76,N(p*.21+vec2(2.4,1.7))); c+=glintColor*((brigh
  }
  function dynamicAncestor(mesh){for(let q=mesh;q&&q!==root;q=q.parent)if(q.metadata?.noBatch)return true;return false;}
  function finish(){
-  if(disposed)return null;flushLeaves();const buckets=new Map();
+  if(disposed)return null;flushLeaves();flushShade();const buckets=new Map();
   for(const mesh of root.getChildMeshes()){
    if(!mesh.material||!mesh.getTotalVertices()||dynamicAncestor(mesh))continue;
    const key=mesh.material.uniqueId+':'+mesh.getVerticesDataKinds().sort().join(',');
@@ -283,10 +322,10 @@ float sunpatch=smoothstep(.37,.76,N(p*.21+vec2(2.4,1.7))); c+=glintColor*((brigh
   return {meshes:meshes.length,vertices:meshes.reduce((s,m)=>s+m.getTotalVertices(),0),triangles:meshes.reduce((s,m)=>s+m.getTotalIndices()/3,0),materials:new Set(meshes.map(m=>m.material).filter(Boolean)).size,textures:textures.length};
  }
  function update(t,state){if(disposed)return;waterShader?.setFloat('time',Math.max(0,t||0)/1000);for(const fn of animations)fn(t||0,state);}
- function dispose(){if(disposed)return;disposed=true;root.dispose(false,false);for(const m of materials)m.dispose(false,false);for(const tex of textures)tex.dispose();leafBatches.clear();animations.length=0;}
+ function dispose(){if(disposed)return;disposed=true;root.dispose(false,false);for(const m of materials)m.dispose(false,false);for(const tex of textures)tex.dispose();leafBatches.clear();staticShade.length=0;animations.length=0;}
  function contactShadow(x,y,z,rx,rz,alpha=.19,parent=root){
   const q=B.MeshBuilder.CreateDisc('soft contact shadow',{radius:1,tessellation:low?12:24},scene);add(q,x,y,z,mat.shadow,parent);q.rotation.x=Math.PI/2;q.scaling.set(rx,rz,1);q.receiveShadows=false;q.metadata={noShadow:true};return q;
  }
- return {root,mat,low,V,node,box,ellipsoid,cylinder,tube,custom,material,own,ownTexture,terrain,bankY:getBank,centre:getCentre,rock,leaf,palm,hardwood,plant,lily,vine,flower,markDynamic,contactShadow,addAnimation,finish,update,dispose,ownMaterials,
+ return {root,mat,low,V,node,box,ellipsoid,cylinder,tube,custom,material,own,ownTexture,terrain,bankY:getBank,centre:getCentre,rock,canopy:sculptCanopy,shadeStamp,leaf,palm,hardwood,plant,lily,vine,flower,markDynamic,contactShadow,addAnimation,finish,update,dispose,ownMaterials,
   shadowCasters:()=>root.getChildMeshes().filter(m=>!m.metadata?.noShadow&&m.receiveShadows)};
 }
