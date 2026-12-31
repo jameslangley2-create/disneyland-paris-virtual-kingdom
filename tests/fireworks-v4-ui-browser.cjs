@@ -79,8 +79,9 @@ const pause=ms=>new Promise(r=>setTimeout(r,ms));
     },{wave});console.log('wave',JSON.stringify(res));assert.ok(res.canvasHeight>=160);
     if(wave===14){await snap(p,'V4-mobile-finale');await setWall(res.wallEnd);break;}
     await setWall(res.wallEnd);
-    const b=await p.evaluate(()=>{const i=document.querySelector('.fw-intermission'),s=document.querySelector('.fw-stage'),card=i.querySelector('.fw-intermission-card'),r=card.getBoundingClientRect(),a=i.getBoundingClientRect();return {visible:!i.hidden,title:i.querySelector('h2').textContent,level:i.classList.contains('fw-v4-level-break'),standings:!i.querySelector('.fw-match-standings').hidden,rows:i.querySelectorAll('.fw-match-row').length,avatars:i.querySelectorAll('.fw-v4-portrait img').length,own:!!i.querySelector('.fw-match-row.own'),fits:r.left>=a.left&&r.right<=a.right&&card.scrollWidth<=card.clientWidth+2,live:s.dataset.liveShells,bursts:s.dataset.bursts}});
-    assert.equal(b.visible,true);assert.equal(b.level,wave%3===2);assert.equal(b.standings,b.level);assert.equal(b.fits,true);assert.equal(b.live,'0');assert.equal(b.bursts,'0');
+    const b=await p.evaluate(()=>{const i=document.querySelector('.fw-intermission'),s=document.querySelector('.fw-stage'),card=i.querySelector('.fw-intermission-card'),r=card.getBoundingClientRect(),a=i.getBoundingClientRect();return {visible:!i.hidden,title:i.querySelector('h2').textContent,level:i.classList.contains('fw-v4-level-break'),standings:!i.querySelector('.fw-match-standings').hidden,rows:i.querySelectorAll('.fw-match-row').length,avatars:i.querySelectorAll('.fw-match-standings .fw-v4-portrait img').length,mini:!i.querySelector('.fw-v4-wave-self').hidden,miniText:i.querySelector('.fw-v4-wave-self').innerText,own:!!i.querySelector('.fw-match-row.own'),fits:r.left>=a.left&&r.right<=a.right&&card.scrollWidth<=card.clientWidth+2,live:s.dataset.liveShells,bursts:s.dataset.bursts}});
+    assert.equal(b.visible,true);assert.equal(b.level,wave%3===2);assert.equal(b.standings,b.level);assert.equal(b.mini,!b.level);if(!b.level)assert.match(b.miniText,/ParkGuest[\s\S]*Place/);assert.equal(b.fits,true);assert.equal(b.live,'0');assert.equal(b.bursts,'0');
+    if(wave===0)await snap(p,'V4-mobile-wave-self-rank');
     if(b.level){assert.equal(b.rows,6);assert.equal(b.avatars,6);assert.equal(b.own,true);await snap(p,'V4-mobile-level-'+(Math.floor(wave/3)+1)+'-standings');}
     breaks.push(b);console.log('break',JSON.stringify(b));
    }
@@ -109,14 +110,33 @@ const pause=ms=>new Promise(r=>setTimeout(r,ms));
     await step(challenge[5].target+10000);const ready=!power.disabled;
     return {comboText,multBefore,multSkip,reset,cooling,ready,score};
    },{seed});assert.match(mixedResult.comboText,/COMPLETE/);assert.equal(mixedResult.multBefore,'×2.5');assert.equal(mixedResult.multSkip,'×2.5');assert.equal(mixedResult.reset,'×1.0');assert.equal(mixedResult.cooling,true);assert.equal(mixedResult.ready,true);
-   console.log('PASS combo, missed shell, wrong match reset, Explode All cooldown',JSON.stringify(mixedResult));await mixedCtx.close();
+   console.log('PASS combo, missed shell, wrong match reset, Explode All cooldown',JSON.stringify(mixedResult));
+   await mixed.keyboard.press('2');assert.equal(await mixed.locator('.fw-type[aria-pressed=true]').getAttribute('aria-label'),'Select Sun');
+   await mixed.keyboard.press('7');assert.equal(await mixed.locator('.fw-type[aria-pressed=true]').getAttribute('aria-label'),'Select Sun','locked symbol cannot be selected by key');
+   await mixed.keyboard.press('ArrowRight');assert.equal(await mixed.locator('.fw-type[aria-pressed=true]').getAttribute('aria-label'),'Select Star');
+   await mixed.keyboard.press('ArrowLeft');assert.equal(await mixed.locator('.fw-type[aria-pressed=true]').getAttribute('aria-label'),'Select Sun');
+   await mixedCtx.close();console.log('PASS keyboard unlocked selection and wrap');
 
    // Final palette fits all devices, including a small portrait and landscape.
    for(const viewport of [{width:320,height:568},{width:844,height:390},{width:960,height:680}]){
     const {p:screen,ctx:screenCtx}=await newPage(viewport);
     await screen.evaluate(async()=>{const {ROUND_WINDOWS}=await import('/models/fireworks/timeline-v4.js');window.__qaClock=ROUND_WINDOWS[14].wallStart+5000;await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));});
     const dim=await screen.evaluate(()=>{const stage=document.querySelector('.fw-stage'),canvas=document.querySelector('.fw-canvas'),btns=[...document.querySelectorAll('.fw-type')].filter(b=>!b.hidden),rect=stage.getBoundingClientRect(),c=canvas.getBoundingClientRect(),power=document.querySelector('.fw-v4-explode').getBoundingClientRect();return {buttons:btns.length,h:c.height,fit:btns.every(b=>{const r=b.getBoundingClientRect();return r.left>=rect.left&&r.right<=rect.right&&r.bottom<=innerHeight&&r.top>=c.bottom-1;})&&power.bottom<=innerHeight,overflow:stage.scrollWidth>stage.clientWidth+1}});
-    console.log('viewport',viewport,dim);assert.equal(dim.buttons,7);assert.ok(dim.h>=80);assert.equal(dim.fit,true);assert.equal(dim.overflow,false);await snap(screen,'V4-palette-'+viewport.width+'x'+viewport.height);await screenCtx.close();
+    console.log('viewport',viewport,dim);assert.equal(dim.buttons,7);assert.ok(dim.h>=80);assert.equal(dim.fit,true);assert.equal(dim.overflow,false);await snap(screen,'V4-palette-'+viewport.width+'x'+viewport.height);
+    await screenCtx.close();
+   }
+   for(const viewport of [{width:320,height:568},{width:844,height:390},{width:960,height:680}]){
+   const {p:rankPage,ctx:rankCtx}=await newPage(viewport);
+   const rankFit=await rankPage.evaluate(async()=>{const {ROUND_WINDOWS}=await import('/models/fireworks/timeline-v4.js');window.__qaClock=ROUND_WINDOWS[2].wallEnd;
+     await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+     const board=document.querySelector('.fw-intermission .fw-match-standings'),rows=[...board.querySelectorAll('.fw-match-row')];
+     // The shipping demo intentionally uses six. Include two extra visual
+     // rows solely in this layout regression to verify the 8-player limit.
+     for(let i=0;i<2;i++){const extra=rows[i+3].cloneNode(true);extra.querySelector('.fw-v4-standing-rank').textContent=String(7+i);board.append(extra);}
+     const card=document.querySelector('.fw-intermission-card'),visible=[...board.querySelectorAll('.fw-match-row')];
+     const bounds=card.getBoundingClientRect();
+     return {count:visible.length,allVisible:visible.every(e=>{const r=e.getBoundingClientRect();return r.top>=bounds.top&&r.bottom<=bounds.bottom&&r.right<=bounds.right;}),noScroll:card.scrollHeight<=card.clientHeight+2,scrollHeight:card.scrollHeight,clientHeight:card.clientHeight,bounds:{top:bounds.top,bottom:bounds.bottom},rows:visible.map(e=>{const r=e.getBoundingClientRect();return {top:r.top,bottom:r.bottom,left:r.left,right:r.right}})};});
+   console.log('rank dimensions',viewport,rankFit);await snap(rankPage,'V4-eight-standings-'+viewport.width+'x'+viewport.height);assert.equal(rankFit.count,8);assert.equal(rankFit.allVisible,true);assert.equal(rankFit.noScroll,true);await rankCtx.close();console.log('PASS maximum 8-player no-scroll standings',viewport,rankFit);
    }
    assert.deepEqual(errors,[]);assert.deepEqual(external,[]);assert.deepEqual(bad,[]);console.log('PASS private V4 UI, no external requests, missing resources or page errors');
   }finally{await browser.close()}

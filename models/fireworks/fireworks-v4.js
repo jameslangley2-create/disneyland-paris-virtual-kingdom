@@ -134,9 +134,9 @@ export function createCastleFireworksV4({
   const pauseBox=node("div","fw-confirm fw-pause");pauseBox.hidden=true;
   const pauseCard=node("div","fw-confirm-card");pauseCard.append(node("h3","","Show paused"),node("p","","Your place is safe. Resume when you're ready."),btn("Resume show","fw-primary",()=>{pauseBox.hidden=true;resumeClock();}));pauseBox.append(pauseCard);
   const intermission=node("div","fw-intermission");intermission.hidden=true;intermission.setAttribute("role","status");
-  const breakCard=node("section","fw-intermission-card"),breakTitle=node("h2","","Round complete"),clearBadge=node("span","fw-v4-clear-badge","● ALL FIREWORKS CLEARED"),breakRoundScore=node("strong","fw-round-score","0"),breakRoundLabel=node("small","","ROUND SCORE"),breakTotal=node("p","","Total: 0"),breakCountdown=node("p","fw-break-countdown","Next round in 2…"),breakStandings=node("div","fw-match-standings"),breakNext=node("p","fw-v4-break-next",""),breakBar=node("div","fw-v4-break-track"),breakBarFill=node("i","");
+  const breakCard=node("section","fw-intermission-card"),breakTitle=node("h2","","Round complete"),clearBadge=node("span","fw-v4-clear-badge","● ALL FIREWORKS CLEARED"),breakRoundScore=node("strong","fw-round-score","0"),breakRoundLabel=node("small","","ROUND SCORE"),breakTotal=node("p","fw-v4-break-total","Total: 0"),breakCountdown=node("p","fw-break-countdown","Next round in 2…"),breakStandings=node("div","fw-match-standings"),waveSelf=node("div","fw-v4-wave-self"),breakNext=node("p","fw-v4-break-next",""),breakBar=node("div","fw-v4-break-track"),breakBarFill=node("i","");
   breakBar.append(breakBarFill);
-  breakCard.append(clearBadge,breakTitle,breakRoundLabel,breakRoundScore,breakTotal,breakStandings,breakNext,breakCountdown,breakBar);intermission.append(breakCard);
+  breakCard.append(clearBadge,breakTitle,breakRoundLabel,breakRoundScore,breakTotal,waveSelf,breakStandings,breakNext,breakCountdown,breakBar);intermission.append(breakCard);
   const matchResults=node("div","fw-match-standings");matchResults.hidden=true;resultCard.insertBefore(matchResults,resultActions);
   layer.append(titlebar,menu,stage,result,intermission,confirmBox,pauseBox);host.append(layer);
 
@@ -173,6 +173,15 @@ export function createCastleFireworksV4({
     return [];
   }
   function rankedRows(players){const rows=[...players].sort((a,b)=>(Number(b.score)||0)-(Number(a.score)||0)||String(a.id).localeCompare(String(b.id))).slice(0,8);return rows.map(p=>({...p,rank:1+rows.filter(other=>(Number(other.score)||0)>(Number(p.score)||0)).length}));}
+  function matchRankPending(players,requiredRound){
+    if(!activeMatch)return false;
+    const active=(players||[]).filter(p=>p.status!=="left"&&p.status!=="expired");
+    if(!active.length)return true;
+    const submitted=active.map(p=>Number.isInteger(p.submittedRound)?p.submittedRound:-1);
+    // Until all active guests have reached the same verified checkpoint,
+    // neither partial totals nor a mixture of different rounds define a rank.
+    return submitted.some(n=>n<requiredRound)||Math.min(...submitted)!==Math.max(...submitted);
+  }
   let token=null,seed=null,practice=false,paused=false,submitting=false,completedLocal=false,resultValue=null;
   let vista=null,vistaFailed=false,wallElapsed=0,clock=showTimeline(0),roundStartScores=[0],activeMatch=null,matchAnchor=null,matchPollAt=0,matchPollPending=false,matchEpoch=0,matchConfirmed=[],matchSubmitted=-1,shownBreak=-1,checkpointPending=false,checkpointRetryAt=0,resultsPollTimer=0,matchStatusText="",matchFailure=false,queueGeneration=0;
   let w=0,h=0,dpr=1,backdrop=null,backdropStage=-1,reduced=typeof reducedMotion==="function"?!!reducedMotion():!!reducedMotion;
@@ -315,8 +324,9 @@ export function createCastleFireworksV4({
     explodeButton.classList.toggle("recharging",cooldown>0);explodeButton.style.setProperty("--fw-v4-cooldown",Math.min(1,cooldown/ALL_COOLDOWN));
     const roster=currentRoster();const self=rankedRows(roster).find(p=>p.isSelf);
     rankPill.hidden=!self;
-    const rSig=self?self.rank+"/"+roster.length:"";
-    if(rSig!==lastRankSignature){lastRankSignature=rSig;rankPill.textContent=self?("PLACE "+self.rank+" / "+roster.length):"";rankPill.title=activeMatch?"Place at the last verified wave checkpoint":demo?"Current simulated-match place":"";}
+    const pendingRank=matchRankPending(roster,clock.inBreak?clock.round:clock.round-1);
+    const rSig=self?(pendingRank?"pending":self.rank+"/"+roster.length):"";
+    if(rSig!==lastRankSignature){lastRankSignature=rSig;rankPill.textContent=self?(pendingRank?"RANK PENDING":"PLACE "+self.rank+" / "+roster.length):"";rankPill.title=activeMatch?(pendingRank?"Waiting for the same verified checkpoint for every player":"Place at the last verified wave checkpoint"):demo?"Current simulated-match place":"";}
   }
   function useCachedVista(){vistaFailed=true;vistaCanvas.hidden=true;canvasWrap.dataset.vistaMode="cached";renderModeBadge.hidden=false;preloadCachedNightBackdrops(w||window.innerWidth,h||window.innerHeight);}
   function createVista(){
@@ -354,18 +364,21 @@ export function createCastleFireworksV4({
     events=kept;scorer=next;syncScoreState();
   }
   function paintStandings(target,players,{final=false}={}){
-    const rows=rankedRows(Array.isArray(players)?players:[]);
-    const signature=JSON.stringify([rows,final,demo,previewOnly]);
+    const roster=Array.isArray(players)?players:[],pending=matchRankPending(roster,final?14:clock.round);
+    const rows=rankedRows(roster);
+    if(pending)rows.sort((a,b)=>Number(!!b.isSelf)-Number(!!a.isSelf)||safeName(a.nickname).localeCompare(safeName(b.nickname)));
+    const signature=JSON.stringify([rows,final,demo,previewOnly,pending]);
     if(target.dataset.signature===signature)return;target.dataset.signature=signature;target.replaceChildren();if(!rows.length)return;
     const label=demo?"SIMULATED GUESTS · PRACTICE ONLY":previewOnly?"LOCAL TEST MATCH · NO REWARDS":"MATCH STANDINGS";
     target.append(node("small","fw-match-label",label));
     const self=rows.find(p=>p.isSelf),leader=rows[0];
-    if(self){const gap=Math.max(0,(Number(leader.score)||0)-(Number(self.score)||0));target.append(node("div","fw-v4-place",gap?"YOU ARE "+ordinal(self.rank)+" · "+fmt(gap)+" POINTS BEHIND":"YOU ARE "+ordinal(self.rank)+" · "+(self.rank===1?"LEADING THE SHOW":"")));}
+    if(pending)target.append(node("div","fw-v4-place","VERIFYING SCORES · RANKINGS PENDING"));
+    else if(self){const gap=Math.max(0,(Number(leader.score)||0)-(Number(self.score)||0));target.append(node("div","fw-v4-place",gap?"YOU ARE "+ordinal(self.rank)+" · "+fmt(gap)+" POINTS BEHIND":"YOU ARE "+ordinal(self.rank)+" · "+(self.rank===1?"LEADING THE SHOW":"")));}
     const header=node("div","fw-v4-standings-head");header.append(node("span","","PLACE"),node("span","","PLAYER"),node("span","","TOTAL SCORE"));target.append(header);
     for(const p of rows){
-      const row=node("div","fw-match-row"+(p.isSelf?" own":"")),name=node("div","fw-v4-standing-name"),strong=node("strong","",safeName(p.nickname)),sub=node("small","fw-v4-standing-state",p.isSelf?"YOU":p.status==="left"?"Left":p.status==="finished"?"Finished":p.rank===1?"Leading":demo?"Simulated guest":"");
+      const row=node("div","fw-match-row"+(p.isSelf?" own":"")),name=node("div","fw-v4-standing-name"),strong=node("strong","",safeName(p.nickname)),sub=node("small","fw-v4-standing-state",p.isSelf?"YOU":p.status==="left"?"Left":p.status==="finished"?"Finished":!pending&&p.rank===1?"Leading":demo?"Simulated guest":"");
       name.append(strong,sub);
-      row.append(node("span","fw-v4-standing-rank",p.rank),makeFireworksPortrait(p,{allowDemo:demo,getActualPortrait}),name,node("b","",fmt(p.score||0)));target.append(row);
+      row.append(node("span","fw-v4-standing-rank",pending?"—":p.rank),makeFireworksPortrait(p,{allowDemo:demo,getActualPortrait}),name,node("b","",fmt(p.score||0)));target.append(row);
     }
   }
   function ordinal(n){return n===1?"1ST":n===2?"2ND":n===3?"3RD":n+"TH";}
@@ -436,6 +449,19 @@ export function createCastleFireworksV4({
     breakRoundLabel.textContent=levelBreak?"LEVEL SCORE":"ROUND SCORE";breakRoundScore.textContent=fmt(subtotal);
     breakTotal.textContent="Total: "+fmt(score)+(activeMatch&&matchSubmitted<clock.round?" · verifying":"");
     breakStandings.hidden=!levelBreak;
+    waveSelf.hidden=levelBreak||(!demo&&!activeMatch);
+    if(!waveSelf.hidden){
+      const rows=rankedRows(currentRoster()),self=rows.find(p=>p.isSelf),pending=matchRankPending(currentRoster(),clock.round);
+      if(self){
+        const sig=JSON.stringify([self,pending,score,rows.length]);
+        if(waveSelf.dataset.signature!==sig){
+          waveSelf.dataset.signature=sig;
+          const who=node("div","fw-v4-wave-self-name");
+          who.append(node("strong","",safeName(self.nickname)),node("small","",pending?"Rank verification pending":"Place "+self.rank+" / "+rows.length));
+          waveSelf.replaceChildren(makeFireworksPortrait(self,{allowDemo:demo,getActualPortrait}),who,node("b","",fmt(pending?score:self.score||0)));
+        }
+      }else{waveSelf.hidden=true;waveSelf.dataset.signature="";waveSelf.replaceChildren();}
+    }
     breakNext.textContent=levelBreak?("NEXT · "+(SHOW_VISTAS[clock.level+1]?.name||"Level "+(clock.level+2))+" · "+paletteCount(clock.round+1)+" symbols"):"Next wave · same multiplier";
     breakCountdown.textContent=matchStatusText||"Next "+(levelBreak?"level":"round")+" in "+Math.max(1,Math.ceil(clock.breakRemaining/1000))+"…";
     breakBarFill.style.width=100*Math.max(0,clock.breakRemaining/Math.max(1,clock.breakDuration))+"%";
