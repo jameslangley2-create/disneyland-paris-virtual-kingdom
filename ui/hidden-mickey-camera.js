@@ -28,7 +28,7 @@ export function createHiddenMickeyCamera({
  <div class="hm-photo-result" hidden><img alt="Your last photograph" data-hm-photo><div><strong data-hm-result-title></strong><small data-hm-result-detail></small></div></div>
  <div class="hm-camera-bottom"><p class="hm-camera-notice" role="status" aria-live="polite" data-hm-message>Drag to look around. Centre all three circles in the finder.</p>
   <div class="hm-shutter-row"><button class="hm-shutter" type="button" aria-label="Take photograph"><span></span></button></div>
-  <p class="hm-camera-controls">Take photo · Space <span>•</span> Walk between photos</p>
+  <p class="hm-camera-controls">Take photo <span class="hm-keyboard-note">· Space</span> <span>•</span> Walk between photos</p>
  </div><div class="hm-flash" aria-hidden="true"></div>
  <section class="hm-journal" aria-label="Hidden Mickey quest journal" hidden>
   <div class="hm-journal-card"><header><div><small>THE KINGDOM'S HIDDEN DETAILS</small><h3>Photo Journal</h3></div><button data-hm-journal-close type="button" aria-label="Return to viewfinder">×</button></header>
@@ -80,9 +80,9 @@ export function createHiddenMickeyCamera({
  }
  function clearPhotoObserver(){if(photoObserver){scene.onAfterRenderObservable.remove(photoObserver);photoObserver=null;}}
  const capturePreview=token=>new Promise(resolve=>{
-  let done=false;const finish=value=>{if(done)return;done=true;clearPhotoObserver();resolve(value);};
+  let done=false,observer=null;const finish=value=>{if(done)return;done=true;if(observer)scene.onAfterRenderObservable.remove(observer);if(photoObserver===observer)photoObserver=null;resolve(value);};
   clearPhotoObserver();
-  photoObserver=scene.onAfterRenderObservable.addOnce(()=>{
+  observer=photoObserver=scene.onAfterRenderObservable.addOnce(()=>{
    if(session!==token||!active)return finish(null);
    try{
     const png=document.createElement('canvas');const aspect=canvas.width/Math.max(1,canvas.height);png.width=aspect>=1?220:Math.max(112,Math.round(220*aspect));png.height=aspect>=1?Math.max(90,Math.round(220/aspect)):220;
@@ -126,7 +126,7 @@ export function createHiddenMickeyCamera({
    // Presence is heartbeat-limited. A single retry lets a recently arriving
    // guest's own authentic outdoor coordinates catch up. No client position
    // or proof of a reward is supplied to the RPC.
-   if(r?.status==='not_near'&&active&&session===token){await pause(1200);if(!active||session!==token)return false;r=await recordPhoto(shot.mark.id);}
+   if(r?.status==='not_near'&&active&&session===token){await pause(2700);if(!active||session!==token)return false;r=await recordPhoto(shot.mark.id);}
    if(!active||token!==session)return false;
    if(!r||r.status==='disabled'||r.status==='unavailable'){unavailable=true;tell('The hunt is temporarily unavailable. Your earlier photos are safe.');return false;}
    const checked=applyReply(r);

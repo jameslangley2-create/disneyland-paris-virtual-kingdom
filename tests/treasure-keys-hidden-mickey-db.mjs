@@ -68,6 +68,23 @@ await as(0);assert.equal((await treasure()).dailyEarnedCount,1);assert.equal((aw
 console.log('PASS all 4 source keys, old Fireworks projection, 1 chest per London day, shared receipts, legacy sanitization, no duplicate owned pins, bonus debit and rollover/DST');
 await as(3);assert.equal((await rpc('vk_hidden_mickey_record',['hm00'])).status,'invalid');assert.equal((await rpc('vk_hidden_mickey_record',['hm01'])).status,'not_near');
 await reset();const targets=(await db.query('select * from vk_private.hidden_mickey_targets order by id')).rows;
+assert.equal(targets.length,20);
+assert.equal(new Set(targets.map(t=>t.id)).size,20);
+assert.equal(new Set(targets.map(t=>JSON.stringify([t.zone,t.x,t.z]))).size,20);
+// The standalone backend checkpoint does not include client sources. In
+// integration QA require exact actual authored target parity, never silently
+// substitute a test fixture for the game's locations.
+const targetModule=process.env.HIDDEN_MICKEY_TARGETS_MODULE
+ ? pathToFileURL(process.env.HIDDEN_MICKEY_TARGETS_MODULE)
+ : new URL('../models/hidden-mickey/targets.js',import.meta.url);
+if(fs.existsSync(targetModule)){
+ const {HIDDEN_MICKEY_TARGETS,HIDDEN_MICKEY_REWARDS}=await import(targetModule.href);
+ assert.deepEqual(targets.map(({id,zone,x,z})=>({id,zone,x,z})),
+  HIDDEN_MICKEY_TARGETS.map(({id,zone,anchor})=>({id,zone,x:anchor[0],z:anchor[2]})).sort((a,b)=>a.id.localeCompare(b.id)));
+ assert.deepEqual(HIDDEN_MICKEY_REWARDS.map(({count,pinId})=>({count,pinId})),[{count:10,pinId:conductor},{count:20,pinId:steamboat}]);
+ console.log('PASS exact game/server target IDs, zones, XZ and milestone pin parity');
+}else if(process.env.HIDDEN_MICKEY_TARGETS_MODULE){throw new Error('Explicit client target module is missing');}
+
 let seq=0;
 const sync=async(i,zone,x,z)=>{await reset();await db.query("update vk_private.social_presence set updated_at=clock_timestamp()-interval '1 sec' where user_id=$1",[ids[i]]);await as(i);return rpc('vk_social_room_sync',['99888888-8888-4888-8888-888888888888',++seq,zone,JSON.stringify({x,y:0,z}),0,false]);};
 await sync(4,targets[0].zone,targets[0].x,targets[0].z);await as(3);assert.equal((await rpc('vk_hidden_mickey_record',['hm01'])).status,'not_near');

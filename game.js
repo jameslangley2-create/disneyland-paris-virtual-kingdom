@@ -51,7 +51,7 @@ import {clothing,kits,owned,equip,buyClothing,slots} from "./wardrobe.js?v=vinta
 import {parkBoundaryBlocks,buildParkBoundaryFences} from "./models/main-street/park-boundary.js?v=arrival2";
 import {buildParisCastle} from "./models/castle/castle.js?v=rearstone2";
 import {buildFantasylandForecourt} from "./models/fantasyland/forecourt.js?v=paris-amber1";
-import {buildPiratesTreasureRoom,buildPiratesPortal} from "./models/pirates-treasure/room.js?v=iosmemory1";
+import {buildPiratesTreasureRoom,buildPiratesPortal} from "./models/pirates-treasure/room.js?v=piratehero1";
 import {piratesRoom,piratesSpawn,piratesReturn,piratesPortal,piratesChests,nearPiratesPortal,nearPiratesExit,piratesPortalBlocks,piratesRoomBlocks,nearestPiratesChest,piratesCameraRadius,drawPiratesMap} from "./models/pirates-treasure/layout.js?v=wide2";
 import {createPiratesTreasureUI} from "./ui/pirates-treasure.js?v=treasure-hunt1";
 import {pirateHatThumb} from "./models/guest/pirate-treasure-hat-art.js?v=1";
@@ -1959,7 +1959,7 @@ function togglePiratesRoom(){
      catch(error){world.scene.getTransformNodeByName("pirates-treasure-room")?.dispose(false,true);console.warn("Pirates Treasure Room unavailable",error);showToast("The Pirates Treasure Room is temporarily unavailable.");return;}}
    if(coveredCamera){c.lowerRadiusLimit=coveredCamera.lower;c.upperRadiusLimit=coveredCamera.upper;c.lowerBetaLimit=coveredCamera.lowerBeta;c.radius=coveredCamera.radius;c.beta=coveredCamera.beta;coveredCamera=null;}
    room.cameraBackup={radius:c.radius,alpha:c.alpha,beta:c.beta,lower:c.lowerRadiusLimit,upper:c.upperRadiusLimit,lowerBeta:c.lowerBetaLimit,upperBeta:c.upperBetaLimit,fogMode:world.scene.fogMode,rotation:world.player.rotation.y};
-   room.inside=true;room.model.enable(true);world.scene.fogMode=BABYLON.Scene.FOGMODE_NONE;multiplayer?.update({visible:false});
+   fantasylandTwilight?.set(false);room.inside=true;room.model.enable(true);world.scene.fogMode=BABYLON.Scene.FOGMODE_NONE;multiplayer?.update({visible:false});
    p.set(piratesSpawn.x,0,piratesSpawn.z);world.player.rotation.y=Math.PI;
    c.alpha=Math.PI/2;c.beta=1.35;c.lowerRadiusLimit=1.2;c.upperRadiusLimit=10;c.lowerBetaLimit=.85;c.upperBetaLimit=1.50;room.desiredRadius=7.8;c.radius=piratesCameraRadius(p.x,p.z,c.alpha,c.beta,7.8);room.lastCameraRadius=c.radius;
    ensurePiratesUI().enter();showToast("Choose one of five chests. One opening each day; spare keys are banked.");
@@ -3279,7 +3279,7 @@ function syncDistrictTransition(){
   const indoors=!!indoorRoom();
   // Keep existing ordinary room illumination; dark-ride/castle/Emporium
   // lighting sessions snapshot their outdoor values and must own the lights.
-  const managed=!!snowWhiteSession||!!world.castleTour?.active||!!world.emporium?.inside;
+  const managed=!!snowWhiteSession||!!world.castleTour?.active||!!world.emporium?.inside||!!world.pirates?.inside;
   if(!managed)fantasylandTwilight?.set(fantasylandStreaming.loaded&&!indoors&&!graphicsRecovered);
   fantasylandStreaming.update(world.player.position.z,indoors);return fantasylandStreaming.busy;
  }

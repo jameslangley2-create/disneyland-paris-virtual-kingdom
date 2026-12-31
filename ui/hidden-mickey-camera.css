@@ -73,10 +73,12 @@
  .hm-album-button{min-width:53px;height:45px;padding:4px 5px}.hm-album-button strong{font-size:16px}
  .hm-close{width:39px;height:39px}
  .hm-viewfinder{left:15%;right:15%;top:24%;bottom:24%}.hm-viewfinder i{width:25px;height:25px}
- .hm-photo-result{bottom:calc(125px + env(safe-area-inset-bottom));left:10px;max-width:190px;padding:5px 7px}.hm-photo-result img{width:45px;height:42px}.hm-photo-result strong{font-size:10px}
+ .hm-photo-result{top:calc(78px + env(safe-area-inset-top));bottom:auto;left:10px;max-width:190px;padding:5px 7px}.hm-photo-result img{width:45px;height:42px}.hm-photo-result strong{font-size:10px}
  .hm-shutter{width:75px;height:75px}
 }
 @media(max-height:430px) and (orientation:landscape){.hm-camera-header{top:5px}.hm-camera-bottom{bottom:4px;gap:3px}.hm-shutter{width:53px;height:53px}.hm-camera-notice{font-size:10px;min-height:1em}.hm-camera-controls{font-size:9px}.hm-viewfinder{top:21%;bottom:24%}.hm-photo-result{bottom:8px;left:8px}.hm-journal-card{padding:10px}.hm-stamps{grid-template-columns:repeat(10,minmax(0,1fr));gap:4px}.hm-journal-card h3{font-size:21px}.hm-journal-card p{font-size:10px;margin:5px 0}}
 @media(prefers-reduced-motion:reduce){.hm-flash{display:none}.hm-shutter:active{transform:none}}
 
 .hm-launch-count{position:absolute;right:1px;top:1px;min-width:15px;height:15px;line-height:15px;border-radius:50%;background:#f3d28e;color:#122236;font-size:9px;font-weight:900;pointer-events:none}.hm-launch-count:empty{display:none}
+
+@media(pointer:coarse),(max-width:640px){.hm-keyboard-note{display:none}}
