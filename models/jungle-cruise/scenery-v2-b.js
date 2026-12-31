@@ -197,7 +197,7 @@ void main(){vec2 uv=vUV;float v=uv.y-time*.78;float warp=N(vec2(uv.x*5.,v*6.));f
  k.terrain(L,{palette:themes[name],extent:18});
  const landTex=k.ownTexture(new B.Texture(new URL("./materials/v2-b/"+({temple:"temple-ground",tent:"forest-bed",safari:"savanna-bed"}[name])+".webp",import.meta.url).href,scene));landTex.anisotropicFilteringLevel=compact?2:4;
  for(const m of root.getChildMeshes().filter(m=>m.name.startsWith("sculpted shaded bank"))){m.material.diffuseTexture=landTex;m.material.specularColor.set(.04,.04,.04);}
- const moundMat=material("sculpted raised river embankment",themes[name].earth,{spec:.03,backFace:false});moundMat.diffuseTexture=landTex;
+ const moundMat=material("sculpted raised river embankment",themes[name].grass,{spec:.03,emit:.015,backFace:false});moundMat.diffuseTexture=landTex;
  // Reserve actual architecture fronts; tall generic flora cannot overlap
  // the guardian's portal, canvas tent openings or safari relics.
  const heroClear=(x,side)=>side>0&&(name==="temple"?(x>10.9&&x<24.7):name==="tent"?(x>4.6&&x<16.6):(x>14.5&&x<23.0));
@@ -302,10 +302,10 @@ void main(){vec2 uv=vUV;float v=uv.y-time*.78;float warp=N(vec2(uv.x*5.,v*6.));f
  // sculpted knolls and layered banks give the game world real depth without
  // changing any authoritative navigation or wildlife coordinates.
  function mound(x,z,rx,rz,h){
-  const pp=[x,outerY(x,z)+h,z],ix=[],uv=[x*.31,z*.31],cc=[1,1,1,1],N=compact?5:8,C=compact?20:32;
+  const shade0=.875+.13*Math.sin(x*.95+z*.62)+.08*Math.sin(z*3.09+x*1.81),pp=[x,outerY(x,z)+h,z],ix=[],uv=[x*.31,z*.31],cc=[shade0,shade0,shade0,1],N=compact?5:8,C=compact?20:32;
   for(let j=1;j<=N;j++)for(let i=0;i<=C;i++){const a=i/C*TAU,r=j/N,rag=1+.09*Math.sin(a*3+x)+.065*Math.cos(a*7+z),xx=x+Math.cos(a)*rx*r*rag,zz=z+Math.sin(a)*rz*r*rag;
    let high=h*Math.pow(Math.max(0,1-r*r),1.65)*(1+.13*Math.sin(a*4+x)*r),yy=outerY(xx,zz)+high-.025*r*r;
-   pp.push(xx,yy,zz);uv.push(xx*.31,zz*.31);let shade=.94+.12*(1-r)+.055*Math.sin(a*3+r*4+x);cc.push(shade,shade,shade,1);
+   pp.push(xx,yy,zz);uv.push(xx*.31,zz*.31);let shade=.83+.13*Math.sin(xx*.95+zz*.62)+.08*Math.sin(zz*3.09+xx*1.81)+.045*(1-r);cc.push(shade,shade,shade,1);
    if(i){let k=1+(j-1)*(C+1)+i;if(j===1)ix.push(0,k-1,k);else ix.push(k-C-2,k-1,k,k-C-2,k,k-C-1);}}
   return custom("soft raised natural bank relief",pp,ix,moundMat,root,uv,cc);
  }
@@ -337,7 +337,7 @@ void main(){vec2 uv=vUV;float v=uv.y-time*.78;float warp=N(vec2(uv.x*5.,v*6.));f
   return Math.abs(hx)<20+ex+1.3&&Math.abs(vy)<11.25+ey+1.3;
  }
  function groundCover(){
-  const batches=new Map(),speciesSlots={temple:{1:[4,16,23],'-1':[8,27]},tent:{1:[4,11,20,23,30],'-1':[7,16,27]},safari:{1:[4,12,16,27],'-1':[8,24,30]}}[name];
+  const batches=new Map(),dryCoverDark=name==="safari"?material("sun-burnished ochre ground grass","#846d3e",{spec:.018,backFace:false}):null,dryCoverLight=name==="safari"?material("pale dry grass shade","#ae965a",{spec:.018,backFace:false}):null,speciesSlots={temple:{1:[4,16,23],'-1':[8,27]},tent:{1:[4,11,20,23,30],'-1':[7,16,27]},safari:{1:[4,12,16,27],'-1':[8,24,30]}}[name];
   function leaflet(mt,x,y,z,a,len,width,h){
    let q=batches.get(mt);if(!q){q={pp:[],uv:[],ix:[],cc:[]};batches.set(mt,q);}
    let base=q.pp.length/3,dx=Math.cos(a),dz=Math.sin(a),sx=-dz,sz=dx;
@@ -361,7 +361,7 @@ void main(){vec2 uv=vUV;float v=uv.y-time*.78;float warp=N(vec2(uv.x*5.,v*6.));f
     for(let j=0;j<count;j++){
      const a=start+j*2.39996+(rng()-.5)*.48,rr=radius*(.10+.55*rng()),xx=x+Math.cos(a)*rr,zz=z+Math.sin(a)*rr,yy=outerY(xx,zz)+.025;
      const len=(name==="safari"?.24:.29)+rng()*(name==="safari"?.38:.48),height=(name==="safari"?.16:.13)+rng()*(layer===0?.22:.32);
-     const mat0=name==="safari"?(j%3===0?paleGrass:goldGrass):[leafDeep,leafMid,leafLight,leafMid][j%4];
+     const mat0=name==="safari"?(j%3===0?dryCoverLight:dryCoverDark):[leafDeep,leafMid,leafLight,leafMid][j%4];
      leaflet(mat0,xx,yy,zz,a,len,name==="safari"?len*.13:len*.36,height);
     }
     if(name==="tent"&&layer===1&&i%5===0&&nearest>1.15){for(let j=0;j<2;j++)k.flower(x+.22*j,y,z-.18*side,.23+.12*rng(),{color:i%3===0?"flowerRed":i%3===1?"pink":"flowerWhite",seed:seed+i*19+j});}
