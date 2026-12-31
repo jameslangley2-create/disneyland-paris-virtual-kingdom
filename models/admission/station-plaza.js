@@ -1,6 +1,6 @@
 // Paris Station Plaza is an outdoor pause between the covered ticketing hall
 // and the elevated railroad. Central walking lanes remain completely open.
-import {station,stationPlaza,stationPlazaEdge,stationPlazaPlanters} from '../fantasia-gardens/layout.js?v=station2';
+import {hotel,station,stationPlaza,stationPlazaEdge,stationPlazaPlanters} from '../fantasia-gardens/layout.js?v=arrival2';
 import {makeDetailTextures} from '../main-street/surface-detail.js?v=1';
 import {installBespokeAsset} from '../bespoke/assets.js?v=station3';
 export function buildStationPlaza(scene,shadows){
@@ -13,7 +13,7 @@ export function buildStationPlaza(scene,shadows){
  const tex=makeDetailTextures(scene,'road',{compact,repeatU:1,repeatV:1});
  floorMat.diffuseTexture=tex.diffuse;floorMat.diffuseColor.set(.91,.86,.82);floorMat.specularColor.set(.06,.05,.045);if(tex.bump){floorMat.bumpTexture=tex.bump;tex.bump.level=.40;}
  const p=[],uv=[],ix=[];
- for(const e of stationPlazaEdge){p.push(-e.w,.122,e.z,e.w,.122,e.z);uv.push(-e.w/5,e.z/5,e.w/5,e.z/5);}
+ for(const e of stationPlazaEdge){p.push(-e.w,.134,e.z,e.w,.134,e.z);uv.push(-e.w/5,e.z/5,e.w/5,e.z/5);}
  for(let i=0;i<stationPlazaEdge.length-1;i++){const j=i*2;ix.push(j,j+1,j+2,j+1,j+3,j+2);}
  const floor=new B.Mesh('station-plaza-paved-courtyard',scene),v=new B.VertexData();v.positions=p;v.indices=ix;v.uvs=uv;v.normals=[];B.VertexData.ComputeNormals(p,ix,v.normals);v.applyToMesh(floor);floor.material=floorMat;floor.parent=root;floor.isPickable=false;floor.receiveShadows=true;
  function add(o,k,x,y,z){o.position.set(x,y,z);o.material=mats[k];o.parent=root;o.isPickable=false;if(!groups.has(k))groups.set(k,[]);groups.get(k).push(o);return o;}
@@ -21,14 +21,23 @@ export function buildStationPlaza(scene,shadows){
  function leaf(k,x,y,z,rx,ry,rz){const m=M.CreateSphere('station-plaza-flower',{diameter:1,segments:compact?3:4},scene);m.scaling.set(rx*2,ry*2,rz*2);return add(m,k,x,y,z);}
  // Brass-edged medallion in the paving is an original railroad-inspired
  // motif, a nod to the real courtyard inlay, not a copy of its new artwork.
+ // Flush pale limestone inlaid bands hug both tapered outer edges. A
+ // narrow pair of axial stone lines guides the eye through all three arches.
+
+ function stripe(points,key,name){const P=[],U=[],I=[];for(const [x,z,w] of points){P.push(x-w*.5,.139,z,x+w*.5,.139,z);U.push(0,z/2,1,z/2);}for(let i=0;i<points.length-1;i++){const j=i*2;I.push(j,j+1,j+2,j+1,j+3,j+2);}const o=new B.Mesh(name,scene),v=new B.VertexData();v.positions=P;v.indices=I;v.uvs=U;v.normals=[];B.VertexData.ComputeNormals(P,I,v.normals);v.applyToMesh(o);o.material=mats[key];o.parent=root;o.receiveShadows=true;o.isPickable=false;}
+ for(const side of [-1,1]){
+   stripe(stationPlazaEdge.map(e=>[side*(e.w-.38),e.z,.28]),'coping','station-plaza-pale-edge');
+   stripe(stationPlazaEdge.map(e=>[side*(e.w-.80),e.z,.12]),'stone','station-plaza-edge-inlay');
+   stripe([[side*6.8,stationPlaza.z0,.14],[side*7.9,stationPlaza.z0+3,.14],[side*7.9,stationPlaza.z1-3,.14],[side*5.4,stationPlaza.z1,.14]],'stone','station-plaza-lane-inlay');
+ }
  const canvasTex=new B.DynamicTexture('station-plaza-original-medallion',512,scene,true),c=canvasTex.getContext();c.fillStyle='#c6b69d';c.fillRect(0,0,512,512);c.translate(256,256);
  for(const [r,color,w] of [[244,'#8e775d',7],[234,'#e5cf9c',5],[215,'#a18a69',2],[182,'#a18a69',3]]){c.strokeStyle=color;c.lineWidth=w;c.beginPath();c.arc(0,0,r,0,Math.PI*2);c.stroke();}
  for(let j=0;j<16;j++){c.save();c.rotate(j*Math.PI/8);c.fillStyle=j%2?'#957d62':'#e4d0a5';c.beginPath();c.moveTo(0,-174);c.lineTo(15,-119);c.lineTo(0,-90);c.lineTo(-15,-119);c.closePath();c.fill();c.restore();}
  c.strokeStyle='#7a6c55';c.lineWidth=12;c.beginPath();c.arc(0,0,76,0,Math.PI*2);c.stroke();
  for(let j=0;j<8;j++){const a=j*Math.PI/4;c.beginPath();c.moveTo(0,0);c.lineTo(70*Math.sin(a),70*Math.cos(a));c.stroke();}
- c.fillStyle='#e7d2ab';c.beginPath();c.arc(0,0,18,0,Math.PI*2);c.fill();c.fillStyle='#65543e';c.textAlign='center';c.save();c.rotate(Math.PI);c.font='bold 23px Georgia';c.fillText('MAIN STREET',0,111);c.font='bold 18px Georgia';c.fillText('RAILROAD',0,133);c.restore();canvasTex.update();canvasTex.anisotropicFilteringLevel=4;
+ c.fillStyle='#e7d2ab';c.beginPath();c.arc(0,0,18,0,Math.PI*2);c.fill();c.fillStyle='#65543e';c.textAlign='center';c.save();c.font='bold 23px Georgia';c.fillText('MAIN STREET',0,111);c.font='bold 18px Georgia';c.fillText('RAILROAD',0,133);c.restore();canvasTex.update();canvasTex.anisotropicFilteringLevel=4;
  const mm=new B.StandardMaterial('station-plaza-medallion-finish',scene);mm.diffuseTexture=canvasTex;mm.specularColor.set(.045,.045,.04);
- const disk=M.CreateDisc('station-plaza-medallion',{radius:2.12,tessellation:72},scene);disk.parent=root;disk.position.set(0,.137,(stationPlaza.z0+stationPlaza.z1)/2);disk.rotation.x=Math.PI/2;disk.material=mm;disk.receiveShadows=true;disk.isPickable=false;
+ const disk=M.CreateDisc('station-plaza-medallion',{radius:2.85,tessellation:72},scene);disk.parent=root;disk.position.set(0,.146,(stationPlaza.z0+stationPlaza.z1)/2);disk.rotation.x=Math.PI/2;disk.material=mm;disk.receiveShadows=true;disk.isPickable=false;
  // Side planting islands leave the three through lanes and central axis free.
  for(const b of stationPlazaPlanters){
   ellipse('stone',b.x,.22,b.z,b.rx,b.rz,.23);ellipse('coping',b.x,.37,b.z,b.rx+.015,b.rz+.015,.12);ellipse('soil',b.x,.45,b.z,b.rx-.15,b.rz-.15,.07);
@@ -43,7 +52,7 @@ export function buildStationPlaza(scene,shadows){
   const globe=M.CreateSphere('station-plaza-lamp-fallback-globe',{diameter:.43,segments:8},scene);globe.position.set(b.x,3.18,b.z);globe.material=mats.lamp;globe.parent=root;globe.isPickable=false;fallback.push(globe);
  }
  installBespokeAsset(scene,root,'lantern',stationPlazaPlanters.map(b=>({...b,y:.43,scale:[.83,.83,.83]})),fallback,shadows);
- root.metadata={stationPlaza:true,openAir:true,depth:stationPlaza.z1-stationPlaza.z0,gateSeparation:13.95,planters:stationPlazaPlanters.length};
+ root.metadata={stationPlaza:true,openAir:true,depth:stationPlaza.z1-stationPlaza.z0,gateSeparation:hotel.admissionZ-stationPlaza.z0,halfW:stationPlaza.halfW,planters:stationPlazaPlanters.length};
  return root;
 }
 // Signage and dial use original vector-style canvas artwork fitted to the

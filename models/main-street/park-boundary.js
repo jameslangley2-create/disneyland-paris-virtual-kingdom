@@ -5,7 +5,7 @@
 // use their own layout colliders (the caller checks indoor state first).
 import {street} from './street-ground.js?v=2';
 import {arcadeLimits} from './arcade-layout.js?v=1';
-import {station,hotel,stationPlazaEdge,stationPlazaHalfWidth} from '../fantasia-gardens/layout.js?v=station2';
+import {station,hotel,stationPlazaEdge,stationPlazaHalfWidth} from '../fantasia-gardens/layout.js?v=arrival2';
 import {cityHall} from '../town-square/layout.js?v=1';
 import {onDragonWestPath} from '../castle/ground-layout.js?v=hall1';
 import {castlePassage,fantasylandBlocks} from '../fantasyland/layout.js?v=wide2';
