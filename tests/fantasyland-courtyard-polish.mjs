@@ -25,8 +25,10 @@ drawCourtyardFinishAtlas(ctx,448,448);assert(operations>400);
 const B=globalThis.BABYLON=createRequire(import.meta.url)(process.env.VKBABYLON||'babylonjs');
 globalThis.OffscreenCanvas=class{constructor(w,h){this.width=w;this.height=h;}getContext(){return ctx;}};
 for(const compact of [true,false]){
- const engine=new B.NullEngine(), scene=new B.Scene(engine), root=new B.TransformNode('test-court',scene);
+ const engine=new B.NullEngine();engine.getCaps().maxTextureSize=4096;
+ const scene=new B.Scene(engine), root=new B.TransformNode('test-court',scene);
  const fakeColor=()=>({set(){}}),profile=fantasylandRenderProfile(scene,{compact,lowMemory:compact});
+ assert.equal(profile.compact,compact,'requested profile');
  let conceptualVerts=0;
  const nVerts=(segments=14)=>{const n=compact?Math.max(5,Math.min(segments,12)):segments;return B.VertexData.CreateCylinder({height:1,diameter:1,tessellation:n}).positions.length/3;};
  const d={materials:{glow:{diffuseColor:fakeColor(),emissiveColor:fakeColor()}},box(){conceptualVerts+=24;},cylinder(k,x,y,z,r,h,n=14){conceptualVerts+=nVerts(n);},rod(k,a,b,r,n=6){conceptualVerts+=nVerts(n);}};
