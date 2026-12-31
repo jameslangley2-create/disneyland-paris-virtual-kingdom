@@ -4,7 +4,7 @@
      on any browser without a GPU. -->
 <script src="./babylon.js" defer></script>
 </head><body><main id="game-shell"><div class="preview-note">ISOLATED PLAYTEST · no live account or credits. Play with five clearly labelled simulated guests, or choose Solo Show. In-game rewards and ranks are not changed.<button class="preview-open" id="open">Open Castle Fireworks</button></div></main><script type="module">
-import {createCastleFireworksV4} from './models/fireworks/fireworks-v4.js?v=vmk4';
+import {createCastleFireworksV4} from './models/fireworks/fireworks-v4.js?v=vmk4art';
 const status=document.querySelector('.preview-note');let session=null,transport=null;
 const local=['127.0.0.1','localhost','[::1]'].includes(location.hostname),localFixture=local&&new URLSearchParams(location.search).get('fixture')==='v4';
 async function request(action,data={}){const r=await fetch('/preview-api-v4/'+action,{method:'POST',headers:{'Content-Type':'application/json','x-preview-session':session||''},body:JSON.stringify(data)});if(!r.ok)throw Error('Local V4 fixture unavailable');return r.json();}
