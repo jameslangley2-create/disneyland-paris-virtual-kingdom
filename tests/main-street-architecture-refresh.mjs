@@ -20,7 +20,7 @@ for(const compact of [true,false]){
   }
   const metrics={vertices:v,tri,bytes,meshes:r.getChildMeshes().length,textureCount:s.textures.length,architecture:r.metadata.architecture};results.push(metrics);console.log(compact?'compact':'desktop',enhancedArchitecture?'enhanced':'baseline',JSON.stringify(metrics));s.dispose();
  }
- const [base,after]=results;assert(after.architecture.windowReveals>50);assert(after.architecture.profiledCornices>50);assert(after.architecture.verandahBays>20);assert(after.architecture.roofCrests>20);
+ const [base,after]=results;assert(after.architecture.windowReveals>50);assert(after.architecture.profiledCornices>50);assert(after.architecture.verandahBays>20);assert(after.architecture.roofCrests>20);assert.equal(after.architecture.landmarkTowers,4);
  assert(after.textureCount===base.textureCount);assert(after.meshes===base.meshes);
  assert(after.vertices<=base.vertices*(compact?1.12:1.16),'architecture vertex budget');assert(after.bytes<=base.bytes*(compact?1.13:1.17),'architecture raw buffer budget');
  assert(!mainStreetFacadeBlocks(11.7,-45.3));assert(!mainStreetFacadeBlocks(0,-17));engine.dispose();

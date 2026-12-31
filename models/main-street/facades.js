@@ -248,14 +248,55 @@ export function buildMainStreetFacades(scene,shadows,{enhancedArchitecture=false
  }
  function turret(f,b,w,top,opts,endSign){
   if(!opts.tower)return;const r=Math.min(1.02,w*.24),u=endSign*(w/2-r-.095),d=-.12,base=top-.7; // all radial pieces sit inside the collision plan
+  if(architecture&&b.style==='caseys'){
+   // Casey's Paris corner has a tall square pavilion, not the generic
+   // round kiosk. The lower engaged section overlaps the facade eaves.
+   const s=r*.73,P=f.at(u,0,d),g=frame(P[0],P[2],f.yaw),y=top+.93;
+   box(g,'paint',b.base,0,top+.05,0,s*2,1.76,s*2);
+   box(g,'stone',b.trim,0,top-.78,0,s*2+.12,.17,s*2+.12);
+   for(const a of [-1,1]){box(g,'stone',b.trim,a*(s-.08),top+.04,s+.008,.14,1.7,.075);}
+   architecture.moulding(g,b,0,top+.82,s-.025,s*2+.12,.18,.095);
+   window(g,b,0,top+.16,s*.88,1.07,s+.015,true,false);
+   // Steep, dark mansard with a central pointed dormer and cream bargeboard.
+   roofVolume(g,b,s*2+.14,-s-.055,s+.055,y,1.93,'mansard');
+   box(g,'paint',b.base,0,y+.34,s*.48,s*.84,.66,.18);
+   window(g,b,0,y+.34,s*.55,.52,s*.60,true,false);
+   gable(g,b,0,y+.69,s*.97,.55,s*.63);
+   rod(g,'metal',gold,[0,y+2.03,0],[0,y+2.31,0],.022,5);
+   ball(g,'metal',gold,0,y+2.31,0,.044,.067,.044);
+   architecture.counts.landmarkTowers=(architecture.counts.landmarkTowers||0)+1;
+   return;
+  }
   cyl(f,'stone',b.base,u,base+.91,d,r,.92,8,1);cyl(f,'plain',b.trim,u,base+1.43,d,r+.035,.15,8,1);
   cyl(f,'paint',b.base,u,base+1.99,d,r*.89,1.0,8,1);cyl(f,'plain',b.trim,u,base+2.51,d,r*.95,.13,8,1);
   // Front aperture and paired cornice columns on the exposed octagon.
   window(f,b,u,base+1.96,r*.87,.89,d+r*.87+.015,true,false);
+  if(architecture&&(b.style==='walts'||b.style==='mansard'||b.style==='emporium')){
+   // The projecting octagonal Paris tower has recessed apertures on the
+   // oblique faces as well as the street-facing casement; each face is
+   // modeled in its own tangent frame.
+   for(const a of [-Math.PI/4,Math.PI/4]){
+    const P=f.at(u+Math.sin(a)*r*.81,0,d+Math.cos(a)*r*.81),g=frame(P[0],P[2],f.yaw+a);
+    window(g,b,0,base+1.96,r*.57,.75,.025,true,false);
+    for(const q of [-1,1])box(g,'stone',b.trim,q*r*.31,base+1.95,.037,.075,.93,.06);
+   }
+   cyl(f,'stone',b.trim,u,base+1.49,d,r+.034,.11,8,1);
+   cyl(f,'stone',b.trim,u,base+2.50,d,r+.044,.12,8,1);
+   architecture.counts.landmarkTowers=(architecture.counts.landmarkTowers||0)+1;
+  }
   const roofR=r*.97;
   if(opts.tower==='dome'){for(const [Y,R,H,T] of [[2.59,roofR,.26,.96],[2.86,roofR*.96,.28,.78],[3.17,roofR*.75,.34,.57],[3.49,roofR*.43,.31,.19]])cyl(f,'roof',b.roof,u,base+Y,d,R,H,10,T);}
-  else{cyl(f,'roof',b.roof,u,base+2.90,d,roofR,.79,8,.55);cyl(f,'cream' in mat?'cream':'plain',b.trim,u,base+3.32,d,roofR*.57,.11,8,1);}
-  const end=base+(opts.tower==='dome'?3.65:3.39);rod(f,'metal',gold,[u,end,d],[u,end+.29,d],.028,5);ball(f,'metal',gold,u,end+.29,d,.060,.09,.060);
+  else if(architecture&&opts.tower==='mansard'){
+   // Flower Street's flared slate mansard has distinctive ivory ribs and
+   // broad cap. They sit over the actual sloping roof, not a floating sign.
+   cyl(f,'roof',b.roof,u,base+2.86,d,roofR,.65,8,.70);
+   cyl(f,'roof',b.roof,u,base+3.30,d,roofR*.70,.30,8,.58);
+   cyl(f,'plain',b.trim,u,base+3.49,d,roofR*.49,.14,8,1);
+   for(const a of [-Math.PI/4,0,Math.PI/4]){
+    rod(f,'stone',b.trim,[u+Math.sin(a)*roofR,base+2.54,d+Math.cos(a)*roofR],[u+Math.sin(a)*roofR*.40,base+3.45,d+Math.cos(a)*roofR*.40],.028,5);
+   }
+  }else{cyl(f,'roof',b.roof,u,base+2.90,d,roofR,.79,8,.55);cyl(f,'cream' in mat?'cream':'plain',b.trim,u,base+3.32,d,roofR*.57,.11,8,1);}
+  const end=base+(opts.tower==='dome'?3.65:architecture&&opts.tower==='mansard'?3.55:3.39);rod(f,'metal',gold,[u,end,d],[u,end+.29,d],.028,5);ball(f,'metal',gold,u,end+.29,d,.060,.09,.060);
  }
  function cornerReturn(f,b,w,opts,yTop,sideId=b.id){
   // end-wall depth is only 0.20; all ground geometry remains within z0/z1.

@@ -12,4 +12,4 @@ The park's authored Paris layout, shop interaction coordinates, doorway heights 
 - The new kit generates true horizontal moulding facets, reveal bands, raised stone keystones and narrow sash trim; ornamental verandah bays are open, lacy geometry; roof cresting consists of narrow wrought-iron diamonds and finials.
 - The compact profile drops invisible/high-frequency ornament, uses fewer arch points and less cresting decoration. No additional textures or draw batches; 17 unchanged collision footprints.
 - Before/after reference fixture uses the exact source models and camera in Babylon.js; it does not authenticate or access production. Final in-world testing is still required.
-- Follow-up: specific corner tower/dome/roof silhouettes, shopfront glazing *and* shadows, and the existing skyline in wider street views.
+- Distinct landmark tower profiles: Casey’s tall square steep-roof pavilion and dormer; paneled octagonal Walt’s / Emporium towers with a blue-green mansard and cream ribs. Follow-up: shopfront glazing, shadows, and the existing skyline in wider street views.

@@ -15,7 +15,7 @@ buildMainStreetGround(scene,paving,null,()=>true);
 const floor=B.MeshBuilder.CreateGround('backstop',{width:90,height:130},scene);floor.position.set(0,-.035,-18);floor.material=paving;
 const building=buildMainStreetFacades(scene,null,{enhancedArchitecture:enhanced});
 const camera=new B.FreeCamera('review',new B.Vector3(3,3,12),scene);camera.minZ=.05;camera.maxZ=220;camera.fov=.91;scene.activeCamera=camera;
-const views={emporium:[[5,2.85,12.5],[14,6,6.15]],walts:[[6,3.1,-17],[14,6.5,-24.6]],caseys:[[4,3.05,-32],[14,6.2,-45.4]],harringtons:[[-3.5,3.0,-21],[-14,6.5,-28.8]],axis:[[0,3,11],[0,3.8,-35]]};
+const views={emporium:[[1.2,3.0,15.8],[14,7.4,6.15]],walts:[[1.8,3.0,-13.8],[14,7.6,-24.6]],caseys:[[3.2,3.1,-55],[14,7.8,-45.4]],harringtons:[[-3.5,3.0,-21],[-14,6.5,-28.8]],axis:[[0,3,11],[0,3.8,-35]]};
 window.qa={async shot(name){const [p,t]=views[name];camera.position.set(...p);camera.setTarget(new B.Vector3(...t));scene.render();await scene.whenReadyAsync();scene.render();return {png:canvas.toDataURL('image/png').split(',')[1],meta:building.metadata,gl:engine.webGLVersion};}};window.ready=true;
 </script>`;
 const mime={'.js':'text/javascript','.webp':'image/webp','.png':'image/png','.jpg':'image/jpeg','.glb':'model/gltf-binary','.json':'application/json'};
@@ -26,7 +26,7 @@ const server=http.createServer((req,res)=>{const u=new URL(req.url,'http://local
   for(const enhanced of [false,true]){
    const {id,...options}=mode,p=await b.newPage(options);p.setDefaultTimeout(180000);const errors=[];p.on('pageerror',e=>errors.push(e.message));
    await p.route('**/*',r=>r.request().url().startsWith(base)?r.continue():r.abort());await p.goto(base+'/?enhanced='+Number(enhanced),{waitUntil:'domcontentloaded'});await p.waitForFunction(()=>window.ready);
-   for(const view of (id==='compact'?['emporium','walts','caseys']:['emporium','walts','caseys','harringtons','axis'])){
+   for(const view of (process.env.QA_LANDMARKS==='1'?['emporium','walts','caseys']:id==='compact'?['emporium','walts','caseys']:['emporium','walts','caseys','harringtons','axis'])){
     const shot=await p.evaluate(view=>window.qa.shot(view),view);assert(shot.gl);assert.equal(shot.meta.detailPass,enhanced?4:3);
     fs.writeFileSync(path.join(artifact,id+'-'+view+'-'+(enhanced?'after':'before')+'.png'),Buffer.from(shot.png,'base64'));console.log(id,enhanced,view,JSON.stringify(shot.meta.architecture));
    }
