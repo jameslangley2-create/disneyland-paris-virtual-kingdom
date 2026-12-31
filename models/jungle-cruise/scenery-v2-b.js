@@ -11,8 +11,8 @@ const layouts={
 };
 // Theme light suggestions, to be applied by the renderer, not duplicate lights.
 export const sceneryBLighting=Object.freeze({
- temple:{ambient:"#c99ca7",sun:"#ffb270",ground:"#754f42",river:"#72584a",fog:"#4c3745",intensity:.84},
- tent:{ambient:"#b4d6d9",sun:"#ffdf9d",ground:"#3e604d",river:"#237d82",fog:"#293b53",intensity:1.00},
+ temple:{ambient:"#a18c9a",sun:"#ef976e",ground:"#5f4140",river:"#72584a",fog:"#342839",intensity:.64},
+ tent:{ambient:"#9bc1df",sun:"#b8c5d8",ground:"#3e604d",river:"#237d82",fog:"#233751",intensity:.78},
  safari:{ambient:"#e5d3ad",sun:"#ffe2a5",ground:"#8b6a3f",river:"#2b9c91",fog:"#a38061",intensity:1.10},
 });
 function random(seed){let s=seed;return()=>((s=Math.imul(s,1664525)+1013904223>>>0)/4294967296);}
@@ -27,7 +27,10 @@ export function buildSceneB(scene,name,options={}){
  const rng=random(seed);
  const k=createJungleArtKit(scene,{quality,name:"jungle-v2-"+name,seed});
  const {root,mat,node,V,box,ellipsoid,cylinder,tube,custom}=k;
- const Anim=k.addAnimation,extraTextures=new Map();
+ const Anim=k.addAnimation,extraTextures=new Map(),accentLights=[];
+ // The scene renderer owns actual lights; these world positions describe
+ // scenery accents, without creating additional lights in the art kit.
+ const accent=(position,color,intensity,range)=>accentLights.push({position,color,intensity,range});
  function material(n,hex,{texture,spec=.06,emit=0,alpha=1,backFace=true}={}){
   const m=k.material(n,hex,spec,emit,{alpha,twoSided:!backFace});
   if(texture){
@@ -124,6 +127,21 @@ export function buildSceneB(scene,name,options={}){
   box("brass-latch",0,.30,-.274,.16,.16,.08,brass,q);
   tube("carry-loop",[[-.14,.32,-.30],[-.1,.21,-.32],[.1,.21,-.32],[.14,.32,-.30]],.03,woodDark,q,{sides:6});
  }
+ // Soft radial reflection on top of the river near warm lantern cascades.
+ // A procedural blended-in light pool works with the stylised water shader
+ // even on mobile where no dynamic shadow/reflection renderer is active.
+ function coloredReflection(x,z,radius,color){
+  const m=material("river lantern reflection-"+x,color,{emit:.92,alpha:.65,backFace:false});
+  m.disableLighting=true;m.transparencyMode=B.Material.MATERIAL_ALPHABLEND;
+  const p=[x,.009,z],idx=[],uv=[.5,.5],cols=[1,1,1,.54],steps=6,segs=30;
+  for(let j=1;j<=steps;j++)for(let i=0;i<=segs;i++){
+   let a=i*TAU/segs,r=j/steps,xx=x+Math.cos(a)*radius*r,zz=z+Math.sin(a)*radius*.73*r;
+   p.push(xx,.009,zz);uv.push(.5+.5*Math.cos(a)*r,.5+.5*Math.sin(a)*r);
+   cols.push(1,1,1,.54*Math.pow(1-r,1.6));
+   if(i){let k=1+(j-1)*(segs+1)+i;if(j===1)idx.push(0,k,k-1);else idx.push(k-segs-2,k,k-1,k-segs-2,k-segs-1,k);}
+  }
+  const mesh=custom("warm reflected light on river",p,idx,m,root,uv,cols);mesh.hasVertexAlpha=true;mesh.receiveShadows=false;mesh.metadata={noBatch:true,noShadow:true};mesh.alphaIndex=6;
+ }
  // Wave strips end at water edge, never inside the navigable channel.
  function cascade(x,z,height,width,side=1){
   const p=group("bank cascade",x,0,z);
@@ -152,7 +170,7 @@ export function buildSceneB(scene,name,options={}){
  }
  // Common bank composition, high jungle layers behind the staging beaches.
  const themes={
-  temple:{deepWater:"#543345",shallowWater:"#9e6150",glint:"#e9bd89",sand:"#ba8d74",earth:"#91705e",grass:"#66594f"},
+  temple:{deepWater:"#5a303a",shallowWater:"#a55a3d",glint:"#f1b878",sand:"#a78a74",earth:"#82645c",grass:"#514f46"},
   tent:{deepWater:"#176579",shallowWater:"#2f9c9a",glint:"#cbf4e0",sand:"#b2aa88",earth:"#a2ac75",grass:"#73965a"},
   safari:{deepWater:"#177f83",shallowWater:"#5ebbac",glint:"#f6edc7",sand:"#d2b27d",earth:"#c0a064",grass:"#bea451"}
  };
@@ -196,7 +214,7 @@ export function buildSceneB(scene,name,options={}){
  }
  const metrics=k.finish();
  root.metadata={...(root.metadata||{}),jungleScene:name,canonicalLayout:L,artVersion:"v2-b"};
- return {root,kit:k,layout:L,metrics,lighting:sceneryBLighting[name],shadowCasters:k.shadowCasters,update:(t,state)=>k.update(t,state),dispose(){k.dispose();}};
+ return {root,kit:k,layout:L,metrics,lighting:sceneryBLighting[name],accentLights,shadowCasters:k.shadowCasters,update:(t,state)=>k.update(t,state),dispose(){k.dispose();}};
 
  function templeColumn(p,x,z,h=3.4){
   block("squared-column-plinth",x,.12,z,.90,.24,.96,2,p);
@@ -271,6 +289,19 @@ export function buildSceneB(scene,name,options={}){
   for(let i=0;i<5;i++)block("cascade ledge stone",(-2+i)*.62,.58+(i%2)*.23,.58,.63,1.28+(i%2)*.44,1.04,(i+1)%5,ledge);
   for(let i=0;i<4;i++){block("old carved water-spout",(-1.5+i)*.66,1.22,.01,.47,.44,.45,i%5,ledge);}
   cascade(cx,cz,gy+1.48,2.55,1);
+  accent([cx,gy+1.86,cz-.84],"#ff7134",1.35,9.5);
+  coloredReflection(cx,centreAt(cx,L)+L.halfWidth-1.57,2.55,"#ff753a");
+  accent([tx,Y(tx,baseZ)+temY+1.66,baseZ-3.6],"#ffc16c",.84,8.2);
+  // Lit ritual urns with dimensional coals and carved stone shoulders.
+  for(let j=0;j<2;j++){
+   const x=25.2+j*1.55,z=Z(x,1,3.7),y=Y(x,z),q=group("smouldering ceremonial brazier",x,y,z);
+   block("brazier squat base",0,.26,0,.57,.52,.58,2,q);
+   cylinder("bronze flared fire bowl",0,.68,0,.30,.42,.83,copper,q,14);
+   cylinder("charcoal inner bowl",0,.83,0,.055,.77,.77,black,q,14);
+   const fire=node("small temple braziers",q);k.markDynamic(fire);const fs=[];
+   for(let i=0;i<6;i++){const a=i*TAU/6,f=ellipsoid("orange ember tongues",Math.cos(a)*.19,.98,Math.sin(a)*.19,.15,.44,.13,i%3?flameAmber:flameCore,fire,9);fs.push([f,f.scaling.y]);}
+   Anim(t=>fs.forEach(([f,sy],i)=>f.scaling.y=sy*(.77+.22*Math.sin(t*.014+i)+.11*Math.cos(t*.029+i*2))));
+  }
   // Broken near-bank wall fragments and fallen engraved pillars; keep low.
   for(let i=0;i<5;i++){const x=3+i*6.6,z=Z(x,-1,4.15),yy=Y(x,z);let q=block("fallen temple stone",x,yy+.24,z,.81, .46,.61,i);q.rotation.y=.17*i; q.rotation.z=(i%2?1:-1)*.16; if(i%2===0)k.plant(x+.3,z-.4,.38,{y:Y(x+.3,z-.4)});}
   // Temple flagstone clearing in front of portal.
@@ -344,11 +375,12 @@ export function buildSceneB(scene,name,options={}){
   const flames=[];
   for(let i=0;i<5;i++){let a=i*TAU/5;let m=ellipsoid("campfire orange flame",.14*Math.cos(a),.21,.14*Math.sin(a),.15,.40+.12*rng(),.15,i%2?flameAmber:flameCore,fire,8);flames.push([m,m.scaling.y]);}
   if(Anim)Anim(t=>{flames.forEach(([m,y],i)=>{m.scaling.y=y*(.78+.23*Math.sin(t*.012+i*3)+.13*Math.sin(t*.027+i));});});
+  accent([x-.80,yy+.88,z-2.06],"#ffd184",1.05,8.5);
   fieldLamp(x-4.8,Z(x-4.8,1,3.65));fieldLamp(x+3.7,Z(x+3.7,1,3.52));
   // Waterfall behind clearing, blue-white moving water against mossy rocks.
   for(let i=0;i<5;i++){const sx=23.8+(i-2)*.83,sz=Z(sx,1,2.15+(.2*i)),y=Y(sx,sz);
    k.rock(sx,y+.45,sz,1.23,{moss:true,seed:seed+23+i});if(i%2===0)k.rock(sx+.23,y+1.14,sz+.32,.83,{moss:true,seed:seed+53+i});}
-  const fallx=23.8,fallz=Z(fallx,1,1.33);cascade(fallx,fallz,Y(fallx,fallz)+2.15,2.1,1);
+  const fallx=23.8,fallz=Z(fallx,1,1.33);cascade(fallx,fallz,Y(fallx,fallz)+2.15,2.1,1);accent([fallx,Y(fallx,fallz)+1.85,fallz-.9],"#76cbee",.62,7.5);
   // Small abandoned tributary lookout and field equipment.
   const nx=25.6,nz=Z(nx,-1,4.55),n=group("supply lookout",nx,Y(nx,nz),nz);
   box("timber lookout platform",0,.17,0,2.1,.22,1.33,timber,n);
