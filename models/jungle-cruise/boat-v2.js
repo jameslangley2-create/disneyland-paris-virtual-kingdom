@@ -1,6 +1,6 @@
 // Original compact expedition launch with a live park avatar in the exposed
 // forward skipper's seat. Longitudinal +X is the simulation's neutral heading.
-import {makeSafariAvatar} from "./avatar-v2.js";
+import {makeSafariAvatar} from "./avatar-v2.js?v=qol-0041";
 export function buildSafariBoat(scene,{look,studio,makeAvatar,quality=1}={}){
  const B=globalThis.BABYLON,V=(x,y,z)=>new B.Vector3(x,y,z),root=new B.TransformNode("safari-player-boat",scene);
  const before={materials:new Set(scene.materials),textures:new Set(scene.textures),lights:new Set(scene.lights),skeletons:new Set(scene.skeletons)},meshes=[],materials=[],textures=[];

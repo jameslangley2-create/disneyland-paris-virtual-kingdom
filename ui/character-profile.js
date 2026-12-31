@@ -1,5 +1,5 @@
 // Game-facing profile presentation: state stays in game.js, and all actions delegate.
-import { clothing } from "../wardrobe.js?v=portrait7-sir1";
+import { clothing } from "../wardrobe.js?v=vintage1";
 import {PIRATE_HAT_ART} from "../models/guest/pirate-treasure-hat-art.js?v=1";
 import {CHAMPION_HAT_ART} from "../models/guest/fireworks-champion-hat-art.js?v=1";
 import {FACE_PRESET_LABELS,normalizeFacePreset} from "../models/guest/face-presets.js?v=1";

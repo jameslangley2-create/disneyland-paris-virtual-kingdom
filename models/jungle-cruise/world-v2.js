@@ -5,7 +5,7 @@ import {buildSceneA} from "./scenery-v2-a.js";
 import {buildSceneB,sceneryBLighting} from "./scenery-v2-b.js";
 import {createWildlifeA,createPropA} from "./wildlife-v2-a.js";
 import {createWildlifeB} from "./wildlife-v2-b.js";
-import {buildSafariBoat} from "./boat-v2.js";
+import {buildSafariBoat} from "./boat-v2.js?v=qol-0041";
 const A_NAMES=new Set(["dock","elephant","tiki"]),A_ANIMALS=new Set(["elephant","hippo","crocodile"]);
 const A_LIGHT={dock:{ambient:"#f4e8cd",sun:"#fff0d0",ground:"#66845d",river:"#517e62",fog:"#334b38",intensity:1},elephant:{ambient:"#f4e8cd",sun:"#fff0d0",ground:"#66845d",river:"#597d65",fog:"#345e47",intensity:1},tiki:{ambient:"#f4e8cd",sun:"#fff0d0",ground:"#66845d",river:"#6c8754",fog:"#3c5f40",intensity:1}};
 const BASE_W=1600,BASE_H=900;

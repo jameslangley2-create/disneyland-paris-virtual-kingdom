@@ -2,7 +2,7 @@ import {buildAnniversaryBoard} from "./anniversary-board.js?v=1";
 import {guideLayout} from './layout.js?v=anniversary1';
 import {buildEsmeralda} from './esmeralda.js?v=1';
 import {attachCastMember} from './cast/actor.js?v=2';
-import {isAdultOutdoorCast,applyCartoonWinterUniform,applyCartoonIndoorUniform} from './cartoon-wardrobe.js?v=portrait7-sir1';
+import {isAdultOutdoorCast,applyCartoonWinterUniform,applyCartoonIndoorUniform} from './cartoon-wardrobe.js?v=vintage1';
 // Build guides from the same joint-local explorer rig used by guests. Only
 // the visible neutral-pose mesh is retained, batched by material, avoiding a
 // duplicate dressing room, animated limbs, inactive styles or shadow casters.

@@ -1,7 +1,7 @@
 // The Pinbook is an inventory presentation only. Authoritative ownership,
 // lanyard and favourite persistence are provided by the live game controller.
-import {pinGuideEntries,AVAILABILITY} from '../models/pins/guide.js?v=eastworld1';
-import {pinArtwork} from '../models/pins/catalogue.js?v=eastworld1';
+import {pinGuideEntries,AVAILABILITY} from '../models/pins/guide.js?v=pin-retirement1';
+import {pinArtwork} from '../models/pins/catalogue.js?v=pin-retirement1';
 const categories=[
  ['main','Main Street U.S.A.','M18 84V38L50 14l32 24v46M12 84h76M28 84V50h12v34m20 0V50h12v34M50 14V4M42 26h16'],
  ['attractions','Attractions','M7 86 39 24l15 29 15-19 24 52ZM28 45l11-21 10 20M66 45l3-11 7 11'],
@@ -23,7 +23,7 @@ export function pinbookCategory(entry){
  if(series==='Castle Games'||series==='Main Street Games'||series==='Seasonal Celebrations'||id==='fireworks-pin')return 'events';
  if(series==='Adventureland Adventures'||attractions.has(id))return 'attractions';
  if(series==='Park Icons'||series==='Resort Memories'||resort.has(id))return 'resort';
- if(series==='Magic Collectibles'||id==='vmk-blank-pin')return 'magic';
+ if(series==='Magic Collectibles')return 'magic';
  // A future series still appears in the complete book immediately.
  if(/character/i.test(series))return 'characters';
  if(/attraction|adventure|ride/i.test(series))return 'attractions';
@@ -34,15 +34,15 @@ export function pinbookCategory(entry){
  return 'magic';
 }
 const ordered=(a,b)=>a.series.localeCompare(b.series,'en-GB')||a.name.localeCompare(b.name,'en-GB')||a.id.localeCompare(b.id);
-const uniqueEntries=entries=>[...new Map(entries.filter(e=>e?.id&&e.pin).map(e=>[e.id,e])).values()];
+const uniqueEntries=entries=>[...new Map(entries.filter(e=>e?.id&&e.pin&&!e.pin.retired).map(e=>[e.id,e])).values()];
 export const PINBOOK_PAGE_SIZE=9;
 export const PINBOOK_FAVORITE_LIMIT=5;
 export function pinbookModel(entries,ownedIds,{category='main',filter='all',query='',page=0,pageSize=PINBOOK_PAGE_SIZE}={}){
  const all=uniqueEntries(entries),idSet=new Set(all.map(e=>e.id)),owned=new Set((Array.isArray(ownedIds)?ownedIds:[]).filter(id=>idSet.has(id))),count=list=>list.reduce((n,e)=>n+Number(owned.has(e.id)),0);
- const groups=PINBOOK_CATEGORIES.map(c=>{const pins=all.filter(e=>pinbookCategory(e)===c.id).sort(ordered);return {...c,pins,owned:count(pins),total:pins.length};});
+ const groups=PINBOOK_CATEGORIES.map(c=>{const pins=all.filter(e=>pinbookCategory(e)===c.id).sort(ordered);return {...c,pins,owned:count(pins),total:pins.length};}).filter(c=>c.total>0);
  const globalSeries=new Map();
  for(const e of all){const s=globalSeries.get(e.series)||{total:0,owned:0};s.total++;s.owned+=Number(owned.has(e.id));globalSeries.set(e.series,s);}
- const current=groups.find(c=>c.id===category)||groups[0],terms=String(query).toLocaleLowerCase('en-GB').trim().split(/\s+/).filter(Boolean);
+ const current=groups.find(c=>c.id===category)||groups[0]||{id:category,pins:[],owned:0,total:0},terms=String(query).toLocaleLowerCase('en-GB').trim().split(/\s+/).filter(Boolean);
  const filtered=current.pins.filter(e=>(filter==='owned'?owned.has(e.id):filter==='missing'?!owned.has(e.id):true)&&terms.every(t=>[e.name,e.id,e.series,e.rarity,e.places?.join(' '),e.description].join(' ').toLocaleLowerCase('en-GB').includes(t)));
  const size=Math.max(1,Math.min(20,Math.floor(Number(pageSize))||PINBOOK_PAGE_SIZE)),pageCount=Math.max(1,Math.ceil(filtered.length/size)),safePage=Math.max(0,Math.min(pageCount-1,Math.floor(Number(page))||0)),visible=filtered.slice(safePage*size,(safePage+1)*size),sections=[];
  for(const e of visible){let s=sections.find(v=>v.name===e.series);if(!s){const members=current.pins.filter(p=>p.series===e.series);s={name:e.series,items:[],owned:count(members),total:members.length,global:globalSeries.get(e.series)};sections.push(s);}s.items.push(e);}

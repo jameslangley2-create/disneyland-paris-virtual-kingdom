@@ -1,8 +1,8 @@
 // Public, static read-only view built from the same registry and shop
 // definitions the live game uses. No accounts, wallet, inventory, or RPCs.
-import {PIRATE_TREASURE_PIN_IDS} from '../pirates-treasure/protocol.js?v=1';
-import {pinCatalog,pinById} from './catalogue.js?v=eastworld1';
-import {catalogueFor,stores,shopFallbackOnly} from '../../ui/shop-catalogue.js?v=eastworld1';
+import {PIRATE_TREASURE_PIN_IDS} from '../pirates-treasure/protocol.js?v=pin-retirement1';
+import {pinCatalog,pinById} from './catalogue.js?v=pin-retirement1';
+import {catalogueFor,stores,shopFallbackOnly} from '../../ui/shop-catalogue.js?v=pin-retirement1';
 export const AVAILABILITY=Object.freeze({buyable:'In shops now',fallback:'Legacy / fallback shop',reward:'Earn in game',unavailable:'Not currently obtainable'});
 export function pinGuideEntries(now=Date.now()){
  const offersByPin=new Map();
@@ -15,7 +15,7 @@ export function pinGuideEntries(now=Date.now()){
    offersByPin.get(item.id).push(offer);
   }
  }
- return Object.values(pinCatalog).map(pin=>{
+ return Object.values(pinCatalog).filter(pin=>!pin.retired).map(pin=>{
   const offers=offersByPin.get(pin.id)??[],a=pin.acquisition,treasureEligible=PIRATE_TREASURE_PIN_IDS.includes(pin.id);
   const availability=offers.some(o=>!o.fallbackOnly)?'buyable':offers.length?'fallback':a?.kind&&a.kind!=='unavailable'?'reward':'unavailable';
   const prices=[...new Set(offers.map(o=>o.price))].sort((a,b)=>a-b);

@@ -80,6 +80,9 @@ try{
  await db.exec('reset role');await db.query('delete from vk_private.fireworks_progress where user_id=$1',[B]);
  const migration=process.env.PIRATES_MIGRATION?new URL(process.env.PIRATES_MIGRATION):new URL('../supabase/migrations/20261230155535_pirates_treasure_room.sql',import.meta.url);
  await db.exec(await readFile(migration,'utf8'));
+ // Compare the current reward pool after the additive expiry/retirement.
+ await db.exec(await readFile(new URL('../supabase/migrations/20261230181810_anniversary_timed_pin_collection.sql',import.meta.url),'utf8'));
+ await db.exec(await readFile(new URL('../supabase/migrations/20261231145000_retire_three_vmk_pins.sql',import.meta.url),'utf8'));
  // Test actual Europe/London calendar boundaries across summer/winter DST.
  const day=async t=> (await first('select vk_private.london_day($1)::text as day',[t])).day;
  const next=async t=>new Date((await first('select vk_private.london_next_midnight($1) as next',[t])).next).toISOString();

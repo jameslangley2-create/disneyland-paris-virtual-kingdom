@@ -1,5 +1,5 @@
 // Local metres. The collision disc and the planting use the same origin.
-import {loadExplorer} from "../../avatar.js?v=portrait7";
+import {loadExplorer} from "../../avatar.js?v=vintage1";
 const tau=2*Math.PI, centreZ=112;
 export const fountainRadius=7;
 

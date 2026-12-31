@@ -1,6 +1,6 @@
 import {createFireworksV7Transport} from "./fireworks-v7-transport.js?v=finale7";
 import {createFireworksV6Transport} from "./fireworks-v6-transport.js?v=remixed-0036";
-import {normalizePiratesTreasureProgress,normalizePiratesTreasureOpening,validPiratesChest} from "../models/pirates-treasure/protocol.js?v=1";
+import {normalizePiratesTreasureProgress,normalizePiratesTreasureOpening,validPiratesChest} from "../models/pirates-treasure/protocol.js?v=pin-retirement1";
 // Account UI and authenticated API adapter. This module never reads or writes
 // the guest profile, invents currency, or imports local guest progress.
 import {onlineConfig,validateOnlineConfig} from './config.js?v=social-profile1';
