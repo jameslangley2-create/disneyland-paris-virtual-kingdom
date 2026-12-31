@@ -86,7 +86,7 @@ export function createRideCharacterFactory(scene,{mat,textures,compact=!!globalT
    patch(root,blue,31,36,(u,v)=>{const a=v*TAU,y=mix(1.18,neck(a),u);return shape(a,y);},{wrap:true,color:(p,u,v)=>.96+.04*Math.cos(v*TAU*4)});
    patch(root,skin,19,36,(u,v)=>{const a=v*TAU,y=mix(neck(a),1.99,u);return shape(a,y);},{wrap:true});
    line(root,blue,Array.from({length:37},(_,i)=>{const a=i/36*TAU;return shape(a,neck(a),.004);}),.007);
-   for(let side of [-1,1])line(root,blue,[[side*.12,1.52,.20],[side*.095,1.37,.197],[side*.065,1.24,.164]],.006);
+   for(let side of [-1,1])line(root,blue,[[side*.12,1.52,.20],[side*.095,1.37,.185],[side*.075,1.31,.157]],.006);
    patch(root,ivory,15,25,(u,v)=>{const a=PI*.55+v*PI*.90,r=.110+u*.166;return[r*Math.sin(a),1.75+u*(.15+.076*Math.sin(PI*v)),r*Math.cos(a)-.025];});
   }else{
    cloth=hag?black:purple;cuff=hag?black:ivory;const hun=hag?.09:0;
