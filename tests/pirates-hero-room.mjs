@@ -31,7 +31,17 @@ for(const compact of [true,false]){
    let calls=0;room.open(c.id,true,()=>calls++);assert.equal(calls,1);assert.equal(a.lid.rotation.x,-1.23);assert(a.lootRoot.isEnabled());assert(room.actors.filter(q=>q!==a).every(q=>!q.lootRoot.isEnabled()&&q.lid.rotation.x===0));
   }
   const exit=selectable.find(m=>m.name==='pirates-exit-trigger');exit.actionManager.processTrigger(B.ActionManager.OnPickTrigger,B.ActionEvent.CreateNew(exit));assert.equal(exits,1);
-  const a=room.actors[2];let completed=0;room.open(a.id,false,()=>completed++);for(let i=0;i<45;i++)room.update(.05);assert.equal(completed,1);assert(a.lootRoot.isEnabled()&&a.lid.rotation.x<-1.22);
+  const a=room.actors[2];
+  for(const kind of ['normal','rare','ultra']){
+   let completed=0,phases=[];room.open(a.id,false,()=>completed++,{kind,onPhase:p=>phases.push(p)});
+   assert.equal(completed,0);assert(a.lid.rotation.x===0&&!a.lootRoot.isEnabled());assert(room.revealFX.active);
+   for(let i=0;i<10;i++)room.update(.05);assert.equal(a.lid.rotation.x,0,'delay before opening');assert(room.revealFX.light.intensity>0,'gold seep before lid moves');assert.deepEqual(phases,['suspense']);
+   for(let i=0;i<30;i++)room.update(.05);assert(a.lid.rotation.x<-.5&&a.lid.rotation.x>-1.23);assert(room.revealFX.sparks.some(p=>p.isVisible));assert(room.revealFX.coins.some(p=>p.isVisible));assert.deepEqual(phases,['suspense','opening']);assert.equal(completed,0);
+   for(let i=0;i<10;i++)room.update(.05);assert.equal(a.lid.rotation.x,-1.23);assert.equal(phases.at(-1),'item');assert.equal(completed,0);assert(a.lootRoot.isEnabled());
+   for(let i=0;i<50;i++)room.update(.05);assert.equal(completed,1);assert(a.lootRoot.isEnabled()&&a.lid.rotation.x<-1.22);assert(!room.revealFX.active&&!room.revealFX.light.isEnabled());assert(room.revealFX.sparks.every(p=>!p.isVisible)&&room.revealFX.coins.every(p=>!p.isVisible));assert.equal(room.completeReveal(),false);
+  }
+  let canceled=0;room.open(a.id,false,()=>canceled++,{kind:'rare'});room.update(.05);room.reset();assert.equal(canceled,1);assert(!room.revealFX.active&&!a.lootRoot.isEnabled());room.reset();assert.equal(canceled,1);
+  let forced=0;room.open(a.id,false,()=>forced++,{kind:'ultra'});assert(room.completeReveal());assert.equal(forced,1);assert.equal(a.lid.rotation.x,-1.23);assert(!room.revealFX.active);
   room.enable(false);assert(!room.root.isEnabled()&&room.lights.every(l=>!l.isEnabled()));assert(room.actors.every(q=>q.lid.rotation.x===0&&!q.lootRoot.isEnabled()));assert.equal(hemi.intensity,.746);assert.equal(sun.intensity,1.06);assert(sun.isEnabled()&&sky.isEnabled());assert(scene.clearColor.equals(clear));
   room.enable(true);room.dispose();room.dispose();assert(room.root.isDisposed()&&all.every(m=>m.isDisposed()));assert(scene.clearColor.equals(clear)&&sun.isEnabled()&&sky.isEnabled());assert.equal(hemi.intensity,.746);assert.equal(sun.intensity,1.06);assert(scene.materials.includes(outside)&&!sky.isDisposed());assert.equal(outside.diffuseTexture,outsideTexture);assert.deepEqual(count(),before,'room resources retained after repeated release');
   console.log(compact?'compact':'desktop','cycle',cycle+1,JSON.stringify({verts,tris,meshes:all.length,minCave,minShip,owned}));
