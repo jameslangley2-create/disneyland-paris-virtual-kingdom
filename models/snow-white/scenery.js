@@ -2,7 +2,7 @@
 // Scene geometry is built once; pieces are batched by material per scene,
 // with a handful of moving figures and effects retained as local nodes.
 import {createRideCharacterFactory} from "./characters.js?v=parisactor4";
-import {createSnowWhiteDetails} from "./details.js?v=parisactor7";
+import {createSnowWhiteDetails} from "./details.js?v=heroscenes1";
 import {sections,laneX} from "./layout.js";
 export function buildSnowWhiteScenery(scene,root,{defer=false}={}){
   const B=BABYLON,V=B.Vector3,C=B.Color3,TAU=Math.PI*2,compact=!!globalThis.window?.matchMedia?.('(pointer: coarse)')?.matches;
@@ -238,10 +238,14 @@ export function buildSnowWhiteScenery(scene,root,{defer=false}={}){
       // Contrast the cold blacklight mineral seams with a soft warm key
       // on the two sculpted workers, so their faces remain readable.
       spot("miner-face",[-.35,3.38,-2.1],[-2.64,1.25,1.48],"#ffdfb4",1.44,.37,6.9);
+      // A restrained grazing pool reveals the actual fractured rock face
+      // and embedded jewels, not the ride car or an artificial sky.
+      spot("mineral-strata-graze",[2.55,4.23,-2.65],[4.15,2.25,2.80],"#b1cced",.78,.39,9.6);
     }
     if(id==="finale"){
       spot("painted-valley",[-1.85,4.70,-5.5],[-5.45,2.55,-.60],"#5c7dff",1.10,.62,10);
       spot("bridge-amber-rim",[4.30,4.85,1.2],[2.20,3.40,3.20],"#ffcba0",1.08,.42,8.15);
+      spot("bridge-masonry-graze",[3.4,.92,-3.8],[3.2,1.68,3.2],"#9bc1e8",.62,.53,9.2);
     }
     if(id==="mirror"){
       // A smooth change from violet to green complements the existing
@@ -249,6 +253,7 @@ export function buildSnowWhiteScenery(scene,root,{defer=false}={}){
       const before=C.FromHexString("#f2d0bc"),after=C.FromHexString("#a8e8b7"),a=C.FromHexString("#8669db"),b=C.FromHexString("#77bc9e");
       cue=(local,reduce)=>{const x=Math.max(0,Math.min(1,(local-.32)/.32)),f=x*x*(3-2*x);keyLight.diffuse.copyFromFloats(before.r+(after.r-before.r)*f,before.g+(after.g-before.g)*f,before.b+(after.b-before.b)*f);flood.diffuse.copyFromFloats(a.r+(b.r-a.r)*f,a.g+(b.g-a.g)*f,a.b+(b.b-a.b)*f);};
     }
+    if(id==="forest")spot("forest-bark-graze",[1.18,4.52,-1.45],[-3.72,2.03,1.45],"#7997cc",.71,.53,8.6);
     if(["forest","mine"].includes(section.id)){const color=section.id==="mine"?"#32f1b5":"#986bdc";const glow=new B.PointLight("snow-blacklight-"+section.id,new V(laneX(section.lane)+right*1.7*dir,1.7,mid+2.7*dir),scene);glow.diffuse=C.FromHexString(color);glow.intensity=section.id==="mine"?.94:.60;glow.range=8.6;localLights.push(glow);lights.push(glow);}
     // Small selective pools of coloured reflected light on the authentic
     // story beats; they only illuminate this stage, never the park.
@@ -306,7 +311,7 @@ export function buildSnowWhiteScenery(scene,root,{defer=false}={}){
     for(const l of stage.lights)l.includedOnlyMeshes=g.getChildMeshes();
   }
 
-  const detail=createSnowWhiteDetails(scene,{mat,M,mesh,box,ell,cylinder,poly,tube,beam,node,rock,rand,pick,textures:createdTextures,effects,lantern,mineralTexture});
+  const detail=createSnowWhiteDetails(scene,{mat,M,mesh,box,ell,cylinder,poly,tube,beam,node,rock,rand,pick,textures:createdTextures,effects,lantern,mineralTexture,shadowMat});
   function buildStage(section){
     const context=setup(section),{g,L}=context;
     switch(section.id){

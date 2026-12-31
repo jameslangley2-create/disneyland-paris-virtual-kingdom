@@ -1,14 +1,28 @@
 // Original dark-ride stage detail. Themed painted backgrounds, volumetric
 // set pieces and deliberately spotlit surfaces; no imported images/audio.
+import {createHeroScenicSurfaces,applyHeroSurface} from './hero-surfaces.js?v=1';
 const TAU=2*Math.PI,PI=Math.PI,clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),mix=(a,b,t)=>a+(b-a)*t;
 export function createSnowWhiteDetails(scene,api){
- const B=BABYLON,V=B.Vector3,C=B.Color3,{mat,M,mesh,box,ell,cylinder,poly,tube,beam,node,rock,rand,pick,textures,effects,lantern,mineralTexture}=api,compact=!!globalThis.window?.matchMedia?.('(pointer: coarse)')?.matches,nseg=n=>compact?Math.max(6,Math.round(n*.65)):n;
+ const B=BABYLON,V=B.Vector3,C=B.Color3,{mat,M,mesh,box,ell,cylinder,poly,tube,beam,node,rock,rand,pick,textures,effects,lantern,mineralTexture,shadowMat}=api,compact=!!globalThis.window?.matchMedia?.('(pointer: coarse)')?.matches,nseg=n=>compact?Math.max(6,Math.round(n*.65)):n;
  const woodDark=mat('carved-timber','#452f2c',.17,.10),woodLight=mat('carved-oak','#976643',.20,.12),woodEdge=mat('carved-highlight','#b98958',.18,.14),copper=mat('copper','#b2754f',.19,.30),pottery=mat('pottery-cream','#dbc6a4',.23,.17),bluePot=mat('pottery-blue','#7399b1',.24,.22),clay=mat('pottery-clay','#ac6050',.23,.12),pewter=mat('pewter','#b8b9b3',.20,.28),cloth=mat('woven-red','#a1535a',.24,.08),clothGold=mat('woven-ochre','#d3ab72',.25,.08),clothBlue=mat('woven-violet','#807db3',.23,.08),
  stoneA=mat('carved-gray','#77828e',.18,.09),stoneB=mat('carved-moss','#788674',.17,.10),stoneC=mat('carved-violet','#635874',.20,.10),moss=mat('moss','#567851',.25,.07),vine=mat('vine','#52763d',.22,.07),leafD=mat('leaf-shadow','#275044',.31,.06),leafA=mat('leaf-turquoise','#3b826f',.31,.06),leafB=mat('leaf-green','#77a25a',.29,.07),leafC=mat('leaf-indigo','#435f90',.30,.07),
  bark=mat('gnarl-bark','#665166',.23,.09),barkHi=mat('gnarl-ridges','#997885',.21,.10),barkLo=mat('gnarl-furrows','#3b314a',.21,.07),barkTeeth=mat('gnarl-teeth','#b08b79',.24,.09),voidM=mat('scenic-void','#0b1020',.09,.01),flame=mat('fire-core','#ffdf91',.85,.13),amber=mat('ambient-fire','#f0b454',.81,.16);
  for(const m of [leafA,leafB,leafC,leafD,barkTeeth,voidM,amber]){m.backFaceCulling=false;m.twoSidedLighting=true;}
  const ore=['#353465','#234f73','#54446e','#235f54'].map((c,i)=>mat('mineral-host-'+i,c,.22,.045)),gemM=['#ffac38','#23d3f2','#f24985','#f4e75c','#986aff','#38f6a0'].map((c,i)=>mat('crystal-'+i,c,.63,.52));
- for(let m of [woodDark,woodLight,woodEdge])m.diffuseTexture=M.wood.diffuseTexture;for(let m of [stoneA,stoneB,stoneC,moss,bark,barkHi,barkLo])m.diffuseTexture=M.stone3.diffuseTexture;for(const m of ore)m.diffuseTexture=mineralTexture||M.stone3.diffuseTexture;
+ // Authored pigment and selective relief maps stay scene-owned. This is
+ // material detail, not extra decoration: wood, stone and bark have their
+ // own physical character and only the mine uses a normal map on phones.
+ const heroSurfaces=createHeroScenicSurfaces(scene,{compact,textures});
+ for(const m of [woodDark,woodLight,woodEdge])applyHeroSurface(m,heroSurfaces.oak,{specular:.045,power:35});
+ for(const m of [stoneA,stoneB,stoneC,moss])applyHeroSurface(m,heroSurfaces.ashlar,{specular:.034,power:24});
+ for(const m of [bark,barkHi,barkLo])applyHeroSurface(m,heroSurfaces.bark,{specular:.028,power:23});
+ for(const m of ore)applyHeroSurface(m,heroSurfaces.mineral,{specular:.065,power:28});
+ for(const m of [cloth,clothGold,clothBlue])applyHeroSurface(m,heroSurfaces.linen,{specular:.018,power:21});
+ applyHeroSurface(bluePot,heroSurfaces.folkCeramic,{specular:.24,power:49});
+ bluePot.diffuseColor.set(.95,.94,.92);bluePot.emissiveColor.set(.045,.055,.067);
+ const heroRockWall=mat('mine-fractured-rock-face','#7a788a',.105,.046),heroRockRoof=mat('mine-fractured-roof','#484a65',.13,.035);
+ for(const m of [heroRockWall,heroRockRoof]){applyHeroSurface(m,heroSurfaces.mineral,{specular:.049,power:28});m.backFaceCulling=false;m.twoSidedLighting=true;}
+ function scenicShadow(g,x,y,z,w,h,yaw=0){if(!shadowMat)return;const o=mesh(g,shadowMat,x,y,z,B.MeshBuilder.CreateGround('snow-prop-contact-shadow',{width:w,height:h},scene));o.rotation.y=yaw;}
  function raw(g,m,positions,indices,uvs,col){const d=new B.VertexData(),normal=[];B.VertexData.ComputeNormals(positions,indices,normal);d.positions=positions;d.indices=indices;d.normals=normal;d.uvs=uvs||Array.from({length:positions.length/3},(_,i)=>[positions[i*3]*.4,positions[i*3+1]*.4]).flat();if(col)d.colors=col;const o=new B.Mesh('snow-art-'+m.name,scene);d.applyToMesh(o,false);o.parent=g;o.material=m;o.isPickable=false;return o;}
  function taper(g,m,pts,radii,sides=12,fold=.10){
   const path=B.Curve3.CreateCatmullRomSpline(pts.map(p=>new V(...p)),4,false).getPoints(),N=nseg(sides),P=[],I=[],U=[],co=[];let norm=new V(0,0,1);
@@ -29,19 +43,19 @@ export function createSnowWhiteDetails(scene,api){
     const lean=isOre?.095*w*Math.sin(seed+phi*1.6):0,yyShape=isOre?Math.sign(yy)*Math.pow(Math.abs(yy),.89):yy;
     P.push(Math.cos(a)*r*f*w*.5+lean,yyShape*h*.5*(.90+.08*Math.sin(a*3+phi*4)),Math.sin(a)*r*f*d*.5);
     UV.push(i/N,t*1.3);
-    const v=isOre?clamp(.74+.18*Math.sin(phi*11+a*3+seed)+.13*Math.cos(a*7+seed),.43,1):.83+.12*Math.sin(phi*11+a*3)+.06*Math.cos(a*7+seed);
+    const v=isOre?clamp(.79+.14*Math.sin(phi*11+a*3+seed)+.115*Math.cos(a*7+seed),.48,1):.83+.12*Math.sin(phi*11+a*3)+.06*Math.cos(a*7+seed);
     co.push(v,v,v,1);if(j){const A=(j-1)*N+i,B=(j-1)*N+(i+1)%N;I.push(A,A+N,B,B,A+N,B+N);}
    }
   }
-  const o=raw(g,m,P,I,UV,co);o.position.set(x,y,z);o.rotation.set((rand()-.5)*.15,angle,(rand()-.5)*.14);if(isOre&&!compact){
+  const o=raw(g,m,P,I,UV,co);o.position.set(x,y,z);o.rotation.set((rand()-.5)*.15,angle,(rand()-.5)*.14);if(isOre&&(!compact||Math.max(w,h,d)>.48)){
    const originalN=o.getVerticesData(B.VertexBuffer.NormalKind),originalP=o.getVerticesData(B.VertexBuffer.PositionKind),smoothN=new Map();for(let i=0;i<originalP.length;i+=3)smoothN.set([originalP[i],originalP[i+1],originalP[i+2]].map(v=>v.toFixed(5)).join(','),[originalN[i],originalN[i+1],originalN[i+2]]);
-   o.convertToFlatShadedMesh();const p=o.getVerticesData(B.VertexBuffer.PositionKind),normal=o.getVerticesData(B.VertexBuffer.NormalKind);for(let i=0;i<p.length;i+=3){const q=smoothN.get([p[i],p[i+1],p[i+2]].map(v=>v.toFixed(5)).join(','));if(q){const a=.43*q[0]+.57*normal[i],b=.43*q[1]+.57*normal[i+1],c=.43*q[2]+.57*normal[i+2],l=Math.hypot(a,b,c)||1;normal[i]=a/l;normal[i+1]=b/l;normal[i+2]=c/l;}}
+   o.convertToFlatShadedMesh();const p=o.getVerticesData(B.VertexBuffer.PositionKind),normal=o.getVerticesData(B.VertexBuffer.NormalKind);for(let i=0;i<p.length;i+=3){const q=smoothN.get([p[i],p[i+1],p[i+2]].map(v=>v.toFixed(5)).join(','));if(q){const a=.36*q[0]+.64*normal[i],b=.36*q[1]+.64*normal[i+1],c=.36*q[2]+.64*normal[i+2],l=Math.hypot(a,b,c)||1;normal[i]=a/l;normal[i+1]=b/l;normal[i+2]=c/l;}}
    o.setVerticesData(B.VertexBuffer.NormalKind,normal);
   }return o;
  }
- function gem(g,x,y,z,r,h,c,rx=0,rz=0){const P=[],I=[],U=[],co=[],rings=[[-.50,.30],[-.34,1],[.17,1],[.50,.03]],N=6;
+ function gem(g,x,y,z,r,h,c,rx=0,rz=0,yaw=null){const P=[],I=[],U=[],co=[],rings=[[-.50,.30],[-.34,1],[.17,1],[.50,.03]],N=6;
   for(let j=0;j<3;j++)for(let i=0;i<N;i++){let a=i*TAU/N,b=(i+1)*TAU/N,A=rings[j],D=rings[j+1],offset=P.length/3,t=.71+(i%3)*.13+(j===2?.09:0);const v=[[Math.cos(a)*A[1],A[0],Math.sin(a)*A[1]],[Math.cos(b)*A[1],A[0],Math.sin(b)*A[1]],[Math.cos(a)*D[1],D[0],Math.sin(a)*D[1]],[Math.cos(b)*D[1],D[0],Math.sin(b)*D[1]]];for(let [xx,yy,zz] of v){P.push(xx*r,yy*h,zz*r);U.push(xx,yy);co.push(t,t,t,1);}I.push(offset,offset+1,offset+2,offset+1,offset+3,offset+2);}
-  const o=raw(g,gemM[c%gemM.length],P,I,U,co);o.position.set(x,y,z);o.rotation.set(rx,rand()*TAU,rz);return o;
+  const o=raw(g,gemM[c%gemM.length],P,I,U,co);o.position.set(x,y,z);o.rotation.set(rx,yaw===null?rand()*TAU:yaw,rz);return o;
  }
  function leaf(g,m,p,d,w=.12,l=.35,roll=0){const A=new V(...p),dir=new V(...d).normalize(),ref=Math.abs(dir.y)>.9?new V(1,0,0):V.Up(),side=V.Cross(dir,ref).normalize(),up=V.Cross(side,dir).normalize(),P=[],I=[],U=[];
   for(let j=0;j<=6;j++){const t=j/6,ctr=A.add(dir.scale(t*l)).add(up.scale(Math.sin(PI*t)*l*.14)),ww=Math.sin(PI*t)**.65*w;for(let i=0;i<3;i++){let k=i-1,p=ctr.add(side.scale(ww*k)).add(up.scale((i===1?1:0)*w*.15*Math.sin(PI*t)+k*roll));P.push(p.x,p.y,p.z);U.push(i/2,t);}if(j)for(let i=0;i<2;i++){let a=(j-1)*3+i;I.push(a,a+1,a+3,a+3,a+1,a+4);}}
@@ -59,7 +73,27 @@ export function createSnowWhiteDetails(scene,api){
   }
   return n;
  }
- function flower(g,x,y,z,r=.10,m=M.roseGlow){tube(g,vine,[[x,y-r,z],[x+.04,y+r*.3,z],[x,y+1.55*r,z]],.012,5);leaf(g,leafA,[x,y,z],[1,.35,0],.44*r,1.25*r);for(let j=0;j<5;j++){let a=j*TAU/5;ell(g,m,x+Math.cos(a)*r*.57,y+r*1.6+Math.sin(a)*r*.48,z,.95*r,.66*r,.42*r,a,7);}ell(g,M.yellow,x,y+1.6*r,z+r*.14,.41*r,.41*r,.41*r,0,7);}
+ function flower(g,x,y,z,r=.10,m=M.roseGlow){
+  tube(g,vine,[[x,y-r,z],[x+.04,y+r*.3,z],[x,y+1.55*r,z]],.012,5);
+  leaf(g,leafA,[x,y,z],[1,.35,0],.44*r,1.25*r);
+  // Real curved petal cups and a scalloped silhouette, not six flattened
+  // full spheres per flower. The front/back petal shell is cheap enough to
+  // keep flowers dense even beside the ride car on a phone.
+  const P=[],I=[],U=[],co=[],cy=y+r*1.6;
+  function petal(a){
+   const ca=Math.cos(a),sa=Math.sin(a),point=(q,w,d)=>[x+(ca*q-sa*w)*r,cy+(sa*q+ca*w)*r,z+d*r];
+   const ring=[[.10,0,.04],[.38,-.33,.02],[.77,-.44,.16],[1.02,-.26,.31],[1.10,0,.35],[1.02,.26,.31],[.77,.44,.16],[.38,.33,.02]];
+   for(const front of [true,false]){
+    const o=P.length/3,center=point(.65,0,front?.30:-.09);P.push(...center);U.push(.5,.5);co.push(.97,.95,.94,1);
+    for(const [q,w,d] of ring){P.push(...point(q,w,front?d:d-.15));U.push(.5+w,.18+q*.73);const tone=clamp(.77+.22*q+.07*d,.70,1);co.push(tone,tone,tone,1);}
+    for(let i=0;i<ring.length;i++){const a=o+i+1,b=o+(i+1)%ring.length+1;I.push(...(front?[o,a,b]:[o,b,a]));}
+   }
+  }
+  for(let j=0;j<5;j++)petal(j*TAU/5+.12);
+  raw(g,m,P,I,U,co);
+  const q=[],ix=[],uv=[],N=8;for(let j=0;j<2;j++)for(let i=0;i<N;i++){const a=TAU*i/N,rr=r*(j?.31:.37);q.push(x+rr*Math.cos(a),cy+rr*Math.sin(a),z+r*(j?.47:.28));uv.push(.5+.5*Math.cos(a),.5+.5*Math.sin(a));}
+  q.push(x,cy,z+r*.53);uv.push(.5,.5);for(let i=0;i<N;i++){const j=(i+1)%N;ix.push(i,j,i+N,j,j+N,i+N,N+i,N+j,2*N);}raw(g,M.yellow,q,ix,uv);
+ }
  const artTextures=new Map();
  // The painted sets already contain richly authored artwork. Use full
  // resolution on desktop, but keep compact decoded GPU storage beneath
@@ -96,7 +130,7 @@ export function createSnowWhiteDetails(scene,api){
  function painting(g,name,x,y,z,w,h,yaw,fn,base='#263c64'){
   const m=mat('painted-'+name,base,.34,.02);m.backFaceCulling=false;
   if(typeof document!=='undefined'&&!m.diffuseTexture){
-   let file=name==='finale-canopy-painted'?null:name==='mirror-spirit'?'mirror':name==='blue-woodland-window'?'window':name==='finale-left-painted-palace'?'finale':name.startsWith('finale-wing')?'finale-edge':name.startsWith('finale-')?'peaceful':name.includes('forest')||name.includes('vultures')?'forest':null;
+   let file=name==='finale-canopy-painted'||name==='forest-ceiling-painted'?null:name==='mirror-spirit'?'mirror':name==='blue-woodland-window'?'window':name==='finale-left-painted-palace'?'finale':name.startsWith('finale-wing')?'finale-edge':name.startsWith('finale-')?'peaceful':name.includes('forest')||name.includes('vultures')?'forest':null;
    let tx;
    if(file){tx=scenicTexture(file,fn);if(file==='mirror'){tx.hasAlpha=true;m.useAlphaFromDiffuseTexture=true;m.transparencyMode=B.Material.MATERIAL_ALPHABLEND;}}
    else{const W=compact?512:1024,H=compact?320:640;tx=new B.DynamicTexture('scenic-paint-'+name,{width:W,height:H},scene,true);fn(tx.getContext(),W,H);tx.update(true);}
@@ -172,7 +206,14 @@ export function createSnowWhiteDetails(scene,api){
   if(lid){ell(n,m,0,1.0*h,0,r*1.18,h*.20,r*1.18,0,12);ell(n,m,0,1.10*h,0,r*.29,r*.29,r*.29,0,10);}else if(h>.26)tube(n,m,[[r*.64,h*.78,0],[r*1.17,h*.76,0],[r*1.31,h*.53,0],[r*1.08,h*.29,0],[r*.83,h*.27,0]],r*.12,8);
   return n;
  }
- function dish(g,x,y,z,r=.18,m=pottery,tilt=0){const n=node('turned-dish',g,x,y,z);n.rotation.x=tilt;cylinder(n,m,0,.015,0,r*.95,r*.67,.027,0,0,nseg(22));mesh(n,m,0,.03,0,B.MeshBuilder.CreateTorus('dish-rounded-rim',{diameter:r*1.73,thickness:.024,tessellation:nseg(26)},scene));return n;}
+ function dish(g,x,y,z,r=.18,m=pottery,tilt=0){
+  const n=node('turned-dish',g,x,y,z);n.rotation.x=tilt;
+  // Closed hand-thrown porcelain profile with a visible concave bowl,
+  // rolled lip and tiny foot. Much cheaper than a dense torus per plate.
+  const N=compact?12:20,rings=[[.02,.006],[.48,.006],[.56,.016],[.73,.024],[.94,.048],[.94,.060],[.86,.063],[.71,.045],[.47,.027],[.02,.026]],P=[],I=[],U=[],co=[];
+  for(let j=0;j<rings.length;j++){const [rr,yy]=rings[j];for(let k=0;k<N;k++){const a=k*TAU/N;P.push(rr*r*Math.cos(a),yy*(.80+r/.65),rr*r*Math.sin(a));U.push(k/N,j/(rings.length-1));const tone=j<2?.76:j<4?.89:j===5?1.0:.96;co.push(tone,tone,tone,1);if(j){const A=(j-1)*N+k,B=(j-1)*N+(k+1)%N;I.push(A,A+N,B,B,A+N,B+N);}}}
+  raw(n,m,P,I,U,co);return n;
+ }
  function furniture(g,x,y,z,w,d,h=.83){const n=node('carved-furniture',g,x,y,z);box(n,woodLight,0,h,0,w,.14,d);box(n,woodDark,0,h-.081,0,w+.045,.036,d+.045);for(let s of [-1,1])for(let t of [-1,1]){const x=s*(w*.5-.12),z=t*(d*.5-.12);taper(n,woodDark,[[x,.045,z],[x+s*.02,.24,z],[x,h-.19,z],[x,h-.07,z]],[.084,.052,.062,.092],10,.025);}for(let s of [-1,1]){box(n,woodDark,0,.32,s*(d/2-.12),w-.17,.10,.08);box(n,woodDark,s*(w/2-.12),.32,0,.10,.10,d-.15);}return n;}
  function scallops(g,x,y,z,w){const N=Math.ceil(w/.30),dx=w/N;box(g,woodDark,x,y+.10,z,w,.20,.11);for(let i=0;i<N;i++){const xx=x-w/2+(i+.5)*dx;ell(g,woodLight,xx,y,z+.025,dx*.97,.24,.15,0,10);ell(g,woodDark,xx,y-.012,z+.103,.051,.051,.022,0,6);}}
  function ring(g,m,x,y,z,rx,ry,r=.028){return tube(g,m,Array.from({length:37},(_,i)=>[x+rx*Math.cos(i*TAU/36),y+ry*Math.sin(i*TAU/36),z]),r,8);}
@@ -240,7 +281,7 @@ export function createSnowWhiteDetails(scene,api){
   // Timber boarding closes the stage void with a continuous warm ceiling.
   // Fine alternating boards and shallow oak ribs read softly under the set lights.
   const roof=[mat('cottage-ceiling-aged-oak','#705645',.32,.025),mat('cottage-ceiling-honey-oak','#80604a',.30,.025),mat('cottage-ceiling-umber','#68503f',.30,.02)];
-  for(const m of roof)m.diffuseTexture=M.wood.diffuseTexture;
+  for(const m of roof)applyHeroSurface(m,heroSurfaces.oak,{specular:.026,power:24});
   const roofCount=28,step=11.90/roofCount;
   for(let i=0;i<roofCount;i++)box(g,roof[(i*7)%3],-5.95+(i+.5)*step,5.145,0,step-.009,.075,L-.07);
   for(let z=-L/2+1;z<L/2;z+=3.5){box(g,woodDark,0,4.985,z,11.8,.17,.21);box(g,woodLight,0,4.88,z,11.76,.045,.13);for(let s of [-1,1]){beam(g,woodDark,[s*5.56,4.88,z],[s*1.69,4.47,z],.15,.17);beam(g,woodLight,[s*5.56,4.62,z],[s*4.5,3.57,z],.12,.13);}}
@@ -257,7 +298,21 @@ export function createSnowWhiteDetails(scene,api){
   for(let x of [-2.65,3.55]){box(wall,woodDark,x,1.51,.27,1.52,.13,.35);scallops(wall,x,1.42,.43,1.52);box(wall,woodDark,x,2.20,.24,1.52,.10,.26);for(let j=0;j<4;j++){crock(wall,x-.60+j*.37,1.57,.31,.11+.02*(j%2),.26+.08*(j%2),[pottery,bluePot,clay][j%3],!!(j%2));dish(wall,x-.60+j*.37,2.27,.29,.13,pottery,-.23);}}
   const line=node('washing-line',wall,0,1.98,.43);tube(line,woodEdge,[[-2.40,.55,0],[-.75,.24,.10],[.75,.24,.10],[2.4,.55,0]],.013,5);
   for(let i=0;i<5;i++){const t=node('laundry',line,-1.85+i*.82,.52-.23*Math.sin(i*PI/4),.10);t.rotation.z=(rand()-.5)*.18;if(i===1||i===3){box(t,cloth,0,-.16,0,.18,.32,.04);ell(t,cloth,.076,-.31,.01,.28,.14,.06,0,9);box(t,clothGold,0,-.03,.025,.20,.065,.02);}else{box(t,i%2?clothBlue:clothGold,0,-.19,0,.33,.39,.035);for(let k=0;k<3;k++)box(t,woodLight,0,-.28+k*.035,.025,.31,.016,.010);}box(t,woodLight,-.10,.02,.01,.035,.09,.04);}
-  for(let i=0;i<8;i++){let z=-7+i*.57,y=.38+i*.215;box(g,woodDark,-3.90,y,z,1.48,.22,.57);box(g,woodLight,-3.90,y+.11,z,1.56,.067,.60);for(let s of [-1,1]){box(g,woodDark,-3.90+s*.69,y+.47,z,.074,.72,.074);ell(g,woodEdge,-3.90+s*.69,y+.88,z,.12,.12,.12,0,9);}}
+  // Stair joinery is fully dimensional: two sloped carved stringers
+  // support rounded tread nosings, turned spindles and the existing railing.
+  function turnedPost(x,y,z,scale=1){
+   const rings=[[0,.082],[.065,.087],[.10,.058],[.17,.042],[.25,.060],[.34,.071],[.44,.043],[.54,.055],[.60,.086],[.65,.078],[.72,.052],[.77,.025]],N=compact?8:12,P=[],I=[],U=[],co=[];
+   for(let j=0;j<rings.length;j++){const [h,r]=rings[j];for(let i=0;i<N;i++){const a=i*TAU/N;P.push(x+r*scale*Math.cos(a),y+h*scale,z+r*scale*Math.sin(a));U.push(i/N,h*1.8);const t=.86+.12*Math.cos(a-.6);co.push(t,t,t,1);if(j){const A=(j-1)*N+i,B=(j-1)*N+(i+1)%N;I.push(A,A+N,B,B,A+N,B+N);}}}raw(g,woodLight,P,I,U,co);
+  }
+  for(const s of [-1,1]){
+   beam(g,woodDark,[-3.90+s*.73,.32,-7.31],[-3.90+s*.73,1.94,-2.45],.17,.24);
+   beam(g,woodLight,[-3.90+s*.79,.44,-7.29],[-3.90+s*.79,2.04,-2.43],.064,.085);
+  }
+  for(let i=0;i<8;i++){let z=-7+i*.57,y=.38+i*.215;
+   box(g,woodDark,-3.90,y,z,1.48,.22,.57);box(g,woodLight,-3.90,y+.11,z,1.56,.067,.60);
+   tube(g,woodEdge,[[-4.65,y+.131,z-.292],[-3.15,y+.131,z-.292]],.034,compact?5:7);
+   for(let q of [-1,1]){turnedPost(-3.90+q*.69,y+.13,z);if(i===0||i===7)box(g,woodDark,-3.90+q*.69,y+.20,z,.13,.21,.13);}
+  }
   for(let s of [-1,1])tube(g,woodLight,[[-3.90+s*.69,1.25,-7.18],[-3.90+s*.69,2.05,-5.0],[-3.90+s*.69,2.82,-2.84]],.065,7);
   box(g,woodLight,-3.90,2.00,-2.17,1.56,.14,1.36);figure(g,'snow',-4.0,2.075,-2.45,.79,2.10);
   // Seven individually posed performers around their tiny hand-carved table.
@@ -274,16 +329,96 @@ export function createSnowWhiteDetails(scene,api){
   box(hearth,woodLight,0,2.73,.31,1.42,.10,.12);for(let j=0;j<5;j++){let x=-.54+j*.27;tube(hearth,copper,[[x,2.62,.39],[x,2.29,.39]],.025,6);ell(hearth,j%2?copper:pewter,x,2.25,.40,.21,.19,.067,0,11);}
   for(let z of [-3.5,-1.5,5.5]){const chair=furniture(g,4.2,.38,z,.76,.68,.58);box(chair,woodDark,0,.83,-.29,.70,.51,.10);scallops(chair,0,1.11,-.24,.73);dish(chair,0,.655,0,.18,pottery);}
   const shelf=furniture(g,4.05,.38,-5.85,1.12,1.30,.83);crock(shelf,-.24,.90,-.22,.18,.36,copper,true);crock(shelf,.25,.90,.16,.15,.33,bluePot,false);
+  // Carved cupboard panels and pegs beneath the shelves, with softly
+  // shaded floor contact where actual furnishings meet the board stage.
+  for(const X of [-5.9,-.7,4.1]){
+   for(const q of [-1,1]){
+    const x=X+q*.245;box(wall,woodDark,x,.71,.263,.41,.60,.045);
+    box(wall,woodLight,x,.71,.290,.32,.50,.035);box(wall,woodDark,x,.71,.314,.23,.40,.020);
+    box(wall,woodEdge,x,.71,.331,.18,.32,.018);
+    ell(wall,copper,x-q*.145,.76,.345,.043,.048,.036,0,8);
+   }
+  }
+  // Small turned hanging lamp and decorative brackets catch the warm
+  // ceiling light and add depth to the cottage without adding GPU lights.
+  for(const z of [-4.6,4.9]){
+   const q=node('cottage-brass-lantern',g,-4.85,3.82,z);tube(q,woodDark,[[0,.78,0],[0,.49,0],[0,.26,0]],.019,6);
+   ell(q,M.warm,0,.07,0,.18,.26,.18,0,12);cylinder(q,copper,0,.26,0,.10,.14,.09,0,0,12);cylinder(q,copper,0,-.09,0,.14,.08,.08,0,0,12);
+   for(const a of [0,PI/2,PI,PI*1.5])tube(q,copper,[[Math.cos(a)*.092,.22,Math.sin(a)*.092],[Math.cos(a)*.12,.065,Math.sin(a)*.12],[Math.cos(a)*.086,-.065,Math.sin(a)*.086]],.012,5);
+  }
+  scenicShadow(g,-4.25,.445,3.64,2.25,2.85);scenicShadow(g,-4.38,.387,-4.35,2.1,1.40,PI/2);
+  scenicShadow(g,4.73,.387,2.63,2.85,1.5,PI/2);scenicShadow(g,-3.87,.381,-5.25,1.82,5.0);
+ }
+ // Scenographic mine chamber: actual fractured strata and a continuous
+ // overhanging rock ceiling. Every cell shares boundary positions but has
+ // its own sculpted face normal, so real set-light catches the uneven rock.
+ function mineWallX(side,y,z){
+  const phase=side*.84,fracture=Math.tanh(3.0*Math.sin(z*1.61+y*.62+phase)),ledge=Math.sin(y*3.26+z*.82+Math.sin(z*.81+phase)*1.6);
+  const swell=.36*Math.sin(z*.89+y*.71+phase)+.23*Math.sin(z*2.84-y*.92+phase)+.115*Math.sin(z*4.73+y*3.44);
+  const lower=.23*Math.exp(-Math.pow((y-.83)/1.13,2)),upper=.12*Math.sin(y*.88);
+  return clamp(4.35-lower+upper+swell+.20*fracture+.20*ledge,3.38,5.47);
+ }
+ function mineChamber(g,L){
+  function faceGrid(m,rows,cols,point,uv,pigment,reverse=false){
+   const P=[],I=[],U=[],co=[],grid=[];
+   for(let j=0;j<=rows;j++){const row=[];for(let i=0;i<=cols;i++)row.push(point(j/rows,i/cols,j,i));grid.push(row);}
+   const push=(p,rgb)=>{P.push(...p);U.push(...uv(p));co.push(...rgb,1);};
+   for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){
+    const corners=[grid[j][i],grid[j][i+1],grid[j+1][i+1],grid[j+1][i]],c=[0,0,0];for(const p of corners)for(let k=0;k<3;k++)c[k]+=p[k]*.25;
+    const bump=.047*Math.sin(j*2.79+i*4.31);if(reverse)c[1]+=bump;else c[0]+=Math.sign(c[0])*bump;
+    const a=P.length/3,shade=pigment(j,i);
+    for(const p of corners)push(p,shade);push(c,shade.map(ch=>clamp(ch*(.95+.08*Math.sin(i*1.9+j)),.55,1.09)));
+    for(let k=0;k<4;k++){let v=(k+1)%4;I.push(...(reverse?[a+4,a+v,a+k]:[a+4,a+k,a+v]));}
+   }
+   const o=raw(g,m,P,I,U,co);o.name='snow-hero-fractured-'+(reverse?'roof':'wall');o.metadata={snowHeroRock:true,rows,cols,ceiling:reverse};return o;
+  }
+  const cols=Math.ceil((L-.20)/(compact?.49:.34)),rows=compact?13:19;
+  for(const side of [-1,1]){
+   faceGrid(heroRockWall,rows,cols,(v,u,j,i)=>{
+    const y=.10+5.08*v+(j>0&&j<rows?.105*Math.sin(i*2.47+j*1.71):0),z=-L*.5+.10+(L-.20)*u+(i>0&&i<cols?.10*Math.sin(j*2.02+i*1.09):0),x=side*mineWallX(side,y,z);return[x,y,z];
+   },p=>[p[2]*.48,p[1]*.72],(j,i)=>{
+    const tone=.79+.15*Math.sin(i*1.31+j*.68+side)+.07*Math.sin(j*2.30-i*.91);return[clamp(tone*.94,.55,1),clamp(tone*(.94+.06*Math.sin(i+j)),.56,1),clamp(tone*1.08,.60,1.08)];
+   });
+  }
+  const roofRows=compact?17:25;
+  faceGrid(heroRockRoof,roofRows,cols,(v,u,j,i)=>{
+   const x=-5.68+11.36*v,z=-L*.5+.10+(L-.20)*u+(i>0&&i<cols?.095*Math.sin(j*1.24+i*1.8):0);
+   const y=4.62+.49*Math.cos(Math.PI*(v-.5))+.16*Math.sin(x*1.51+z*.83)+.089*Math.cos(z*2.93-x*1.76);
+   return[x,y,z];
+  },p=>[p[0]*.62,p[2]*.47],(j,i)=>{const t=.72+.16*Math.sin(i*.92+j*2.26);return[t*.89,t*.95,t*1.08];},true);
+  // Bright embedded seams are irregular slivers projected against the
+  // sculpted strata. A handful of large gem clusters provide composed
+  // focal points next to the miners, not a random shower of loose crystals.
+  const seamM=['#4d5775','#355d60','#60507a'].map((c,i)=>mat('embedded-quartz-vein-'+i,c,.32,.20));
+  for(const m of seamM){m.backFaceCulling=false;m.twoSidedLighting=true;applyHeroSurface(m,heroSurfaces.mineral,{specular:.14,power:39});}
+  for(const side of [-1,1])for(let k=0;k<Math.ceil(L/3.4);k++){
+   const z0=-L*.5+1.48+k*3.15;if(z0>L*.5-.45)continue;
+   const P=[],I=[],U=[],co=[],N=compact?7:11;
+   for(let j=0;j<=N;j++){const t=j/N,y=.92+t*2.68,z=z0+.52*Math.sin(t*5.6+k*.9),w=.033+.114*Math.sin(PI*t)*(.60+.40*Math.sin(t*10.1+k)**2);
+    for(const q of [-1,1]){const zz=z+q*w,x=side*(mineWallX(side,y,zz)-.065);P.push(x,y,zz);U.push((q+1)*.5,t*2.0);const b=.78+.15*Math.sin(t*16+k);co.push(b,b,b,1);}if(j){const a=(j-1)*2,b=j*2;I.push(a,a+1,b,b,a+1,b+1);}
+   }
+   raw(g,seamM[(k+(side>0?1:0))%3],P,I,U,co);
+  }
+  for(const side of [-1,1]){
+   const z0=side<0?1.74:2.80;
+   for(let j=0;j<(compact?8:12);j++){
+    const a=j*2.399,y=1.77+.83*Math.sin(a)*(.45+.055*j),z=z0+.49*Math.cos(a)*(.50+.045*j),x=side*(mineWallX(side,y,z)-.17-.06*Math.sin(a*1.7));
+    gem(g,x,y,z,.11+.025*(j%4),.30+.065*(j%5),[1,5,2,3,4,0][j%6],.20*Math.sin(a),-side*.41+.15*Math.cos(a),a);
+   }
+  }
  }
  function mineSet(g,L,figure){
-  // Blue-violet carved tunnels, staggered striated rock formations, embedded
-  // jewel clusters, timber bracing and a cart filled with smaller minerals.
+  // A real continuous, faceted rock chamber instead of the old disconnected
+  // rounded boulders. Original foreground formations, mine cart/workers and
+  // timber supports remain. Consume the old random calls without building
+  // the retired wall/roof pieces so every later tableau stays identical.
+  mineChamber(g,L);const skipRock=()=>{rand();rand();rand();};
   for(let s of [-1,1]){
-   box(g,ore[0],s*5.55,2.55,0,.60,4.85,L-.25);
+   // Deep lithic backdrop is now the contiguous authored wall.
    for(let z=-L/2+.4;z<L/2;z+=1.08){
-    const y=.56+rand()*.25;rockShape(g,pick(ore),s*(3.68+rand()*.52),y,z,1.95+rand()*.47,1.25+rand()*.62,1.75+rand()*.42,rand()*TAU);
-    rockShape(g,pick(ore),s*(4.72+rand()*.35),1.63+rand()*.5,z+.31,1.85,2.40+rand()*1.15,1.55,rand()*TAU);
-    rockShape(g,pick(ore),s*(4.68+rand()*.25),3.49+rand()*.42,z-.16,2.02,2.17,1.98,rand()*TAU);
+    const y=.56+rand()*.25;skipRock(g,pick(ore),s*(3.68+rand()*.52),y,z,1.95+rand()*.47,1.25+rand()*.62,1.75+rand()*.42,rand()*TAU);
+    skipRock(g,pick(ore),s*(4.72+rand()*.35),1.63+rand()*.5,z+.31,1.85,2.40+rand()*1.15,1.55,rand()*TAU);
+    skipRock(g,pick(ore),s*(4.68+rand()*.25),3.49+rand()*.42,z-.16,2.02,2.17,1.98,rand()*TAU);
     rockShape(g,pick(ore),s*(2.8+rand()*.35),.16,z+.42,.65,.41,.78,rand()*TAU);
     const count=compact?5:9,figureGap=(s===-1&&Math.abs(z-1.48)<1.20)||(s===1&&Math.abs(z-2.35)<1.05);
     if(!figureGap){
@@ -291,19 +426,41 @@ export function createSnowWhiteDetails(scene,api){
      rockShape(g,pick(ore),s*2.94,baseY,z,.88,.83,1.01,rand()*TAU);
      for(let j=0;j<count;j++){const a=j*2.399,zz=z+Math.sin(a)*(.12+rand()*.25),yy=baseY+.13+Math.cos(a)*.30,x=s*(2.51+rand()*.16),sz=.061+rand()*.083;gem(g,x,yy,zz,sz,.19+rand()*.38,Math.floor(rand()*6),(rand()-.5)*.66,s*(rand()-.55)*.92);}
     }
-    if(Math.round(z*2)%2===0)for(let j=0;j<5;j++){let yy=1.02+j*.42+rand()*.16,zz=z+(j-2)*.21+(rand()-.5)*.28;gem(g,s*(3.44+rand()*.24),yy,zz,.085+rand()*.096,.28+rand()*.55,[0,3,5,1,2][(j+Math.round(z+L/2))%5],(rand()-.5)*.8,-s*.42);}
+    if(Math.round(z*2)%2===0)for(let j=0;j<5;j++){
+     let yy=1.02+j*.42+rand()*.16,zz=z+(j-2)*.21+(rand()-.5)*.28;const legacy=rand();
+     gem(g,s*(mineWallX(s,yy,zz)-.13-legacy*.12),yy,zz,.085+rand()*.096,.28+rand()*.55,[0,3,5,1,2][(j+Math.round(z+L/2))%5],(rand()-.5)*.8,-s*.42);
+    }
     if(!figureGap&&Math.floor(z+L/2)%4===0){const xx=s*2.88;rockShape(g,pick(ore),xx,.29,z,.80,.53,.90,rand()*TAU);softGlow(g,s*2.80,.76,z,.88,s===-1?'#76dafa':'#f9bd72',-s*PI/2,.17);for(let j=0;j<6;j++){const a=j*2.399,rr=.13+rand()*.28;gem(g,xx+Math.cos(a)*rr,.41+rand()*.46,z+Math.sin(a)*rr,.075+rand()*.060,.38+rand()*.42,[0,1,4,5][Math.floor(rand()*4)],.17*Math.sin(a),.27*Math.cos(a));}}
    }
   }
   for(let z=-L/2+.88;z<L/2;z+=3.0){
    for(let s of [-1,1]){box(g,woodDark,s*2.40,1.65,z,.30,3.3,.33);box(g,woodLight,s*2.37,1.64,z+.18,.16,3.20,.028);beam(g,woodDark,[s*2.40,2.51,z],[s*1.66,3.37,z],.21,.23);for(let y of [.22,2.93])box(g,M.iron,s*2.40,y,z,.35,.15,.36);lantern(g,s*2.42,2.70,z+.22,s===-1?M.blueGlow:M.warm);}
    box(g,woodDark,0,3.43,z,5.19,.36,.34);box(g,woodLight,0,3.40,z+.19,5.02,.11,.038);
-   const roofN=compact?3:4;for(let j=0;j<roofN;j++)rockShape(g,pick(ore),(j-(roofN-1)/2)*(compact?1.95:1.55),4.82,z+.45,compact?2.13:1.88,1.12,1.45,rand()*TAU);
+   const roofN=compact?3:4;for(let j=0;j<roofN;j++)skipRock(g,pick(ore),(j-(roofN-1)/2)*(compact?1.95:1.55),4.82,z+.45,compact?2.13:1.88,1.12,1.45,rand()*TAU);
+   // Mortise straps and bolt heads on the working braces, with genuine
+   // dimensional lantern cages and glowing antique glass under each beam.
+   for(const s of [-1,1]){
+    for(const y of [.28,2.93])for(const zz of [-.09,.09])cylinder(g,copper,s*2.225,y,z+zz,.032,.032,.038,0,PI/2,8);
+    const l=node('mine-iron-lantern-cage',g,s*2.42,2.70,z+.22);
+    for(let j=0;j<4;j++){const a=PI/4+j*PI/2;const x=.15*Math.cos(a),zz=.15*Math.sin(a);tube(l,M.iron,[[x,-.21,zz],[x*1.17,0,zz*1.17],[x,.21,zz]],.015,5);}
+   }
   }
   rockShape(g,ore[0],-2.64,.245,1.48,.88,.23,.94,.27);rockShape(g,ore[1],2.69,.245,2.35,.88,.23,.94,-.12);figure(g,'dwarf-doc',-2.64,.365,1.48,.91,2.00);figure(g,'dwarf-dopey',2.69,.365,2.35,.90,-2.01);
   const cart=node('gem-cart',g,-3.32,.15,4.25);box(cart,woodDark,0,.37,0,1,.65,.98);for(let s of [-1,1]){box(cart,M.iron,s*.52,.38,0,.09,.65,1.03);for(let z of [-.32,.32]){cylinder(cart,M.iron,s*.57,.13,z,.195,.195,.13,0,PI/2,12);cylinder(cart,woodEdge,s*.65,.13,z,.082,.082,.035,0,PI/2,10);}for(let j=0;j<6;j++)box(cart,woodLight,s*.53,.16+j*.10,0,.034,.047,.92);}
   for(let j=0;j<24;j++){let x=(rand()-.5)*.83,z=(rand()-.5)*.81;gem(cart,x,.73+rand()*.16,z,.073+rand()*.10,.26+rand()*.29,j%6,(rand()-.5)*.7,(rand()-.5)*.7);}
   effects.push({node:cart,run(t,reduce){cart.position.x=reduce?-3.32:-3.32+.30*(1+Math.sin(t*.70));}});
+  // Working details: a short siding beneath the ore cart, sleepers,
+  // weathered tools and a small hand-hewn supply chest. Outside the car.
+  for(const z of [-.19,.19]){box(g,M.iron,-3.44,.086,4.25+z,1.55,.044,.045);}
+  for(let j=0;j<5;j++)box(g,woodDark,-4.06+j*.29,.064,4.25,.12,.047,.61);
+  const crates=node('miners-tool-chest',g,-4.43,.18,3.45);box(crates,woodDark,0,.27,0,.76,.48,.54);for(let i=0;i<4;i++)box(crates,woodLight,0,.11+i*.105,.279,.70,.085,.030);
+  box(crates,woodEdge,0,.53,0,.81,.09,.59);for(const q of [-1,1]){box(crates,M.iron,q*.26,.34,.292,.065,.47,.045);box(crates,M.iron,q*.26,.583,0,.063,.036,.57);}
+  box(crates,copper,0,.41,.314,.12,.12,.035);ell(crates,M.iron,0,.405,.336,.037,.047,.021,0,8);
+  for(const s of [-1,1]){
+   const n=node('miners-working-tool',g,s*3.90,.21,s>0?3.25:.05);n.rotation.z=s*.22;
+   tube(n,woodLight,[[0,.04,0],[0,.56,.01],[0,1.10,.03]],.038,7);tube(n,M.iron,[[-.31,1.11,.025],[-.12,1.18,.03],[.12,1.18,.03],[.26,1.05,.04]],.042,7);
+  }
+  scenicShadow(g,-3.25,.023,4.25,1.72,1.55);scenicShadow(g,-2.64,.365,1.48,.93,.82);scenicShadow(g,2.69,.365,2.35,.93,.82);
  }
 
  function hauntedTree(g,x,z,h=4.1,yaw=0,seed=0){
@@ -345,15 +502,53 @@ export function createSnowWhiteDetails(scene,api){
   for(let j=0;j<3;j++){const x=-.12+j*.12,y1=y-.345+(j%2)*.012;polygon(barkTeeth,[[x-.035,y1],[x+.044,y1+.01],[x+.012,y1+.085]],.651);}
   // Individual patch of blue moss and clusters of reeds at its roots.
   for(let i=0;i<3;i++){const a=i*2.4+seed;shrub(n,Math.cos(a)*.55,0,Math.sin(a)*.55,.51,[leafC,leafD,leafA]);}
+  // Shelf fungi, forked close roots and shallow knotted hollows anchor
+  // each carved tree in the set. The existing characterful eye/face geometry
+  // is untouched: only organic bark and low woodland furniture are added.
+  for(let j=0;j<3;j++){
+   const a=j*2.399+seed,px=.42*Math.cos(a),pz=.42*Math.sin(a),bx=.94*Math.cos(a+.18),bz=.94*Math.sin(a+.18);
+   taper(n,barkLo,[[px,.17,pz],[bx*.78,.13,bz*.78],[bx,.05,bz],[bx*1.11,.035,bz*1.13]],[.095,.079,.043,.008],9,.17);
+   const cap=node('forest-bracket-fungus',n,px,.14+.09*j,pz);cap.rotation.y=-a+PI/2;
+   const P=[[0,0,0]],I=[],U=[.5,.1],N=compact?7:11;
+   for(let k=0;k<=N;k++){const t=k/N,theta=PI*t;P.push(.18*Math.cos(theta),.035*Math.sin(theta),.12*Math.sin(theta));U.push(.5+.5*Math.cos(theta),Math.sin(theta));if(k)I.push(0,k,k+1);}
+   raw(cap,barkTeeth,P.flat(),I,U);
+  }
+  scenicShadow(g,x,.014,z,1.68,1.57);
   return n;
  }
+ // Night woodland canopy is a small local scenic painting, not an
+ // open sky or black void. Tight layered silhouettes preserve the spooky
+ // mood and the track's upper sightline, with muted blue-violet rim light.
+ function forestCeilingPaint(ctx,W,H){
+  const sky=ctx.createRadialGradient(W*.51,H*.42,0,W*.51,H*.42,W*.64);
+  sky.addColorStop(0,'#252849');sky.addColorStop(.36,'#1f2140');sky.addColorStop(.73,'#131a31');sky.addColorStop(1,'#0c1223');ctx.fillStyle=sky;ctx.fillRect(0,0,W,H);
+  const hash=i=>{const a=Math.sin(i*141.79+4.39)*82193.12;return a-Math.floor(a);};
+  for(const side of [-1,1])for(let layer=0;layer<3;layer++){
+   const x0=side<0?0:W,sg=-side;
+   for(let j=0;j<20;j++){
+    const seed=j*37+layer*113+side*509,y=H*(j/20+.016*Math.sin(j*2.5)),x=x0+sg*(.065+.20*hash(seed)+.021*layer)*W,ey=y+(hash(seed+1)-.5)*H*.11;
+    ctx.strokeStyle=['#29334b','#1d263c','#111b2d'][layer];ctx.lineWidth=(.8+.8*hash(seed+2))*W/512;ctx.lineCap='round';
+    ctx.beginPath();ctx.moveTo(x0,y);ctx.quadraticCurveTo(x0+.46*(x-x0),y+.32*(ey-y),x,ey);ctx.stroke();
+    for(let k=0;k<17;k++){
+     const t=k/16,a=seed+13*k,cx=x0+(x-x0)*t+sg*(hash(a)-.5)*W*.045,cy=y+(ey-y)*t+(hash(a+1)-.5)*H*.067,len=W*(.007+hash(a+2)*.012),wid=len*(.25+.11*hash(a+3));
+     ctx.save();ctx.translate(cx,cy);ctx.rotate((side>0?PI:0)+(hash(a+4)-.5)*2.7);ctx.fillStyle=[['#29334e','#303a58','#223249'],['#1a283c','#22334b','#24334c'],['#131e30','#1c273b','#202b41']][layer][k%3];
+     ctx.beginPath();ctx.moveTo(-len*.5,0);ctx.quadraticCurveTo(-len*.12,-wid,len*.5,0);ctx.quadraticCurveTo(-len*.13,wid,-len*.5,0);ctx.fill();ctx.restore();
+    }
+   }
+  }
+ }
  function forestSet(g,L){
+  const ceiling=painting(g,'forest-ceiling-painted',0,5.175,0,11.82,L-.18,0,forestCeilingPaint,'#202a40');ceiling.rotation.x=PI/2;ceiling.name='snow-hero-forest-canopy';ceiling.metadata={snowHeroCanopy:true,clearance:5.175};
   for(let s of [-1,1]){
    paintedWall(g,'horror-forest-'+s,s,L,'night');
    for(let z=-L/2+.85;z<L/2;z+=2.55){
     const x=s*(3.78+rand()*.52),h=3.64+rand()*.64;woodlandFlat(g,s*4.63,.17,z-.30,2.24,1.40,-s*PI/2,(Math.floor(z)%2===0));hauntedTree(g,x,z,h,s>0?-PI*.55:PI*.55,rand()*TAU);
     for(let i=0;i<5;i++){let xx=s*(2.25+rand()*1.1),zz=z+(rand()-.5)*1.9;reed(g,xx,.05,zz,.58+rand()*.57,pick([leafC,leafA,leafD]));if(i%2===0)rockShape(g,pick([stoneC,barkLo,moss]),s*(2.9+rand()*.85),.18,zz,.58+.4*rand(),.43,.79,rand()*TAU);}
     taper(g,barkLo,[[s*4.88,4.34,z-.35],[s*2.88,4.00,z+.05],[s*1.36,3.73,z+.35],[s*.44,3.88,z+.43]],[.19,.13,.078,.013],10,.20);
+    // Restrained branch silhouettes and smaller hanging leaves at the
+    // wings (entirely above/outside the car's swept path).
+    taper(g,bark,[[s*5.2,4.81,z-.42],[s*4.14,4.62,z+.15],[s*3.02,4.42,z+.48],[s*2.37,4.54,z+.64]],[.13,.093,.051,.009],9,.14);
+    for(let j=0;j<(compact?5:8);j++){const a=j*2.399,x=s*(3.05+j*.244),zz=z+.45+Math.sin(a)*.24;leaf(g,j%2?leafD:leafC,[x,4.43+.043*j,zz],[s*.19,-.32,Math.sin(a)*.42],.085,.27,.015);}
    }
   }
   for(let s of [-1,1]){
@@ -509,6 +704,20 @@ export function createSnowWhiteDetails(scene,api){
    }
   }
  }
+ // Near-camera bridge stone profiles have chamfered edges, chipped
+ // corner outlines and subtle per-block pigments. The same affordable
+ // profile is used at both LODs (old desktop ashlar was much heavier).
+ function bridgeAshlar(g,m,x,y,z,w,h,d,r=.025,ry=0){
+  const W=w*.5,H=h*.5,D=d*.5,b=Math.min(r,W*.29,H*.29,D*.92),P=[],I=[],U=[],co=[];
+  const outline=[[W-b,H],[W,H-b],[W,-H+b],[W-b,-H],[-W+b,-H],[-W,-H+b],[-W,H-b],[-W+b,H]];
+  const jitter=(i)=>.024*Math.sin(x*7.73+y*13.15+z*2.95+i*4.07);
+  for(let j=0;j<4;j++){
+   const outer=j===1||j===2,Z=[-D,-D+b,D-b,D][j],f=outer?1:.96-(b/Math.max(W,H))*.48;
+   for(let i=0;i<8;i++){const [u,v]=outline[i],s=1+jitter(i);P.push(u*f*s,v*f*s,Z);U.push(.5+u/(w*1.02),.5+v/(h*1.02));const t=clamp((outer?.82:.95)+.035*Math.sin(i*2.7+x*2.1+y),.76,1.03);co.push(t,t,t,1);if(j){const A=(j-1)*8+i,B=(j-1)*8+(i+1)%8;I.push(A,A+8,B,B,A+8,B+8);}}
+  }
+  for(const j of [0,3]){const a=P.length/3;P.push(0,0,j===0?-D:D);U.push(.5,.5);co.push(1,1,1,1);for(let i=0;i<8;i++){const c=j*8+i,e=j*8+(i+1)%8;I.push(...(j===0?[a,e,c]:[a,c,e]));}}
+  const o=raw(g,m,P,I,U,co);o.name='snow-hero-chamfered-ashlar';o.position.set(x,y,z);o.rotation.y=ry;o.rotation.z=(rand()-.5)*.016;return o;
+ }
  function finaleSet(g,L,figure,arch){
   // Arrival to joyful 2026-style painted blue forest, romantic distant
   // castle/horse scenic flat, carved arched foreground bridge and animals.
@@ -532,12 +741,12 @@ export function createSnowWhiteDetails(scene,api){
   const deck=x=>3.23-.037*x*x;
   const inner=x=>spring+rise*Math.sqrt(Math.max(0,1-(x/opening)**2));
   const span=mat('finale-bridge-stone','#7b8490',.17,.105),rim=mat('finale-bridge-coping','#a1a8b4',.18,.12),shadow=mat('finale-bridge-arch-shadow','#4b536d',.12,.07);
-  span.diffuseTexture=stoneA.diffuseTexture;rim.diffuseTexture=stoneA.diffuseTexture;shadow.diffuseTexture=stoneC.diffuseTexture;
+  for(const m of [span,rim,shadow])applyHeroSurface(m,heroSurfaces.ashlar,{specular:.034,power:25});
   for(const m of [span,rim,shadow]){m.backFaceCulling=false;m.twoSidedLighting=true;}
   // Sculpt a continuous shell with an open underside (front/rear profiles
   // and curved arch soffit), using 28 sections rather than hundreds of boxes.
   const P=[],I=[],U=[];
-  function quad(a,c,d,e){const j=P.length/3;P.push(...a,...c,...d,...e);U.push(0,0,1,0,1,1,0,1);I.push(j,j+1,j+2,j,j+2,j+3);}
+  function quad(a,c,d,e){const j=P.length/3,p=[a,c,d,e],face=p.every(v=>Math.abs(v[2]-a[2])<.001);for(const v of p){P.push(...v);U.push(v[0]*.67,(face?v[1]:v[2])*.70);}I.push(j,j+1,j+2,j,j+2,j+3);}
   for(let i=0;i<28;i++){
     const x=-opening+2*opening*i/28,n=-opening+2*opening*(i+1)/28;
     const bot=inner(x),bn=inner(n),top=deck(x),tn=deck(n);
@@ -545,7 +754,7 @@ export function createSnowWhiteDetails(scene,api){
     quad([x,top,-depth/2],[n,tn,-depth/2],[n,tn,depth/2],[x,top,depth/2]);
     quad([x,bot,-depth/2],[x,bot,depth/2],[n,bn,depth/2],[n,bn,-depth/2]);
   }
-  const shellStone=mat('finale-bridge-opening-shell','#7b8490',.17,.105);shellStone.diffuseTexture=stoneA.diffuseTexture;shellStone.backFaceCulling=false;shellStone.twoSidedLighting=true;
+  const shellStone=mat('finale-bridge-opening-shell','#7b8490',.17,.105);applyHeroSurface(shellStone,heroSurfaces.ashlar,{specular:.035,power:26});shellStone.backFaceCulling=false;shellStone.twoSidedLighting=true;
   const bridgeShell=raw(b,shellStone,P,I,U);bridgeShell.name='snow-finale-open-arch';bridgeShell.metadata={snowBridge:true,opening:opening*2,apex:spring+rise,deck:deck(0),depth};
   for(let side of [-1,1]){
     const w=(half-opening)/12;
@@ -553,7 +762,7 @@ export function createSnowWhiteDetails(scene,api){
       const x=side*(opening+(i+.5)*w),y=deck(x);
       box(b,pick([stoneB,stoneC,span]),x,y/2,0,w+.018,y,depth);
       for(let row=0;row<Math.floor((y-.12)/.31);row++)for(let z of [-depth/2-.018,depth/2+.018]){
-        const mm=pick([stoneA,stoneB,span]);ashlar(b,mm,x,.175+row*.31,z,w-.017,.294,.048,.015);
+        const mm=pick([stoneA,stoneB,span]);bridgeAshlar(b,mm,x,.175+row*.31,z,w-.017,.294,.048,.015);
       }
     }
   }
@@ -561,10 +770,10 @@ export function createSnowWhiteDetails(scene,api){
   // of the arch in the dark ride. The lowest ornament is still outside x ±1.78.
   for(const z of [-depth/2-.052,depth/2+.052]){
     for(let j=0;j<22;j++){const a=PI*(j+.5)/22,x=(opening+.105)*Math.cos(a),y=spring+(rise+.08)*Math.sin(a);
-      const q=ashlar(b,pick([stoneA,stoneB,rim]),x,y,z,.30,.17,.13,.022);
+      const q=bridgeAshlar(b,pick([stoneA,stoneB,rim]),x,y,z,.30,.17,.13,.022);
       q.rotation.z=Math.atan2((rise+.08)*Math.cos(a),-(opening+.105)*Math.sin(a));
     }
-    for(const side of [-1,1])for(let j=0;j<7;j++)ashlar(b,shadow,side*(opening+.08),.17+j*.265,z,.21,.25,.13,.018);
+    for(const side of [-1,1])for(let j=0;j<7;j++)bridgeAshlar(b,shadow,side*(opening+.08),.17+j*.265,z,.21,.25,.13,.018);
     tube(b,rim,Array.from({length:29},(_,i)=>{const x=-half+2*half*i/28;return[x,deck(x)+.052,z];}),.083,10);
     tube(b,shadow,Array.from({length:29},(_,i)=>{const x=-half+2*half*i/28;return[x,deck(x)-.124,z-(z<0?.022:-.022)];}),.048,8);
     // A small repeating carved vine and leaf relief, visible on the face
@@ -586,6 +795,22 @@ export function createSnowWhiteDetails(scene,api){
   for(const side of [-1,1])for(let j=0;j<5;j++){
     const x=side*(2.13+j*.63),y=deck(x)+.06,z=.39+.11*(j%2);
     shrub(b,x,y,z,.49,[leafA,leafB,leafD]);flower(b,x,y+.05,z-.21,.10,[M.pink,M.yellow,clothBlue][j%3]);
+  }
+  // Ivy follows the bridge's ancient stone shoulders, never projects into
+  // the open arch, and frames the small woodland tableau instead of masking it.
+  for(const side of [-1,1])for(let j=0;j<2;j++){
+   const x0=side*(3.36+j*.78),z=-depth/2-.095,pts=[];
+   for(let k=0;k<9;k++){const t=k/8,x=x0+side*.16*Math.sin(t*8+j),y=.36+t*(deck(x0)-.53);pts.push([x,y,z-.025*Math.sin(t*PI)]);}
+   tube(b,vine,pts,.018,5);
+   for(let k=1;k<pts.length;k++){const p=pts[k],a=k*2.399+j;leaf(b,k%3?leafD:leafB,p,[side*Math.sin(a)*.67,.22+.22*Math.cos(a),-.46],.064+.01*(k%2),.18+.035*(k%3),.021);}
+  }
+  // Reflective little woodland brook and sculpted stone bank. These
+  // scenic ribbons run behind the foreground vegetation, not over the rails.
+  const brook=mat('finale-brook-water','#326174',.22,.18);brook.diffuseTexture=M.water.diffuseTexture;brook.specularPower=55;brook.backFaceCulling=false;
+  for(const side of [-1,1]){
+   const P=[],I=[],U=[],N=30;
+   for(let j=0;j<=N;j++){const t=j/N,z=-L*.5+.25+t*(L-.5),cx=side*(4.64+.24*Math.sin(t*TAU*1.6)),w=.65+.17*Math.sin(t*TAU*2.1);P.push(cx-side*w,.024,z,cx+side*w,.026,z);U.push(0,t*4,1,t*4);if(j){const A=(j-1)*2,B=j*2;I.push(A,A+1,B,B,A+1,B+1);}}
+   raw(g,brook,P,I,U);
   }
   // Short curved painted rail alongside the valley, not the central opening.
   for(const side of [-1,1])for(let j=0;j<6;j++){
