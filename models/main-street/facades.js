@@ -1,3 +1,4 @@
+import {installBespokeAsset} from "../bespoke/assets.js?v=caseyshero1";
 import {facadeAmbientFactor,facadeWallBands} from "./facade-lighting.js?v=1";
 import {beginVirtualTexture,isLowMemoryScene} from "../graphics/low-memory-textures.js?v=1";
 // Reference-led Paris Main Street shopfronts. Solid closed exteriors, no shop
@@ -367,7 +368,7 @@ export function buildMainStreetFacades(scene,shadows,{enhancedArchitecture=false
   if(b.id==='emporium'){
    emporiumArt.windows(f,w,true);emporiumArt.porchLace(f,b,wallw,.32,4,yTop-.21,true);
    emporiumArt.horizontal(f,0,3.16,Math.min(4.85,w-.7),.70,.405);
-  }else sign(f,sideId,0,3.0,Math.min(4.8,w-.7),.54,.135);
+  }else if(b.id==='caseys'){const prior=group;group='caseys-hero-sign';sign(f,sideId,0,3.0,Math.min(4.8,w-.7),.54,.135);group=prior;}else sign(f,sideId,0,3.0,Math.min(4.8,w-.7),.54,.135);
  }
  function sidePlaque(f,b,u,id){sign(f,id,u,2.95,2.2,.47,.08);}
  // Architectural shell creation: preserve four contiguous blocks and solid
@@ -389,7 +390,7 @@ export function buildMainStreetFacades(scene,shadows,{enhancedArchitecture=false
   box(street,'stone',b.trim,shift,3.50,mid,bodyW,.13,dep+.02);
   box(street,'stone',b.trim,shift,top-.08,mid,bodyW,.16,dep+.045);
   if(b.corner){shell(street,clad,b.base,0,(top+3.4)/2,-.035,w,top-3.4,.07);}
-  if(b.id==='motors')buildMotorsExterior(scene,root,{x:street.x,z:street.z,yaw:street.yaw,width:w});else groundFront(street,b,w,opts);upperFront(street,b,w,opts,top);porch(street,b,w,opts);
+  if(b.id==='motors')buildMotorsExterior(scene,root,{x:street.x,z:street.z,yaw:street.yaw,width:w});else groundFront(street,b,w,opts);const bodyGroup=group;if(b.id==='caseys')group='caseys-hero-fallback';upperFront(street,b,w,opts,top);porch(street,b,w,opts);
   if(b.id==='emporium'){
    // Mount on the lower veranda fascia rather than behind the posts; all
    // depths remain inside the old collision footprint.
@@ -411,7 +412,7 @@ export function buildMainStreetFacades(scene,shadows,{enhancedArchitecture=false
   }else if(opts.tower)turret(street,b,w,top,opts,-b.side);
   // Back elevations are simple but geographically coherent beside the covered
   // arcades, no protrusions or fake entrances. Arcade agent owns its own walls.
-  const rear=frame(b.side*22.77,b.z,b.side*Math.PI/2),rw=w-.14;
+  group=bodyGroup;const rear=frame(b.side*22.77,b.z,b.side*Math.PI/2),rw=w-.14;
   box(rear,'stone',b.trim,0,.22,.035,rw,.24,.08);box(rear,'stone',b.trim,0,3.46,.035,rw,.14,.08);
   for(let j=0,n=Math.max(1,Math.round(rw/2.3));j<n;j++){const u=(j+.5-n/2)*rw/n,Y=(3.7+top)/2;polygon(rear,'plain',b.trim,rectPts(u,Y,1.13,1.62),.035);polygon(rear,'glass',glassTint,rectPts(u,Y,1.0,1.45),.045);}
  }
@@ -421,5 +422,9 @@ export function buildMainStreetFacades(scene,shadows,{enhancedArchitecture=false
   for(let j=0;j<b.p.length;j+=3){bounds.minX=Math.min(bounds.minX,b.p[j]);bounds.maxX=Math.max(bounds.maxX,b.p[j]);bounds.minZ=Math.min(bounds.minZ,b.p[j+2]);bounds.maxZ=Math.max(bounds.maxZ,b.p[j+2]);}
  }
  root.metadata={authored:true,detailPass:enhancedArchitecture?4:3,architecture:architecture?.counts??null,authoredVictorianMaterials:richMaterials,architecturalLighting,shadedVertices,authoredSurfaceDetail:true,authoredWindowThemes:Object.keys(themes).length,emporiumArt:emporiumArt.counts,facades:mainStreetBuildings.length,openShopfronts:4,scenic3DDisplays:1,groundFloorScale:1.50,closedInteriors:true,staticBatches:groups.size,vertices,triangles,bounds,streetCrossing:'Flower/Market Street'};
+ if(enhancedArchitecture){
+  const fallback=root.getChildMeshes().filter(m=>m.name.startsWith('main-street-caseys-hero-fallback-'));
+  if(fallback.length)root.caseysHeroReady=installBespokeAsset(scene,root,'caseysFacade',[{x:0,z:0}],fallback,shadows).then(ok=>{if(!root.isDisposed())root.metadata.caseysHero=ok;return ok;});
+ }
  return root;
 }

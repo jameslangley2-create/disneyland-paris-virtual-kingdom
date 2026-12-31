@@ -2,10 +2,10 @@
 // existing procedural geometry retained until an entire replacement is ready.
 // No third-party loaders, textures or downloaded reference art are required.
 export const bespokeAssets=Object.freeze({
- lantern:'victorian-lantern.glb',bench:'victorian-bench.glb',bandstand:'town-square-bandstand.glb',station:'main-street-station.glb'
+ lantern:'victorian-lantern.glb',bench:'victorian-bench.glb',bandstand:'town-square-bandstand.glb',station:'main-street-station.glb',caseysFacade:'caseys/caseys-hero-facade.glb',caseysCanopy:'caseys/caseys-hero-canopy.glb'
 });
 const cache=new Map();
-const allowed=new Set(['iron','iron-edge','bronze','brass','glass','glass-edge','stone','stone-shadow','ivory','cream','roof-0','roof-1','roof-2','roof-dark','wood','wood-light','wood-dark','enamel','station-sand','station-sand-dark','station-burgundy','station-slate','station-slate-light','stained-blue','stained-teal','stained-rose','stained-honey','stained-dark']);
+const allowed=new Set(['iron','iron-edge','bronze','brass','glass','glass-edge','stone','stone-shadow','ivory','cream','roof-0','roof-1','roof-2','roof-dark','wood','wood-light','wood-dark','enamel','station-sand','station-sand-dark','station-burgundy','station-slate','station-slate-light','stained-blue','stained-teal','stained-rose','stained-honey','stained-dark','casey-siding','casey-ivory','casey-cream','casey-shadow','casey-red','casey-wine','casey-teal','casey-glazing','casey-dark','casey-gold','casey-amber','casey-slate0','casey-slate1','casey-slate2','casey-shingle0','casey-shingle1','casey-shingle2']);
 const finite=v=>Array.from(v).every(Number.isFinite);
 export function decodeBespokeGLB(bytes){
  const v=new DataView(bytes);
@@ -49,7 +49,7 @@ export function prepareBespokeAsset(kind){
  })();
  cache.set(kind,request);return request;
 }
-export function prepareBespokeAssets(){for(const key of Object.keys(bespokeAssets))prepareBespokeAsset(key);}
+export function prepareBespokeAssets(){for(const key of Object.keys(bespokeAssets))if(!key.startsWith('caseys'))prepareBespokeAsset(key);}
 function gamma(n){return n<=.0031308?Math.max(0,n)*12.92:1.055*Math.pow(n,1/2.4)-.055;}
 const materialCache=new WeakMap();
 function finishMaterial(scene,part){
@@ -60,6 +60,21 @@ function finishMaterial(scene,part){
  material.specularColor.set(shine,shine,shine);material.specularPower=18+(1-part.rough)*65;
  if(part.key.startsWith('stained-')){material.backFaceCulling=false;material.emissiveColor=material.diffuseColor.scale(.085);material.specularPower=60;}
  if(part.key==='glass'){material.emissiveColor.set(.27,.17,.07);material.specularPower=80;}
+ if(part.key.startsWith('casey-'))material.backFaceCulling=false;
+ if(part.key==='casey-amber'){material.emissiveColor.set(.38,.27,.12);material.specularPower=78;}
+ if(part.key==='casey-glazing'){material.specularColor.set(.27,.32,.34);material.specularPower=78;material.emissiveColor.set(.06,.085,.092);}
+ if(part.key.startsWith('casey-')&&typeof document!=='undefined'){
+  // Four small, shared original finish textures for the bespoke Paris hero.
+  // Geometry supplies actual siding courses/shingles and relief; this is
+  // micro-surface variation, not a fake building image or extra lighting.
+  const kind=part.key==='casey-glazing'?'glass':part.key.includes('slate')||part.key.includes('shingle')?'roof':part.key==='casey-siding'?'siding':part.key==='casey-ivory'||part.key==='casey-cream'||part.key==='casey-shadow'?'trim':null;
+  if(kind){const key='__caseys-'+kind;let tex=materials.get(key);if(!tex){const n=kind==='glass'?128:256;tex=new B.DynamicTexture('caseys-hero-'+kind,n,scene,true);const c=tex.getContext();c.fillStyle='#eee9de';c.fillRect(0,0,n,n);let seed=7342;const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+   if(kind==='glass'){const g=c.createLinearGradient(0,0,n,n);g.addColorStop(0,'#f6faf9');g.addColorStop(.36,'#9ab7bf');g.addColorStop(.75,'#c8d7d9');g.addColorStop(1,'#8ba2ac');c.fillStyle=g;c.fillRect(0,0,n,n);c.fillStyle='#ffffff33';c.beginPath();c.moveTo(n*.18,0);c.lineTo(n*.29,0);c.lineTo(n*.08,n);c.lineTo(0,n);c.fill();}
+   else{for(let i=0;i<1100;i++){const l=Math.round(165+rand()*85);c.fillStyle='rgba('+l+','+l+','+(l-5)+',0.12)';c.fillRect(rand()*n,rand()*n,.7+rand()*2,.7+rand()*2);}if(kind==='siding')for(let i=0;i<48;i++){const y=rand()*n;c.strokeStyle='#b3a28e20';c.beginPath();c.moveTo(rand()*20,y);c.lineTo(n-rand()*20,y+rand()*2);c.stroke();}if(kind==='roof')for(let i=0;i<60;i++){const x=rand()*n;c.fillStyle='#aaa29424';c.fillRect(x,rand()*n,.8,4+rand()*12);}}
+   tex.update();tex.wrapU=tex.wrapV=B.Texture.WRAP_ADDRESSMODE;tex.anisotropicFilteringLevel=2;materials.set(key,tex);}
+   material.diffuseTexture=tex;
+  }
+ }
  if(part.key.startsWith('wood')){
   // Original subtle wood-grain finish; not a stock photograph. Use local UVs
   // so repeated benches have coherent grain direction and believable scale.
