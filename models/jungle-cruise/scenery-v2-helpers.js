@@ -18,7 +18,7 @@ export function createJungleArtKit(scene,{quality=1,name='jungle-art-v2',seed=7}
  const B=globalThis.BABYLON;if(!B)throw Error('Jungle art requires Babylon.js');
  const low=qualityLow(quality),random=seededRandom(seed),V=(x=0,y=0,z=0)=>new B.Vector3(x,y,z);
  const root=new B.TransformNode(name,scene),materials=[],textures=[],animations=[],leafBatches=new Map();
- let terrainLayout=null,waterShader=null,disposed=false,finished=false;
+ let terrainLayout=null,waterShader=null,terrainSurface=null,disposed=false,finished=false;
  const staticShade=[];
  const node=(n,p=root)=>{const q=new B.TransformNode(n,scene);q.parent=p??root;return q;};
  function material(n,hex,spec=.055,em=0,opt={}){
@@ -32,7 +32,7 @@ export function createJungleArtKit(scene,{quality=1,name='jungle-art-v2',seed=7}
   const t=new B.Texture(new URL('./materials/'+n+'.webp',import.meta.url).href,scene,false,true,B.Texture.TRILINEAR_SAMPLINGMODE);
   t.wrapU=t.wrapV=B.Texture.WRAP_ADDRESSMODE;t.uScale=t.vScale=scale;t.anisotropicFilteringLevel=low?2:4;textures.push(t);return t;
  }
- const leafTex=tex('leaf'),stoneTex=tex('rock'),woodTex=tex('wood'),soilTex=tex('soil'),canopyTex=tex('v2-canopy',1.4),barkTex=tex('v2-bark'),thatchTex=tex('v2-thatch',1.2);
+ const leafTex=tex('leaf'),stoneTex=tex('rock'),woodTex=tex('wood'),soilTex=tex('soil'),canopyTex=tex('v2-canopy',1.4),barkTex=tex('v2-bark'),thatchTex=tex('v2-thatch',1.2),bankTex=tex('v2-bank');
  const mat={
   sand:material('sand','#f1d6a4'),earth:material('earth','#a58d57'),grass:material('grass','#4f7334'),moss:material('moss','#738942'),
   rock:material('rock','#c6c0a4'),rockDark:material('rock-dark','#8f9381'),stone:material('weathered-cut-stone','#d0b78c'),
@@ -83,6 +83,7 @@ export function createJungleArtKit(scene,{quality=1,name='jungle-art-v2',seed=7}
   const wp=[],wi=[],wu=[];
   // Visual erosion beyond—not inside—the safe navigable channel.
   const shoreD=(x,side)=>.13+.22*(.5+.5*Math.sin(x*.67+side*2.7))+.14*(.5+.5*Math.sin(x*1.87-side*1.32));
+  terrainSurface=(x,z)=>{const c=centre(x,layout),side=z<c?-1:1,d=Math.abs(z-c)-waterHalf,sd=shoreD(x,side);let y=bankY(x,z,layout)*clamp((d-sd)/.65,0,1);if(d>3.5)y+=Math.min(.4,(d-3.5)*.032)*Math.sin(x*.47+side*1.43)*Math.sin(z*.65);return y;};
   for(let i=0;i<=ROWS;i++){
    const x=xs[i],c=centre(x,layout);
    for(let j=0;j<=8;j++){const s=j/8;wp.push(x,-.012,c+(2*s-1)*(waterHalf+shoreD(x,s<.5?-1:1)+.035));wu.push(x*.13,s);if(i&&j){const k=i*9+j;wi.push(k-10,k-9,k-1,k-9,k,k-1);}}
@@ -96,14 +97,14 @@ float N(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(H(i),H
 void main(){vec2 p=wp.xz; float edge=min(uvWater.y,1.-uvWater.y);float s=1.-smoothstep(.01,.32,edge);
 float n=N(p*.25+vec2(time*.025,-time*.014));float warp=N(p*.63+vec2(-time*.08,time*.035));
 float w1=N(vec2(p.x*2.5+warp*2.-time*.38,p.y*5.7+warp*1.4+time*.13));
-float w2=N(vec2(p.x*.77+warp*1.4+time*.18,p.y*4.6-warp*2.2-time*.18));float bright=pow(smoothstep(.52,.94,w1),4.)*.082+pow(smoothstep(.60,.94,w2),3.)*.11;
-float streak=pow(max(0.,sin(p.x*2.4+sin(p.y*1.6+time*.31)*1.8+warp*2.4)*sin(p.y*3.5+p.x*.64-time*.47)),8.)*.095;
-float sparkle=pow(smoothstep(.70,.99,N(vec2(p.x*7.+time*.67,p.y*11.-time*.19))),6.)*.08;
+float w2=N(vec2(p.x*.77+warp*1.4+time*.18,p.y*4.6-warp*2.2-time*.18));float bright=pow(smoothstep(.52,.94,w1),4.)*.13+pow(smoothstep(.60,.94,w2),3.)*.14;
+float streak=pow(max(0.,sin(p.x*2.4+sin(p.y*1.6+time*.31)*1.8+warp*2.4)*sin(p.y*3.5+p.x*.64-time*.47)),8.)*.123;
+float sparkle=pow(smoothstep(.70,.99,N(vec2(p.x*7.+time*.67,p.y*11.-time*.19))),6.)*.102;
 float shore=(1.-smoothstep(.002,.028,edge))*(.025+.045*N(vec2(p.x*4.+time*.36,p.y*3.)));
 vec3 c=mix(deepColor,shallowColor,s*.48+n*.17);float sh=N(p*.19+vec2(.8,0.))*.15;
-float shade=(.5+.5*sin(warp*1.4+p.x*.8))*s; c*=.78+sh-.12*shade;
+float shade=(.5+.5*sin(warp*1.4+p.x*.8))*s; c*=.85+sh-.12*shade;
 vec3 forest=vec3(.075,.22,.105); c=mix(c,forest,shade*.17);
-float sunpatch=smoothstep(.37,.76,N(p*.21+vec2(2.4,1.7))); c+=glintColor*((bright+streak+sparkle)*(.53+.47*sunpatch)+shore);gl_FragColor=vec4(c,1.);
+float sunpatch=smoothstep(.37,.76,N(p*.21+vec2(2.4,1.7))); c+=glintColor*vec3(1.,1.,1.-sunpatch*.15)*((bright+streak+sparkle)*(.62+.58*sunpatch)+shore);gl_FragColor=vec4(c,1.);
 }`;
   }
   waterShader=own(new B.ShaderMaterial(name+'-river',scene,{vertex:'vkJungleV2Water',fragment:'vkJungleV2Water'},{attributes:['position','uv'],uniforms:['world','worldViewProjection','time','deepColor','shallowColor','glintColor']}));
@@ -119,16 +120,15 @@ float sunpatch=smoothstep(.37,.76,N(p*.21+vec2(2.4,1.7))); c+=glintColor*((brigh
     for(let i=0;i<=COLS;i++){
      // Concentrate samples around the navigable shoreline.
      const f=i/COLS,sd=shoreD(x,side),d=sd+(extent-waterHalf-sd)*Math.pow(f,1.9),z=c+side*(waterHalf+d);
-     let y=bankY(x,z,layout)*clamp((d-sd)/.65,0,1);
-     if(d>3.5)y+=Math.min(.4,(d-3.5)*.032)*Math.sin(x*.47+side*1.43)*Math.sin(z*.65);
+     let y=terrainSurface(x,z);
      pos.push(x,y,z);uv.push(x*.31,z*.31);
-     const cc=B.Color3.Lerp(sand,B.Color3.Lerp(earth,grass,clamp((d-.8)/3.2,0,1)),clamp(d/.92,0,1));
+     const cc=B.Color3.Lerp(sand,B.Color3.Lerp(earth,grass,clamp((d-1.5)/3.0,0,1)),clamp((d-.22)/1.75,0,1));
      const shade=.93+.15*Math.sin(x*.95+z*.62)+.09*Math.sin(z*3.09+x*1.81);
      colors.push(cc.r*shade,cc.g*shade,cc.b*shade,1);
      if(j&&i){const k=j*(COLS+1)+i; if(side>0)ix.push(k-COLS-2,k,k-COLS-1,k-COLS-2,k-1,k);else ix.push(k-COLS-2,k-COLS-1,k,k-COLS-2,k,k-1);}
     }
    }
-   const bm=material('bank-'+side,'#ffffff',.03,.015,{twoSided:true});bm.diffuseTexture=soilTex;bm.diffuseColor.set(.98,.98,.95);bm.emissiveColor.set(.055,.070,.044);
+   const bm=material('bank-'+side,'#ffffff',.03,.015,{twoSided:true});bm.diffuseTexture=bankTex;bm.diffuseColor.set(.98,.98,.95);bm.emissiveColor.set(.055,.070,.044);
    const b=custom('sculpted shaded bank '+side,pos,ix,bm,root,uv,colors);b.metadata={noBatch:true,noShadow:true};
   }
   return w;
@@ -198,7 +198,7 @@ float sunpatch=smoothstep(.37,.76,N(p*.21+vec2(2.4,1.7))); c+=glintColor*((brigh
   const P=[],U=[],I=[],C=[],W=terrainLayout.halfWidth,steps=low?3:5;
   for(const q of staticShade){const base=P.length/3,A=q.alpha*(low?1:.53);
    for(let i=0;i<=steps;i++)for(let j=0;j<=steps;j++){
-    const u=j/steps,v=i/steps,x=q.x+(u*2-1)*q.rx,z=q.z+(v*2-1)*q.rz,y=getBank(x,z)+.036,d=Math.abs(z-getCentre(x))-W;
+    const u=j/steps,v=i/steps,x=q.x+(u*2-1)*q.rx,z=q.z+(v*2-1)*q.rz,y=(terrainSurface?.(x,z)??getBank(x,z))+.044,d=Math.abs(z-getCentre(x))-W;
     P.push(x,y,z);U.push(u,v);C.push(d>.65?A*Math.min(1,(d-.65)/.5):0,1,1,1);
     if(i&&j){const k=base+i*(steps+1)+j;I.push(k-steps-2,k-1,k-steps-1,k-steps-1,k-1,k);}
    }
