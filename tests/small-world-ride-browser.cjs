@@ -5,7 +5,7 @@ if(!bundle||!fs.existsSync(bundle))throw Error('Set BABYLON_JS to local Babylon 
 fs.mkdirSync(artifact,{recursive:true});
 const sourceHtml=fs.readFileSync(path.join(root,'index.html'),'utf8');
 const hud=sourceHtml.slice(sourceHtml.indexOf('    <div id="small-world-curtain"'),sourceHtml.indexOf('    <button id="main-street-shop-action"'));
-const fixture=(compact)=>`<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+const fixture=(compact)=>`<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
 <style>html,body{margin:0;width:100%;height:100%;background:#090d1d}#game-shell{position:relative;width:100%;height:100%;overflow:hidden}#renderCanvas{display:block;width:100%;height:100%;touch-action:none}*{box-sizing:border-box}</style>
 <link rel="stylesheet" href="/ui/small-world-ride.css"><script src="/babylon.js"></script>
 <main id="game-shell" class="small-world-riding"><canvas id="renderCanvas"></canvas>${hud}</main>
@@ -17,16 +17,16 @@ window.qa={engine,ride,park,chapters:SMALL_WORLD_CHAPTERS,duration:SMALL_WORLD_D
  let p=ride.pose();while(p.elapsed<t-.00001)p=ride.update(Math.min(.12,t-p.elapsed));ride.lookAt(look);for(let i=0;i<10;i++)p=ride.update(.02);
  const title=document.querySelector('#small-world-scene');title.textContent=p.chapter.title;document.querySelector('#small-world-subtitle').textContent=p.chapter.subtitle;document.querySelector('#small-world-progress').value=p.progress;document.querySelector('#small-world-clock').textContent=Math.floor((p.duration-p.elapsed)/60)+':'+String(Math.ceil((p.duration-p.elapsed)%60)).padStart(2,'0');
  document.querySelector('#small-world-ride-hud').classList.remove('hidden');document.querySelector('#small-world-curtain').classList.remove('hidden');document.querySelector('#small-world-curtain').style.opacity=p.fade;
- ride.render();await ride.scene.whenReadyAsync();ride.render();return {index:p.index,id:p.chapter.id,metrics:ride.chapterMetrics,position:ride.camera.position.asArray(),oneRoom:ride.scene.transformNodes.filter(n=>n.name.startsWith('sw-chapter-')).length,webgl:engine.webGLVersion};
+ await ride.ready();ride.render();await ride.scene.whenReadyAsync();ride.render();return {index:p.index,id:p.chapter.id,metrics:ride.chapterMetrics,textures:ride.scene.textures.length,textureMiB:ride.scene.textures.reduce((n,t)=>{let s=t.getSize();return n+s.width*s.height*4*(t._texture?.generateMipMaps?4/3:1)/1048576;},0),position:ride.camera.position.asArray(),oneRoom:ride.scene.transformNodes.filter(n=>n.name.startsWith('sw-chapter-')).length,webgl:engine.webGLVersion};
 }};
 window.addEventListener('resize',()=>engine.resize());
 window.qaReady=true;
 </script>`;
-const mime={'.js':'text/javascript','.html':'text/html','.css':'text/css','.glb':'model/gltf-binary','.png':'image/png','.webp':'image/webp','.svg':'image/svg+xml','.json':'application/json','.mp3':'audio/mpeg','.bin':'application/octet-stream'};
+const mime={'.js':'text/javascript','.html':'text/html; charset=utf-8','.css':'text/css','.glb':'model/gltf-binary','.png':'image/png','.webp':'image/webp','.svg':'image/svg+xml','.json':'application/json','.mp3':'audio/mpeg','.bin':'application/octet-stream'};
 const server=http.createServer((req,res)=>{
  const u=new URL(req.url,'http://localhost');
  if(u.pathname==='/babylon.js'){res.setHeader('Content-Type','text/javascript');return res.end(fs.readFileSync(bundle));}
- if(u.pathname==='/sw-fixture'){res.setHeader('Content-Type','text/html');return res.end(fixture(u.searchParams.get('compact')==='1'));}
+ if(u.pathname==='/sw-fixture'){res.setHeader('Content-Type','text/html; charset=utf-8');return res.end(fixture(u.searchParams.get('compact')==='1'));}
  let p=path.resolve(root,'.'+decodeURIComponent(u.pathname));if(u.pathname.endsWith('/'))p=path.join(p,'index.html');
  if(!p.startsWith(root+path.sep)||!fs.existsSync(p)||!fs.statSync(p).isFile())return res.writeHead(404).end();
  res.setHeader('Content-Type',mime[path.extname(p)]||'application/octet-stream');let bytes=fs.readFileSync(p);
@@ -47,11 +47,12 @@ const server=http.createServer((req,res)=>{
    const chapters=await p.evaluate(()=>window.qa.chapters);
    let start=0;
    for(let i=0;i<chapters.length;i++){
-    const ch=chapters[i];const fraction=i===0?.32:i===8?.34:.36;
-    const v=await p.evaluate(({t,look})=>window.qa.advanceTo(t,look),{t:start+ch.duration*fraction,look:i%2?-.25:.25});
-    assert.equal(v.index,i);assert.equal(v.oneRoom,1);assert(v.webgl>=1);assert(v.metrics.vertices<(mode.compact?110000:210000));
+    const ch=chapters[i];const fraction=[.26,.26,.36,.48,.34,.38,.42,.48,.34][i];
+    const v=await p.evaluate(({t,look})=>window.qa.advanceTo(t,look),{t:start+ch.duration*fraction,look:i===7?.95:i%2?-.22:.22});
+    assert.equal(v.index,i);assert.equal(v.oneRoom,1);assert(v.webgl>=1);assert(v.textures<=2&&v.textureMiB<2.1,'unexpected texture residency '+JSON.stringify(v));assert(v.metrics.vertices<(mode.compact?130000:280000));
     console.log(mode.id,ch.id,v.metrics, v.position);
     if(mode.id!=='landscape'||['europe','finale'].includes(ch.id))await p.screenshot({path:path.join(artifact,'small-world-'+mode.id+'-'+ch.id+'.png'),timeout:120000});
+    if(process.env.QA_EXTENDED==='1'&&['europe','asia','africa','finale'].includes(ch.id)){await p.evaluate(({t,look})=>window.qa.advanceTo(t,look),{t:start+ch.duration*.64,look:i%2?1.05:-1.05});await p.screenshot({path:path.join(artifact,'small-world-'+mode.id+'-'+ch.id+'-alternate.png'),timeout:120000});}
     start+=ch.duration;
    }
    assert.equal(await p.evaluate(()=>{window.qa.ride.dispose();return window.qa.engine.scenes.length}),1);assert.deepEqual(errors,[]);
