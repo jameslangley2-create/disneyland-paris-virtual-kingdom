@@ -14,6 +14,11 @@ for(const a of arcadeMap){
  const node=scene.getTransformNodeByName(a.id);assert(node?.metadata?.authored&&node.metadata.walkable&&node.metadata.periodExhibits);
  assert.equal(node.name,a.id);assert.equal(node.metadata.detailPass,2);assert(node.metadata.courtMural&&node.metadata.courtMosaic);assert.equal(node.metadata.glazedExhibits,6);
  const meshes=node.getChildMeshes();
+ if(a.id==='discovery-arcade'){
+  assert.deepEqual(node.metadata.discoveryMarquees.map(m=>m.face),['town-square','central-plaza']);
+  assert(node.metadata.discoveryMarquees[0].bulbs>80);assert.equal(node.metadata.discoveryMarquees[1].bulbs,0);
+  for(const marquee of node.metadata.discoveryMarquees){const m=meshes.find(m=>m.material.name===marquee.key);assert(m&&m.material.diffuseTexture&&m.isPickable===false);m.computeWorldMatrix(true);assert(m.getBoundingInfo().boundingBox.minimumWorld.y>5.1);}
+ }else assert.equal(node.metadata.discoveryMarquees.length,0);
  assert(meshes.length>=10&&meshes.length<=32,'reasonable batched draw-call count');
  for(const m of meshes){const p=m.getVerticesData(B.VertexBuffer.PositionKind);assert(p?.length&&Array.from(p).every(Number.isFinite),m.name);assert(Array.from(m.getIndices()).every(i=>i>=0&&i<m.getTotalVertices()),m.name);total+=m.getTotalIndices()/3;vertices+=m.getTotalVertices();}
  console.log(a.id,{meshes:meshes.length,triangles:node.metadata.triangles,verts:node.metadata.verts});

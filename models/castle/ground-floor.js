@@ -1,5 +1,6 @@
 // Original Paris-inspired ground-floor hall, visible left staircase and
 // independent rock entrance on the west side of the castle.
+import {buildDragonWestEntrance} from './dragon-entrance.js?v=grotto1';
 import {castleHall,galleryStairSolid,merlinDisplays,dragonWestPath,dragonWestEntry,groundBoutiqueEntry} from './ground-layout.js?v=hall1';
 export function buildCastleGroundFloor(scene,shadows){
  const B=BABYLON,M=B.MeshBuilder,V=B.Vector3,root=new B.TransformNode('castle-ground-floor',scene),groups=new Map(),mats={},compact=!!globalThis.window?.matchMedia?.('(pointer: coarse)')?.matches;
@@ -243,18 +244,8 @@ export function buildCastleGroundFloor(scene,shadows){
  label('merlin-enchanteur-sign','MERLIN L’ENCHANTEUR','CRISTAL · CURIOSITÉS',6.000,3.22,-84.0,3.12,.82,Math.PI/2,'#413e55');
  box('oak',0,6.62,z1+.205,2.66,.51,.065);
  label('castle-passage-fantasyland','FANTASYLAND','↑  COUR DU CHÂTEAU',0,6.62,z1+.245,2.60,.46,Math.PI);
- // Independent west-side cave threshold, facing approaching plaza guests.
- const wx=dragonWestPath.x,wz=dragonWestPath.z1-.24;
- box('dark',wx,1.67,wz-.15,2.88,3.34,.14);
- for(const s of [-1,1]){
-  for(let j=0;j<5;j++){const zz=wz-(j%2)*.28,X=wx+s*(1.54+.13*(j%3));const rock=ball(j%2?'rock':'rock2',X,.38+j*.66,zz,.55+.06*(j%2),.49,.47);rock.rotation.z=s*.13;}
-  rod('iron',[wx+s*1.15,1.27,wz+.09],[wx+s*1.15,1.92,wz+.21],.043);cyl('lamp',wx+s*1.15,1.89,wz+.27,.103,.26,8);cyl('iron',wx+s*1.15,2.06,wz+.27,.15,.11,8,0);
- }
- for(let i=0;i<16;i++){const a=i*Math.PI/16,b=(i+1)*Math.PI/16;rod(i%2?'rock':'rock2',[wx+1.48*Math.cos(a),2.51+1.18*Math.sin(a),wz+.10],[wx+1.48*Math.cos(b),2.51+1.18*Math.sin(b),wz+.10],.30);}
- label('dragon-west-cave-label','LA TANIÈRE DU DRAGON','THE DRAGON’S LAIR',wx,3.94,wz+.25,3.15,.84,Math.PI,'#394a40');
- // A modest direction board by the actual fork, clear of the path.
- box('oak',wx+2.11,.80,-65.30,.14,1.60,.15);
- label('dragon-west-wayfinding','LA TANIÈRE DU DRAGON','↑  ENTRÉE / ENTRANCE',wx+2.11,1.78,-65.30,2.35,.70,Math.PI,'#394a40');
+ // Recessed, stratified rock threshold, visually joined to the castle crag.
+ buildDragonWestEntrance(scene,root,{compact});
  for(const [k,ms] of groups){const m=B.Mesh.MergeMeshes(ms,true,true);if(m){m.name='castle-ground-'+k+'-batch';m.parent=root;m.isPickable=false;m.receiveShadows=true;}}
  root.metadata={groundFloor:true,stairs:true,merlinAlcove:true,westDragonEntrance:true,authored:true};return root;
 }

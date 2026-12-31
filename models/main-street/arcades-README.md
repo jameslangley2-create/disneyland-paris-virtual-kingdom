@@ -54,3 +54,22 @@ builder and allows inspection from within each gallery, not a mockup.
 ## Visual pass 2
 
 Original historic and invention plates are now individually drawn, each display case has a subtle translucent pane and fine metal frame, and both midpoints feature distinct period murals, overhead Flower Street/Market Street signs and flush mosaic inlays. Liberty Court is visually marked but its separate historic Tableau remains future work. The decorative center wall panels have matching collision footprints; the route remains completely walkable. Reference: [Liberty Arcade and Liberty Court](https://www.dlpguide.com/guidebook/disneyland-park/main-street-usa/liberty-arcade/) and [Discovery Arcade](https://www.dlpguide.com/guidebook/disneyland-park/main-street-usa/discovery-arcade/).
+
+### Discovery Arcade entrance signage
+
+The two exterior Discovery Arcade portal signs are intentionally different.
+At Town Square the dark bronze scalloped marquee uses curved cream lettering,
+a physical gilded border and warm individual emissive bulb geometry. At
+Central Plaza the cream/peach stepped board uses copper-red DISCOVERY and
+widely spaced teal ARCADE lettering with carved-style decorative scrollwork.
+Both are original procedural models, based on supplied Paris reference
+photographs; the actual photographs are not embedded. Interior exhibit and
+wayfinding signs and all Liberty Arcade signs remain unchanged.
+
+The signs use two material batches, two generated texture maps (1024px
+desktop/512px low-memory), no actual light sources, and no collision or
+pickable surfaces at the portals. The existing walkable passage and layout
+are unchanged. The NullEngine model and collision checks cover both ends;
+`tests/discovery-marquee-browser.cjs` captures true WebGL before/after desktop
+and mobile views from both existing approaches. Run with `BABYLON_JS`,
+`CHROMIUM_EXECUTABLE`, optional `QA_BASELINE_DIR` and `QA_ARTIFACT_DIR`.

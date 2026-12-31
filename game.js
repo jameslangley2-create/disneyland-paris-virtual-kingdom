@@ -32,7 +32,7 @@ import {buildMotorsRoom} from "./models/motors/room.js?v=vintage-display1";
 import {motorsRoom,motorsSpawn,motorsReturn,nearMotorsEntry,nearMotorsExit,motorsAttendant,motorsBlocks,drawMotorsMap} from "./models/motors/layout.js?v=motors1";
 import {buildCandyPalace} from "./models/candy-palace/room.js?v=price50";
 import {candyRoom,candySpawn,candyReturn,nearCandyEntry,nearCandyExit,candyAttendant,candyBlocks,drawCandyMap} from "./models/candy-palace/layout.js?v=1";
-import {buildCastleGroundFloor} from "./models/castle/ground-floor.js?v=fireworkssign1";
+import {buildCastleGroundFloor} from "./models/castle/ground-floor.js?v=dragon-grotto1";
 import {castleHall,dragonWestPath,dragonWestEntry,dragonWestReturn,castleRearReturn,nearDragonWestEntry,onDragonWestPath,westPathCameraRadius} from "./models/castle/ground-layout.js?v=hall1";
 import {buildCastleGallery,buildDragonCavern} from "./models/castle/interior.js?v=cutout2";
 import {buildCastleBoutique} from "./models/castle-boutique/room.js?v=1";
@@ -49,15 +49,15 @@ import {parkMapBounds,parkMapProjection,mapZoneName,mapHeadingVector} from "./mo
 import {grantCharacterMaster,characterMasterJournal} from "./models/character-master/quest.js?v=1";
 import {clothing,kits,owned,equip,buyClothing,slots} from "./wardrobe.js?v=vintage1";
 import {parkBoundaryBlocks,buildParkBoundaryFences} from "./models/main-street/park-boundary.js?v=arrival2";
-import {buildParisCastle} from "./models/castle/castle.js?v=rearstone2";
+import {buildParisCastle} from "./models/castle/castle.js?v=dragon-grotto1";
 import {buildFantasylandForecourt} from "./models/fantasyland/forecourt.js?v=paris-amber1";
-import {buildPiratesTreasureRoom,buildPiratesPortal} from "./models/pirates-treasure/room.js?v=piratehero1";
+import {buildPiratesTreasureRoom,buildPiratesPortal} from "./models/pirates-treasure/room.js?v=chest-reveal1";
 import {piratesRoom,piratesSpawn,piratesReturn,piratesPortal,piratesChests,nearPiratesPortal,nearPiratesExit,piratesPortalBlocks,piratesRoomBlocks,nearestPiratesChest,piratesCameraRadius,drawPiratesMap} from "./models/pirates-treasure/layout.js?v=wide2";
-import {createPiratesTreasureUI} from "./ui/pirates-treasure.js?v=treasure-hunt1";
+import {createPiratesTreasureUI} from "./ui/pirates-treasure.js?v=chest-reveal1";
 import {pirateHatThumb} from "./models/guest/pirate-treasure-hat-art.js?v=1";
 import {fantasylandBounds,snowWhiteBuilding,snowWhiteEntrance,snowWhiteReturn,nearSnowWhiteEntrance,fantasylandBlocks,fantasylandCameraRadius,castlePassageCameraRadius,fantasylandBuildings,fantasylandBeds,fantasylandGardenBeds,fantasylandBenches,fantasylandCarousel} from "./models/fantasyland/layout.js?v=storybook-safe2";
 import {createSnowWhiteRideAsync} from "./models/snow-white/ride.js?v=heroscenes2";
-import {buildCastlePlaza} from "./models/castle/plaza.js?v=teaser-reference2-iosfront1";
+import {buildCastlePlaza} from "./models/castle/plaza.js?v=dragon-grotto1";
 import {castleApproachBlocks,castlePlazaBeds,castlePlazaBenches,castleBridge} from "./models/castle/plaza-layout.js?v=teaser-reference2-wide2";
 import {buildLandscapeGround,buildLandscapeBelts,landscapeCameraRadius} from "./models/park-landscape/landscape.js?v=visualrefresh2";
 import {buildPerimeter,atBoundary} from "./perimeter.js?v=2";
@@ -105,7 +105,7 @@ import {makeDetailTextures} from "./models/main-street/surface-detail.js?v=1";
 import {street,buildMainStreetGround,streetGroundBlocks} from "./models/main-street/street-ground.js?v=emporium1";
 import {mainStreetBuildings,mainStreetFacadeBlocks} from "./models/main-street/facade-layout.js?v=1";
 import {buildMainStreetFacades} from "./models/main-street/facades.js?v=caseyssign2";
-import {buildMainStreetArcades} from "./models/main-street/arcades.js?v=staged2";
+import {buildMainStreetArcades} from "./models/main-street/arcades.js?v=discovery-marquees1";
 import {arcadeBlocks,arcadeAt,arcadeMap,arcadeCameraRadius} from "./models/main-street/arcade-layout.js?v=2";
 import {hotelPin,hotelReceptionist,purchaseHotelPin} from "./models/hotel-lobby/reception.js?v=1";
 import {buildCaseysRoom} from "./models/caseys/room.js?v=photoref1";
@@ -1916,14 +1916,25 @@ function ensurePiratesUI(){
      if(!acceptProfile(r.profile)){const latest=await onlineCall(()=>account.loadProfile());if(!acceptProfile(latest))throw Error("Profile sync unavailable");}
      accountFireworksProgress=null;return r;
    },
-   onAnimate:reward=>new Promise(resolve=>{
+   onAnimate:(reward,onPhase)=>new Promise(resolve=>{
      const room=world.pirates,camera=world.camera,chest=piratesChests.find(chest=>chest.id===reward.chestNumber);
      if(!room?.inside||!room.model||!chest){resolve();return;}
      const p=world.player.position,reduced=!!prefs.motion||!!window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
-     room.revealCamera={alpha:camera.alpha,beta:camera.beta,radius:camera.radius,desiredRadius:room.desiredRadius,lastCameraRadius:room.lastCameraRadius,chest};
-     camera.alpha=Math.atan2(p.z-chest.z,p.x-chest.x);camera.beta=1.22;camera.lowerRadiusLimit=2;camera.upperRadiusLimit=9;camera.radius=6.2;
-     room.model.open(chest.id,reduced,()=>{const backup=room.revealCamera;if(backup){camera.alpha=backup.alpha;camera.beta=backup.beta;camera.radius=backup.radius;room.desiredRadius=backup.desiredRadius;room.lastCameraRadius=backup.lastCameraRadius;}room.revealCamera=null;resolve();});
+     if(reduced){room.model.open(chest.id,true,resolve,{kind:reward.kind});return;}
+     const portrait=engine.getRenderWidth()/Math.max(1,engine.getRenderHeight())<.8;
+     const front=Math.PI/2-chest.yaw,guest=Math.atan2(p.z-chest.z,p.x-chest.x),side=Math.atan2(Math.sin(guest-front),Math.cos(guest-front));
+     const backup=room.revealCamera={alpha:camera.alpha,beta:camera.beta,radius:camera.radius,lower:camera.lowerRadiusLimit,upper:camera.upperRadiusLimit,lowerBeta:camera.lowerBetaLimit,upperBeta:camera.upperBetaLimit,target:camera.target.clone(),desiredRadius:room.desiredRadius,lastCameraRadius:room.lastCameraRadius,chest,elapsed:0,startRadius:portrait?7.9:7.3,endRadius:portrait?7.15:6.2};
+     camera.alpha=front+(side>=0?-.27:.27);camera.beta=1.22;camera.lowerRadiusLimit=2;camera.upperRadiusLimit=9;camera.radius=backup.startRadius;
+     camera.inertialAlphaOffset=camera.inertialBetaOffset=camera.inertialRadiusOffset=0;
+     let settled=false,timer=null;
+     const finish=()=>{if(settled)return;settled=true;clearTimeout(timer);if(room.revealCamera===backup){camera.alpha=backup.alpha;camera.beta=backup.beta;camera.lowerRadiusLimit=backup.lower;camera.upperRadiusLimit=backup.upper;camera.lowerBetaLimit=backup.lowerBeta;camera.upperBetaLimit=backup.upperBeta;camera.radius=backup.radius;camera.target.copyFrom(backup.target);room.desiredRadius=backup.desiredRadius;room.lastCameraRadius=backup.lastCameraRadius;room.revealCamera=null;camera.getViewMatrix(true);}resolve();};
+     // If a backgrounded or context-lost renderer stops ticking, complete the
+     // purchased item's presentation and restore the normal camera. Receipt
+     // is already verified and the player is never stranded in a modal.
+     timer=setTimeout(()=>{try{if(!room.model?.completeReveal?.())finish();}catch{finish();}},16000);
+     try{room.model.open(chest.id,false,finish,{kind:reward.kind,onPhase});}catch(error){console.warn("Treasure animation unavailable",error);finish();}
    }),
+   soundVolume:()=>Math.min(1,Number(prefs.musicVolume)/75),
    onLock:()=>{releaseAllControls();jumpQueued=false;hidePanel();},
    onUnlock:()=>{releaseAllControls();jumpQueued=false;canvas.focus({preventScroll:true});},
    pinLabel:id=>pinById(id)?.name||"Collectible pin",
@@ -3615,7 +3626,7 @@ engine.runRenderLoop(()=>{
     }else if(world.pirates?.inside){
       const room=world.pirates,show=room.revealCamera;
       if(show){
-        c.target.set(show.chest.x,1.50,show.chest.z);
+        show.elapsed+=dt;const q=Math.min(1,show.elapsed/1.45),e=q*q*(3-2*q);c.radius=show.startRadius+(show.endRadius-show.startRadius)*e;c.target.set(show.chest.x,1.82,show.chest.z);
       }else{
         if(Math.abs(c.radius-room.lastCameraRadius)>.08)room.desiredRadius=Math.max(.8,Math.min(10,c.radius));
         const upper=piratesCameraRadius(p.x,p.z,c.alpha,c.beta,10);c.upperRadiusLimit=upper;c.lowerRadiusLimit=Math.min(1.2,upper);c.lowerBetaLimit=.85;c.upperBetaLimit=1.50;c.radius=Math.min(room.desiredRadius,upper);room.lastCameraRadius=c.radius;
