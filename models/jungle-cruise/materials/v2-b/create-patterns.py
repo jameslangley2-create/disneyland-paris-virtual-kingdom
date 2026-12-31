@@ -16,13 +16,13 @@ im=Image.new("RGB",(W,H));p=im.load()
 for y in range(H):
  for x in range(W):
     u=x/W; v=y/H
-    belly=max(0,1-abs(v-.91)*6)
+    belly=max(0,1-abs(v-.50)*4.8)
     col=(230-46*math.sin(v*math.pi),137-21*math.sin(v*math.pi),53+5*math.sin(v*math.pi))
     col=tuple(col[i]*(1-belly*.88)+(248,233,208)[i]*belly*.88 for i in range(3))
-    wave=u*11+math.sin(v*5.5+u*13)*.22+math.sin(v*17+u*8)*.09
+    wave=u*8.0+math.sin(v*math.tau+u*13)*.19+math.sin(v*17+u*8)*.075
     dist=abs((wave+.5)%1-.5)
-    stripe=.087+.068*math.sin(u*14+v*4)+.06*math.sin(v*math.pi)
-    if dist<stripe and belly<.77: col=(50,41,29)
+    stripe=.135+.045*math.sin(u*14+v*4)+.050*math.sin(v*math.pi)
+    if dist<stripe*(1-belly*.87) and belly<.89: col=(50,41,29)
     p[x,y]=noise(col,x,y,5)
 save("tiger",im)
 # Zebra: varying wave spacing, branching stripes with natural dark charcoal.
@@ -30,8 +30,8 @@ im=Image.new("RGB",(W,H));p=im.load()
 for y in range(H):
  for x in range(W):
     u=x/W;v=y/H
-    wave=u*12+math.sin(v*10+u*12)*.22+math.sin(v*3.3-u*17)*.33
-    stripe=.25+.066*math.sin(v*18+u*6)
+    wave=u*8+math.sin(v*math.tau+u*12)*.17+math.sin(v*12-u*17)*.10
+    stripe=.225+.067*math.sin(v*18+u*6)
     dist=abs((wave+.5)%1-.5)
     col=(47,44,40) if dist<stripe else (234,231,216)
     p[x,y]=noise(col,x,y,4)
@@ -39,8 +39,8 @@ save("zebra",im)
 # Giraffe: irregular Voronoi-like spots, naturally softened cream borders.
 pts=[]
 for gy in range(-1,7):
- for gx in range(-1,12):
-    pts.append(((gx+.5+r.uniform(-.22,.22))*W/10,(gy+.5+r.uniform(-.25,.25))*H/5,r.uniform(.71,.94),r.choice([(140,75,34),(151,83,38),(166,92,40),(128,66,34),(156,91,48)])))
+ for gx in range(-1,10):
+    pts.append(((gx+.5+r.uniform(-.22,.22))*W/8,(gy+.5+r.uniform(-.25,.25))*H/5,r.uniform(.71,.94),r.choice([(140,75,34),(151,83,38),(166,92,40),(128,66,34),(156,91,48)])))
 im=Image.new("RGB",(W,H));p=im.load()
 for y in range(H):
  for x in range(W):
@@ -61,3 +61,19 @@ p=im.load()
 for y in range(H):
  for x in range(W): p[x,y]=noise(p[x,y],x,y,6)
 save("hyena",im)
+
+# Fine neutral directional fur tint for continuous animal skin, and coarse
+# longer mane fibres. Grayscale allows species-specific colors in Babylon.
+for name,coarse in [('fur',False),('mane',True)]:
+ im=Image.new('RGB',(256,256));p=im.load()
+ for y in range(256):
+  for x in range(256):
+   # Soft, naturally irregular fur strokes. Subtle upper-tone modulation;
+   # no high contrast fake drawn fur bands.
+   u=x/256;v=y/256
+   a=math.sin(u*math.tau*(17 if coarse else 29)+math.sin(v*math.tau*3)*2.4)
+   b=math.sin(u*math.tau*(41 if coarse else 63)+v*math.tau*7+math.sin(v*math.tau*4)*.9)
+   c=math.sin(v*math.tau*5+math.sin(u*math.tau*2)*1.17)
+   val=232+a*(9 if coarse else 4)+b*(6 if coarse else 3)+c*(5 if coarse else 2)+r.uniform(-2.5,2.5)
+   vv=max(0,min(255,int(val)));p[x,y]=(vv,vv,vv)
+ im.save(P/(name+'.webp'),quality=80,method=6)

@@ -37,6 +37,41 @@ export function createWildlifeB(scene,species,{quality=1,id="wildlife",variant="
  const ell=(n,x,y,z,w,h,d,mt,p=body,seg=12)=>{const q=set(B.MeshBuilder.CreateSphere(n,{diameter:1,segments:compact?Math.min(seg,8):seg},scene),n,x,y,z,mt,p);q.scaling.set(w,h,d);return q;};
  const tube=(n,pts,r,mt,p=body,radii=null,sides=9)=>set(B.MeshBuilder.CreateTube(n,{path:pts.map(a=>V(...a)),radius:r,radiusFunction:radii?i=>radii[i]:undefined,tessellation:compact?Math.min(sides,6):sides,cap:B.Mesh.CAP_ALL},scene),n,0,0,0,mt,p);
  const box=(n,x,y,z,w,h,d,mt,p=body)=>set(B.MeshBuilder.CreateBox(n,{width:w,height:h,depth:d},scene),n,x,y,z,mt,p);
+ // Author anatomical skin through interpolated elliptical cross-sections.
+ // Unlike merged spheres, a loft has a continuous silhouette and coherent
+ // longitudinal UVs, so zebra/tiger stripes naturally wrap around the body.
+ const cr=(a,b,c,d,t)=>.5*(2*b+(-a+c)*t+(2*a-5*b+4*c-d)*t*t+(-a+3*b-3*c+d)*t*t*t);
+ const knot=(knots,u)=>{let v=Math.max(0,Math.min(knots.length-1,u*(knots.length-1))),i=Math.min(knots.length-2,Math.floor(v)),f=v-i;const a=knots[Math.max(0,i-1)],b=knots[i],c=knots[i+1],d=knots[Math.min(knots.length-1,i+2)];return b.map((z,k)=>cr(a[k],z,c[k],d[k],f));};
+ function loftX(n,knots,mt,p=body,{steps=compact?18:34,sides=compact?14:24,uvScale=1,uvOffset=0,rough=0,shade=.065}={}){
+  const pp=[],ii=[],uv=[],cc=[];
+  for(let j=0;j<=steps;j++){
+   const t=j/steps,[x,y,ry,rz]=knot(knots,t);
+   for(let i=0;i<=sides;i++){
+    const a=i/sides*TAU,c=Math.cos(a),f=Math.sin(a),rag=1+rough*(.55*Math.sin(a*7+t*9)+.36*Math.cos(a*13-t*7)+.20*Math.sin(a*3-t*16));
+    pp.push(x,y+c*Math.max(.002,ry)*rag,f*Math.max(.002,rz)*rag);uv.push(uvOffset+t*uvScale,i/sides);
+    const tone=.93+shade*c+.025*Math.sin(t*12+a*3);cc.push(tone,tone,tone,1);
+    if(j&&i){const k=j*(sides+1)+i;ii.push(k-sides-2,k-1,k-sides-1,k-sides-1,k-1,k);}
+   }
+  }
+  return skinMesh(n,pp,ii,uv,cc,mt,p);
+ }
+ function loftPath(n,knots,mt,p=body,{steps=compact?13:24,sides=compact?10:16,uvScale=.55,uvOffset=0,rough=0,shade=.055}={}){
+  // Knots [x,y,z,normalRadius,lateralRadius], tangent lies largely in x/y.
+  const pp=[],ii=[],uv=[],cc=[];
+  for(let j=0;j<=steps;j++){
+   const t=j/steps,v=knot(knots,t),prev=knot(knots,Math.max(0,t-.0007)),next=knot(knots,Math.min(1,t+.0007));
+   let dx=next[0]-prev[0],dy=next[1]-prev[1],length=Math.hypot(dx,dy)||1;dx/=length;dy/=length;
+   const [x,y,z,rr,rz]=v;
+   for(let i=0;i<=sides;i++){
+    const a=i/sides*TAU,c=Math.cos(a),f=Math.sin(a),rad=1+rough*.24*Math.sin(a*8+t*18);
+    pp.push(x-dy*c*Math.max(.002,rr)*rad,y+dx*c*Math.max(.002,rr)*rad,z+f*Math.max(.002,rz)*rad);uv.push(uvOffset+t*uvScale,i/sides);
+    const tone=.94+shade*c;cc.push(tone,tone,tone,1);
+    if(j&&i){const k=j*(sides+1)+i;ii.push(k-sides-2,k-1,k-sides-1,k-sides-1,k-1,k);}
+   }
+  }
+  return skinMesh(n,pp,ii,uv,cc,mt,p);
+ }
+ function skinMesh(n,pp,ii,uv,cc,mt,p){const q=new B.Mesh(n,scene),vd=new B.VertexData(),normals=[];B.VertexData.ComputeNormals(pp,ii,normals);vd.positions=pp;vd.indices=ii;vd.normals=normals;vd.uvs=uv;vd.colors=cc;vd.applyToMesh(q);q.useVertexColors=true;q.hasVertexAlpha=false;return set(q,n,0,0,0,mt,p);}
  function detailEye(p,x,y,z,s=.050,front=1){
   ell("eye socket",x-.008,y,z,s*2.2,s*2.25,s*.83,eyeBrown,p,10);
   ell("bright black eye",x+.009*front,y,z*1.014,s*1.35,s*1.55,s*.91,eye,p,9);
@@ -52,12 +87,9 @@ export function createWildlifeB(scene,species,{quality=1,id="wildlife",variant="
   for(let i=0;i<4;i++){
    const sx=i<2?1:-1,sz=i%2?1:-1,x=sx*span,y=sx>0?frontY:hindY,z=sz*w;
    const p=node("articulated-leg-"+i,x,y,z),h=y-.025;
-   const s1=long?.50:.47;
-   // Tapered sculpted thigh, articulated hock silhouette and grounded paw.
-   ell("shoulder or haunch muscle",0,-h*.14,0,style==="cat"?.31:.22,h*.54,style==="cat"?.24:.19,mt,p,12);
-   const bend=sx>0?-.05:.09;
-   tube("leg sculpt",[[0,0,0],[bend,-h*.46,0],[bend*-0.8,-h*.78,0],[.025,-h*.955,0]],long?.08:.09,mt,p,
-    long?[.12,.079,.051,.055]:[.12,.102,.082,.084],8);
+   const bend=sx>0?-.045:.085;
+   const thick=style==="cat"?.145:.118,lat=style==="cat"?.120:.095;
+   loftPath("continuous articulated muscular limb",[[0,.025,0,thick*.87,lat*.90],[0,-h*.19,0,thick,lat],[bend,-h*.44,0,thick*.75,lat*.78],[-bend*.6,-h*.71,0,long?.064:.085,long?.054:.071],[.025,-h*.94,0,long?.055:.076,long?.050:.066]],mt,p,{steps:compact?13:22,sides:compact?10:16,uvScale:long?.58:.40,uvOffset:i*.13});
    if(style==="hoof"){
     const q=ell("hard cloven hoof",.040,-h+.055,0,.16,.115,.13,hoof,p,9);
     box("hoof central cleft",.119,-h+.057,0,.012,.072,.012,black,p);
@@ -68,20 +100,19 @@ export function createWildlifeB(scene,species,{quality=1,id="wildlife",variant="
  function cat(kind){
   const isLion=kind==="lion",isHyena=kind==="hyena",isTiger=kind==="tiger";
   const size=isHyena?.75:1;
-  const base=isTiger?M("tiger-pattern","#ffffff",{texture:"tiger"}):isHyena?M("hyena-pattern","#fff6dc",{texture:"hyena"}):M("lion-tawny","#c59b59");
+  const base=isTiger?M("tiger-pattern","#ffffff",{texture:"tiger"}):isHyena?M("hyena-pattern","#fff6dc",{texture:"hyena"}):M("lion-tawny","#c4aa78",{texture:"fur"});
   const pale=isHyena?M("hyena-throat","#ba9e7a"):M("cream-cat-belly","#eee0bc");
   const darkFur=isTiger?M("tiger-ear-black","#342a23"):M("lion-mane-dark","#624328");
   const muzzle=isLion?M("lion-muzzle","#e4c895"):isTiger?M("tiger-white","#f3e9d5"):M("hyena-smoky-muzzle","#7d6657");
   const y=isHyena?.60:.75;
-  ell("elongated muscular torso",-.07,y,.0,1.18*size,.51,.52,base,body,15);
-  ell("rounded shoulder",.34*size,y+.065,0,.54*size,.63,.53,base,body,14);
-  ell("powerful rear haunch",-.56*size,y-.035,0,.50*size,.51,.46,base,body,14);
-  ell("light belly",-.01,y-.14,0,.93*size,.29,.40,pale,body,12);
-  // Chest and neck with forward curve; front paws under shoulders.
-  const neck=ell("chest and rising neck",.58*size,y+.14,0,.48*size,.59,.40,base,body,14);neck.rotation.z=.26;
+  const hy=isHyena?.83:1;
+  const ka=[[-.88*size,y-.035,.025,.032],[-.77*size,y-.026,.18*hy,.17],[-.53*size,y-.022,.253*hy,.229],[-.24*size,y-.005,.246,.248], [.05*size,y+.01,.240,.236],[.33*size,y+.058,.306,.270],[.52*size,y+.12,.295,.229],[.68*size,y+.14,.177,.156],[.755*size,y+.14,.075,.075]];
+  loftX("continuous cat flank, chest and haunch skin",ka,base,body,{uvScale:1,rough:.025});
+  // A broad smooth cream belly patch follows the body's lower curvature.
+  if(!isTiger)loftX("continuous pale underside",[[-.63*size,y-.19,.02,.028],[-.40*size,y-.205,.085,.136],[-.05,y-.216,.08,.18],[.31*size,y-.16,.083,.12],[.48*size,y-.105,.019,.026]],pale,body,{steps:compact?9:17,sides:compact?9:14,shade:.04});
   fourLegs(kind,false,isHyena?.63:.72,isHyena?.48:.69,.50*size,.19,base,darkFur,"cat");
   head=node("articulated-head",.67*size,y+.14,0);
-  ell("rounded skull",.14,.055,0,.45*size,.40,.39,base,head,15);
+  loftX("continuous feline face skin",[[-.10*size,.035,.105,.105],[.015,.070,.184,.180],[.18*size,.045,.172,.177],[.29*size,-.004,.130,.138],[.40*size,-.045,.07,.091],[.435*size,-.036,.015,.025]],base,head,{steps:compact?14:23,sides:compact?12:18,uvScale:.38,uvOffset:.11});
   ell("sculpted underjaw",.24,-.115,0,.34*size,.19,.25,muzzle,head,13);
   for(let s of [-1,1]){
    ell("whisker cheek",.31*size,-.044,s*.11,.26*size,.20,.20,muzzle,head,13);
@@ -95,18 +126,21 @@ export function createWildlifeB(scene,species,{quality=1,id="wildlife",variant="
   tube("mouth-line",[[.44*size,-.060,0],[.39*size,-.11,-.07],[.29*size,-.115,-.11]],.012,nose,head,null,5);
   if(isTiger)for(let s of [-1,1]){
    ell("bold white chin",.29,-.13,s*.05,.23,.10,.11,pale,head,10);
-   ell("orange forehead volume",.11,.21,0,.28,.12,.25,base,head,11);
+   // The modeled brow lies against the continuous head, not a detached ball.
+   const brow=loftX("orange sculpted brow",[[-.015,.184,.023,.050],[.10,.205,.055,.111],[.20,.153,.036,.090],[.25,.120,.01,.025]],base,head,{steps:10,sides:10,uvScale:.19,uvOffset:.23});
   }
   if(isLion){
    // Voluminous multi-layered mane with angular tufts around the head,
    // not a flat texture: light sienna and umber sculpted curls.
-   const mane=M("lion-mane-gold","#9e6638");
-   ell("thick mane chest",-.09,-.02,0,.61,.89,.73,mane,head,14);
-   for(let i=0;i<12;i++){
-    let a=i*TAU/12;
-    const q=ell("sculpted mane lock",-.05+.045*Math.sin(i*2),Math.cos(a)*.39,Math.sin(a)*.31,.42,.25+.08*Math.sin(i*2),.23,i%3===0?darkFur:mane,head,9);q.rotation.x=-a;
+   const mane=M("lion-mane-gold","#88623e",{texture:"mane"});
+   const maneDark=M("lion-mane-shadow","#63472e",{texture:"mane"});
+   loftX("continuous carved lion mane ruff",[[-.40,-.02,.055,.06],[-.28,-.035,.27,.25],[-.16,-.045,.425,.350],[-.025,-.018,.461,.387],[.105,.013,.36,.303],[.19,.045,.255,.211],[.245,.01,.02,.03]],mane,head,{steps:compact?18:33,sides:compact?18:28,rough:.12,shade:.09});
+   // Tapered locks flowing downward follow the ruff silhouette, instead of
+   // a ring of separate spherical balls; each crosses the continuous mane.
+   for(let i=0;i<(compact?8:13);i++){
+    const a=i/(compact?8:13)*TAU,yy=Math.cos(a)*.31,zz=Math.sin(a)*.30;
+    loftPath("flowing layered mane lock",[[-.19,yy,zz,.046,.07],[-.03,yy*1.1-.045,zz*1.05,.069,.082],[.07,yy*.94-.10,zz*.94,.027,.030],[.10,yy*.89-.15,zz*.87,.004,.006]],i%4===0?maneDark:mane,head,{steps:compact?8:13,sides:8,rough:.07,uvScale:.3,uvOffset:i*.11});
    }
-   for(let i=0;i<5;i++)tube("pointed lower mane curl",[[-.25,-.24,(i-2)*.125],[-.13,-.39,(i-2)*.135],[.00,-.42,(i-2)*.11]],.075,i%2?darkFur:mane,head,[.10,.074,.015],6);
   }
   if(isHyena){
    for(let i=0;i<9;i++){
@@ -116,7 +150,7 @@ export function createWildlifeB(scene,species,{quality=1,id="wildlife",variant="
    ell("hyena dark jaw",.29,-.045,0,.25,.19,.23,muzzle,head,12);
   }
   tail=node("tail-root",-.75*size,y+.03,0);
-  if(isTiger)tube("ringed tiger tail",[[0,0,0],[-.27,.06,.08],[-.53,.16,.16],[-.70,.28,.20],[-.76,.42,.15]],.065,base,tail,[.085,.070,.060,.049,.038],9);
+  if(isTiger)loftPath("continuous ringed tiger tail",[[0,0,0,.080,.080],[-.27,.06,.08,.071,.071],[-.53,.16,.16,.058,.058],[-.70,.28,.20,.045,.045],[-.75,.39,.15,.025,.025],[-.755,.41,.15,.006,.006]],base,tail,{steps:compact?16:28,sides:10,uvScale:.52});
   else{
    tube("long sinewy cat tail",[[0,0,0],[-.18,.07,.08],[-.38,.12,.14],[-.57,.30,.13]],.054,base,tail,[.069,.049,.042,.038],8);
    ell("tail-tip tuft",-.59,.30,.13,.23,.16,.15,darkFur,tail,10);
@@ -126,17 +160,15 @@ export function createWildlifeB(scene,species,{quality=1,id="wildlife",variant="
   const base=M(giraffe?"giraffe-spots":"zebra-stripes","#ffffff",{texture:giraffe?"giraffe":"zebra"});
   const cream=M(giraffe?"giraffe-throat":"zebra-pale","#e3d5b1"),hoof=M("equid-hoof","#40362d"),darkMane=M("equid-mane","#3c3024");
   const y=giraffe?1.35:1.06,span=.57,w=.23;
-  ell("barrel chest",-.08,y,0,1.35,.69,.62,base,body,15);
-  ell("defined shoulders",.45,y+.034,0,.60,.73,.61,base,body,14);
-  ell("rounded hindquarters",-.65,y-.025,0,.66,.67,.61,base,body,14);
-  ell("light lower belly",.0,y-.238,0,1.00,.32,.49,cream,body,12);
+  loftX("continuous sculpted equid torso",[[-1.00,y-.025,.015,.021],[-.82,y-.012,.224,.215],[-.56,y-.021,.324,.29],[-.24,y,.337,.305],[.13,y+.006,.335,.297],[.46,y+.046,.365,.290],[.66,y+.099,.249,.213],[.77,y+.14,.095,.113]],base,body,{steps:compact?21:35,sides:compact?15:24,uvScale:1,rough:.015});
+  if(giraffe)loftX("soft giraffe pale underbody",[[-.60,y-.23,.017,.023],[-.35,y-.255,.076,.15],[.02,y-.263,.067,.176],[.36,y-.214,.065,.127],[.52,y-.18,.013,.02]],cream,body,{steps:12,sides:10});
   fourLegs(giraffe?"giraffe":"zebra",true,y-.12,y-.12,span,w,base,hoof,"hoof");
   if(giraffe){
    // S-curved tapering neck and distinct throat, not stacked primitives.
-   tube("giraffe curved tapering neck",[[.43,1.37,0],[.64,1.80,0],[.73,2.24,0],[.85,2.65,0]],.16,base,body,[.27,.205,.146,.13],14);
+   loftPath("continuous giraffe leaning tapering neck",[[.42,1.34,0,.285,.244],[.54,1.62,0,.247,.215],[.65,1.91,0,.179,.155],[.73,2.25,0,.148,.133],[.84,2.61,0,.123,.108],[.85,2.70,0,.08,.09]],base,body,{steps:compact?21:37,sides:compact?13:20,uvScale:.91,uvOffset:.14});
    tube("giraffe short dorsal mane",[[.48,1.72,0],[.55,2.12,0],[.68,2.47,0],[.73,2.66,0]],.063,darkMane,body,[.080,.08,.060,.035],8);
    head=node("giraffe-head",.85,2.66,0);
-   ell("giraffe skull",.11,.02,0,.40,.31,.28,base,head,14);
+   loftX("giraffe continual skull and facial skin",[[-.105,.035,.108,.100],[.015,.075,.158,.133],[.13,.035,.144,.124],[.26,-.04,.107,.110],[.40,-.07,.058,.082],[.454,-.06,.021,.035]],base,head,{steps:compact?14:22,sides:compact?12:18,uvScale:.34});
    ell("soft camel muzzle",.30,-.06,0,.32,.19,.25,cream,head,13);
    ell("nostril patch",.45,-.055,0,.095,.09,.12,hoof,head,9);
    for(let s of [-1,1]){
@@ -146,12 +178,12 @@ export function createWildlifeB(scene,species,{quality=1,id="wildlife",variant="
     ell("ossicone dark tuft",-.071,.32,s*.11,.11,.095,.105,darkMane,head,9);
    }
   }else{
-   tube("arched zebra neck",[[.46,.99,0],[.68,1.24,0],[.82,1.52,0]],.19,base,body,[.28,.206,.145],14);
+   loftPath("continuous sculpted ascending zebra neck",[[.43,.99,0,.277,.236],[.56,1.15,0,.249,.205],[.67,1.30,0,.207,.180],[.76,1.45,0,.157,.149],[.82,1.52,0,.095,.109]],base,body,{steps:compact?14:23,sides:compact?12:18,uvScale:.42,uvOffset:.30});
    // Neat black-and-white standing mane with individual tuft silhouette.
    for(let i=0;i<8;i++){let u=i/7,x=.34+.32*u,yy=1.27+.31*u;
     tube("striped upright mane tuft",[[x,yy,0],[x-.08,yy+.17,0],[x-.14,yy+.19,0]],.065,i%2?darkMane:cream,body,[.08,.065,.02],7);}
    head=node("zebra head",.79,1.44,0);
-   const skull=ell("zebra long facial planes",.18,-.054,0,.57,.34,.29,base,head,14);skull.rotation.z=-.26;
+   loftX("zebra elongated tapered facial planes",[[-.09,.035,.12,.11],[.035,.027,.172,.145],[.18,-.025,.153,.136],[.34,-.106,.12,.115],[.46,-.141,.080,.103],[.51,-.145,.027,.047]],base,head,{steps:compact?14:23,sides:compact?12:17,uvScale:.34,uvOffset:.14});
    ell("zebra grey muzzle",.43,-.145,0,.25,.19,.25,hoof,head,13);
    for(let s of [-1,1]){
     detailEye(head,.12,.040,s*.13,.041);
@@ -165,14 +197,12 @@ export function createWildlifeB(scene,species,{quality=1,id="wildlife",variant="
   ell("tail brushed tip",-.25,-.59,.10,.16,.25,.14,darkMane,tail,11);
  }
  function gorilla(){
-  const fur=M("gorilla-charcoal","#444247"),silver=M("gorilla-silver-back","#676971"),skin=M("gorilla-skin","#343236"),muzzle=M("gorilla-muzzle","#635855"),palm=M("gorilla-palm","#51494d");
-  ell("broad gorilla hips",-.14,.53,0,.71,.72,.61,fur,body,14);
-  ell("deep barrel torso",.08,.85,0,.72,.90,.76,fur,body,15);
-  ell("silverback saddle",-.16,.88,0,.58,.54,.79,silver,body,13);
-  ell("powerful pectoral plane",.31,.91,0,.25,.54,.66,skin,body,12);
-  ell("neck ruff",.35,1.20,0,.49,.40,.54,fur,body,14);
+  const fur=M("gorilla-charcoal","#49474a",{texture:"fur"}),silver=M("gorilla-silver-back","#77777a",{texture:"fur"}),skin=M("gorilla-skin","#3d393c",{texture:"fur"}),muzzle=M("gorilla-muzzle","#665b58"),palm=M("gorilla-palm","#51494d");
+  loftPath("connected gorilla torso and shoulders",[[-.16,.23,0,.09,.12],[-.14,.42,0,.32,.30],[-.03,.66,0,.38,.35],[.045,.89,0,.385,.406],[.16,1.075,0,.33,.352],[.28,1.23,0,.22,.245],[.38,1.31,0,.115,.16]],fur,body,{steps:compact?24:37,sides:compact?16:25,uvScale:.85,rough:.02,shade:.08});
+  loftPath("organic silverback shoulder ridge",[[-.315,.48,0,.025,.12],[-.322,.70,0,.09,.245],[-.277,.90,0,.098,.328],[-.22,1.06,0,.065,.25],[-.13,1.16,0,.015,.074]],silver,body,{steps:16,sides:12,uvScale:.55,shade:.05});
+  loftPath("subtly sculpted gorilla pectoral plane",[[.29,.64,0,.03,.10],[.37,.79,0,.07,.263],[.40,.95,0,.076,.294],[.39,1.06,0,.03,.15]],skin,body,{steps:16,sides:12,uvScale:.5});
   head=node("gorilla head",.43,1.31,0);
-  ell("rounded crown",.12,.085,0,.43,.48,.43,fur,head,14);
+  loftX("sculpted gorilla cranium",[[-.10,.070,.09,.11],[.015,.095,.206,.183],[.17,.070,.222,.207],[.29,.025,.154,.171],[.36,0,.072,.10]],fur,head,{steps:compact?14:25,sides:compact?14:20,uvScale:.45,rough:.02});
   ell("gorilla dished face",.275,-.025,0,.30,.31,.35,skin,head,14);
   for(let s of [-1,1]){
    ell("heavy brow",.29,.103,s*.091,.16,.09,.17,skin,head,12);
@@ -185,14 +215,12 @@ export function createWildlifeB(scene,species,{quality=1,id="wildlife",variant="
   tube("closed gorilla mouth",[[.432,-.122,-.105],[.462,-.138,0],[.432,-.122,.105]],.013,black,head,null,6);
   for(let s of [-1,1]){
    const shoulder=node("mighty knuckle-arm",.23,.99,s*.31);
-   ell("muscular upper arm",.03,-.20,s*.08,.33,.46,.34,fur,shoulder,14);
-   tube("curved gorilla forearm",[[.01,-.11,s*.06],[-.03,-.35,s*.13],[.15,-.65,s*.11],[.23,-.85,s*.10]],.13,fur,shoulder,[.16,.16,.12,.105],10);
+   loftPath("connected muscular knuckle-walking arm",[[.01,.025,s*.02,.15,.142],[.03,-.19,s*.08,.176,.165],[-.03,-.38,s*.13,.168,.143],[.11,-.63,s*.11,.129,.119],[.22,-.86,s*.10,.091,.096]],fur,shoulder,{steps:compact?18:30,sides:compact?12:18,uvScale:.62,rough:.025});
    ell("knuckle walking hand",.265,-.92,s*.10,.28,.18,.24,skin,shoulder,12);
    for(let j=0;j<3;j++)ell("individual knuckles",.33,-.94,s*.10+(j-1)*.057,.12,.10,.07,palm,shoulder,8);
    legs.push({p:shoulder,sign:s*.64});gorillaArms.push({p:shoulder,sign:s});
    const hind=node("folded hindleg",-.29,.59,s*.21);
-   ell("gorilla powerful thigh",-.07,-.11,s*.03,.35,.44,.32,fur,hind,13);
-   tube("short bent lower limb",[[-.05,-.19,0],[-.17,-.38,.015],[.04,-.49,.029]],.12,fur,hind,[.15,.12,.105],9);
+   loftPath("connected folded gorilla hindlimb",[[-.025,.015,s*.02,.145,.14],[-.07,-.13,s*.03,.177,.16],[-.16,-.34,.014,.129,.112],[.04,-.49,.029,.09,.10]],fur,hind,{steps:compact?11:21,sides:compact?11:17,uvScale:.46});
    ell("wide hind foot",.08,-.53,.025,.27,.13,.23,skin,hind,10);
    legs.push({p:hind,sign:-s*.55});
   }
