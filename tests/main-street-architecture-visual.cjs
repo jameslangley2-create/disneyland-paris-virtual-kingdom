@@ -6,14 +6,14 @@ const fixture=`<!doctype html><meta name=viewport content="width=device-width,in
 import {buildMainStreetFacades} from '/models/main-street/facades.js';
 import {buildMainStreetGround} from '/models/main-street/street-ground.js';
 import {daylightSky} from '/park-sky.js';
-const B=BABYLON,canvas=document.querySelector('canvas'),engine=new B.Engine(canvas,true,{preserveDrawingBuffer:true,stencil:true}),scene=new B.Scene(engine),enhanced=new URL(location.href).searchParams.get('enhanced')==='1';
+const B=BABYLON,canvas=document.querySelector('canvas'),engine=new B.Engine(canvas,true,{preserveDrawingBuffer:true,stencil:true}),scene=new B.Scene(engine),enhanced=new URL(location.href).searchParams.get('enhanced')==='1',materials=new URL(location.href).searchParams.get('materials')==='1';
 scene.clearColor=new B.Color4(.66,.76,.87,1);scene.fogMode=B.Scene.FOGMODE_EXP2;scene.fogDensity=.002;scene.fogColor.set(.66,.76,.87);
 const sky=new B.HemisphericLight('sky-light',new B.Vector3(.1,1,0),scene);sky.intensity=.8;sky.groundColor.set(.55,.50,.47);
 const sun=new B.DirectionalLight('sun',new B.Vector3(-.40,-.78,.44),scene);sun.intensity=.95;
 daylightSky(scene,sun,true);const paving=new B.StandardMaterial('paving',scene);paving.diffuseColor.set(.72,.64,.54);
-buildMainStreetGround(scene,paving,null,()=>true,{detailedCrowns:enhanced});
+buildMainStreetGround(scene,paving,null,()=>true,{detailedCrowns:enhanced||materials});
 const floor=B.MeshBuilder.CreateGround('backstop',{width:90,height:130},scene);floor.position.set(0,-.035,-18);floor.material=paving;
-const building=buildMainStreetFacades(scene,null,{enhancedArchitecture:enhanced});
+const building=buildMainStreetFacades(scene,null,{enhancedArchitecture:enhanced||materials,richMaterials:materials&&enhanced});
 const camera=new B.FreeCamera('review',new B.Vector3(3,3,12),scene);camera.minZ=.05;camera.maxZ=220;camera.fov=.91;scene.activeCamera=camera;
 const views={emporium:[[1.2,3.0,15.8],[14,7.4,6.15]],walts:[[1.8,3.0,-13.8],[14,7.6,-24.6]],caseys:[[3.2,3.1,-55],[14,7.8,-45.4]],harringtons:[[-3.5,3.0,-21],[-14,6.5,-28.8]],axis:[[0,3,11],[0,3.8,-35]]};
 window.qa={async shot(name){const [p,t]=views[name];camera.position.set(...p);camera.setTarget(new B.Vector3(...t));scene.render();await scene.whenReadyAsync();scene.render();return {png:canvas.toDataURL('image/png').split(',')[1],meta:building.metadata,gl:engine.webGLVersion};}};window.ready=true;
@@ -25,9 +25,9 @@ const server=http.createServer((req,res)=>{const u=new URL(req.url,'http://local
   if(process.env.QA_MODE&&process.env.QA_MODE!==mode.id)continue;
   for(const enhanced of (process.env.QA_ENHANCED_ONLY==='1'?[true]:[false,true])){
    const {id,...options}=mode,p=await b.newPage(options);p.setDefaultTimeout(180000);const errors=[];p.on('pageerror',e=>errors.push(e.message));
-   await p.route('**/*',r=>r.request().url().startsWith(base)?r.continue():r.abort());await p.goto(base+'/?enhanced='+Number(enhanced),{waitUntil:'domcontentloaded'});await p.waitForFunction(()=>window.ready);
+   await p.route('**/*',r=>r.request().url().startsWith(base)?r.continue():r.abort());await p.goto(base+'/?enhanced='+Number(enhanced)+'&materials='+Number(process.env.QA_MATERIALS==='1'),{waitUntil:'domcontentloaded'});await p.waitForFunction(()=>window.ready);
    for(const view of (process.env.QA_VIEW?[process.env.QA_VIEW]:process.env.QA_LANDMARKS==='1'?['emporium','walts','caseys']:id==='compact'?['emporium','walts','caseys']:['emporium','walts','caseys','harringtons','axis'])){
-    const shot=await p.evaluate(view=>window.qa.shot(view),view);assert(shot.gl);assert.equal(shot.meta.detailPass,enhanced?4:3);
+    const shot=await p.evaluate(view=>window.qa.shot(view),view);assert(shot.gl);assert.equal(shot.meta.detailPass,enhanced||process.env.QA_MATERIALS==='1'?4:3);if(process.env.QA_MATERIALS==='1')assert.equal(shot.meta.authoredVictorianMaterials,enhanced);
     fs.writeFileSync(path.join(artifact,id+'-'+view+'-'+(enhanced?'after':'before')+'.png'),Buffer.from(shot.png,'base64'));console.log(id,enhanced,view,JSON.stringify(shot.meta.architecture));
    }
    assert.deepEqual(errors,[]);await p.close();

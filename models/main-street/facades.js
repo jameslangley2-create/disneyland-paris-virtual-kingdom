@@ -7,7 +7,8 @@ import {mainStreetBuildings} from './facade-layout.js?v=1';
 import {OPEN_SHOP_IDS,buildOpenShopfront,scaleStreetFacadeVertices} from "../shopfront/display.js?v=motors1";
 import {makeDetailTextures} from './surface-detail.js?v=1';
 import {createVictorianArchitecturalKit} from './architecture-kit.js?v=1';
-export function buildMainStreetFacades(scene,shadows,{enhancedArchitecture=false}={}){
+import {createVictorianMaterialAssets,glazingUV,glazingVariant} from './victorian-materials.js?v=1';
+export function buildMainStreetFacades(scene,shadows,{enhancedArchitecture=false,richMaterials=false}={}){
  const B=BABYLON,V=B.Vector3,Q=B.Quaternion,root=new B.TransformNode('main-street-facades',scene),compact=!!globalThis.window?.matchMedia?.('(pointer: coarse)')?.matches;
  const mat={},groups=new Map(),trimWhite='#f3e4c7',shadowBrown='#6f5942',gold='#bda16b',dark='#382f30',glassTint='#91b5bd',litGlass='#a39b75';
  function material(key,texture=null){const m=new B.StandardMaterial('main-street-'+key,scene);m.diffuseColor.set(1,1,1);m.specularColor.set(.055,.055,.055);if(['glass','display','metal'].includes(key)){m.specularColor.set(.24,.25,.24);m.specularPower=48;}if(key==='lamp'){m.emissiveColor.set(.45,.29,.13);}if(texture)m.diffuseTexture=texture;mat[key]=m;return m;}
@@ -24,6 +25,10 @@ export function buildMainStreetFacades(scene,shadows,{enhancedArchitecture=false
  for(const [kind,level] of [['paint',.34],['brick',.56]]){const maps=makeDetailTextures(scene,kind,{compact:detailCompact});const m=material(kind,maps.diffuse);if(maps.bump){m.bumpTexture=maps.bump;m.bumpTexture.level=level;}}
  material('roof',texture('street-slate','slate'));
  material('plain');material('metal');material('fabric');material('lamp');material('glass',texture('street-glazing','glass',128));material('display',texture('street-glazing-shop-display','display',128));
+ // Keep the random sequence used for existing planted details identical.
+ // Replace the old diffuse textures only after their original generation.
+ const authentic=richMaterials?createVictorianMaterialAssets(scene,{compact:detailCompact}):null;
+ if(authentic){for(const [k,t] of [['glass',authentic.glazing],['stone',authentic.stone],['roof',authentic.roof]]){const old=mat[k].diffuseTexture;mat[k].diffuseTexture=t;old?.dispose();}mat.glass.specularColor.set(.30,.33,.34);mat.glass.specularPower=76;mat.glass.ambientColor.set(.07,.09,.10);}
  const labels={
  'emporium':['EMPORIUM','DRY GOODS · FANCY GOODS'],'emporium-country':['COUNTRY GOODS','EMPORIUM · STATIONERY'],'emporium-flower':['EMPORIUM','BANGLES & BEADS'],
  'walts':["WALT'S",'AN AMERICAN RESTAURANT'],'lillys':["LILLY'S BOUTIQUE",'HOME COLLECTION'],'disney-co':['DISNEY & CO.','TOYS · DOLLS · NOVELTIES'],'caseys':["CASEY'S CORNER",'AMERICAN BALLPARK CLASSICS'],
@@ -121,7 +126,8 @@ export function buildMainStreetFacades(scene,shadows,{enhancedArchitecture=false
  // Flat outward-facing geometry with an explicit normal; layers sit just in
  // front of the opaque structural wall, never behind a hole into the shops.
  function polygon(f,k,hue,points,d,uvFunc=null){const b=bucket(k),start=b.p.length/3,minU=Math.min(...points.map(p=>p[0])),maxU=Math.max(...points.map(p=>p[0])),minY=Math.min(...points.map(p=>p[1])),maxY=Math.max(...points.map(p=>p[1]));
-  for(const [u,y] of points){const p=f.at(u,y,d);b.p.push(...p);b.n.push(f.s,0,f.c);const uv=uvFunc?uvFunc(u,y):[(maxU-u)/Math.max(.001,maxU-minU),(y-minY)/Math.max(.001,maxY-minY)];b.uv.push(...uv);addColor(b,hue);}
+  const center=f.at((minU+maxU)/2,(minY+maxY)/2,d),variant=authentic&&k==='glass'?glazingVariant(center[0],center[2],center[1]):0;
+  for(const [u,y] of points){const p=f.at(u,y,d);b.p.push(...p);b.n.push(f.s,0,f.c);let uv=uvFunc?uvFunc(u,y):[(maxU-u)/Math.max(.001,maxU-minU),(y-minY)/Math.max(.001,maxY-minY)];if(authentic&&k==='glass')uv=glazingUV(...uv,variant,authentic.size);b.uv.push(...uv);addColor(b,authentic&&k==='glass'?'#e1e9e8':hue);}
   // Clockwise according to Babylon's left-handed front normals.
   for(let j=1;j+1<points.length;j++)b.i.push(start,start+j+1,start+j);
  }
@@ -366,6 +372,6 @@ export function buildMainStreetFacades(scene,shadows,{enhancedArchitecture=false
   vertices+=b.p.length/3;triangles+=b.i.length/3;if(shadows&&['roof','brick','paint','stone'].includes(b.k))shadows.addShadowCaster(m);
   for(let j=0;j<b.p.length;j+=3){bounds.minX=Math.min(bounds.minX,b.p[j]);bounds.maxX=Math.max(bounds.maxX,b.p[j]);bounds.minZ=Math.min(bounds.minZ,b.p[j+2]);bounds.maxZ=Math.max(bounds.maxZ,b.p[j+2]);}
  }
- root.metadata={authored:true,detailPass:enhancedArchitecture?4:3,architecture:architecture?.counts??null,authoredSurfaceDetail:true,authoredWindowThemes:Object.keys(themes).length,facades:mainStreetBuildings.length,openShopfronts:4,scenic3DDisplays:1,groundFloorScale:1.50,closedInteriors:true,staticBatches:groups.size,vertices,triangles,bounds,streetCrossing:'Flower/Market Street'};
+ root.metadata={authored:true,detailPass:enhancedArchitecture?4:3,architecture:architecture?.counts??null,authoredVictorianMaterials:richMaterials,authoredSurfaceDetail:true,authoredWindowThemes:Object.keys(themes).length,facades:mainStreetBuildings.length,openShopfronts:4,scenic3DDisplays:1,groundFloorScale:1.50,closedInteriors:true,staticBatches:groups.size,vertices,triangles,bounds,streetCrossing:'Flower/Market Street'};
  return root;
 }
