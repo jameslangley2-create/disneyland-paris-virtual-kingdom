@@ -41,10 +41,7 @@ export function buildAdventureIsleVista({B,scene,root,g,lamps,compact,materials,
  // only the outer edges merge into the backing rock. No separate bright
  // stones sitting on the face. Weathered angular hanging teeth form the
  // natural broken roof of the cavern mouth, like eroded stalactites.
- for(const side of [-1,1]){
-  g.ell("jRock",cx+side*5.38,6.05,fz+1.17,2.75,2.7,3.0);
-  g.ell("jCliff",cx+side*3.15,2.90,fz+1.18,2.95,1.55,2.70);
- }
+ // The face's edge is joined directly to the surrounding crags; no detached cheek or jaw ornaments.
  const tp=[],ti=[],tu=[],tc=[];
  for(let i=0;i<7;i++){
   const local=(i-3)*.87,x=cx+local,top=5.48+.11*Math.cos(i*1.42),height=.79+r()*.35,w=.58+r()*.23,z=fz-.08+.06*Math.abs(i-3),base=tp.length/3;
