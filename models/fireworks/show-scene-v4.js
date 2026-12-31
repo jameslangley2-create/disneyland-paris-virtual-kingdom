@@ -8,9 +8,9 @@ export {preloadNightCastle};
 // the particle input layer remains the original deterministic 2D game.
 export const SHOW_VISTAS=Object.freeze([
  {name:'Fantasyland · Castle court',pos:[10,6.4,20],aim:[10,10.2,44]},
- {name:'Adventureland · Jungle falls',pos:[0,5.3,-30],aim:[0,23,48]},
- {name:'Discoveryland · Space Mountain',pos:[0,5.0,-27],aim:[0,23,45]},
- {name:'Frontierland · Big Thunder Mountain',pos:[0,5.35,-34],aim:[0,24,49]},
+ {name:'Adventureland · Jungle falls',pos:[0,5.3,-23],aim:[0,23,48]},
+ {name:'Discoveryland · Space Mountain',pos:[5.3,5.0,-18],aim:[2.2,22,45]},
+ {name:'Frontierland · Big Thunder Mountain',pos:[0,5.35,-25],aim:[0,25,49]},
  {name:'Grand finale · Castle balcony',pos:[0,9,-14],aim:[0,19,44]}
 ]);
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
@@ -113,15 +113,21 @@ export function createFireworksShowScene(canvas,{B=globalThis.BABYLON,compact=fa
  // stars and broad drifting clouds. No per-frame texture upload.
  const defaultSky=['#02071c','#0d1943','#252a59','#483558','#63415b'],skyTextures={};
  function makeSky(name,palette,seed){
-  const tx=new B.DynamicTexture('fw-v4-night-sky-'+name,{width:512,height:256},scene,false),c=tx.getContext(),g=c.createLinearGradient(0,0,0,256),stops=[0,.43,.64,.82,1];
+  const tx=new B.DynamicTexture('fw-v4-night-sky-'+name,{width:512,height:256},scene,false),c=tx.getContext(),g=c.createLinearGradient(0,0,0,256),stops=name==='default'?[0,.43,.64,.82,1]:[0,.33,.60,.82,1];
   for(let i=0;i<stops.length;i++)g.addColorStop(stops[i],palette[i]);c.fillStyle=g;c.fillRect(0,0,512,256);
   let q=seed;const random=()=>((q=Math.imul(q,1664525)+1013904223>>>0)/4294967296);
   const tint=name==='2'?'rgba(210,117,112,.08)':name==='1'?'rgba(88,154,169,.10)':'rgba(97,124,186,.105)';
   for(let i=0;i<19;i++){const x=random()*512,y=59+random()*95,rw=40+random()*85,haze=c.createRadialGradient(x,y,0,x,y,rw);haze.addColorStop(0,tint);haze.addColorStop(1,'rgba(38,59,123,0)');c.save();c.translate(x,y);c.scale(1,.14+random()*.11);c.translate(-x,-y);c.fillStyle=haze;c.fillRect(x-rw,y-rw,rw*2,rw*2);c.restore();}
   tx.update(false);return tx;
  }
- skyTextures[0]=makeSky('default',defaultSky,81029);skyTextures[4]=skyTextures[0];for(const [index,palette] of Object.entries(LAND_SKIES))skyTextures[index]=makeSky(index,palette,81231+Number(index)*17);
+ skyTextures[0]=makeSky('default',defaultSky,81029);skyTextures[4]=skyTextures[0];for(const [index,palette] of Object.entries(LAND_SKIES)){const tx=makeSky(index,palette,81231+Number(index)*17);tx.vScale=-1;tx.vOffset=1;skyTextures[index]=tx;}
  const sky=B.MeshBuilder.CreateSphere('fw-night-sky-dome',{diameter:410,segments:12,sideOrientation:B.Mesh.BACKSIDE},scene);const skyMat=new B.StandardMaterial('fw-night-sky-mat',scene);skyMat.diffuseTexture=skyTextures[0];skyMat.emissiveColor.set(1,1,1);skyMat.disableLighting=true;skyMat.backFaceCulling=false;sky.material=skyMat;sky.infiniteDistance=true;sky.applyFog=false;sky.isPickable=false;
+ // Distinct land sunsets sit on a camera-relative distant plane, behind all
+ // world geometry. This keeps the warm horizon/gradient correctly framed
+ // on portrait as well as widescreen without modifying the original dome
+ // sky used for the castle and balcony. The texture is original procedural.
+ const landSky=B.MeshBuilder.CreatePlane('fw-v4-land-sky',{size:1,sideOrientation:B.Mesh.DOUBLESIDE},scene);landSky.parent=cam;landSky.position.set(0,0,180);landSky.applyFog=false;landSky.isPickable=false;const landSkyMat=new B.StandardMaterial('fw-v4-land-sky-material',scene);landSkyMat.disableLighting=true;landSkyMat.backFaceCulling=false;landSkyMat.diffuseColor.set(1,1,1);landSkyMat.emissiveColor.set(1,1,1);landSky.material=landSkyMat;landSky.setEnabled(false);let skyVisible=true;
+ function setSkyVisible(show){skyVisible=!!show;const middle=!!LAND_PALETTES[current];sky.setEnabled(show&&!middle);landSky.setEnabled(show&&middle);}
  const moon=new B.HemisphericLight('night-ambient',new V(-.2,1,-.4),scene);moon.diffuse.set(.54,.61,1);moon.groundColor.set(.25,.19,.37);moon.intensity=.82;
  const pink=new B.PointLight('castle-rose-uplight',new V(10,4,31),scene);pink.diffuse.set(1,.24,.51);pink.intensity=2.3;pink.range=35;
  const blue=new B.PointLight('castle-blue-uplight',new V(21,7,39),scene);blue.diffuse.set(.28,.42,1);blue.intensity=1.8;blue.range=35;pink.includedOnlyMeshes=fallbackCastleRoot.getChildMeshes();blue.includedOnlyMeshes=fallbackCastleRoot.getChildMeshes();const townLight=new B.PointLight('fw-warm-town-lanterns',new V(-7,5,27),scene);townLight.diffuse.set(.98,.66,.35);townLight.intensity=1.02;townLight.range=31;townLight.includedOnlyMeshes=[...parkRoot.getChildMeshes(),...courtFrontages.getChildMeshes(),...carouselRoot.getChildMeshes()];
@@ -135,7 +141,7 @@ export function createFireworksShowScene(canvas,{B=globalThis.BABYLON,compact=fa
   cam.position.set(...v.pos);const aim=[...v.aim];let vertical=.87;
   if(portrait){cam.fovMode=B.Camera.FOVMODE_HORIZONTAL_FIXED;cam.fov=index===4?.95:.88;vertical=2*Math.atan(Math.tan(cam.fov/2)/aspect);if(index===4)aim[1]=22.2;}
   else{cam.fovMode=B.Camera.FOVMODE_VERTICAL_FIXED;cam.fov=vertical;}
-  cam.setTarget(new V(...aim));const t=Math.tan(vertical/2)/Math.tan(.87/2);balcony.scaling.x=clamp(aspect*t/1.45,.45,2.05);balcony.scaling.y=t;
+  cam.setTarget(new V(...aim));const skyH=2*180*Math.tan(vertical/2)*1.01;landSky.scaling.set(skyH*aspect,skyH,1);const t=Math.tan(vertical/2)/Math.tan(.87/2);balcony.scaling.x=clamp(aspect*t/1.45,.45,2.05);balcony.scaling.y=t;
  }
  function resize(w,h){if(disposed||w<1||h<1)return;if(w===stageWidth&&h===stageHeight)return;stageWidth=w;stageHeight=h;engine.resize();frameView(Math.max(0,current));renderedAt=-Infinity;}
  function selectStage(index){
@@ -143,7 +149,7 @@ export function createFireworksShowScene(canvas,{B=globalThis.BABYLON,compact=fa
   parkRoot.setEnabled(panorama);courtFrontages.setEnabled(index===4);if(!fallbackCastleRoot.isDisposed())fallbackCastleRoot.setEnabled(panorama);if(detailedCastle&&!detailedCastle.isDisposed())detailedCastle.setEnabled(panorama);
   if(!carouselRoot.isDisposed())carouselRoot.setEnabled(panorama);if(authoredCarousel&&!authoredCarousel.root.isDisposed())authoredCarousel.root.setEnabled(panorama);
   pink.setEnabled(panorama);blue.setEnabled(panorama);townLight.setEnabled(panorama);balconyFill.setEnabled(index===4);balcony.setEnabled(index===4);
-  lands.setStage(index);skyMat.diffuseTexture=skyTextures[index];
+  lands.setStage(index);skyMat.diffuseTexture=skyTextures[index];landSkyMat.diffuseTexture=skyTextures[index];setSkyVisible(skyVisible);
   const pal=LAND_PALETTES[index];if(pal){moon.diffuse.set(...pal.moon);moon.groundColor.set(...pal.ground);scene.fogColor.set(...pal.fog);scene.fogDensity=.0045;scene.clearColor.set(...pal.fog,captureMode?0:1);scene.ambientColor.set(.21,.23,.28);}
   else{moon.diffuse.set(.54,.61,1);moon.groundColor.set(.25,.19,.37);scene.fogColor.set(.085,.09,.18);scene.fogDensity=.007;scene.clearColor.set(.016,.028,.065,captureMode?0:1);scene.ambientColor.set(.18,.20,.32);}
  }
@@ -162,5 +168,6 @@ export function createFireworksShowScene(canvas,{B=globalThis.BABYLON,compact=fa
  function project(v,w,h){return V.Project(v,B.Matrix.Identity(),scene.getTransformMatrix(),new B.Viewport(0,0,w,h));}
  function glows(w,h){const list=lands.lampPoints[current]||lamps;return list.filter(p=>current!==0||!p.hiddenInCourt).map(p=>project(p,w,h)).filter(p=>p.z>0&&p.z<1&&p.x>=0&&p.x<w&&p.y>=h*.48&&p.y<h&&(current!==4||(p.x>w*.085&&p.x<w*.915&&p.y<h*.88))).map((p,i)=>({x:p.x,y:p.y,r:i<3?6.5:3.8}));}
  function waterfallClips(w,h){return (lands.fallBounds[current]||[]).map(({a,b})=>[new V(a.x,b.y,b.z),new V(b.x,b.y,b.z),new V(b.x,a.y,a.z),new V(a.x,a.y,a.z)].map(p=>project(p,w,h)).map(p=>({x:clamp(p.x/w,0,1),y:clamp(p.y/h,0,1)})));}
- return {scene,engine,cam,resize,render,glows,waterfallClips,ready,getStats(){return {software,qualityLevel,renderCostMs:Math.round(renderCost*10)/10,park:stats,lands:lands.stats(),castle:detailedCastle?.metadata||fallbackCastleRoot.metadata,balcony:balcony.metadata,carousel:authoredCarousel?.root.metadata||carouselRoot.metadata};},dispose(){if(disposed)return;disposed=true;scene.dispose();engine.dispose();}};
+ function riverClip(w,h){return (lands.riverBounds[current]||[]).map(p=>project(p,w,h)).map(p=>({x:clamp(p.x/w,0,1),y:clamp(p.y/h,0,1)}));}
+ return {scene,engine,cam,resize,render,glows,waterfallClips,riverClip,setSkyVisible,ready,getStats(){return {software,qualityLevel,renderCostMs:Math.round(renderCost*10)/10,park:stats,lands:lands.stats(),castle:detailedCastle?.metadata||fallbackCastleRoot.metadata,balcony:balcony.metadata,carousel:authoredCarousel?.root.metadata||carouselRoot.metadata};},dispose(){if(disposed)return;disposed=true;scene.dispose();engine.dispose();}};
 }
