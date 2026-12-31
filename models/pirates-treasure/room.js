@@ -10,43 +10,55 @@ export function buildPiratesTreasureRoom(scene,{onChest=()=>{},onExit=()=>{}}={}
  const root=new B.TransformNode("pirates-treasure-room",scene);root.position.x=piratesRoom.x;
  const staticParts=new Map(),ownedMaterials=[],ownedTextures=[],compact=isLowMemoryScene(scene)||!!globalThis.window?.matchMedia?.("(pointer: coarse)")?.matches||scene.getEngine().getCaps().maxTextureSize<2048;
  function mat(name,col,spec=.13,em=0){const m=new B.StandardMaterial("pirate-"+name,scene);m.diffuseColor=B.Color3.FromHexString(col);m.specularColor.set(spec,spec,spec);m.specularPower=36;m.emissiveColor=m.diffuseColor.scale(em);m.maxSimultaneousLights=4;ownedMaterials.push(m);return m;}
- const limestone=mat("stone","#837a68",.07),stoneEdge=mat("edge","#9a8d71",.10),rock=[mat("rock-dark","#63707a",.09,.04),mat("rock-blue","#647c8a",.06,.055),mat("rock-grey","#827f7d",.05,.04),mat("rock-shadow","#505e67",.07,.05)];
- const cavern=mat("cavern-shell","#78878b",.12,.065);
- const wood=mat("chest-wood","#905b38",.12,.02),woodLight=mat("mahogany","#bb8153",.13,.02),dark=mat("timber","#493225",.08,.03),gold=mat("gilded-brass","#b79152",.38,.035),goldLight=mat("gilt-highlight","#dfb66b",.51,.065),black=mat("iron","#293235",.26,.015),blue=mat("galleon","#305064",.12,.04),hull=mat("hull","#6a4933",.13,.04),sail=mat("sail","#cbbb9b",.06,.035),rope=mat("hemp","#b59b71",.055,.025),water=mat("lagoon","#a8d4d0",.58,.14),amber=mat("lantern-glow","#ffbf71",.20,.95),cyan=mat("waterglow","#2b8392",.32,.45),red=mat("banner","#7b3231",.055,.035);
+ const limestone=mat("stone","#a99b82",.07,.035),stoneEdge=mat("edge","#b4a184",.10,.035),rock=[mat("rock-dark","#63707a",.09,.04),mat("rock-blue","#647c8a",.06,.055),mat("rock-grey","#827f7d",.05,.04),mat("rock-shadow","#505e67",.07,.05)];
+ const cavern=mat("cavern-shell","#8b8e89",.095,.048);
+ const wood=mat("chest-wood","#905b38",.12,.02),woodLight=mat("mahogany","#bb8153",.13,.02),dark=mat("timber","#493225",.08,.03),gold=mat("gilded-brass","#c9a267",.38,.065),goldLight=mat("gilt-highlight","#e6c77b",.51,.075),black=mat("iron","#293235",.26,.015),blue=mat("galleon","#305064",.12,.04),hull=mat("hull","#6a4933",.13,.04),sail=mat("sail","#cbbb9b",.06,.035),rope=mat("hemp","#b59b71",.055,.025),water=mat("lagoon","#a8d4d0",.58,.14),amber=mat("lantern-glow","#f6b66c",.20,.79),cyan=mat("waterglow","#2b8392",.32,.45),red=mat("banner","#7b3231",.055,.035),velvet=mat("chest-lining","#642821",.05,.055),gemTeal=mat("treasure-turquoise","#219ca8",.61,.12),gemRuby=mat("treasure-ruby","#9f344d",.61,.10),windowGlow=mat("stern-luminous-glass","#d59a5c",.24,.43);
  function texture(name,w,h,draw){const scale=compact?Math.min(1,320/Math.max(w,h)):1,W=Math.max(16,Math.round(w*scale)),H=Math.max(16,Math.round(h*scale)),t=new B.DynamicTexture("pirate-"+name,{width:W,height:H},scene,true);const c=t.getContext();c.save();c.scale(W/w,H/h);draw(c,w,h);c.restore();t.update();t.anisotropicFilteringLevel=compact?1:4;ownedTextures.push(t);return t;}
  const maps=createPiratesSurfaceMaps(scene,{compact,track:t=>ownedTextures.push(t)});
  // The grey-blue mineral atlas is shared with the sculpted cavern. Aged
  // oak, rubbed brass and canvas avoid the old uniformly saturated orange.
- for(const m of [cavern,...rock,stoneEdge,limestone])applyPiratesMap(m,maps.rock);
+ for(const m of [cavern,...rock])applyPiratesMap(m,maps.rock);
+ for(const m of [stoneEdge,limestone])applyPiratesMap(m,maps.stone);
  for(const m of [wood,woodLight,dark,hull,blue])applyPiratesMap(m,maps.wood);
  for(const m of [gold,goldLight,black])applyPiratesMap(m,maps.metal);
- for(const m of [sail,rope,red])applyPiratesMap(m,maps.sail);
+ for(const m of [sail,rope,red,velvet])applyPiratesMap(m,maps.sail);sail.twoSidedLighting=true;sail.emissiveColor.set(.10,.085,.056);
+ gemTeal.specularPower=gemRuby.specularPower=95;windowGlow.specularPower=70;
  gold.specularPower=68;goldLight.specularPower=82;black.specularPower=55;
  const floorTex=texture("flagstone",512,512,(c,w,h)=>{
   c.fillStyle="#443f39";c.fillRect(0,0,w,h);const r=randFactory(85),cols=6,rows=6,W=w/cols,H=h/rows;
   for(let row=-1;row<=rows;row++)for(let col=-1;col<=cols;col++){
-   const x=col*W+(row%2?W/2:0),y=row*H,gap=2.5,shade=99+r()*36,points=[[x+gap+5+r()*7,y+gap],[x+W-gap-5-r()*6,y+gap],[x+W-gap,y+gap+8+r()*5],[x+W-gap,y+H-gap-6-r()*6],[x+W-gap-6-r()*7,y+H-gap],[x+gap+8+r()*5,y+H-gap],[x+gap,y+H-gap-8-r()*7],[x+gap,y+gap+8+r()*7]];
+   const x=col*W+(row%2?W/2:0),y=row*H,gap=1.45,shade=107+r()*34,points=[[x+gap+5+r()*7,y+gap],[x+W-gap-5-r()*6,y+gap],[x+W-gap,y+gap+8+r()*5],[x+W-gap,y+H-gap-6-r()*6],[x+W-gap-6-r()*7,y+H-gap],[x+gap+8+r()*5,y+H-gap],[x+gap,y+H-gap-8-r()*7],[x+gap,y+gap+8+r()*7]];
    const trace=()=>{c.beginPath();c.moveTo(...points[0]);for(const q of points.slice(1))c.lineTo(...q);c.closePath();};
-   const grd=c.createLinearGradient(x,y,x+W,y+H);grd.addColorStop(0,`rgb(${shade+31},${shade+25},${shade+14})`);grd.addColorStop(.45,`rgb(${shade+10},${shade+7},${shade-2})`);grd.addColorStop(1,`rgb(${shade-6},${shade-4},${shade-9})`);
-   trace();c.fillStyle=grd;c.fill();c.strokeStyle="#37332d";c.lineWidth=2.2;c.stroke();
+   const grd=c.createLinearGradient(x,y,x+W,y+H);grd.addColorStop(0,`rgb(${shade+33},${shade+24},${shade+11})`);grd.addColorStop(.45,`rgb(${shade+14},${shade+6},${shade-4})`);grd.addColorStop(1,`rgb(${shade-3},${shade-7},${shade-15})`);
+   trace();c.fillStyle=grd;c.fill();c.strokeStyle="#555044";c.lineWidth=1.25;c.stroke();
    c.save();trace();c.clip();for(let j=0;j<90;j++){c.fillStyle=r()>.47?"#ead8be18":"#251e221d";const qx=x+r()*W,qy=y+r()*H;c.fillRect(qx,qy,.8+r()*4,.7+r()*3);}
    for(let j=0;j<2;j++){const qx=x+8+r()*(W-16),qy=y+8+r()*(H-16);c.strokeStyle="#3c332b2f";c.lineWidth=.75;c.beginPath();c.moveTo(qx,qy);c.lineTo(qx+4+r()*13,qy+2+r()*11);c.lineTo(qx+18+r()*7,qy+5-r()*9);c.stroke();}
    c.restore();c.strokeStyle="#ccb9926d";c.lineWidth=1.2;c.beginPath();c.moveTo(...points[7]);c.lineTo(...points[0]);c.lineTo(...points[1]);c.stroke();
   }
  });floorTex.uScale=5;floorTex.vScale=5;floorTex.wrapU=floorTex.wrapV=B.Texture.WRAP_ADDRESSMODE;
- const floorMat=mat("flags","#e2d6bd",.09,.085);floorMat.diffuseTexture=floorTex;floorMat.backFaceCulling=false;floorMat.emissiveColor.set(.11,.09,.063);
+ const floorMat=mat("flags","#f0d9bd",.09,.09);floorMat.diffuseTexture=floorTex;floorMat.backFaceCulling=false;floorMat.emissiveColor.set(.135,.091,.052);
  const waterTex=maps.water.diffuse;applyPiratesMap(water,maps.water,4.5);water.backFaceCulling=false;water.emissiveColor.set(.028,.095,.105);water.specularPower=86;
  function add(mesh,x,y,z,material,parent=root,batch=false){mesh.parent=parent;mesh.position.set(x,y,z);mesh.material=material;mesh.isPickable=false;mesh.receiveShadows=false;if(batch&&parent===root){if(!staticParts.has(material))staticParts.set(material,[]);staticParts.get(material).push(mesh);}return mesh;}
  const box=(name,x,y,z,w,h,d,m,parent=root,batch=true)=>add(M.CreateBox(name,{width:w,height:h,depth:d},scene),x,y,z,m,parent,batch);
  // True chamfered casing for the chest and plinth details, close to the
  // same original silhouette. Normal direction is verified from its centroid.
  function chamfer(name,x,y,z,w,h,d,r,m,parent=root,batch=true){
-  const W=w/2,H=h/2,D=d/2,rad=Math.max(.003,Math.min(r,W*.42,H*.42,D*.42)),p=[],idx=[],uv=[],norm=[];
-  for(const [Y,off] of [[-H,rad],[-H+rad,0],[H-rad,0],[H,rad]]){const A=W-off,C=D-off,R=Math.max(.002,rad-off*.54);for(const [X,Z] of [[-A+R,-C],[A-R,-C],[A,-C+R],[A,C-R],[A-R,C],[-A+R,C],[-A,C-R],[-A,-C+R]])p.push(X,Y,Z);}
-  for(let k=0;k<3;k++)for(let j=0;j<8;j++){const a=k*8+j,b=k*8+(j+1)%8;idx.push(a,b,a+8,b,b+8,a+8);}
-  for(let j=1;j<7;j++){idx.push(0,j,j+1,24,24+j+1,24+j);}
-  B.VertexData.ComputeNormals(p,idx,norm);let dot=0;for(let j=0;j<p.length;j++)dot+=p[j]*norm[j];if(dot<0){for(let j=0;j<idx.length;j+=3)[idx[j+1],idx[j+2]]=[idx[j+2],idx[j+1]];B.VertexData.ComputeNormals(p,idx,norm);}
-  for(let j=0;j<p.length;j+=3){const nx=Math.abs(norm[j]),ny=Math.abs(norm[j+1]),nz=Math.abs(norm[j+2]);uv.push(nx>nz&&nx>ny?p[j+2]/d+.5:p[j]/w+.5,ny>nx&&ny>nz?p[j+2]/d+.5:p[j+1]/h+.5);}
+  const W=w/2,H=h/2,D=d/2,rad=Math.max(.003,Math.min(r,W*.42,H*.42,D*.42)),ring=[],faces=[],p=[],idx=[],uv=[],norm=[];
+  for(const [Y,off] of [[-H,rad],[-H+rad,0],[H-rad,0],[H,rad]]){const A=W-off,C=D-off,R=Math.max(.002,rad-off*.54);for(const [X,Z] of [[-A+R,-C],[A-R,-C],[A,-C+R],[A,C-R],[A-R,C],[-A+R,C],[-A,C-R],[-A,-C+R]])ring.push([X,Y,Z]);}
+  for(let k=0;k<3;k++)for(let j=0;j<8;j++){const a=k*8+j,b=k*8+(j+1)%8;faces.push([a,b,b+8,a+8]);}
+  faces.push([0,1,2,3,4,5,6,7],[24,25,26,27,28,29,30,31]);
+  // Each face has a coherent two-dimensional grain projection. Sharing UVs
+  // across unrelated bevel faces caused a giant diagonal seam on the first
+  // actual opened-chest render. Face-local vertices fix it deterministically.
+  for(const ids0 of faces){
+   const ids=ids0.slice(),A=B.Vector3.FromArray(ring[ids[0]]),D0=B.Vector3.FromArray(ring[ids[1]]).subtract(A),E=B.Vector3.FromArray(ring[ids[2]]).subtract(A);
+   let N=B.Vector3.Cross(D0,E).normalize(),center=ids.reduce((q,i)=>q.addInPlace(B.Vector3.FromArray(ring[i])),B.Vector3.Zero()).scale(1/ids.length);
+   if(B.Vector3.Dot(N,center)<0){N.scaleInPlace(-1);ids.reverse();}
+   const base=p.length/3,nx=Math.abs(N.x),ny=Math.abs(N.y),nz=Math.abs(N.z);
+   for(const i of ids){const q=ring[i];p.push(...q);norm.push(N.x,N.y,N.z);uv.push(nx>nz&&nx>ny?q[2]/d+.5:q[0]/w+.5,ny>nx&&ny>nz?q[2]/d+.5:q[1]/h+.5);}
+   for(let j=1;j<ids.length-1;j++)idx.push(base,base+j,base+j+1);
+  }
+  const inferred=[];B.VertexData.ComputeNormals(p,idx,inferred);if(inferred.reduce((a,q,i)=>a+q*norm[i],0)<0)for(let i=0;i<idx.length;i+=3)[idx[i+1],idx[i+2]]=[idx[i+2],idx[i+1]];
   const vd=new B.VertexData();vd.positions=p;vd.indices=idx;vd.normals=norm;vd.uvs=uv;const mesh=new B.Mesh(name,scene);vd.applyToMesh(mesh);return add(mesh,x,y,z,m,parent,batch);
  }
  const cyl=(name,x,y,z,h,b,t,m,n=16,parent=root,batch=true)=>add(M.CreateCylinder(name,{height:h,diameterBottom:b,diameterTop:t,tessellation:n},scene),x,y,z,m,parent,batch);
@@ -78,6 +90,13 @@ export function buildPiratesTreasureRoom(scene,{onChest=()=>{},onExit=()=>{}}={}
  const floor=add(floorMesh,0,.055,0,floorMat,root,false);
  const lagoon=add(M.CreateGround("pirate-lagoon",{width:46,height:46},scene),0,-.65,0,water,root,false);
  for(let i=0;i<44;i++){const a=TAU*i/44;const edge=chamfer("island-stone-rim",Math.sin(a)*13.15,-.23,Math.cos(a)*13.15,1.82,.46,.60,.065,i%3?stoneEdge:limestone);edge.rotation.y=a;}
+ // A flush worn brass inlay follows the existing rope perimeter, not
+ // a raised object/collider. The compass rose remains the centrepiece.
+ {
+  const p=[],n=[],u=[],idx=[],N=compact?80:120;
+  for(let i=0;i<=N;i++){const a=i*TAU/N;for(const r of [12.57,12.65]){p.push(Math.sin(a)*r,.063,Math.cos(a)*r);n.push(0,1,0);u.push(i/N*12,r<12.6?0:1);}if(i<N){const q=i*2;idx.push(q,q+1,q+2,q+1,q+3,q+2);}}
+  const v=new B.VertexData();v.positions=p;v.normals=n;v.uvs=u;v.indices=idx;const ring=new B.Mesh("pirates-worn-brass-perimeter-inlay",scene);v.applyToMesh(ring);gold.backFaceCulling=false;add(ring,0,0,0,gold,root,false);
+ }
  // Compass rose: alternating brass points, concentric gilt inlay.
  const compass=texture("compass",512,512,(c,w,h)=>{
   c.clearRect(0,0,w,h);c.translate(256,256);
@@ -172,8 +191,8 @@ export function buildPiratesTreasureRoom(scene,{onChest=()=>{},onExit=()=>{}}={}
  box("stern-cabin-cornice",0,6.95,3.25,8.20,.24,1.18,gold,ship,false);
  for(let i=-4;i<=4;i++){
    const x=i*.82;chamfer("stern-window-frame",x,5.78,3.77,.73,1.66,.19,.055,gold,ship,false);
-   chamfer("stern-warm-window",x,5.79,3.882,.54,1.37,.075,.025,amber,ship,false);
-   globe("window-arched-crown",x,6.41,3.897,.54,.48,.075,amber,ship,false);
+   chamfer("stern-warm-window",x,5.79,3.882,.54,1.37,.075,.025,windowGlow,ship,false);
+   globe("window-arched-crown",x,6.41,3.897,.54,.48,.075,windowGlow,ship,false);
    box("window-mullion",x,5.79,3.938,.055,1.46,.055,dark,ship,false);box("window-cross",x,5.78,3.942,.56,.057,.055,dark,ship,false);
    for(const dx of [-.36,.36])cyl("stern-baluster",x+dx,4.54,3.90,.70,.12,.09,gold,8,ship,false);
  }
@@ -302,7 +321,12 @@ export function buildPiratesTreasureRoom(scene,{onChest=()=>{},onExit=()=>{}}={}
      for(let j=0;j<=24;j++){let t=Math.PI*j/24;verts.push(side*1.18,.77*Math.sin(t),.77+.77*Math.cos(t));uv.push((1+Math.cos(t))/2,Math.sin(t));if(j>0)indices.push(0,j,j+1);}
      const normals=[];B.VertexData.ComputeNormals(verts,indices,normals);const v=new B.VertexData();v.positions=verts;v.indices=indices;v.normals=normals;v.uvs=uv;const mesh=new B.Mesh("lid-rounded-end",scene);v.applyToMesh(mesh);add(mesh,0,0,0,wood,lid,false);
    }
-   chamfer("lid-undercap",0,.017,.77,2.36,.062,1.53,.016,wood,lid,false);
+   box("lid-undercap",0,.017,.77,2.36,.062,1.53,wood,lid,false);
+   // The red velvet lining only becomes visible after the original hinge
+   // opens; a narrow worn gilded border reads like an old keepsake chest.
+   box("lid-inner-velvet",0,-.027,.77,2.10,.024,1.29,velvet,lid,false);
+   for(const z of [.125,1.415])box("lid-interior-gilt-edge",0,-.042,z,2.15,.018,.044,gold,lid,false);
+   for(const x of [-1.07,1.07])box("lid-interior-gilt-edge",x,-.043,.77,.044,.020,1.29,gold,lid,false);
    for(const x of [-1.09,1.09])for(const t of [.26,1.08,1.90,2.73])globe("lid-band-hammered-stud",x,.807*Math.sin(t),.77+.807*Math.cos(t),.064,.058,.058,goldLight,lid,false);
    for(const x of [-1.02,1.02])chamfer("lid-inner-hinge-plate",x,-.018,.09,.24,.083,.21,.018,black,lid,false);
    const inside=box("chest-treasure-bed",0,1.048,0,2.04,.06,1.23,dark,base,false);inside.isVisible=false;
@@ -312,7 +336,7 @@ export function buildPiratesTreasureRoom(scene,{onChest=()=>{},onExit=()=>{}}={}
    const coins=compact?34:48;
    for(let j=0;j<coins;j++){const a=j*2.399,r=.75*Math.sqrt((j+.9)/coins),X=Math.cos(a)*r*1.24,Z=Math.sin(a)*r*.73,Y=.028+(j%5)*.036;const co=cyl("chest-gold-coin",X,Y,Z,.042,.164+(j%3)*.019,.164+(j%3)*.019,j%4?goldLight:gold,10,lootRoot,false);co.rotation.set(Math.sin(a)*.13,0,Math.cos(a)*.12);}
    for(const [X,Z,H] of [[-.55,-.27,3],[.51,.27,4],[-.18,.25,3]])for(let i=0;i<H;i++)cyl("chest-doubloon-stack",X,.038+i*.04,Z,.035,.21,.21,i%2?gold:goldLight,12,lootRoot,false);
-   for(const [X,Y,Z,R,m] of [[.31,.20,-.10,.16,cyan],[-.39,.14,.15,.13,red],[.04,.19,.27,.11,cyan]]){const gem=add(M.CreatePolyhedron("chest-treasure-jewel",{type:1,size:R},scene),X,Y,Z,m,lootRoot,false);gem.scaling.set(.86,1.1,.86);gem.rotation.y=R*12;}
+   for(const [X,Y,Z,R,m] of [[.31,.20,-.10,.16,gemTeal],[-.39,.14,.15,.13,gemRuby],[.04,.19,.27,.11,gemTeal]]){const gem=add(M.CreatePolyhedron("chest-treasure-jewel",{type:1,size:R},scene),X,Y,Z,m,lootRoot,false);gem.scaling.set(.86,1.1,.86);gem.rotation.y=R*12;}
    lootRoot.setEnabled(false);
    const hit=box("chest-click-target",0,1.24,0,2.72,2.50,1.90,black,actor,false);
    hit.visibility=0;hit.isPickable=true;hit.metadata={piratesChest:c.id};hit.actionManager=new B.ActionManager(scene);hit.actionManager.registerAction(new B.ExecuteCodeAction(B.ActionManager.OnPickTrigger,()=>onChest(c.id)));
@@ -344,7 +368,7 @@ export function buildPiratesTreasureRoom(scene,{onChest=()=>{},onExit=()=>{}}={}
   const g=add(M.CreatePlane("warm-chest-pool",{width:5.25,height:5.25},scene),c.x-piratesRoom.x,.075,c.z+1.58,glowMat,root,false);g.rotation.x=Math.PI/2;
  }
  const lights=[];
- for(const [x,y,z,col,power,range] of [[-9,4.4,1.4,"#ffb96c",1.24,23],[9,4.7,2.3,"#ffc889",1.33,23],[0,9.0,-11.5,"#61c1dc",1.36,31]]){
+ for(const [x,y,z,col,power,range] of [[-9,4.4,1.4,"#ffd19b",1.32,25],[9,4.7,2.3,"#ffca8b",1.42,25],[0,9.0,-11.5,"#91bfce",1.12,31]]){
   const l=new B.PointLight("pirate-room-lamp",new V(x+piratesRoom.x,y,z),scene);l.diffuse=B.Color3.FromHexString(col);l.specular=l.diffuse.scale(.48);l.intensity=power;l.range=range;l.setEnabled(false);lights.push(l);
  }
  let lightingBackup=null,disposed=false;

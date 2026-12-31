@@ -28,9 +28,9 @@ to keep its entire low hull outside the playable island.
 Deterministic geometry totals (NullEngine with real Babylon):
 | | Before (both profiles) | Compact refreshed | Desktop refreshed |
 |---|---:|---:|---:|
-| Child meshes | 292 | 230 | 238 |
-| Vertices | 114,677 | 88,475 | 112,670 |
-| Triangles | 135,352 | 113,060 | 149,380 |
+| Child meshes | 292 | 237 | 245 |
+| Vertices | 114,677 | 103,597 | 127,872 |
+| Triangles | 135,352 | 113,280 | 149,680 |
 
 Tests: `tests/pirates-hero-room.mjs` (two repeated lifetimes per profile,
 exact five original picks/poses, geometry and collision guard, lighting
@@ -38,3 +38,5 @@ and shared-resource preservation), `tests/pirates-room.mjs` (original
 gameplay and account-side rules), and `tests/pirates-hero-visual.cjs`
 (actual Babylon builder, avatar, eye/overhead and opened-lid frames,
 profile-specific resource lifecycle; local browser only).
+
+Actual render review corrected the isolated chamfer UV projections, the closed-lid velvet lining, gemstone/window warmth, and the large natural cavern texture scale. For the shared integrated release, `tests/pirates-room-browser.cjs` exercises the actual Fantasyland portal, player walking, numbered guest chest UI and return, explicitly blocking account/reward traffic. Set `QA_REQUIRE_DISPOSE=1 QA_REQUIRE_LIGHTING=1` once the compact-exit and zone-light-session hooks are integrated.

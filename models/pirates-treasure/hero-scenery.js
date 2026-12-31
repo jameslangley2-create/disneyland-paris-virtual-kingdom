@@ -11,13 +11,19 @@ function sample(kind,u,v,x,y){
  const n=noise(u,v,6,6,13),fine=noise(u,v,37,39,18),mid=noise(u,v,14,13,19),grain=hash(x,y,73),r=noise(u,v,9,4,41);
  let color=[.70,.70,.70],h=.5;
  if(kind==='rock'){
-  const [d,edge,tone]=edges(u+.04*(n-.5),v+.05*(r-.5),9,8,55);
-  const split=Math.pow(Math.max(0,1-edge/.075),2),lip=Math.max(0,1-Math.abs(edge-.10)/.08);
-  const beds=v*6+u*.12+.38*noise(u,v,5,4,82)+.09*Math.sin(TAU*u*3);
+  const [d,edge,tone]=edges(u+.065*(n-.5),v+.09*(r-.5),6,5,55);
+  const split=Math.pow(Math.max(0,1-edge/.067),2)*(.40+.60*mid),lip=Math.max(0,1-Math.abs(edge-.10)/.08);
+  const beds=v*5+.12*Math.sin(TAU*u)+.47*noise(u,v,5,4,82)+.16*Math.sin(TAU*u*3);
   const stratum=Math.pow(.5+.5*Math.sin(TAU*beds),9),vein=Math.pow(.5+.5*Math.cos(TAU*(beds*2.2+mid*.32)),16);
   const pits=Math.pow(Math.max(0,1-d/.16),3),wet=Math.max(0,n-.48)*1.6;
-  const t=clamp(.66+.22*(tone-.5)+.19*(n-.5)+.12*(fine-.5)+.065*(grain-.5)-.30*split-.13*pits+.09*lip+.075*stratum-.11*vein,.28,.91);
-  color=[t*(.85+.07*wet),t*(.96+.06*wet),t*(1.06+.02*wet)];h=.55+.22*(tone-.5)+.16*(mid-.5)-.29*split-.11*pits+.10*stratum-.12*vein;
+  const t=clamp(.66+.22*(tone-.5)+.19*(n-.5)+.12*(fine-.5)+.065*(grain-.5)-.145*split-.09*pits+.07*lip+.08*stratum-.085*vein,.28,.91);
+  color=[t*(.92+.05*wet),t*(.96+.05*wet),t*(1.02+.015*wet)];h=.55+.17*(tone-.5)+.16*(mid-.5)-.15*split-.085*pits+.10*stratum-.10*vein;
+ }else if(kind==='stone'){
+  // Sand-worn limestone on the architectural chest plinths and island
+  // trim: broad granular patches without geological grid seams.
+  const [d,edge]=edges(u+.027*(n-.5),v+.031*(mid-.5),11,10,117),pore=Math.max(0,1-d/.17),fineCrack=Math.pow(Math.max(0,1-edge/.036),2)*(.25+.75*n);
+  const t=clamp(.82+.13*(n-.5)+.10*(mid-.5)+.08*(fine-.5)-.09*pore-.055*fineCrack+.065*(grain-.5),.61,.95);
+  color=[t,t*.96,t*.88];h=.56+.15*(fine-.5)-.09*pore-.06*fineCrack;
  }else if(kind==='wood'){
   // Longitudinal grain bends round low-contrast knots; tile is one piece
   // of oak, not a repeating set of brightly alternating painted boards.
@@ -49,7 +55,7 @@ function sample(kind,u,v,x,y){
 }
 export function createPiratesSurfaceMaps(scene,{compact=false,track=()=>{}}={}){
  const B=BABYLON,maps={};
- for(const kind of ['rock','wood','metal','sail','water']){
+ for(const kind of ['rock','stone','wood','metal','sail','water']){
   const detailed=kind==='rock'||kind==='water'||kind==='wood',w=compact?(detailed?256:128):(detailed?512:256),h=w;
   const px=new Uint8Array(w*h*4),height=new Float32Array(w*h);
   for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x,q=sample(kind,x/w,y/h,x,y);for(let k=0;k<3;k++)px[i*4+k]=Math.round(q[k]*255);px[i*4+3]=255;height[i]=q[3];}
@@ -86,10 +92,10 @@ export function buildPirateCavern(scene,parent,{material,compact=false}={}){
    const y=Y+jitter*(j===0?0:1);
    const angle=a+(.014*Math.sin(a*7+j*.7)+.009*Math.cos(a*19-j*.54))*Math.min(1,R/8);
    points.push(Math.sin(angle)*rr,y,Math.cos(angle)*rr);
-   uv.push(i/n*15,y/2.9+(j%3)*.015);
+   uv.push(i/n*9,y/4.2+(j%3)*.016);
    const vein=.09*Math.sin(a*9+j*.7)+.05*Math.cos(a*18-j*.64)+.07*Math.sin(j*1.9),damp=y<2.75?mix(.76,1,clamp(y/2.75)):.99,
      top=y>10?mix(1,.79,clamp((y-10)/6)):1,lum=clamp((.92+vein)*damp*top,.57,1.12);
-   colors.push(lum*.93,lum,lum*1.03,1);
+   colors.push(lum*.96,lum,lum*1.02,1);
    if(j&&i<n){const q=(j-1)*(n+1)+i,r=q+n+1;if((i+j)%2)indices.push(q,r,q+1,q+1,r,r+1);else indices.push(q,r,r+1,q,r+1,q+1);}
  }
  function mesh(name,positions,indices,uvs,colors){const no=[];B.VertexData.ComputeNormals(positions,indices,no);const vd=new B.VertexData();vd.positions=positions;vd.indices=indices;vd.normals=no;vd.uvs=uvs;vd.colors=colors;const m=new B.Mesh(name,scene);vd.applyToMesh(m);m.parent=parent;m.material=material;m.isPickable=false;m.receiveShadows=false;m.hasVertexAlpha=false;return m;}
@@ -105,7 +111,7 @@ export function buildPirateCavern(scene,parent,{material,compact=false}={}){
    for(let i=0;i<=sides;i++){
     const a=i*TAU/sides+t*twist,wobble=(1+.12*Math.sin(a*3+seed)+.08*Math.cos(a*5+j*.71));
     const X=x+Math.cos(a)*(.07+rx*shape)*wobble+.22*Math.sin(t*2)*Math.sin(seed),Z=z+Math.sin(a)*(.07+rz*shape)*wobble+.20*Math.sin(t*2)*Math.cos(seed);
-    p.push(X,up?y+lo+(hi-lo)*t:y-lo-(hi-lo)*t,Z);u.push(i/sides*1.5,t*2.1);
+    p.push(X,up?y+lo+(hi-lo)*t:y-lo-(hi-lo)*t,Z);u.push(i/sides*1.2,t*1.3);
     const lum=.68+.16*hash(seed,i,17)+.06*Math.sin(j*1.7);c.push(lum*.88,lum,lum*1.07,1);
     if(j&&i<sides){const q=start+(j-1)*(sides+1)+i,r=q+sides+1;ind.push(q,q+1,r,q+1,r+1,r);}
    }
