@@ -1,0 +1,79 @@
+/* Use the same navy, gold and ivory as the park's existing social panel. */
+.vk-trade-launch{width:100%;min-height:44px;font-size:13px}
+.vk-trade-notice{
+ position:absolute;z-index:2;top:max(14px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);
+ width:max-content;max-width:min(360px,calc(100% - 22px));min-height:44px;
+ background:linear-gradient(125deg,#fff0bd,#d9ad5e);color:#15243a;
+ border:1px solid #ffebbd;border-radius:22px;box-shadow:0 5px 20px #010b1d66;
+ padding:9px 18px;font:750 13px/1.3 system-ui,sans-serif;cursor:pointer;pointer-events:auto;touch-action:manipulation
+}
+.vk-social-rooftop .vk-trade-notice{top:calc(62px + env(safe-area-inset-top))}
+.vk-social[data-mode=trade] .vk-social-panel{
+ inset:50% auto auto 50%;transform:translate(-50%,-50%);
+ width:min(534px,calc(100% - 20px));height:min(650px,calc(100% - 152px));
+ background:radial-gradient(ellipse at 85% -15%,#2b4564 0,transparent 55%),linear-gradient(150deg,#172941,#0b1729 85%);
+}
+.vk-social[data-mode=trade] .vk-social-header{padding:13px 17px}
+.vk-social[data-mode=trade] .vk-social-feedback:not(:empty){padding:10px 14px;border-top:1px solid #8c7649}
+.vk-social[data-mode=trade] .vk-social-inline{display:none}
+.vk-trade{display:flex;flex:1;min-height:0;flex-direction:column;color:#fff3d7;line-height:1.4}
+.vk-trade-info,.vk-trade-inventory-head,.vk-trade-footer,.vk-trade-review{display:flex;align-items:center;gap:8px}
+.vk-trade-info{padding:10px 17px;justify-content:space-between;background:#08172880;font-size:14px;border-bottom:1px solid #ffe8a022}
+.vk-trade-clock{color:#f2d38d;font-variant-numeric:tabular-nums;font-weight:700;font-size:13px}
+.vk-trade-body{padding:14px;flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-color:#c3a26966 transparent;touch-action:pan-y}
+.vk-trade-body h3{font:700 14px/1.35 system-ui,sans-serif;margin:0;color:#fff1d6}
+.vk-trade-intro{text-align:center;text-wrap:balance;max-width:310px;margin:0 auto;min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px}
+.vk-trade-intro h3{font:600 21px/1.3 Georgia,serif;color:#ffe4a6}
+.vk-trade-intro p{font-size:14px;margin:0}
+.vk-trade-intro small{font-size:12px;color:#bfcee0}
+.vk-trade-emblem{display:grid;place-items:center;width:68px;height:68px;border-radius:50%;font:400 40px/1 Georgia,serif;color:#ffe4a7;background:linear-gradient(135deg,#2d5173,#122940);border:2px solid #dbb565;box-shadow:inset 0 0 0 4px #14263c,0 7px 24px #050e1e88}
+.vk-trade-pair,.vk-trade-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.vk-trade-column{padding:12px;border-radius:13px;border:1px solid #d7b36b7d;background:#e3c47d0a}
+.vk-trade-column+.vk-trade-column{border-color:#72c6c275;background:#5eb6bb0b}
+.vk-trade-column h3{margin-bottom:4px}
+.vk-trade-choosing,.vk-trade-ready{display:inline-block;font-size:11px;color:#c3d1e0}
+.vk-trade-ready{font-weight:700;color:#94e0bc}
+.vk-trade-ready::before{content:'\2713  ';font-weight:800}
+.vk-trade-empty{margin:12px 0 0;padding:16px 4px;border:1px dashed #8395ae6b;border-radius:8px;text-align:center;color:#b8c5d8;font-size:12px}
+.vk-trade-pin,.vk-trade-pick{display:flex;align-items:center;gap:8px;min-width:0;text-align:left}
+.vk-trade-pin{padding:9px 0 2px;margin-top:7px;border-top:1px solid #dfebff21}
+.vk-trade-art,.vk-trade-art .pin-art{display:block;flex:0 0 42px;width:42px;height:42px;margin:0}
+.vk-trade-art svg,.vk-trade-art img{display:block;width:100%;height:100%;object-fit:contain}
+.vk-trade-detail{display:flex;min-width:0;flex:1;flex-direction:column;gap:3px;overflow-wrap:anywhere;white-space:normal}
+.vk-trade-detail strong{color:#fff6e3;font:650 12px/1.3 system-ui,sans-serif}
+.vk-trade-detail small{color:#bdcde1;font:500 10.5px/1.3 system-ui,sans-serif}
+.vk-trade-tip{font-size:12px;line-height:1.5;margin:13px 1px;color:#cdd9e9}
+.vk-trade-inventory-head{padding:9px 0;justify-content:space-between;border-top:1px solid #e4be7238}
+.vk-trade-inventory-head strong{font-size:12px;color:#efd399}
+.vk-trade-pick{appearance:none;position:relative;min-height:66px;border-radius:10px;border:1px solid #526582;padding:8px;background:#233852;color:#fff3d7;cursor:pointer;touch-action:manipulation}
+.vk-trade-pick:hover:not(:disabled){border-color:#f6d692;background:#2d4665}
+.vk-trade-pick[aria-pressed=true]{background:#423a2e;border-color:#efcc86;box-shadow:inset 0 0 0 1px #e4be7247}
+.vk-trade-mark{color:#ebce91;font-size:16px;flex:0 0 auto}
+.vk-trade-review{cursor:pointer;border-radius:10px;background:#ffffff0b;border:1px solid #91b6d34f;padding:11px;font-size:13px}
+.vk-trade-review input{flex:none;accent-color:#edc979;width:20px;height:20px;margin:0}
+.vk-trade-footer{padding:12px 14px;justify-content:flex-end;border-top:1px solid #e4be724d;background:#0c192a}
+.vk-trade-footer button{min-height:44px;font-size:13px;white-space:normal;line-height:1.2}
+.vk-trade-footer button:first-child:not(:only-child){margin-right:auto}
+@media(max-width:470px){
+ .vk-social[data-mode=trade] .vk-social-panel{width:calc(100% - 12px);height:calc(100% - 150px);max-height:710px}
+ .vk-trade-body{padding:10px}.vk-trade-column{padding:10px}
+ .vk-trade-art,.vk-trade-art .pin-art{width:34px;height:34px;flex-basis:34px}
+ .vk-trade-pair,.vk-trade-grid{gap:6px}.vk-trade-pin,.vk-trade-pick{gap:5px}
+ .vk-trade-footer{gap:6px;padding:10px}.vk-trade-footer button{padding:8px;font-size:12px}
+ .vk-trade-pick{padding:6px}
+}
+@media(max-width:367px){.vk-trade-grid{grid-template-columns:1fr}.vk-trade-pin{flex-direction:column;align-items:flex-start}}
+@media(max-height:510px){
+ .vk-social[data-mode=trade] .vk-social-panel{height:calc(100% - 12px);max-height:none;z-index:4}
+ .vk-social[data-mode=trade] .vk-social-header,.vk-trade-info,.vk-trade-footer{padding:5px 12px}
+ .vk-social[data-mode=trade] .vk-social-kicker{display:none}
+ .vk-trade-emblem{display:none}
+ .vk-trade-footer button{min-height:38px}
+}
+.vk-social[data-mode=trade] .vk-social-panel:has(.vk-trade-review,.vk-trade-intro,.vk-trade-body>.vk-trade-tip:last-child){
+ height:auto;max-height:min(650px,calc(100% - 150px))
+}
+.vk-trade-intro{padding:20px 0}
+@media(max-height:510px){
+ .vk-social[data-mode=trade] .vk-social-panel:has(.vk-trade-review,.vk-trade-intro,.vk-trade-body>.vk-trade-tip:last-child){max-height:calc(100% - 12px)}
+}

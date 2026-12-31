@@ -1,17 +1,19 @@
 // Secure account-only polling transport. The legacy Realtime rollout stays
 // disabled; the database RPC binds every write to auth.uid() and returns only
 // canonical public profiles within the caller's active zone.
+import {normalizeTrade,tradeArguments} from './trade-protocol.js?v=1';
 import {publicNickname} from './multiplayer.js?v=character-master1';
 import {normalizePeerAppearance,createPeerAvatar} from "./peer-avatar.js?v=vintage1-sir1";
 import {terraceSeatAt} from "../models/caseys/terrace-layout.js?v=caseystatue1";
-import {knownRoom,inSocialRoom,maxSocialY,socialGroundY,socialAvatarScale,peerBlocksStep} from "./social-rooms.js?v=portrait7-sir1";
+import {knownRoom,inSocialRoom,maxSocialY,socialGroundY,socialAvatarScale,peerBlocksStep,freeArrival} from "./social-rooms.js?v=rooms2";
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const idOK=v=>typeof v==='string'&&UUID.test(v);
 const finite=n=>typeof n==='number'&&Number.isFinite(n);
 const clamp=(n,a,b)=>Math.min(b,Math.max(a,n));
 const angle=n=>Math.atan2(Math.sin(n),Math.cos(n));
 const outdoorPark=(x,z)=>(x>=-40&&x<=40&&z>=-119.5&&z<=54)||(x>=-78&&x<=-31&&z>=-150&&z<=-93)||(x>=-31&&x<=40&&z>=-132&&z< -119.5);
-const TICK=1400,IDLE=2800,INDOOR=4200,RETRY=3500,TTL=18000;
+// Two updates per 1.4s of walking, above the DB's 600ms write threshold.
+const TICK=700,IDLE=2600,INDOOR=4200,RETRY=3000,TTL=18000;
 export function socialZone(position,gateOpened,visible=true,room=null){
  if(!visible||!position||![position.x,position.y,position.z].every(finite))return null;
  if(room!=null)return knownRoom(room)&&(room==='hotel-lobby'||gateOpened)&&inSocialRoom(position,room)?room:null;
@@ -48,16 +50,21 @@ export function normalizeSocialData(input,zone){
  // use this list to create remote avatars or widen zone-chat scope.
  const directory=[],directorySeen=new Set(),blocked=new Set(friends.filter(f=>f.status==='blocked').map(f=>f.id));
  for(const raw of Array.isArray(input.directory)?input.directory:[]){const p=profile(raw);if(!p||p.id===self.id||blocked.has(p.id)||directorySeen.has(p.id))continue;directorySeen.add(p.id);directory.push(p);}
- return {self,peers,messages,friends,directory};
+ const trading=!!zone&&input.trading===true;
+ const trade=trading?normalizeTrade(input.trade,self,profile,idOK):null;
+ return {self,peers,messages,friends,directory,trading,trade:trade&&!blocked.has(trade.peer.id)?trade:null,
+  profileVersion:Number.isSafeInteger(input.profileVersion)&&input.profileVersion>=0?input.profileVersion:null};
 }
-export function createSocialPresence({client,user,world,onStatus=()=>{},onPeer=()=>{},onData=()=>{},now=()=>performance.now(),rigFactory=createPeerAvatar,compact=!!globalThis.window?.matchMedia?.('(pointer: coarse)')?.matches}={}){
+export function createSocialPresence({client,user,world,roomSync=false,timeoutMs=6500,onStatus=()=>{},onPeer=()=>{},onData=()=>{},now=()=>performance.now(),rigFactory=createPeerAvatar,compact=!!globalThis.window?.matchMedia?.('(pointer: coarse)')?.matches}={}){
  const authorized=!!(client?.rpc&&user?.id);
- const peers=new Map();let latest=null,desired=null,activeScene=null,generation=0,pending=false,destroyed=false,nextAt=-Infinity,lastStatus='',lastData=null,lastSent=null,pendingWave=false,lastWave=-Infinity,lastSuccess=-Infinity,initialized=false;
- function emit(state){const status={state,zone:desired,peers:peers.size};const s=JSON.stringify(status);if(s!==lastStatus){lastStatus=s;try{onStatus(status);}catch(_){}}}
+ const stream=globalThis.crypto?.randomUUID?.();
+ let enhanced=!!(roomSync&&stream),sequence=0,flight=null,arrival=null,tradeBusy=false,connected=false;
+ const peers=new Map();let latest=null,desired=null,activeScene=null,generation=0,destroyed=false,nextAt=-Infinity,lastStatus='',lastData=null,lastSent=null,pendingWave=false,lastWave=-Infinity,lastSuccess=-Infinity,initialized=false;
+ function emit(state){connected=state==='online';const status={state,zone:desired,peers:peers.size};const s=JSON.stringify(status);if(s!==lastStatus){lastStatus=s;try{onStatus(status);}catch(_){}}}
  function deliver(data){lastData=data;try{onData(data);}catch(_){}}
  function disposePeer(p){try{p.rig?.dispose();}catch(_){}p.rig=null;}
  function clearPeers(){for(const p of peers.values())disposePeer(p);peers.clear();}
- function clearVisible(){clearPeers();if(lastData)deliver({...lastData,peers:[],messages:[],directory:[],friends:lastData.friends.map(f=>({...f,online:false}))});}
+ function clearVisible(){clearPeers();if(lastData)deliver({...lastData,trade:null,trading:false,peers:[],messages:[],directory:[],friends:lastData.friends.map(f=>({...f,online:false}))});}
  function receive(data,t){
   const seen=new Set();
   for(const raw of data.peers){seen.add(raw.id);let p=peers.get(raw.id);if(!p){p={id:raw.id,nickname:raw.nickname,look:raw.look,position:{...raw.position},target:raw.position,yaw:raw.yaw,targetYaw:raw.yaw,rig:null,lastSeen:t,waveUntil:raw.wave?t+1650:0};peers.set(p.id,p);}else{
@@ -68,23 +75,65 @@ export function createSocialPresence({client,user,world,onStatus=()=>{},onPeer=(
   for(const [id,p] of peers)if(!seen.has(id)){disposePeer(p);peers.delete(id);}
   deliver(data);
  }
- function rpc(name,args={}){return Promise.resolve().then(()=>client.rpc(name,args));}
- function schedulePoll(frame){
-  if(destroyed||!authorized||pending||(!frame&&!latest))return;
-  const t=now();if(t<nextAt)return;pending=true;const token=generation,sent=latest?{...latest,position:latest.position?{...latest.position}:null}:null,waving=pendingWave;pendingWave=false;
-  const z=sent?.zone??null,position=sent?.position??null;
-  // Avoid heartbeat churn if a player is still creating an avatar; caller
-  // does not start the controller until an account has entered the world.
-  rpc('vk_social_sync',{p_zone:z,p_position:position,p_yaw:sent?.yaw??0,p_wave:waving&&!!z}).then(r=>{
-   if(destroyed||generation!==token)return;
+ // Do not let an unresponsive transport strand subsequent room updates.
+ async function rpc(name,args={},controller=new AbortController()){
+  let timer;
+  const deadline=new Promise((_,reject)=>{
+   controller.signal.addEventListener('abort',()=>reject(Error('Request ended')),{once:true});
+   timer=setTimeout(()=>controller.abort(),timeoutMs);
+  });
+  try{
+   const query=client.rpc(name,args);
+   return await Promise.race([typeof query?.abortSignal==='function'?query.abortSignal(controller.signal):query,deadline]);
+  }finally{clearTimeout(timer);}
+ }
+ function retirePoll(){
+  const prior=flight;flight=null;prior?.abort();
+ }
+ async function schedulePoll(){
+  if(destroyed||!authorized||flight||!latest||now()<nextAt)return;
+  const request=flight=new AbortController(),sent=latest,z=sent.zone;
+  const args={p_zone:z,p_position:sent.position,p_yaw:sent.yaw,p_wave:pendingWave&&!!z};
+  pendingWave=false;
+  try{
+   let r;
+   if(enhanced){
+    r=await rpc('vk_social_room_sync',{...args,p_stream:stream,p_sequence:++sequence},request);
+    if(flight!==request)return;
+    // An older database still supports all existing social features.
+    if(['PGRST202','42883'].includes(r?.error?.code))enhanced=false;
+   }
+   if(!enhanced)r=await rpc('vk_social_sync',args,request);
+   if(destroyed||flight!==request)return;
    if(r?.error)throw r.error;
    const data=normalizeSocialData(r?.data,z);if(!data)throw Error('Invalid social response');
    initialized=true;lastSuccess=now();lastSent=sent;receive(data,lastSuccess);emit(z?'online':'indoors');
-   nextAt=lastSuccess+(z?sent.moving?TICK:IDLE:INDOOR);
-  }).catch(err=>{
-   if(destroyed||generation!==token)return;
-   clearVisible();emit(err?.code==='42501'?'unavailable':'reconnecting');nextAt=now()+RETRY;
-  }).finally(()=>{pending=false;if(!destroyed&&generation!==token){nextAt=-Infinity;schedulePoll(latest);}});
+   const exchanging=data.trade&&data.trade.phase!=='completed';
+   nextAt=lastSuccess+(!z?INDOOR:sent.moving?TICK:exchanging?950:IDLE);
+  }catch(err){
+   if(destroyed||flight!==request)return;
+   const denied=['42501','22023'].includes(err?.code);
+   if(denied||now()-lastSuccess>=TTL)clearVisible();
+   emit(denied?'unavailable':'reconnecting');nextAt=now()+RETRY;
+  }finally{if(flight===request)flight=null;}
+ }
+ async function tradeAction(op,request){
+  if(destroyed||!connected||tradeBusy||!lastData?.trading||now()-lastSuccess>=TTL)return {status:'unavailable'};
+  const args=tradeArguments(op,request,lastData.trade,peers,idOK);
+  if(!args)return {status:'changed'};
+  tradeBusy=true;const token=generation;
+  try{
+   const r=await rpc('vk_pin_trade',args);
+   if(destroyed||token!==generation)return {status:'unavailable'};
+   // Read back the server's complete current terms before re-enabling buttons.
+   // An older heartbeat may have started before the transaction committed.
+   retirePoll();nextAt=-Infinity;await schedulePoll();
+   return !destroyed&&token===generation&&!r?.error&&typeof r?.data?.status==='string'?
+    {status:r.data.status}:{status:'unavailable'};
+  }catch{
+   if(!destroyed&&token===generation)nextAt=-Infinity;
+   return {status:'unknown'};
+  }finally{tradeBusy=false;}
  }
  function animate(frame,t){
   if(!desired||!activeScene||!frame?.position)return;
@@ -97,28 +146,55 @@ export function createSocialPresence({client,user,world,onStatus=()=>{},onPeer=(
    if(!visible.has(p)){disposePeer(p);continue;}
    if(p.rig&&typeof p.rig.highDetail==="boolean"&&p.rig.highDetail!==high.has(p)&&!built)disposePeer(p);
    if(!p.rig){if(p.retryAt>t||built)continue;built=true;try{p.position={...p.target};p.yaw=p.targetYaw;p.rig=rigFactory(activeScene,p.look,()=>{if(!destroyed&&desired&&activeScene&&peers.get(p.id)===p&&p.rig&&now()-p.lastSeen<=TTL&&latest?.position)onPeer({id:p.id,nickname:p.nickname});},{highDetail:high.has(p),groundAt:(x,z)=>socialGroundY(desired,x,z)});p.rig.root.scaling?.setAll?.(socialAvatarScale(desired));}catch(error){console.warn("Peer avatar temporarily unavailable",error);p.retryAt=t+RETRY;continue;}}
+   try{
    const dt=clamp(finite(frame.dt)?frame.dt:1/60,0,.1),factor=1-Math.exp(-dt*5.5),d=Math.hypot(p.target.x-p.position.x,p.target.y-p.position.y,p.target.z-p.position.z);
    if(d>12)p.position={...p.target};else for(const k of ['x','y','z'])p.position[k]+=(p.target[k]-p.position[k])*factor;
    p.yaw+=angle(p.targetYaw-p.yaw)*factor;p.rig.root.position.set(p.position.x,p.position.y,p.position.z);p.rig.root.rotation.y=p.yaw;const chair=desired==="park"?terraceSeatAt(p.target,p.targetYaw):null;if(chair){p.position={...p.target};p.yaw=p.targetYaw;p.rig.root.position.set(p.position.x,p.position.y,p.position.z);p.rig.root.rotation.y=p.yaw;}p.rig.step(dt,chair?false:d>.07,t<p.waveUntil,chair?.height??null);
+   }catch(error){disposePeer(p);p.retryAt=t+RETRY;console.warn('Peer pose unavailable',error);}
   }
  }
  function update(frame={}){
   if(destroyed||!authorized)return;
   const t=now(),zone=socialZone(frame.position,frame.gateOpened,frame.visible!==false,frame.room),position=zone?shortPosition(frame.position,zone):null;
   const z=position&&packetPosition(position,zone)?zone:null,scene=z?(frame.scene||world.scene):null;
-  const moving=!!(z&&lastSent?.position&&Math.hypot(position.x-lastSent.position.x,position.y-lastSent.position.y,position.z-lastSent.position.z)>.15);
+  const moving=!!(z&&z===lastSent?.zone&&lastSent.position&&(
+   Math.hypot(position.x-lastSent.position.x,position.y-lastSent.position.y,position.z-lastSent.position.z)>.1||
+   Math.abs(angle((frame.yaw||0)-lastSent.yaw))>.15));
   latest={zone:z,position:z?position:null,yaw:finite(frame.yaw)?angle(frame.yaw):0,moving};
-  if(z!==desired||scene!==activeScene){desired=z;activeScene=scene;generation++;nextAt=-Infinity;pendingWave=false;clearVisible();emit(z?'connecting':'indoors');}
+  if(z!==desired||scene!==activeScene){
+   retirePoll();desired=z;activeScene=scene;generation++;nextAt=-Infinity;lastSent=null;pendingWave=false;
+   arrival=knownRoom(z)&&frame.moveArrival?{...position,until:t+6500,first:true}:null;
+   clearVisible();emit(z?'connecting':'indoors');
+  }
   if(!initialized&&lastSuccess===-Infinity&&nextAt===-Infinity)emit('connecting');
-  // Wake earlier when walking after an idle heartbeat, but never send each frame.
-  if(moving&&t-lastSuccess>=TICK&&nextAt>t)nextAt=t;
-  schedulePoll(latest);animate(frame,t);
+  if(lastSent?.zone&&t-lastSuccess>=TTL){
+   lastSent=null;clearVisible();emit('reconnecting');
+  }
+  if(arrival&&lastSent?.zone===z&&arrival.poll!==lastSuccess){
+   const origin=arrival;
+   // On simultaneous joins, both initial snapshots can be empty. On a
+   // later snapshot only one of the pair yields. Never reposition a walker.
+   if(!frame.moveArrival||t>origin.until||Math.hypot(position.x-origin.x,position.y-origin.y,position.z-origin.z)>=.05){
+    arrival=null;
+   }else{
+    const overlapping=lastData.peers.some(p=>(origin.first||lastData.self.id>p.id)&&
+     Math.hypot(p.position.x-origin.x,p.position.z-origin.z)<.28&&Math.abs(p.position.y-origin.y)<1.5);
+    origin.first=false;origin.poll=lastSuccess;
+    if(overlapping){
+     const point=freeArrival(z,position,lastData.peers,frame.blocksArrival);
+     if(point){arrival=null;frame.moveArrival(point);}
+    }
+   }
+  }
+  // A failed poll must respect backoff even if the player keeps walking.
+  if(connected&&moving&&t-lastSuccess>=TICK&&nextAt>t)nextAt=t;
+  schedulePoll();animate(frame,t);
  }
  // Use the locally rendered poses and the current room identity, not stale
  // server targets or guests elsewhere. The optional scene is required for the
  // separate rooftop scene. No remote state is ever modified by collision.
  function blocksMove(from,to,{room=null,gateOpened=true,scene=world.scene}={}){
-  if(destroyed||!desired||scene!==activeScene||socialZone(from,gateOpened,true,room)!==desired||socialZone(to,gateOpened,true,room)!==desired)return false;
+  if(destroyed||!connected||!desired||scene!==activeScene||socialZone(from,gateOpened,true,room)!==desired||socialZone(to,gateOpened,true,room)!==desired)return false;
   const t=now(),radius=.70*socialAvatarScale(desired);
   for(const p of peers.values())if(p.rig&&t-p.lastSeen<=TTL&&peerBlocksStep(from,to,p.position,radius))return true;
   return false;
@@ -131,6 +207,6 @@ export function createSocialPresence({client,user,world,onStatus=()=>{},onPeer=(
  function sendChat(text){if(typeof text!=='string'||!text.trim()||text.length>64)return Promise.resolve({status:'invalid'});if(!desired||lastSent?.zone!==desired||now()-lastSuccess>=TTL||JSON.parse(lastStatus||'{}').state!=='online')return Promise.resolve({status:'unavailable'});return action('vk_social_chat',{p_text:text.trim()});}
  function friendAction(id,op){if(!idOK(id)||!['request','accept','decline','remove','block','unblock'].includes(op))return Promise.resolve({status:'invalid'});return action('vk_social_friend',{p_player_id:id,p_action:op});}
  function reportMessage(id){if(!idOK(id))return Promise.resolve({status:'not_found'});return action('vk_social_report',{p_message_id:id});}
- function destroy({leave=false}={}){if(destroyed)return;destroyed=true;generation++;clearPeers();lastData=null;if(leave&&client.auth?.getSession)client.auth.getSession().then(r=>{if(r?.data?.session?.user?.id===user.id)return client.rpc('vk_social_leave',{});}).catch(()=>{});emit('offline');}
- return {update,blocksMove,wave,destroy,sendChat,friendAction,reportMessage,getState:()=>({zone:desired,peers:peers.size,data:lastData,ready:initialized})};
+ function destroy({leave=false}={}){if(destroyed)return;destroyed=true;generation++;retirePoll();clearPeers();lastData=null;if(leave&&client.auth?.getSession)client.auth.getSession().then(r=>{if(r?.data?.session?.user?.id===user.id)return client.rpc('vk_social_leave',{});}).catch(()=>{});emit('offline');}
+ return {update,blocksMove,wave,destroy,tradeAction,sendChat,friendAction,reportMessage,getState:()=>({zone:desired,peers:peers.size,data:lastData,ready:initialized})};
 }
