@@ -1,5 +1,5 @@
 import {SNOW_WHITE_DURATION,SNOW_WHITE_ORIGIN,trackLength,sections,sampleSnowWhite,railSamples} from "./layout.js";
-import {buildSnowWhiteScenery} from "./scenery.js?v=parisactor3";
+import {buildSnowWhiteScenery} from "./scenery.js?v=parisactor4";
 export {SNOW_WHITE_DURATION,SNOW_WHITE_ORIGIN,sections,sampleSnowWhite,trackLength};
 
 // Construction takes place only when the player boards. Synchronous

@@ -1,11 +1,11 @@
 // Procedural, original theatrical scenery and painted animatronic figures.
 // Scene geometry is built once; pieces are batched by material per scene,
 // with a handful of moving figures and effects retained as local nodes.
-import {createRideCharacterFactory} from "./characters.js?v=parisactor3";
-import {createSnowWhiteDetails} from "./details.js?v=parisactor3";
+import {createRideCharacterFactory} from "./characters.js?v=parisactor4";
+import {createSnowWhiteDetails} from "./details.js?v=parisactor4";
 import {sections,laneX} from "./layout.js";
 export function buildSnowWhiteScenery(scene,root,{defer=false}={}){
-  const B=BABYLON,V=B.Vector3,C=B.Color3,TAU=Math.PI*2;
+  const B=BABYLON,V=B.Vector3,C=B.Color3,TAU=Math.PI*2,compact=!!globalThis.window?.matchMedia?.('(pointer: coarse)')?.matches;
   const mats={},createdMaterials=[],createdTextures=[],lights=[],stages=[],effects=[];
   function mat(name,color,emit=.12,spec=.07){
     if(mats[name])return mats[name];
@@ -29,7 +29,7 @@ export function buildSnowWhiteScenery(scene,root,{defer=false}={}){
   // Procedural multiscale pigment noise instead of visible repetitive
   // sine banding. All surfaces remain original lightweight textures.
   function surface(kind){
-    const size=192,pixels=new Uint8Array(size*size*4);
+    const size=compact?128:192,pixels=new Uint8Array(size*size*4);
     const hash=(x,y)=>{const a=Math.sin(x*127.1+y*311.7+17.73)*43758.5453;return a-Math.floor(a);};
     const value=(x,y)=>{const i=Math.floor(x),j=Math.floor(y),u=x-i,v=y-j,a=u*u*(3-2*u),b=v*v*(3-2*v);return (hash(i,j)*(1-a)+hash(i+1,j)*a)*(1-b)+(hash(i,j+1)*(1-a)+hash(i+1,j+1)*a)*b;};
     for(let y=0;y<size;y++)for(let x=0;x<size;x++){
@@ -64,10 +64,10 @@ export function buildSnowWhiteScenery(scene,root,{defer=false}={}){
     const o=mesh(g,m,x,y,z,B.MeshBuilder.CreateBox("snow-box",{width:w,height:h,depth:d},scene));o.rotation.set(0,ry,rz);return o;
   }
   function ell(g,m,x,y,z,w,h,d,rz=0,seg=7){
-    const o=mesh(g,m,x,y,z,B.MeshBuilder.CreateSphere("snow-ell",{diameter:1,segments:Math.max(5,Math.floor(seg*.85))},scene));o.scaling.set(w,h,d);o.rotation.z=rz;return o;
+    const o=mesh(g,m,x,y,z,B.MeshBuilder.CreateSphere("snow-ell",{diameter:1,segments:Math.max(5,Math.floor(seg*(compact?.68:.85)))},scene));o.scaling.set(w,h,d);o.rotation.z=rz;return o;
   }
   function cylinder(g,m,x,y,z,r1,r2,h,rx=0,rz=0,tess=10){
-    const o=mesh(g,m,x,y,z,B.MeshBuilder.CreateCylinder("snow-cylinder",{diameterTop:r1*2,diameterBottom:r2*2,height:h,tessellation:tess},scene));o.rotation.set(rx,0,rz);return o;
+    const o=mesh(g,m,x,y,z,B.MeshBuilder.CreateCylinder("snow-cylinder",{diameterTop:r1*2,diameterBottom:r2*2,height:h,tessellation:compact?Math.max(6,Math.round(tess*.86)):tess},scene));o.rotation.set(rx,0,rz);return o;
   }
   function tube(g,m,points,r=.06,tess=6){
     const p=points.map(a=>new V(...a));return mesh(g,m,0,0,0,B.MeshBuilder.CreateTube("snow-tube",{path:p,radius:r,tessellation:tess,cap:B.Mesh.CAP_ALL},scene));

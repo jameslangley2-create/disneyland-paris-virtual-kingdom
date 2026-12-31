@@ -34,7 +34,7 @@ export function createRideCharacterFactory(scene,{mat,textures,compact=!!globalT
   blue=C('snow-blue','#254876',.17,.08),sleeve=C('snow-sleeve','#3f72ba',.21,.09),red=C('snow-red','#b52b3b',.20,.08),redLit=M('red-glaze','#d43c47',.20,.17),yellow=C('snow-yellow','#efcc65',.22,.075),hem=C('snow-hem','#f0d991',.21,.06),purple=C('queen-purple','#594076',.15,.06),lining=C('red-cape','#733244',.14,.06),darkCape=C('dark-cape','#1e1c2b',.10,.05),steel=M('steel','#b0b0a9',.14,.30),apple=M('apple','#cc3945',.25,.32),leaf=M('leaf','#548b47',.22,.07);
  function build(parent,role,{x=0,y=0,z=0,scale=1,yaw=0,pose='default'}={}){
   const dwarf=role.startsWith('dwarf'),snow=role==='snow',queen=role==='queen',hag=role==='hag',ds=dwarf?dwarfSpec(role):null,key=dwarf?ds[0]:role;const root=new B.TransformNode('snow-sculpt-'+key,S);root.parent=parent;root.position.set(x,y,z);root.rotation.y=yaw;root.scaling.setAll(scale);
-  const buckets=new Map(),quality=compact?(scale<.64?.43:.53):(scale<.64?.59:.78),detail=(n,min=6)=>Math.max(min,Math.round(n*quality));
+  const buckets=new Map(),quality=compact?(scale<.64?.37:.53):(scale<.64?.59:.78),detail=(n,min=6)=>Math.max(min,Math.round(n*quality));
   const node=(name,p,x=0,y=0,z=0)=>{let n=new B.TransformNode('theatrical-'+name,S);n.parent=p;n.position.set(x,y,z);return n;};
   function bucket(p,m){const k=p.uniqueId+':'+m.uniqueId;if(!buckets.has(k))buckets.set(k,{parent:p,mat:m,p:[],i:[],n:[],u:[],c:[]});return buckets.get(k);}
   function append(p,m,d,o=[0,0,0],sc=[1,1,1],q=zero){const b=bucket(p,m),base=b.p.length/3;B.Matrix.FromQuaternionToRef(q,rot);

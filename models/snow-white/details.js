@@ -33,8 +33,8 @@ export function createSnowWhiteDetails(scene,api){
   for(let j=0;j<=6;j++){const t=j/6,ctr=A.add(dir.scale(t*l)).add(up.scale(Math.sin(PI*t)*l*.14)),ww=Math.sin(PI*t)**.65*w;for(let i=0;i<3;i++){let k=i-1,p=ctr.add(side.scale(ww*k)).add(up.scale((i===1?1:0)*w*.15*Math.sin(PI*t)+k*roll));P.push(p.x,p.y,p.z);U.push(i/2,t);}if(j)for(let i=0;i<2;i++){let a=(j-1)*3+i;I.push(a,a+1,a+3,a+3,a+1,a+4);}}
   return raw(g,m,P,I,U);
  }
- function shrub(g,x,y,z,s=.8,palette=[leafA,leafB,leafD]){ell(g,leafD,x,y+.13*s,z,1.44*s,.42*s,1.2*s,0,8);for(let i=0;i<10;i++){let a=i*2.399,r=(i%3+1)/3*s*.56;leaf(g,pick(palette),[x+Math.cos(a)*r,y+.12*s+rand()*.22*s,z+Math.sin(a)*r],[Math.cos(a),.6+rand(),Math.sin(a)],.16*s,.70*s,.028);}}
- function reed(g,x,y,z,s=.8,c=leafA){for(let i=0;i<5;i++){let a=i*TAU/5+rand()*.5;leaf(g,c,[x,y,z],[Math.cos(a)*.46,.85+rand()*.27,Math.sin(a)*.46],.075*s,.90*s,.014);}}
+ function shrub(g,x,y,z,s=.8,palette=[leafA,leafB,leafD]){ell(g,leafD,x,y+.13*s,z,1.44*s,.42*s,1.2*s,0,8);for(let i=0;i<(compact?7:10);i++){let a=i*2.399,r=(i%3+1)/3*s*.56;leaf(g,pick(palette),[x+Math.cos(a)*r,y+.12*s+rand()*.22*s,z+Math.sin(a)*r],[Math.cos(a),.6+rand(),Math.sin(a)],.16*s,.70*s,.028);}}
+ function reed(g,x,y,z,s=.8,c=leafA){for(let i=0;i<(compact?4:5);i++){let a=i*TAU/(compact?4:5)+rand()*.5;leaf(g,c,[x,y,z],[Math.cos(a)*.46,.85+rand()*.27,Math.sin(a)*.46],.075*s,.90*s,.014);}}
  function fern(g,x,y,z,s=.70,palette=[leafA,leafB,leafD]){
   const n=node('woodland-fern',g,x,y,z),count=compact?4:6;
   for(let j=0;j<count;j++){
@@ -47,14 +47,46 @@ export function createSnowWhiteDetails(scene,api){
  }
  function flower(g,x,y,z,r=.10,m=M.roseGlow){tube(g,vine,[[x,y-r,z],[x+.04,y+r*.3,z],[x,y+1.55*r,z]],.012,5);leaf(g,leafA,[x,y,z],[1,.35,0],.44*r,1.25*r);for(let j=0;j<5;j++){let a=j*TAU/5;ell(g,m,x+Math.cos(a)*r*.57,y+r*1.6+Math.sin(a)*r*.48,z,.95*r,.66*r,.42*r,a,7);}ell(g,M.yellow,x,y+1.6*r,z+r*.14,.41*r,.41*r,.41*r,0,7);}
  const artTextures=new Map();
+ // The painted sets already contain richly authored artwork. Use full
+ // resolution on desktop, but keep compact decoded GPU storage beneath
+ // a 768px long edge. A painted canvas is usable immediately during
+ // asynchronous preparation; no staging frame is blank or white.
+ const scenicDimensions={window:[700,700],finale:[1440,960],mirror:[680,1020],peaceful:[1500,750],'finale-edge':[420,960],forest:[1200,800],foliage:[900,600]};
+ function scenicTexture(file,fallback){
+  if(artTextures.has(file))return artTextures.get(file);
+  const url=new URL('./art/'+file+'.webp?v=snowvisual2',import.meta.url).href,alpha=file==='mirror'||file==='foliage',src= scenicDimensions[file];
+  let tx;
+  if(compact&&typeof Image==='function'&&src){
+   const scale=Math.min(1,768/Math.max(...src)),width=Math.round(src[0]*scale),height=Math.round(src[1]*scale);
+   tx=new B.DynamicTexture('snow-compact-scenic-'+file,{width,height},scene,true,B.Texture.TRILINEAR_SAMPLINGMODE);
+   const ctx=tx.getContext(),actual=tx.getSize(),W=actual.width,H=actual.height;
+   tx.hasAlpha=alpha;tx.metadata={snowScenic:true,file,compact:true,width:W,height:H,assetReady:false,sourceWidth:src[0],sourceHeight:src[1]};
+   fallback(ctx,W,H);tx.update(true);
+   let image=new Image(),disposed=false;
+   const release=()=>{if(image){image.onload=null;image.onerror=null;image.removeAttribute?.('src');image=null;}};
+   tx.onDisposeObservable?.addOnce(()=>{disposed=true;release();});
+   image.onload=()=>{
+    if(disposed||scene.isDisposed||!scene.textures.includes(tx)){release();return;}
+    try{ctx.clearRect(0,0,W,H);ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.drawImage(image,0,0,W,H);tx.update(true);tx.metadata.assetReady=true;}
+    catch{fallback(ctx,W,H);tx.update(true);tx.metadata.assetUnavailable=true;}
+    finally{release();}
+   };
+   image.onerror=()=>{if(!disposed&&scene.textures.includes(tx))tx.metadata.assetUnavailable=true;release();};
+   image.src=url;
+  }else{
+   tx=new B.Texture(url,scene,false,true,B.Texture.TRILINEAR_SAMPLINGMODE);tx.hasAlpha=alpha;
+   tx.metadata={snowScenic:true,file,compact:false,sourceWidth:src?.[0],sourceHeight:src?.[1]};
+  }
+  tx.name='snow-original-'+file;tx.wrapU=tx.wrapV=B.Texture.CLAMP_ADDRESSMODE;artTextures.set(file,tx);textures.push(tx);return tx;
+ }
  function painting(g,name,x,y,z,w,h,yaw,fn,base='#263c64'){
   const m=mat('painted-'+name,base,.34,.02);m.backFaceCulling=false;
   if(typeof document!=='undefined'&&!m.diffuseTexture){
    let file=name==='mirror-spirit'?'mirror':name==='blue-woodland-window'?'window':name==='finale-left-painted-palace'?'finale':name.startsWith('finale-wing')?'finale-edge':name.startsWith('finale-')?'peaceful':name.includes('forest')||name.includes('vultures')?'forest':null;
    let tx;
-   if(file){if(artTextures.has(file))tx=artTextures.get(file);else{const url=new URL('./art/'+file+'.webp?v=snowvisual2',import.meta.url).href;tx=new B.Texture(url,scene,false,true,B.Texture.TRILINEAR_SAMPLINGMODE);tx.name='snow-original-'+file;artTextures.set(file,tx);}if(file==='mirror'){tx.hasAlpha=true;m.useAlphaFromDiffuseTexture=true;m.transparencyMode=B.Material.MATERIAL_ALPHABLEND;}}
+   if(file){tx=scenicTexture(file,fn);if(file==='mirror'){tx.hasAlpha=true;m.useAlphaFromDiffuseTexture=true;m.transparencyMode=B.Material.MATERIAL_ALPHABLEND;}}
    else{const W=compact?512:1024,H=compact?320:640;tx=new B.DynamicTexture('scenic-paint-'+name,{width:W,height:H},scene,true);fn(tx.getContext(),W,H);tx.update(true);}
-   tx.wrapU=tx.wrapV=B.Texture.CLAMP_ADDRESSMODE;m.diffuseTexture=tx;m.emissiveTexture=tx;m.diffuseColor=C.Black();m.emissiveColor=C.Black();m.specularColor=C.Black();m.disableLighting=true;textures.push(tx);
+   tx.wrapU=tx.wrapV=B.Texture.CLAMP_ADDRESSMODE;m.diffuseTexture=tx;m.emissiveTexture=tx;m.diffuseColor=C.Black();m.emissiveColor=C.Black();m.specularColor=C.Black();m.disableLighting=true;if(!file)textures.push(tx);
   }
   const o=mesh(g,m,x,y,z,B.MeshBuilder.CreatePlane('painted-scenic-flat',{width:w,height:h,sideOrientation:B.Mesh.DOUBLESIDE},scene));o.rotation.y=yaw;return o;
  }
@@ -62,7 +94,17 @@ export function createSnowWhiteDetails(scene,api){
  function woodlandFlat(g,x,y,z,w,h,yaw=0,flip=false){
   if(typeof document==='undefined')return;
   if(!foliageMat){
-   const url=new URL('./art/foliage.webp?v=snowvisual2',import.meta.url).href,t=new B.Texture(url,scene,false,true,B.Texture.TRILINEAR_SAMPLINGMODE);t.name='snow-woodland-foreground';t.hasAlpha=true;t.wrapU=t.wrapV=B.Texture.CLAMP_ADDRESSMODE;textures.push(t);
+   const t=scenicTexture('foliage',(ctx,W,H)=>{
+    // Original procedural fallback alpha foliage, painted from the lower
+    // layer up. It stays visible if the local decorative artwork fails.
+    ctx.clearRect(0,0,W,H);
+    const colours=['#23443c','#35665a','#478474','#547e51'];
+    for(let j=0;j<4;j++)for(let i=0;i<17;i++){
+      const x=(i+.42*Math.sin(i*8+j))*W/16,y=H*(1-.10*j),len=H*(.18+.08*j+.05*Math.sin(i*2.4)),wid=W*.034;
+      const a=Math.sin(i*2.7+j)*.65,dx=Math.sin(a)*len,dy=-Math.cos(a)*len;
+      ctx.fillStyle=colours[j];ctx.beginPath();ctx.moveTo(x,y);ctx.quadraticCurveTo(x+dx*.45-wid,y+dy*.48,x+dx,y+dy);ctx.quadraticCurveTo(x+dx*.55+wid,y+dy*.55,x,y);ctx.fill();
+    }
+   });t.name='snow-woodland-foreground';
    foliageMat=mat('woodland-cutout','#ffffff',.25,.02);foliageMat.diffuseTexture=t;foliageMat.opacityTexture=t;foliageMat.useAlphaFromDiffuseTexture=true;foliageMat.emissiveTexture=t;foliageMat.emissiveColor.set(.06,.07,.09);foliageMat.alphaCutOff=.36;foliageMat.transparencyMode=B.Material.MATERIAL_ALPHATEST;foliageMat.backFaceCulling=false;foliageMat.twoSidedLighting=true;
   }
   const o=mesh(g,foliageMat,x,y+h*.5,z,B.MeshBuilder.CreatePlane('scenic-woodland-cutout',{width:w,height:h,sideOrientation:B.Mesh.DOUBLESIDE},scene));o.rotation.y=yaw;if(flip){const uv=o.getVerticesData(B.VertexBuffer.UVKind);for(let i=0;i<uv.length;i+=2)uv[i]=1-uv[i];o.setVerticesData(B.VertexBuffer.UVKind,uv);}return o;
@@ -75,7 +117,7 @@ export function createSnowWhiteDetails(scene,api){
   const kind=['boarding','unload','cottage'].includes(id)?'wood':['mirror','dungeon','cauldron','queen-window','vultures'].includes(id)?'stone':id==='finale'?'meadow':id==='mine'?'ore':'forest';
   if(!groundM.has(kind)){
    const colors={wood:'#735038',stone:'#68616f',meadow:'#2d5155',ore:'#4a4b63',forest:'#473c49'},m=mat('ride-ground-'+kind,colors[kind],kind==='meadow'?.20:.12,.055);
-   const N=192,pixels=new Uint8Array(N*N*4),hash=(x,y)=>{const a=Math.sin(x*127.1+y*311.7+23.7)*43758.5453;return a-Math.floor(a);},noise=(x,y)=>{const i=Math.floor(x),j=Math.floor(y),u=x-i,v=y-j,s=u*u*(3-2*u),t=v*v*(3-2*v);return mix(mix(hash(i,j),hash(i+1,j),s),mix(hash(i,j+1),hash(i+1,j+1),s),t);};
+   const N=compact?128:192,pixels=new Uint8Array(N*N*4),hash=(x,y)=>{const a=Math.sin(x*127.1+y*311.7+23.7)*43758.5453;return a-Math.floor(a);},noise=(x,y)=>{const i=Math.floor(x),j=Math.floor(y),u=x-i,v=y-j,s=u*u*(3-2*u),t=v*v*(3-2*v);return mix(mix(hash(i,j),hash(i+1,j),s),mix(hash(i,j+1),hash(i+1,j+1),s),t);};
    for(let y=0;y<N;y++)for(let x=0;x<N;x++){const u=x/N,v=y/N,z=noise(u*7,v*8)*.52+noise(u*24,v*24)*.31+hash(x,y)*.17;let p=.72+.29*z;
     if(kind==='wood'){const row=Math.floor(y/32),yy=y%32,xx=(x+row%2*64)%96;p=(yy<2||xx<2)?.40:.83+.14*noise(u*5,v*35)+.05*(hash(x,y)-.5);}
     if(kind==='stone'){const row=Math.floor(y/48),yy=y%48,xx=(x+(row%2)*32)%64,dist=Math.min(yy,48-yy,xx,64-xx);p=(dist<1.5)?.43:(.70+.20*z+.09*hash(row,Math.floor(xx+row*4)/22))*(dist<4?.83:1);}
@@ -83,7 +125,7 @@ export function createSnowWhiteDetails(scene,api){
    const t=B.RawTexture.CreateRGBATexture(pixels,N,N,scene,true,false,B.Texture.TRILINEAR_SAMPLINGMODE);t.name='snow-floor-'+kind;t.wrapU=t.wrapV=B.Texture.WRAP_ADDRESSMODE;m.diffuseTexture=t;textures.push(t);groundM.set(kind,m);
   }
   const o=mesh(g,groundM.get(kind),0,.004,0,B.MeshBuilder.CreateGround('snow-floor-finished',{width:12.1,height:L-.14,subdivisions:1},scene)),uv=o.getVerticesData(B.VertexBuffer.UVKind);for(let i=0;i<uv.length;i+=2){uv[i]*=kind==='wood'?3:4;uv[i+1]*=L/(kind==='wood'?3:2.8);}o.setVerticesData(B.VertexBuffer.UVKind,uv);
-  if(['mine','forest','cliff','finale','boat','apple'].includes(id))for(let s of [-1,1])for(let z=-L/2+.72;z<L/2;z+=.9){
+  if(['mine','forest','cliff','finale','boat','apple'].includes(id))for(let s of [-1,1])for(let z=-L/2+.72;z<L/2;z+=(compact?1.15:.9)){
    const x=s*(2.45+rand()*.80);rockShape(g,pick(id==='mine'?ore:[stoneC,moss,barkLo]),x,.050,z,.23+rand()*.28,.11+rand()*.10,.28+rand()*.34,rand()*TAU);
    if(id!=='mine')reed(g,s*(2.36+rand()*.23),.017,z+.16,.32+rand()*.28,pick([leafD,leafA,leafC]));
   }
