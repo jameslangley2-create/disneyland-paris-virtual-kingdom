@@ -232,7 +232,7 @@ void main(){vec2 uv=vUV;float v=uv.y-time*.78;float warp=N(vec2(uv.x*5.,v*6.));f
   let x=1+i*30/(compact?6:12),z=Z(x,i%2?1:-1,-.06-rng()*.22);
   k.lily(x,z,.42+rng()*.24,{seed:seed+i,bloom:i%4===0});
  }
- buildOutskirts();bankDetail();buildBankRelief();
+ buildOutskirts();bankDetail();buildBankRelief();groundCover();
  if(name==="temple")buildTemple();
  if(name==="tent")buildCamp();
  if(name==="safari")buildSavanna();
@@ -276,6 +276,9 @@ void main(){vec2 uv=vUV;float v=uv.y-time*.78;float warp=N(vec2(uv.x*5.,v*6.));f
       k.plant(x,z,1.34,{y,seed:seed+i*77,type:i%2?"banana":"monstera",leaves:compact?5:7});
       if(name==="tent")k.flower(x+.3,y,z-.1,.43,{seed:seed+i*85,color:"flowerRed"});
    }
+  }
+  if(name==="tent")for(const x of [-2.2,32.8]){
+    const z=Z(x,-1,5.15),y=Y(x,z);k.elephantEarPlant(x,z,1.42,{y,seed:seed+Math.round(x*19)});k.plant(x+.9,z-.25,1.0,{y:Y(x+.9,z-.25),type:"fern",leaves:compact?4:7,seed:seed+Math.round(x*41)});for(let j=0;j<2;j++)k.flower(x+.32*j,y,z-.22,.40,{color:"flowerRed",seed:seed+j*53});
   }
   if(name!=="temple"){
    // Meandering explorer trail: feathered worn edges blend into the ground.
@@ -325,9 +328,50 @@ void main(){vec2 uv=vUV;float v=uv.y-time*.78;float warp=N(vec2(uv.x*5.,v*6.));f
    }
   }
  }
+ // The game camera can crop/zoom but never rotate or reveal outside the
+ // authoritative full 40m room. Avoid building giant off-screen scenery so
+ // recovered mobile geometry goes into lush leaves visitors actually see.
+ function visibleFrame(x,y,z,rx,ry,rz){
+  const hx=(35/37)*(x-L.length/2)-(12/37)*z,vy=(36/185)*(x-L.length/2)+(.8)*(y-1.1)+(105/185)*z;
+  const ex=(35/37)*rx+(12/37)*rz,ey=(36/185)*rx+.8*ry+(105/185)*rz;
+  return Math.abs(hx)<20+ex+1.3&&Math.abs(vy)<11.25+ey+1.3;
+ }
+ function groundCover(){
+  const batches=new Map(),speciesSlots={temple:{1:[4,16,23],'-1':[8,27]},tent:{1:[4,11,20,23,30],'-1':[7,16,27]},safari:{1:[4,12,16,27],'-1':[8,24,30]}}[name];
+  function leaflet(mt,x,y,z,a,len,width,h){
+   let q=batches.get(mt);if(!q){q={pp:[],uv:[],ix:[],cc:[]};batches.set(mt,q);}
+   let base=q.pp.length/3,dx=Math.cos(a),dz=Math.sin(a),sx=-dz,sz=dx;
+   // Five-to-seven vertex hand-folded leaf. A raised midrib and bent tip
+   // cast natural-facing normals, with real textured leaf veins.
+   const pts=[[x,y,z],[x+dx*len*.32+sx*width*.49,y+h*.49,z+dz*len*.32+sz*width*.49],[x+dx*len*.48,y+h*.82,z+dz*len*.48],[x+dx*len*.32-sx*width*.49,y+h*.44,z+dz*len*.32-sz*width*.49],[x+dx*len*.74+sx*width*.34,y+h*.59,z+dz*len*.74+sz*width*.34],[x+dx*len*.74-sx*width*.34,y+h*.56,z+dz*len*.74-sz*width*.34],[x+dx*len,y+h*.36,z+dz*len]];
+   for(let i=0;i<pts.length;i++){q.pp.push(...pts[i]);const tone=(.83+rng()*.14)+(i===2?.13:0);q.cc.push(tone,tone,tone,1);}
+   q.uv.push(.5,0,1,.33,.5,.5,0,.33,1,.76,0,.76,.5,1);q.ix.push(base,base+2,base+1,base,base+3,base+2,base+1,base+2,base+4,base+4,base+2,base+6,base+2,base+5,base+6,base+2,base+3,base+5);
+  }
+  for(const side of [-1,1])for(let layer=0;layer<3;layer++){
+   const N=compact?(layer===0?34:layer===1?24:20):(layer===0?48:layer===1?38:33);
+   for(let i=0;i<N;i++){
+    const x=-2+i*36/(N-1)+(rng()-.5)*.64,d=(layer===0?.82:layer===1?2.75:5.7)+rng()*.50,z=Z(x,side,d),y=outerY(x,z);
+    if(!visibleFrame(x,y+.2,z,.8,.25,.8))continue;
+    const nearest=Math.min(...speciesSlots[side].map(a=>Math.abs(a-x)));
+    if(layer<=1&&nearest<.70)continue; // wildlife origin remains unobstructed
+    if(name==="temple"&&(rng()>.63||heroClear(x,side)&&layer>0))continue;
+    if(name==="tent"&&heroClear(x,side)&&layer===2)continue;
+    if(name==="safari"&&rng()>.78)continue;
+    const radius=name==="safari"?.45+(.25*rng()):.55+.38*rng(),count=compact?(name==="tent"?10:7):(name==="tent"?16:12),start=rng()*TAU;
+    for(let j=0;j<count;j++){
+     const a=start+j*2.39996+(rng()-.5)*.48,rr=radius*(.10+.55*rng()),xx=x+Math.cos(a)*rr,zz=z+Math.sin(a)*rr,yy=outerY(xx,zz)+.025;
+     const len=(name==="safari"?.24:.29)+rng()*(name==="safari"?.38:.48),height=(name==="safari"?.16:.13)+rng()*(layer===0?.22:.32);
+     const mat0=name==="safari"?(j%3===0?paleGrass:goldGrass):[leafDeep,leafMid,leafLight,leafMid][j%4];
+     leaflet(mat0,xx,yy,zz,a,len,name==="safari"?len*.13:len*.36,height);
+    }
+    if(name==="tent"&&layer===1&&i%5===0&&nearest>1.15){for(let j=0;j<2;j++)k.flower(x+.22*j,y,z-.18*side,.23+.12*rng(),{color:i%3===0?"flowerRed":i%3===1?"pink":"flowerWhite",seed:seed+i*19+j});}
+   }
+  }
+  for(const [m,q] of batches){const me=custom("dense textured low-growing riverbank leaves",q.pp,q.ix,m,root,q.uv,q.cc);me.isPickable=false;me.receiveShadows=true;}
+ }
  function outerY(x,z){const d=Math.abs(z-centreAt(x,L))-L.halfWidth,side=Math.sign(z-centreAt(x,L));return Y(x,z)+(d>3.5?Math.min(.4,(d-3.5)*.032)*Math.sin(x*.47+side*1.43)*Math.sin(z*.65):0);}
  function outerTree(x,z,s,canopyHeight=1){
-  const y=outerY(x,z),p=group("distant layered forest silhouette",x,y,z),h=3.8*s*canopyHeight;
+  const y=outerY(x,z),h=3.8*s*canopyHeight;if(!visibleFrame(x,y+h*.55,z,2.0*s,h*.58+1.05*s,1.9*s))return;const p=group("distant layered forest silhouette",x,y,z);
   tube("tapered distant trunk",[[0,0,0],[.12*s,h*.52,.06*s],[.34*s,h*.95,.09*s]],.15*s,woodDark,p,{radii:[.26*s,.17*s,.075*s],sides:6});
   const base=k.canopy(.21*s,h*.87,0,2.85*s,1.75*s,2.60*s,canopyDark,p,seed+x*17);base.rotation.y=rng()*TAU;k.shadeStamp(x+.75*s,z+.5*s,2.2*s,1.7*s,.27);
   for(let j=0;j<3;j++){const a=j*TAU/3+rng()*.35,px=Math.cos(a)*.89*s,pz=Math.sin(a)*.78*s;
@@ -335,7 +379,7 @@ void main(){vec2 uv=vUV;float v=uv.y-time*.78;float warp=N(vec2(uv.x*5.,v*6.));f
   k.canopy(-.13*s,h+.78*s,.10*s,1.34*s,.77*s,1.55*s,name==="safari"?canopyGold:canopyMid,p,seed+x*9);
  }
  function outerBush(x,z,s,gold=false){
-  const y=outerY(x,z),p=group("low layered understory",x,y,z);k.shadeStamp(x,z,s*.74,s*.74,.18);for(let j=0;j<3;j++){
+  const y=outerY(x,z);if(!visibleFrame(x,y+s*.35,z,s*.9,s*.57,s*.9))return;const p=group("low layered understory",x,y,z);k.shadeStamp(x,z,s*.74,s*.74,.18);for(let j=0;j<3;j++){
    const a=j*TAU/3,q=k.canopy(Math.cos(a)*s*.34,.35*s+(.13*s*(j%2)),Math.sin(a)*s*.34,s*(.87+rng()*.4),s*.69,s*(.83+rng()*.3),gold?canopyGold:j%2?canopyMid:canopyDeep,p,seed+x+j*7);q.rotation.y=a;
   }
  }
@@ -346,10 +390,11 @@ void main(){vec2 uv=vUV;float v=uv.y-time*.78;float warp=N(vec2(uv.x*5.,v*6.));f
   for(let j=0;j<outerN;j++){
    const x=-20+j*72/(outerN-1)+(rng()-.5)*1.2,farZ=Z(x,1,12.2+rng()*2.8),yy=outerY(x,farZ),s=.79+rng()*.63;
    if(name==="temple"){
-    const h=2.4+rng()*3.4,w=2.7+rng()*1.6;k.rock(x,yy+h*.40,farZ,1,{height:h*.52,width:w*.54,depth:1.55+rng()*.85,moss:true,material:sandstone[j%3],seed:seed+j*131});
+    const h=2.4+rng()*3.4,w=2.7+rng()*1.6;
+    if(!visibleFrame(x,yy+h*.40,farZ,w*.65,h*.58,2.2))continue;k.rock(x,yy+h*.40,farZ,1,{height:h*.52,width:w*.54,depth:1.55+rng()*.85,moss:true,material:sandstone[j%3],seed:seed+j*131});
     if(j%3!==1)outerTree(x+.7,farZ+1.7,s*.74,1.0);
    }else if(name==="safari"){
-    const h=1.5+rng()*2.5;k.rock(x,yy+h*.38,farZ,1,{height:h*.51,width:1.95+rng()*.85,depth:1.55,moss:false,material:warm[j%3],seed:seed+j*115});
+    const h=1.5+rng()*2.5;if(!visibleFrame(x,yy+h*.38,farZ,2.6,h*.6,1.7))continue;k.rock(x,yy+h*.38,farZ,1,{height:h*.51,width:1.95+rng()*.85,depth:1.55,moss:false,material:warm[j%3],seed:seed+j*115});
     if(j%3===0)acacia(x+.6,farZ-2.0,s*.87,true);else outerBush(x+1.0,farZ-2.7,s*.93,true);
    }else{
     outerTree(x,farZ,s*1.27,1.0);if(!compact||j%3===0)outerTree(x+1.7,farZ+4.0,s*.85,1.20);
@@ -359,7 +404,7 @@ void main(){vec2 uv=vUV;float v=uv.y-time*.78;float warp=N(vec2(uv.x*5.,v*6.));f
   // Frame the lower foreground by genuine foliage so camera crop/zoom never
   // reveals only a flat plane. Taller masses are outside the route’s ends.
   for(let j=0;j<(compact?16:31);j++){
-   const x=-18+j*68/(compact?15:30)+(rng()-.5)*1.0,z=Z(x,-1,10.2+rng()*3.9),yy=outerY(x,z),s=.55+rng()*.53;
+   const x=-18+j*68/(compact?15:30)+(rng()-.5)*1.0,z=Z(x,-1,10.2+rng()*3.9),yy=outerY(x,z),s=.55+rng()*.53;if(!visibleFrame(x,yy+.5*s,z,1.4*s,.8*s,1.2*s)&&!(j%5===0&&(x<0||x>34)))continue;
    if(name==="temple"&&j%4===0){const q=ellipsoid("low ravine foreground slab",x,yy+.50,z,1.9*s,1.25*s,1.4*s,sandstone[j%3],root,6);q.rotation.y=rng()*TAU;}
    else if(name==="safari")grassTuft(x,yy,z,s*.95,true);
    else outerBush(x,z,s,name==="safari");
