@@ -1,8 +1,8 @@
 // Authored low-footprint temporary construction wall: cream panels, galvanized
-// uprights, original character notices and dark blue/gold project plaque.
+// uprights, exact guest-supplied character print and dark blue/gold project plaque.
 // Shared dimensions drive the actual plaza collision and asset preview.
 import {loadGateway} from './gateway-loader.js?v=hoarding1';
-export const hoardingLayout=Object.freeze({width:20.7,height:3.62,frontZ:3.85,panelCount:7,depth:.115,postWidth:.155,returnDepth:3.92});
+export const hoardingLayout=Object.freeze({width:20.7,height:3.62,frontZ:3.85,panelCount:9,depth:.115,postWidth:.155,returnDepth:3.92});
 export const frontierlandTeaserPlacement=Object.freeze({x:32.12,y:.121,z:-58.75,yaw:-Math.PI/2,scale:.65});
 const point=(x,z,p)=>[p.x+(Math.cos(p.yaw)*x+Math.sin(p.yaw)*z)*p.scale,p.z+(-Math.sin(p.yaw)*x+Math.cos(p.yaw)*z)*p.scale];
 export function frontierlandTeaserBlocks(x,z,pad=.34){
@@ -20,23 +20,39 @@ export function buildHoarding(B,scene,parent,{compact=false,shadows=null}={}){
  }
  function box(k,x,y,z,w,height,d){const mesh=M.CreateBox('frontier-hoarding-part',{width:w,height,depth:d},scene);mesh.parent=root;mesh.position.set(x,y,z);mesh.material=mats[k];mesh.isPickable=false;if(!batches.has(k))batches.set(k,[]);batches.get(k).push(mesh);return mesh;}
  const W=h.width/h.panelCount,H=h.height,f=h.frontZ;
- const p=[],n=[],i=[],uv=[];
+ const p=[],n=[],i=[],uv=[],rp=[],rn=[],ri=[],ruv=[];
+ // Texture UVs correspond to four actual vinyl panels in the user’s supplied photograph.
+ // No character has been traced or redrawn. Corners are in source-image pixels,
+ // ordered top-left, top-right, bottom-right, bottom-left.
+ const referencePanels={2:[[74,138],[149,134],[149,325],[74,318]],3:[[168,133],[256,129],[256,336],[168,327]],5:[[398,124],[518,119],[518,353],[398,342]],6:[[545,119],[686,116],[686,359],[545,356]]};
  for(let j=0;j<h.panelCount;j++){
   const center=-h.width/2+W*(j+.5),lo=center-W/2+.026,hi=center+W/2-.026;
   box('cream',center,H/2,f,W-.052,H,h.depth);
   box('skirt',center,.12,f+.019,W-.052,.19,.15);
-  // Seven separate vinyl faces, not a photograph stretched over a rectangle.
+  // Seven central printed faces plus two solid cream end panels.
+  if(j===0||j===h.panelCount-1)continue;
   const z=f+h.depth/2+.003,y0=.225,y1=H-.015,idx=p.length/3;
   p.push(lo,y0,z,hi,y0,z,hi,y1,z,lo,y1,z);n.push(0,0,1,0,0,1,0,0,1,0,0,1);
-  const left=scene.useRightHandedSystem?(j+.001)/h.panelCount:1-(j+.001)/h.panelCount,right=scene.useRightHandedSystem?(j+.999)/h.panelCount:1-(j+.999)/h.panelCount;
+  const left=scene.useRightHandedSystem?(j-1+.001)/7:1-(j-1+.001)/7,right=scene.useRightHandedSystem?(j-1+.999)/7:1-(j-1+.999)/7;
   uv.push(left,0,right,0,right,1,left,1);i.push(idx,idx+1,idx+2,idx,idx+2,idx+3);
+  const k=scene.useRightHandedSystem?j:h.panelCount-1-j,ref=referencePanels[k];
+  if(ref){
+   // Fit photographed panels to the real wall faces, keeping the post/trim geometry.
+   const pts=scene.useRightHandedSystem?[ref[3],ref[2],ref[1],ref[0]]:[ref[2],ref[3],ref[0],ref[1]];
+   const vi=rp.length/3,rz=z+.004;
+   rp.push(lo,y0,rz,hi,y0,rz,hi,y1,rz,lo,y1,rz);rn.push(0,0,1,0,0,1,0,0,1,0,0,1);
+   for(const [px,py] of pts)ruv.push(px/706,1-py/434);
+   ri.push(vi,vi+1,vi+2,vi,vi+2,vi+3);
+  }
  }
  const art=new B.Mesh('frontier-hoarding-artwork-panels',scene),vd=new B.VertexData();vd.positions=p;vd.normals=n;vd.indices=i;vd.uvs=uv;vd.applyToMesh(art);art.parent=root;art.isPickable=false;
  const painted=new B.StandardMaterial('frontier-hoarding-paint',scene);painted.diffuseColor.set(1,1,1);painted.specularColor.set(.025,.025,.025);painted.emissiveColor.set(.06,.055,.043);painted.backFaceCulling=false;
  // Use authored, resolution-bounded SVG files; no remote fonts or images.
  // A static same-origin SVG decodes as a normal GPU texture.
- if(typeof document!=='undefined'){const texture=new B.Texture(new URL(compact?'./hoarding-art-compact.svg?v=1':'./hoarding-art.svg?v=1',import.meta.url).href,scene,compact,true,compact?B.Texture.BILINEAR_SAMPLINGMODE:B.Texture.TRILINEAR_SAMPLINGMODE);
+ if(typeof document!=='undefined'){const texture=new B.Texture(new URL(compact?'./hoarding-art-compact.svg?v=reference2':'./hoarding-art.svg?v=reference2',import.meta.url).href,scene,compact,true,compact?B.Texture.BILINEAR_SAMPLINGMODE:B.Texture.TRILINEAR_SAMPLINGMODE);
  texture.wrapU=texture.wrapV=B.Texture.CLAMP_ADDRESSMODE;texture.anisotropicFilteringLevel=compact?2:4;painted.diffuseTexture=texture;}else painted.diffuseColor=color(B,'#e6d8be');art.material=painted;art.receiveShadows=true;
+ const exact=new B.Mesh('frontier-hoarding-reference-panels',scene),rv=new B.VertexData();rv.positions=rp;rv.normals=rn;rv.indices=ri;rv.uvs=ruv;rv.applyToMesh(exact);exact.parent=root;exact.isPickable=false;
+ const print=painted.clone('frontier-hoarding-exact-reference');if(typeof document!=='undefined'){const texture=new B.Texture(new URL('./hoarding-reference.jpg?v=1',import.meta.url).href,scene,compact,true,compact?B.Texture.BILINEAR_SAMPLINGMODE:B.Texture.TRILINEAR_SAMPLINGMODE);texture.wrapU=texture.wrapV=B.Texture.CLAMP_ADDRESSMODE;texture.anisotropicFilteringLevel=compact?2:4;print.diffuseTexture=texture;}exact.material=print;exact.receiveShadows=true;
  function post(x,z){box('post',x,H/2+.025,z,h.postWidth,H+.075,.23);box('postEdge',x-.036,H/2+.025,z+.127,.05,H+.075,.032);box('postBase',x,.115,z,.25,.23,.35);for(const y of [.42,H-.35])box('bolt',x,y,z+.137,.052,.052,.024);}
  for(let j=0;j<=h.panelCount;j++)post(-h.width/2+j*W,f+.015);
  // Two posts and solid painted returns each end prevent visible side gaps.

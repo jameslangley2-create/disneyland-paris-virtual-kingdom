@@ -2,7 +2,7 @@
 // plaza builder, original perimeter fence and landscape. No auth/live writes.
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),http=require('node:http'),{chromium}=require('playwright');
 const root=path.join(__dirname,'..'),out=path.resolve(process.env.QA_ARTIFACT_DIR||'qa-hoarding'),babylon=process.env.BABYLON_FILE||require.resolve('babylonjs/babylon.js');
-const types={'.html':'text/html','.js':'text/javascript','.svg':'image/svg+xml','.webp':'image/webp','.glb':'model/gltf-binary','.png':'image/png'};
+const types={'.html':'text/html','.js':'text/javascript','.svg':'image/svg+xml','.webp':'image/webp','.jpg':'image/jpeg','.glb':'model/gltf-binary','.png':'image/png'};
 const html=`<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body,canvas{width:100%;height:100%;margin:0;display:block;overflow:hidden}</style><canvas id="view"></canvas><script src="/babylon.js"></script><script type="module">
 import {buildCastlePlaza} from '/models/castle/plaza.js';
 import {buildLandscapeBelts,buildLandscapeGround} from '/models/park-landscape/landscape.js';

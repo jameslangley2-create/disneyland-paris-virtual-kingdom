@@ -3,7 +3,7 @@
 <canvas id="view"></canvas><header><small>Virtual Kingdom · Bespoke asset preview</small><h1>Fort Comstock</h1><small>Frontierland gateway</small></header><div id="status" role="status">Loading original model…</div><div class="controls"><button id="eye">Eye-level</button><button id="wide">Full gate</button><button id="sign">Sign detail</button><button id="rear">Bridge</button></div>
 <script type="module">
 import {loadGateway} from "./gateway-loader.js";
-import {buildHoarding} from "./hoarding.js?v=1";
+import {buildHoarding} from "./hoarding.js?v=reference2";
 import {makeTeaserContext} from "./teaser-context.js";
 const teaser=new URLSearchParams(location.search).get("teaser")==="1"; const closed=new URLSearchParams(location.search).get("closed")==="1";
 const B=BABYLON,canvas=document.querySelector('canvas'),engine=new B.Engine(canvas,true,{preserveDrawingBuffer:true}),scene=new B.Scene(engine);

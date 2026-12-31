@@ -2,7 +2,7 @@ import {isLowMemoryScene,virtualPaint} from "../graphics/low-memory-textures.js?
 // Reference-led original formal gardens, paved forecourt and decorative
 // moat/bridge. All raised fixtures use the same layout as collision.
 import {installBespokeAsset} from '../bespoke/assets.js?v=station3';
-import {buildFrontierlandTeaser} from '../bespoke/frontierland/hoarding.js?v=1';
+import {buildFrontierlandTeaser} from '../bespoke/frontierland/hoarding.js?v=reference2';
 import {dragonWestPath} from './ground-layout.js?v=hall1';
 import {castleBridge,castlePlazaBeds,castlePlazaBenches,castlePlazaLamps} from './plaza-layout.js?v=frontierhoarding1';
 export function buildCastlePlaza(scene,shadows){
