@@ -18,7 +18,8 @@ assert.equal(ride.root.isEnabled(),false);assert.equal(scene.lights.filter(l=>l.
 assert.ok(ride.start());assert.equal(ride.start(),false);assert.equal(ride.active,true);assert.equal(ride.root.isEnabled(),true);
 const visited=new Set();let maxJump=0,maxGaze=0,maxGazeDelta=0,previous=ride.pose().position,previousGaze=ride.pose().cameraTarget.y,previousYaw=null,previousId='',revealMaxYawDelta=0,revealCount=0;
 const openingMesh=scene.getMeshByName('snow-finale-open-arch');assert.ok(openingMesh,'Paris ride-through bridge is present and separate from the side set');
-assert.ok(openingMesh.metadata.snowBridge);assert.equal(openingMesh.metadata.opening,3.76);assert.ok(openingMesh.metadata.apex>2.95);
+assert.ok(openingMesh.metadata.snowBridge);
+const canopyMesh=scene.getMeshByName('snow-finale-upper-woodland-scenery');assert.ok(canopyMesh?.metadata.snowScenicCanopy);assert.ok(canopyMesh.metadata.clearance>=5.20,'painted upper plane remains above route envelope');assert.equal(openingMesh.metadata.opening,3.76);assert.ok(openingMesh.metadata.apex>2.95);
 const bridgeP=openingMesh.getVerticesData(B.VertexBuffer.PositionKind);for(let i=0;i<bridgeP.length;i+=3){if(Math.abs(bridgeP[i])<=1.05)assert.ok(bridgeP[i+1]>2.73,'central ride-through clearance');}
 const picks=scene.transformNodes.filter(n=>n.name==='theatrical-pickaxe');assert.ok(picks.length>=8);assert.ok(picks.every(n=>n.parent?.name==='theatrical-hand-1'),'all miners grip props in their hand joint');
 assert.ok(scene.transformNodes.some(n=>n.name==='theatrical-blink-1'),'hero eyelids are head-local geometry');

@@ -96,7 +96,7 @@ export function createSnowWhiteDetails(scene,api){
  function painting(g,name,x,y,z,w,h,yaw,fn,base='#263c64'){
   const m=mat('painted-'+name,base,.34,.02);m.backFaceCulling=false;
   if(typeof document!=='undefined'&&!m.diffuseTexture){
-   let file=name==='mirror-spirit'?'mirror':name==='blue-woodland-window'?'window':name==='finale-left-painted-palace'?'finale':name.startsWith('finale-wing')?'finale-edge':name.startsWith('finale-')?'peaceful':name.includes('forest')||name.includes('vultures')?'forest':null;
+   let file=name==='finale-canopy-painted'?null:name==='mirror-spirit'?'mirror':name==='blue-woodland-window'?'window':name==='finale-left-painted-palace'?'finale':name.startsWith('finale-wing')?'finale-edge':name.startsWith('finale-')?'peaceful':name.includes('forest')||name.includes('vultures')?'forest':null;
    let tx;
    if(file){tx=scenicTexture(file,fn);if(file==='mirror'){tx.hasAlpha=true;m.useAlphaFromDiffuseTexture=true;m.transparencyMode=B.Material.MATERIAL_ALPHABLEND;}}
    else{const W=compact?512:1024,H=compact?320:640;tx=new B.DynamicTexture('scenic-paint-'+name,{width:W,height:H},scene,true);fn(tx.getContext(),W,H);tx.update(true);}
@@ -468,11 +468,57 @@ export function createSnowWhiteDetails(scene,api){
   ctx.strokeStyle='#e4e4d4';ctx.lineWidth=r*.09;ctx.beginPath();ctx.moveTo(x-r*.25,y-r*.31);ctx.quadraticCurveTo(x-r*.49,y-r*.07,x-r*.40,y+r*.05);ctx.stroke();
   ctx.fillStyle='#b15c58';ctx.beginPath();ctx.moveTo(x-r*.43,y-r*.97);ctx.quadraticCurveTo(x-r*.75,y-r*.64,x-r*.66,y-r*.22);ctx.lineTo(x-r*.32,y-r*.25);ctx.closePath();ctx.fill();ctx.fillStyle='#3e679d';ctx.fillRect(x-r*.50,y-r*.90,r*.22,r*.59);ctx.fillStyle='#cfa78d';ctx.beginPath();ctx.ellipse(x-r*.38,y-r*1.03,r*.095,r*.12,0,0,TAU);ctx.fill();ctx.fillStyle='#563a46';ctx.beginPath();ctx.ellipse(x-r*.39,y-r*1.11,r*.11,r*.06,-.12,0,TAU);ctx.fill();ctx.strokeStyle='#dfc190';ctx.lineWidth=r*.028;ctx.beginPath();ctx.moveTo(x-r*.29,y-r*.72);ctx.quadraticCurveTo(x+r*.23,y-r*.52,x+r*.79,y-r*.66);ctx.stroke();
  }
+ // A hand-painted dark woodland ceiling is different from a generic sky
+ // sphere. Blue reflected moonlight lies behind the leaves; deep navy
+ // branch silhouettes frame the deck, reproducing the Paris theatre's
+ // upper scenic layers without a new heavy image or global lighting.
+ function canopyPaint(ctx,W,H){
+  const wash=ctx.createRadialGradient(W*.50,H*.55,0,W*.50,H*.55,W*.63);
+  wash.addColorStop(0,'#244d99');wash.addColorStop(.35,'#193b83');wash.addColorStop(.73,'#10265f');wash.addColorStop(1,'#071334');
+  ctx.fillStyle=wash;ctx.fillRect(0,0,W,H);
+  const hash=i=>{const x=Math.sin(i*191.87+8.72)*78131.223;return x-Math.floor(x);};
+  // Fine blue reflected patterns suggest distant foliage, deliberately
+  // very low contrast so they don't compete with the lit figures.
+  for(let j=0;j<3;j++)for(let i=0;i<70;i++){
+   const x=hash(i+j*103)*W,y=hash(i*3+j*47)*H,rx=W*(.018+hash(i+j*13)*.04),ry=H*(.018+hash(i+j*7)*.045);
+   ctx.fillStyle=['rgba(20,40,90,.54)','rgba(36,67,126,.38)','rgba(39,74,138,.30)'][j];
+   ctx.beginPath();ctx.ellipse(x,y,rx,ry,hash(i*7)*PI,0,TAU);ctx.fill();
+  }
+  // Two organic branches taper into the centre from opposing corners.
+  for(const side of [-1,1]){
+   const x=side<0?0:W,dx=-side*W;
+   ctx.lineCap='round';ctx.lineJoin='round';ctx.strokeStyle='#0a1837';ctx.lineWidth=W*.075;
+   ctx.beginPath();ctx.moveTo(x,H*.06);ctx.bezierCurveTo(x+dx*.14,H*.12,x+dx*.24,H*.37,x+dx*.43,H*.49);ctx.stroke();
+   ctx.strokeStyle='#122846';ctx.lineWidth=W*.017;
+   ctx.beginPath();ctx.moveTo(x+dx*.06,H*.09);ctx.bezierCurveTo(x+dx*.20,H*.15,x+dx*.18,H*.39,x+dx*.36,H*.45);ctx.stroke();
+   for(let j=0;j<6;j++){
+    const cx=x+dx*(.15+j*.045),cy=H*(.16+j*.060);
+    ctx.strokeStyle=j%2?'#0c1d3c':'#142b4b';ctx.lineWidth=W*(.018-j*.0015);
+    ctx.beginPath();ctx.moveTo(cx,cy);ctx.quadraticCurveTo(cx+dx*.06,cy-H*.10,cx+dx*(.10+hash(j)*.04),cy-H*(.19+hash(j+17)*.07));ctx.stroke();
+   }
+   // Layered individual leaves, including sparse backlit edges, make a
+   // shaped perimeter rather than a repeating rectangular texture.
+   for(let j=0;j<3;j++)for(let i=0;i<53;i++){
+    const a=hash(i+j*79+side*137),yy=hash(i*3+j*17+side*97),border=.115+j*.083;
+    const sx=x+dx*(border+a*(.35-border)),sy=H*(yy*.97-.04),len=W*(.035+hash(i*7+j*21)*.05),wid=len*(.29+.20*hash(i+4)),angle=(side>0?PI:0)+(.7+hash(i*5+j*11)*1.7);
+    ctx.save();ctx.translate(sx,sy);ctx.rotate(angle);ctx.fillStyle=['#0b1c3c','#142947','#1e3b57'][j];
+    ctx.beginPath();ctx.moveTo(-len*.45,0);ctx.quadraticCurveTo(-len*.05,-wid,len*.55,0);ctx.quadraticCurveTo(-len*.08,wid,-len*.45,0);ctx.fill();
+    if(j===2&&i%3===0){ctx.strokeStyle='rgba(63,112,163,.30)';ctx.lineWidth=Math.max(1,W*.0015);ctx.beginPath();ctx.moveTo(-len*.38,0);ctx.lineTo(len*.48,0);ctx.stroke();}
+    ctx.restore();
+   }
+  }
+ }
  function finaleSet(g,L,figure,arch){
   // Arrival to joyful 2026-style painted blue forest, romantic distant
   // castle/horse scenic flat, carved arched foreground bridge and animals.
   paintedWall(g,'finale-right',1,L,'finale');
   paintedWall(g,'finale-left-background',-1,L,'finale');painting(g,'finale-left-painted-palace',-5.78,2.68,1.90,10.20,5.20,-PI/2,paintedCastle,'#315b8d');
+  // In the actual Paris tableau the heroine stands against a blue
+  // woodland-painted backdrop, not black backstage void. These upper
+  // scenic flats are entirely above the car's route and bridge opening.
+  for(const x of [-4.3,0,4.3])painting(g,'finale-over-bridge',x,4.25,5.0,4.35,2.14,PI,(ctx,W,H)=>forestPaint(ctx,W,H,'finale'),'#2c508c');
+  const canopy=painting(g,'finale-canopy-painted',0,5.225,-.4,11.78,16.0,0,canopyPaint,'#203a75');
+  canopy.rotation.x=PI/2;canopy.name='snow-finale-upper-woodland-scenery';canopy.metadata={snowScenicCanopy:true,clearance:5.225};
   for(let s of [-1,1])for(let z=-L/2+.65;z<L/2;z+=2.0){
    woodlandFlat(g,s*4.89,.25,z,2.58,1.62,-s*PI/2,Math.floor(z)%2===0);woodlandFlat(g,s*3.39,.11,z+.2,1.92,.87,-s*PI/2+.22,Math.floor(z)%2!==0);fern(g,s*(2.95+rand()*.35),.24,z+.15,.80,[leafA,leafB,leafD]);for(let j=0;j<4;j++){let x=s*(2.5+rand()*1.25),zz=z+(rand()-.5)*1.52;reed(g,x,.12,zz,.32+rand()*.24,pick([leafA,leafB,leafD]));flower(g,x,.36+rand()*.1,zz,.10+rand()*.055,[M.pink,M.yellow,clothBlue,clothGold][j%4]);}
   }
@@ -546,9 +592,16 @@ export function createSnowWhiteDetails(scene,api){
   }
   // Low-cost dark canopy silhouettes, branching from the wing rather than
   // dangling into the car or obscuring the heroine.
+  const canopyDark=mat('upper-woodland-dark-leaf','#101d38',.13,.035),canopyEdge=mat('upper-woodland-blue-leaf','#28496e',.17,.04);
+  for(const m of [canopyDark,canopyEdge]){m.backFaceCulling=false;m.twoSidedLighting=true;}
   for(const side of [-1,1]){
-    taper(g,barkLo,[[side*5.3,3.89,-1.0],[side*3.85,4.65,-.83],[side*2.55,5.14,-.62]],[.24,.14,.035],12,.13);
-    for(let j=0;j<11;j++){const a=j*2.4,x=side*(2.5+j*.24),z=-.65+Math.sin(a)*.33;leaf(g,pick([leafC,leafA,leafD]),[x,4.97-.025*j,z],[side*.26,-.25,Math.sin(a)*.4],.26,.79,.045);}
+    for(const z0 of [-3.8,-.8]){
+      taper(g,barkLo,[[side*5.3,3.89,z0],[side*3.85,4.65,z0+.17],[side*2.15,5.14,z0+.38]],[.24,.14,.035],12,.13);
+      for(let j=0;j<(compact?14:20);j++){
+       const a=j*2.399,x=side*(2.18+(j%7)*.36),z=z0+.28+Math.sin(a)*.55;
+       leaf(g,j%4===0?canopyEdge:canopyDark,[x,5.03-.032*(j%8),z],[side*.22,-.44,Math.sin(a)*.5],.29+(j%3)*.035,.82,.052);
+      }
+    }
   }
   for(let i=0;i<4;i++)rabbit(g,3.05+(i%2)*.72,.37,-3.2+i*2.10,-1.37);deer(g,4.00,.37,3.25,-1.40);
   for(let z of [-6.4,9.0])for(let s of [-1,1]){
