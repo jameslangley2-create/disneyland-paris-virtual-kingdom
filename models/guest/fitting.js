@@ -19,7 +19,7 @@ export function fittingRoom(el,focus){
     return b;
   });
   const get=id=>el("creator-"+id);
-  for(const id of ["face","nose","eyeShape","eyeSize","brows","eyes","beard","freckles","earrings"]){
+  for(const id of ["nose","eyeShape","eyeSize","brows","eyes","beard","freckles","earrings"]){
     features.append(get(id).parentElement);
   }
   const sets=[];

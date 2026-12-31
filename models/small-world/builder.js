@@ -1,29 +1,32 @@
 // Original material-batched, visitor-scale forms for the east Fantasyland.
 // All geometry and hand-painted motifs are local. No external media/audio.
 import {smallWorldBounds as bounds,smallWorldConnection,smallWorldFacade as F,smallWorldBoarding,smallWorldExit,smallWorldGlobe as G,smallWorldWater as W,smallWorldCanopies,smallWorldBeds,smallWorldPosts,smallWorldLamps,smallWorldQueueRails,smallWorldPaths} from './layout.js?v=wide2';
-import {zonePaintTexture,compactVertexData} from '../fantasyland/memory-tier.js?v=1';
+import {createStorybookPaving} from '../fantasyland/art-surfaces.js?v=vmkland1';
+import {createStorybookGardens} from '../fantasyland/garden-art.js?v=vmkland1';
+import {buildSmallWorldArrivalGlobe} from './arrival-globe.js?v=vmkland1';
+import {fantasylandRenderProfile,virtualTexture,uploadTypedGeometry} from '../fantasyland/render-profile.js?v=vmkland2';
 const PI=Math.PI,TAU=PI*2;
-function createBuilder(scene,root,prefix,compact=!!globalThis.window?.matchMedia?.("(pointer: coarse)")?.matches,lowMemory=false){
- const B=BABYLON,V=B.Vector3,Q=B.Quaternion,groups=new Map(),mats={},cache=new Map();
+function createBuilder(scene,root,prefix,profile=fantasylandRenderProfile(scene)){
+ const B=BABYLON,V=B.Vector3,Q=B.Quaternion,compact=profile.compact,groups=new Map(),mats={},cache=new Map();
  const palette={cream:'#fae7c8',ivory:'#fff0d3',creamShadow:'#d6bb98',rose:'#cc8e9c',pink:'#e5b0bd',palePink:'#f0cbd3',coral:'#d97381',burgundy:'#986176',blue:'#79b2c5',aqua:'#9bced0',teal:'#518f8a',blueDark:'#476f91',mint:'#b3d7c0',lavender:'#b7a9ca',lilac:'#d5c6e4',gold:'#d4ae55',goldLight:'#f1d087',goldDark:'#a97e3a',shade:'#5d6273',window:'#568a9c',stone:'#cdbba3',stoneDark:'#999a89',dark:'#434d5e',water:'#78aeb1',leaf:'#427448',leaf2:'#65924f',leaf3:'#315944',grass:'#78a35d',soil:'#79614a',flower:'#db7297',yellow:'#eac45c',white:'#f4e6d5',lamp:'#ffe1a0',wood:'#956d49'};
- function makeMaterial(k,h){const m=new B.StandardMaterial(prefix+k,scene);m.diffuseColor=B.Color3.FromHexString(h);const gloss=['gold','goldLight','goldDark','teal','water','window'].includes(k)?.30:.07;m.specularColor.set(gloss,gloss,gloss);m.specularPower=42;if(k==='lamp')m.emissiveColor=m.diffuseColor.scale(.45);if(k==='water')m.emissiveColor.set(.05,.12,.13);return m;}
- for(const [k,h] of Object.entries(palette)){if(lowMemory){let material;Object.defineProperty(mats,k,{enumerable:true,get:()=>material||(material=makeMaterial(k,h))});}else mats[k]=makeMaterial(k,h);}
- const unit=B.VertexData.CreateBox({size:1}),sph=B.VertexData.CreateSphere({diameter:1,segments:lowMemory?2:compact?4:6}),tiny=B.VertexData.CreatePolyhedron({type:1,size:.5}),rodCache=new Map(),zero=Q.Identity(),a=new V(),n=new V(),o=new V();
+ const makeMaterial=(k,h)=>{const m=new B.StandardMaterial(prefix+k,scene);m.diffuseColor=B.Color3.FromHexString(h);const gloss=['gold','goldLight','goldDark','teal','water','window'].includes(k)?.30:.07;m.specularColor.set(gloss,gloss,gloss);m.specularPower=42;if(k==='lamp')m.emissiveColor=m.diffuseColor.scale(.45);if(k==='water')m.emissiveColor.set(.05,.12,.13);return m;};
+ for(const [k,h] of Object.entries(palette)){if(compact){let material;Object.defineProperty(mats,k,{enumerable:true,configurable:true,get:()=>material||(material=makeMaterial(k,h))});}else mats[k]=makeMaterial(k,h);}
+ const unit=B.VertexData.CreateBox({size:1}),sph=B.VertexData.CreateSphere({diameter:1,segments:compact?2:6}),tiny=B.VertexData.CreatePolyhedron({type:1,size:.5}),rodCache=new Map(),zero=Q.Identity(),a=new V(),n=new V(),o=new V();
  function append(k,src,x,y,z,sx,sy,sz,q=zero){
   if(!groups.has(k))groups.set(k,{p:[],n:[],uv:[],i:[]});const g=groups.get(k),base=g.p.length/3,R=B.Matrix.FromQuaternionToRef(q,new B.Matrix());
   for(let j=0;j<src.positions.length;j+=3){a.set(src.positions[j]*sx,src.positions[j+1]*sy,src.positions[j+2]*sz);V.TransformCoordinatesToRef(a,R,o);g.p.push(x+o.x,y+o.y,z+o.z);n.set(src.normals[j]/sx,src.normals[j+1]/sy,src.normals[j+2]/sz);V.TransformNormalToRef(n,R,o);o.normalize();g.n.push(o.x,o.y,o.z);g.uv.push(src.uvs?.[j/3*2]??0,src.uvs?.[j/3*2+1]??0);}for(const i of src.indices)g.i.push(i+base);
  }
  const box=(k,x,y,z,w,h,d,yaw=0)=>append(k,unit,x,y,z,w,h,d,yaw?Q.RotationAxis(B.Axis.Y,yaw):zero);
  function cyl(k,x,y,z,r,h,n=compact?12:20,top=1,axis='y',yaw=0,sx=1,sz=1){
-  if(lowMemory)n=Math.max(6,Math.min(n,16));const id=n+'/'+top;if(!cache.has(id))cache.set(id,B.VertexData.CreateCylinder({height:1,diameterTop:top,diameterBottom:1,tessellation:n}));
+  if(compact)n=Math.max(6,Math.min(n,16));const id=n+'/'+top;if(!cache.has(id))cache.set(id,B.VertexData.CreateCylinder({height:1,diameterTop:top,diameterBottom:1,tessellation:n}));
   const q=axis==='z'?Q.RotationAxis(B.Axis.X,PI/2):axis==='x'?Q.RotationAxis(B.Axis.Z,PI/2):Q.RotationAxis(B.Axis.Y,yaw);
   append(k,cache.get(id),x,y,z,r*2*sx,h,r*2*sz,q);
  }
  const ball=(k,x,y,z,rx,ry=rx,rz=rx)=>append(k,Math.max(rx,ry,rz)<.38?tiny:sph,x,y,z,rx*2,ry*2,rz*2);
- function rod(k,A,D,r=.035,seg=6){if(lowMemory)seg=Math.max(4,Math.min(seg,5));const p=V.FromArray(A),v=V.FromArray(D).subtract(p),len=v.length();if(len<1e-5)return;if(!rodCache.has(seg)){const positions=[],normals=[],uvs=[],indices=[];for(let j=0;j<seg;j++){const a=j*TAU/seg,x=Math.cos(a),z=Math.sin(a);for(const y of [-.5,.5]){positions.push(x*.5,y,z*.5);normals.push(x,0,z);uvs.push(j/seg,y+.5);}}for(let j=0;j<seg;j++){const a=j*2,b=((j+1)%seg)*2;indices.push(a,b,a+1,b,b+1,a+1);}rodCache.set(seg,{positions,normals,uvs,indices});}const m=p.add(v.scale(.5));append(k,rodCache.get(seg),m.x,m.y,m.z,2*r,len,2*r,Q.FromUnitVectorsToRef(V.Up(),v.normalize(),new Q()));}
+ function rod(k,A,D,r=.035,seg=6){if(compact)seg=Math.max(4,Math.min(seg,5));const p=V.FromArray(A),v=V.FromArray(D).subtract(p),len=v.length();if(len<1e-5)return;if(!rodCache.has(seg)){const positions=[],normals=[],uvs=[],indices=[];for(let j=0;j<seg;j++){const a=j*TAU/seg,x=Math.cos(a),z=Math.sin(a);for(const y of [-.5,.5]){positions.push(x*.5,y,z*.5);normals.push(x,0,z);uvs.push(j/seg,y+.5);}}for(let j=0;j<seg;j++){const a=j*2,b=((j+1)%seg)*2;indices.push(a,b,a+1,b,b+1,a+1);}rodCache.set(seg,{positions,normals,uvs,indices});}const m=p.add(v.scale(.5));append(k,rodCache.get(seg),m.x,m.y,m.z,2*r,len,2*r,Q.FromUnitVectorsToRef(V.Up(),v.normalize(),new Q()));}
  function disk(k,x,y,z,r,depth=.10,n=compact?24:40){cyl(k,x,y,z,r,depth,n,1,'z');}
  function ring(k,x,y,z,rx,ry,r=.045,plane='xy',start=0,span=TAU,count=compact?16:28){
-  if(lowMemory)count=Math.max(6,Math.ceil(count*.6));const p=t=>plane==='xz'?[x+rx*Math.cos(t),y,z+ry*Math.sin(t)]:[x+rx*Math.cos(t),y+ry*Math.sin(t),z];
+  if(compact)count=Math.max(6,Math.ceil(count*.6));const p=t=>plane==='xz'?[x+rx*Math.cos(t),y,z+ry*Math.sin(t)]:[x+rx*Math.cos(t),y+ry*Math.sin(t),z];
   for(let j=0;j<count;j++)rod(k,p(start+j*span/count),p(start+(j+1)*span/count),r);
  }
  // Extruded planar convex fan with explicit front/back and flat side faces;
@@ -38,14 +41,14 @@ function createBuilder(scene,root,prefix,compact=!!globalThis.window?.matchMedia
  const diamond=(k,x,y,z,w,h,depth=.08)=>relief(k,x,y,z,[[0,h/2],[w/2,0],[0,-h/2],[-w/2,0]],depth);
  const star=(k,x,y,z,r,n=8,inner=.45,depth=.08)=>relief(k,x,y,z,Array.from({length:2*n},(_,i)=>{const a=PI/2+i*PI/n,L=r*(i%2?inner:1);return [L*Math.cos(a),L*Math.sin(a)]}),depth);
  function paint(name,w,h,draw,{alpha=false,glow=.10}={}){
-  const tex=zonePaintTexture(scene,prefix+name,w,h,draw,lowMemory);if(!lowMemory)tex.anisotropicFilteringLevel=compact?2:4;
+  const tex=virtualTexture(scene,prefix+name,w,h,draw,profile,{sign:/sign|label|banner/i.test(name)});
   const m=new B.StandardMaterial(prefix+name+'-material',scene);m.diffuseTexture=tex;m.specularColor.set(.045,.045,.045);m.emissiveColor.set(glow,glow,glow);m.backFaceCulling=false;
   if(alpha){tex.hasAlpha=true;m.useAlphaFromDiffuseTexture=true;}return m;
  }
  function plane(name,x,y,z,w,h,yaw,m,parent=root){const p=B.MeshBuilder.CreatePlane(prefix+name,{width:w,height:h},scene);p.position.set(x,y,z);p.rotation.y=yaw;p.material=m;p.parent=parent;p.isPickable=false;return p;}
- function ground(name,x,z,w,d,m,y=.127){const p=B.MeshBuilder.CreateGround(prefix+name,{width:w,height:d},scene);p.position.set(x,y,z);p.material=m;p.parent=root;p.isPickable=false;p.receiveShadows=!lowMemory;return p;}
- function surface(k,nu,nv,point){if(lowMemory){nu=Math.max(2,Math.ceil(nu*.65));nv=Math.max(2,Math.ceil(nv*.65));}const p=[],n=[],u=[],i=[];for(let j=0;j<=nv;j++)for(let l=0;l<=nu;l++){p.push(...point(l/nu,j/nv));u.push(l/nu,j/nv);}for(let j=0;j<nv;j++)for(let l=0;l<nu;l++){const a=j*(nu+1)+l,b=a+nu+1;i.push(a,a+1,b,a+1,b+1,b);}B.VertexData.ComputeNormals(p,i,n);append(k,{positions:p,normals:n,uvs:u,indices:i},0,0,0,1,1,1);}
- function finish(){let vertices=0,triangles=0;for(const [k,g] of groups){if(!g.i.length)continue;const mesh=new B.Mesh(prefix+k+'-batch',scene),v=new B.VertexData();v.positions=g.p;v.normals=g.n;v.uvs=g.uv;v.indices=g.i;compactVertexData(v,lowMemory).applyToMesh(mesh);mesh.material=mats[k];mesh.parent=root;mesh.isPickable=false;mesh.receiveShadows=!lowMemory;vertices+=g.p.length/3;triangles+=g.i.length/3;}const batches=groups.size;groups.clear();cache.clear();rodCache.clear();return {batches,vertices,triangles};}
+ function ground(name,x,z,w,d,m,y=.127){const p=B.MeshBuilder.CreateGround(prefix+name,{width:w,height:d},scene);p.position.set(x,y,z);p.material=m;p.parent=root;p.isPickable=false;p.receiveShadows=!compact;return p;}
+ function surface(k,nu,nv,point){if(compact){nu=Math.max(2,Math.ceil(nu*.65));nv=Math.max(2,Math.ceil(nv*.65));}const p=[],n=[],u=[],i=[];for(let j=0;j<=nv;j++)for(let l=0;l<=nu;l++){p.push(...point(l/nu,j/nv));u.push(l/nu,j/nv);}for(let j=0;j<nv;j++)for(let l=0;l<nu;l++){const a=j*(nu+1)+l,b=a+nu+1;i.push(a,a+1,b,a+1,b+1,b);}B.VertexData.ComputeNormals(p,i,n);append(k,{positions:p,normals:n,uvs:u,indices:i},0,0,0,1,1,1);}
+ function finish(){let vertices=0,triangles=0;for(const [k,g] of groups){if(!g.i.length)continue;const mesh=new B.Mesh(prefix+k+'-batch',scene);uploadTypedGeometry(B,mesh,g.p,g.n,g.uv,g.i);mesh.material=mats[k];mesh.parent=root;mesh.isPickable=false;mesh.receiveShadows=!compact;vertices+=g.p.length/3;triangles+=g.i.length/3;}const batches=groups.size;groups.clear();cache.clear();rodCache.clear();return {batches,vertices,triangles};}
  return {compact,mats,box,cyl,ball,rod,disk,ring,relief,diamond,star,paint,plane,ground,surface,finish};
 }
 function label(c,w,h,title,subtitle,bg='#53877d',fg='#fff0d2'){
@@ -53,22 +56,27 @@ function label(c,w,h,title,subtitle,bg='#53877d',fg='#fff0d2'){
  c.textAlign='center';c.textBaseline='middle';c.fillStyle=fg;c.font='bold '+Math.round(h*(subtitle?.38:.50))+'px Georgia';c.fillText(title,w/2,h*(subtitle?.40:.51),w-h*.20);
  if(subtitle){c.font='bold '+Math.round(h*.17)+'px Georgia';c.fillText(subtitle,w/2,h*.74,w-h*.22);}
 }
-export function buildSmallWorldDistrict(scene,shadows,{reducedMotion=()=>false,compact:requestedCompact=!!globalThis.window?.matchMedia?.("(pointer: coarse)")?.matches,lowMemory=false}={}){
- const B=BABYLON,root=new B.TransformNode('fantasyland-small-world-district',scene),g=createBuilder(scene,root,'small-world-',requestedCompact||lowMemory,lowMemory),{compact,box,cyl,ball,rod,disk,ring,relief,diamond,star,paint,plane,ground,surface}=g;
+export function buildSmallWorldDistrict(scene,shadows,{reducedMotion=()=>false,...options}={}){
+ const B=BABYLON,root=new B.TransformNode('fantasyland-small-world-district',scene),profile=fantasylandRenderProfile(scene,options),g=createBuilder(scene,root,'small-world-',profile),{compact,box,cyl,ball,rod,disk,ring,relief,diamond,star,paint,plane,ground,surface}=g;
+ if(compact)shadows=null;
  let seed=18499;const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296),motions=[];
  const w=bounds.maxX-bounds.minX,d=bounds.maxZ-bounds.minZ,cx=(bounds.maxX+bounds.minX)/2,cz=(bounds.maxZ+bounds.minZ)/2;
- // Formal warm plaza, flared promenade and delicate fan-paving lines.
- const pavement=paint('plaza-paving',compact?1024:1536,compact?1024:1536,(c,P,H)=>{
-  c.fillStyle='#bba995';c.fillRect(0,0,P,H);const tile=P/w*.65,th=H/d*.42;
-  for(let j=0,y=0;y<H;j++,y+=th)for(let i=-1,x=-tile;x<P;i++,x+=tile){const v=Math.floor(192+rand()*21),xx=x+(j%2)*tile/2;c.fillStyle='rgb('+v+','+(v-15)+','+(v-28)+')';c.fillRect(xx+.65,y+.65,tile-1.3,th-1.3);c.fillStyle='rgba(255,241,205,.20)';c.fillRect(xx+1,y+1,tile-2,.8);}
+ // The same true-scale courtyard cobbles continue over the seamless
+ // west/east boundary. Decorative wayfinding is a faint inlay, not a second
+ // bland replacement texture. The Small World pastel courtyard stays distinct.
+ const paving=createStorybookPaving(scene,'small-world-cobbles',compact,{warmth:.65,repeatU:w/5.2,repeatV:d/5.6});
+ ground('district-pavement',cx,cz,w,d,paving,.136);root.onDisposeObservable.addOnce(()=>paving.dispose(false,true));
+ const gardens=createStorybookGardens(scene,root,shadows,{compact,prefix:'small-world-storybook-gardens',seed:61503});
+ const pavement=paint('plaza-paving-inlay',compact?768:1024,compact?768:1024,(c,P,H)=>{
+  c.clearRect(0,0,P,H);
   const project=(x,z)=>[(x-bounds.minX)/w*P,(z-bounds.minZ)/d*H];
   function path(pts,width,col){c.beginPath();for(const [i,p] of pts.entries()){const a=project(...p);i?c.lineTo(...a):c.moveTo(...a);}c.lineJoin='round';c.lineCap='round';c.strokeStyle=col;c.lineWidth=width*P/w;c.stroke();}
-  for(const [id,p] of Object.entries(smallWorldPaths)){path(p,id==='arrival'?6.9:4.25,'rgba(232,217,189,.52)');path(p,id==='arrival'?6.4:3.76,'rgba(189,146,133,.34)');}
+  for(const [id,p] of Object.entries(smallWorldPaths)){path(p,id==='arrival'?6.9:4.25,'rgba(232,217,189,.22)');path(p,id==='arrival'?6.4:3.76,'rgba(189,146,133,.13)');}
   // Radial bands fan around the prominent globe rather than painting into it.
   const [X,Z]=project(G.x,G.z);for(const r of [3.45,3.75,4.15]){c.beginPath();c.ellipse(X,Z,r*P/w,r*H/d,0,0,TAU);c.strokeStyle=r===4.15?'rgba(173,119,104,.55)':'rgba(240,220,186,.72)';c.lineWidth=1.65;c.stroke();}
   for(const b of smallWorldBeds){const [x,z]=project(b.x,b.z);c.beginPath();c.ellipse(x,z,(b.rx+.16)*P/w,(b.rz+.16)*H/d,0,0,TAU);c.strokeStyle='#ceb795';c.lineWidth=2;c.stroke();}
- });
- ground('district-pavement',cx,cz,w,d,pavement,.136);
+ },{alpha:true,glow:.04});
+ pavement.disableDepthWrite=true;ground('district-pavement-inlay',cx,cz,w,d,pavement,.147);
  // Facade uses its own local u/v coordinates. Positive v is toward guests.
  // All scenic pieces stay on the shared building footprint or within its
  // existing player-radius collision margin.
@@ -223,7 +231,7 @@ export function buildSmallWorldDistrict(scene,shadows,{reducedMotion=()=>false,c
  // individually batched into dynamic nodes instead of per-petal draw calls.
  function kinetic(u,Y,R,colour,dir=1){
   const pivot=new B.TransformNode('small-world-flower-pivot',scene);pivot.parent=root;pivot.position.set(fx+u,Y,fz+.19);
-  const k=createBuilder(scene,pivot,'small-world-kinetic-',compact,lowMemory);k.disk('goldDark',0,0,-.03,R*.82,.07,24);
+  const k=createBuilder(scene,pivot,'small-world-kinetic-');k.disk('goldDark',0,0,-.03,R*.82,.07,24);
   for(let j=0;j<8;j++){const a=j*TAU/8;k.ball(colour,Math.cos(a)*R*.57,Math.sin(a)*R*.57,.02,R*.32,R*.32,.075);k.ball('goldLight',Math.cos(a)*R*.74,Math.sin(a)*R*.74,.06,R*.10,R*.10,.045);}
   k.disk('cream',0,0,.10,R*.30,.10,18);k.disk('gold',0,0,.17,R*.14,.06,14);k.finish();motions.push({node:pivot,mode:'spin',speed:.38*dir});
  }
@@ -236,33 +244,9 @@ export function buildSmallWorldDistrict(scene,shadows,{reducedMotion=()=>false,c
  const attractionSign=paint('attraction-main-sign',1024,192,(c,w,h)=>label(c,w,h,'“IT’S A SMALL WORLD”','FANTASYLAND · UN MONDE DE BONHEUR','#578782'));
  // The clock tower itself carries the central label low on the entrance bay.
  plane('main-attraction-label',fx,3.34,fz+.235,6.55,.98,PI,attractionSign);
- // Globe monument with a brightly coloured boat and original simple figures.
- cyl('stone',G.x,.16,G.z,G.r,.25,40);cyl('cream',G.x,.32,G.z,G.r-.04,.16,40);cyl('teal',G.x,.44,G.z,G.r-.20,.12,40);
- const globeRoot=new B.TransformNode('small-world-globe-monument',scene);globeRoot.parent=root;globeRoot.position.set(G.x,0,G.z);const gg=createBuilder(scene,globeRoot,'small-world-globe-',compact,lowMemory);
- gg.cyl('cream',0,.66,0,1.65,.39,24,.88);gg.cyl('gold',0,.95,0,1.39,.22,24,.93);
- // A painted spherical globe rather than a flat sign; original simplified
- // land masses drawn as whimsical shapes around the whole object.
- const map=gg.paint('stylised-world-map',512,256,(c,w,h)=>{
-  c.fillStyle='#65a8c7';c.fillRect(0,0,w,h);c.strokeStyle='#d7eddd88';c.lineWidth=2;
-  for(let i=0;i<12;i++){c.beginPath();c.moveTo(i*w/12,0);c.lineTo(i*w/12,h);c.stroke();}for(let i=1;i<7;i++){c.beginPath();c.moveTo(0,i*h/7);c.lineTo(w,i*h/7);c.stroke();}
-  const land=[[[58,45],[91,34],[130,45],[119,74],[95,87],[100,112],[69,102],[54,69]],[[100,124],[134,125],[160,145],[143,176],[127,207],[104,188],[95,150]],[[225,39],[257,40],[268,68],[239,80],[228,62]],[[222,92],[267,89],[290,115],[269,160],[249,173],[232,132]],[[269,36],[321,33],[360,52],[406,79],[399,106],[357,110],[338,141],[305,123],[289,90]],[[381,165],[424,155],[449,177],[423,202],[382,192]]];
-  for(const p of land){c.fillStyle='#9ab77c';c.strokeStyle='#e5e3b8';c.lineWidth=3;c.beginPath();p.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.closePath();c.fill();c.stroke();}
- });
- const sphere=B.MeshBuilder.CreateSphere('small-world-blue-globe',{diameter:2.62,segments:lowMemory?12:compact?18:28},scene);sphere.parent=globeRoot;sphere.position.set(0,2.29,0);sphere.material=map;sphere.isPickable=false;
- gg.cyl('goldLight',0,3.57,0,.65,.10,20);gg.box('yellow',0,3.78,0,2.20,.46,.88);gg.ball('yellow',-1.10,3.80,0,.38,.23,.43);gg.ball('yellow',1.10,3.80,0,.38,.23,.43);gg.box('goldDark',0,4.02,0,2.16,.09,.72);
- // Original child-like wooden parade figures (small decorated sculpture,
- // not replacement meet-and-greet NPCs), visible from both paths.
- for(let j=0;j<5;j++){
-  const X=(j-2)*.44,c=['rose','teal','blueDark','coral','lavender'][j],skin=['goldLight','creamShadow','cream','goldDark','ivory'][j];gg.cyl(c,X,4.27,0,.15,.43,10,.82);gg.ball(skin,X,4.58,0,.145,.16,.13);gg.ball(j%2?'wood':'goldDark',X,4.68,-.015,.15,.09,.13);gg.cyl(c,X,4.75,0,.13,.12,10,.55);
-  for(const s of [-1,1])gg.rod(c,[X+s*.11,4.40,0],[X+s*.22,4.53,.03],.055);
-  for(const s of [-1,1])gg.ball('dark',X+s*.046,4.60,.117,.014,.018,.012);
- }
- // Seasonal flower wreath and curved parade-flag assembly within the
- // pedestal footprint, echoing the well-known real arrival sculpture.
- for(let j=0;j<36;j++){const a=j*TAU/36,x=Math.cos(a)*(G.r-.35),z=Math.sin(a)*(G.r-.35);gg.ball('leaf',x,.56,z,.21,.17,.21);gg.ball(j%3===0?'rose':j%3===1?'yellow':'white',x,.70,z,.12,.085,.12);}
- gg.finish();
- const globeSign=paint('globe-base-sign',640,160,(c,w,h)=>label(c,w,h,'“IT’S A SMALL WORLD”','BIENVENUE · WELCOME','#477f86'));
- plane('globe-welcome-sign',G.x,.83,G.z+G.r-.12,3.0,.75,PI,globeSign);
+ // Real Paris entrance's broad globe dome with shaped golden plank boat,
+ // cheerful painted children and colorful international flags.
+ const globeRoot=buildSmallWorldArrivalGlobe(scene,root,g,G,(sc,prefixNode,name)=>createBuilder(sc,prefixNode,name,profile));
  // Separate ornamental water basin and disabled wooden boat. The open
  // boarding/exit corridors remain dry, safe and future ride-ready.
  cyl('stone',W.x,.16,W.z,1,.28,48,1,'y',0,W.rx,W.rz);
@@ -302,32 +286,35 @@ export function buildSmallWorldDistrict(scene,shadows,{reducedMotion=()=>false,c
   for(const y of [.41,.86])rod('teal',[x-p.halfW,y,z],[x+p.halfW,y,z],.031);
   const n=Math.ceil(p.halfW*2/.45);for(let j=0;j<=n;j++){const X=x-p.halfW+j*p.halfW*2/n;rod('teal',[X,.12,z],[X,.87,z],j%5===0?.045:.018);if(j%5===0)ball('goldLight',X,.91,z,.055);}
  }
- // Decorative lanterns and raised flower beds. Shapes remain within the
- // shared collision ellipses, with layered foliage and tufts for depth.
- for(const p of smallWorldLamps){
-  const {x,z}=p;cyl('stone',x,.14,z,.235,.27,12);cyl('teal',x,.60,z,.12,.73,12,.66);cyl('teal',x,1.70,z,.064,1.90,12,.66);cyl('gold',x,2.60,z,.112,.12,12);cyl('teal',x,2.73,z,.19,.13,8,.62);ball('lamp',x,2.96,z,.18,.25,.18);cyl('teal',x,3.19,z,.18,.08,8);ball('gold',x,3.28,z,.065);
- }
- function shrub(x,y,z,rx,ry,rz,color='leaf'){
-  ball(color,x,y,z,rx,ry,rz);const N=lowMemory?3:compact?6:10;
-  for(let j=0;j<N;j++){const a=j*2.39996,v=(j+.5)/N*2-1,L=Math.sqrt(1-v*v);ball(j%4===0?'leaf2':j%3===0?'leaf3':color,x+rx*.63*L*Math.cos(a),y+ry*.54*v,z+rz*.63*L*Math.sin(a),rx*.39,ry*.43,rz*.39);}
- }
+ // Carefully clipped flowering ovals and warm cast-bronze lamps,
+ // within the exact original ellipse and lamp collision footprints.
+ for(const p of smallWorldLamps)gardens.lamp(p.x,p.z,{small:true,h:3.05});
  for(const b of smallWorldBeds){
-  cyl('stone',b.x,.13,b.z,1,.24,32,1,'y',0,b.rx,b.rz);cyl('cream',b.x,.27,b.z,1,.10,32,1,'y',0,b.rx+.035,b.rz+.035);cyl('grass',b.x,.33,b.z,1,.065,32,1,'y',0,b.rx-.10,b.rz-.10);
-  const count=lowMemory?12:compact?26:38;
-  for(let j=0;j<count;j++){const a=j*TAU/count,x=b.x+(b.rx-.30)*Math.cos(a),z=b.z+(b.rz-.30)*Math.sin(a);ball(j%3?'leaf':'leaf2',x,.55,z,.28,.24,.28);ball(j%3===0?'yellow':j%3===1?'flower':'white',x,.72+.07*rand(),z,.11,.09,.11);}
-  const tall=b.rx>=2.9&&b.rz>=2.0;
-  if(tall){const x=b.x,z=b.z,scale=Math.min(1.2,Math.min(b.rx,b.rz)*.42);
-   cyl('wood',x,1.08,z,.16*scale,1.46*scale,12,.7);
-   shrub(x,2.20*scale,z,1.17*scale,1.02*scale,1.14*scale);
-   shrub(x-.55*scale,2.85*scale,z+.34*scale,.81*scale,.85*scale,.84*scale);
-   shrub(x+.55*scale,2.70*scale,z-.29*scale,.82*scale,.89*scale,.81*scale);
-  }else shrub(b.x,.75,b.z,Math.min(.70,b.rx*.45),.65,Math.min(.8,b.rz*.43));
+   const tall=b.rx>=2.9&&b.rz>=2.0;
+   gardens.ovalBed(b,{treeKind:tall?(b.x<-68?'green':'pink'):(b.rx>1.8?'topiary':'low')});
  }
+ // The taller exterior woodland stands only outside the Small World
+ // district envelope, leaving the boat frontage and Imports vistas clear.
+ for(let z=bounds.minZ-3;z<bounds.maxZ+3;z+=compact?13.0:6.6)gardens.woodland(bounds.minX-4.8+rand(),z,6.8+rand()*2.8,2.15+rand()*.55,rand()>.70?'conifer':'broadleaf');
+ for(let x=bounds.minX-3;x<bounds.maxX-1;x+=compact?13.0:6.7)gardens.woodland(x,bounds.minZ-5.5+rand(),7.0+rand()*3.1,2.0+rand()*.7,rand()>.60?'conifer':'broadleaf');
+ for(let x=bounds.minX-3;x<bounds.maxX-2;x+=compact?13.0:6.4)gardens.woodland(x,bounds.maxZ+5.4+rand(),6.4+rand()*2.65,2.0+rand()*.6,rand()>.68?'conifer':'broadleaf');
+ const flora=gardens.finish();
  // Perimeter rail only on the true exterior edges. The x=-31 opening and
  // the Imports plot remain unobstructed and entirely controlled by the owner.
  const segments=[[[-77.7,-149.65],[-77.7,-93.35]],[[-77.7,-93.35],[-31.35,-93.35]],[[-31.35,-93.35],[-31.35,smallWorldConnection.maxZ]],[[-31.35,smallWorldConnection.minZ],[-31.35,-149.65]]];
  for(const [a,b] of segments){const len=Math.hypot(b[0]-a[0],b[1]-a[1]),N=Math.ceil(len/1.4),p=(t,y)=>[a[0]+(b[0]-a[0])*t,y,a[1]+(b[1]-a[1])*t];for(const y of [.35,.77])rod('teal',p(0,y),p(1,y),.032);for(let j=0;j<=N;j++){const q=p(j/N,0);cyl('cream',q[0],.13,q[2],.14,.25,8);rod('teal',p(j/N,.11),p(j/N,.86),.044);ball('gold',...p(j/N,.91),.061);}}
+ // Subtle miniature gold lights patterned along the main facade and
+ // canopies. Violet/lilac scenic washes echo the real attraction at dusk.
+ for(let u=-17.2;u<=17.2;u+=compact?1.3:.51)ball('lamp',fx+u,3.78,fz+.34,.034,.034,.034);
+ for(let j=0;j<(compact?12:30);j++){const a=j*TAU/(compact?12:30);ball('lamp',fx+2.03*Math.cos(a),8.79+2.03*Math.sin(a),fz+.24,.040,.040,.04);}
+ g.mats.goldLight.emissiveColor.set(.12,.072,.026);
  const metrics=g.finish();
+ const scenic=root.getChildMeshes().filter(m=>/^small-world-(cream|ivory|palePink|pink|rose|blue|aqua|blueDark|teal|lavender|goldLight|gold|dark)-batch$/.test(m.name));
+ const glow=(name,x,y,z,intensity,range,color,include)=>{const L=new B.PointLight('small-world-wash-'+name,new B.Vector3(x,y,z),scene);L.parent=root;L.intensity=intensity;L.range=range;L.diffuse=new B.Color3(...color);L.specular.set(.08,.04,.09);L.includedOnlyMeshes=include;};
+ if(!compact)glow('clock',F.x,2.3,F.frontZ+3.4,.76,17,[.84,.54,.96],scenic);
+ if(!compact)glow('facade-wing',F.x-11.5,1.9,F.frontZ+3.2,.52,17,[1,.63,.78],scenic);
+ if(!compact)glow('golden-boat',G.x+.15,3.2,G.z+1.6,.66,7,[1,.77,.37],globeRoot.getChildMeshes());
+
  // Preserve normal park shadow behavior, but avoid registering hundreds of
  // individual ornaments: only the already-material-batched taller forms.
  if(shadows?.addShadowCaster)for(const m of root.getChildMeshes())if(/^small-world-(cream|palePink|pink|rose|blue|aqua|blueDark|leaf3|leaf|wood)-batch$/.test(m.name))shadows.addShadowCaster(m);
@@ -339,6 +326,6 @@ export function buildSmallWorldDistrict(scene,shadows,{reducedMotion=()=>false,c
  }waterTex.uOffset=reduce?0:.012*Math.sin(time*.44);};
  const observer=scene.onBeforeRenderObservable.add(()=>clockState(performance.now()*.001,reducedMotion()||!!globalThis.window?.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches));
  root.onDisposeObservable.addOnce(()=>scene.onBeforeRenderObservable.remove(observer));
- root.metadata={authored:true,district:'small-world',clock:'Paris sun and moon',rideAvailable:false,movingDecorations:motions.length,queueShelters:smallWorldCanopies.length,board:smallWorldBoarding,exit:smallWorldExit,clockState,...metrics};
+ root.metadata={authored:true,district:'small-world',clock:'Paris sun and moon',rideAvailable:false,movingDecorations:motions.length,queueShelters:smallWorldCanopies.length,storybookGarden:flora.metadata,arrivalMonument:globeRoot.metadata,compact,lowMemory:profile.lowMemory,board:smallWorldBoarding,exit:smallWorldExit,clockState,...metrics};
  return root;
 }

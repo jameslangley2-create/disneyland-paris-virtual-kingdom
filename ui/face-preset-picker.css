@@ -1,0 +1,16 @@
+/* Complete face presets: one responsive, keyboard/touch-friendly control. */
+.creator-face-picker{grid-column:1/-1;display:grid;gap:7px;min-width:0;padding:10px 12px;border:1px solid #caa25b8a;border-radius:13px;background:linear-gradient(150deg,#1e3856,#10233d);box-shadow:inset 0 0 0 1px #f8d89a0c}
+.creator-face-heading{display:flex;align-items:baseline;justify-content:space-between;gap:10px;font-size:13px;font-weight:700;color:#f5da9b;letter-spacing:.03em}
+.creator-face-heading small{font-weight:500;font-size:11px;color:#c3d1e3}
+.creator-face-picker select[hidden]{display:none!important}
+.creator-face-stepper{display:grid;grid-template-columns:46px minmax(0,1fr) 46px;align-items:stretch;gap:8px}
+.creator-face-stepper button{width:46px;min-height:46px;border:1px solid #f0ce7f9b;border-radius:10px;color:#ffebbb;background:linear-gradient(145deg,#345371,#183451);font:700 28px/1 system-ui,sans-serif;cursor:pointer;touch-action:manipulation;display:grid;place-items:center;padding:0;box-shadow:0 3px 6px #05122266}
+.creator-face-stepper button:hover{background:#46698a;color:#fff8da}.creator-face-stepper button:active{transform:translateY(1px)}
+.creator-face-stepper button:focus-visible{outline:2px solid #ffe5a8;outline-offset:2px}
+.creator-face-value{min-width:0;text-align:center;align-self:center;display:grid;gap:4px;line-height:1.1}
+.creator-face-name{font:700 clamp(20px,3vw,29px)/1.1 Georgia,serif;letter-spacing:.015em;color:#fff2cf;overflow-wrap:anywhere}
+.creator-face-count{font-size:11px;font-weight:600;color:#c6d6e6}
+.creator-face-dots{display:flex;gap:6px;justify-content:center;align-items:center;height:10px}
+.creator-face-dots span{width:6px;height:6px;border-radius:50%;background:#64809f;border:1px solid #b6c8de4a}
+.creator-face-dots span.active{width:8px;height:8px;background:#f5d28a;border-color:#ffe9b8;box-shadow:0 0 6px #f5d28a60}
+@media(max-width:680px){.creator-face-picker{padding:8px 9px;gap:4px}.creator-face-stepper{grid-template-columns:44px minmax(0,1fr) 44px;gap:5px}.creator-face-stepper button{width:44px;min-height:44px;font-size:25px}.creator-face-name{font-size:21px}.creator-face-heading{font-size:12px}.creator-face-heading small{font-size:10px}.creator-face-dots{height:7px}}

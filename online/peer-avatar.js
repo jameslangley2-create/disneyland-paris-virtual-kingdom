@@ -1,9 +1,10 @@
 // Only cosmetic, allowlisted fields leave the authenticated profile.
 // No private identifiers, external assets, mesh URLs, or account data enter a rig.
-import {createExplorer} from "../avatar.js?v=motors1";
-import {clothing} from "../wardrobe.js?v=motors1";
+import {createExplorer} from "../avatar.js?v=portrait7";
+import {clothing} from "../wardrobe.js?v=portrait7-sir1";
+import {FACE_PRESET_IDS,normalizeFacePreset} from "../models/guest/face-presets.js?v=1";
 const options={
- gender:["male","female"],face:["oval","angular","round"],
+ gender:["male","female"],face:FACE_PRESET_IDS,
  skin:["#f1c7a5","#ffdbbf","#d6a27e","#ba7959","#a96f4f","#865238","#70452f","#472b24"],
  eyes:["brown","hazel","blue","green","grey"],hair:["#503a32","#241b18","#a8753e","#d8c18a","#8b929c"],
  hairStyle:["taper fade","classic","long","bun","spiky","curly","crop","bob","ponytail","side part","twin buns","curly bob","long curls","high curls","textured crop","slick back","layered waves","buzz cut","bald"],
@@ -17,7 +18,7 @@ function garment(slot,requested,color,fallback){
 }
 export function normalizePeerAppearance(a={}){
  const result={};
- for(const [key,choices] of Object.entries(options))result[key]=choose(a?.[key],choices);
+ for(const [key,choices] of Object.entries(options))result[key]=key==="face"?normalizeFacePreset(a?.[key]):choose(a?.[key],choices);
  const top=garment("outfitStyle",a?.outfitStyle,a?.outfit,"varsity"),bottom=garment("bottoms",a?.bottoms,a?.trousers,"jeans");
  result.outfitStyle=top[1];result.outfit=top[4];result.bottoms=bottom[1];result.trousers=bottom[4];
  result.shoes=choose(a?.shoes,styles("shoes").map(c=>c[1]),result.bottoms==="shorts"?"high tops":result.bottoms==="cargo trousers"?"boots":"trainers");

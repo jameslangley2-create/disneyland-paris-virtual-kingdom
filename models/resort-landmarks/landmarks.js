@@ -1,6 +1,6 @@
 import {isLowMemoryScene,virtualPaint} from "../graphics/low-memory-textures.js?v=1";
 // Authored scenic landmarks, deliberately outside the playable Esplanade.
-import {loadExplorer} from '../../avatar.js?v=seats1';
+import {loadExplorer} from '../../avatar.js?v=portrait7';
 const finishes={
  peach:['#d8a376',.07],cream:['#f2e0b5',.11],terracotta:['#a55743',.06],gold:['#d5ae57',.46],
  teal:['#2b746d',.36],metal:['#304447',.35],amber:['#ffe4a0',.17],glass:['#36596f',.48],

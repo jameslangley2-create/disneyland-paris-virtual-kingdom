@@ -187,7 +187,7 @@ export function createCastleFireworks({
         const ready=built.ready?await built.ready:true;
         if(serial!==lobbySerial||!opened||menu.hidden)return;
         if(!ready){built.dispose?.();lobbyScene=null;drawLobbyFallback();return;}
-        const {createRooftopWalker}=await import("./lobby-walk.js?v=championhat1");
+        const {createRooftopWalker}=await import("./lobby-walk.js?v=portrait7-sir1");
         if(serial!==lobbySerial||!opened||menu.hidden)return;
         lobbyWalker=createRooftopWalker({scene:built.scene,engine:built.engine,camera:built.camera||built.scene.activeCamera,canvas:lobbyCanvas,avatarFactory,
           appearance:typeof avatarAppearance==="function"?avatarAppearance():avatarAppearance,start:lobbyPosition,

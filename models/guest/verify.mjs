@@ -5,6 +5,7 @@ import {readFile} from "node:fs/promises";
 import {createRequire} from "node:module";
 import {resolve} from "node:path";
 import {kits,equip} from "../../wardrobe.js";
+import {PORTRAIT_HAIR_STYLES} from "./portrait-hair.js";
 
 const require=createRequire(import.meta.url);
 const B=globalThis.BABYLON=require(process.env.BABYLON_LOCAL_JS?
@@ -56,6 +57,7 @@ p.apply(a);
 assert.deepEqual(vertices(p.torso),cut);
 assert.deepEqual(vertices(find("avatar-jacket-embroidery")[0]),print);
 const counts=()=>[scene.meshes.length,scene.skeletons.length,scene.textures.length,scene.materials.length];
+for(const hairStyle of PORTRAIT_HAIR_STYLES)p.apply({...a,hairStyle});p.apply(a);
 const before=counts();
 const bodyParts=["avatar-thigh","avatar-shorts","avatar-bare-arm","avatar-upper-arm"];
 for(const name of bodyParts){
@@ -79,7 +81,7 @@ assert.deepEqual(open,vertices(find("stylised-upper-lid")[0]));
 const choices=studio.options;
 const skins=["#ffdbbf","#f1c7a5","#d6a27e","#ba7959","#a96f4f","#865238","#70452f","#472b24"];
 const styles=Object.keys(p.groups);
-for(const style of studio.hairChoices){assert(styles.includes(style));p.apply({...a,hairStyle:style});assert.equal(find("avatar-hair-cap")[0].isEnabled(),style!=="bald");}
+for(const style of studio.hairChoices){assert(styles.includes(style));p.apply({...a,hairStyle:style});assert.equal(find("avatar-hair-cap")[0].isEnabled(),style!=="bald"&&!PORTRAIT_HAIR_STYLES.includes(style));}
 const beardMesh=find("avatar-facial-hair-strands")[0];
 for(const beard of ["none","full beard","goatee","moustache","stubble",...studio.beardChoices]){
  p.apply({...a,beard});assert.equal(beardMesh.isEnabled(),beard!=="none");
@@ -106,7 +108,7 @@ for(const face of ["oval","angular","round"])for(const kit of kits)for(const ski
   assert.equal(find("avatar-jacket-embroidery")[0].isEnabled(),kit.id==="park");
   assert.equal(find("avatar-high-curls")[0].isEnabled(),a.hairStyle==="high curls"&&kit.id==="park");
   assert.equal(head.material.diffuseTexture.name,a.freckles==="light"?"guest-skin-freckles":"guest-skin-plain");
-  assert.equal(head.material.diffuseColor.toHexString(),B.Color3.FromHexString(skin).scale(.828).toHexString());
+  assert.equal(head.material.diffuseColor.toHexString(),studio.portraitSkinColor(B,B.Color3.FromHexString(skin)).toHexString());
   assert(vertices(head).every(Number.isFinite));
   assert(head.morphTargetManager.getTarget(0).getPositions().every(Number.isFinite));
   assert(eyes.every(m=>vertices(m).every(Number.isFinite)));

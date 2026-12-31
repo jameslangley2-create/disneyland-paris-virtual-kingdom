@@ -1,6 +1,6 @@
-import {buildLandmarks} from "./models/resort-landmarks/landmarks.js?v=iosfront1";
+import {buildLandmarks} from "./models/resort-landmarks/landmarks.js?v=portrait7-sir1";
 import {villageRock} from "./models/disney-village/layout.js?v=1";
-import {buildRockCafe,prepareRockCafe,scenicPlacement} from "./models/rock-cafe/cafe.js?v=1";
+import {buildRockCafe,prepareRockCafe,scenicPlacement} from "./models/rock-cafe/cafe.js?v=portrait7-sir1";
 prepareRockCafe();
 // Scenic silhouettes beyond the walkable courtyard. No portals or map markers.
 export function resortBackdrop(scene,villageOpen=false){
