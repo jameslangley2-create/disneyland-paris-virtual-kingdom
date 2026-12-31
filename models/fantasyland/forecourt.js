@@ -12,6 +12,7 @@ import {buildSnowWhiteExterior} from '../snow-white/exterior.js?v=paris-memory1'
 import {fantasylandRenderProfile,virtualTexture,uploadTypedGeometry} from './render-profile.js?v=vmkland2';
 import {buildSevenDwarfsCottage} from './cottage-exterior.js?v=vmkland1';
 import {buildExcalibur,buildStorybookWell,buildCourtBench,installCourtPracticalLights} from './court-landmarks.js?v=vmkland1';
+import {installCourtyardFinish} from './court-polish.js?v=phase2a';
 function builder(scene,root,prefix,colors,profile){
  const B=BABYLON,V=B.Vector3,Q=B.Quaternion,materials={},batches=new Map(),cache=new Map();
  const make=(key,value)=>{const [hex,gloss=.10,emissive=0]=Array.isArray(value)?value:[value],m=new B.StandardMaterial(prefix+key,scene);m.diffuseColor=B.Color3.FromHexString(hex);m.specularColor.set(gloss,gloss,gloss);m.specularPower=42;if(emissive)m.emissiveColor=m.diffuseColor.scale(emissive);return m;};
@@ -210,9 +211,10 @@ export function buildFantasylandForecourt(scene,shadows,reduced=()=>false,option
  for(let x=F.minX-1.2;x<F.maxX+6.0;x+=compact?10.0:4.2){const i=Math.round((x-F.minX)/4.2);garden.woodland(x,F.minZ-5.8+(rnd()-.5)*1.8,7.0+rnd()*2.7,2.1+rnd()*.70,i%4===1?'conifer':'broadleaf');}
  // A sparser second layer with uneven height gives the skyline clear depth.
  for(let x=F.minX+1.7;!compact&&x<F.maxX+5;x+=8.2)garden.woodland(x,F.minZ-9.2+rnd()*1.5,8.0+rnd()*3.2,2.35+rnd()*.80,rnd()>.52?'conifer':'broadleaf');
+ const phase2Finish=installCourtyardFinish(scene,root,d,profile,{bounds:F,beds:fantasylandBeds,gardenBeds:fantasylandGardenBeds,fixtures:fantasylandFixtures,carousel:fantasylandCarousel,connection:smallWorldConnection});
  const flora=garden.finish();
  const batches=d.finish();
  const practicalLights=compact?0:installCourtPracticalLights(scene,root,carousel,paving,compact);
  for(const m of root.getChildMeshes()){if(/-(stone|castleAshlar|roof|roof2|wood|plaster|redroof|roof3|cottageRoof|towerRoof|stucco|towerWall|excaliburRock)-batch$/.test(m.name))shadows?.addShadowCaster(m);}
- root.metadata={authored:true,castleRearCurtain:true,expandedCourt:fantasylandBounds,smallWorldOpening:smallWorldConnection,parisInspired:true,snowWhiteFacade:true,walkThroughCourtyard:true,lancelotScenery:true,courtyardBenches:2,storybookGarden:flora.metadata,practicalLights,realParisCottage:true,compact,lowMemory:profile.lowMemory,staticBatches:batches};return root;
+ root.metadata={authored:true,castleRearCurtain:true,expandedCourt:fantasylandBounds,smallWorldOpening:smallWorldConnection,parisInspired:true,snowWhiteFacade:true,walkThroughCourtyard:true,lancelotScenery:true,courtyardBenches:2,storybookGarden:flora.metadata,phase2Finish,practicalLights,realParisCottage:true,compact,lowMemory:profile.lowMemory,staticBatches:batches};return root;
 }
