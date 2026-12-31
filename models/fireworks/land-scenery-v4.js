@@ -1,4 +1,4 @@
-import {paintSurfaceMap} from './scenery-painter-v4.js?v=vmk4scenery';
+import {paintSurfaceMap} from './scenery-painter-v4.js?v=vmk4art';
 // Original Paris-inspired night scenes for the private V4 Fireworks show.
 // Separate actual world-space stage roots; only one is enabled at a time.
 // Materials and the shared pigment batching helper are owned by show-scene-v4.

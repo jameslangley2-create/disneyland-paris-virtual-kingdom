@@ -1,7 +1,7 @@
 import {mountNightCastle,preloadNightCastle} from "./castle-night-loader.js?v=2";
 import {mountNightCarousel,preloadNightCarousel} from "./night-carousel-loader.js?v=1";
-import {paintCloudVeil} from './scenery-painter-v4.js?v=vmk4scenery';
-import {createV4LandScenery,LAND_SKIES,LAND_PALETTES} from "./land-scenery-v4.js?v=vmk4scenery";
+import {paintCloudVeil} from './scenery-painter-v4.js?v=vmk4art';
+import {createV4LandScenery,LAND_SKIES,LAND_PALETTES} from "./land-scenery-v4.js?v=vmk4art";
 export function preloadNightScenery(){return Promise.allSettled([preloadNightCastle(),preloadNightCarousel()]);}
 export {preloadNightCastle};
 // Original live night-park scenery for Castle Fireworks. No external models,
