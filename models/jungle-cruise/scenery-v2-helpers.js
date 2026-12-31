@@ -134,12 +134,13 @@ c*=.91+sh; c+=glintColor*(bright+streak+sparkle+shore);gl_FragColor=vec4(c,1.);
   // raised midrib, lopsided silhouette and gently rolled outer edges.
   for(let j=0;j<=steps;j++){
    const t=j/steps,s=Math.pow(Math.sin(Math.PI*t),.82),edge=s*(1-cut*(j%2)*.32),bend=rise*Math.sin(Math.PI*t*.9)-drop*length*t*t,axisX=origin[0]+ac*length*t,axisZ=origin[2]+as*length*t;
-   for(let k=0;k<5;k++){
-    const q=k/2-1,w=width*edge*q*(q<0?1-skew:1+skew),y=origin[1]+bend+(.13+.04*Math.sin(t*6))*length*s*(1-Math.abs(q))+.09*length*s*q*twist-.075*Math.abs(q)*length*s;
-    b.positions.push(axisX-as*w,y,axisZ+ac*w);b.uvs.push(k/4,t);
+   const columns=low?3:5;
+   for(let k=0;k<columns;k++){
+    const q=k/(columns-1)*2-1,w=width*edge*q*(q<0?1-skew:1+skew),y=origin[1]+bend+(.13+.04*Math.sin(t*6))*length*s*(1-Math.abs(q))+.09*length*s*q*twist-.075*Math.abs(q)*length*s;
+    b.positions.push(axisX-as*w,y,axisZ+ac*w);b.uvs.push(k/(columns-1),t);
     const f=(.86+.12*s)*(.80+.20*(1-Math.abs(q)))+.05*Math.sin(j*2+k);
     b.colors.push(f,f,f,1);
-    if(j&&k){const i=base+j*5+k;b.indices.push(i-6,i-1,i-5,i-5,i-1,i);}
+    if(j&&k){const i=base+j*columns+k;b.indices.push(i-columns-1,i-1,i-columns,i-columns,i-1,i);}
    }
   }
  }
@@ -168,7 +169,7 @@ c*=.91+sh; c+=glintColor*(bright+streak+sparkle+shore);gl_FragColor=vec4(c,1.);
     // Pinnate fern: curved central frond, then pairs of narrow leaflets
     // along it. Fewer leaflet pairs for compact mobile geometry.
     leaf([x,y+.04,z],a,len,len*.030,height,mt,{parent,steps:8,drop:.28});
-    const pairs=low?4:6;
+    const pairs=low?3:5;
     for(let j=1;j<=pairs;j++){const s=j/(pairs+1),ox=x+Math.cos(a)*len*s,oz=z+Math.sin(a)*len*s,oy=y+.04+height*Math.sin(s*Math.PI*.9)-.28*len*s*s,ll=len*(.32*Math.sin(s*Math.PI)+.045);
      for(const k of [-1,1])leaf([ox,oy,oz],a+k*(1.0-.25*s),ll,ll*.16,ll*.16,mt,{parent,steps:5,drop:.25,twist:k*.45});
     }continue;
@@ -188,16 +189,16 @@ c*=.91+sh; c+=glintColor*(bright+streak+sparkle+shore);gl_FragColor=vec4(c,1.);
    add(ring,q[0],q[1],q[2],mat.woodDark,parent);
   }
   ellipsoid('green growing crown',top[0],top[1]-.18*size,top[2],.37*size,.4*size,.35*size,mat.leafMid,parent,9);
-  const fronds=low?8:11,rot=r()*TAU;
+  const fronds=low?6:10,rot=r()*TAU;
   for(let i=0;i<fronds;i++){
    const a=rot+i*TAU/fronds,ln=size*(2.0+r()*.8),rise=size*(.35+r()*.42),mt=leafMaterials[i%3],
    origin=[top[0],top[1]+.1*size,top[2]];
    // Folded frond spine with individual feather-like leaflets.
    leaf(origin,a,ln,ln*.034,rise,mt,{parent,steps:12,drop:.43});
-   const count=low?8:12;
+   const count=low?5:9;
    for(let j=1;j<=count;j++){
     const u=j/(count+1),ox=origin[0]+Math.cos(a)*ln*u,oz=origin[2]+Math.sin(a)*ln*u,oy=origin[1]+rise*Math.sin(u*Math.PI*.9)-.43*ln*u*u,ll=ln*(.25*Math.sin(Math.PI*u)+.026);
-    for(const s of [-1,1])leaf([ox,oy,oz],a+s*(.78-.29*u),ll,ll*.113,ll*.15,mt,{parent,steps:4,drop:.45,twist:s*.4});
+    for(const s of [-1,1])leaf([ox,oy,oz],a+s*(.78-.29*u),ll,ll*.113,ll*.15,mt,{parent,steps:low?3:4,drop:.45,twist:s*.4});
    }
   }
   for(let j=0;j<4;j++){let a=rot+j*TAU/4;ellipsoid('coconut cluster',top[0]+.17*size*Math.cos(a),top[1]-.12*size,top[2]+.17*size*Math.sin(a),.24*size,.31*size,.25*size,mat.woodDark,parent,8);}
@@ -207,7 +208,7 @@ c*=.91+sh; c+=glintColor*(bright+streak+sparkle+shore);gl_FragColor=vec4(c,1.);
   tube('tropical hardwood trunk',[[x,y,z],[x+.12*size,y+h*.27,z],[x+Math.cos(a0)*lean*.7,y+h*.65,z+Math.sin(a0)*lean*.7],[x+Math.cos(a0)*lean,y+h,z+Math.sin(a0)*lean]],.3*size,mat.bark,parent,{radii:[.40*size,.29*size,.19*size,.105*size],sides:12});
   // Buttressed roots grounded in terrain.
   for(let j=0;j<5;j++){const a=a0+j*TAU/5,ox=x+Math.cos(a)*size*.95,oz=z+Math.sin(a)*size*.95;tube('buttressed root',[[x,y+.65*size,z],[x+Math.cos(a)*size*.35,y+.23*size,z+Math.sin(a)*size*.35],[ox,y+.02,oz]],.1*size,mat.bark,parent,{radii:[.20*size,.13*size,.035*size],sides:7});}
-  const branches=low?5:7;
+  const branches=low?4:6;
   for(let i=0;i<branches;i++){
    const a=a0+i*TAU/branches,dist=size*(1.0+r()*1.42)*canopy,xx=x+Math.cos(a)*dist,zz=z+Math.sin(a)*dist,yy=y+h*(.77+r()*.22);
    tube('forked canopy branch',[[x,y+h*.54,z],[x+Math.cos(a)*dist*.52,y+h*.77,z+Math.sin(a)*dist*.52],[xx,yy,zz]],.14*size,mat.bark,parent,{radii:[.13*size,.095*size,.025*size],sides:8});
@@ -218,7 +219,7 @@ c*=.91+sh; c+=glintColor*(bright+streak+sparkle+shore);gl_FragColor=vec4(c,1.);
     // low broad irregular crowns with visible leaf tips at silhouette.
     const q=ellipsoid('dense irregular canopy cluster',px,py,pz,sz*1.85,sz*.99,sz*1.65,m,parent,8);
     q.rotation.y=r()*TAU;
-    const tips=low?7:11;for(let k=0;k<tips;k++)leaf([px,py+.18*sz,pz],a+k*TAU/tips,sz*(.91+r()*.52),sz*(.25+r()*.11),sz*.35,m,{parent,steps:6,cut:.2,drop:.23});
+    const tips=low?5:9;for(let k=0;k<tips;k++)leaf([px,py+.18*sz,pz],a+k*TAU/tips,sz*(.91+r()*.52),sz*(.25+r()*.11),sz*.35,m,{parent,steps:6,cut:.2,drop:.23});
    }
   }
  }

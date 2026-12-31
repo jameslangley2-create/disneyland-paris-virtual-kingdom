@@ -150,12 +150,12 @@ function cascade(K,x,z,{width=3.05,height=3.6,seed=121}={}){
  }
  const mist=K.markDynamic(K.node('cascade spray particles')),particles=[];
  for(let j=0;j<(K.low?13:27);j++){
-  const a=r()*TAU,s=.06+r()*.14,d=K.ellipsoid('cascade atomised spray',0,0,0,s,s*.64,s,mat.foam,mist,7);d.receiveShadows=false;particles.push({mesh:d,a,delay:r(),speed:.15+r()*.32,off:(r()-.5)*width*.69});
+  const a=r()*TAU,s=.06+r()*.14,d=K.ellipsoid('cascade atomised spray',0,0,0,s,s*.64,s,mat.foam,mist,7);d.receiveShadows=false;particles.push({mesh:d,baseY:s*.64,a,delay:r(),speed:.15+r()*.32,off:(r()-.5)*width*.69});
  }
  // Low pool ripples around the fall's base.
  const rip=K.markDynamic(K.node('cascade impact ripples')),rings=[];
  for(let j=0;j<4;j++){const q=B.MeshBuilder.CreateTorus('impact concentric foam',{diameter:1,thickness:.028,tessellation:K.low?18:30},K.root.getScene());q.parent=rip;q.material=mat.foam;q.position.set(x,.025,z-1.22);q.scaling.z=.6;q.isPickable=false;rings.push(q);}
- K.addAnimation(t=>{const s=t/1000;fl.setFloat('time',s);for(const p of particles){const u=(s*p.speed+p.delay)%1,aa=p.a,rad=u*.60;p.mesh.position.set(x+p.off+Math.cos(aa)*rad,.10+Math.sin(Math.PI*u)*.60,z-1.18+Math.sin(aa)*rad*.70);p.mesh.scaling.y=.55+u*.55;p.mesh.visibility=1-u*.80;}
+ K.addAnimation(t=>{const s=t/1000;fl.setFloat('time',s);for(const p of particles){const u=(s*p.speed+p.delay)%1,aa=p.a,rad=u*.60;p.mesh.position.set(x+p.off+Math.cos(aa)*rad,.10+Math.sin(Math.PI*u)*.60,z-1.18+Math.sin(aa)*rad*.70);p.mesh.scaling.y=p.baseY*(.55+u*.55);p.mesh.visibility=1-u*.80;}
  for(let j=0;j<rings.length;j++){const u=(s*.55+j/rings.length)%1,m=rings[j],q=.65+u*1.65;m.scaling.set(q,.7,q*.64);m.visibility=(1-u)*.63;}
  });
 }
@@ -321,6 +321,7 @@ function sign(K,p,x,y,z,w,h,text){
  // Browser sign paint is an original small, crisp raster surface. NullEngine
  // tests use a material fallback; do not fail scene construction sans Canvas.
  try{
+  if(typeof document==='undefined'&&typeof OffscreenCanvas==='undefined')throw new Error('No sign-paint canvas');
   const tex=K.ownTexture(new B.DynamicTexture('jungle expedition sign lettering',{width:512,height:128},scene,false));const c=tex.getContext();
   c.fillStyle='#3d6747';c.fillRect(0,0,512,128);c.strokeStyle='#dfc18a';c.lineWidth=4;c.strokeRect(7,7,498,114);c.fillStyle='#ffeec7';c.textAlign='center';c.textBaseline='middle';c.font='bold 45px Georgia';c.fillText(text,256,65,464);tex.update();
   sm=K.material('sign lettering','#ffffff',.025,.03);sm.diffuseTexture=tex;sm.backFaceCulling=false;
