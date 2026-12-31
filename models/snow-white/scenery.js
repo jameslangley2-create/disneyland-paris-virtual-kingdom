@@ -53,7 +53,7 @@ export function buildSnowWhiteScenery(scene,root,{defer=false}={}){
     }
     const t=B.RawTexture.CreateRGBATexture(pixels,size,size,scene,true,false,B.Texture.TRILINEAR_SAMPLINGMODE);t.name='snow-painted-'+kind;t.uScale=kind==='wood'?1.5:2.2;t.vScale=kind==='wood'?1.5:2.2;createdTextures.push(t);return t;
   }
-  const grain=surface('wood'),masonry=surface('stone'),rough=surface('rock'),plaster=surface('plaster'),leafTexture=surface('foliage'),waterColor=surface('water'),mineralTexture=surface('ore');
+  const grain=surface('wood'),masonry=surface('stone'),rough=surface('rock'),plaster=surface('plaster'),leafTexture=surface('foliage'),waterColor=surface('water');
   for(const m of [M.wood,M.darkWood,M.plank])m.diffuseTexture=grain;
   for(const m of [M.stone,M.stone2,M.warmStone])m.diffuseTexture=masonry;
   for(const m of [M.stone3,M.mortar])m.diffuseTexture=rough;
@@ -311,7 +311,7 @@ export function buildSnowWhiteScenery(scene,root,{defer=false}={}){
     for(const l of stage.lights)l.includedOnlyMeshes=g.getChildMeshes();
   }
 
-  const detail=createSnowWhiteDetails(scene,{mat,M,mesh,box,ell,cylinder,poly,tube,beam,node,rock,rand,pick,textures:createdTextures,effects,lantern,mineralTexture,shadowMat});
+  const detail=createSnowWhiteDetails(scene,{mat,M,mesh,box,ell,cylinder,poly,tube,beam,node,rock,rand,pick,textures:createdTextures,effects,lantern,shadowMat});
   function buildStage(section){
     const context=setup(section),{g,L}=context;
     switch(section.id){

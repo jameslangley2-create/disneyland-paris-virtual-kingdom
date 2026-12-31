@@ -94,3 +94,30 @@ Compact mode retains foreground characters at their prior mesh fidelity, but red
 Matched portrait WebGL review led to an additional smooth first-reveal gaze towards the cottage heroine, Queen's balcony and mine worker, plus a more distinctly fractured, matte mineral rock profile and tileable painted ore fracture map. The mine worker receives a restrained warm spot among the cold blacklight colours. These retain the seated camera location and use cubic entrance/exit blends; tests check all three character bearings and the local gaze angular step.
 
 The matched bridge approach also prompted an authentic upper woodland treatment: scenic forest painting behind the deck, an original low-cost painted blue-black ceiling of irregular leaf silhouettes and softly lit raised foliage/branches at the wings. All new upper flats are above the open track, with overhead plane clearance at 5.225m; no open-air sky sphere or global brightening is used. The previously verified heroine spot remains the focal light.
+
+## 0.5 hero-scene sculpt and surface refresh (candidate)
+
+Four hero tableaux receive original dimensioned set surfaces rather than new
+story beats. The mine's separately floating rounded boulders are replaced by
+continuous irregular fractured wall and overhead strata meshes with embedded
+quartz seams, staged jewel clusters and detailed timber joinery. The dwarfs'
+cottage has actual stringers and turned stair balusters, dimensional porcelain
+bowl profiles, painted folk ceramics, carved cupboards and contact shading.
+The eerie forest has bark-specific split-grain pigment, forked root shapes,
+small bracket fungi and a dark hand-painted overhead canopy. The finale retains
+the 2026-style open bridge and heroine pose, with chamfered individual stones,
+lichen-and-ivy dressing, shaped flowers and a small scenic brook at the wings.
+
+Six procedural authored albedo maps (oak, ashlar, bark, mineral, folk ceramic,
+linen) are plane and cylinder UV compatible. Their surface normals are generated
+from the same authored height field, with compact mode only using the mineral
+normal map. The compact maps have a maximum 192px edge, and the desktop maps
+384px. All assets are scene-owned and disposed by the existing lifecycle. The
+mine retires older wall shapes without changing the established deterministic
+random call sequence, so adjoining scenic arrangements remain stable.
+
+The 150-second route, all fourteen existing story scenes, three curved themed
+turns, actor positions, car and camera samples, entry/exit/reward logic and
+music are not changed. Use `tests/snow-white-hero-visual.cjs` with
+`QA_BASELINE_DIR` to capture paired actual seated views in compact and desktop
+WebGL and measure geometry, decoded texture estimates, route poses and cleanup.
