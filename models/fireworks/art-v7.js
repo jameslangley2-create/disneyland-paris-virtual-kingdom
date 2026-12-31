@@ -100,9 +100,31 @@ export function paintBackdrop(ctx,w,h,stage){
     const s=Math.min(w/780,h/510)*.72;castle(ctx,w*.54,base,s);oldTown(ctx,w,h);
     for(const x of [w*.07,w*.92]){const m=s*.8;ctx.fillStyle="#112c37";ctx.fillRect(x-2,base-55*m,4,55*m);for(let j=0;j<3;j++)path(ctx,[[x-23*m,base-15*m-j*22*m],[x,base-60*m-j*22*m],[x+23*m,base-15*m-j*22*m]],"#1d3741");}
   }else if(stage===1){
-    const s=Math.min(w/720,h/540);for(let i=0;i<5;i++)palm(ctx,w*(.07+i*.21),base,s*(.7+rng()*.35),i%2?1:-1);
-    for(let i=0;i<3;i++){const x=w*.42+i*w*.13,y=base-h*.04;dome(ctx,x,y,w*.16,h*.13,"#293c4d");const roofY=y-h*.13;line(ctx,[[x,roofY],[x,roofY-h*.025]],"#b3976a",2);archWindow(ctx,x,y-h*.05,w*.025,h*.04,"#b8a574");}
-    path(ctx,[[w*.03,base],[w*.16,base-h*.10],[w*.28,base]],"#263950");
+    // Last-resort procedural silhouette matches the authored Adventure Isle
+    // scene; the normal low-GPU route uses its authentic WebGL capture.
+    const s=Math.min(w/720,h/540),px=(x)=>x*w,py=(y)=>y*h;
+    path(ctx,[[0,py(.91)],[px(.07),py(.80)],[px(.15),py(.76)],[px(.23),py(.82)],[px(.34),py(.77)],[px(.48),py(.79)],[px(.56),py(.73)],[px(.67),py(.79)],[px(.83),py(.75)],[w,py(.84)],[w,h],[0,h]],"#243e43");
+    path(ctx,[[px(.49),py(.80)],[px(.51),py(.72)],[px(.56),py(.70)],[px(.59),py(.79)],[px(.64),base],[px(.47),base]],"#3e5c61");
+    path(ctx,[[px(.53),py(.74)],[px(.56),py(.74)],[px(.57),py(.88)],[px(.60),base],[px(.51),base]],"#548d9b");
+    // Broken natural stone skull facade, openings are dark recesses.
+    path(ctx,[[px(.13),py(.94)],[px(.12),py(.87)],[px(.18),py(.84)],[px(.17),py(.79)],[px(.23),py(.73)],[px(.33),py(.71)],[px(.42),py(.74)],[px(.45),py(.82)],[px(.42),py(.87)],[px(.38),py(.90)],[px(.37),py(.94)]],"#536568","#304a4f",1.5);
+    ellipse(ctx,px(.25),py(.81),px(.047),py(.028),"#13242b",-.22);ellipse(ctx,px(.36),py(.81),px(.047),py(.028),"#13242b",.21);
+    path(ctx,[[px(.305),py(.825)],[px(.285),py(.858)],[px(.325),py(.858)]],"#192a2d");ellipse(ctx,px(.305),py(.895),px(.071),py(.019),"#192a2d");for(let i=0;i<6;i++)path(ctx,[[px(.245+i*.024),py(.88)],[px(.258+i*.024),py(.88)],[px(.257+i*.024),py(.897)],[px(.243+i*.024),py(.897)]],"#64726b");
+    // Sagging rope bridge connects the rocky island to the cascade.
+    ctx.beginPath();ctx.moveTo(px(.40),py(.82));ctx.quadraticCurveTo(px(.47),py(.86),px(.56),py(.81));ctx.strokeStyle="#a38159";ctx.lineWidth=Math.max(1.5,s*3);ctx.stroke();
+    // Broadside three-masted galleon, warm gallery windows and timber band.
+    const sy=py(.925);
+    path(ctx,[[px(.57),sy-py(.025)],[px(.62),sy-py(.045)],[px(.85),sy-py(.025)],[px(.91),sy-py(.060)],[px(.88),sy+py(.02)],[px(.64),sy+py(.025)]],"#604438","#aa885e",Math.max(1,s*1.8));
+    path(ctx,[[px(.59),sy-py(.055)],[px(.68),sy-py(.055)],[px(.68),sy-py(.025)],[px(.59),sy-py(.025)]],"#6b5040");
+    for(let i=0;i<4;i++){ctx.fillStyle="#ffd693";ctx.fillRect(px(.603+i*.019),sy-py(.048),px(.012),py(.015));}
+    for(const [x,ht,sw] of [[.65,.15,.078],[.745,.20,.092],[.835,.16,.073]]){
+      const top=sy-py(ht);line(ctx,[[px(x),sy-py(.025)],[px(x),top]],"#917550",Math.max(1.6,s*3));line(ctx,[[px(x)-px(sw*.58),top+py(.028)],[px(x)+px(sw*.58),top+py(.028)]],"#806849",Math.max(1.2,s*2));
+      path(ctx,[[px(x-sw*.49),top+py(.033)],[px(x+sw*.49),top+py(.033)],[px(x+sw*.40),top+py(.095)],[px(x-sw*.41),top+py(.095)]],"#857f69","#534f43",.8);
+      path(ctx,[[px(x),top],[px(x+.040),top+py(.006)],[px(x),top+py(.013)]],"#563f39");
+      line(ctx,[[px(x),top+py(.019)],[px(x-sw*.45),sy-py(.025)]],"#574f47",.7);
+    }
+    for(let i=0;i<6;i++)palm(ctx,w*(.015+i*.196),base,s*(.55+rng()*.40),i%2?1:-1);
+    for(let i=0;i<15;i++){const x=w*(.16+rng()*.76),yy=h*(.955+rng()*.04);line(ctx,[[x,yy],[x+w*(.007+rng()*.014),yy]],i%3?"#426d72":"#9b784d",.8);}
   }else if(stage===2){
     const s=Math.min(w/730,h/540);
     for(let i=0;i<5;i++){const x=w*(.12+i*.18);dome(ctx,x,base,w*(.14+rng()*.04),h*(.10+rng()*.10),"#273954");line(ctx,[[x-w*.055,base-h*.035],[x+w*.055,base-h*.035]],"#72b7df",1.4);}

@@ -5,9 +5,9 @@ import {FIREWORK_REWARDS as LEGACY_REWARDS,normalizeProgress} from "./progressio
 import {makeCastField,displayCast,verifiedCastRound} from "./cast-opponents-v7.js?v=finale7";
 import {makeFireworksPortrait} from "./portraits-v4.js?v=vmk4";
 const FIREWORK_REWARDS=LEGACY_REWARDS.map(r=>r.score?{...r,score:({11000:BRONZE_SCORE,19000:SILVER_SCORE,27000:GOLD_SCORE})[r.score]||r.score}:r);
-import {paintBackdrop,drawIcon,drawShell,makeBurst,drawBursts,drawAtmosphere,BURST_LIFE} from "./art-v7.js?v=finale7";
-import {createFireworksShowScene,SHOW_VISTAS,preloadNightScenery} from "./show-scene-v4.js?v=vmk4art";
-import {preloadCachedNightBackdrops,drawCachedNightBackdrop} from "./night-backdrops-v4.js?v=vmk4art";
+import {paintBackdrop,drawIcon,drawShell,makeBurst,drawBursts,drawAtmosphere,BURST_LIFE} from "./art-v7.js?v=isle1";
+import {createFireworksShowScene,SHOW_VISTAS,preloadNightScenery} from "./show-scene-v4.js?v=isle1";
+import {preloadCachedNightBackdrops,drawCachedNightBackdrop} from "./night-backdrops-v4.js?v=isle1";
 import {showTimeline,SHOW_WALL_DURATION,ROUND_CUTS,roundWallEnd,breakDurationForRound,eventsForCheckpoint,matchClock,matchWallTime} from "./timeline-v4.js?v=vmk6slim";
 export {FIREWORKS_DURATION,FIREWORKS_MAX_SCORE,FIREWORKS_COUNT,FIREWORK_TYPES,FIREWORK_STAGES,makeChallenge,gradeHit,replayScore,rewardTier} from "./rules-v7.js?v=finale7";
 const node=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!=null)n.textContent=String(text);return n;};
