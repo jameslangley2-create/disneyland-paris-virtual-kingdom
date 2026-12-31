@@ -31,3 +31,9 @@ assert.equal(socialZone({x:8,y:0,z:-119.5},true),'park');
 assert.equal(socialZone({x:8,y:0,z:-131.5},true),'park');
 assert.equal(socialZone({x:8,y:0,z:-132.01},true),null);
 assert.equal(socialZone({x:40.1,y:0,z:-131},true),null);
+
+// Park directory has its own safe identity-only projection and never creates peers.
+const C='12345678-1234-4123-8123-000000000009';
+const directory=normalizeSocialData({self:me(A),directory:[{...me(B),position:{x:99,z:99},email:'private@example.test',user_id:'private',token:'secret'},me(A),me(B),me(C),{id:'not a player'}],friends:[{...me(C),status:'blocked'}]},null);
+assert.deepEqual(directory.directory,[me(B)]);assert.deepEqual(directory.peers,[]);assert.deepEqual(directory.messages,[]);
+console.log('PASS safe identity-only directory projection, block/self filtering and deduplication independent of same-room transport');

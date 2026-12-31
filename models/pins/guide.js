@@ -2,7 +2,7 @@
 // definitions the live game uses. No accounts, wallet, inventory, or RPCs.
 import {PIRATE_TREASURE_PIN_IDS} from '../pirates-treasure/protocol.js?v=1';
 import {pinCatalog,pinById} from './catalogue.js?v=eastworld1';
-import {catalogueFor,stores,shopFallbackOnly} from '../../ui/shop-catalogue.js?v=eastworld1';
+import {catalogueFor,stores,shopFallbackOnly} from '../../ui/shop-catalogue.js?v=vintage1';
 export const AVAILABILITY=Object.freeze({buyable:'In shops now',fallback:'Legacy / fallback shop',reward:'Earn in game',unavailable:'Not currently obtainable'});
 export function pinGuideEntries(now=Date.now()){
  const offersByPin=new Map();

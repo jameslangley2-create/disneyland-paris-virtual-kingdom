@@ -1,6 +1,6 @@
 // The Pinbook is an inventory presentation only. Authoritative ownership,
 // lanyard and favourite persistence are provided by the live game controller.
-import {pinGuideEntries,AVAILABILITY} from '../models/pins/guide.js?v=eastworld1';
+import {pinGuideEntries,AVAILABILITY} from '../models/pins/guide.js?v=qol-0041';
 import {pinArtwork} from '../models/pins/catalogue.js?v=eastworld1';
 const categories=[
  ['main','Main Street U.S.A.','M18 84V38L50 14l32 24v46M12 84h76M28 84V50h12v34m20 0V50h12v34M50 14V4M42 26h16'],

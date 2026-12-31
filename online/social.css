@@ -301,3 +301,7 @@
     top:max(65px,calc(57px + env(safe-area-inset-top)));
   }
 }
+
+/* Park-wide connection status belongs in Friends, not the world HUD. */
+.vk-social-friend-summary{flex-wrap:wrap;gap:6px;}
+.vk-social-friend-summary .vk-social-directory-offline{color:#e8c77b;}

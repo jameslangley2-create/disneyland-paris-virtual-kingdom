@@ -4,7 +4,7 @@ import {clothing,owned,buyClothing,equip} from '../wardrobe.js';
 import {catalogueFor,stores,shopForGuide,defaultShopTab} from '../ui/shop-catalogue.js';
 import {motorsAttendant} from '../models/motors/layout.js';
 const items=Object.keys(clothing).filter(id=>id.startsWith('motors-')||id==='sorcerer-fleece');
-assert.equal(items.length,16);const c=catalogueFor('motors',()=>null,null);assert.equal(c.items.length,19);assert.equal(shopForGuide(motorsAttendant),'motors');
+assert.equal(items.length,17);const c=catalogueFor('motors',()=>null,null);assert.equal(c.items.length,20);assert.equal(shopForGuide(motorsAttendant),'motors');
 for(const id of items){
  const item=c.items.find(i=>i.id===id);assert(item,id);
  assert.equal(item.price,clothing[id][3]);assert(item.art&&statSync(new URL('../'+item.art,import.meta.url)).size<65536);
@@ -14,4 +14,4 @@ for(const id of items){
 }
 const game=readFileSync(new URL('../game.js',import.meta.url),'utf8');assert.equal(defaultShopTab("motors"),"clothing");assert(game.includes("tab:defaultShopTab(state.activeShop)"));
 assert(game.includes('motors:world.motors?.inside'));
-console.log('PASS 16 unique priced wearables with artwork, exclusive shop stock, correct ownership/equip, default clothing tab, authenticated shop-scope integration.');
+console.log('PASS 17 unique priced wearables with artwork, exclusive shop stock, correct ownership/equip, default clothing tab, authenticated shop-scope integration.');

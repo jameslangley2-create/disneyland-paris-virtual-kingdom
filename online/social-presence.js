@@ -2,7 +2,7 @@
 // disabled; the database RPC binds every write to auth.uid() and returns only
 // canonical public profiles within the caller's active zone.
 import {publicNickname} from './multiplayer.js?v=character-master1';
-import {normalizePeerAppearance,createPeerAvatar} from "./peer-avatar.js?v=portrait7-sir1";
+import {normalizePeerAppearance,createPeerAvatar} from "./peer-avatar.js?v=vintage1-sir1";
 import {terraceSeatAt} from "../models/caseys/terrace-layout.js?v=caseystatue1";
 import {knownRoom,inSocialRoom,maxSocialY,socialGroundY,socialAvatarScale,peerBlocksStep} from "./social-rooms.js?v=portrait7-sir1";
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -44,7 +44,11 @@ export function normalizeSocialData(input,zone){
  }
  const friends=[];
  for(const f of Array.isArray(input.friends)?input.friends.slice(0,128):[]){const p=profile(f);if(!p||p.id===self.id||!['accepted','incoming','outgoing','blocked'].includes(f.status))continue;friends.push({...p,status:f.status,online:f.status==='accepted'&&f.online===true});}
- return {self,peers,messages,friends};
+ // Directory identities are public player codes only. Deliberately never
+ // use this list to create remote avatars or widen zone-chat scope.
+ const directory=[],directorySeen=new Set(),blocked=new Set(friends.filter(f=>f.status==='blocked').map(f=>f.id));
+ for(const raw of Array.isArray(input.directory)?input.directory:[]){const p=profile(raw);if(!p||p.id===self.id||blocked.has(p.id)||directorySeen.has(p.id))continue;directorySeen.add(p.id);directory.push(p);}
+ return {self,peers,messages,friends,directory};
 }
 export function createSocialPresence({client,user,world,onStatus=()=>{},onPeer=()=>{},onData=()=>{},now=()=>performance.now(),rigFactory=createPeerAvatar,compact=!!globalThis.window?.matchMedia?.('(pointer: coarse)')?.matches}={}){
  const authorized=!!(client?.rpc&&user?.id);
@@ -53,7 +57,7 @@ export function createSocialPresence({client,user,world,onStatus=()=>{},onPeer=(
  function deliver(data){lastData=data;try{onData(data);}catch(_){}}
  function disposePeer(p){try{p.rig?.dispose();}catch(_){}p.rig=null;}
  function clearPeers(){for(const p of peers.values())disposePeer(p);peers.clear();}
- function clearVisible(){clearPeers();if(lastData)deliver({...lastData,peers:[],messages:[]});}
+ function clearVisible(){clearPeers();if(lastData)deliver({...lastData,peers:[],messages:[],directory:[],friends:lastData.friends.map(f=>({...f,online:false}))});}
  function receive(data,t){
   const seen=new Set();
   for(const raw of data.peers){seen.add(raw.id);let p=peers.get(raw.id);if(!p){p={id:raw.id,nickname:raw.nickname,look:raw.look,position:{...raw.position},target:raw.position,yaw:raw.yaw,targetYaw:raw.yaw,rig:null,lastSeen:t,waveUntil:raw.wave?t+1650:0};peers.set(p.id,p);}else{

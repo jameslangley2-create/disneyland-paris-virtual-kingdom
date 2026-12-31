@@ -1,3 +1,4 @@
+import {VINTAGE_TEE_STYLE,buildVintageTeePrint} from "./models/guest/vintage-mickey-tee.js?v=1";
 import {FANTASY_TOPS,FANTASY_BOTTOMS,isFantasyHat,isFantasyHardHat} from "./models/sir-mickeys/catalogue.js?v=1";
 import {createFantasyCollection} from "./models/guest/fantasyland-collection.js?v=1";
 import {PORTRAIT_HAIR_STYLES,buildPortraitHair} from "./models/guest/portrait-hair.js?v=art2";
@@ -873,7 +874,7 @@ export function createExplorer(scene, player, appearance, simple = false, studio
       ball("snap",x,1.972,frontAt(x,1.972,.018),.022,.022,.011,gold,torsoRig);
     }
   });
-  variant("outfitStyle",["letter"],()=>{
+  variant("outfitStyle",["letter",VINTAGE_TEE_STYLE],()=>{
     loft("shirt-tail",studio?[[1.217,.329,.210,0,-.009],[1.240,.337,.212,0,-.01],[1.29,.351,.213,0,-.012],[1.365,.339,.211,0,-.009],[1.438,.323,.205,0,-.005]]:
       [[1.209,.295,.19,0,0],[1.229,.362,.236,0,0],[1.365,.358,.232,0,-.005],[1.461,.319,.209,0,-.005]],coat,torsoRig,(x,y,z,a)=>{
       const fold=(studio?.003:.009)*Math.cos(45*y+1.7*Math.sin(3*a))*Math.exp(-(((y-1.36)/.076)**2));
@@ -891,6 +892,8 @@ export function createExplorer(scene, player, appearance, simple = false, studio
       ]:[[-.34,.136,.133,s*.076,0],[-.16,.151,.148,s*.043,0],[.012,.148,.141,0,0],[.088,.083,.093,0,0],[.117,.004,.004,0,0]],coat,arm);
       loft("tee-trim",[[-.35,.137,.134,s*.076,0],[-.332,.140,.137,s*.075,0],[-.30,.142,.140,s*.069,0]],shirt,arm);
     }
+  });
+  variant("outfitStyle",["letter"],()=>{
     // Printed monogram: a thin conforming ribbon with the original paths,
     // sampled against the real garment mesh. No raised tubular strokes.
     const print=m("letter-print","#f4eadc",.012,40);
@@ -1090,7 +1093,7 @@ export function createExplorer(scene, player, appearance, simple = false, studio
   }
   root.scaling.set(simple?.84:.83,simple?1:.965,simple?.93:.94);
   skinHead.position.y=2.59;
-  let championHat=null,pirateHat=null,mainStreetCollection=null,fantasyCollection=null,sorcererFleece=null,sorcererGender=null;
+  let championHat=null,pirateHat=null,mainStreetCollection=null,fantasyCollection=null,sorcererFleece=null,sorcererGender=null,vintageTee=null,vintageGender=null,vintageCotton=null;
   function dress(a){
     const hardPortraitHat=(a.hat?.endsWith("cap")||a.hat==="safari"||a.hat===PIRATE_TREASURE_HAT_STYLE||a.hat===FIREWORKS_CHAMPION_HAT_STYLE||isMotorsHat(a.hat)||isFantasyHardHat(a.hat));
     // Restore base meshes/material assignments before ordinary wardrobe
@@ -1132,14 +1135,18 @@ export function createExplorer(scene, player, appearance, simple = false, studio
     const footwear=Object.hasOwn(footwearParts,a.shoes)?a.shoes:"trainers";
     for(const [name,parts] of Object.entries(footwearParts))for(const part of parts)part.setEnabled(name===footwear);
     sole.diffuseColor=color(a.shoes==="boots"?"#211c1b":"#d9d5c9");
-    const wearsSorcerer=a.outfitStyle===SORCERER_FLEECE_STYLE;
-    const casual=wearsSorcerer||["letter","varsity","hoodie","breton","sweater"].includes(a.outfitStyle);
+    const wearsSorcerer=a.outfitStyle===SORCERER_FLEECE_STYLE,wearsVintage=a.outfitStyle===VINTAGE_TEE_STYLE,wearsTee=wearsVintage||a.outfitStyle==="letter";
+    if(wearsVintage&&!vintageCotton){vintageCotton=m("vintage-cotton","#f5f2e9",.012,32);vintageCotton.emissiveColor.set(.048,.045,.040);}
+    const casual=wearsSorcerer||wearsVintage||["letter","varsity","hoodie","breton","sweater"].includes(a.outfitStyle);
     for(const mesh of meshes){
       if(/^avatar-(shirt-inset|linen-collar|folded-lapel|lapel-piping|brass-button|pocket-|jacket-side)/.test(mesh.name))mesh.setEnabled(!casual);
-      if(mesh.name==="avatar-tailored-jacket")mesh.setEnabled(!wearsSorcerer);
-      if(mesh.name==="avatar-upper-arm"){mesh.setEnabled(a.outfitStyle!=="letter"&&!wearsSorcerer);mesh.material=a.outfitStyle==="varsity"?shirt:coat;}
-      if(/^avatar-(cuff|jacket-hem)/.test(mesh.name))mesh.setEnabled(a.outfitStyle!=="letter"&&!wearsSorcerer);
-      if(mesh.name==="avatar-cuff-button")mesh.setEnabled(!wearsSorcerer&&!["letter","varsity","hoodie","breton","sweater"].includes(a.outfitStyle));
+      if(mesh.name==="avatar-tailored-jacket"){mesh.setEnabled(!wearsSorcerer&&!wearsVintage);mesh.material=coat;}
+      if(mesh.name==="avatar-upper-arm"){mesh.setEnabled(!wearsTee&&!wearsSorcerer);mesh.material=a.outfitStyle==="varsity"?shirt:coat;}
+      if(/^avatar-(cuff|jacket-hem)/.test(mesh.name))mesh.setEnabled(!wearsTee&&!wearsSorcerer);
+      if(["avatar-ringer","avatar-tee-trim"].includes(mesh.name))mesh.material=wearsVintage?vintageCotton:shirt;
+      if(mesh.name==="avatar-shirt-tail"&&wearsVintage)mesh.setEnabled(false);
+      if(mesh.name==="avatar-tee-sleeve")mesh.material=wearsVintage?vintageCotton:coat;
+      if(mesh.name==="avatar-cuff-button")mesh.setEnabled(!wearsSorcerer&&!wearsVintage&&!["letter","varsity","hoodie","breton","sweater"].includes(a.outfitStyle));
       if(mesh.name==="avatar-thigh")mesh.material=["shorts","skirt"].includes(a.bottoms)?skin:pants;
       if(mesh.name==="avatar-trouser-crease")mesh.setEnabled(a.bottoms==="chinos");
       if((hardPortraitHat&&!wearsChampion)&&(/^avatar-(swept-quiff|swept-lock|part|soft-curl|high-curls|swept-coil|textured-tousle|double-bun|hair-bun|bun-wrap|groom-)/.test(mesh.name)||mesh.metadata?.crown))mesh.setEnabled(false);
@@ -1348,6 +1355,13 @@ export function createExplorer(scene, player, appearance, simple = false, studio
       }
       sorcererFleece.setEnabled(true);
     }else sorcererFleece?.setEnabled(false);
+    if(avatar.outfitStyle===VINTAGE_TEE_STYLE){
+      if(!vintageTee||vintageGender!==avatar.gender){
+        vintageTee?.dispose();vintageGender=avatar.gender;
+        vintageTee=buildVintageTeePrint({B,scene,root,torsoRig,meshes,loft,surface,frontSampler,cotton:vintageCotton,simple,feminine:avatar.gender==="female"});
+      }
+      vintageTee.setEnabled(true);
+    }else vintageTee?.setEnabled(false);
   };
   result.apply(appearance);updatePose();
   return result;

@@ -1,6 +1,6 @@
 // Adapter for the existing physical Jungle Cruise dock. Each open mounts only
 // one ride engine; closing aborts any unsettled token and restores park controls.
-import {createSafariGame} from './game-v2.js?v=live1';
+import {createSafariGame} from './game-v2.js?v=qol-0041';
 export function createJungleCruiseV2({host,appearance,studio,makeAvatar,quality,ranked,start,finish,abort,leaderboard,legacyLeaderboard,onOpen,onClose,worldFactory}){
  const root=document.createElement('section');root.className='jc-v2-overlay';root.hidden=true;
  root.setAttribute('role','dialog');root.setAttribute('aria-modal','true');root.setAttribute('aria-label','Jungle Cruise Photo Safari');root.tabIndex=-1;
