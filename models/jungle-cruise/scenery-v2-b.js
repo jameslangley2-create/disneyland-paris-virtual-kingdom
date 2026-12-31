@@ -22,8 +22,8 @@ function sceneThemeName(n){return n==="temple"||n==="tent"||n==="safari"?n:null;
 export function buildSceneB(scene,name,options={}){
  name=sceneThemeName(name);
  if(!name)throw Error("Unknown Jungle scenery B scene");
- const B=globalThis.BABYLON,quality=options.quality??1,compact=quality<.9||options.compact===true;
- const L=layouts[name],seed=options.seed??{temple:527,tent:761,safari:419}[name];
+ const B=globalThis.BABYLON,quality=options.quality??1,compact=quality===false||quality==="low"||Number(quality)<.9||options.compact===true;
+ const L=options.layout&&options.layout.bends?.length===5?{...layouts[name],...options.layout}:layouts[name],seed=options.seed??{temple:527,tent:761,safari:419}[name];
  const rng=random(seed);
  const k=createJungleArtKit(scene,{quality,name:"jungle-v2-"+name,seed});
  const {root,mat,node,V,box,ellipsoid,cylinder,tube,custom}=k;
@@ -196,7 +196,7 @@ export function buildSceneB(scene,name,options={}){
  }
  const metrics=k.finish();
  root.metadata={...(root.metadata||{}),jungleScene:name,canonicalLayout:L,artVersion:"v2-b"};
- return {root,metrics,lighting:sceneryBLighting[name],shadowCasters:k.shadowCasters,update:(t,state)=>k.update(t,state),dispose(){k.dispose();}};
+ return {root,kit:k,layout:L,metrics,lighting:sceneryBLighting[name],shadowCasters:k.shadowCasters,update:(t,state)=>k.update(t,state),dispose(){k.dispose();}};
 
  function templeColumn(p,x,z,h=3.4){
   block("squared-column-plinth",x,.12,z,.90,.24,.96,2,p);
@@ -342,8 +342,8 @@ export function buildSceneB(scene,name,options={}){
   for(let i=0;i<4;i++){let a=i*PI/4;tube("burnt branches",[[-Math.cos(a)*.38,.08,-Math.sin(a)*.38],[Math.cos(a)*.38,.15,Math.sin(a)*.38]],.063,woodDark,fire,{sides:6});}
   fire.metadata={noBatch:true};
   const flames=[];
-  for(let i=0;i<5;i++){let a=i*TAU/5;let m=ellipsoid("campfire orange flame",.14*Math.cos(a),.21,.14*Math.sin(a),.15,.40+.12*rng(),.15,i%2?flameAmber:flameCore,fire,8);flames.push(m);}
-  if(Anim)Anim(t=>{flames.forEach((m,i)=>{m.scaling.y=.78+.23*Math.sin(t*.012+i*3)+.13*Math.sin(t*.027+i);});});
+  for(let i=0;i<5;i++){let a=i*TAU/5;let m=ellipsoid("campfire orange flame",.14*Math.cos(a),.21,.14*Math.sin(a),.15,.40+.12*rng(),.15,i%2?flameAmber:flameCore,fire,8);flames.push([m,m.scaling.y]);}
+  if(Anim)Anim(t=>{flames.forEach(([m,y],i)=>{m.scaling.y=y*(.78+.23*Math.sin(t*.012+i*3)+.13*Math.sin(t*.027+i));});});
   fieldLamp(x-4.8,Z(x-4.8,1,3.65));fieldLamp(x+3.7,Z(x+3.7,1,3.52));
   // Waterfall behind clearing, blue-white moving water against mossy rocks.
   for(let i=0;i<5;i++){const sx=23.8+(i-2)*.83,sz=Z(sx,1,2.15+(.2*i)),y=Y(sx,sz);
