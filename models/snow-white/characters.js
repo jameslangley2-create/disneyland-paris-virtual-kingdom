@@ -22,7 +22,7 @@ export function createRideCharacterFactory(scene,{mat,textures,compact=!!globalT
    const u=x/N-.5,v=y/N-.5,a=Math.sin(x*12.98+y*78.233)*43758.54,noise=(a-Math.floor(a)-.5)*4;
    let r,g,b;if(kind==='complexion'){
     const cheek=G(Math.abs(u)-.205,v+.065,.098,.086),nose=G(u,v+.01,.075,.075),lid=G(Math.abs(u)-.14,v-.12,.088,.05),jaw=G(u,v+.30,.24,.10),base=251-9*lid-4*jaw+noise*.62;const flush=(hex==='hag'?.40:hex==='queen'?.27:hex==='snow'?1.0:.79)*cheek+nose*(hex==='dwarf'?.65:.10);
-    r=base+flush*4;g=base-34*flush;b=base-19*flush;
+    r=base+flush*4;g=base-(hex==='snow'?43:34)*flush;b=base-(hex==='snow'?24:19)*flush;
    }else{const tone=kind==='hair'?233+7*Math.sin(x*.74+Math.sin(y*.11)*2.7)+5*Math.sin(x*1.91-y*.06)+noise:243+3*Math.sin(x*PI/2)*Math.sin(y*PI/3)+noise;r=g=b=tone;}
    px.set([clamp(r,0,255),clamp(g,0,255),clamp(b,0,255),255],(y*N+x)*4);
   }
@@ -34,7 +34,7 @@ export function createRideCharacterFactory(scene,{mat,textures,compact=!!globalT
   blue=C('snow-blue','#254876',.17,.08),sleeve=C('snow-sleeve','#3f72ba',.21,.09),red=C('snow-red','#b52b3b',.20,.08),redLit=M('red-glaze','#d43c47',.20,.17),yellow=C('snow-yellow','#efcc65',.22,.075),hem=C('snow-hem','#f0d991',.21,.06),purple=C('queen-purple','#594076',.15,.06),lining=C('red-cape','#733244',.14,.06),darkCape=C('dark-cape','#1e1c2b',.10,.05),steel=M('steel','#b0b0a9',.14,.30),apple=M('apple','#cc3945',.25,.32),leaf=M('leaf','#548b47',.22,.07);
  function build(parent,role,{x=0,y=0,z=0,scale=1,yaw=0,pose='default'}={}){
   const dwarf=role.startsWith('dwarf'),snow=role==='snow',queen=role==='queen',hag=role==='hag',ds=dwarf?dwarfSpec(role):null,key=dwarf?ds[0]:role;const root=new B.TransformNode('snow-sculpt-'+key,S);root.parent=parent;root.position.set(x,y,z);root.rotation.y=yaw;root.scaling.setAll(scale);
-  const buckets=new Map(),quality=compact?(scale<.64?.43:.53):(scale<.64?.59:.78),detail=(n,min=6)=>Math.max(min,Math.round(n*quality));
+  const buckets=new Map(),quality=compact?(scale<.64?.37:.53):(scale<.64?.59:.78),detail=(n,min=6)=>Math.max(min,Math.round(n*quality));
   const node=(name,p,x=0,y=0,z=0)=>{let n=new B.TransformNode('theatrical-'+name,S);n.parent=p;n.position.set(x,y,z);return n;};
   function bucket(p,m){const k=p.uniqueId+':'+m.uniqueId;if(!buckets.has(k))buckets.set(k,{parent:p,mat:m,p:[],i:[],n:[],u:[],c:[]});return buckets.get(k);}
   function append(p,m,d,o=[0,0,0],sc=[1,1,1],q=zero){const b=bucket(p,m),base=b.p.length/3;B.Matrix.FromQuaternionToRef(q,rot);
@@ -60,7 +60,7 @@ export function createRideCharacterFactory(scene,{mat,textures,compact=!!globalT
   }
   const line=(p,m,pts,r=.01)=>sweep(p,m,pts.map(a=>[...a,r]),{rows:Math.max(12,pts.length*2),sides:8});
   const ring=(p,m,x,y,z,rx,ry,r=.014)=>line(p,m,Array.from({length:31},(_,i)=>[x+rx*Math.cos(i*TAU/30),y+ry*Math.sin(i*TAU/30),z]),r);
-  const skinHex=dwarf?ds[5]:snow?'#f2c5ab':queen?'#e8bcb0':'#cab498',skin=M(key+'-skin',skinHex,.18,snow?.055:.09),face=M(key+'-face',skinHex,.19,snow?.035:.055),lip=M(key+'-lip',snow?'#a44950':queen?'#792941':hag?'#945f58':'#b97458',.17,.075),mouth=M(key+'-mouth','#642735',.12,.07),brow=M(key+'-brow',dwarf?'#8a664e':hag?'#635e61':'#342635',.13,.08),iris=M(key+'-iris',dwarf?ds[6]:queen?'#557952':hag?'#688253':'#6b4538',.18,.22);
+  const skinHex=dwarf?ds[5]:snow?'#f4cbb3':queen?'#e6c2b5':'#c7b095',skin=M(key+'-skin',skinHex,.18,snow?.055:.09),face=M(key+'-face',skinHex,.19,snow?.035:.055),lip=M(key+'-lip',snow?'#ae3443':queen?'#812a40':hag?'#945f58':'#b97458',.17,.075),mouth=M(key+'-mouth','#642735',.12,.07),brow=M(key+'-brow',dwarf?'#8a664e':hag?'#635e61':'#342635',.13,.08),iris=M(key+'-iris',dwarf?ds[6]:queen?'#557952':hag?'#688253':'#6b4538',.18,.22);
   face.diffuseTexture=faceTex[dwarf?'dwarf':role];
   let cloth,cuff;
   if(dwarf){
@@ -83,10 +83,10 @@ export function createRideCharacterFactory(scene,{mat,textures,compact=!!globalT
    const torso=[[1.18,.186,.173,0,0],[1.27,.182,.167,0,0],[1.37,.214,.187,0,.003],[1.50,.253,.214,0,.016],[1.60,.267,.189,0,.007],[1.71,.196,.153,0,0],[1.78,.113,.112,0,0],[1.90,.103,.106,0,.006],[1.99,.108,.111,0,.004]];
    const neck=a=>1.755-.227*Math.max(0,Math.cos(a))**3.6-.037*Math.max(0,-Math.cos(a))**2;
    const shape=(a,y,delta=0)=>{const [rx,rz,,cz]=spline(torso,y);return[(rx+delta)*Math.sin(a),y,cz+(rz+delta)*Math.cos(a)];};
-   patch(root,blue,31,36,(u,v)=>{const a=v*TAU,y=mix(1.18,neck(a),u);return shape(a,y);},{wrap:true,color:(p,u,v)=>.96+.04*Math.cos(v*TAU*4)});
+   patch(root,blue,31,36,(u,v)=>{const a=v*TAU,y=mix(1.18,neck(a),u);return shape(a,y);},{wrap:true,color:(p,u,v)=>.90+.10*Math.cos(v*TAU*4+u*.35)});
    patch(root,skin,19,36,(u,v)=>{const a=v*TAU,y=mix(neck(a),1.99,u);return shape(a,y);},{wrap:true});
    line(root,blue,Array.from({length:37},(_,i)=>{const a=i/36*TAU;return shape(a,neck(a),.004);}),.007);
-   for(let side of [-1,1])line(root,blue,[[side*.12,1.52,.20],[side*.095,1.37,.185],[side*.075,1.31,.157]],.006);
+   for(let side of [-1,1])line(root,C('snow-bodice-seam','#476c98',.16,.06),[[side*.12,1.52,.20],[side*.095,1.37,.185],[side*.075,1.31,.157]],.006);
    patch(root,ivory,15,25,(u,v)=>{const a=PI*.55+v*PI*.90,r=.110+u*.166;return[r*Math.sin(a),1.75+u*(.15+.076*Math.sin(PI*v)),r*Math.cos(a)-.025];});
   }else{
    cloth=hag?black:purple;cuff=hag?black:ivory;const hun=hag?.09:0;
@@ -122,13 +122,21 @@ export function createRideCharacterFactory(scene,{mat,textures,compact=!!globalT
    ball(head,bulb,0,-.016,zz,rr,.085*ns,.082*ns,0,18);
 
   }
-  const eyeX=dwarf?.147*size:snow?.130:queen?.131:.143,eyeY=dwarf?.100:snow?.084:queen?.091:.086,half=dwarf?.098:snow?.079:queen?.081:.094,opening=dwarf?(key==='sleepy'?.047:key==='grumpy'?.062:key==='dopey'?.105:.086):snow?.070:queen?.052:.064;
+  const eyeX=dwarf?.147*size:snow?.129:queen?.131:.143,eyeY=dwarf?.100:snow?.084:queen?.091:.086,half=dwarf?.098:snow?.085:queen?.081:.094,opening=dwarf?(key==='sleepy'?.047:key==='grumpy'?.062:key==='dopey'?.105:.086):snow?.083:queen?.056:.064;
+  const eyelids=[];
   for(const s of [-1,1]){
    const X=s*eyeX,fn=(t,u,add=0)=>{const x=X+t*half,fade=Math.max(0,1-t*t),center=eyeY+(queen?.014:snow?.005:key==='grumpy'?-s*.012:0)*t,y=center+(u-.45)*opening*fade**.64,ballBulge=(dwarf?.023:snow?.015:queen?.012:.014)*Math.sin(PI*u)**.76*fade**.73;return[x,y,fz(x,y)+.003+ballBulge+add];};
    patch(head,white,15,34,(u,v)=>fn(v*2-1,u));
    function disk(m,r,h,off){patch(head,m,11,32,(u,v)=>{const a=v*TAU,t=r*u*Math.cos(a)/half+.015*s;return fn(t,clamp(.51+h*u*Math.sin(a),.01,.99),off);},{wrap:true,flip:false,color:m===iris?(p,u,v)=>.91+.08*Math.sin(v*TAU*13+u*7)-.26*Math.max(0,(u-.68)/.32):null});}
-   disk(iris,key==='dopey'?.046:snow?.038:dwarf?.040:queen?.037:.035,key==='sleepy'?.40:.455,.005);disk(pupil,key==='dopey'?.023:.018,.214,.008);
+   disk(iris,key==='dopey'?.046:snow?.044:dwarf?.040:queen?.037:.035,key==='sleepy'?.40:.46,.005);disk(pupil,key==='dopey'?.023:snow?.021:.018,.214,.008);
    const g=fn(-.13,.67,.013);ball(head,white,g[0],g[1],g[2],.0076,.0083,.0042,0,10);
+   if(snow||queen||key==='dopey'){const h=fn(.17,.38,.010);ball(head,white,h[0],h[1],h[2],.0036,.0034,.002,0,7);}
+   // Actual curved eyelid shell, not a flat rectangular eye mask. The lid
+   // attaches to the head and scales down from the upper lash in a short
+   // natural blink; it is disabled at every other frame.
+   const top=fn(0,1)[1],blink=node('blink-'+s,head,0,top,0);
+   patch(blink,face,9,28,(u,v)=>{const q=fn(v*2-1,u,.017);return[q[0],q[1]-top,q[2]];},{uvfn:p=>[clamp(.5+p[0]/(.90*size),0,1),clamp(.5+(p[1]+top)/.90,0,1)]});
+   blink.setEnabled(false);eyelids.push(blink);
    for(const side of [0,1]){
     patch(head,face,13,36,(u,v)=>{const t=2*v-1,inner=fn(t,side),f=Math.max(0,1-t*t),outerY=inner[1]+(dwarf?(side===1?.024:-.016):(side===1?.014:-.008))*f**.55*u,xx=inner[0]+t*.008*u,outerZ=fz(xx,outerY)+.001;return[xx,outerY,mix(inner[2]+.001,outerZ,u)+(dwarf?.004:.0016)*Math.sin(PI*u)*f];},{flip:side===1,uvfn:p=>[clamp(.5+p[0]/(.90*size),0,1),clamp(.5+p[1]/.90,0,1)],color:(p,u,v)=>.98+.02*u});
     if(side===1&&(snow||queen))line(head,brow,Array.from({length:25},(_,i)=>fn(i/12-1,1,.003)),snow?.0028:.004);
@@ -227,13 +235,43 @@ export function createRideCharacterFactory(scene,{mat,textures,compact=!!globalT
     else if(key==='grumpy'||key==='sneezy'){p.rotation.z=-.72;line(root,leather,[[-.16,1.10,.125],[-.06,1.00,.21],[.17,.80,.31]],.019);loft(p,inst,[[-.29,.026,.029,0,0],[-.23,.145,.075,0,0],[-.12,.15,.08,0,0],[-.04,.103,.065,0,0],[.04,.13,.055,0,0],[.13,.045,.028,0,0]],24,24);box(p,instDark,0,.205,.027,.053,.245,.035);box(p,brown,0,.34,.02,.079,.075,.044);box(p,instLight,0,-.06,.084,.10,.023,.013);for(let s of [-1,1]){line(p,instDark,[[s*.072,-.143,.071],[s*.05,-.12,.082],[s*.065,-.078,.073]],.008);for(let j=0;j<2;j++)ball(p,instLight,s*.044,.31+j*.035,.027,.026,.015,.018,0,8);}for(let j=0;j<4;j++)line(p,steel,[[(j-1.5)*.011,-.23,.075],[(j-1.5)*.007,.34,.056]],.0025);}
     else if(key==='sleepy'){p.rotation.z=-.50;loft(p,inst,[[-.22,.034,.034,0,0],[.22,.037,.037,0,0]],8,15);for(let j=0;j<7;j++)ball(p,instDark,0,-.13+j*.041,.042,.011,.010,.006,0,8);}
     else{ring(p,inst,0,0,.015,.19,.19,.031);patch(p,paper,5,26,(u,v)=>[u*.17*Math.cos(v*TAU),u*.17*Math.sin(v*TAU),.019],{wrap:true,flip:false});for(let j=0;j<8;j++){let a=j*TAU/8;ball(p,steel,.19*Math.cos(a),.19*Math.sin(a),.025,.033,.035,.012,0,8);}}
-   }else if(key==='dopey'||pose==='garden'){const p=node('bouquet',root,0,.75,.385);for(let j=0;j<6;j++){let a=j*2.4,r=.054+j%3*.03;flower(p,Math.cos(a)*r,.12+Math.sin(a)*r,.035*Math.cos(a),.055,[redLit,hem,ivory][j%3]);}}
-   else if(['work','cliff'].includes(pose)){const p=node('pickaxe',root,.19,.89,.315);p.rotation.z=-.80;line(p,brown,[[0,-.44,0],[0,.28,0]],.025);sweep(p,steel,[[-.22,.30,0,.005],[-.145,.35,0,.026],[0,.31,0,.050],[.14,.35,0,.026],[.25,.27,0,.005]],{rows:22,sides:10});}
+   }else if((key==='dopey'&&pose==='music')||pose==='garden'){const p=node('bouquet',root,0,.75,.385);for(let j=0;j<6;j++){let a=j*2.4,r=.054+j%3*.03;flower(p,Math.cos(a)*r,.12+Math.sin(a)*r,.035*Math.cos(a),.055,[redLit,hem,ivory][j%3]);}}
+   else if(['work','cliff'].includes(pose)){
+    // Tie the pick to the actual hand joint. This keeps the prop in the
+    // grip during the mining motion rather than floating on the chest.
+    const p=node('pickaxe',limbs[1].hand,.015,-.081,.046);p.rotation.z=-.93;line(p,brown,[[0,-.44,0],[0,.28,0]],.025);sweep(p,steel,[[-.22,.30,0,.005],[-.145,.35,0,.026],[0,.31,0,.050],[.14,.35,0,.026],[.25,.27,0,.005]],{rows:22,sides:10});}
   }
   let vertices=0,triangles=0,meshes=0;
   for(const g of buckets.values()){if(!g.i.length)continue;const d=new B.VertexData();d.positions=Float32Array.from(g.p);d.indices=(g.p.length/3<65536?Uint16Array:Uint32Array).from(g.i);d.normals=Float32Array.from(g.n);d.uvs=Float32Array.from(g.u);d.colors=Float32Array.from(g.c);const mesh=new B.Mesh('snow-character-'+key+'-'+g.parent.name+'-'+g.mat.name,S);d.applyToMesh(mesh,false);mesh.parent=g.parent;mesh.material=g.mat;mesh.isPickable=false;mesh.metadata={snowCharacter:key};vertices+=g.p.length/3;triangles+=g.i.length/3;meshes++;g.p.length=g.i.length=g.n.length=g.u.length=g.c.length=0;}buckets.clear();
   const phase=(x*1.3+z*2.7+scale)%TAU;
-  function run(t,reduce){const a=reduce?0:t+phase,gain=pose==='finale'?.28:1;head.rotation.y=reduce?0:gain*.055*Math.sin(a*.70);head.rotation.z=(key==='bashful'?.070:key==='sleepy'?.039:0)+(reduce?0:gain*.034*Math.sin(a*.88));for(const l of limbs){const w=reduce?0:Math.sin(a*1.3+l.s*.95),amp=dwarf&&pose==='music'?.048:.023;l.sh.rotation.x=l.xa+amp*w*gain;l.sh.rotation.z=l.za+amp*.60*w*gain;l.el.rotation.x=l.xe+(reduce?0:amp*.75*Math.sin(a*1.8+l.s)*gain);}}
+  function run(t,reduce,local=.5){
+   const a=reduce?0:t+phase,work=dwarf&&['work','cliff'].includes(pose),music=dwarf&&pose==='music';
+   const lift=reduce?0:Math.sin(Math.PI*clamp(local,0,1))**2;
+   // Distinct, damped animatronic movements: cottage musicians nod to
+   // separate rhythms, miners operate hand-held tools, Snow White greets
+   // the passing car and the witch slowly extends the apple in her hand.
+   const tempo=music?(key==='happy'?1.65:key==='sleepy'?.70:1.20):work?1.45:.72;
+   const turn=reduce?0:(snow?.092:queen?.107:hag?.112:.076)*Math.sin(a*tempo*.55);
+   head.rotation.y=turn+(reduce?0:(queen?.09:hag?.045:0)*lift);
+   head.rotation.x=reduce?0:(work?.037:music?.052:snow?.031:.040)*Math.sin(a*tempo+phase*.6);
+   head.rotation.z=(key==='bashful'?.070:key==='sleepy'?.039:0)+(reduce?0:(music?.063:snow?.038:.030)*Math.sin(a*tempo*.73));
+   const period=snow?4.9:queen?5.8:hag?6.7:4.4+(phase%1)*1.2;
+   const b=((t+phase*.61)%period+period)%period;
+   const blink=reduce?0:b<.18?Math.sin(PI*b/.18)**.65:0;
+   for(const lid of eyelids){lid.setEnabled(blink>.035);lid.scaling.y=Math.max(.02,blink);}
+   for(const l of limbs){
+    const w=reduce?0:Math.sin(a*tempo+l.s*.95);let amp=music?.052:work&&l.s===1?.19:snow?.048:.037;
+    let offer=0,gesture=0;
+    if(hag&&l.s===1){offer=-.24*lift;gesture=.085*lift;}
+    if(snow&&pose==='finale'&&l.s===-1){offer=-.13*lift;gesture=-.19*lift;}
+    if(snow&&pose==='cottage'){gesture=l.s*.08*lift;}
+    l.sh.rotation.x=l.xa+amp*w+offer;l.sh.rotation.z=l.za+amp*.48*w+gesture;
+    l.el.rotation.x=l.xe+(reduce?0:amp*(work?.88:.64)*Math.sin(a*tempo*1.32+l.s))+.15*offer;
+    l.el.rotation.z=l.ze+(reduce?0:.032*Math.sin(a*tempo+.50*l.s));
+    // Tiny wrist changes preserve grip and make the gesture less robotic.
+    l.hand.rotation.y=reduce?0:.036*Math.sin(a*tempo*.91+l.s);
+   }
+  }
   return {root,run,stats:{vertices,triangles,meshes},role:key};
  }
  return {build};

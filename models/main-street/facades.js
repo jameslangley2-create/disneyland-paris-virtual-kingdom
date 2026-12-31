@@ -33,13 +33,13 @@ export function buildMainStreetFacades(scene,shadows){
  const labelColours={'emporium':'#9c383b','emporium-country':'#873a35','emporium-flower':'#23645a','walts':'#22594a','lillys':'#75434c','disney-co':'#67482f','caseys':'#99433b','floras':'#a74d50','candy':'#bf687b','clothiers':'#2a6870','motors':'#823b3e','market-deli':'#943b38','harringtons':'#504851','cable-car':'#41696e','cookie-kitchen':'#704335','gibson-girl':'#af4645','victorias':'#396f70'};
  // A single original typography atlas; no copied real brand artwork.
  const atlasWidth=compact?1024:2048,atlasHeight=compact?512:1024,cellW=atlasWidth/4,cellH=atlasHeight/8;
- const atlas=new B.DynamicTexture('main-street-original-sign-atlas',{width:atlasWidth,height:atlasHeight},scene,true),ac=atlas.getContext(),uvRegions={};ac.fillStyle='#604e3c';ac.fillRect(0,0,atlasWidth,atlasHeight);
+ const signPaint=beginVirtualTexture(scene,'main-street-original-sign-atlas',atlasWidth,atlasHeight,896),atlas=signPaint.texture,ac=signPaint.ctx,uvRegions={};ac.fillStyle='#604e3c';ac.fillRect(0,0,atlasWidth,atlasHeight);
  for(const [i,[id,[title,sub]]] of Object.entries(Object.entries(labels))){const j=Number(i),x=(j%4)*cellW,y=Math.floor(j/4)*cellH,p=cellH*.06;
   ac.fillStyle=labelColours[id]||'#46665f';ac.fillRect(x+p,y+p,cellW-2*p,cellH-2*p);ac.strokeStyle='#e0c28a';ac.lineWidth=cellH*.026;ac.strokeRect(x+p*1.5,y+p*1.5,cellW-p*3,cellH-p*3);ac.strokeStyle='#f1deae';ac.lineWidth=cellH*.010;ac.strokeRect(x+p*2.0,y+p*2,cellW-p*4,cellH-p*4);
   ac.textAlign='center';ac.textBaseline='middle';ac.fillStyle='#fff0cf';ac.font='bold '+Math.round(cellH*.37)+'px Georgia, serif';ac.fillText(title,x+cellW/2,y+cellH*.40,cellW-5*p);
   ac.font='bold '+Math.round(cellH*.16)+'px Georgia, serif';ac.fillText(sub,x+cellW/2,y+cellH*.71,cellW-6*p);
   uvRegions[id]=[(x+p)/atlasWidth,(y+p)/atlasHeight,(x+cellW-p)/atlasWidth,(y+cellH-p)/atlasHeight];}
- atlas.update();atlas.anisotropicFilteringLevel=compact?2:4;material('sign',atlas);mat.sign.emissiveColor.set(.09,.065,.035);
+ signPaint.finish();atlas.anisotropicFilteringLevel=isLowMemoryScene(scene)?1:compact?2:4;material('sign',atlas);mat.sign.emissiveColor.set(.09,.065,.035);
  // Original hand-illustrated shop window vignettes, baked into a single
  // atlas. These are visible through apparent recessed window boxes, not
  // playable interiors. A soft warm self-lit layer keeps the display legible

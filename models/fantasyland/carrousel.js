@@ -9,11 +9,11 @@ const PI=Math.PI,TAU=2*PI;
 export function buildFantasylandCarousel(scene,parent,reduced=()=>false,options={}){
  const B=BABYLON,root=new B.TransformNode('fantasyland-lancelot-carousel',scene),rotor=new B.TransformNode('lancelot-turntable',scene),materials={},textures=[];
  rotor.parent=root;const profile=fantasylandRenderProfile(scene,options),compact=profile.compact;
- const palette={ivory:'#f3e8ca',cream:'#dfcbae',gold:'#dcb15f',goldDeep:'#a9782c',bronze:'#715124',red:'#a33c45',redDark:'#662b43',navy:'#252649',roofBlue:'#535282',roofCream:'#f5dfab',deepRoof:'#24223c',teal:'#2a6667',tealDark:'#234b52',blueCurtain:'#153a9a',blueFold:'#254da0',wood:'#906347',deck:'#c4a381',stone:'#a77867',stoneLight:'#c99d87',lamp:'#ffe4a3',leaf:'#447552',leafLight:'#72945e',flower:'#d592a8',flowerBlue:'#8a7cc1',flowerWhite:'#fff2c7',horseIvory:'#eadcc8',horseGrey:'#9dabb4',horseChestnut:'#a56c4d',horseBay:'#654038',horseBlack:'#37373b',maneGold:'#d6a449',maneDark:'#52382b',maneSilver:'#b5b9b1',horseWhite:'#faf0de',horseEye:'#261b1b',earInner:'#9e6e5a',horseNose:'#4e3b36',hoof:'#49382f',saddleLeather:'#613841',bridle:'#723e39',capBlue:'#235aa0',capTeal:'#28866e',capRed:'#a8424e',capPurple:'#69438b',capCream:'#eee2ba',mirror:'#74949f'};
+ const palette={ivory:'#f3e8ca',cream:'#dfcbae',gold:'#dcb15f',goldDeep:'#a9782c',bronze:'#715124',red:'#a33c45',redDark:'#662b43',navy:'#252649',roofBlue:'#535282',roofCream:'#f5dfab',deepRoof:'#24223c',teal:'#2a6667',tealDark:'#234b52',blueCurtain:'#153a9a',blueFold:'#254da0',wood:'#906347',deck:'#c4a381',stone:'#a77867',stoneLight:'#c99d87',lamp:'#ffdf89',leaf:'#447552',leafLight:'#72945e',flower:'#d592a8',flowerBlue:'#8a7cc1',flowerWhite:'#fff2c7',horseIvory:'#eadcc8',horseGrey:'#9dabb4',horseChestnut:'#a56c4d',horseBay:'#654038',horseBlack:'#37373b',maneGold:'#d6a449',maneDark:'#52382b',maneSilver:'#b5b9b1',horseWhite:'#faf0de',horseEye:'#261b1b',earInner:'#9e6e5a',horseNose:'#4e3b36',hoof:'#49382f',saddleLeather:'#613841',bridle:'#723e39',capBlue:'#235aa0',capTeal:'#28866e',capRed:'#a8424e',capPurple:'#69438b',capCream:'#eee2ba',mirror:'#74949f'};
  for(const [key,hex] of Object.entries(palette)){
   const mat=materials[key]=new B.StandardMaterial('lancelot-'+key,scene);mat.diffuseColor=B.Color3.FromHexString(hex);mat.specularColor.set(...(['gold','goldDeep','bronze'].includes(key)?[.31,.26,.18]:key.startsWith('horse')?[.13,.12,.11]:[.055,.055,.055]));mat.specularPower=key==='gold'?68:32;mat.backFaceCulling=false;
   if(['roofBlue','roofCream'].includes(key))mat.emissiveColor=mat.diffuseColor.scale(.18);
-  if(key==='lamp'){mat.emissiveColor.set(.86,.60,.25);mat.specularColor.set(0,0,0);}
+  if(key==='lamp'){mat.emissiveColor.set(1,.68,.24);mat.specularColor.set(0,0,0);}
   if(['capBlue','capRed','capTeal','capPurple'].includes(key))mat.emissiveColor=mat.diffuseColor.scale(.06);
  }
  function painted(name,w,h,draw){
@@ -130,7 +130,8 @@ export function buildFantasylandCarousel(scene,parent,reduced=()=>false,options=
   if(i%2===1){const center=(i+.5)*TAU/gores;for(const [rr,dr,da] of [[3.54,.22,.052],[2.60,.24,.077],[1.72,.18,.087]]){const P=[[rr-dr,center],[rr,center-da],[rr+dr,center],[rr,center+da]].map(([r,a])=>[r*Math.cos(a),roofY(r)+.039,r*Math.sin(a)]);mesh('gold',P.flat(),[0,1,2,0,2,3],[]);}}
  }
  ring('goldDeep',4.67,4.61,.046,false,compact?64:112);
- for(let j=0;j<(compact?48:140);j++){const a=j*TAU/(compact?48:140);orb('lamp',4.662*Math.cos(a),4.592,4.662*Math.sin(a),.033,.033,.033,false,0,true);}
+ const outerBulbs=compact?112:140;
+ for(let j=0;j<outerBulbs;j++){const a=j*TAU/outerBulbs;orb('lamp',4.663*Math.cos(a),4.592,4.663*Math.sin(a),.037,.037,.037,false,0,true);}
  ring('gold',.855,roofY(.855),.066,false,40);ring('redDark',.76,roofY(.76)+.08,.045,false,32);cyl('goldDeep',0,7.76,0,.105,.17,.55,12);orb('gold',0,7.91,0,.12,.15,.12,false,0,true);
  // Four heraldic standards atop the fixed roof, actual swept textile shapes.
  for(let i=0;i<4;i++){
@@ -150,9 +151,9 @@ export function buildFantasylandCarousel(scene,parent,reduced=()=>false,options=
  ring('teal',R+.015,3.42,.036,true,compact?72:216,t=>.15*scallop(t));
  ring('gold',R+.005,3.87,.064,true,compact?72:216,t=>.20*scallop(t));
  ring('redDark',R+.010,3.81,.039,true,compact?72:216,t=>.19*scallop(t));
- const bulbN=compact?60:204;
+ const bulbN=compact?144:204;
  for(let i=0;i<bulbN;i++){
-  const t=i/bulbN,a=TAU*t;for(const y of [low(t)+.025,high(t)-.045])orb('lamp',(R+.052)*Math.cos(a),y,(R+.052)*Math.sin(a),.027,.027,.027,true,0,true);
+  const t=i/bulbN,a=TAU*t;for(const y of [low(t)+.025,high(t)-.045])orb('lamp',(R+.052)*Math.cos(a),y,(R+.052)*Math.sin(a),.035,.035,.035,true,0,true);
  }
  for(let i=0;i<lobes;i++){
   const a=(i+.5)*TAU/lobes,x=(R+.060)*Math.cos(a),z=(R+.060)*Math.sin(a),t=(i+.5)/lobes,y=(high(t)+low(t))/2;
@@ -164,7 +165,7 @@ export function buildFantasylandCarousel(scene,parent,reduced=()=>false,options=
  for(let i=0;i<12;i++){
   const a=i*TAU/12;
   rod('roofBlue',[.67*Math.cos(a),3.735,.67*Math.sin(a)],[3.80*Math.cos(a),3.735,3.80*Math.sin(a)],.035,true,6);
-  for(let j=0;j<(compact?7:10);j++){const r=.80+j*(2.88/(compact?7:10));orb('lamp',r*Math.cos(a),3.702,r*Math.sin(a),.024,.024,.024,true,0,true);}
+  const ribBulbs=compact?12:10;for(let j=0;j<ribBulbs;j++){const r=.80+j*(2.88/ribBulbs);orb('lamp',r*Math.cos(a),3.702,r*Math.sin(a),.029,.029,.029,true,0,true);}
  }
  for(let i=0;i<(compact?24:40);i++){const a=i*2.39996,r=.8+((i*11)%17)/17*2.70,x=r*Math.cos(a),z=r*Math.sin(a),verts=[];for(let j=0;j<10;j++){const t=j*PI/5,k=j%2?.033:.077;verts.push([x+k*Math.cos(t),3.718,z+k*Math.sin(t)]);}const indices=[];for(let j=1;j<9;j++)indices.push(0,j,j+1);mesh('goldDeep',verts.flat(),indices,[],true);}
  // Decorated central carousel drum: deep violet, gilt columns, blue-green

@@ -19,7 +19,7 @@ assert(reachedBoard&&reachedExit,'both actual paths reachable from seam');
 for(const mobile of [true,false]){
  globalThis.window={matchMedia:q=>({matches:q==='(pointer: coarse)'&&mobile}),addEventListener(){},removeEventListener(){}};
  const e=new B.NullEngine(),s=new B.Scene(e);
- const r=buildSmallWorldDistrict(s,null);const m=r.metadata;assert(m.authored&&!m.rideAvailable&&m.movingDecorations===9&&m.queueShelters===2);
+ const r=buildSmallWorldDistrict(s,null);const m=r.metadata;assert(m.authored&&m.rideAvailable&&m.movingDecorations===9&&m.queueShelters===2);
  console.log("main metrics",m.vertices,m.triangles);assert(m.vertices<180000&&m.triangles<170000);let v=0,t=0;
  for(const mesh of r.getChildMeshes()){
   const p=mesh.getVerticesData(B.VertexBuffer.PositionKind),n=mesh.getVerticesData(B.VertexBuffer.NormalKind),idx=mesh.getIndices();

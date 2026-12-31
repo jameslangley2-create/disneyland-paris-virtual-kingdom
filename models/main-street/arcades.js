@@ -66,7 +66,7 @@ function builder(scene,root,mat,side){
  }
  function floor(name,x,z,w,d,m,y=.065){const p=B.MeshBuilder.CreateGround(name,{width:w,height:d},scene);p.position.set(x,y,z);p.material=m;p.parent=root;p.isPickable=false;return p;}
  function texture(name,w,h,draw){
-  if(isLowMemoryScene(scene)&&name.endsWith('-exhibit-atlas'))return virtualPaint(scene,name,w,h,draw,768);
+  if(isLowMemoryScene(scene)&&(name.endsWith('-exhibit-atlas')||name.endsWith('-court-mural')))return virtualPaint(scene,name,w,h,draw,768);
   const tex=new B.DynamicTexture(name,{width:w,height:h},scene,true),ctx=tex.getContext();
   draw(ctx,w,h);tex.update();tex.anisotropicFilteringLevel=4;return tex;
  }
