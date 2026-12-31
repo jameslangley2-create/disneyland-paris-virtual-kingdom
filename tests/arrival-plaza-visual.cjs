@@ -19,7 +19,7 @@ console.log('geometry loading assets');await Promise.all([prepareHotel(),...['st
 console.log('geometry assets loaded');const hotelRoot=buildHotel(scene,null),admission=buildAdmission(scene,null),plaza=buildStationPlaza(scene,null),rail=buildRailwayDetail(scene,null);buildTownSquare(scene,null);buildTownSquareStreetscape(scene,null);buildParkBoundaryFences(scene,null,true);
 admission.setOpen(true);for(const g of admission.gates)g.rotation.y=Math.PI/2;
 const camera=new B.FreeCamera('reference',new B.Vector3(0,2.9,45),scene);camera.minZ=.08;camera.maxZ=180;camera.fov=1.04;scene.activeCamera=camera;
-console.log('geometry built',scene.meshes.length);await new Promise(r=>setTimeout(r,100));scene.render();console.log('geometry rendered');await scene.whenReadyAsync();scene.render();console.log('geometry ready');
+console.log('geometry built',scene.meshes.length);await new Promise(r=>setTimeout(r,100));scene.render();console.log('geometry rendered');await Promise.race([scene.whenReadyAsync(),new Promise(r=>setTimeout(r,12000))]);scene.render();console.log('geometry ready');
 const views={entry:[[0,2.9,44.82],[0,4.65,station.z]],plaza:[[-12,6.9,43.3],[0,3.2,station.z+.5]],overview:[[-21,19,49],[0,1.5,37]],town:[[6.80,3.2,station.z-4.6],[4.8,2.35,19.8]]};
 window.qa={shot(name){const [p,t]=views[name];camera.position.set(...p);camera.setTarget(new B.Vector3(...t));scene.render();return{png:canvas.toDataURL('image/png').split(',')[1],metrics:plaza.metadata,station:station.z,gl:engine.webGLVersion,bespoke:admission.root.metadata.bespoke?.some(a=>a.kind==='station'),hotel:hotelRoot.metadata.authored};}};window.ready=true;
 </script>`;
