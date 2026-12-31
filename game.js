@@ -86,7 +86,7 @@ import {room as lobbyRoom,roomSpawn,lobbyReturn,lobbyEntry,lobbyBlocks,lobbyEntr
 import { finishEsplanade } from "./esplanade-materials.js?v=iosfront1";
 import {getLanyardVisible,setLanyardVisible} from "./models/guest/rigged/actor.js?v=1";
 import {createExplorer,prepareClassic} from "./avatar.js?v=portrait7";
-import {parkNews,recentParkNews} from "./models/esplanade/park-news.js?v=storybook-portrait-0034";
+import {parkNews,recentParkNews,phoebeReleaseDialogue} from "./models/esplanade/park-news.js?v=phoebe-0035";
 import {pavilionClock,newsPoster,standards} from "./models/esplanade/details.js?v=eastworld1";
 import {amongFlowers} from "./models/esplanade/court.js";
 import {buildAdvertisingBoards,advertisingBlocks,advertisingCameraRadius} from "./models/esplanade/advertising.js?v=iosfront1";
@@ -94,6 +94,7 @@ import {buildFountain,fountainRadius} from "./models/esplanade/fontaine.js?v=por
 import {buildPinCart,cart} from "./models/pin-cart/cart.js?v=portrait7-sir1";
 import {buildParkGuides,updateParkGuides} from "./models/park-guides/guides.js?v=portrait7-sir1";
 import {phoebeCartoonLook,applyCartoonPhoebe} from "./models/park-guides/cartoon-wardrobe.js?v=portrait7-sir1";
+import {createPhoebeWand} from "./models/park-guides/phoebe-wand.js?v=1";
 import {makeDetailTextures} from "./models/main-street/surface-detail.js?v=1";
 import {street,buildMainStreetGround,streetGroundBlocks} from "./models/main-street/street-ground.js?v=streetlife1";
 import {mainStreetBuildings,mainStreetFacadeBlocks} from "./models/main-street/facade-layout.js?v=1";
@@ -863,6 +864,7 @@ function makeScene() {
   employee.fill.intensity=.76;
   employee.counterPose=true;
   employee.updatePose();
+  const wand=createPhoebeWand(scene,employee);
   const badge=BABYLON.MeshBuilder.CreateSphere("host-badge",{diameter:1,segments:10},scene);
   badge.parent=employee.torsoRig;badge.position.set(-.22,2.04,.229);
   badge.scaling.set(.18,.09,.03);badge.material=gold;
@@ -871,18 +873,18 @@ function makeScene() {
   for(const piece of [...employee.meshes,badge,scene.getMeshByName("guest-services-counter")]){
     piece.isPickable=true;piece.actionManager=talk;
   }
-  let guest,welcoming=false;
+  let guest,visibleToGuest=false;
   scene.onBeforeRenderObservable.add(()=>{
     guest??=scene.getTransformNodeByName("player");
     if(!guest)return;
     const p=guest.position;
+    const distance=p.x>=-23?Math.hypot(p.x+22.4,p.z-113):Infinity;
     const close=Math.hypot(p.x+22,p.z-113)<=32;
-    if(!close)return;
+    if(!close){if(visibleToGuest){wand.update(0,Infinity,true);visibleToGuest=false;}return;}
+    visibleToGuest=true;
     const dt=Math.min(.05,scene.getEngine().getDeltaTime()/1000);
-    const welcome=interaction?.kind==="host"&&interaction.ready&&!interaction.closing;
-    if(welcome&&!welcoming&&!interaction.instant)employee.wave();
-    welcoming=welcome;
     employee.updatePose(dt);
+    wand.update(dt,distance,!!prefs.motion||!!window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches);
     if(interaction?.kind==="host")employee.head.rotation.y=-.04;
     else if(atServiceHatch(p))employee.head.rotation.y=BABYLON.Scalar.Clamp(Math.atan2(113-p.z,p.x+22.4),-.58,.58);
   });
@@ -2671,7 +2673,7 @@ const byId=id=>document.getElementById(id);
 const conversation=byId("conversation"),reader=byId("board-reader");
 const replies=["guest-treasure-button","guest-quest-button","guest-info-button","goodbye"].map(byId);
 const phoebeDialogue=Object.freeze({
-  greeting:"Hiya! I’m Phoebe! Ooh, have you heard about the pirate treasure? It sounds brilliant!",
+  ...phoebeReleaseDialogue(),
   treasureLabel:"How do I find pirate treasure?",
   prizesLabel:"What can I win?",
   treasure:"Ooh, treasure! Your first verified ranked Castle Fireworks score of 30,000 or more each UK day earns a Castle Key in your Pinbook · Items tab. Head through the park gates, along Main Street and through the castle. The temporary pirate doorway is just beyond it in Fantasyland!",
@@ -2861,7 +2863,8 @@ function beginInteraction(kind,guide=null){if(caseysChallengeActive())return;
   replies[0].classList.toggle("hidden",kind!=="host");replies[0].disabled=kind!=="host";
   replies[0].textContent=phoebeDialogue.treasureLabel;
   if(guide?.caseys){replies[0].classList.remove("hidden");replies[0].disabled=false;replies[0].textContent="View Casey’s Menu";}
-  replies[1].classList.toggle("hidden",!guide);replies[1].disabled=!guide;replies[1].textContent=guide?guide.moreLabel:"";
+  const hostNews=kind==="host";
+  replies[1].classList.toggle("hidden",!guide&&!hostNews);replies[1].disabled=!guide&&!hostNews;replies[1].textContent=guide?guide.moreLabel:hostNews?"What’s new?":"";
   replies[2].textContent=guide?(guide.admissionStaff&&!state.gateOpened?"Help me enter the park":"Where should I go now?"):"Tell me about the park";
   if(guide?.fortune)refreshFortuneOffer();else{byId("hotel-pin-offer")?.classList.add("hidden");if(shopForGuide(guide))replies[1].textContent="Browse Shop";if(guide?.anniversaryHost)replies[2].textContent="Tell me about the anniversary pins";}
   if(kind!=="host"&&kind!=="guide"){
@@ -2970,7 +2973,8 @@ replies[1].addEventListener("click",()=>{
     else byId("line").textContent=interaction.guide.more;
     return;
   }
-  // Quest journal is temporarily hidden. Host quest progress remains saved.
+  if(interaction.kind==="host"){byId("line").textContent=phoebeDialogue.updates;conversation.scrollTop=0;}
+  // Quest journal remains hidden; this button is now the park update guide.
   return;
 });
 replies[2].addEventListener("click",()=>{
