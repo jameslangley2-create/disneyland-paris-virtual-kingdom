@@ -1,9 +1,12 @@
 // A real PostgreSQL WASM runtime; fake only Supabase's request identity /
 // Realtime helper functions, not the profile/economy implementation itself.
 import assert from 'node:assert/strict';
-import {readFile} from 'node:fs/promises';
+import {readFile,readdir} from 'node:fs/promises';
 import {resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
+import {pinById} from '../models/pins/catalogue.js';
+import {buyablePins} from '../models/pins/buyable-collection.js';
+import {stores,catalogueFor} from '../ui/shop-catalogue.js';
 import {clothing} from '../wardrobe.js';
 import {caseysPin} from '../models/caseys/attendant.js';
 import {hotelPin} from '../models/hotel-lobby/reception.js';
@@ -13,9 +16,9 @@ const db=new PGlite();
 const migration=await readFile(new URL('../supabase/migrations/20261229160000_virtual_kingdom_online.sql',import.meta.url),'utf8');
 const A='b8c20000-0000-4000-8000-000000000001',B='b8c20000-0000-4000-8000-000000000002';
 await db.exec(`
- create role anon; create role authenticated;
+ create role anon; create role authenticated; create role service_role;
  create schema auth; create schema realtime;
- create table auth.users(id uuid primary key);
+ create table auth.users(id uuid primary key,email text,created_at timestamptz,email_confirmed_at timestamptz,last_sign_in_at timestamptz,aud text,role text,updated_at timestamptz);
  insert into auth.users values ('${A}'),('${B}');
  create function auth.uid() returns uuid language sql stable as
  $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;
@@ -111,12 +114,26 @@ try {
  await db.query("update vk_private.profiles set pins=$1,displayed_pins=$1,active_pin=$2,meet_greetings=ARRAY['mickey','minnie','donald'] where user_id=$3",[full,full[0],B]);
  await impersonate(B);const rewards=await get();assert.equal(rewards.coins,200);assert(rewards.pins.includes('character-master-pin'));assert.equal(rewards.displayedPins.length,15);assert(!rewards.displayedPins.includes('character-master-pin'));assert(rewards.ownedItems.includes('wear:stitch-ears'));
  await db.exec('reset role');
+ // Keep the original migration tests above intact. Compare the current
+ // browser catalogue only after upgrading that same account database.
+ const dir=new URL('../supabase/migrations/',import.meta.url);
+ const installed=['20261229160000','20261229201937','20261229203902'];
+ for(const file of (await readdir(dir)).filter(f=>f.endsWith('.sql')).sort()){
+  if(!installed.includes(file.slice(0,14)))await db.exec(await readFile(new URL(file,dir),'utf8'));
+ }
  const catalog=(await db.query('select id,price,slot,style,color from vk_private.clothing_catalog')).rows;
  for(const [id,[slot,style,,price,color]] of Object.entries(clothing)){
    assert.deepEqual(catalog.find(x=>x.id===id),{id,price,slot,style,color:color??null});
  }
- const game=await readFile(new URL('../game.js',import.meta.url),'utf8');
- const prices=new Map([...game.matchAll(/\{id:"([^"]+)",name:"[^"]+",detail:"[^"]+",price:(\d+)\}/g)].map(m=>[m[1],Number(m[2])]));
+ // Pin definitions now live in the shared catalogue. Include expired sale
+ // rows too, since they can still be in an existing guest's Pinbook.
+ const prices=new Map();
+ for(const store of Object.keys(stores)){
+  for(const item of catalogueFor(store,pinById,null,Date.parse('2026-12-31T12:00:00Z')).items){
+   if(item.kind==='pin')prices.set(item.id,item.price);
+  }
+ }
+ for(const pin of buyablePins)if(pin.retired)prices.set(pin.id,pin.price);
  prices.set(caseysPin.id,caseysPin.price);prices.set(hotelPin.id,hotelPin.price);prices.set(storybookPin.id,storybookPin.price);
  assert.deepEqual(Object.fromEntries((await db.query('select * from vk_private.pin_catalog')).rows.map(x=>[x.id,x.price])),Object.fromEntries(prices));
  console.log('PASS real PostgreSQL migration, private accounts, authenticated-only RPC, all pin and clothing catalog prices, sanitization, immutable kit, idempotent purchases and reward claims, ownership and lanyard, Realtime topic/role isolation.');

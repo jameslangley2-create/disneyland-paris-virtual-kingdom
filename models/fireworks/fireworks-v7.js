@@ -284,7 +284,7 @@ export function createCastleFireworksV4({
         const ready=built.ready?await built.ready:true;
         if(serial!==lobbySerial||!opened||menu.hidden)return;
         if(!ready){built.dispose?.();lobbyScene=null;drawLobbyFallback();return;}
-        const {createRooftopWalker}=await import("./lobby-walk.js?v=qol-0041");
+        const {createRooftopWalker}=await import("./lobby-walk.js?v=rooms2");
         if(serial!==lobbySerial||!opened||menu.hidden)return;
         lobbyWalker=createRooftopWalker({scene:built.scene,engine:built.engine,camera:built.camera||built.scene.activeCamera,canvas:lobbyCanvas,avatarFactory,
           appearance:typeof avatarAppearance==="function"?avatarAppearance():avatarAppearance,start:lobbyPosition,
@@ -738,7 +738,7 @@ export function createCastleFireworksV4({
     isSocialLobby:()=>opened&&phase==="menu"&&!!lobbyWalker&&details.hidden,
     getSocialHost:()=>layer,
     focusLobby:()=>lobbyCanvas.focus({preventScroll:true}),
-    getLobbySocialFrame:()=>opened&&phase==="menu"&&lobbyWalker&&lobbyScene?{scene:lobbyScene.scene,position:{x:lobbyWalker.actor.position.x,y:lobbyWalker.actor.position.y,z:lobbyWalker.actor.position.z},yaw:lobbyWalker.actor.rotation.y}:null,
+    getLobbySocialFrame:()=>opened&&phase==="menu"&&lobbyWalker&&lobbyScene?{scene:lobbyScene.scene,moveArrival:lobbyWalker.moveArrival,blocksArrival:lobbyWalker.blocksArrival,position:{x:lobbyWalker.actor.position.x,y:lobbyWalker.actor.position.y,z:lobbyWalker.actor.position.z},yaw:lobbyWalker.actor.rotation.y}:null,
     setLobbyPlayers(count){
       const n=Math.max(1,Math.min(25,Number(count)||1)),changed=n!==lobbyPlayers,hadPeers=lobbyPlayers>1;
       if(changed){lobbyPlayers=n;if(phase==="menu"){lobbyCount.textContent=String(n);lobbyCountLabel.textContent=n===1?"player on rooftop":"players on rooftop";}}

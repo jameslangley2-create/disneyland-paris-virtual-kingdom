@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 90" preserveAspectRatio="none">
+ <defs>
+  <linearGradient id="sky" x2=".15" y2="1">
+   <stop stop-color="#ec1037"/><stop offset=".58" stop-color="#ff4733"/><stop offset="1" stop-color="#ff9951"/>
+  </linearGradient>
+  <linearGradient id="ink"><stop stop-color="#bd002e"/><stop offset=".6" stop-color="#eb0032"/><stop offset="1" stop-color="#ff3834"/></linearGradient>
+  <pattern id="dot" width="5" height="5" patternUnits="userSpaceOnUse"><circle r="1.1" cx="1.8" cy="1.8" fill="#fff1ae"/></pattern>
+  <path id="star" d="M0-10 Q1-1 7 0 Q1 1 0 10 Q-1 1-7 0 Q-1-1 0-10" fill="#fff6bb"/>
+  <g id="tower">
+   <path d="M-11 0v-24l-4-4v-5h30v5l-4 4V0" fill="#dc0637"/>
+   <path d="M-8 0v-24l-4-4h10V0" fill="#ff4c33"/>
+   <path d="M-16-33Q-7-41 0-64Q6-41 16-33Z" fill="#b9053c"/>
+   <path d="M-10-34L0-61L-3-34Z" fill="#f32039"/>
+   <path d="M0-63V-76l14 3-14 3" fill="#ffce73" stroke="#ffcb73"/>
+   <path d="M-15-32H15M-11-25H11" stroke="#ff9c65" stroke-width="2"/>
+   <path d="M-5-11v-7q1-6 3 0v7M2-11v-7q2-6 3 0v7" fill="#ffb055"/>
+  </g>
+  <g id="spoke">
+   <path d="M0-46V46M-46 0H46" fill="none" stroke="#bb0231" stroke-width="1.8"/>
+   <path d="M0-46L15-36 32-32 36-15 46 0 36 15 32 32 15 36 0 46-15 36-32 32-36 15-46 0-36-15-32-32-15-36Z" fill="none" stroke="#c50732" stroke-width="1.4"/>
+   <g fill="#ffbc67" stroke="#ca0027" stroke-width="3"><circle r="5" cy="-46"/><circle r="5" cy="46"/><circle r="5" cx="46"/><circle r="5" cx="-46"/></g>
+  </g>
+  <g id="balloon">
+   <path d="M0 16Q-6 25 0 39T-3 63" fill="none" stroke="#a70043"/>
+   <path d="M0 13l3 6h-6Z" fill="#c60030"/>
+   <path d="M0 16C-16 8-16-14 0-14S16 8 0 16" fill="#cc0038" stroke="#ff9356"/>
+   <ellipse cx="-5" cy="-7" rx="2.5" ry="4" transform="rotate(28 -5 -7)" fill="#ffac62"/>
+  </g>
+ </defs>
+ <path fill="url(#sky)" d="M0 0H640V90H0z"/>
+ <path fill="#ffb366" opacity=".29" d="M222 88L0 30V0H15ZM222 88L73 0H123ZM222 88L162 0H192ZM222 88L222 0H252ZM222 88L285 0H334ZM222 88L379 0H458ZM222 88L529 0H640V9Z"/>
+ <path d="M0 0H640V90H0Z" fill="url(#dot)" opacity=".19"/>
+ <path d="M0 64Q85 6 150 64T289 64T443 64T580 64L640 24V90H0" fill="#e80435" opacity=".58"/>
+ <g transform="translate(101 61)">
+  <circle r="46" fill="none" stroke="#b60833" stroke-width="4"/><use href="#spoke"/><use href="#spoke" transform="rotate(22.5)"/><use href="#spoke" transform="rotate(45)"/><use href="#spoke" transform="rotate(67.5)"/>
+  <circle r="10" fill="#ff9439" stroke="#d60234" stroke-width="4"/><path d="M-21 41L0 0 21 41" fill="none" stroke="#b3053e" stroke-width="5"/>
+ </g>
+ <path d="M163 90V64H180V45L188 23L197 44V60H207L219 27L233 62H258L268 42L279 68H302V90" fill="#ee1831"/>
+ <use href="#tower" transform="translate(218 86) scale(1.1)"/><use href="#tower" transform="translate(242 88) scale(.86)"/>
+ <use href="#tower" transform="translate(183 89) scale(.72)"/><use href="#tower" transform="translate(266 90) scale(.67)"/>
+ <path fill="#ae053e" d="M187 90V71H200L211 59L222 71H234V90Z"/><path d="M205 90V78Q211 64 217 78V90" fill="#ffc763"/>
+ <g transform="translate(325 37) rotate(-21)"><use href="#balloon"/></g>
+ <g transform="translate(351 20) rotate(8)"><use href="#balloon"/></g>
+ <g transform="translate(370 41) rotate(29) scale(.8)"><use href="#balloon"/></g>
+ <path fill="url(#ink)" d="M0 82Q24 52 52 72Q64 52 88 79Q125 49 150 70Q176 63 184 80L228 84Q265 66 290 69Q306 51 323 68L359 79Q372 53 399 62Q414 50 439 63Q478 48 503 60Q576 50 640 64V90H0Z"/>
+ <g opacity=".92">
+  <use href="#star" x="58" y="43"/><use href="#star" x="146" y="16"/><use href="#star" x="156" y="55"/><use href="#star" x="265" y="23"/>
+  <use href="#star" x="298" y="49"/><use href="#star" x="389" y="15"/><use href="#star" x="414" y="47"/><use href="#star" x="546" y="17"/><use href="#star" x="598" y="60"/>
+  <g transform="scale(.53)"><use href="#star" x="302" y="49"/><use href="#star" x="372" y="29"/><use href="#star" x="545" y="43"/><use href="#star" x="793" y="29"/><use href="#star" x="759" y="99"/><use href="#star" x="1082" y="82"/></g>
+ </g>
+</svg>

@@ -1,4 +1,4 @@
-import {parkNews} from "./park-news.js?v=graphics-0046";
+import {parkNews} from "./park-news.js?v=graphics-0046-social";
 import {beginVirtualTexture,isLowMemoryScene} from "../graphics/low-memory-textures.js?v=1";
 // Painted lettering and the Paris clock are drawn locally, so a blocked font
 // or artwork request cannot leave an empty panel in the courtyard.

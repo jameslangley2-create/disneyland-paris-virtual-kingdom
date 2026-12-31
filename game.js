@@ -39,7 +39,7 @@ import {buildCastleBoutique} from "./models/castle-boutique/room.js?v=1";
 import {buildBoutiqueEntrance} from "./models/castle-boutique/entrance.js?v=shopfront1";
 import {boutiqueRoom,boutiqueSpawn,boutiqueReturn,nearBoutiqueEntry,nearBoutiqueExit,boutiqueKeeper,boutiqueBlocks,drawBoutiqueMap,nearFireworksStair,atFireworksDoor,fireworksGalleryReturn,nearCastleUpstairs,castleUpstairsReturn} from "./models/castle-boutique/layout.js?v=hall1";
 import {replayScore,FIREWORKS_DURATION} from "./models/fireworks/rules.js?v=legacy";
-import {createCastleFireworksV4} from "./models/fireworks/fireworks-v7.js?v=vistas-0045";
+import {createCastleFireworksV4} from "./models/fireworks/fireworks-v7.js?v=rooms2";
 import {SHOW_WALL_DURATION} from "./models/fireworks/timeline-v4.js?v=vmk6slim";
 import {normalizeProgress,completeProgress} from "./models/fireworks/progression.js?v=piratestreasure1";
 import {castleGalleryRoom,castleGallerySpawn,nearCastleGalleryRearExit,dragonCavernRoom,dragonCavernSpawn,castleGalleryBlocks,castleGalleryFloorY,dragonCavernBlocks,castleGalleryCameraRadius,dragonCavernCameraRadius,drawCastleGalleryMap,drawDragonCavernMap} from "./models/castle/interior-layout.js?v=hall1";
@@ -92,8 +92,8 @@ import {room as lobbyRoom,roomSpawn,lobbyReturn,lobbyEntry,lobbyBlocks,lobbyEntr
 import { finishEsplanade } from "./esplanade-materials.js?v=iosfront1";
 import {getLanyardVisible,setLanyardVisible} from "./models/guest/rigged/actor.js?v=1";
 import {createExplorer,prepareClassic} from "./avatar.js?v=vintage1";
-import {parkNews,recentParkNews,phoebeReleaseDialogue} from "./models/esplanade/park-news.js?v=graphics-0046";
-import {pavilionClock,newsPoster,standards} from "./models/esplanade/details.js?v=graphics-0046";
+import {parkNews,recentParkNews,phoebeReleaseDialogue} from "./models/esplanade/park-news.js?v=graphics-0046-social";
+import {pavilionClock,newsPoster,standards} from "./models/esplanade/details.js?v=graphics-0046-social";
 import {amongFlowers} from "./models/esplanade/court.js";
 import {buildAdvertisingBoards,advertisingBlocks,advertisingCameraRadius} from "./models/esplanade/advertising.js?v=remixed-0036";
 import {buildFountain,fountainRadius} from "./models/esplanade/fontaine.js?v=qol-0041";
@@ -118,11 +118,11 @@ import {createWorldMusic,inMusicArea} from "./audio/room-music.js?v=fantasytheme
 import {onlineConfig} from "./online/config.js?v=social-profile1";
 import {createAccountController} from "./online/account.js?v=pin-retirement1";
 import {localGuestPreviewAllowed,canEnterPark,entryGateView} from "./online/entry-gate.js?v=1";
-import {createSocialPresence} from "./online/social-presence.js?v=park-directory1";
-import {roomForWorld,socialGroundY} from "./online/social-rooms.js?v=portrait7-sir1";
+import {createSocialPresence} from "./online/social-presence.js?v=rooms2";
+import {roomForWorld,socialGroundY} from "./online/social-rooms.js?v=rooms2";
 import {createPeerAvatar,normalizePeerAppearance} from "./online/peer-avatar.js?v=vintage1-sir1";
 import {createFireworksPortraitCache} from "./models/fireworks/portrait-cache-v6.js?v=remixed-0036";
-import {createSocialUI} from "./online/social-ui.js?v=park-directory1";
+import {createSocialUI} from "./online/social-ui.js?v=trading2";
 import {fetchPublicCharacter} from "./online/public-profile.js?v=pin-retirement1";
 import {createCharacterProfile} from "./ui/character-profile.js?v=vintage1";
 import {FACE_PRESET_IDS,FACE_PRESET_LABELS,normalizeFacePreset} from "./models/guest/face-presets.js?v=1";
@@ -1479,6 +1479,8 @@ function startOnlineWorld(){
   if(!onlineConfig.multiplayerEnabled||accountSuspended||!onlineMode||!worldEntered||multiplayer||!account?.client||account.session?.user?.id!==onlineUserId)return;
   try{
     if(!socialUI)socialUI=createSocialUI({host:el("game-shell"),
+      tradeAction:(op,request)=>multiplayer?.tradeAction(op,request)??Promise.resolve({status:"unavailable"}),
+      getPins:()=>state.pins,
       sendChat:text=>multiplayer?.sendChat(text)??Promise.resolve({status:"unavailable"}),
       friendAction:(id,action)=>multiplayer?.friendAction(id,action)??Promise.resolve({status:"unavailable"}),
       reportMessage:id=>multiplayer?.reportMessage(id)??Promise.resolve({status:"unavailable"}),
@@ -1492,10 +1494,24 @@ function startOnlineWorld(){
       onClose:()=>{publicCharacterProfile?.close();el("game-shell").classList.remove("social-open");releaseAllControls();jumpQueued=false;if(fireworksUI?.isSocialLobby())fireworksUI.focusLobby();else if(!characterProfile?.isOpen()&&creator.classList.contains("hidden"))canvas.focus({preventScroll:true});}
     });
     socialUI.setEnabled(true);socialUI.setConnection({state:"connecting",zone:null});
-    multiplayer=createSocialPresence({client:account.client,user:account.session.user,world,
+    let profileRefresh=false;
+    multiplayer=createSocialPresence({client:account.client,user:account.session.user,world,roomSync:true,
       rigFactory:(scene,look,onPick,detail)=>createPeerAvatar(scene,look,onPick,{...detail,studio}),
       onStatus:status=>{const st=status?.state;accountStatus=st==="online"?"Online":st==="indoors"?"Online · indoors":st==="unavailable"?"Social features unavailable":st==="offline"?"Online · disconnected":"Connecting…";socialUI?.setConnection(status);displayAccountStatus();},
-      onData:data=>{socialUI?.setEnabled(true);socialUI?.setData(data);},
+      onData:data=>{
+        socialUI?.setEnabled(true);socialUI?.setData(data);
+        // An exchange can settle on the other guest's connection. Recover
+        // missed receipts from the account version, even after a reconnect.
+        if(!profileRefresh&&onlineProfile&&data.profileVersion>onlineProfile.version){
+          const source=multiplayer;
+          profileRefresh=true;
+          onlineCall(()=>account.loadProfile()).then(()=>{
+            if(source!==multiplayer)return;
+            socialUI?.refreshInventory();
+            if(!ui.panel.classList.contains("hidden")&&["lanyard","backpack"].includes(activePanelType))openPanel(activePanelType);
+          }).catch(()=>{}).finally(()=>{profileRefresh=false;});
+        }
+      },
       onPeer:peer=>{if(worldControlsAvailable()||fireworksUI?.isSocialLobby())socialUI?.showPeer(peer);}
     });
     displayAccountStatus();
@@ -3310,6 +3326,7 @@ function releaseAllControls(){
 window.addEventListener("blur",releaseAllControls);
 document.addEventListener("visibilitychange",()=>{if(document.hidden){releaseAllControls();multiplayer?.update({visible:false});}else if(onlineMode&&account?.session)account.loadProfile().catch(()=>{});});
 window.addEventListener("pagehide",stopOnlineWorld);
+window.addEventListener("pageshow",event=>{if(event.persisted)startOnlineWorld();});
 let verticalVelocity=0,heading=null;
 // Character photo spots use a dedicated scene camera and a separate modal,
 // so the existing hotel, shop and park-guide dialogue remains unchanged.
@@ -3348,7 +3365,8 @@ function syncWorldSocial(dt,renderLobby=true){
  }
  const p=world.player.position,room=roomForWorld(world);
  const visible=onlineMode&&worldEntered&&!meetGreets?.active&&(!interaction||!!room)&&creator.classList.contains("hidden")&&!document.hidden;
- multiplayer.update({room,gateOpened:state.gateOpened,position:{x:p.x,y:p.y,z:p.z},yaw:world.player.rotation.y,avatar:state.avatar,dt,visible});
+ multiplayer.update({room,gateOpened:state.gateOpened,position:{x:p.x,y:p.y,z:p.z},yaw:world.player.rotation.y,avatar:state.avatar,dt,visible,
+  blocksArrival:blocksWalking,moveArrival:room?({x,y,z})=>p.set(x,y,z):null});
  if(seated?.bench.terrace&&terraceSeatLoser(multiplayer.getState().data?.peers,seated.bench,multiplayer.getState().data?.self?.id)){if(standUp())showToast("This chair is taken. Try another seat.");}
 }
 const gravity=-24,jumpImpulse=9;

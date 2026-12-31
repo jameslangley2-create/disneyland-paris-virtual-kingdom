@@ -102,5 +102,9 @@ export function createRooftopWalker({scene,engine,camera,canvas,avatarFactory,ap
  function setJoystick(x,z){if(!canWalk())return;joystick={x:Math.max(-1,Math.min(1,x)),z:Math.max(-1,Math.min(1,z))};if(Math.hypot(x,z)>.03){route=[];startLoop();}}
  canvas.addEventListener('pointerdown',pointer,{passive:false});document.addEventListener('keydown',keydown,true);document.addEventListener('keyup',keyup,true);window.addEventListener('blur',stop);document.addEventListener('visibilitychange',visibility);
  checkDoor();render();
- return {actor,goTo,stop,setJoystick,position,renderPeers,dispose(){if(disposed)return;stop();disposed=true;canvas.removeEventListener('pointerdown',pointer);document.removeEventListener('keydown',keydown,true);document.removeEventListener('keyup',keyup,true);window.removeEventListener('blur',stop);document.removeEventListener('visibilitychange',visibility);actor.dispose(false,true);contact.dispose();marker.dispose();}};
+ function moveArrival({x,y,z}){
+  if(disposed||moving||route.length||rooftopBlocked(x,z))return;
+  actor.position.set(x,y,z);contact.position.set(x,y+.007,z);checkDoor();renderPeers(true);
+ }
+ return {actor,goTo,stop,setJoystick,position,renderPeers,blocksArrival:rooftopBlocked,moveArrival,dispose(){if(disposed)return;stop();disposed=true;canvas.removeEventListener('pointerdown',pointer);document.removeEventListener('keydown',keydown,true);document.removeEventListener('keyup',keyup,true);window.removeEventListener('blur',stop);document.removeEventListener('visibilitychange',visibility);actor.dispose(false,true);contact.dispose();marker.dispose();}};
 }

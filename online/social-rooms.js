@@ -57,3 +57,22 @@ export function peerBlocksStep(from,to,peer,radius=.70){
  const t=Math.max(0,Math.min(1,-(fx*dx+fz*dz)/length2));
  return (fx+t*dx)**2+(fz+t*dz)**2<r2-1e-8;
 }
+
+// Guests sharing an entrance can otherwise occupy exactly the same point.
+// Only step aside on arrival, on the current floor and over walkable ground.
+export function freeArrival(room,origin,peers,blocked){
+ if(!knownRoom(room)||!inSocialRoom(origin,room)||typeof blocked!=='function')return null;
+ const bodies=peers.map(p=>p.position).filter(p=>Math.abs(p.y-origin.y)<1.5);
+ if(!bodies.some(p=>Math.hypot(p.x-origin.x,p.z-origin.z)<.28))return null;
+ const spacing=1.08*socialAvatarScale(room);
+ for(const [dx,dz] of [[1,0],[-1,0],[0,-1],[0,1],[1,-1],[-1,-1],[1,1],[-1,1],[2,0],[-2,0]]){
+  let candidate=null;
+  for(let i=1;i<=8;i++){
+   const x=origin.x+dx*spacing*i/8,z=origin.z+dz*spacing*i/8,y=socialGroundY(room,x,z);
+   if(!inSocialRoom({x,y,z},room)||Math.abs(y-origin.y)>.08||blocked(x,z)){candidate=null;break;}
+   candidate={x,y,z};
+  }
+  if(candidate&&bodies.every(p=>Math.hypot(p.x-candidate.x,p.z-candidate.z)>=spacing*.85))return candidate;
+ }
+ return null;
+}
