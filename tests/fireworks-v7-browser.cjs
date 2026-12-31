@@ -24,7 +24,7 @@ const makePage=actor=>[
 'const overlay=createCastleFireworksV4({previewOnly:false,ranked:true,practiceRivals:false,reducedMotion:true,avatarAppearance:()=>profile.avatar,startRun:()=>fw.start(),completeRun:({token,events})=>fw.complete(token,events),abortRun:t=>fw.abort(t),getProgress:()=>fw.progress(),getLeaderboard:()=>fw.leaderboard(),getGamesPlayedLeaderboard:()=>fw.gamesPlayedLeaderboard(),getLegacyLeaderboard:()=>account.fireworksLeaderboard(),matchTransport:{join:id=>watch(fw.join(id)),status:id=>watch(fw.status(id)),checkpoint:(id,t,r,e)=>watch(fw.checkpoint(id,t,r,e)),finish:(id,t,e)=>fw.finish(id,t,e).then(x=>{window.qaReceipt=x;return x;}),leave:(id,t)=>watch(fw.leave(id,t))}});',
 'overlay.open();window.qaReady=true;window.qaProfile=()=>profile;',
 'const shotIds=new Set(),finaleRounds=new Set();let shells=null,lastSeed=null;',
-'function shoot(){if(overlay.getPhase()==="playing"&&active&&active.startsAt){if(lastSeed!==active.seed){lastSeed=active.seed;shells=makeChallenge(active.seed);}const clock=showTimeline(Date.now()-Date.parse(active.startsAt));if(!clock.inBreak&&!clock.finished){const button=document.querySelector(".fw-v4-explode");if(button?.dataset.finale==="flash"&&!button.disabled&&!finaleRounds.has(clock.round)){button.click();finaleRounds.add(clock.round);window.qaFinaleRounds=[...finaleRounds];}const candidates=shells.filter(s=>s.round===clock.round&&!s.finale).slice(0,actor===0?2:1),s=candidates.find(s=>!shotIds.has(s.id)&&Math.abs(s.target-clock.elapsed)<90);if(s){const canvas=document.querySelector(".fw-canvas"),r=canvas.getBoundingClientRect(),p=shellPosition(s,clock.elapsed,r.width,r.height);document.querySelectorAll(".fw-type")[s.type]?.click();canvas.dispatchEvent(new PointerEvent("pointerdown",{clientX:r.left+p.x,clientY:r.top+p.y,pointerId:1,pointerType:"touch",bubbles:true}));shotIds.add(s.id);}}}window.qaShotIds=[...shotIds];if(overlay.getPhase()!=="results")requestAnimationFrame(shoot);}requestAnimationFrame(shoot);',
+'function shoot(){if(overlay.getPhase()==="playing"&&active&&active.startsAt){if(lastSeed!==active.seed){lastSeed=active.seed;shells=makeChallenge(active.seed);}const clock=showTimeline(Date.now()-Date.parse(active.startsAt));if(!clock.inBreak&&!clock.finished){const button=document.querySelector(".fw-v4-explode");const uiRound=Number(document.querySelector(".fw-stage")?.dataset.wave);if(button?.dataset.finale==="flash"&&!button.hidden&&!button.disabled&&Number.isInteger(uiRound)&&!finaleRounds.has(uiRound)){button.click();if(button.hidden){finaleRounds.add(uiRound);window.qaFinaleRounds=[...finaleRounds];}}const candidates=shells.filter(s=>s.round===clock.round&&!s.finale).slice(0,actor===0?2:1),s=candidates.find(s=>!shotIds.has(s.id)&&Math.abs(s.target-clock.elapsed)<90);if(s){const canvas=document.querySelector(".fw-canvas"),r=canvas.getBoundingClientRect(),p=shellPosition(s,clock.elapsed,r.width,r.height);document.querySelectorAll(".fw-type")[s.type]?.click();canvas.dispatchEvent(new PointerEvent("pointerdown",{clientX:r.left+p.x,clientY:r.top+p.y,pointerId:1,pointerType:"touch",bubbles:true}));shotIds.add(s.id);}}}window.qaShotIds=[...shotIds];if(overlay.getPhase()!=="results")requestAnimationFrame(shoot);}requestAnimationFrame(shoot);',
 '</script></body></html>'].join('\n');
 const server=http.createServer(async(req,res)=>{
  const u=new URL(req.url,'http://127.0.0.1');
@@ -80,7 +80,19 @@ async function fixtureShift(matchId,wall){
    const w=timeline.ROUND_WINDOWS[round],shell=shells.find(s=>s.round===round);
    if(round>0)await fixtureShift(match[0].matchId,w.wallStart+shell.target-w.activeStart-1500);
    await new Promise(r=>setTimeout(r,round===0?2900:2000));
-   if(round%2===1){await fixtureShift(match[0].matchId,w.wallStart+34200);await Promise.all(pages.map(p=>p.waitForFunction(()=>document.querySelector(".fw-v4-explode")?.dataset.finale==="rising"&&!document.querySelector(".fw-v4-explode").hidden,{},{timeout:3000})));if(round===1&&art)await pages[1].screenshot({path:path.join(art,"grand-finale-rising.png")});await Promise.all(pages.map(p=>p.waitForFunction(round=>(window.qaFinaleRounds||[]).includes(round),round,{timeout:5000})));}
+   if(round%2===1){
+    // The real client polls its shared clock. Under accelerated fixture time
+    // it can go from prelaunch directly to flash, and the autoplayer hides
+    // the button immediately on a valid press. Don't demand a transient
+    // rising DOM frame after that press has already succeeded.
+    await fixtureShift(match[0].matchId,w.wallStart+33100);
+    await Promise.all(pages.map(p=>p.waitForFunction(round=>{
+     const b=document.querySelector(".fw-v4-explode"),stage=document.querySelector(".fw-stage");
+     return (window.qaFinaleRounds||[]).includes(round)||(Number(stage?.dataset.wave)===round&&b&&!b.hidden&&!b.disabled&&["rising","flash"].includes(b.dataset.finale));
+    },round,{timeout:7000})));
+    if(round===1&&art&&await pages[1].locator('.fw-v4-explode[data-finale=rising]:not([hidden])').isVisible())await pages[1].screenshot({path:path.join(art,"grand-finale-rising.png")});
+    await Promise.all(pages.map(p=>p.waitForFunction(round=>(window.qaFinaleRounds||[]).includes(round),round,{timeout:8000})));
+   }
    if(round===9){await fixtureShift(match[0].matchId,timeline.SHOW_WALL_DURATION+100);break;}
    await fixtureShift(match[0].matchId,w.wallEnd+125);
    const until=Date.now()+4200;while(Date.now()<until&&checkpoints.filter(x=>x.round===round&&x.status==='accepted').length<2)await new Promise(r=>setTimeout(r,100));
