@@ -59,7 +59,7 @@ import {fantasylandBounds,snowWhiteBuilding,snowWhiteEntrance,snowWhiteReturn,ne
 import {createSnowWhiteRideAsync} from "./models/snow-white/ride.js?v=heroscenes2";
 import {buildCastlePlaza} from "./models/castle/plaza.js?v=iosfront1";
 import {castleApproachBlocks,castlePlazaBeds,castlePlazaBenches,castleBridge} from "./models/castle/plaza-layout.js?v=wide2";
-import {buildLandscapeGround,buildLandscapeBelts,landscapeCameraRadius} from "./models/park-landscape/landscape.js?v=visualrefresh1";
+import {buildLandscapeGround,buildLandscapeBelts,landscapeCameraRadius} from "./models/park-landscape/landscape.js?v=visualrefresh2";
 import {buildPerimeter,atBoundary} from "./perimeter.js?v=2";
 import {buildDisneyVillage} from "./models/disney-village/village.js?v=staged2";
 import {buildVillageRoute} from "./models/disney-village/route.js?v=1";

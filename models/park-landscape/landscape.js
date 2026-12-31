@@ -3,6 +3,7 @@
 // on the playable side of the existing colliders, or across future entrances.
 // Original batched geometry and authored leaf textures for the courtyard.
 import {createCourtCanopyKit} from './court-trees.js?v=phase2a';
+import {flagGarden} from '../town-square/layout.js?v=arrival2';
 export const frontLandscape=Object.freeze([
  // Esplanade and Fantasia gardens; leave the Village gateway wide open.
  {a:[-47,55],b:[-47,150],width:8,h:2.15},
@@ -49,8 +50,17 @@ const dist=(x,z,s)=>{const dx=s.b[0]-s.a[0],dz=s.b[1]-s.a[1],l2=dx*dx+dz*dz,t=cl
 export function landscapeCameraRadius(x,z,alpha,beta,desired,{village=true,rear=false,east=false}={}){
  const lines=rear?[...courtLandscape.filter(s=>!s.courtOnly),...(east?eastLandscape:[])]:frontLandscape.filter(s=>village||!s.village);
  const dx=Math.cos(alpha)*Math.sin(beta),dz=Math.sin(alpha)*Math.sin(beta);
- for(let r=.85;r<=desired;r+=.28){const X=x+dx*r,Z=z+dz*r;if(lines.some(s=>dist(X,Z,s)<s.width*.46))return Math.max(.8,r-.42);}
- return desired;
+ // The narrow Town Square flagstaff can sit directly between the camera
+ // and the avatar on an otherwise open Main Street axis. Solve its actual
+ // cylindrical boom intersection (with a modest near-plane margin) rather
+ // than adding a large collision box to the walkable plaza.
+ let limit=desired;
+ if(!rear&&Math.abs(z-flagGarden.z)<=desired+1&&Math.abs(x-flagGarden.x)<=desired+1){
+  const ox=x-flagGarden.x,oz=z-flagGarden.z,a=dx*dx+dz*dz,b=ox*dx+oz*dz,radius=.22,c=ox*ox+oz*oz-radius*radius,disc=b*b-a*c;
+  if(a>1e-8&&disc>=0){const hit=(-b-Math.sqrt(disc))/a,y=1.5+Math.cos(beta)*hit;if(hit>=.85&&hit<limit&&y>=.62&&y<=5.28)limit=Math.max(.8,hit-.30);}
+ }
+ for(let r=.85;r<=limit;r+=.28){const X=x+dx*r,Z=z+dz*r;if(lines.some(s=>dist(X,Z,s)<s.width*.46))return Math.max(.8,r-.42);}
+ return limit;
 }
 export function buildLandscapeGround(scene){
  const B=BABYLON,root=new B.TransformNode('park-distant-terrain',scene);
