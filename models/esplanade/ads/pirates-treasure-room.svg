@@ -26,7 +26,7 @@
 <!-- centerpiece points plaque -->
 <path d="M542 416L584 392H1088L1130 416L1144 485L1123 560L1080 581H592L549 560L528 485Z" fill="url(#r)" stroke="#6a3924" stroke-width="12"/>
 <path d="M542 416L584 392H1088L1130 416L1144 485L1123 560L1080 581H592L549 560L528 485Z" fill="none" stroke="url(#g)" stroke-width="6"/>
-<text x="836" y="490" font-family="Playfair Display,Georgia,serif" font-weight="700" font-size="102" text-anchor="middle" fill="#f7df9e" textLength="480" lengthAdjust="spacingAndGlyphs">30,000+</text>
+<text x="836" y="490" font-family="Playfair Display,Georgia,serif" font-weight="700" font-size="102" text-anchor="middle" fill="#f7df9e" textLength="480" lengthAdjust="spacingAndGlyphs">4,660+</text>
 <text x="836" y="548" font-family="DejaVu Serif,Georgia,serif" font-weight="bold" font-size="42" fill="#f0c77d" text-anchor="middle" textLength="446" lengthAdjust="spacingAndGlyphs">FIREWORKS POINTS</text>
 <!-- hand-painted galleon and breaking seas at left -->
 <g transform="translate(80 369)">

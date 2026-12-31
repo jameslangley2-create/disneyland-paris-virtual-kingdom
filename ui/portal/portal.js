@@ -48,20 +48,20 @@ export function mountPortal({getAccount,news,doc=document}){
   if(kind==='news'){body.append(node('h3',news.headline),node('small',news.edition));addText(news.body);return;}
   if(kind==='help'){addText('Create a free account or sign in with your existing email and password. Your character, coins and collectibles are saved securely to your account.\n\nPC: WASD or arrow keys to move, Space to jump, E to interact. Mobile: use the on-screen joystick and action buttons.\n\nVisit the Pin Guide to find collectible pins, and speak to cast members in the park for help. Adjust graphics, audio and controls using Settings.');return;}
   if(kind==='jungle'){addText('Find the decorated portal just beyond the castle in Fantasyland. Cross the rope bridge and board the boat to begin a 3D photo safari. Collect film and fuel, avoid rocks and take pictures across five wildlife scenes and three rounds.\n\nEarn 25–100 credits on a successful ranked run and a first-completion Jungle Cruise pin.');addAction('Play Now',()=>{close();focusLogin();});return;}
-  if(kind==='fireworks'){addText('Head upstairs inside Sleeping Beauty Castle to the Castle Fireworks rooftop. Match and time your bursts, earn credits and compete for high scores. Score 30,000 on your first qualifying show each UK day to earn a Castle Key. Five consecutive perfect ranked shows unlock the Fireworks Champion Hat.');addAction('Play Now',()=>{close();focusLogin();});return;}
+  if(kind==='fireworks'){addText('Head upstairs inside Sleeping Beauty Castle to the Castle Fireworks rooftop. Match and time your bursts through ten rounds across five park views. Play solo or join a ranked multiplayer show. Score 4,660+ on your first qualifying show each UK day to earn a Castle Key. Score 4,800+ in any five completed ranked shows to unlock the Champion Hat.');addAction('Play Now',()=>{close();focusLogin();});return;}
   if(kind==='scores'){
    const account=getAccount(),owner=account?.session?.user?.id;
    if(!owner||!account.status.profileReady){addText('Sign in and load your park account to view the ranked leaderboards.');addAction('Sign In',()=>{close();focusLogin();});return;}
    addText('Loading the latest verified scores…');
-   const results=await Promise.allSettled([account.jungleLeaderboard(),account.fireworksLeaderboard(),account.fireworksPerfectLeaderboard()]);
+   const results=await Promise.allSettled([account.jungleLeaderboard(),account.fireworksV6.leaderboard(),account.fireworksV6.gamesPlayedLeaderboard(),account.fireworksLeaderboard()]);
    if(!dialog.open||epoch!==dialogEpoch||getAccount()?.session?.user?.id!==owner)return;
    body.replaceChildren();
-   for(const [i,name] of ['Jungle Cruise','Castle Fireworks · Best single show','Castle Fireworks · Lifetime perfect shows'].entries()){
-    body.append(node('h3',name));if(i===2)addText('Total verified 36,000-point ranked shows, not consecutive streaks.');
+   for(const [i,name] of ['Jungle Cruise','Castle Fireworks · Best single show','Castle Fireworks · Games played','Castle Fireworks · Classic archive'].entries()){
+    body.append(node('h3',name));if(i===2)addText('All known completed ranked shows; practice and abandoned runs excluded.');if(i===3)addText('Historical scores from the original version on its 36,000-point scale. Separate from Remixed.');
     if(results[i].status!=='fulfilled'){addText('Scores temporarily unavailable.');continue;}
     const entries=results[i].value;
     if(!entries.length){addText('No ranked scores yet.');continue;}
-    const list=node('ol','');for(const record of entries)list.append(node('li',record.nickname+' — '+(i===2?record.perfectShows.toLocaleString('en-GB')+' perfect shows':record.score.toLocaleString('en-GB'))));body.append(list);
+    const list=node('ol','');for(const record of entries)list.append(node('li',record.nickname+' — '+(i===2?record.gamesPlayed.toLocaleString('en-GB')+' games played':record.score.toLocaleString('en-GB'))));body.append(list);
    }
   }
  }

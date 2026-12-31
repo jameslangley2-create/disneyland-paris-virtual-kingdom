@@ -10,16 +10,18 @@ export const advertisingCampaigns=Object.freeze({
     pixelWidth:1672,pixelHeight:941,
     header:"PARK SPOTLIGHT",
     footer:"CASTLE FIREWORKS • CHALLENGE",
-    label:"Fireworks Champion Hat — five perfect shows in a row",
+    label:"Fireworks Champion Hat — 4,800+ points in any five ranked shows",
+    goalCaption:"4,800+ POINTS IN FIVE SHOWS",
+    goalSubcaption:"ANY FIVE RANKED SHOWS · NOT CONSECUTIVE",
     ornament:"fireworksHat"
   }),
   piratesTreasure:Object.freeze({
     id:"pirates-treasure-room",
-    poster:new URL("./ads/pirates-treasure-room.webp",import.meta.url).href,
+    poster:new URL("./ads/pirates-treasure-room.webp?v=remixed-0036",import.meta.url).href,
     pixelWidth:1672,pixelHeight:941,
     header:"PARK SPOTLIGHT",
     footer:"PIRATES TREASURE • DAILY CHALLENGE",
-    label:"Pirates Treasure Room — Earn your daily Castle Key at 30,000+ Fireworks points; find the portal beyond the castle",
+    label:"Pirates Treasure Room — Earn your daily Castle Key at 4,660+ Fireworks points; find the portal beyond the castle",
     ornament:"piratesChest",
     style:"timber"
   })
@@ -294,6 +296,23 @@ export function buildAdvertisingBoard(scene,shadows,campaign=activeAdvertisingCa
     const c=texture.getContext();c.fillStyle="#173d4d";c.fillRect(0,0,1024,96);c.fillStyle="#f3d594";
     c.font="bold 55px Georgia,serif";c.textAlign="center";c.textBaseline="middle";c.fillText(copy,512,50,980);texture.update();
     for(const side of [-1,1])paper("advert-"+name+"-"+side,width,height,y,side*.40,texture);
+  }
+  // A separately authored lettering plaque covers the obsolete subtitle
+  // on the existing Fireworks poster. Its two-sided placement preserves the
+  // actual hat artwork, avoids an extra full-resolution texture and leaves
+  // the title and both models unobstructed.
+  if(campaign.goalCaption){
+    const tw=low?512:1024,th=low?64:128;
+    const caption=new B.DynamicTexture("advert-champion-qualifying-score",{width:tw,height:th},scene,!low);
+    const c=caption.getContext(),k=tw/1024;
+    c.fillStyle="#101d37";c.fillRect(0,0,tw,th);
+    c.strokeStyle="#bc8c48";c.lineWidth=2*k;c.strokeRect(4*k,4*k,tw-8*k,th-8*k);
+    c.textAlign="center";c.textBaseline="middle";c.fillStyle="#f6cf7c";
+    c.font="bold "+(54*k)+"px Georgia,serif";c.fillText(campaign.goalCaption,tw/2,th*.38,tw-40*k);
+    c.fillStyle="#f4e2b1";c.font="bold "+(27*k)+"px Georgia,serif";c.fillText(campaign.goalSubcaption,tw/2,th*.76,tw-42*k);
+    caption.update();caption.wrapU=caption.wrapV=B.Texture.CLAMP_ADDRESSMODE;
+    const captionY=centerY+h*(.5-123/941);
+    for(const side of [-1,1])paper("advert-champion-goal-"+side,w*.68,h*72/941,captionY,side*.415,caption);
   }
   plaque("footer",campaign.footer,5.03,7.17,.40);
   return root;

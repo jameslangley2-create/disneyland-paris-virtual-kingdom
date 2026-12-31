@@ -11,7 +11,7 @@ import {loadShopRoom,unloadShopRoom,isolateShopMeshes,shopRenderScale} from "./m
 import {createCaseysChallenge} from "./models/caseys/challenge.js?v=1";
 import {planCaseysWalk,stepCaseysWalk,clearCaseysSegment,caseysTerraceRoutes} from "./models/caseys/challenge-walk.js?v=1";
 import {anniversaryDialogue} from "./models/pins/anniversary.js?v=1";
-import {mountPortal} from "./ui/portal/portal.js?v=perfectrank1";
+import {mountPortal} from "./ui/portal/portal.js?v=remixed-0036";
 import {createJungleCruise} from "./models/jungle-cruise/game.js?v=3d1";
 import {buildJunglePortal,buildJungleDockRoom} from "./models/jungle-cruise/dock.js?v=iosmemory1";
 import {dock,nearDock,dockReturn,dockBlocks,jungleDockRoom,jungleDockSpawn,jungleRoomBlocks,jungleDockCameraRadius,nearJungleDockExit,nearJungleBoarding,drawJungleDockMap} from "./models/jungle-cruise/dock-layout.js?v=wide2";
@@ -30,11 +30,13 @@ import {buildCandyPalace} from "./models/candy-palace/room.js?v=price50";
 import {candyRoom,candySpawn,candyReturn,nearCandyEntry,nearCandyExit,candyAttendant,candyBlocks,drawCandyMap} from "./models/candy-palace/layout.js?v=1";
 import {buildCastleGroundFloor} from "./models/castle/ground-floor.js?v=fireworkssign1";
 import {castleHall,dragonWestPath,dragonWestEntry,dragonWestReturn,castleRearReturn,nearDragonWestEntry,onDragonWestPath,westPathCameraRadius} from "./models/castle/ground-layout.js?v=hall1";
-import {buildCastleGallery,buildDragonCavern} from "./models/castle/interior.js?v=hall1";
+import {buildCastleGallery,buildDragonCavern} from "./models/castle/interior.js?v=remixed-sign1";
 import {buildCastleBoutique} from "./models/castle-boutique/room.js?v=1";
 import {buildBoutiqueEntrance} from "./models/castle-boutique/entrance.js?v=shopfront1";
 import {boutiqueRoom,boutiqueSpawn,boutiqueReturn,nearBoutiqueEntry,nearBoutiqueExit,boutiqueKeeper,boutiqueBlocks,drawBoutiqueMap,nearFireworksStair,atFireworksDoor,fireworksGalleryReturn,nearCastleUpstairs,castleUpstairsReturn} from "./models/castle-boutique/layout.js?v=hall1";
-import {createCastleFireworks,replayScore,FIREWORKS_DURATION} from "./models/fireworks/fireworks.js?v=portrait7-sir1";
+import {replayScore,FIREWORKS_DURATION} from "./models/fireworks/rules.js?v=legacy";
+import {createCastleFireworksV4} from "./models/fireworks/fireworks-v4.js?v=remixed-0036";
+import {SHOW_WALL_DURATION} from "./models/fireworks/timeline-v4.js?v=vmk6slim";
 import {normalizeProgress,completeProgress} from "./models/fireworks/progression.js?v=piratestreasure1";
 import {castleGalleryRoom,castleGallerySpawn,nearCastleGalleryRearExit,dragonCavernRoom,dragonCavernSpawn,castleGalleryBlocks,castleGalleryFloorY,dragonCavernBlocks,castleGalleryCameraRadius,dragonCavernCameraRadius,drawCastleGalleryMap,drawDragonCavernMap} from "./models/castle/interior-layout.js?v=hall1";
 import {nearbyCastleStory} from "./models/castle/gallery-stories.js?v=1";
@@ -86,10 +88,10 @@ import {room as lobbyRoom,roomSpawn,lobbyReturn,lobbyEntry,lobbyBlocks,lobbyEntr
 import { finishEsplanade } from "./esplanade-materials.js?v=iosfront1";
 import {getLanyardVisible,setLanyardVisible} from "./models/guest/rigged/actor.js?v=1";
 import {createExplorer,prepareClassic} from "./avatar.js?v=portrait7";
-import {parkNews,recentParkNews,phoebeReleaseDialogue} from "./models/esplanade/park-news.js?v=phoebe-0035";
+import {parkNews,recentParkNews,phoebeReleaseDialogue} from "./models/esplanade/park-news.js?v=remixed-0036";
 import {pavilionClock,newsPoster,standards} from "./models/esplanade/details.js?v=eastworld1";
 import {amongFlowers} from "./models/esplanade/court.js";
-import {buildAdvertisingBoards,advertisingBlocks,advertisingCameraRadius} from "./models/esplanade/advertising.js?v=iosfront1";
+import {buildAdvertisingBoards,advertisingBlocks,advertisingCameraRadius} from "./models/esplanade/advertising.js?v=remixed-0036";
 import {buildFountain,fountainRadius} from "./models/esplanade/fontaine.js?v=portrait7-sir1";
 import {buildPinCart,cart} from "./models/pin-cart/cart.js?v=portrait7-sir1";
 import {buildParkGuides,updateParkGuides} from "./models/park-guides/guides.js?v=portrait7-sir1";
@@ -110,11 +112,12 @@ import {renderCaseysMenu,purchaseGuestHotDog,createCaseysEating} from "./models/
 import {caseysPin,caseysAttendant,purchaseCaseysPin} from "./models/caseys/attendant.js?v=caseysfood1";
 import {createWorldMusic,inMusicArea} from "./audio/room-music.js?v=fantasytheme1";
 import {onlineConfig} from "./online/config.js?v=social-profile1";
-import {createAccountController} from "./online/account.js?v=favpins1";
+import {createAccountController} from "./online/account.js?v=remixed-0036";
 import {localGuestPreviewAllowed,canEnterPark,entryGateView} from "./online/entry-gate.js?v=1";
 import {createSocialPresence} from "./online/social-presence.js?v=portrait7-sir1";
 import {roomForWorld,socialGroundY} from "./online/social-rooms.js?v=portrait7-sir1";
-import {createPeerAvatar} from "./online/peer-avatar.js?v=portrait7-sir1";
+import {createPeerAvatar,normalizePeerAppearance} from "./online/peer-avatar.js?v=portrait7-sir1";
+import {createFireworksPortraitCache} from "./models/fireworks/portrait-cache-v6.js?v=remixed-0036";
 import {createSocialUI} from "./online/social-ui.js?v=quietfocus1";
 import {fetchPublicCharacter} from "./online/public-profile.js?v=portrait7-sir1";
 import {createCharacterProfile} from "./ui/character-profile.js?v=portrait7-sir1";
@@ -345,7 +348,7 @@ function refreshCloset(){
   const copy=el("closet-copy");
   copy.textContent=items.length+" items owned · Browse Disney & Co., Main Street Motors and Sir Mickey’s Boutique in Fantasyland for clothing.";
   const championNote=document.createElement("small");championNote.className="closet-champion-note";
-  championNote.textContent=items.includes("fireworks-champion-hat")?"✦ Fireworks Champion Hat unlocked · Select it under Hat.":"✦ Fireworks Champion Hat · 5 consecutive perfect ranked Castle Fireworks shows (36,000 each).";
+  championNote.textContent=items.includes("fireworks-champion-hat")?"✦ Fireworks Champion Hat unlocked · Select it under Hat.":"✦ Fireworks Champion Hat · Five completed ranked Castle Fireworks shows scoring 4,800+ (not necessarily consecutive).";
   copy.append(championNote);
   const pirateNote=document.createElement("small");pirateNote.className="closet-champion-note";
   pirateNote.textContent=items.includes("pirate-treasure-hat")?"✦ Pirate Treasure Hat unlocked · Select it under Hat.":"✦ Pirate Treasure Hat · Ultra-rare reward from the Pirate Treasure Room chest.";
@@ -355,7 +358,7 @@ function refreshCloset(){
     fireworksProgress().then(p=>{
       if(!championNote.isConnected||!onlineMode||onlineUserId!==currentUser)return;
       if(p?.championHatOwned)championNote.textContent="✦ Fireworks Champion Hat unlocked on your account.";
-      else championNote.textContent="✦ Fireworks Champion Hat · "+(p?.perfectStreak??0)+" / 5 perfect ranked shows in a row.";
+      else championNote.textContent="✦ Fireworks Champion Hat · "+(p?.hatQualifyingShows??0)+" / 5 ranked shows at 4,800+.";
     }).catch(()=>{});
   }
 }
@@ -2168,32 +2171,40 @@ function guestFireworksComplete(token,events){
 }
 async function fireworksProgress(){
  if(!onlineMode)return guestProgress();
- accountFireworksProgress=await onlineCall(()=>account.fireworksProgress());return accountFireworksProgress;
+ accountFireworksProgress=await onlineCall(()=>account.fireworksV6.progress());return accountFireworksProgress;
 }
-let fireworksInert=[];
+let fireworksInert=[],fireworksPortraitCache=null;
 function openFireworks(){
  if(!canPlayFireworks())return;
- if(!fireworksUI)fireworksUI=createCastleFireworks({host:el("game-shell"),ranked:()=>onlineMode,avatarFactory:(scene,actor)=>createDetailedAvatar(scene,actor),avatarAppearance:()=>({...state.avatar}),canUseLobby:()=>!socialUI?.isOpen()&&!socialUI?.isTyping(),blocksLobbyPeer:(from,to,scene)=>multiplayer?.blocksMove(from,to,{room:"fireworks-rooftop",gateOpened:state.gateOpened,scene})||false,reducedMotion:()=>!!prefs.motion||!!window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches,
+ if(!fireworksPortraitCache)fireworksPortraitCache=createFireworksPortraitCache({B:BABYLON,rigFactory:(scene,look)=>createPeerAvatar(scene,look,null,{studio,highDetail:true}),normalizeLook:normalizePeerAppearance,enabled:()=>!mobileGraphics&&!safeGraphics()&&!/swiftshader|llvmpipe|software/i.test(engine.getGlInfo?.().renderer||""),canBuild:()=>["menu","starting"].includes(fireworksUI?.getPhase())});
+ if(!fireworksUI)fireworksUI=createCastleFireworksV4({host:el("game-shell"),previewOnly:!onlineMode,practiceRivals:false,ranked:()=>onlineMode,avatarFactory:(scene,actor)=>createDetailedAvatar(scene,actor),avatarAppearance:()=>({...state.avatar}),canUseLobby:()=>!socialUI?.isOpen()&&!socialUI?.isTyping(),blocksLobbyPeer:(from,to,scene)=>multiplayer?.blocksMove(from,to,{room:"fireworks-rooftop",gateOpened:state.gateOpened,scene})||false,reducedMotion:()=>!!prefs.motion||!!window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches,
   startRun:async()=>{
-   if(!onlineMode)return guestFireworksStart();
-   const result=await onlineCall(()=>account.fireworksStart());
-   if(result.token&&(result.status==="active"||Date.parse(result.expiresAt)-Date.parse(result.serverNow)<FIREWORKS_DURATION+5000)){await onlineCall(()=>account.fireworksAbort(result.token));return {status:"cooldown",remainingSeconds:15};}
+   if(!onlineMode)return {status:"invalid"};
+   const result=await onlineCall(()=>account.fireworksV6.start());
+   if(result.token&&(result.status==="active"||Date.parse(result.expiresAt)-Date.parse(result.serverNow)<SHOW_WALL_DURATION+5000)){await onlineCall(()=>account.fireworksV6.abort(result.token));return {status:"cooldown",remainingSeconds:15};}
    return result;
   },
   completeRun:async({token,events})=>{
-   if(!onlineMode)return guestFireworksComplete(token,events);
-   const result=await onlineCall(()=>account.fireworksComplete(token,events));
+   const result=await onlineCall(()=>account.fireworksV6.complete(token,events));
    if(result.profile)acceptProfile(result.profile);if(result.progress)accountFireworksProgress=result.progress;
-   return {...result,reward:result.coinsAwarded,firstPin:result.firstPinAwarded};
+   return result;
   },
-  abortRun:async token=>{if(onlineMode)return onlineCall(()=>account.fireworksAbort(token));if(guestFireworksSession?.token===token&&!guestFireworksSession.result)guestFireworksSession=null;return {status:"aborted"};},
+  abortRun:token=>onlineCall(()=>account.fireworksV6.abort(token)),
+  matchTransport:onlineMode?{
+    join:id=>onlineCall(()=>account.fireworksV6.join(id)),status:id=>onlineCall(()=>account.fireworksV6.status(id)),
+    checkpoint:(id,token,round,events)=>onlineCall(()=>account.fireworksV6.checkpoint(id,token,round,events)),
+    finish:async(id,token,events)=>{const r=await onlineCall(()=>account.fireworksV6.finish(id,token,events));if(r.profile)acceptProfile(r.profile);if(r.progress)accountFireworksProgress=r.progress;return r;},
+    leave:(id,token)=>onlineCall(()=>account.fireworksV6.leave(id,token))
+  }:null,
   getProgress:fireworksProgress,
-  getPerfectLeaderboard:async()=>onlineMode?{status:"ok",entries:await onlineCall(()=>account.fireworksPerfectLeaderboard())}:{status:"ok",entries:[]},
-  getLeaderboard:async()=>onlineMode?{status:"ok",entries:await onlineCall(()=>account.fireworksLeaderboard())}:{status:"ok",entries:state.fireworksPlayed?[{rank:1,nickname:state.avatar.name,score:state.fireworksBest}]:[]},
+  getActualPortrait:look=>fireworksPortraitCache?.get(look),preparePortraits:looks=>fireworksPortraitCache?.prepare(looks),
+  getGamesPlayedLeaderboard:()=>onlineMode?onlineCall(()=>account.fireworksV6.gamesPlayedLeaderboard()):Promise.resolve([]),
+  getLeaderboard:()=>onlineMode?onlineCall(()=>account.fireworksV6.leaderboard()):Promise.resolve([]),
+  getLegacyLeaderboard:()=>onlineMode?onlineCall(()=>account.fireworksLeaderboard()):Promise.resolve([]),
   onOpen:()=>{releaseAllControls();jumpQueued=false;heading=null;verticalVelocity=0;multiplayer?.update({visible:false});el("game-shell").classList.add("fireworks-open");fireworksInert=[...el("game-shell").children].filter(n=>!n.classList.contains("vk-fireworks")&&!n.inert);for(const n of fireworksInert)n.inert=true;},
-  onClose:()=>{socialUI?.setRooftopHost?.(null);for(const n of fireworksInert)n.inert=false;fireworksInert=[];el("game-shell").classList.remove("fireworks-open");releaseAllControls();jumpQueued=false;if(world.castleTour?.active==="gallery")world.player.position.set(fireworksGalleryReturn.x,castleGalleryFloorY(fireworksGalleryReturn.x,fireworksGalleryReturn.z),fireworksGalleryReturn.z);canvas.focus({preventScroll:true});}
+  onClose:()=>{fireworksPortraitCache?.clear();socialUI?.setRooftopHost?.(null);for(const n of fireworksInert)n.inert=false;fireworksInert=[];el("game-shell").classList.remove("fireworks-open");releaseAllControls();jumpQueued=false;if(world.castleTour?.active==="gallery")world.player.position.set(fireworksGalleryReturn.x,castleGalleryFloorY(fireworksGalleryReturn.x,fireworksGalleryReturn.z),fireworksGalleryReturn.z);canvas.focus({preventScroll:true});}
  });
- fireworksUI.open();
+ fireworksUI.open();fireworksPortraitCache?.prepare([state.avatar]);
 }
 fireworksButton.addEventListener("click",openFireworks);
 function currentCastlePortal(){
@@ -2611,7 +2622,7 @@ function openPanel(type){if(type==="quest"||caseysChallengeActive())return;
       onToggleFavorite:id=>typeof onToggleFavorite==="function"?onToggleFavorite(id):{status:"unavailable"},
       onToggleLanyard:togglePinbookLanyard,onNotify:showToast,
       getKeyCount:()=>onlineMode?accountFireworksProgress?.keys:guestProgress().keys,
-      loadKeys:()=>onlineMode?fireworksProgress().then(p=>p.keys):Promise.resolve(guestProgress().keys)});
+      loadKeys:()=>onlineMode?onlineCall(()=>account.piratesTreasureProgress()).then(p=>p.keys):Promise.resolve(guestProgress().keys)});
     pinbook.open();
   }else if(type==="quest"){
     ui.panelTitle.textContent="Quest Journal";
@@ -2676,7 +2687,7 @@ const phoebeDialogue=Object.freeze({
   ...phoebeReleaseDialogue(),
   treasureLabel:"How do I find pirate treasure?",
   prizesLabel:"What can I win?",
-  treasure:"Ooh, treasure! Your first verified ranked Castle Fireworks score of 30,000 or more each UK day earns a Castle Key in your Pinbook · Items tab. Head through the park gates, along Main Street and through the castle. The temporary pirate doorway is just beyond it in Fantasyland!",
+  treasure:"Ooh, treasure! Your first verified ranked Castle Fireworks score of 4,660 or more each UK day earns a Castle Key in your Pinbook · Items tab. Head through the park gates, along Main Street and through the castle. The temporary pirate doorway is just beyond it in Fantasyland!",
   prizes:"Pick any of the five chests. They’ve all got the same odds! Spend one key for one opening per UK day (resetting at UK midnight). Normal (80%): 100 coins. Rare (18%): 250 coins and a random pin you don’t own, if one is available. Ultra rare (2%): the Pirate Treasure Hat! Already got the hat? You get the rare prize instead. Good luck!",
   park:"You’re in the Esplanade! There’s a lovely little pin stall by the fountain. Follow the promenade to the park gates, then Main Street takes you right up to the castle."
 });
