@@ -1,0 +1,11 @@
+# Castle Fireworks V4 private staging protocol
+
+This protocol is isolated from production v1. The current live ranked mode remains unchanged until explicitly approved and its versioned backend is installed.
+
+- 600,000 active ms, 652,000 wall ms; 5 levels with 3 waves of 40,000 ms each. Two short 2s breaks and one 8s standings break within each non-final level; no break after the last wave. All players advance.
+- 360 targets: [14,16,18,18,20,22,22,24,26,26,28,30,30,32,34]; palette unlock [2,3,4,5,7]. All shell expiry times are at most 37,150 ms within the wave. Particle lifetime should not exceed 2,750 ms.
+- Actions are JSON objects `{"kind":"hit","id":0,"t":100,"type":0}` or `{"kind":"all","t":100,"type":0}`. Here t is an integer **active** time, not wall time. The example t is illustrative: actual launch window must be respected. Equal-t actions preserve client order. An all resolves matching, unused visible shells by ID and is rejected if no shell qualifies or less than 10,000 active ms passed since last all. The server must replay the action rather than accept an asserted list of affected IDs.
+- Score 0/2/4/6 for non-Flawless attempts, and 8×current multiplier for Flawless. Half-unit multiplier starts at 1, goes up 0.5 after a flawless shot and caps at 3. Non-flawless resets multiplier & streak, while skipped shells do not; streak carries across waves. A-B-A flawless combos add +6 once per round, preserving completed bonuses for that round. Round reset affects combo only.
+- Perfect = all 360 shells Flawless. The generator offers each combo in the first three targets of its wave. Full chronological perfect play earns 8600 base + 90 bonuses = 8690 points, independent of seed. Recommended tier thresholds 2650/4590/6520, key 7240; credit amounts unchanged. Keep historical score versions separate.
+- Replay checkpoints are cumulative through the current wave cut; prior confirmed actions are immutable. Intermissions at 40,000, 82,000, 124,000, 172,000, 214,000, 256,000, 304,000, 346,000, 388,000, 436,000, 478,000, 520,000, 568,000, 610,000 wall ms. Standings after waves 2,5,8,11 and final.
+- JS fixture test: `node tests/fireworks-v4-protocol.mjs`; server parity source: `tests/fixtures/fireworks-v4-protocol.json`.
