@@ -144,7 +144,7 @@ export function drawShell(ctx,shell,pose,time,w,h,reduced=false){
 // Decorative fireworks: petal, chrysanthemum, mouse-shaped triple burst,
 // ringed planet and spiral. All effects are purely visual; grade and hit
 // positions remain exactly the original rule system.
-export const BURST_LIFE=2750;
+export const BURST_LIFE=2350;
 export function makeBurst(shell,x,y,now,grade,reduced,compact=false,scale=1){
   const rng=seeded(3371+shell.id*711+shell.type*13),count=reduced?12:grade.points?(compact?66:112):10,particles=[],color=FIREWORK_TYPES[shell.type].color;
   const s=Math.max(.65,Math.min(1.35,scale)),quality=grade.quality==="flawless"?1:grade.points?.78:.43;
