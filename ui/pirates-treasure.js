@@ -17,7 +17,7 @@ export function nextPiratesTime(nextAt){
 export function createPiratesTreasureUI({host,onRead,onOpen,onAnimate,onLock=()=>{},onUnlock=()=>{},pinLabel,wearLabel,rewardArtwork=()=>null,soundVolume=()=>1,sounds=null}){
  const panel=document.createElement("section");panel.className="pirates-treasure-dialog hidden";panel.setAttribute("role","dialog");panel.setAttribute("aria-modal","true");panel.setAttribute("aria-labelledby","pirates-dialog-title");panel.tabIndex=-1;
  panel.innerHTML='<div class="pirates-treasure-card"><small>THE PIRATES TREASURE ROOM</small><h2 id="pirates-dialog-title">Choose your treasure</h2><p class="pirates-treasure-copy" role="status" aria-live="polite"></p><div class="pirates-reward-visual" hidden></div><div class="pirates-odds"><span><b>80%</b> · 100 coins</span><span><b>18%</b> · 250 coins + an unowned pin (if available)</span><span><b>2%</b> · Pirate Treasure Hat <small>(rare instead if already owned)</small></span></div><p class="pirates-treasure-balance"></p><button type="button" class="pirates-primary">Use one key</button><button type="button" class="pirates-secondary">Cancel</button></div><div class="pirates-reveal-item" hidden aria-live="polite"></div>';
- host.append(panel);const title=panel.querySelector("h2"),copy=panel.querySelector(".pirates-treasure-copy"),bal=panel.querySelector(".pirates-treasure-balance"),primary=panel.querySelector(".pirates-primary"),secondary=panel.querySelector(".pirates-secondary"),visual=panel.querySelector(".pirates-reward-visual"),floating=panel.querySelector(".pirates-reveal-item");
+ host.append(panel);const title=panel.querySelector("h2"),copy=panel.querySelector(".pirates-treasure-copy"),bal=panel.querySelector(".pirates-treasure-balance"),primary=panel.querySelector(".pirates-primary"),secondary=panel.querySelector(".pirates-secondary"),visual=panel.querySelector(".pirates-reward-visual"),floating=panel.querySelector(".pirates-reveal-item"),odds=panel.querySelector(".pirates-odds");
  const audio=sounds||createTreasureRevealSounds({volume:soundVolume});
  const hud=document.createElement("aside");hud.className="pirates-treasure-hud hidden";hud.setAttribute("aria-live","polite");host.append(hud);
  let progress=null,inside=false,selected=null,busy=false,visible=false,serial=0,mode="offer",lastFetch=0,pendingRead=null,unavailable=false,animatePhase=null,revealReward=null,readEpoch=0;
@@ -31,7 +31,7 @@ export function createPiratesTreasureUI({host,onRead,onOpen,onAnimate,onLock=()=
  function render(){
    syncHud();if(!visible)return;panel.classList.toggle("pirates-revealing",busy&&mode==="animate");
    panel.setAttribute("aria-busy",String(busy));floating.hidden=true;floating.replaceChildren();
-   visual.hidden=true;visual.replaceChildren();title.textContent=selected?"Treasure Chest "+rom[selected]:"Pirates Treasure Room";
+   visual.hidden=true;visual.replaceChildren();odds.hidden=false;title.textContent=selected?"Treasure Chest "+rom[selected]:"Pirates Treasure Room";
    bal.textContent=statusText();secondary.disabled=busy;primary.disabled=busy;
    secondary.textContent=busy?"Please wait…":"Close";primary.hidden=false;
    if(busy){
@@ -45,7 +45,7 @@ export function createPiratesTreasureUI({host,onRead,onOpen,onAnimate,onLock=()=
      }
      primary.hidden=true;return;}
    if(mode==="error"){copy.textContent="Connection interrupted. No reward is calculated here. Retry safely: a completed opening restores the same result without consuming a second key.";primary.textContent="Retry safely";return;}
-   if(progress?.openedToday&&progress.opening){title.textContent="Today's treasure · Chest "+rom[progress.opening.chestNumber];copy.textContent=describePiratesReward(progress.opening,pinLabel,wearLabel)+". Your treasure is saved to your account.";
+   if(progress?.openedToday&&progress.opening){odds.hidden=true;title.textContent="Today's treasure · Chest "+rom[progress.opening.chestNumber];copy.textContent=describePiratesReward(progress.opening,pinLabel,wearLabel)+". Your treasure is saved to your account.";
      const rarity=document.createElement("strong");rarity.className="pirates-reward-rarity "+progress.opening.kind;rarity.textContent=({normal:"NORMAL",rare:"RARE",ultra:"ULTRA RARE"})[progress.opening.kind]||"TREASURE";
      visual.append(rarity);const art=rewardArtwork(progress.opening);if(art instanceof Node)visual.append(art);visual.hidden=false;primary.hidden=true;return;}
    if(!progress){copy.textContent=unavailable?"Treasure service is temporarily unavailable. Please try again.":"Checking your account…";primary.textContent="Retry";primary.disabled=!!pendingRead;return;}

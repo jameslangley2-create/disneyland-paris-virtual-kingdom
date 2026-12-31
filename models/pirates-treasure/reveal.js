@@ -22,11 +22,15 @@ export function createTreasureRevealEffects(scene,{root,compact,coinMat,haloText
  const B=BABYLON,M=B.MeshBuilder,V=B.Vector3,fx=new B.TransformNode('pirate-reveal-fx',scene);fx.parent=root;fx.setEnabled(false);
  const glowMat=mat('reveal-golden-halo','#ffffff',0);glowMat.disableLighting=true;glowMat.diffuseTexture=haloTexture;glowMat.emissiveTexture=haloTexture;glowMat.useAlphaFromDiffuseTexture=true;glowMat.emissiveColor.set(.8,.55,.20);glowMat.alphaMode=B.Engine.ALPHA_ADD;glowMat.backFaceCulling=false;glowMat.disableDepthWrite=true;glowMat.alpha=0;
  const poolMat=mat('reveal-floor-spill','#ffffff',0);poolMat.disableLighting=true;poolMat.diffuseTexture=haloTexture;poolMat.emissiveTexture=haloTexture;poolMat.useAlphaFromDiffuseTexture=true;poolMat.emissiveColor.set(.86,.48,.14);poolMat.alphaMode=B.Engine.ALPHA_ADD;poolMat.backFaceCulling=false;poolMat.disableDepthWrite=true;poolMat.alpha=0;
- const sparkMat=mat('reveal-starlight','#ffe7b2',0,1);sparkMat.disableLighting=true;sparkMat.emissiveColor=B.Color3.FromHexString('#ffe5a3');
+ const sparkMat=mat('reveal-starlight','#ffe7b2',0,1);sparkMat.disableLighting=true;sparkMat.backFaceCulling=false;sparkMat.emissiveColor=B.Color3.FromHexString('#ffe5a3');
  const halo=add(M.CreatePlane('pirate-reveal-plume',{width:2.4,height:2.8},scene),0,1.81,.1,glowMat,fx,false);halo.billboardMode=B.Mesh.BILLBOARDMODE_ALL;
  const spill=add(M.CreatePlane('pirate-reveal-floor-spill',{width:4.6,height:4.6},scene),0,-.485,1.20,poolMat,fx,false);spill.rotation.x=Math.PI/2;
  const sparks=Array.from({length:compact?12:18},(_,i)=>{
-  const s=add(M.CreatePolyhedron('pirate-reveal-spark-'+i,{type:1,size:1},scene),0,0,0,sparkMat,fx,false);s.isVisible=false;return s;
+  // Four-point star silhouettes read as magic glints instead of confetti.
+  const star=new B.Mesh('pirate-reveal-spark-'+i,scene),positions=[0,0,0],indices=[],normals=[0,0,1];
+  for(let j=0;j<8;j++){const a=j*Math.PI/4,r=j%2?.24:1;positions.push(Math.sin(a)*r,Math.cos(a)*r,0);normals.push(0,0,1);indices.push(0,j+1,(j+1)%8+1);}
+  const data=new B.VertexData();data.positions=positions;data.normals=normals;data.indices=indices;data.applyToMesh(star);
+  const s=add(star,0,0,0,sparkMat,fx,false);s.billboardMode=B.Mesh.BILLBOARDMODE_ALL;s.isVisible=false;return s;
  });
  const coins=Array.from({length:compact?5:8},(_,i)=>{
   const c=add(M.CreateCylinder('pirate-reveal-coin-'+i,{height:.043,diameter:.20,tessellation:compact?9:12},scene),0,0,0,coinMat,fx,false);c.isVisible=false;return c;
@@ -47,13 +51,13 @@ export function createTreasureRevealEffects(scene,{root,compact,coinMat,haloText
  }
  function update(frame){
   if(!active)return;const t=frame.time,cfg=TREASURE_REVEAL_KINDS[kind],g=frame.glow;
-  glowMat.alpha=clamp(g*.56,0,.78);poolMat.alpha=clamp(g*.36,0,.54);light.intensity=g*3.1;
-  halo.scaling.set(1+g*.14,.66+g*.47,1);halo.position.y=1.38+g*.34;
+  glowMat.alpha=clamp(g*.70,0,.84);poolMat.alpha=clamp(g*.40,0,.57);light.intensity=g*3.2;
+  halo.scaling.set(1+g*.14,.72+g*.53,1);halo.position.y=1.40+g*.51;
   const limit=Math.min(sparks.length,cfg.sparkles),coinLimit=Math.min(coins.length,cfg.coins);
   for(let i=0;i<sparks.length;i++){
    const s=sparks[i],start=1.29+i*.062+(i%3)*.021,life=1.12+(i%4)*.13,f=(t-start)/life;
    s.isVisible=i<limit&&f>0&&f<1;if(!s.isVisible)continue;
-   const a=i*2.399+f*(kind==='ultra'?2.0:.8),r=.11+f*(kind==='ultra'?1.26:.84),fade=Math.sin(Math.PI*f),size=(.028+(i%5)*.008)*(.5+fade*.8);
+   const a=i*2.399+f*(kind==='ultra'?2.0:.8),r=.11+f*(kind==='ultra'?1.26:.84),fade=Math.sin(Math.PI*f),size=(.045+(i%5)*.010)*(.55+fade*.82);
    s.position.set(Math.cos(a)*r,1.15+f*(kind==='ultra'?2.25:1.88),Math.sin(a)*r*.73+.16);s.scaling.set(size*(i%4===0?.7:1),size*(i%4===0?2.4:1.15),size);s.rotation.set(f*2+i,.6*i,f*1.8);
   }
   for(let i=0;i<coins.length;i++){
