@@ -73,12 +73,12 @@ export function createCastleFireworksV4({
   const banner=node("section","fw-lobby-banner"),crest=node("div","fw-lobby-crest");
   crest.append(logoHeading("fw-lobby-name"),node("span","fw-lobby-edition",previewOnly?"PRIVATE PLAYTEST · NO REWARDS":"VIRTUAL KINGDOM"));
   const panels=node("div","fw-lobby-panels"),buttons=node("div","fw-lobby-buttons"),status=node("div","fw-lobby-ready");
-  const startButton=btn("PLAY","fw-lobby-button fw-start",()=>begin());const soloButton=btn("PLAY WITH CAST","fw-lobby-button fw-solo",()=>begin(false,true));soloButton.hidden=!(matchTransport||previewOnly&&practiceRivals);
+  const startButton=btn("PLAY","fw-lobby-button fw-start",()=>begin());const soloButton=btn("PLAY WITH CAST","fw-lobby-button fw-solo",()=>begin(false,true));soloButton.hidden=!matchTransport;
   const instructionsButton=btn("INSTRUCTIONS","fw-lobby-button",()=>showDetails("instructions"));
   const highScoresButton=btn("HIGH SCORES","fw-lobby-button",()=>showDetails("scores"));
   highScoresButton.hidden=false;buttons.append(startButton,soloButton,instructionsButton,highScoresButton);
   const lobbyCount=node("strong","","1"),lobbyCountLabel=node("span","","player on rooftop");status.append(node("span","","On the rooftop"),lobbyCount,lobbyCountLabel);
-  const previewMode=node("p","fw-v4-preview-mode",previewOnly&&!matchTransport&&practiceRivals?"PLAY: practice with five simulated guests · SOLO SHOW: play alone":"");previewMode.hidden=!previewOnly||!!matchTransport||!practiceRivals;
+  const previewMode=node("p","fw-v4-preview-mode",previewOnly&&!matchTransport&&practiceRivals?"PLAY: seven familiar park Cast Member NPCs · no live rewards":"");previewMode.hidden=!previewOnly||!!matchTransport||!practiceRivals;
   panels.append(buttons,status);const menuStatus=node("p","fw-menu-status","");menuStatus.setAttribute("role","status");
   const rewardButton=btn("✦ REWARDS & KEYS","fw-rewards-link",()=>showDetails("rewards"));
   rewardButton.hidden=!getProgress;
@@ -151,12 +151,12 @@ export function createCastleFireworksV4({
   let demo=false,demoBots=[],demoName="ParkGuest",practicePlayedWithRivals=false,matchClosedRounds=new Set(),lastRankSignature="";
   const DEMOS=[{id:"demo-pixie",nickname:"PixieBelle",demoKey:"pixie",accuracy:.91},{id:"demo-keeper",nickname:"CastleKeeper",demoKey:"keeper",accuracy:.83},{id:"demo-starlight",nickname:"Starlight",demoKey:"starlight",accuracy:.74},{id:"demo-blue",nickname:"BlueSkies",demoKey:"blue",accuracy:.62},{id:"demo-mickey",nickname:"MickeyFan",demoKey:"mickey",accuracy:.51}];
   const practiceKey="vk.fireworks.grand-finale.practice.v7";
-  const practiceNames={self:"You",...Object.fromEntries(DEMOS.map(b=>[b.id,b.nickname+" (sim)"]))};
+  const practiceNames={self:"You"};
   let practiceStats={};
   try{const current=localStorage.getItem(practiceKey),saved=JSON.parse(current||"{}");for(const id of Object.keys(practiceNames)){const p=saved[id];if(p&&Number.isInteger(p.games)&&p.games>0){practiceStats[id]={games:Math.min(100000,p.games),best:current?Math.max(0,Math.min(FIREWORKS_MAX_SCORE,Math.floor(Number(p.best)||0))):0,hatShows:current?Math.max(0,Math.min(HAT_SHOWS,Math.floor(Number(p.hatShows)||0))):0};}}}catch{}
   function recordPractice(result){
     const add=(id,points)=>{const p=practiceStats[id]??={games:0,best:0,hatShows:0};p.games++;p.best=Math.max(p.best,points);if(points>=HAT_SCORE)p.hatShows=Math.min(HAT_SHOWS,p.hatShows+1);};
-    add("self",result.score);if(demo)for(const bot of demoBots)add(bot.id,botScore(bot,FIREWORKS_DURATION));
+    add("self",result.score);
     try{localStorage.setItem(practiceKey,JSON.stringify(practiceStats));}catch{}
   }
   function practiceLeaderboard(played){
@@ -558,7 +558,7 @@ export function createCastleFireworksV4({
       try{
         const data=previewOnly?practiceLeaderboard(played):await fetch?.();if(r!==boardRevision||!opened)return;
         const entries=Array.isArray(data)?data:data?.entries;
-        label.textContent=previewOnly?"This device only · completed practice shows; other guests are simulated.":played?"Completed verified shows · practice and aborted runs excluded":rows===archiveRows?"Previous Remixed challenge · preserved scores":rows===legacyRows?"Original ranked version · scores out of 36,000 (separate from Remixed)":"Best verified Grand Finale shows · maximum "+fmt(FIREWORKS_MAX_SCORE);
+        label.textContent=previewOnly?"This device only · your completed practice shows; NPCs are not ranked.":played?"Completed verified shows · practice and aborted runs excluded":rows===archiveRows?"Previous Remixed challenge · preserved scores":rows===legacyRows?"Original ranked version · scores out of 36,000 (separate from Remixed)":"Best verified Grand Finale shows · maximum "+fmt(FIREWORKS_MAX_SCORE);
         if(!Array.isArray(entries)){label.textContent="Ranking unavailable right now.";return;}
         if(!entries.length){rows.append(node("div","fw-board-empty",played?"Complete a show to record your first game.":"Finish a show to set your personal best."));return;}
         entries.slice(0,10).forEach((entry,index)=>{
@@ -571,7 +571,7 @@ export function createCastleFireworksV4({
     if(r===boardRevision)refreshBoard.disabled=false;
   }
   function showMenu(){
-    if(!opened)return;stopLoop();disposeVista();clearMatch();scorer=null;scoreState=null;challenge=null;challengeWaves=[];events=[];attempted.clear();bursts=[];demoBots=[];demo=false;phase="menu";menu.hidden=false;stage.hidden=true;result.hidden=true;confirmBox.hidden=true;pauseBox.hidden=true;intermission.hidden=true;cancelQueue.hidden=true;replayCancel.hidden=true;soloButton.hidden=!(matchTransport||previewOnly&&practiceRivals);soloButton.disabled=false;
+    if(!opened)return;stopLoop();disposeVista();clearMatch();scorer=null;scoreState=null;challenge=null;challengeWaves=[];events=[];attempted.clear();bursts=[];demoBots=[];demo=false;phase="menu";menu.hidden=false;stage.hidden=true;result.hidden=true;confirmBox.hidden=true;pauseBox.hidden=true;intermission.hidden=true;cancelQueue.hidden=true;replayCancel.hidden=true;soloButton.hidden=!matchTransport;soloButton.disabled=false;
     preloadNightScenery().catch(()=>{});menuStatus.textContent="";startButton.disabled=false;startButton.textContent="PLAY";walkTip.textContent="Loading rooftop…";previewMode.hidden=!previewOnly||!!matchTransport||!practiceRivals;doorAction.hidden=true;details.hidden=true;layer.classList.add("fw-lobby-open");renderProgress();requestAnimationFrame(drawLobby);
   }
   const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
@@ -613,7 +613,7 @@ export function createCastleFireworksV4({
       if(r!==revision||!opened||gen!==queueGeneration){if(activeMatch?.matchId)try{await matchTransport.leave(activeMatch.matchId,activeMatch.token);}catch{}else if(data?.token&&abortRun)try{await abortRun(data.token);}catch{}return;}
       const joined=!!activeMatch&&["playing","break","finished"].includes(data?.status)&&(!data.durationMs||Number(data.durationMs)===FIREWORKS_DURATION);
       if((!joined&&!["started","active"].includes(data?.status))||!validSeed(data.seed)){
-        phase=priorPhase;const message=data?.status==="busy"||data?.status==="active_solo"?"Another show is already running. Finish or close it first.":data?.status==="cooldown"?"The next show starts soon. Try again in "+Math.max(1,Number(data.remainingSeconds)||15)+" seconds.":data?.status==="cancelled"?"Multiplayer queue cancelled.":data?.status==="active_other_version"||data?.status==="active_legacy"?"An older show is running. Finish it in your original tab, then return.":"Could not start a show. Try Play with Cast or try again.";if(fromResult){replayStatus.textContent=message;if(data?.status==="cooldown")cooldown(Math.max(1,Number(data.remainingSeconds)||15));}else menuStatus.textContent=message;refreshProgress();return;
+        phase=priorPhase;const message=data?.status==="busy"||data?.status==="active_solo"?"Another show is already running. Finish or close it first.":data?.status==="cooldown"?"The next show starts soon. Try again in "+Math.max(1,Number(data.remainingSeconds)||15)+" seconds.":data?.status==="cancelled"?"Multiplayer queue cancelled.":data?.status==="active_other_version"||data?.status==="active_legacy"?"An older show is running. Finish it in your original tab, then return.":"Could not start a show. Try again or choose Play with Cast.";if(fromResult){replayStatus.textContent=message;if(data?.status==="cooldown")cooldown(Math.max(1,Number(data.remainingSeconds)||15));}else menuStatus.textContent=message;refreshProgress();return;
       }
       token=data.token??null;seed=data.seed;scorer=createScorer(seed);challenge=scorer.challenge||makeChallenge(seed);
       challengeWaves=Array.from({length:ROUND_COUNTS.length},(_,i)=>challenge.filter(sh=>sh.round===i));
@@ -630,7 +630,7 @@ export function createCastleFireworksV4({
       clearInterval(cooldownTimer);cooldownTimer=0;disposeLobby();layer.classList.remove("fw-lobby-open");menu.hidden=true;result.hidden=true;stage.hidden=false;phase="playing";reduced=typeof reducedMotion==="function"?!!reducedMotion():reduced;intermission.hidden=true;cancelQueue.hidden=true;matchResults.hidden=true;matchPollAt=0;
       select(0);layer.dataset.mode=demo?"demo":joined?"match":soloCastSelf?"cast-solo":"solo";brand.querySelector(".fw-kicker").textContent=previewOnly?(demo?"PRIVATE PLAYTEST · SIMULATED MATCH":"PRIVATE PLAYTEST · NO LIVE REWARDS"):"VIRTUAL KINGDOM · CASTLE GAMES";layer.focus({preventScroll:true});resize();createVista();last=now();paused=false;updateHud();updateBreak();draw();
       if(document.hidden&&!activeMatch){pauseClock();pauseBox.hidden=false;}raf=requestAnimationFrame(tick);
-    }catch(error){if(opened&&r===revision&&gen===queueGeneration){phase=priorPhase;const msg="Could not start multiplayer. Try Solo Show or retry.";if(fromResult)replayStatus.textContent=msg;else menuStatus.textContent=msg;if(activeMatch?.matchId)try{await matchTransport?.leave(activeMatch.matchId,activeMatch.token);}catch{}clearMatch();}}
+    }catch(error){if(opened&&r===revision&&gen===queueGeneration){phase=priorPhase;const msg=previewOnly&&!matchTransport?"Could not start practice. Please retry.":"Could not start multiplayer. Try Play with Cast or retry.";if(fromResult)replayStatus.textContent=msg;else menuStatus.textContent=msg;if(activeMatch?.matchId)try{await matchTransport?.leave(activeMatch.matchId,activeMatch.token);}catch{}clearMatch();}}
     finally{if(opened&&r===revision&&gen===queueGeneration){startButton.disabled=false;soloButton.disabled=false;startButton.textContent="PLAY";againButton.disabled=false;cancelQueue.hidden=true;replayCancel.hidden=true;}}
   }
   function refreshFinalStandings(){
