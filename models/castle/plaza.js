@@ -2,8 +2,9 @@ import {isLowMemoryScene,virtualPaint} from "../graphics/low-memory-textures.js?
 // Reference-led original formal gardens, paved forecourt and decorative
 // moat/bridge. All raised fixtures use the same layout as collision.
 import {installBespokeAsset} from '../bespoke/assets.js?v=station3';
+import {buildFrontierlandTeaser} from '../bespoke/frontierland/hoarding.js?v=reference2';
 import {dragonWestPath} from './ground-layout.js?v=hall1';
-import {castleBridge,castlePlazaBeds,castlePlazaBenches,castlePlazaLamps} from './plaza-layout.js?v=hall1';
+import {castleBridge,castlePlazaBeds,castlePlazaBenches,castlePlazaLamps} from './plaza-layout.js?v=teaser-reference2';
 export function buildCastlePlaza(scene,shadows){
  const B=BABYLON,M=B.MeshBuilder,V=B.Vector3,Q=B.Quaternion,root=new B.TransformNode('paris-central-plaza',scene),materials={},mainGroups=new Map(),compact=!!globalThis.window?.matchMedia?.('(pointer: coarse)')?.matches;
  let groups=mainGroups;
@@ -105,5 +106,7 @@ export function buildCastlePlaza(scene,shadows){
  const oldBenches=mergeGroups(benchGroups,'castle-bench-fallback-'),oldLamps=mergeGroups(lampGroups,'castle-lamp-fallback-');
  installBespokeAsset(scene,root,'bench',castlePlazaBenches,oldBenches,shadows);
  installBespokeAsset(scene,root,'lantern',castlePlazaLamps.map(l=>({...l,scale:[.84,.98,.84]})),oldLamps,shadows);
+ // A closed construction teaser, not a playable park expansion.
+ try{const frontier=buildFrontierlandTeaser(scene,shadows,{compact:compact||isLowMemoryScene(scene)});frontier.parent=root;}catch(error){console.warn('Frontierland closed construction teaser unavailable',error);}
  root.metadata={authored:true,detailPass:3,paradeRoute:true,bridge:true,moat:true,seasonalBeds:castlePlazaBeds.length,gateClosed:true};return root;
 }
