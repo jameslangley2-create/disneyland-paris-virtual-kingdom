@@ -80,3 +80,12 @@ QA_FULL=1 BABYLON_JS=/path/to/babylon.js CHROMIUM_EXECUTABLE=/path/to/chromium Q
 The focused browser fixture renders the exact ride modules in real WebGL at
 desktop, portrait phone and landscape phone viewports. The full-park fixture
 uses the actual boarding button and checks free entry, exit and replay.
+
+
+### Second art pass
+
+Layered scenic backdrops, giant cut-paper floral foregrounds, modeled accordions,
+guitars and drums, colour-washed lighting, moving reflected water glints, the
+European bridge with an animated miniature red bus, lantern gates, other
+regional overhead passage ornaments, world-celebration balloons and a rotating
+white-and-gold finale carousel provide more dimensional show choreography.

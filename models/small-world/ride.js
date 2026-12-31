@@ -1,5 +1,5 @@
 import {SMALL_WORLD_CHAPTERS,SMALL_WORLD_DURATION,sampleSmallWorld} from "./ride-layout.js?v=sw1";
-import {createSmallWorldMaterials,createBatchFactory,buildSmallWorldChapter,buildSmallWorldBoat} from "./ride-scenery.js?v=sw1";
+import {createSmallWorldMaterials,createBatchFactory,buildSmallWorldChapter,buildSmallWorldBoat} from "./ride-scenery.js?v=sw2";
 export {SMALL_WORLD_CHAPTERS,SMALL_WORLD_DURATION,sampleSmallWorld};
 
 // One independent scene in the SAME engine/context as the park. No second
@@ -16,10 +16,27 @@ export function createSmallWorldRide(engine,{compact=false,reducedMotion=false,B
   const hemi=new B.HemisphericLight("small-world-stage-fill",new B.Vector3(0,1,.18),scene);
   hemi.intensity=.99;hemi.diffuse.set(1,.95,.92);hemi.groundColor.set(.31,.31,.47);
   const key=new B.DirectionalLight("small-world-theatre-key",new B.Vector3(-.36,-.60,.42),scene);
-  key.intensity=.56;key.diffuse.set(1,.91,.79);key.specular.set(.4,.35,.31);
+  key.intensity=.70;key.diffuse.set(1,.91,.79);key.specular.set(.4,.35,.31);
+  // Separate theatrical wash colours for each room. The neutral overhead
+  // key keeps faces readable; violet/green bounce gives the Paris show its
+  // vivid layered colour. Only desktop uses an extra local accent light.
+  const accent=compact?null:new B.PointLight("small-world-theatre-colour",new B.Vector3(0,4.4,-1),scene);
+  if(accent){accent.intensity=.38;accent.range=18;accent.specular.set(.1,.1,.1);}
+  const washes={
+   boarding:[[1,.92,.80],[.27,.37,.48],[.45,.83,1]],
+   europe:[[1,.86,.99],[.42,.31,.55],[.77,.32,1]],
+   asia:[[1,.78,.73],[.35,.28,.48],[1,.37,.50]],
+   africa:[[1,.94,.75],[.28,.44,.25],[.59,1,.34]],
+   "latin-america":[[1,.83,.87],[.39,.29,.50],[1,.36,.73]],
+   "north-america":[[.83,.93,1],[.29,.36,.53],[.31,.75,1]],
+   oceania:[[.81,.96,1],[.24,.43,.50],[.29,1,.88]],
+   finale:[[1,.92,1],[.43,.36,.59],[.75,.55,1]],
+   unloading:[[1,.93,.80],[.27,.37,.48],[.45,.83,1]]
+  };
+  function applyWash(id){const [keyColour,bounce,accentColour]=washes[id];key.diffuse.set(...keyColour);hemi.groundColor.set(...bounce);if(accent)accent.diffuse.set(...accentColour);hemi.intensity=id==="finale"?1.1:.93;}
   const mat=createSmallWorldMaterials(B,scene);batch=createBatchFactory(B,scene,mat,compact);boat=buildSmallWorldBoat(B,scene,batch);
   camera=new B.FreeCamera("small-world-passenger-camera",new B.Vector3(0,1.8,-16),scene);camera.minZ=.045;camera.maxZ=55;scene.activeCamera=camera;
-  function replaceRoom(next){if(room){room.dispose();room=null;}index=next;room=buildSmallWorldChapter(B,scene,batch,SMALL_WORLD_CHAPTERS[next],compact);}
+  function replaceRoom(next){if(room){room.dispose();room=null;}index=next;applyWash(SMALL_WORLD_CHAPTERS[next].id);room=buildSmallWorldChapter(B,scene,batch,SMALL_WORLD_CHAPTERS[next],compact);}
   function place(){
    pose=sampleSmallWorld(elapsed,{reducedMotion,lookOffset:look});
    if(index!==pose.index)replaceRoom(pose.index);

@@ -1,6 +1,6 @@
 import {beginVirtualTexture,compactPosterURL,isLowMemoryScene} from "./models/graphics/low-memory-textures.js?v=1";
 import {buildSmallWorldDistrict} from "./models/small-world/builder.js?v=sw-open1";
-import {createSmallWorldRide,SMALL_WORLD_DURATION} from "./models/small-world/ride.js?v=sw1";
+import {createSmallWorldRide,SMALL_WORLD_DURATION} from "./models/small-world/ride.js?v=sw2";
 import {nearSmallWorldBoarding} from "./models/small-world/layout.js?v=wide2";
 import {createFantasylandTwilight} from "./models/fantasyland/twilight.js?v=storybook-safe2";
 import {smallWorldBounds,smallWorldConnection,smallWorldFacade,smallWorldWater,smallWorldGlobe,smallWorldBeds,smallWorldBoarding,smallWorldExit} from "./models/small-world/layout.js?v=wide2";
