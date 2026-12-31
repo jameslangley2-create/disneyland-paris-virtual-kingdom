@@ -31,7 +31,7 @@ export function createJungleArtKit(scene,{quality=1,name='jungle-art-v2',seed=7}
   const t=new B.Texture(new URL('./materials/'+n+'.webp',import.meta.url).href,scene,false,true,B.Texture.TRILINEAR_SAMPLINGMODE);
   t.wrapU=t.wrapV=B.Texture.WRAP_ADDRESSMODE;t.uScale=t.vScale=scale;t.anisotropicFilteringLevel=low?2:4;textures.push(t);return t;
  }
- const leafTex=tex('leaf'),stoneTex=tex('rock'),woodTex=tex('wood'),soilTex=tex('soil');
+ const leafTex=tex('leaf'),stoneTex=tex('rock'),woodTex=tex('wood'),soilTex=tex('soil'),canopyTex=tex('v2-canopy',1.4);
  const mat={
   sand:material('sand','#f1d6a4'),earth:material('earth','#a58d57'),grass:material('grass','#4f7334'),moss:material('moss','#738942'),
   rock:material('rock','#c6c0a4'),rockDark:material('rock-dark','#8f9381'),stone:material('weathered-cut-stone','#d0b78c'),
@@ -40,7 +40,7 @@ export function createJungleArtKit(scene,{quality=1,name='jungle-art-v2',seed=7}
   cream:material('cream','#f4e3ba'),red:material('red','#bf3f2f'),leafDeep:material('leaf-deep','#84bc75',.08,.045,{twoSided:true}),
   leafMid:material('leaf-mid','#c5e59c',.13,.065,{twoSided:true}),leafLight:material('leaf-light','#e5f5ac',.16,.085,{twoSided:true}),
   leafGold:material('leaf-gold','#f6df8a',.13,.07,{twoSided:true}),leafDark:material('leaf-shadow','#518a65',.055,.04,{twoSided:true}),
-  flowerRed:material('flame-flower','#e85235',.12,.12,{twoSided:true}),flowerWhite:material('ivory-flower','#ffefd1',.13,.12,{twoSided:true}),
+  canopyDeep:material('canopy-deep','#b4dca1',.035,.060),canopyMid:material('canopy-mid','#d1ed9b',.045,.072),canopyDark:material('canopy-dark','#9fbd8a',.025,.040),flowerRed:material('flame-flower','#e85235',.12,.12,{twoSided:true}),flowerWhite:material('ivory-flower','#ffefd1',.13,.12,{twoSided:true}),
   pink:material('orchid-pink','#ed75a5',.1,.12,{twoSided:true}),blue:material('indigo-blue','#577fa5',.09,.06),
   foam:material('water-foam','#defef0',.1,.65,{alpha:.83,twoSided:true}),bark:material('bark','#917151'),stoneLight:material('stone-light','#e1c7a0'),
   shadow:material('ground-contact','#123127',0,0,{unlit:true,alpha:.20,twoSided:true}),
@@ -49,6 +49,7 @@ export function createJungleArtKit(scene,{quality=1,name='jungle-art-v2',seed=7}
  for(const k of ['rock','rockDark','stone','stoneLight'])mat[k].diffuseTexture=stoneTex;
  for(const k of ['wood','woodDark','woodLight','bark','thatch'])mat[k].diffuseTexture=woodTex;
  for(const k of ['leafDeep','leafMid','leafLight','leafGold','leafDark']){mat[k].diffuseTexture=leafTex;mat[k].specularPower=21;mat[k].twoSidedLighting=true;}
+ for(const k of ['canopyDeep','canopyMid','canopyDark'])mat[k].diffuseTexture=canopyTex;
  mat.earth.diffuseTexture=soilTex;
  const resolve=m=>typeof m==='string'?mat[m]||mat.stone:m||mat.stone;
  const add=(mesh,x,y,z,m,parent=root)=>{mesh.parent=parent||root;mesh.position.set(x,y,z);mesh.material=resolve(m);mesh.isPickable=false;mesh.receiveShadows=true;return mesh;};
@@ -77,9 +78,11 @@ export function createJungleArtKit(scene,{quality=1,name='jungle-art-v2',seed=7}
   // uv.x runs lengthwise, uv.y across river, allowing a genuine moving
   // caustic field with shore highlights. The ribbon matches the sim exactly.
   const wp=[],wi=[],wu=[];
+  // Visual erosion beyond—not inside—the safe navigable channel.
+  const shoreD=(x,side)=>.13+.22*(.5+.5*Math.sin(x*.67+side*2.7))+.14*(.5+.5*Math.sin(x*1.87-side*1.32));
   for(let i=0;i<=ROWS;i++){
    const x=xs[i],c=centre(x,layout);
-   for(let j=0;j<=8;j++){const s=j/8;wp.push(x,-.012,c+(2*s-1)*(waterHalf+.06));wu.push(x*.13,s);if(i&&j){const k=i*9+j;wi.push(k-10,k-9,k-1,k-9,k,k-1);}}
+   for(let j=0;j<=8;j++){const s=j/8;wp.push(x,-.012,c+(2*s-1)*(waterHalf+shoreD(x,s<.5?-1:1)+.035));wu.push(x*.13,s);if(i&&j){const k=i*9+j;wi.push(k-10,k-9,k-1,k-9,k,k-1);}}
   }
   const S=B.Effect.ShadersStore;
   if(!S.vkJungleV2WaterVertexShader){
@@ -90,12 +93,14 @@ float N(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(H(i),H
 void main(){vec2 p=wp.xz; float edge=min(uvWater.y,1.-uvWater.y);float s=1.-smoothstep(.01,.32,edge);
 float n=N(p*.25+vec2(time*.025,-time*.014));float warp=N(p*.63+vec2(-time*.08,time*.035));
 float w1=N(vec2(p.x*2.5+warp*2.-time*.38,p.y*5.7+warp*1.4+time*.13));
-float w2=N(vec2(p.x*.77+warp*1.4+time*.18,p.y*4.6-warp*2.2-time*.18));float bright=pow(smoothstep(.54,.93,w1),4.)*.13+pow(smoothstep(.62,.92,w2),3.)*.16;
-float streak=pow(max(0.,sin(p.x*2.4+sin(p.y*1.6+time*.31)*1.8+warp*2.4)*sin(p.y*3.5+p.x*.64-time*.47)),6.)*.14;
-float sparkle=pow(smoothstep(.70,.99,N(vec2(p.x*7.+time*.67,p.y*11.-time*.19))),5.)*.21;
-float shore=(1.-smoothstep(.004,.043,edge))*(.09+.08*N(vec2(p.x*4.+time*.36,p.y*3.)));
-vec3 c=mix(deepColor,shallowColor,s*.58+n*.24);float sh=N(p*.19+vec2(.8,0.))*.24;
-c*=.91+sh; c+=glintColor*(bright+streak+sparkle+shore);gl_FragColor=vec4(c,1.);
+float w2=N(vec2(p.x*.77+warp*1.4+time*.18,p.y*4.6-warp*2.2-time*.18));float bright=pow(smoothstep(.52,.94,w1),4.)*.082+pow(smoothstep(.60,.94,w2),3.)*.11;
+float streak=pow(max(0.,sin(p.x*2.4+sin(p.y*1.6+time*.31)*1.8+warp*2.4)*sin(p.y*3.5+p.x*.64-time*.47)),8.)*.095;
+float sparkle=pow(smoothstep(.70,.99,N(vec2(p.x*7.+time*.67,p.y*11.-time*.19))),6.)*.08;
+float shore=(1.-smoothstep(.002,.028,edge))*(.025+.045*N(vec2(p.x*4.+time*.36,p.y*3.)));
+vec3 c=mix(deepColor,shallowColor,s*.48+n*.17);float sh=N(p*.19+vec2(.8,0.))*.15;
+float shade=(.5+.5*sin(warp*1.4+p.x*.8))*s; c*=.78+sh-.12*shade;
+vec3 forest=vec3(.075,.22,.105); c=mix(c,forest,shade*.17);
+float sunpatch=smoothstep(.37,.76,N(p*.21+vec2(2.4,1.7))); c+=glintColor*((bright+streak+sparkle)*(.53+.47*sunpatch)+shore);gl_FragColor=vec4(c,1.);
 }`;
   }
   waterShader=own(new B.ShaderMaterial(name+'-river',scene,{vertex:'vkJungleV2Water',fragment:'vkJungleV2Water'},{attributes:['position','uv'],uniforms:['world','worldViewProjection','time','deepColor','shallowColor','glintColor']}));
@@ -110,17 +115,17 @@ c*=.91+sh; c+=glintColor*(bright+streak+sparkle+shore);gl_FragColor=vec4(c,1.);
     const x=xs[j],c=centre(x,layout);
     for(let i=0;i<=COLS;i++){
      // Concentrate samples around the navigable shoreline.
-     const f=i/COLS,d=(extent-waterHalf)*Math.pow(f,1.9),z=c+side*(waterHalf+d);
-     let y=bankY(x,z,layout);
+     const f=i/COLS,sd=shoreD(x,side),d=sd+(extent-waterHalf-sd)*Math.pow(f,1.9),z=c+side*(waterHalf+d);
+     let y=bankY(x,z,layout)*clamp((d-sd)/.65,0,1);
      if(d>3.5)y+=Math.min(.4,(d-3.5)*.032)*Math.sin(x*.47+side*1.43)*Math.sin(z*.65);
      pos.push(x,y,z);uv.push(x*.31,z*.31);
      const cc=B.Color3.Lerp(sand,B.Color3.Lerp(earth,grass,clamp((d-.8)/3.2,0,1)),clamp(d/.92,0,1));
-     const shade=.83+.13*Math.sin(x*.95+z*.62)+.08*Math.sin(z*3.09+x*1.81);
+     const shade=.93+.15*Math.sin(x*.95+z*.62)+.09*Math.sin(z*3.09+x*1.81);
      colors.push(cc.r*shade,cc.g*shade,cc.b*shade,1);
      if(j&&i){const k=j*(COLS+1)+i; if(side>0)ix.push(k-COLS-2,k,k-COLS-1,k-COLS-2,k-1,k);else ix.push(k-COLS-2,k-COLS-1,k,k-COLS-2,k,k-1);}
     }
    }
-   const bm=material('bank-'+side,'#ffffff',.03,.015,{twoSided:true});bm.diffuseTexture=soilTex;
+   const bm=material('bank-'+side,'#ffffff',.03,.015,{twoSided:true});bm.diffuseTexture=soilTex;bm.diffuseColor.set(.98,.98,.95);bm.emissiveColor.set(.055,.070,.044);
    const b=custom('sculpted shaded bank '+side,pos,ix,bm,root,uv,colors);b.metadata={noBatch:true,noShadow:true};
   }
   return w;
@@ -223,7 +228,7 @@ c*=.91+sh; c+=glintColor*(bright+streak+sparkle+shore);gl_FragColor=vec4(c,1.);
    for(let j=0;j<puffCount;j++){
     const px=xx+Math.cos(a+j*2.4)*size*.40,pz=zz+Math.sin(a+j*2.4)*size*.40,py=yy+j*size*.29,sz=size*(.94+r()*.35),m=[mat.leafDark,mat.leafDeep,mat.leafMid][(i+j)%3];
     // low broad irregular crowns with visible leaf tips at silhouette.
-    const q=ellipsoid('dense irregular canopy cluster',px,py,pz,sz*1.85,sz*.99,sz*1.65,m,parent,8);
+    const q=ellipsoid('dense irregular canopy cluster',px,py,pz,sz*1.85,sz*.99,sz*1.65,[mat.canopyDark,mat.canopyDeep,mat.canopyMid][(i+j)%3],parent,8);
     q.rotation.y=r()*TAU;
     const tips=low?5:9;for(let k=0;k<tips;k++)leaf([px,py+.18*sz,pz],a+k*TAU/tips,sz*(.91+r()*.52),sz*(.25+r()*.11),sz*.35,m,{parent,steps:6,cut:.2,drop:.23});
    }
