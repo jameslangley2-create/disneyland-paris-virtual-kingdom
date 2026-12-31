@@ -1,5 +1,6 @@
 // Original ground-level walk-throughs representing the elevated Paris
 // story gallery and subterranean dragon cavern. The gallery entrance uses the supplied Remixed attraction artwork.
+import {mountFireworksSign} from './fireworks-sign.js?v=cutout2';
 import {makeGalleryArt} from './interior-art.js?v=2';
 import {castleGalleryRoom,dragonCavernRoom,galleryStair,galleryOverlook,galleryColumns,galleryLecterns,dragonEnclosure} from './interior-layout.js?v=hall1';
 const rgb={ivory:'#e8dbc1',cream:'#d0b89a',stone:'#b4a092',gold:'#bda168',dark:'#4f4746',wood:'#72513f',iron:'#393d38',glass:'#e9e4ff',red:'#914d58'};
@@ -100,7 +101,7 @@ export function buildCastleGallery(scene,shadows){
  // Window locations deliberately distinct from side cavern doorway.
  for(const [f,u,i] of [[Fminus,-12,0],[Fminus,-4.8,1],[Fminus,2.6,2],[Fminus,10.1,3],[Fplus,11.2,4],[Fplus,-3.2,5],[Fplus,4.2,6]])gothic(f,u,1.56,5.28,6.74,.13,art.rg[i]);
  // The back-wall rose window is visible above the grand staircase landing.
- // Set the rose just above the new Remixed attraction plaque, leaving a
+ // Set the rose just above the new Remixed cutout attraction logo, leaving a
  // physical clearance between the sign, lancet arch and coloured glass.
  const roseY=10.53,roseRX=2.00,roseRY=1.28;
  const circ=Array.from({length:40},(_,i)=>[roseRX*Math.cos(i*Math.PI/20),roseY+roseRY*Math.sin(i*Math.PI/20)]);
@@ -122,20 +123,8 @@ export function buildCastleGallery(scene,shadows){
   for(const z of [-4.13,-15.0]){const y=z<-10?4.2:0;cyl('grain',ivory,s*4.42,y+.52,z,.20,1.04,10,.88);ball('gold',gold,s*4.42,y+1.10,z,.16,.17,.16);}
  }
  K.label(Fback,'FIREWORKS','UPSTAIRS TO ROOFTOP',-5.65,2.62,.32,2.92,.62);
- // Actual illustrated attraction sign mounted above the rooftop door.
- // Use one mipmapped local WebP; light the artwork, not the entire wall.
- // This is decoration only and does not change traversable door/stair bounds.
- const signY=8.51, signW=3.08, signH=signW*605/1440, signD=.42;
- fbox(Fback,'wood','#574031',0,signY,signD-.12,signW+.19,signH+.16,.14);
- fbox(Fback,'gold','#ba9050',0,signY,signD-.035,signW+.10,signH+.10,.055);
- const remixedTex=new B.Texture(new URL('../fireworks/castle-fireworks-logo.webp?v=remixed1',import.meta.url).href,scene,false,true);
- remixedTex.wrapU=B.Texture.CLAMP_ADDRESSMODE;remixedTex.wrapV=B.Texture.CLAMP_ADDRESSMODE;remixedTex.anisotropicFilteringLevel=compact?2:4;
- const remixedMat=new B.StandardMaterial('gallery-fireworks-remixed-sign-material',scene);
- remixedMat.diffuseColor.set(0,0,0);remixedMat.specularColor.set(0,0,0);remixedMat.emissiveTexture=remixedTex;remixedMat.emissiveColor.set(1,1,1);remixedMat.disableLighting=true;remixedMat.backFaceCulling=false;
- const remixedSign=B.MeshBuilder.CreatePlane('gallery-fireworks-remixed-entrance-sign',{width:signW,height:signH},scene);
- remixedSign.parent=root;remixedSign.position.set(...Fback.at(0,signY,signD+.025));remixedSign.rotation.y=Fback.yaw+Math.PI;remixedSign.material=remixedMat;remixedSign.isPickable=false;remixedSign.receiveShadows=false;
- remixedSign.metadata={attraction:'Castle Fireworks Remixed',artwork:'supplied-restored-logo',wallMounted:true};
- for(const side of [-1,1]){ball('gold',gold,...Fback.at(side*(signW/2+.095),signY,signD+.037),.06,.06,.03);}
+ // The raised, shape-cut attraction lettering is purely decorative.
+ mountFireworksSign(B,scene,root,Fback,compact);
 
  // Sculpted tree-like stone supports, roots and twisting branches inspired
  // by the famous Paris Gallery columns. Feet coincide with layout colliders.

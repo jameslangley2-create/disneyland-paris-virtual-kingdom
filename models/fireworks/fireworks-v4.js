@@ -30,7 +30,7 @@ export function createCastleFireworksV4({
   const titlebar=node("header","fw-titlebar"),brand=node("div","fw-brand");
   function logoHeading(cls){
     const heading=node("h2",cls),logo=node("img","fw-castle-logo");
-    logo.src=new URL("./castle-fireworks-logo.webp?v=remixed1",import.meta.url).href;
+    logo.src=new URL("./castle-fireworks-logo.webp?v=cutout2",import.meta.url).href;
     logo.alt="Castle Fireworks Remixed";logo.width=1440;logo.height=605;logo.decoding="async";
     heading.append(logo);return heading;
   }

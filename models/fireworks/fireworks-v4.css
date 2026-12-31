@@ -249,7 +249,7 @@
 .vk-fireworks-v4 .fw-titlebar{gap:8px}
 .vk-fireworks-v4 .fw-brand{min-width:0;flex:1 1 auto;flex-direction:row;align-items:center;gap:9px}
 .vk-fireworks-v4 .fw-title{flex:0 1 134px;min-width:0;line-height:0;margin:0}
-.vk-fireworks-v4 .fw-castle-logo{display:block;width:100%;height:auto;aspect-ratio:1440/605;object-fit:contain;border-radius:5px}
+.vk-fireworks-v4 .fw-castle-logo{display:block;width:100%;height:auto;aspect-ratio:1440/605;object-fit:contain;filter:drop-shadow(0 2px 3px #080b1caa)}
 .vk-fireworks-v4 .fw-brand>.fw-kicker{flex:0 1 135px;font-size:8px;line-height:1.35;letter-spacing:.07em;overflow-wrap:normal}
 .vk-fireworks-v4 .fw-close{flex-shrink:0}
 .vk-fireworks-v4.fw-lobby-open .fw-brand{display:none}
