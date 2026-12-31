@@ -225,7 +225,13 @@ export function buildMainStreetFacades(scene,shadows,{enhancedArchitecture=false
    box(f,'stone',b.trim,0,.19,.07,w-.02,.22,.11);box(f,'stone',b.trim,0,3.35,.09,w-.03,.20,.19);box(f,'plain',b.trim,0,3.54,.12,w-.02,.17,.19);
    buildOpenShopfront(scene,root,{id:b.id,x:f.x,z:f.z,yaw:f.yaw,width:w,doorW,doorTop:2.59,plateY:2.73,doorDepth:open?1.82:.72,windowOnly:!open});
    if(!open)portal(f,b,0,doorW,2.68,.075);
-   if(b.id==='emporium'&&!sideWall)emporiumArt.windows(f,w);else sign(f,id,0,3.12,Math.min(w-.65,4.75),.53,.20);
+   if(b.id==='emporium'&&!sideWall)emporiumArt.windows(f,w);
+   else if(b.id==='caseys'&&!sideWall){
+    // Retain the same original atlas art, but mount it on the outer fascia
+    // above the brass pendants and ahead of the new cream verandah arches.
+    // The frame reaches x=13.026 at most, within the original footprint.
+    const prior=group;group='caseys-hero-sign';sign(f,id,0,3.55,Math.min(w-.65,4.75),.50,.974);group=prior;
+   }else sign(f,id,0,3.12,Math.min(w-.65,4.75),.53,.20);
    return;
   }
   const top=3.55;box(f,'plain',b.accent,0,1.75,-.01,w-.04,3.43,.075);box(f,'stone',b.trim,0,.19,.07,w-.02,.22,.11);box(f,'stone',b.trim,0,3.35,.09,w-.03,.20,.19);box(f,'plain',b.trim,0,3.54,.12,w-.02,.17,.19);
@@ -368,7 +374,11 @@ export function buildMainStreetFacades(scene,shadows,{enhancedArchitecture=false
   if(b.id==='emporium'){
    emporiumArt.windows(f,w,true);emporiumArt.porchLace(f,b,wallw,.32,4,yTop-.21,true);
    emporiumArt.horizontal(f,0,3.16,Math.min(4.85,w-.7),.70,.405);
-  }else if(b.id==='caseys'){const prior=group;group='caseys-hero-sign';sign(f,sideId,0,3.0,Math.min(4.8,w-.7),.54,.135);group=prior;}else sign(f,sideId,0,3.0,Math.min(4.8,w-.7),.54,.135);
+  }else if(b.id==='caseys'){
+   // The plaza-facing return has a much shallower verandah. Its matching
+   // sign sits on the outer cornice, just inside z=-49.
+   const prior=group;group='caseys-hero-sign';sign(f,sideId,0,3.55,Math.min(4.8,w-.7),.50,.425);group=prior;
+  }else sign(f,sideId,0,3.0,Math.min(4.8,w-.7),.54,.135);
  }
  function sidePlaque(f,b,u,id){sign(f,id,u,2.95,2.2,.47,.08);}
  // Architectural shell creation: preserve four contiguous blocks and solid
