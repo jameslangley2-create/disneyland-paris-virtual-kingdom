@@ -11,7 +11,7 @@ import {loadShopRoom,unloadShopRoom,isolateShopMeshes,shopRenderScale} from "./m
 import {createCaseysChallenge} from "./models/caseys/challenge.js?v=1";
 import {planCaseysWalk,stepCaseysWalk,clearCaseysSegment,caseysTerraceRoutes} from "./models/caseys/challenge-walk.js?v=1";
 import {anniversaryDialogue} from "./models/pins/anniversary.js?v=1";
-import {mountPortal} from "./ui/portal/portal.js?v=remixed-0036";
+import {mountPortal} from "./ui/portal/portal.js?v=safari-0037";
 import {createJungleCruise} from "./models/jungle-cruise/game.js?v=3d1";
 import {buildJunglePortal,buildJungleDockRoom} from "./models/jungle-cruise/dock.js?v=iosmemory1";
 import {dock,nearDock,dockReturn,dockBlocks,jungleDockRoom,jungleDockSpawn,jungleRoomBlocks,jungleDockCameraRadius,nearJungleDockExit,nearJungleBoarding,drawJungleDockMap} from "./models/jungle-cruise/dock-layout.js?v=wide2";
@@ -88,7 +88,7 @@ import {room as lobbyRoom,roomSpawn,lobbyReturn,lobbyEntry,lobbyBlocks,lobbyEntr
 import { finishEsplanade } from "./esplanade-materials.js?v=iosfront1";
 import {getLanyardVisible,setLanyardVisible} from "./models/guest/rigged/actor.js?v=1";
 import {createExplorer,prepareClassic} from "./avatar.js?v=portrait7";
-import {parkNews,recentParkNews,phoebeReleaseDialogue} from "./models/esplanade/park-news.js?v=remixed-0036";
+import {parkNews,recentParkNews,phoebeReleaseDialogue} from "./models/esplanade/park-news.js?v=safari-0037";
 import {pavilionClock,newsPoster,standards} from "./models/esplanade/details.js?v=eastworld1";
 import {amongFlowers} from "./models/esplanade/court.js";
 import {buildAdvertisingBoards,advertisingBlocks,advertisingCameraRadius} from "./models/esplanade/advertising.js?v=remixed-0036";
@@ -96,7 +96,7 @@ import {buildFountain,fountainRadius} from "./models/esplanade/fontaine.js?v=por
 import {buildPinCart,cart} from "./models/pin-cart/cart.js?v=portrait7-sir1";
 import {buildParkGuides,updateParkGuides} from "./models/park-guides/guides.js?v=portrait7-sir1";
 import {phoebeCartoonLook,applyCartoonPhoebe} from "./models/park-guides/cartoon-wardrobe.js?v=portrait7-sir1";
-import {createPhoebeWand} from "./models/park-guides/phoebe-wand.js?v=1";
+import {createPhoebeWand} from "./models/park-guides/phoebe-wand.js?v=2";
 import {makeDetailTextures} from "./models/main-street/surface-detail.js?v=1";
 import {street,buildMainStreetGround,streetGroundBlocks} from "./models/main-street/street-ground.js?v=streetlife1";
 import {mainStreetBuildings,mainStreetFacadeBlocks} from "./models/main-street/facade-layout.js?v=1";
@@ -112,7 +112,7 @@ import {renderCaseysMenu,purchaseGuestHotDog,createCaseysEating} from "./models/
 import {caseysPin,caseysAttendant,purchaseCaseysPin} from "./models/caseys/attendant.js?v=caseysfood1";
 import {createWorldMusic,inMusicArea} from "./audio/room-music.js?v=fantasytheme1";
 import {onlineConfig} from "./online/config.js?v=social-profile1";
-import {createAccountController} from "./online/account.js?v=remixed-0036";
+import {createAccountController} from "./online/account.js?v=safari-0037";
 import {localGuestPreviewAllowed,canEnterPark,entryGateView} from "./online/entry-gate.js?v=1";
 import {createSocialPresence} from "./online/social-presence.js?v=portrait7-sir1";
 import {roomForWorld,socialGroundY} from "./online/social-rooms.js?v=portrait7-sir1";
@@ -1687,7 +1687,7 @@ const parkGuideButton=document.getElementById("park-guide-action");
 const benchButton=document.getElementById("bench-action");
 const piratesButton=document.getElementById("pirates-action");
 const jungleButton=document.getElementById("jungle-action");
-let jungleUI=null;
+let jungleUI=null,jungleV2UI=null,jungleLegacyUI=null,jungleSelecting=false;
 function canPlayJungle(){
  const p=world.player.position;return !!world.jungleDock?.inside&&state.gateOpened&&worldControlsAvailable()&&!seated&&nearJungleBoarding(p.x,p.z);
 }
@@ -1728,17 +1728,36 @@ function toggleJungleDock(){
  c.target.set(p.x,p.y+1.5,p.z);c.inertialAlphaOffset=c.inertialBetaOffset=c.inertialRadiusOffset=0;c.getViewMatrix(true);
  jungleButton?.classList.add("hidden");canvas.focus({preventScroll:true});
 }
-function openJungle(){
- if(!canPlayJungle())return;
- if(!jungleUI)jungleUI=createJungleCruise({host:el("game-shell"),ranked:()=>onlineMode,pinArt:()=>pinArtwork(pinById("jungle-cruise-safari-pin")),
-  start:()=>onlineCall(()=>account.jungleStart()),
-  finish:async(token,events)=>{const r=await onlineCall(()=>account.jungleComplete(token,events));if(r.profile)acceptProfile(r.profile);return r;},
-  abort:token=>onlineCall(()=>account.jungleAbort(token)),
-  leaderboard:()=>onlineCall(()=>account.jungleLeaderboard()),
-  onOpen:()=>{releaseAllControls();jumpQueued=false;heading=null;verticalVelocity=0;multiplayer?.update({visible:false});el("game-shell").classList.add("jungle-open");},
-  onClose:()=>{el("game-shell").classList.remove("jungle-open");releaseAllControls();canvas.focus({preventScroll:true});}
- });
- jungleUI.open();
+async function openJungle(){
+ if(jungleSelecting||!canPlayJungle())return;
+ jungleSelecting=true;
+ try{
+  const mode=onlineMode?await onlineCall(()=>account.jungleV2Status()):{enabled:true};
+  if(!canPlayJungle())return;
+  const onOpen=()=>{releaseAllControls();jumpQueued=false;heading=null;verticalVelocity=0;multiplayer?.update({visible:false});el("game-shell").classList.add("jungle-open");};
+  const onClose=()=>{el("game-shell").classList.remove("jungle-open");releaseAllControls();canvas.focus({preventScroll:true});};
+  if(mode?.enabled){
+   const {createJungleCruiseV2}=await import("./models/jungle-cruise/live-v2.js?v=safari-0037");
+   if(!canPlayJungle())return;
+   if(!jungleV2UI)jungleV2UI=createJungleCruiseV2({host:el("game-shell"),ranked:()=>onlineMode,
+    appearance:()=>({...state.avatar,lanyardVisible:getLanyardVisible()}),studio:()=>studio,quality:()=>(safeGraphics()||window.matchMedia?.("(pointer:coarse)")?.matches)?0.65:1,
+    makeAvatar:(sc,actor,look,options)=>createExplorer(sc,actor,look,false,studio,options),
+    start:()=>onlineCall(()=>account.jungleV2Start()),
+    finish:async(token,events,elapsed)=>{const r=await onlineCall(()=>account.jungleV2Complete(token,events,elapsed));if(r.profile)acceptProfile(r.profile);return r;},
+    abort:token=>onlineCall(()=>account.jungleV2Abort(token)),leaderboard:()=>onlineCall(()=>account.jungleV2Leaderboard()),legacyLeaderboard:()=>onlineCall(()=>account.jungleLeaderboard()),onOpen,onClose
+   });
+   jungleUI=jungleV2UI;
+  }else{
+   if(!jungleLegacyUI)jungleLegacyUI=createJungleCruise({host:el("game-shell"),ranked:()=>onlineMode,pinArt:()=>pinArtwork(pinById("jungle-cruise-safari-pin")),
+    start:()=>onlineCall(()=>account.jungleStart()),
+    finish:async(token,events)=>{const r=await onlineCall(()=>account.jungleComplete(token,events));if(r.profile)acceptProfile(r.profile);return r;},
+    abort:token=>onlineCall(()=>account.jungleAbort(token)),leaderboard:()=>onlineCall(()=>account.jungleLeaderboard()),onOpen,onClose
+   });
+   jungleUI=jungleLegacyUI;
+  }
+  jungleUI.open();
+ }catch(error){console.warn("Jungle Cruise availability",error);showToast("The Jungle Cruise service is unavailable. Please try again.");}
+ finally{jungleSelecting=false;}
 }
 jungleButton?.addEventListener("click",jungleDockInteract);
 let piratesUI=null;

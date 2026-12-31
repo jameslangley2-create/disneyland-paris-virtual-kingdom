@@ -362,6 +362,42 @@ export function createAccountController({
  }
  function jungleAbort(token){if(!profile||!validToken(token))return Promise.reject(Error("invalid_safari_token"));return rpc("vk_jungle_abort",{p_token:token},data=>{const a=unwrapRide(data);if(!a||!["aborted","already_completed","expired","invalid"].includes(a.status))throw Error("invalid_safari_abort");return a;});}
  function jungleLeaderboard(){if(!profile)return Promise.reject(Error("profile_required"));return rpc("vk_jungle_leaderboard",{},data=>{if(!Array.isArray(data)||data.length>20||data.some(r=>!Number.isSafeInteger(r.score)||r.score<1||r.score>45000||typeof r.nickname!=="string"||r.nickname.length>28))throw Error("invalid_safari_leaderboard");return data.map(r=>({nickname:r.nickname,score:r.score}));});}
+ // V2 ranked safari uses independently versioned receipts and the 83,500-point chart.
+ function jungleV2Status(){
+  if(!profile)return Promise.reject(Error("profile_required"));
+  return rpc("vk_jungle_v2_status",{},data=>{const a=unwrapRide(data);if(!a||a.protocol!==2||typeof a.enabled!=="boolean")throw Error("invalid_safari_status");return {enabled:a.enabled,protocol:2};});
+ }
+ function jungleV2Start(){
+  if(!profile)return Promise.reject(Error("profile_required"));
+  return rpc("vk_jungle_v2_start",{},data=>{
+   const a=unwrapRide(data);if(!a||!["started","active","cooldown","disabled","legacy_active"].includes(a.status))throw Error("invalid_safari_v2_start");
+   if(a.status==="cooldown"){if(!Number.isSafeInteger(a.remainingSeconds)||a.remainingSeconds<1||a.remainingSeconds>10)throw Error("invalid_safari_cooldown");return {status:a.status,remainingSeconds:a.remainingSeconds};}
+   if(a.status==="disabled"||a.status==="legacy_active")return {status:a.status};
+   if(!validToken(a.token)||!Number.isSafeInteger(a.seed)||a.seed<1||a.seed>2147483646||a.durationMs!==720000||a.protocol!==2)throw Error("invalid_safari_v2_start");return {status:a.status,token:a.token,seed:a.seed,durationMs:a.durationMs,protocol:2};
+  });
+ }
+ function jungleV2Complete(token,events,elapsed){
+  if(!profile||!validToken(token)||!Array.isArray(events)||events.length>8000||!Number.isSafeInteger(elapsed)||elapsed<0||elapsed>720000||elapsed%50)return Promise.reject(Error("invalid_safari_v2_replay"));
+  return rpc("vk_jungle_v2_complete",{p_token:token,p_events:events,p_elapsed:elapsed},data=>{
+   const a=unwrapRide(data);if(!a||!["completed","already_completed","too_early","expired","aborted","invalid"].includes(a.status))throw Error("invalid_safari_v2_result");
+   if(["completed","already_completed"].includes(a.status)){
+    if(a.protocol!==2||!Number.isSafeInteger(a.score)||a.score<0||a.score>83500||!Number.isSafeInteger(a.elapsedMs)||a.elapsedMs<0||a.elapsedMs>720000||a.elapsedMs%50||!Number.isSafeInteger(a.captured)||a.captured<0||a.captured>75||!Number.isSafeInteger(a.photosTaken)||a.photosTaken<a.captured||a.photosTaken>1801||![0,25,50,75,100].includes(a.coinsAwarded)||typeof a.firstPinAwarded!=="boolean")throw Error("invalid_safari_v2_reward");
+    const expected=a.score>=26000?100:a.score>=18600?75:a.score>=11200?50:a.score>0?25:0;
+    if(a.coinsAwarded!==expected||a.score===0&&a.firstPinAwarded)throw Error("invalid_safari_v2_reward");
+    return {status:a.status,protocol:2,score:a.score,elapsedMs:a.elapsedMs,captured:a.captured,photosTaken:a.photosTaken,coinsAwarded:a.coinsAwarded,firstPinAwarded:a.firstPinAwarded,profile:checkedProfile(a.profile)};
+   }
+   if(a.status==="too_early"){if(!Number.isSafeInteger(a.remainingSeconds)||a.remainingSeconds<1||a.remainingSeconds>720)throw Error("invalid_safari_v2_time");return {status:a.status,remainingSeconds:a.remainingSeconds};}
+   return {status:a.status};
+  });
+ }
+ function jungleV2Abort(token){
+  if(!profile||!validToken(token))return Promise.reject(Error("invalid_safari_token"));
+  return rpc("vk_jungle_v2_abort",{p_token:token},data=>{const a=unwrapRide(data);if(!a||!["aborted","already_completed","expired","invalid"].includes(a.status))throw Error("invalid_safari_abort");return {status:a.status};});
+ }
+ function jungleV2Leaderboard(){
+  if(!profile)return Promise.reject(Error("profile_required"));
+  return rpc("vk_jungle_v2_leaderboard",{},data=>{if(!Array.isArray(data)||data.length>20||data.some(r=>!Number.isSafeInteger(r.score)||r.score<1||r.score>83500||typeof r.nickname!=="string"||r.nickname.length>28))throw Error("invalid_safari_v2_leaderboard");return data.map(r=>({nickname:r.nickname,score:r.score}));});
+ }
  function fireworksStart(){
   if(!profile)return Promise.reject(Error("profile_required"));
   return rpc("vk_fireworks_start",{},data=>{
@@ -404,7 +440,7 @@ export function createAccountController({
  const openLogin=()=>open('login'),openRegister=()=>open('register');
  function dispose(){disposed=true;resetState();subscription?.unsubscribe();dialog?.element.remove();trigger?.removeEventListener('click',openLogin);registerTrigger?.removeEventListener('click',openRegister);}
  trigger?.addEventListener('click',openLogin);registerTrigger?.addEventListener('click',openRegister);
- return {bootstrap,open,openLogin,openRegister,close,signOut,loadProfile,saveProfile,saveFavoritePins,economy,visitFortune,caseysBuyFood,caseysChallengeProgress,caseysChallengeStart,caseysChallengeFinish,caseysChallengeAbort,rideStart,rideComplete,rideAbort,jungleStart,jungleComplete,jungleAbort,jungleLeaderboard,fireworksStart,fireworksComplete,fireworksAbort,fireworksLeaderboard,fireworksPerfectLeaderboard,fireworksProgress,fireworksV6,fireworksChest,piratesTreasureProgress,piratesTreasureOpen,setLocked,dispose,
+ return {bootstrap,open,openLogin,openRegister,close,signOut,loadProfile,saveProfile,saveFavoritePins,economy,visitFortune,caseysBuyFood,caseysChallengeProgress,caseysChallengeStart,caseysChallengeFinish,caseysChallengeAbort,rideStart,rideComplete,rideAbort,jungleStart,jungleComplete,jungleAbort,jungleLeaderboard,jungleV2Status,jungleV2Start,jungleV2Complete,jungleV2Abort,jungleV2Leaderboard,fireworksStart,fireworksComplete,fireworksAbort,fireworksLeaderboard,fireworksPerfectLeaderboard,fireworksProgress,fireworksV6,fireworksChest,piratesTreasureProgress,piratesTreasureOpen,setLocked,dispose,
   // For UI-less tests and custom embedding; same validation and restrictions.
   login:(email,password)=>submit('login',{email,password}),register:(email,password)=>submit('register',{email,password}),requestReset:email=>submit('reset',{email}),updatePassword:password=>submit('recovery',{password}),
   get message(){return message;},get client(){return client;},get session(){return recovery?null:session;},get profile(){return profile&&structuredClone(profile);},get configured(){return configured;},get status(){return status();}};
