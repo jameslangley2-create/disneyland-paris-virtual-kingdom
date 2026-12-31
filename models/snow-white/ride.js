@@ -141,7 +141,14 @@ function assembleRide(scene,root,S,{reducedMotion=false,onComplete=()=>{},onAbor
       const bridge=bell(.10,.32,.48,.70);lift=1.42*bridge;look=q.bias*(1-.76*bridge);
     }
     if(reduced){lift*=.38;look*=.60;}
-    const cameraTarget=new V(x+fx*4.8+rx*look,y+1.75+lift,z+fz*4.8+rz*look);
+    // At curved inter-room links, look into the actual rail bend rather than
+    // straight into the outer wall. Blend smoothly at the existing stage
+    // boundary so the scripted hero reveals remain exactly as authored.
+    const onTurn=(q.z>24&&((q.x<13.1)||(q.x>25.9)))||q.z<-24&&q.x>12.9&&q.x<26.1;
+    const turnBlend=onTurn?smooth((Math.abs(q.z)-24.2)/2.0):0,lead=sampleSnowWhite(Math.min(SNOW_WHITE_DURATION,elapsed+1.6));
+    const a=Math.atan2(lead.x-q.x,lead.z-q.z),delta=Math.atan2(Math.sin(a-q.yaw),Math.cos(a-q.yaw));
+    const viewYaw=q.yaw+delta*turnBlend,viewX=Math.sin(viewYaw),viewZ=Math.cos(viewYaw);
+    const cameraTarget=new V(x+viewX*4.8+Math.cos(viewYaw)*look,y+1.75+lift,z+viewZ*4.8-Math.sin(viewYaw)*look);
     return {position:new V(x,y+.68,z),yaw:q.yaw,cameraPosition,cameraTarget,sceneId:q.stage.id,sceneTitle:q.stage.title,progress:q.progress,elapsed,duration:SNOW_WHITE_DURATION};
   };
   function place(){
