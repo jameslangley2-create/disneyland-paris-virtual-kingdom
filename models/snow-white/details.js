@@ -7,7 +7,7 @@ export function createSnowWhiteDetails(scene,api){
  stoneA=mat('carved-gray','#77828e',.18,.09),stoneB=mat('carved-moss','#788674',.17,.10),stoneC=mat('carved-violet','#635874',.20,.10),moss=mat('moss','#567851',.25,.07),vine=mat('vine','#52763d',.22,.07),leafD=mat('leaf-shadow','#275044',.31,.06),leafA=mat('leaf-turquoise','#3b826f',.31,.06),leafB=mat('leaf-green','#77a25a',.29,.07),leafC=mat('leaf-indigo','#435f90',.30,.07),
  bark=mat('gnarl-bark','#665166',.23,.09),barkHi=mat('gnarl-ridges','#997885',.21,.10),barkLo=mat('gnarl-furrows','#3b314a',.21,.07),barkTeeth=mat('gnarl-teeth','#b08b79',.24,.09),voidM=mat('scenic-void','#0b1020',.09,.01),flame=mat('fire-core','#ffdf91',.85,.13),amber=mat('ambient-fire','#f0b454',.81,.16);
  for(const m of [leafA,leafB,leafC,leafD,barkTeeth,voidM,amber]){m.backFaceCulling=false;m.twoSidedLighting=true;}
- const ore=['#4d4c82','#3d6489','#695480','#497576'].map((c,i)=>mat('mineral-host-'+i,c,.30,.18)),gemM=['#ffae45','#40d8ec','#f26b86','#dfd85f','#b081fb','#6beaa2'].map((c,i)=>mat('crystal-'+i,c,.43,.45));
+ const ore=['#353465','#234f73','#54446e','#235f54'].map((c,i)=>mat('mineral-host-'+i,c,.27,.18)),gemM=['#ffac38','#23d3f2','#f24985','#f4e75c','#986aff','#38f6a0'].map((c,i)=>mat('crystal-'+i,c,.63,.52));
  for(let m of [woodDark,woodLight,woodEdge])m.diffuseTexture=M.wood.diffuseTexture;for(let m of [stoneA,stoneB,stoneC,moss,...ore,bark,barkHi,barkLo])m.diffuseTexture=M.stone3.diffuseTexture;
  function raw(g,m,positions,indices,uvs,col){const d=new B.VertexData(),normal=[];B.VertexData.ComputeNormals(positions,indices,normal);d.positions=positions;d.indices=indices;d.normals=normal;d.uvs=uvs||Array.from({length:positions.length/3},(_,i)=>[positions[i*3]*.4,positions[i*3+1]*.4]).flat();if(col)d.colors=col;const o=new B.Mesh('snow-art-'+m.name,scene);d.applyToMesh(o,false);o.parent=g;o.material=m;o.isPickable=false;return o;}
  function taper(g,m,pts,radii,sides=12,fold=.10){
@@ -54,7 +54,7 @@ export function createSnowWhiteDetails(scene,api){
    let tx;
    if(file){if(artTextures.has(file))tx=artTextures.get(file);else{const url=new URL('./art/'+file+'.webp?v=snowvisual2',import.meta.url).href;tx=new B.Texture(url,scene,false,true,B.Texture.TRILINEAR_SAMPLINGMODE);tx.name='snow-original-'+file;artTextures.set(file,tx);}if(file==='mirror'){tx.hasAlpha=true;m.useAlphaFromDiffuseTexture=true;m.transparencyMode=B.Material.MATERIAL_ALPHABLEND;}}
    else{const W=compact?512:1024,H=compact?320:640;tx=new B.DynamicTexture('scenic-paint-'+name,{width:W,height:H},scene,true);fn(tx.getContext(),W,H);tx.update(true);}
-   tx.wrapU=tx.wrapV=B.Texture.CLAMP_ADDRESSMODE;m.diffuseTexture=tx;m.emissiveTexture=tx;m.diffuseColor=C.White();m.emissiveColor=new C(file==='mirror'?.48:.41,file==='mirror'?.43:.41,file==='mirror'?.49:.45);textures.push(tx);
+   tx.wrapU=tx.wrapV=B.Texture.CLAMP_ADDRESSMODE;m.diffuseTexture=tx;m.emissiveTexture=tx;m.diffuseColor=C.Black();m.emissiveColor=C.Black();m.specularColor=C.Black();m.disableLighting=true;textures.push(tx);
   }
   const o=mesh(g,m,x,y,z,B.MeshBuilder.CreatePlane('painted-scenic-flat',{width:w,height:h,sideOrientation:B.Mesh.DOUBLESIDE},scene));o.rotation.y=yaw;return o;
  }
@@ -63,7 +63,7 @@ export function createSnowWhiteDetails(scene,api){
   if(typeof document==='undefined')return;
   if(!foliageMat){
    const url=new URL('./art/foliage.webp?v=snowvisual2',import.meta.url).href,t=new B.Texture(url,scene,false,true,B.Texture.TRILINEAR_SAMPLINGMODE);t.name='snow-woodland-foreground';t.hasAlpha=true;t.wrapU=t.wrapV=B.Texture.CLAMP_ADDRESSMODE;textures.push(t);
-   foliageMat=mat('woodland-cutout','#ffffff',.25,.02);foliageMat.diffuseTexture=t;foliageMat.opacityTexture=t;foliageMat.useAlphaFromDiffuseTexture=true;foliageMat.emissiveTexture=t;foliageMat.emissiveColor.set(.29,.29,.33);foliageMat.alphaCutOff=.36;foliageMat.transparencyMode=B.Material.MATERIAL_ALPHATEST;foliageMat.backFaceCulling=false;foliageMat.twoSidedLighting=true;
+   foliageMat=mat('woodland-cutout','#ffffff',.25,.02);foliageMat.diffuseTexture=t;foliageMat.opacityTexture=t;foliageMat.useAlphaFromDiffuseTexture=true;foliageMat.emissiveTexture=t;foliageMat.emissiveColor.set(.06,.07,.09);foliageMat.alphaCutOff=.36;foliageMat.transparencyMode=B.Material.MATERIAL_ALPHATEST;foliageMat.backFaceCulling=false;foliageMat.twoSidedLighting=true;
   }
   const o=mesh(g,foliageMat,x,y+h*.5,z,B.MeshBuilder.CreatePlane('scenic-woodland-cutout',{width:w,height:h,sideOrientation:B.Mesh.DOUBLESIDE},scene));o.rotation.y=yaw;if(flip){const uv=o.getVerticesData(B.VertexBuffer.UVKind);for(let i=0;i<uv.length;i+=2)uv[i]=1-uv[i];o.setVerticesData(B.VertexBuffer.UVKind,uv);}return o;
  }
@@ -163,7 +163,14 @@ export function createSnowWhiteDetails(scene,api){
     }for(const yy of [-.69,.69])box(sh,woodEdge,0,yy,.08,.39,.045,.05);}
    box(w,woodDark,0,0,.21,.065,1.46,.09);box(w,woodDark,0,0,.21,1.54,.065,.09);box(w,woodLight,0,-.83,.22,2.10,.18,.27);scallops(w,0,.89,.22,2.02);
   }
-  [-4.2,1.4,5.7].forEach(windowPanel);for(let x of [-1.25,3.71]){box(wall,woodDark,x,3.63,.28,.62,.77,.10);box(wall,woodLight,x,3.63,.34,.54,.68,.05);for(let j=0;j<3;j++){dish(wall,x,3.39+j*.23,.39,.23,bluePot,PI/2);ring(wall,woodEdge,x,3.39+j*.23,.43,.17,.17,.019);}}for(let x of [-5.9,-.7,4.1]){box(wall,woodLight,x,.73,.17,1.03,.71,.12);for(let j=0;j<4;j++)box(wall,woodDark,x-.39+j*.26,.73,.235,.045,.68,.035);scallops(wall,x,1.12,.25,1.05);}
+  [-4.2,1.4,5.7].forEach(windowPanel);
+  // The refurbished cottage has woodland animals peeking through the blue
+  // window. Retain the painted woodland depth, but give the foreground real
+  // faces and cast shadows by locating small sculpted animals on the sill.
+  const sill=node('window-animals',wall,-4.20,1.86,.31);sill.scaling.setAll(.65);
+  deer(sill,-.59,0,-.10,.24);rabbit(sill,.13,.015,.04,-.24);rabbit(sill,.63,.015,-.06,.29);
+  sculptBird(wall,-.05,4.27,.34,false,0).scaling.setAll(.33);
+  for(let x of [-1.25,3.71]){box(wall,woodDark,x,3.63,.28,.62,.77,.10);box(wall,woodLight,x,3.63,.34,.54,.68,.05);for(let j=0;j<3;j++){dish(wall,x,3.39+j*.23,.39,.23,bluePot,PI/2);ring(wall,woodEdge,x,3.39+j*.23,.43,.17,.17,.019);}}for(let x of [-5.9,-.7,4.1]){box(wall,woodLight,x,.73,.17,1.03,.71,.12);for(let j=0;j<4;j++)box(wall,woodDark,x-.39+j*.26,.73,.235,.045,.68,.035);scallops(wall,x,1.12,.25,1.05);}
   // A small handcarved oval clock, placed above the laundry line
   // beside the running timber relief, without moving any performers.
   const clock=node('carved-cottage-clock',wall,-.05,3.47,.30);
@@ -179,6 +186,12 @@ export function createSnowWhiteDetails(scene,api){
   for(let i=0;i<4;i++){const dishN=dish(wash,-.46+Math.sin(i*.9)*.037,.91+i*.060,.14,.19+.026*(4-i),i%2?bluePot:pottery,-.12+.05*i);dishN.rotation.z=(i-2)*.045;}crock(wash,.64,.87,-.17,.16,.42,pottery,true);
   const board=node('washboard',wash,.15,1.08,-.22);board.rotation.x=-.32;box(board,woodLight,0,0,0,.51,.70,.069);box(board,pewter,0,0,.043,.40,.50,.022);for(let i=0;i<11;i++)box(board,woodEdge,0,-.23+i*.046,.063,.40,.019,.018);for(let s of [-1,1])box(board,woodDark,s*.244,-.11,.011,.074,.93,.097);
   crock(wash,-.51,.01,.02,.232,.43,woodLight);for(let j=0;j<3;j++)dish(wash,.44,.19+j*.055,.13,.19,bluePot);
+  // Distinct stacks of freshly washed dishes and little pots catch the
+  // turquoise window light; small props are batched with the existing set.
+  for(let i=0;i<5;i++)dish(wash,.30+.028*Math.sin(i),.92+i*.036,.23,.17+(4-i)*.014,i%3===0?bluePot:pottery,-.04);
+  for(let i=0;i<3;i++){const cup=crock(wash,-.13+i*.14,.91,-.13,.073,.11,i%2?clay:pottery);cup.rotation.z=(i-1)*.25;}
+  const bucket=crock(wash,-.74,.025,.25,.19,.27,woodLight);tube(bucket,M.iron,Array.from({length:25},(_,i)=>[.19*Math.cos(i*TAU/24),.18,.19*Math.sin(i*TAU/24)]),.012,6);
+  softGlow(wall,-4.20,2.26,.37,1.2,'#4cdefa',0,.08);
   for(let x of [-2.65,3.55]){box(wall,woodDark,x,1.51,.27,1.52,.13,.35);scallops(wall,x,1.42,.43,1.52);box(wall,woodDark,x,2.20,.24,1.52,.10,.26);for(let j=0;j<4;j++){crock(wall,x-.60+j*.37,1.57,.31,.11+.02*(j%2),.26+.08*(j%2),[pottery,bluePot,clay][j%3],!!(j%2));dish(wall,x-.60+j*.37,2.27,.29,.13,pottery,-.23);}}
   const line=node('washing-line',wall,0,1.98,.43);tube(line,woodEdge,[[-2.40,.55,0],[-.75,.24,.10],[.75,.24,.10],[2.4,.55,0]],.013,5);
   for(let i=0;i<5;i++){const t=node('laundry',line,-1.85+i*.82,.52-.23*Math.sin(i*PI/4),.10);t.rotation.z=(rand()-.5)*.18;if(i===1||i===3){box(t,cloth,0,-.16,0,.18,.32,.04);ell(t,cloth,.076,-.31,.01,.28,.14,.06,0,9);box(t,clothGold,0,-.03,.025,.20,.065,.02);}else{box(t,i%2?clothBlue:clothGold,0,-.19,0,.33,.39,.035);for(let k=0;k<3;k++)box(t,woodLight,0,-.28+k*.035,.025,.31,.016,.010);}box(t,woodLight,-.10,.02,.01,.035,.09,.04);}
@@ -207,16 +220,16 @@ export function createSnowWhiteDetails(scene,api){
    box(g,ore[0],s*5.55,2.55,0,.60,4.85,L-.25);
    for(let z=-L/2+.4;z<L/2;z+=1.08){
     const y=.56+rand()*.25;rockShape(g,pick(ore),s*(3.68+rand()*.52),y,z,1.95+rand()*.47,1.25+rand()*.62,1.75+rand()*.42,rand()*TAU);
-    rockShape(g,pick(ore),s*(4.72+rand()*.35),1.63+rand()*.5,z+.31,2.25,2.05+rand()*.85,1.71,rand()*TAU);
+    rockShape(g,pick(ore),s*(4.72+rand()*.35),1.63+rand()*.5,z+.31,1.85,2.40+rand()*1.15,1.55,rand()*TAU);
     rockShape(g,pick(ore),s*(4.68+rand()*.25),3.49+rand()*.42,z-.16,2.02,2.17,1.98,rand()*TAU);
     rockShape(g,pick(ore),s*(2.8+rand()*.35),.16,z+.42,.65,.41,.78,rand()*TAU);
     const count=compact?5:9,figureGap=(s===-1&&Math.abs(z-1.48)<1.20)||(s===1&&Math.abs(z-2.35)<1.05);
     if(!figureGap){
      const baseY=.42+rand()*.16;
      rockShape(g,pick(ore),s*2.94,baseY,z,.88,.83,1.01,rand()*TAU);
-     for(let j=0;j<count;j++){const a=j*2.399,zz=z+Math.sin(a)*(.12+rand()*.25),yy=baseY+.13+Math.cos(a)*.30,x=s*(2.51+rand()*.16),sz=.042+rand()*.068;gem(g,x,yy,zz,sz,.16+rand()*.25,Math.floor(rand()*6),(rand()-.5)*.66,s*(rand()-.55)*.92);}
+     for(let j=0;j<count;j++){const a=j*2.399,zz=z+Math.sin(a)*(.12+rand()*.25),yy=baseY+.13+Math.cos(a)*.30,x=s*(2.51+rand()*.16),sz=.061+rand()*.083;gem(g,x,yy,zz,sz,.19+rand()*.38,Math.floor(rand()*6),(rand()-.5)*.66,s*(rand()-.55)*.92);}
     }
-    if(Math.round(z*2)%2===0)for(let j=0;j<5;j++){let yy=1.64+rand()*.98,zz=z+(rand()-.5)*.70;gem(g,s*(3.44+rand()*.24),yy,zz,.052+rand()*.070,.17+rand()*.24,Math.floor(rand()*6),(rand()-.5)*.8,-s*.8);}
+    if(Math.round(z*2)%2===0)for(let j=0;j<5;j++){let yy=1.02+j*.42+rand()*.16,zz=z+(j-2)*.21+(rand()-.5)*.28;gem(g,s*(3.44+rand()*.24),yy,zz,.085+rand()*.096,.28+rand()*.55,[0,3,5,1,2][(j+Math.round(z+L/2))%5],(rand()-.5)*.8,-s*.42);}
     if(!figureGap&&Math.floor(z+L/2)%4===0){const xx=s*2.88;rockShape(g,pick(ore),xx,.29,z,.80,.53,.90,rand()*TAU);softGlow(g,s*2.80,.76,z,.88,s===-1?'#76dafa':'#f9bd72',-s*PI/2,.17);for(let j=0;j<6;j++){const a=j*2.399,rr=.13+rand()*.28;gem(g,xx+Math.cos(a)*rr,.41+rand()*.46,z+Math.sin(a)*rr,.075+rand()*.060,.38+rand()*.42,[0,1,4,5][Math.floor(rand()*4)],.17*Math.sin(a),.27*Math.cos(a));}}
    }
   }
@@ -227,7 +240,7 @@ export function createSnowWhiteDetails(scene,api){
   }
   rockShape(g,ore[0],-2.64,.245,1.48,.88,.23,.94,.27);rockShape(g,ore[1],2.69,.245,2.35,.88,.23,.94,-.12);figure(g,'dwarf-doc',-2.64,.365,1.48,.80,2.00);figure(g,'dwarf-dopey',2.69,.365,2.35,.82,-2.01);
   const cart=node('gem-cart',g,-3.32,.15,4.25);box(cart,woodDark,0,.37,0,1,.65,.98);for(let s of [-1,1]){box(cart,M.iron,s*.52,.38,0,.09,.65,1.03);for(let z of [-.32,.32]){cylinder(cart,M.iron,s*.57,.13,z,.195,.195,.13,0,PI/2,12);cylinder(cart,woodEdge,s*.65,.13,z,.082,.082,.035,0,PI/2,10);}for(let j=0;j<6;j++)box(cart,woodLight,s*.53,.16+j*.10,0,.034,.047,.92);}
-  for(let j=0;j<24;j++){let x=(rand()-.5)*.83,z=(rand()-.5)*.81;gem(cart,x,.73+rand()*.16,z,.053+rand()*.09,.23+rand()*.26,j%6,(rand()-.5)*.7,(rand()-.5)*.7);}
+  for(let j=0;j<24;j++){let x=(rand()-.5)*.83,z=(rand()-.5)*.81;gem(cart,x,.73+rand()*.16,z,.073+rand()*.10,.26+rand()*.29,j%6,(rand()-.5)*.7,(rand()-.5)*.7);}
   effects.push({node:cart,run(t,reduce){cart.position.x=reduce?-3.32:-3.32+.30*(1+Math.sin(t*.70));}});
  }
 
@@ -407,18 +420,80 @@ export function createSnowWhiteDetails(scene,api){
   for(let s of [-1,1])for(let z=-L/2+.65;z<L/2;z+=2.0){
    woodlandFlat(g,s*4.89,.25,z,2.58,1.62,-s*PI/2,Math.floor(z)%2===0);woodlandFlat(g,s*3.39,.11,z+.2,1.92,.87,-s*PI/2+.22,Math.floor(z)%2!==0);fern(g,s*(2.95+rand()*.35),.24,z+.15,.80,[leafA,leafB,leafD]);for(let j=0;j<4;j++){let x=s*(2.5+rand()*1.25),zz=z+(rand()-.5)*1.52;reed(g,x,.12,zz,.32+rand()*.24,pick([leafA,leafB,leafD]));flower(g,x,.36+rand()*.1,zz,.10+rand()*.055,[M.pink,M.yellow,clothBlue,clothGold][j%4]);}
   }
-  // Arched bridge is sculpted in ride-local coordinates and seen from
-  // the original camera angle. Avoid covering the Snow White figure.
-  const b=node('floral-arched-bridge',g,-3.83,0,1.85);b.rotation.y=PI/2;
-  const width=4.65,depth=1.39;box(b,voidM,0,.12,0,width,.24,depth);box(b,M.water,0,.21,0,width+.55,.045,depth+.66);for(let s of [-1,1]){woodlandFlat(b,0,.14,s*1.03,width*.88,.63,s===1?0:PI);for(let j=0;j<9;j++)rockShape(b,moss,-1.95+j*.49,.18,s*.89,.45,.23,.38,rand()*TAU);}
-  const profile=x=>.47+.53*(1-(x/(width/2))**2);
-  for(let j=0;j<20;j++){let x=-width/2+(j+.5)*width/20,y=profile(x);ashlar(b,stoneB,x,y-.065,0,width/20+.008,.13,depth,.022);for(let s of [-1,1]){ashlar(b,pick([stoneA,stoneB,stoneC]),x,y-.21,s*.61,width/20-.004,.19,.19,.023);}}
-  // Two masonry arches with visible carved voussoirs and open underside.
-  for(let s of [-1,1]){tube(b,stoneA,Array.from({length:27},(_,i)=>{const x=-width/2+i*width/26;return[x,profile(x)+.43,s*.65];}),.070,10);for(let j=0;j<=15;j++){let a=j*PI/15;const o=ashlar(b,pick([stoneA,stoneB,stoneC]),1.19*Math.cos(a),.18+.59*Math.sin(a),s*.69,.30,.27,.22,.042);o.rotation.z=a-PI/2;}for(let j=0;j<9;j++){let x=-2.12+j*.53,y=profile(x);taper(b,stoneB,[[x,y+.03,s*.65],[x,y+.22,s*.65],[x,y+.40,s*.65]],[.07,.046,.068],9,.015);}}
-  figure(b,'snow',.05,1.02,.22,.99,.48);
-  rabbit(b,-1.33,profile(-1.33)+.03,.42,.32);rabbit(b,1.47,profile(1.47)+.02,.35,-.22);deer(b,1.76,profile(1.76)+.02,-.22,-.6);
-  // Gardener and Dopey bouquet arranged on either side at realistic scale.
-  figure(g,'dwarf-bashful',-3.68,.37,-1.23,.76,2.05);figure(g,'dwarf-dopey',-3.68,.37,5.67,.83,2.06);
+  // Paris's finale actually takes the car beneath a stone storybook bridge.
+  // The central span remains open 3.76m wide with a 2.97m apex. Its deck
+  // supports the new heroine tableau, exactly where the spotlight is aimed.
+  // No geometry enters the tested swept car footprint below y=1.7.
+  const b=node('ride-through-floral-bridge',g,0,0,3.20);
+  const half=5.23,depth=1.45,opening=1.88,spring=2.02,rise=.95;
+  const deck=x=>3.23-.037*x*x;
+  const inner=x=>spring+rise*Math.sqrt(Math.max(0,1-(x/opening)**2));
+  const span=mat('finale-bridge-stone','#7b8490',.17,.105),rim=mat('finale-bridge-coping','#a1a8b4',.18,.12),shadow=mat('finale-bridge-arch-shadow','#4b536d',.12,.07);
+  span.diffuseTexture=stoneA.diffuseTexture;rim.diffuseTexture=stoneA.diffuseTexture;shadow.diffuseTexture=stoneC.diffuseTexture;
+  for(const m of [span,rim,shadow]){m.backFaceCulling=false;m.twoSidedLighting=true;}
+  // Sculpt a continuous shell with an open underside (front/rear profiles
+  // and curved arch soffit), using 28 sections rather than hundreds of boxes.
+  const P=[],I=[],U=[];
+  function quad(a,c,d,e){const j=P.length/3;P.push(...a,...c,...d,...e);U.push(0,0,1,0,1,1,0,1);I.push(j,j+1,j+2,j,j+2,j+3);}
+  for(let i=0;i<28;i++){
+    const x=-opening+2*opening*i/28,n=-opening+2*opening*(i+1)/28;
+    const bot=inner(x),bn=inner(n),top=deck(x),tn=deck(n);
+    for(const z of [-depth/2,depth/2])quad([x,bot,z],[n,bn,z],[n,tn,z],[x,top,z]);
+    quad([x,top,-depth/2],[n,tn,-depth/2],[n,tn,depth/2],[x,top,depth/2]);
+    quad([x,bot,-depth/2],[x,bot,depth/2],[n,bn,depth/2],[n,bn,-depth/2]);
+  }
+  const shellStone=mat('finale-bridge-opening-shell','#7b8490',.17,.105);shellStone.diffuseTexture=stoneA.diffuseTexture;shellStone.backFaceCulling=false;shellStone.twoSidedLighting=true;
+  const bridgeShell=raw(b,shellStone,P,I,U);bridgeShell.name='snow-finale-open-arch';bridgeShell.metadata={snowBridge:true,opening:opening*2,apex:spring+rise,deck:deck(0),depth};
+  for(let side of [-1,1]){
+    const w=(half-opening)/12;
+    for(let i=0;i<12;i++){
+      const x=side*(opening+(i+.5)*w),y=deck(x);
+      box(b,pick([stoneB,stoneC,span]),x,y/2,0,w+.018,y,depth);
+      for(let row=0;row<Math.floor((y-.12)/.31);row++)for(let z of [-depth/2-.018,depth/2+.018]){
+        const mm=pick([stoneA,stoneB,span]);ashlar(b,mm,x,.175+row*.31,z,w-.017,.294,.048,.015);
+      }
+    }
+  }
+  // Hand-carved rounded stone voussoirs and dark jambs emphasize the depth
+  // of the arch in the dark ride. The lowest ornament is still outside x ±1.78.
+  for(const z of [-depth/2-.052,depth/2+.052]){
+    for(let j=0;j<22;j++){const a=PI*(j+.5)/22,x=(opening+.105)*Math.cos(a),y=spring+(rise+.08)*Math.sin(a);
+      const q=ashlar(b,pick([stoneA,stoneB,rim]),x,y,z,.30,.17,.13,.022);
+      q.rotation.z=Math.atan2((rise+.08)*Math.cos(a),-(opening+.105)*Math.sin(a));
+    }
+    for(const side of [-1,1])for(let j=0;j<7;j++)ashlar(b,shadow,side*(opening+.08),.17+j*.265,z,.21,.25,.13,.018);
+    tube(b,rim,Array.from({length:29},(_,i)=>{const x=-half+2*half*i/28;return[x,deck(x)+.052,z];}),.083,10);
+    tube(b,shadow,Array.from({length:29},(_,i)=>{const x=-half+2*half*i/28;return[x,deck(x)-.124,z-(z<0?.022:-.022)];}),.048,8);
+    // A small repeating carved vine and leaf relief, visible on the face
+    // of each spandrel rather than a flat painted stripe.
+    for(const side of [-1,1])for(let j=0;j<7;j++){
+      const x=side*(2.18+j*.40),y=deck(x)-.32,zz=z+(z<0?-.063:.063);
+      tube(b,rim,[[x-.16,y-.055,zz],[x,y+.07,zz],[x+.16,y-.055,zz]],.023,6);
+      ell(b,rim,x,y-.01,zz,.105,.18,.041,side*.48,8);
+      ell(b,rim,x,y-.01,zz,.105,.18,.041,-side*.48,8);
+    }
+  }
+  // The heroine and little woodland companions occupy the illuminated deck.
+  // Orient all of them toward the approaching car (local forward +Z).
+  figure(b,'snow',-.40,deck(-.40)+.10,-.13,.81,PI+.16);
+  figure(b,'dwarf-bashful',-3.72,deck(-3.72)+.06,-.06,.72,PI+.18);
+  figure(b,'dwarf-dopey',3.65,deck(3.65)+.06,-.10,.75,PI-.16);
+  rabbit(b,-1.80,deck(-1.80)+.05,-.31,PI+.24);rabbit(b,1.45,deck(1.45)+.03,-.33,PI-.22);
+  deer(b,-2.76,deck(-2.76)+.035,-.09,PI+.38);
+  for(const side of [-1,1])for(let j=0;j<5;j++){
+    const x=side*(2.13+j*.63),y=deck(x)+.06,z=.39+.11*(j%2);
+    shrub(b,x,y,z,.49,[leafA,leafB,leafD]);flower(b,x,y+.05,z-.21,.10,[M.pink,M.yellow,clothBlue][j%3]);
+  }
+  // Short curved painted rail alongside the valley, not the central opening.
+  for(const side of [-1,1])for(let j=0;j<6;j++){
+    const z=-5.9+j*.65,x=side*(3.62+Math.abs(z+1)*.12);ashlar(g,stoneB,x,.55,z,.38,.39,.61,.028);
+  }
+  // Low-cost dark canopy silhouettes, branching from the wing rather than
+  // dangling into the car or obscuring the heroine.
+  for(const side of [-1,1]){
+    taper(g,barkLo,[[side*5.3,3.89,-1.0],[side*3.85,4.65,-.83],[side*2.55,5.14,-.62]],[.24,.14,.035],12,.13);
+    for(let j=0;j<11;j++){const a=j*2.4,x=side*(2.5+j*.24),z=-.65+Math.sin(a)*.33;leaf(g,pick([leafC,leafA,leafD]),[x,4.97-.025*j,z],[side*.26,-.25,Math.sin(a)*.4],.26,.79,.045);}
+  }
   for(let i=0;i<4;i++)rabbit(g,3.05+(i%2)*.72,.37,-3.2+i*2.10,-1.37);deer(g,4.00,.37,3.25,-1.40);
   for(let z of [-6.4,9.0])for(let s of [-1,1]){
     const t=node('storybook-edge-trunk',g,s*5.32,.27,z);
@@ -505,7 +580,7 @@ export function createSnowWhiteDetails(scene,api){
  function detailRock(g,x,y,z){rockShape(g,pick([stoneA,stoneC,moss]),x,y,z,.75,.54,.78,rand()*TAU);}
  function sculptBird(g,x,y,z,vulture=true,yaw=0){
   const n=node(vulture?'sculpted-vulture':'sculpted-bird',g,x,y,z);n.rotation.y=yaw;
-  const feather=mat('vulture-black-feather','#292638',.17,.12),fHi=mat('vulture-feather-rim','#4b435e',.20,.10),bare=mat('vulture-bare-skin','#aa887e',.23,.10),beak=mat('vulture-horn-beak','#c9a16f',.24,.13),white=M.chalk;
+  const feather=mat(vulture?'vulture-black-feather':'cottage-songbird-feather',vulture?'#292638':'#dfaa4a',.17,.12),fHi=mat(vulture?'vulture-feather-rim':'cottage-songbird-wing',vulture?'#4b435e':'#f3cc70',.20,.10),bare=mat(vulture?'vulture-bare-skin':'cottage-songbird-head',vulture?'#aa887e':'#f5c45e',.23,.10),beak=mat(vulture?'vulture-horn-beak':'cottage-songbird-beak',vulture?'#c9a16f':'#b87742',.24,.13),white=M.chalk;
   ell(n,feather,0,.19,0,.42,.54,.51,0,16);ell(n,fHi,0,.34,.025,.44,.22,.44,0,13);
   taper(n,bare,[[0,.32,.06],[0,.45,.12],[0,.56,.12]],[.068,.060,.087],13,.02);ell(n,bare,0,.60,.14,.185,.235,.20,0,14);ell(n,beak,0,.568,.248,.142,.108,.168,0,12);taper(n,beak,[[0,.57,.260],[0,.535,.328],[0,.478,.322]],[.075,.044,.006],10,.02);
   for(let s of [-1,1]){

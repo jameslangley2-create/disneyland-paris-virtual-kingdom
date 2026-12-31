@@ -16,15 +16,23 @@ const buildMs=performance.now()-t;
 assert.equal(scene.blockMaterialDirtyMechanism,initial.dirty);assert.equal(scene.blockfreeActiveMeshesAndRenderingGroups,initial.active);
 assert.equal(ride.root.isEnabled(),false);assert.equal(scene.lights.filter(l=>l.isEnabled()).length,0);
 assert.ok(ride.start());assert.equal(ride.start(),false);assert.equal(ride.active,true);assert.equal(ride.root.isEnabled(),true);
-const visited=new Set();let maxJump=0,previous=ride.pose().position;
+const visited=new Set();let maxJump=0,maxGaze=0,maxGazeDelta=0,previous=ride.pose().position,previousGaze=ride.pose().cameraTarget.y;
+const openingMesh=scene.getMeshByName('snow-finale-open-arch');assert.ok(openingMesh,'Paris ride-through bridge is present and separate from the side set');
+assert.ok(openingMesh.metadata.snowBridge);assert.equal(openingMesh.metadata.opening,3.76);assert.ok(openingMesh.metadata.apex>2.95);
+const bridgeP=openingMesh.getVerticesData(B.VertexBuffer.PositionKind);for(let i=0;i<bridgeP.length;i+=3){if(Math.abs(bridgeP[i])<=1.05)assert.ok(bridgeP[i+1]>2.73,'central ride-through clearance');}
+const picks=scene.transformNodes.filter(n=>n.name==='theatrical-pickaxe');assert.ok(picks.length>=8);assert.ok(picks.every(n=>n.parent?.name==='theatrical-hand-1'),'all miners grip props in their hand joint');
+assert.ok(scene.transformNodes.some(n=>n.name==='theatrical-blink-1'),'hero eyelids are head-local geometry');
 for(let i=0;i<1500;i++){
  const elapsed=(i+1)*.1;
  ride.update(.1);const p=ride.pose();
  assert.ok(p.position.asArray().every(Number.isFinite));assert.ok(p.cameraPosition.asArray().every(Number.isFinite));assert.ok(p.cameraTarget.asArray().every(Number.isFinite));
  const sample=sampleSnowWhite(Math.min(elapsed,150));assert.ok(Math.abs(p.position.x-(760+sample.x))<.001);assert.ok(Math.abs(p.position.z-sample.z)<.001);
  maxJump=Math.max(maxJump,B.Vector3.Distance(previous,p.position));previous=p.position;visited.add(p.sceneId);
+ if(p.sceneId==='finale')maxGaze=Math.max(maxGaze,p.cameraTarget.y);
+ maxGazeDelta=Math.max(maxGazeDelta,Math.abs(p.cameraTarget.y-previousGaze));previousGaze=p.cameraTarget.y;
+ if(i%20===0)for(const n of scene.transformNodes)assert.ok([...n.rotation.asArray(),...n.scaling.asArray()].every(Number.isFinite),'finite animatronic motion: '+n.name);
 }
-assert.equal(completes,1);assert.equal(ride.active,false);assert.equal(ride.finished,true);assert.equal(ride.root.isEnabled(),false);assert.equal(visited.size,sections.length);assert.ok(maxJump<1,maxJump);
+assert.equal(completes,1);assert.equal(ride.active,false);assert.equal(ride.finished,true);assert.equal(ride.root.isEnabled(),false);assert.equal(visited.size,sections.length);assert.ok(maxJump<1,maxJump);assert.ok(maxGaze>3.0&&maxGaze<3.3,maxGaze);assert.ok(maxGazeDelta<.20,maxGazeDelta);
 assert.equal(scene.lights.filter(l=>l.isEnabled()).length,0);ride.update(9999);assert.equal(completes,1);
 assert.ok(ride.start({reduceMotion:true}));ride.update(150);assert.ok(ride.elapsed<=.1+.0001);assert.ok(ride.abort());assert.equal(ride.abort(),false);assert.equal(aborts,1);assert.equal(completes,1);assert.equal(ride.root.isEnabled(),false);
 let vertices=0;
@@ -44,6 +52,12 @@ for(const s of sections)for(const z of [Math.min(s.from,s.to)+.14,Math.max(s.fro
  }
 }
 assert.ok(minClear>.20,minClear);console.log('Portal seam clearance:',minClear.toFixed(3),'m minimum.');
+// Check actual swept rectangular car footprint through the new bridge. At
+// its local z=3.20, world z is 14.5-3.20; all four corners must stay inside
+// the stone jambs, even when the original rail curves slightly.
+let bridgeClear=Infinity,bridgeSamples=0;for(const p of rail){if(Math.abs(p.z-11.30)>2.4||Math.abs(p.x-39)>3)continue;const fx=Math.sin(p.yaw),fz=Math.cos(p.yaw),rx=fz,rz=-fx;
+ for(const [x,d] of [[-hw,-hl],[hw,-hl],[hw,hl],[-hw,hl]]){const X=p.x+rx*x+fx*d-39,Z=p.z+rz*x+fz*d-11.30;if(Math.abs(Z)>1.4)continue;const opening=openingMesh.metadata.opening/2;assert.ok(Math.abs(X)<opening-.22);const roof=2.02+.95*Math.sqrt(1-(X/opening)**2);bridgeClear=Math.min(bridgeClear,roof-1.90);bridgeSamples++;}
+}assert.ok(bridgeSamples>0);assert.ok(bridgeClear>.65,bridgeClear);console.log('Paris bridge clearance above seated car envelope:',bridgeClear.toFixed(3),'m; natural smooth raised finale gaze:',maxGaze.toFixed(2));
 ride.dispose();assert.equal(ride.start(),false);assert.equal(scene.meshes.length,initial.meshes);assert.equal(scene.lights.length,initial.lights);assert.equal(scene.textures.length,initial.textures);
 assert.equal(scene.materials.filter(m=>m.name.startsWith('snow-')).length,0);assert.equal(scene.blockMaterialDirtyMechanism,initial.dirty);assert.equal(scene.blockfreeActiveMeshesAndRenderingGroups,initial.active);
 console.log('Exactly-once completion, abort/no early completion, restart, reduced motion, finite geometry and cleanup passed.');

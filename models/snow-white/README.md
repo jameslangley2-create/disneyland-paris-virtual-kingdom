@@ -80,3 +80,11 @@ calls completion exactly once. `dispose()` releases all owned assets.
 The caller must handle entrance validation, camera and player restoration,
 secure server-authorized ride reward, and UI. This module does not mutate
 game state, park coins, auth or save data.
+
+## Phase 2: theatrical show polish (candidate, 31 December 2026)
+
+- Reference-led 2026 finale architecture: a sculpted **ride-through** stone arch, not the former low bridge alongside the track. The new continuous arched shell has carved voussoirs, raised vine relief, stone coping, flowers and the heroine's woodland tableau atop the deck. The original painted palace/Prince-and-horse artwork remains visible to the left. The car seats and route are unchanged; its view gently lifts towards the figure on approach and levels out before entering the arch. Reduced-motion mode lowers this gaze lift.
+- Focused theatrical light for the elevated cottage heroine and the finale, colder saturated mine lighting and a gradual mirror colour reveal. Stage-scoped light inclusion remains local, with no global bloom, strobe, shadow-map or fog changes. Painted scenic art displays its own pigment rather than adding a white emissive tint.
+- Larger faceted mineral veins, washbasin utensils and stacks of dishes, three-dimensional woodland animals at the blue cottage window, and the carved clock's small songbird. Existing scenic illustrations remain local assets and no copyrighted source music, film footage or ride models are fetched.
+- Refined character eye shape/catchlights, complexion, bodice colouring, real curved eyelid blinks, and different restrained motions for musicians, miners, heroine and witch. Mining picks are anchored to the actual hand joint, and Dopey works with a pick instead of bringing a garden bouquet into the mine.
+- Existing 150-second ride, all fourteen section IDs, unchanged rail samples, existing completion and cancellation semantics, account rewards and prior pin ownership remain separate. Tests check the new arch's swept-car clearance, smooth raised gaze, finite moving geometry, prop hierarchy and all existing route/resource-cleanup requirements. Desktop/mobile renders and real device stability must be reviewed before publishing.
