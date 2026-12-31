@@ -7,7 +7,7 @@ import {buildMotorsExterior} from '../motors/exterior.js?v=motors1';
 import {mainStreetBuildings} from './facade-layout.js?v=1';
 import {OPEN_SHOP_IDS,buildOpenShopfront,scaleStreetFacadeVertices} from "../shopfront/display.js?v=motors1";
 import {makeDetailTextures} from './surface-detail.js?v=1';
-import {createEmporiumFacadeArt} from './emporium-facade-art.js?v=1';
+import {createEmporiumFacadeArt} from './emporium-facade-art.js?v=2';
 import {createVictorianArchitecturalKit} from './architecture-kit.js?v=1';
 import {createVictorianMaterialAssets,glazingUV,glazingVariant} from './victorian-materials.js?v=1';
 export function buildMainStreetFacades(scene,shadows,{enhancedArchitecture=false,richMaterials=false,architecturalLighting=false}={}){

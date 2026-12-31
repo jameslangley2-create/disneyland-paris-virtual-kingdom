@@ -26,11 +26,16 @@ export function createEmporiumFacadeArt({box,ball,cyl,rod,polygon,quad,rectPts,f
   counts.raisedLetters++;
  }
  function bulb(f,u,y,d,rx,ry,lit){
-  // Full physical glass lamp and brass cup, sized to the original light
-  // socket. The original restoration supplies the amber highlights too.
-  ball(f,'metal',lit?'#9d773b':'#86646b',u,y,d+.004,rx*1.14,ry*1.14,rx*.35);
-  ball(f,lit?'lamp':'metal',lit?'#ffe2a0':'#b28f94',u,y,d+.021,rx*.87,ry*.87,rx*.58);
-  if(!compact&&lit)ball(f,'lamp','#fff2cb',u-rx*.18,y+ry*.12,d+.040,rx*.29,ry*.27,rx*.12);
+  // Small domed glass cabochons are real indexed geometry, not a full
+  // sphere duplicated 176 times. The source board supplies each socket's
+  // exact texture and the glazed crown catches live warm emission.
+  const N=compact?6:9,k=lit?'lamp':'metal',col=lit?'#ffe2a0':'#b28f94',points=r=>Array.from({length:N},(_,j)=>[u+rx*r*Math.cos(j*TAU/N),y+ry*r*Math.sin(j*TAU/N)]);
+  const socket=points(1.05),base=points(.90),crown=points(.52);
+  polygon(f,'metal',lit?'#9d773b':'#86646b',socket,d+.003);
+  const ring=(a,za,b,zb,colour)=>{for(let j=0;j<N;j++){const n=(j+1)%N;quad(f,k,colour,[[...a[n],za],[...a[j],za],[...b[j],zb],[...b[n],zb]]);}};
+  if(compact)ring(base,d+.005,crown,d+.033,col);
+  else{const mid=points(.94);ring(base,d+.005,mid,d+.015,col);ring(mid,d+.015,crown,d+.034,col);}
+  polygon(f,k,lit?'#fff1c2':col,crown,d+.035);
   counts.borderBulbs++;
  }
  function horizontal(f,u,y,w,h,d){
