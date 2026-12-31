@@ -18,7 +18,7 @@ import {createJungleCruise} from "./models/jungle-cruise/game.js?v=3d1";
 import {buildJunglePortal,buildJungleDockRoom} from "./models/jungle-cruise/dock.js?v=iosmemory1";
 import {dock,nearDock,dockReturn,dockBlocks,jungleDockRoom,jungleDockSpawn,jungleRoomBlocks,jungleDockCameraRadius,nearJungleDockExit,nearJungleBoarding,drawJungleDockMap} from "./models/jungle-cruise/dock-layout.js?v=wide2";
 import {buildStationPlaza} from "./models/admission/station-plaza.js?v=arrival2";
-import {arrivalCameraZone,arrivalCameraRadius,arrivalCameraProfile,easeArrivalBoom} from "./models/admission/arrival-camera.js?v=arrival2";
+import {arrivalCameraZone,arrivalCameraRadius,arrivalCameraProfile,arrivalCameraFramingLimit,easeArrivalBoom} from "./models/admission/arrival-camera.js?v=arrival3";
 import {prepareBespokeAssets} from "./models/bespoke/assets.js?v=station3";
 import {buildDisneyCoRoom} from "./models/disney-co/room.js?v=1";
 import {disneyCoRoom,disneyCoSpawn,disneyCoReturn,nearDisneyCoEntry,nearDisneyCoExit,disneyCoKeeper,disneyCoBlocks,drawDisneyCoMap} from "./models/disney-co/layout.js?v=1";
@@ -3562,7 +3562,8 @@ engine.runRenderLoop(()=>{
         else if(coveredCamera.arrivalLast!==undefined&&Math.abs(c.radius-coveredCamera.arrivalLast)>.075){coveredCamera.arrivalDesired=Math.max(1.0,Math.min(16,c.radius));coveredCamera.radius=Math.max(coveredCamera.lower,Math.min(coveredCamera.upper,coveredCamera.arrivalDesired));}
         const profile=arrivalCameraProfile(p.z);c.lowerBetaLimit=profile.lowerBeta;c.beta=Math.max(c.beta,profile.lowerBeta);c.target.y+=profile.lift;
         const upper=arrivalCameraRadius(p.x,p.z,c.alpha,c.beta,16,c.target.y,(x,y,z,pad)=>y<1.78+pad&&admissionLanes.some((lane,i)=>gateLeafBlocks(lane,x,z,world.admission.gates[i].rotation.y,pad)));
-        const nextRadius=easeArrivalBoom(c.radius,Math.min(coveredCamera.arrivalDesired,upper),dt);
+        const framed=arrivalCameraFramingLimit(p.z,c.alpha,c.beta);
+        const nextRadius=easeArrivalBoom(c.radius,Math.min(coveredCamera.arrivalDesired,upper,framed),dt);
         c.lowerRadiusLimit=Math.min(2.4,upper,nextRadius);c.upperRadiusLimit=upper;
         c.radius=nextRadius;coveredCamera.arrivalLast=c.radius;
       }else if(arcade){coveredCamera.gardenLast=undefined;

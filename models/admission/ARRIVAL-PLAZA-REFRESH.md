@@ -29,7 +29,13 @@ beams, kiosk and chandelier clearance, existing station piers, elevated rail
 deck, low planters/lamps and Town Square bandstand. It allows looking through
 real openings instead of artificially blocking the whole facade plane.
 Collision retraction is immediate; recovery eases out. A gentle framing lift
-appears only out of doors. The player retains normal drag/orbit and zoom.
+appears only out of doors. A separate directional composition cap ensures
+that the overhead ticket signs do not fill the camera near the scanner
+exit: the rear-facing boom is around 4m there and smoothly releases into
+the 13m default as the guest walks across the plaza. Physical clearance
+remains independent; frontal and side orbits remain free, and the cap
+never overwrites the player’s preferred zoom. The player retains normal
+drag/orbit and zoom.
 Map station markers are drawn after the underlying Town Square paving.
 
 ## Evidence

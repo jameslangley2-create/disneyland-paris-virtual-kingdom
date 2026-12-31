@@ -70,6 +70,19 @@ export function arrivalCameraProfile(z){
  const outside=smooth(d/2.2),stationDistance=Math.abs(z-station.z),arch=smooth((5.3-stationDistance)/2.55);
  return {lift:.25*outside,lowerBeta:.82+.35*arch};
 }
+// Composition, not collision: the large overhead entrance board may not
+// intersect the boom ray yet can still fill the player's view. Approach
+// the scanners with a compact third-person boom, then hold the rearward
+// camera just park-side of the ticket/wayfinding signage as the guest
+// emerges. Each metre walked into the open plaza releases more boom.
+// Oblique/forward orbits retain their ordinary clearance and user zoom.
+export function arrivalCameraFramingLimit(z,alpha,beta,max=16){
+ const rear=Math.max(0,Math.sin(alpha)*Math.sin(beta)),weight=smooth((rear-.36)/.49);
+ const preferred=z>hotel.admissionZ
+  ?3.8+(max-3.8)*smooth((z-hotel.admissionZ)/(hotel.canopyFrontZ-hotel.admissionZ))
+  :Math.max(3.8,(hotel.admissionZ-.55-z)/Math.max(.01,rear));
+ return max+(clamp(preferred,3.8,max)-max)*weight;
+}
 export function easeArrivalBoom(current,target,dt){
  if(!Number.isFinite(current)||current<target-.01)return target>current?current+(target-current)*(1-Math.exp(-Math.max(0,dt)*8)):target;
  return target; // retract instantly to prevent collision, recover gradually

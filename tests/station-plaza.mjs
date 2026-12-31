@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {hotel,station,stationPiers,stationPlaza,stationPlazaEdge,stationPlazaPlanters,stationPlazaBlocks,stationPlazaHalfWidth,stationPlazaCameraRadius,stationBlocks,admissionBlocks,admissionLanes,gateLeafBlocks} from '../models/fantasia-gardens/layout.js';
-import {arrivalCameraZone,arrivalCameraOccludes,arrivalCameraRadius,arrivalCameraProfile,easeArrivalBoom,stationArchClearance} from '../models/admission/arrival-camera.js';
+import {arrivalCameraZone,arrivalCameraOccludes,arrivalCameraRadius,arrivalCameraProfile,arrivalCameraFramingLimit,easeArrivalBoom,stationArchClearance} from '../models/admission/arrival-camera.js';
 import {townSquareBlocks,townLamps,bandstand} from '../models/town-square/layout.js';
 import {parkBoundaryBlocks} from '../models/main-street/park-boundary.js';
 import {guideLayout,guideBlocks} from '../models/park-guides/layout.js';
@@ -52,7 +52,14 @@ for(const x of [-14.9,-10,-6.8,-2,0,2,6.8,10,14.9])for(let z=station.z-4.0;z<hot
   rays++;
  }
 }
-assert(rays>5000);assert(easeArrivalBoom(10,5,.016)===5);assert(easeArrivalBoom(5,10,.016)>5&&easeArrivalBoom(5,10,.016)<6);
+assert(rays>5000);
+const reveal=arrivalCameraFramingLimit(44.8,Math.PI/2,1.35);
+assert(reveal>=3.8&&reveal<=4.05);assert(44.8+reveal*Math.sin(1.35)<hotel.admissionZ-.50);
+assert(arrivalCameraFramingLimit(39.65,Math.PI/2,1.35)>8.8);
+assert(arrivalCameraFramingLimit(35.5,Math.PI/2,1.35)>=13);
+assert.equal(arrivalCameraFramingLimit(44.8,0,1.35),16);
+assert.equal(arrivalCameraFramingLimit(44.8,-Math.PI/2,1.35),16);
+assert(easeArrivalBoom(10,5,.016)===5);assert(easeArrivalBoom(5,10,.016)>5&&easeArrivalBoom(5,10,.016)<6);
 assert.equal(arrivalCameraProfile(stationPlaza.z0).lift,0);assert.equal(arrivalCameraProfile(stationPlaza.z1).lift,0);assert(arrivalCameraProfile(40).lift>0);
 assert.equal(mapZoneName({player:{position:{x:0,z:40}}}),'STATION PLAZA');assert.equal(mapZoneName({player:{position:{x:0,z:32}}}),'TOWN SQUARE');
 console.log('PASS gate-to-station 16.95m, outdoor plaza 13.15m deep / 33.6m wide, all three arches and Town Square paths; centre-line camera '+min.toFixed(2)+'–'+max.toFixed(2)+'m, '+rays+' safe orbit rays including side lanes, smooth recovery and map labels');
