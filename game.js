@@ -11,7 +11,7 @@ import {loadShopRoom,unloadShopRoom,isolateShopMeshes,shopRenderScale} from "./m
 import {createCaseysChallenge} from "./models/caseys/challenge.js?v=1";
 import {planCaseysWalk,stepCaseysWalk,clearCaseysSegment,caseysTerraceRoutes} from "./models/caseys/challenge-walk.js?v=1";
 import {anniversaryDialogue} from "./models/pins/anniversary.js?v=1";
-import {mountPortal} from "./ui/portal/portal.js?v=safari-0037";
+import {mountPortal} from "./ui/portal/portal.js?v=finale7";
 import {createJungleCruise} from "./models/jungle-cruise/game.js?v=3d1";
 import {buildJunglePortal,buildJungleDockRoom} from "./models/jungle-cruise/dock.js?v=iosmemory1";
 import {dock,nearDock,dockReturn,dockBlocks,jungleDockRoom,jungleDockSpawn,jungleRoomBlocks,jungleDockCameraRadius,nearJungleDockExit,nearJungleBoarding,drawJungleDockMap} from "./models/jungle-cruise/dock-layout.js?v=wide2";
@@ -35,7 +35,7 @@ import {buildCastleBoutique} from "./models/castle-boutique/room.js?v=1";
 import {buildBoutiqueEntrance} from "./models/castle-boutique/entrance.js?v=shopfront1";
 import {boutiqueRoom,boutiqueSpawn,boutiqueReturn,nearBoutiqueEntry,nearBoutiqueExit,boutiqueKeeper,boutiqueBlocks,drawBoutiqueMap,nearFireworksStair,atFireworksDoor,fireworksGalleryReturn,nearCastleUpstairs,castleUpstairsReturn} from "./models/castle-boutique/layout.js?v=hall1";
 import {replayScore,FIREWORKS_DURATION} from "./models/fireworks/rules.js?v=legacy";
-import {createCastleFireworksV4} from "./models/fireworks/fireworks-v4.js?v=cast-0038";
+import {createCastleFireworksV4} from "./models/fireworks/fireworks-v7.js?v=finale7";
 import {SHOW_WALL_DURATION} from "./models/fireworks/timeline-v4.js?v=vmk6slim";
 import {normalizeProgress,completeProgress} from "./models/fireworks/progression.js?v=piratestreasure1";
 import {castleGalleryRoom,castleGallerySpawn,nearCastleGalleryRearExit,dragonCavernRoom,dragonCavernSpawn,castleGalleryBlocks,castleGalleryFloorY,dragonCavernBlocks,castleGalleryCameraRadius,dragonCavernCameraRadius,drawCastleGalleryMap,drawDragonCavernMap} from "./models/castle/interior-layout.js?v=hall1";
@@ -88,7 +88,7 @@ import {room as lobbyRoom,roomSpawn,lobbyReturn,lobbyEntry,lobbyBlocks,lobbyEntr
 import { finishEsplanade } from "./esplanade-materials.js?v=iosfront1";
 import {getLanyardVisible,setLanyardVisible} from "./models/guest/rigged/actor.js?v=1";
 import {createExplorer,prepareClassic} from "./avatar.js?v=portrait7";
-import {parkNews,recentParkNews,phoebeReleaseDialogue} from "./models/esplanade/park-news.js?v=cast-0038";
+import {parkNews,recentParkNews,phoebeReleaseDialogue} from "./models/esplanade/park-news.js?v=finale7";
 import {pavilionClock,newsPoster,standards} from "./models/esplanade/details.js?v=eastworld1";
 import {amongFlowers} from "./models/esplanade/court.js";
 import {buildAdvertisingBoards,advertisingBlocks,advertisingCameraRadius} from "./models/esplanade/advertising.js?v=remixed-0036";
@@ -112,7 +112,7 @@ import {renderCaseysMenu,purchaseGuestHotDog,createCaseysEating} from "./models/
 import {caseysPin,caseysAttendant,purchaseCaseysPin} from "./models/caseys/attendant.js?v=caseysfood1";
 import {createWorldMusic,inMusicArea} from "./audio/room-music.js?v=fantasytheme1";
 import {onlineConfig} from "./online/config.js?v=social-profile1";
-import {createAccountController} from "./online/account.js?v=safari-0037";
+import {createAccountController} from "./online/account.js?v=finale7";
 import {localGuestPreviewAllowed,canEnterPark,entryGateView} from "./online/entry-gate.js?v=1";
 import {createSocialPresence} from "./online/social-presence.js?v=portrait7-sir1";
 import {roomForWorld,socialGroundY} from "./online/social-rooms.js?v=portrait7-sir1";
@@ -2190,7 +2190,7 @@ function guestFireworksComplete(token,events){
 }
 async function fireworksProgress(){
  if(!onlineMode)return guestProgress();
- accountFireworksProgress=await onlineCall(()=>account.fireworksV6.progress());return accountFireworksProgress;
+ accountFireworksProgress=await onlineCall(()=>account.fireworksV7.progress());return accountFireworksProgress;
 }
 let fireworksInert=[],fireworksPortraitCache=null;
 function openFireworks(){
@@ -2199,26 +2199,27 @@ function openFireworks(){
  if(!fireworksUI)fireworksUI=createCastleFireworksV4({host:el("game-shell"),previewOnly:!onlineMode,practiceRivals:false,ranked:()=>onlineMode,avatarFactory:(scene,actor)=>createDetailedAvatar(scene,actor),avatarAppearance:()=>({...state.avatar}),canUseLobby:()=>!socialUI?.isOpen()&&!socialUI?.isTyping(),blocksLobbyPeer:(from,to,scene)=>multiplayer?.blocksMove(from,to,{room:"fireworks-rooftop",gateOpened:state.gateOpened,scene})||false,reducedMotion:()=>!!prefs.motion||!!window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches,
   startRun:async()=>{
    if(!onlineMode)return {status:"invalid"};
-   const result=await onlineCall(()=>account.fireworksV6.start());
-   if(result.token&&(result.status==="active"||Date.parse(result.expiresAt)-Date.parse(result.serverNow)<SHOW_WALL_DURATION+5000)){await onlineCall(()=>account.fireworksV6.abort(result.token));return {status:"cooldown",remainingSeconds:15};}
+   const result=await onlineCall(()=>account.fireworksV7.start());
+   if(result.token&&(result.status==="active"||Date.parse(result.expiresAt)-Date.parse(result.serverNow)<SHOW_WALL_DURATION+5000)){await onlineCall(()=>account.fireworksV7.abort(result.token));return {status:"cooldown",remainingSeconds:15};}
    return result;
   },
   completeRun:async({token,events})=>{
-   const result=await onlineCall(()=>account.fireworksV6.complete(token,events));
+   const result=await onlineCall(()=>account.fireworksV7.complete(token,events));
    if(result.profile)acceptProfile(result.profile);if(result.progress)accountFireworksProgress=result.progress;
    return result;
   },
-  abortRun:token=>onlineCall(()=>account.fireworksV6.abort(token)),
+  abortRun:token=>onlineCall(()=>account.fireworksV7.abort(token)),
   matchTransport:onlineMode?{
-    join:id=>onlineCall(()=>account.fireworksV6.join(id)),status:id=>onlineCall(()=>account.fireworksV6.status(id)),
-    checkpoint:(id,token,round,events)=>onlineCall(()=>account.fireworksV6.checkpoint(id,token,round,events)),
-    finish:async(id,token,events)=>{const r=await onlineCall(()=>account.fireworksV6.finish(id,token,events));if(r.profile)acceptProfile(r.profile);if(r.progress)accountFireworksProgress=r.progress;return r;},
-    leave:(id,token)=>onlineCall(()=>account.fireworksV6.leave(id,token))
+    join:id=>onlineCall(()=>account.fireworksV7.join(id)),status:id=>onlineCall(()=>account.fireworksV7.status(id)),
+    checkpoint:(id,token,round,events)=>onlineCall(()=>account.fireworksV7.checkpoint(id,token,round,events)),
+    finish:async(id,token,events)=>{const r=await onlineCall(()=>account.fireworksV7.finish(id,token,events));if(r.profile)acceptProfile(r.profile);if(r.progress)accountFireworksProgress=r.progress;return r;},
+    leave:(id,token)=>onlineCall(()=>account.fireworksV7.leave(id,token))
   }:null,
   getProgress:fireworksProgress,
   getActualPortrait:look=>fireworksPortraitCache?.get(look),preparePortraits:looks=>fireworksPortraitCache?.prepare(looks),
-  getGamesPlayedLeaderboard:()=>onlineMode?onlineCall(()=>account.fireworksV6.gamesPlayedLeaderboard()):Promise.resolve([]),
-  getLeaderboard:()=>onlineMode?onlineCall(()=>account.fireworksV6.leaderboard()):Promise.resolve([]),
+  getGamesPlayedLeaderboard:()=>onlineMode?onlineCall(()=>account.fireworksV7.gamesPlayedLeaderboard()):Promise.resolve([]),
+  getLeaderboard:()=>onlineMode?onlineCall(()=>account.fireworksV7.leaderboard()):Promise.resolve([]),
+  getRemixedArchiveLeaderboard:()=>onlineMode?onlineCall(()=>account.fireworksV6.leaderboard()):Promise.resolve([]),
   getLegacyLeaderboard:()=>onlineMode?onlineCall(()=>account.fireworksLeaderboard()):Promise.resolve([]),
   onOpen:()=>{releaseAllControls();jumpQueued=false;heading=null;verticalVelocity=0;multiplayer?.update({visible:false});el("game-shell").classList.add("fireworks-open");fireworksInert=[...el("game-shell").children].filter(n=>!n.classList.contains("vk-fireworks")&&!n.inert);for(const n of fireworksInert)n.inert=true;},
   onClose:()=>{fireworksPortraitCache?.clear();socialUI?.setRooftopHost?.(null);for(const n of fireworksInert)n.inert=false;fireworksInert=[];el("game-shell").classList.remove("fireworks-open");releaseAllControls();jumpQueued=false;if(world.castleTour?.active==="gallery")world.player.position.set(fireworksGalleryReturn.x,castleGalleryFloorY(fireworksGalleryReturn.x,fireworksGalleryReturn.z),fireworksGalleryReturn.z);canvas.focus({preventScroll:true});}

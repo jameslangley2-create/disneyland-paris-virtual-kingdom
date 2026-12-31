@@ -1,0 +1,8 @@
+/* Version 7-only Grand Finale control. Old cached V6 sessions keep old layout. */
+.vk-fireworks-v4[data-protocol=vmk-v7-finale] .fw-v4-explode[data-finale=waiting],
+.vk-fireworks-v4[data-protocol=vmk-v7-finale] .fw-v4-explode[data-finale=missed],
+.vk-fireworks-v4[data-protocol=vmk-v7-finale] .fw-v4-explode[data-finale=used]{background:#172537;color:#c4bcae;border-color:#766a60;opacity:.87}
+.vk-fireworks-v4[data-protocol=vmk-v7-finale] .fw-v4-explode[data-finale=rising]{background:linear-gradient(#7255aa,#42265f);border-color:#c2abe8;color:#fff4dd}
+.vk-fireworks-v4[data-protocol=vmk-v7-finale] .fw-v4-explode[data-finale=flash]{background:#fff1a8;color:#292044;border-color:#fffde0;box-shadow:0 0 22px #ffe77d, inset 0 0 0 2px #d3a74d}
+.vk-fireworks-v4[data-protocol=vmk-v7-finale] .fw-v7-finale-cue{position:absolute;z-index:4;left:50%;top:5%;transform:translateX(-50%);max-width:95%;width:max-content;pointer-events:none;padding:7px 12px;border-radius:12px;border:2px solid #d6ba80;background:#191632ed;color:#fbe7ae;text-align:center;font-size:clamp(11px,2.8vw,18px);font-weight:900;letter-spacing:.05em;text-shadow:0 1px 3px #111;box-sizing:border-box}
+.vk-fireworks-v4[data-protocol=vmk-v7-finale] .fw-v7-finale-cue[data-flash=true]{background:#fff4b9;color:#30203a;border-color:white;text-shadow:none;box-shadow:0 0 16px #ffe9a0}
