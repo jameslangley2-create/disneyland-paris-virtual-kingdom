@@ -92,8 +92,8 @@ import {room as lobbyRoom,roomSpawn,lobbyReturn,lobbyEntry,lobbyBlocks,lobbyEntr
 import { finishEsplanade } from "./esplanade-materials.js?v=iosfront1";
 import {getLanyardVisible,setLanyardVisible} from "./models/guest/rigged/actor.js?v=1";
 import {createExplorer,prepareClassic} from "./avatar.js?v=vintage1";
-import {parkNews,recentParkNews,phoebeReleaseDialogue} from "./models/esplanade/park-news.js?v=graphics-0046-teaser";
-import {pavilionClock,newsPoster,standards} from "./models/esplanade/details.js?v=graphics-0046-teaser";
+import {parkNews,recentParkNews,phoebeReleaseDialogue} from "./models/esplanade/park-news.js?v=treasure-0047";
+import {pavilionClock,newsPoster,standards} from "./models/esplanade/details.js?v=treasure-0047";
 import {amongFlowers} from "./models/esplanade/court.js";
 import {buildAdvertisingBoards,advertisingBlocks,advertisingCameraRadius} from "./models/esplanade/advertising.js?v=remixed-0036";
 import {buildFountain,fountainRadius} from "./models/esplanade/fontaine.js?v=qol-0041";
@@ -2855,13 +2855,14 @@ toolbar.addEventListener("click",e=>{
 // The follow camera stays parked while a separate camera frames the conversation.
 const byId=id=>document.getElementById(id);
 const conversation=byId("conversation"),reader=byId("board-reader");
-const replies=["guest-treasure-button","guest-quest-button","guest-info-button","goodbye"].map(byId);
+const replies=["guest-treasure-button","guest-quest-button","guest-info-button","guest-hidden-mickey-button","goodbye"].map(byId);
 const phoebeDialogue=Object.freeze({
   ...phoebeReleaseDialogue(),
   treasureLabel:"How do I find pirate treasure?",
   prizesLabel:"What can I win?",
   treasure:"Ooh, treasure! You can earn up to four Castle Keys each UK day: score 4,660 in ranked Fireworks, finish a ranked Photo Safari, and ride Snow White and Small World all the way through. Your keys go in Pinbook · Items. The pirate doorway is just beyond the castle in Fantasyland!",
   prizes:"Pick any of the five chests! You can open one each UK day, and your spare keys stay yours. Normal: 100 coins. Rare: 250 coins and an unowned pin if available, including five exclusive classic short-film designs. Ultra rare: the Pirate Treasure Hat! Already got it? You get the rare prize instead. Good luck!",
+  hunt:"Fancy a little challenge? There are twenty Hidden Mickeys tucked away around the park. Open your camera, spot a Mickey and line it up in the viewfinder before pressing the shutter! Photograph ten different Mickeys to unlock Barnyard Concert, and find all twenty for Steamboat Willie. Your photo journal will keep track of them.",
   park:"You’re in the Esplanade! There’s a lovely little pin stall by the fountain. Follow the promenade to the park gates, then Main Street takes you right up to the castle."
 });
 let interaction=null;
@@ -3036,7 +3037,7 @@ function beginInteraction(kind,guide=null){if(caseysChallengeActive())return;
   c.detachControl();
   c.inertialAlphaOffset=c.inertialBetaOffset=c.inertialRadiusOffset=0;
   world.scene.activeCamera=view;
-  interaction={kind,guide,view,t:0,closing:false,ready:false,back:0,treasurePage:0,
+  interaction={kind,guide,view,t:0,closing:false,ready:false,back:0,treasurePage:0,huntExplained:false,openHiddenMickeyOnClose:false,
     instant:prefs.motion||window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches};
   byId("game-shell").classList.add("interacting");byId("game-shell").classList.toggle("emporium-fortune",!!guide?.fortune);
   byId("speaker").textContent=guide?guide.name:"Phoebe";
@@ -3049,6 +3050,7 @@ function beginInteraction(kind,guide=null){if(caseysChallengeActive())return;
   if(guide?.caseys){replies[0].classList.remove("hidden");replies[0].disabled=false;replies[0].textContent="View Casey’s Menu";}
   const hostNews=kind==="host";
   replies[1].classList.toggle("hidden",!guide&&!hostNews);replies[1].disabled=!guide&&!hostNews;replies[1].textContent=guide?guide.moreLabel:hostNews?"What’s new?":"";
+  replies[3].classList.toggle("hidden",kind!=="host");replies[3].disabled=kind!=="host";replies[3].textContent="Hidden Mickey Hunt";
   replies[2].textContent=guide?(guide.admissionStaff&&!state.gateOpened?"Help me enter the park":"Where should I go now?"):"Tell me about the park";
   if(guide?.fortune)refreshFortuneOffer();else{byId("hotel-pin-offer")?.classList.add("hidden");if(shopForGuide(guide))replies[1].textContent="Browse Shop";if(guide?.anniversaryHost)replies[2].textContent="Tell me about the anniversary pins";}
   if(kind!=="host"&&kind!=="guide"){
@@ -3120,7 +3122,9 @@ function updateInteraction(dt){
   if(closing&&a.t===0){
     world.scene.activeCamera=c;view.dispose();c.attachControl(canvas,true);
     interaction=null;byId("game-shell").classList.remove("interacting","emporium-fortune");
-    canvas.focus({preventScroll:true});return;
+    canvas.focus({preventScroll:true});
+    if(a.openHiddenMickeyOnClose)queueMicrotask(()=>{if(typeof openHiddenMickeyJournal==="function")openHiddenMickeyJournal();});
+    return;
   }
   if(!closing&&a.t===1&&!a.ready){
     a.ready=true;
@@ -3175,7 +3179,12 @@ replies[2].addEventListener("click",()=>{
   byId("line").textContent=guide?.anniversaryHost?anniversaryDialogue().details:guide?guideDirections(guide,state.gateOpened).replace("select Enter Disneyland Park","select Scan Park Pass"):phoebeDialogue.park;
   conversation.scrollTop=0;
 });
-replies[3].addEventListener("click",leaveInteraction);
+replies[3].addEventListener("click",()=>{
+ if(interaction?.kind!=="host"||!interaction.ready||interaction.closing||!replyAvailable(replies[3]))return;
+ if(!interaction.huntExplained){interaction.huntExplained=true;byId("line").textContent=phoebeDialogue.hunt;replies[3].textContent="Open hunt journal";conversation.scrollTop=0;return;}
+ interaction.openHiddenMickeyOnClose=true;leaveInteraction();
+});
+replies[4].addEventListener("click",leaveInteraction);
 byId("board-close").addEventListener("click",leaveInteraction);
 function interactionKeys(e){
   if(e.key==="Escape"){
