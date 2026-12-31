@@ -204,6 +204,7 @@ export function buildSceneB(scene,name,options={}){
   let x=1+i*30/(compact?6:12),z=Z(x,i%2?1:-1,-.06-rng()*.22);
   k.lily(x,z,.42+rng()*.24,{seed:seed+i,bloom:i%4===0});
  }
+ buildOutskirts();
  if(name==="temple")buildTemple();
  if(name==="tent")buildCamp();
  if(name==="safari")buildSavanna();
@@ -216,6 +217,63 @@ export function buildSceneB(scene,name,options={}){
  root.metadata={...(root.metadata||{}),jungleScene:name,canonicalLayout:L,artVersion:"v2-b"};
  return {root,kit:k,layout:L,metrics,lighting:sceneryBLighting[name],accentLights,shadowCasters:k.shadowCasters,update:(t,state)=>k.update(t,state),dispose(){k.dispose();}};
 
+ // Distant terrain is filled with low-LOD vegetation and cliffs, never a
+ // visible flat square or exposed sky/clear-color corners at full-room zoom.
+ // All masses are outside canonical wildlife beaches and the play channel.
+ function outerY(x,z){const d=Math.abs(z-centreAt(x,L))-L.halfWidth,side=Math.sign(z-centreAt(x,L));return Y(x,z)+(d>3.5?Math.min(.4,(d-3.5)*.032)*Math.sin(x*.47+side*1.43)*Math.sin(z*.65):0);}
+ function outerTree(x,z,s,canopyHeight=1){
+  const y=outerY(x,z),p=group("distant layered forest silhouette",x,y,z),h=3.8*s*canopyHeight;
+  tube("tapered distant trunk",[[0,0,0],[.12*s,h*.52,.06*s],[.34*s,h*.95,.09*s]],.15*s,woodDark,p,{radii:[.26*s,.17*s,.075*s],sides:6});
+  const base=ellipsoid("shaded irregular canopy volume",.21*s,h*.87,0,2.85*s,1.75*s,2.60*s,leafDeep,p,6);base.rotation.y=rng()*TAU;
+  for(let j=0;j<3;j++){const a=j*TAU/3+rng()*.35,px=Math.cos(a)*.89*s,pz=Math.sin(a)*.78*s;
+   const q=ellipsoid("overlapping leaf crown mass",px,h+(j%2)*.43*s,pz,2.05*s,1.25*s,2.0*s,j%2?leafMid:leafDeep,p,5);q.rotation.y=a;}
+  ellipsoid("sunlit irregular canopy tip",-.13*s,h+.78*s,.10*s,1.34*s,.77*s,1.55*s,name==="safari"?leafGold:leafMid,p,5);
+ }
+ function outerBush(x,z,s,gold=false){
+  const y=outerY(x,z),p=group("low layered understory",x,y,z);for(let j=0;j<3;j++){
+   const a=j*TAU/3,q=ellipsoid("understory canopy",Math.cos(a)*s*.34,.35*s+(.13*s*(j%2)),Math.sin(a)*s*.34,s*(.87+rng()*.4),s*.69,s*(.83+rng()*.3),gold?leafGold:j%2?leafMid:leafDeep,p,5);q.rotation.y=a;
+  }
+ }
+ function buildOutskirts(){
+  const outerN=compact?15:20;
+  // Dense background ridge in two staggered, low-poly rows. The layered
+  // crowns/rock shelves visually cover the terrain beyond the hero scenery.
+  for(let j=0;j<outerN;j++){
+   const x=-20+j*72/(outerN-1)+(rng()-.5)*1.2,farZ=Z(x,1,12.2+rng()*2.8),yy=outerY(x,farZ),s=.79+rng()*.63;
+   if(name==="temple"){
+    const h=2.4+rng()*3.4,w=2.7+rng()*1.6;const stone=ellipsoid("distant dark ravine rock mass",x,yy+h*.40,farZ,w,h,2.9+rng()*1.7,sandstone[j%3],root,6);stone.rotation.y=rng()*TAU;
+    if(j%3!==1)outerTree(x+.7,farZ+1.7,s*.74,1.0);
+   }else if(name==="safari"){
+    const h=1.5+rng()*2.5;let q=ellipsoid("distant sunlit sandstone butte",x,yy+h*.38,farZ,3.8+rng()*1.7,h,3.0,warm[j%3],root,6);q.rotation.y=rng()*TAU;
+    if(j%3===0)acacia(x+.6,farZ-2.0,s*.87,true);else outerBush(x+1.0,farZ-2.7,s*.93,true);
+   }else{
+    outerTree(x,farZ,s*1.27,1.0);outerTree(x+1.7,farZ+4.0,s*.85,1.20);
+   }
+   outerBush(x+(rng()-.5),farZ-3.9,s*.78,name==="safari");
+  }
+  // Frame the lower foreground by genuine foliage so camera crop/zoom never
+  // reveals only a flat plane. Taller masses are outside the route’s ends.
+  for(let j=0;j<(compact?20:31);j++){
+   const x=-18+j*68/(compact?19:30)+(rng()-.5)*1.0,z=Z(x,-1,10.2+rng()*3.9),yy=outerY(x,z),s=.55+rng()*.53;
+   if(name==="temple"&&j%4===0){const q=ellipsoid("low ravine foreground slab",x,yy+.50,z,1.9*s,1.25*s,1.4*s,sandstone[j%3],root,6);q.rotation.y=rng()*TAU;}
+   else if(name==="safari")grassTuft(x,yy,z,s*.95,true);
+   else outerBush(x,z,s,name==="safari");
+   if(j%5===0&&(x<0||x>34)){if(name==="safari")acacia(x,z,1.05,true);else outerTree(x,z,1.05,1.0);}
+  }
+  // River entry/exit bank extensions: wooded silhouette and rich low cover
+  // on either side, no objects inside the water or change to route geometry.
+  for(let end of [-1,1])for(let j=0;j<5;j++){
+   let x=end<0?-4-j*3.1:L.length+4+j*3.1;
+   for(let side of [-1,1]){
+    let z=Z(x,side,2.5+rng()*2.5),y=outerY(x,z),s=.63+rng()*.38;
+    if(name==="temple"){
+     let q=ellipsoid("ravine river-mouth stone",x,y+.32*s,z,1.9*s,1.13*s,1.5*s,sandstone[j%3],root,6);q.rotation.y=rng()*TAU;
+    }else if(name==="safari")grassTuft(x,y,z,s,true);
+    else outerBush(x,z,s,false);
+    if(side>0&&j%2===0)outerTree(x,z+4,s,1.0);
+   }
+  }
+ }
  function templeColumn(p,x,z,h=3.4){
   block("squared-column-plinth",x,.12,z,.90,.24,.96,2,p);
   block("column-base-moulding",x,.33,z,.76,.18,.80,0,p);

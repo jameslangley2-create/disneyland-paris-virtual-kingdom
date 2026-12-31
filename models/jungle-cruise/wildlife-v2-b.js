@@ -258,6 +258,17 @@ export function createWildlifeB(scene,species,{quality=1,id="wildlife",variant="
    if(m){m.setParent(p);m.material=material;m.isPickable=false;m.receiveShadows=true;m.name="rigid wildlife detail batch";}
   }
  }
+ // Faded true ground contact shadow. Keeps compact mode wildlife grounded
+ // on mobile without allocating one shadow-map texture per animal.
+ let contact=null;
+ if(species!=="toucan"){
+  const mt=M("wildlife-contact-shadow","#172d26",{spec:0});mt.disableLighting=true;mt.alpha=.65;mt.backFaceCulling=false;mt.transparencyMode=B.Material.MATERIAL_ALPHABLEND;
+  const size={gorilla:[.66,.50],tiger:[1.02,.36],lion:[1.10,.42],hyena:[.80,.32],zebra:[.92,.40],giraffe:[.93,.42],flamingo:[.30,.18]}[species];
+  const p=[0,.025,0],ix=[],uv=[.5,.5],col=[1,1,1,.55],steps=4,segs=24;
+  for(let j=1;j<=steps;j++)for(let i=0;i<=segs;i++){let a=i*TAU/segs,r=j/steps;p.push(Math.cos(a)*size[0]*r,.025,Math.sin(a)*size[1]*r);uv.push(.5+.5*Math.cos(a)*r,.5+.5*Math.sin(a)*r);col.push(1,1,1,.55*Math.pow(1-r,1.8));if(i){const k=1+(j-1)*(segs+1)+i;if(j===1)ix.push(0,k,k-1);else ix.push(k-segs-2,k,k-1,k-segs-2,k-segs-1,k);}}
+  const data=new B.VertexData(),normals=[];B.VertexData.ComputeNormals(p,ix,normals);data.positions=p;data.indices=ix;data.normals=normals;data.uvs=uv;data.colors=col;
+  contact=new B.Mesh("soft wildlife contact shadow",scene);data.applyToMesh(contact);contact.parent=root;contact.material=mt;contact.receiveShadows=false;contact.isPickable=false;contact.useVertexColors=true;contact.hasVertexAlpha=true;contact.metadata={noShadow:true};
+ }
  let disposed=false;
  root.metadata={jungleWildlife:true,species,generated:"original rigged 3d",height:heights[species]*scale};
  function update(t,state={}){
@@ -270,6 +281,7 @@ export function createWildlifeB(scene,species,{quality=1,id="wildlife",variant="
   body.scaling.set(.88+.12*emerge,.45+.55*emerge,.88+.12*emerge);
   const crouch=(1-emerge)*(species==="toucan"?.06:.12);
   body.position.y=-crouch+Math.sin(tt*3.0)*.012*emerge;
+  if(contact)contact.visibility=emerge*(state.water?.15:1);
   // Each species has a readable silhouette gesture even at room scale:
   // a curious bird's head tilt, browsing equids, alert cats, slow primates.
   const headYaw=species==="toucan"?.34:species==="giraffe"?.21:species==="zebra"?.17:.125;
@@ -286,5 +298,5 @@ export function createWildlifeB(scene,species,{quality=1,id="wildlife",variant="
   if(gorillaArms.length&&emerge>.8){const gesture=Math.pow(Math.max(0,Math.sin(tt*.9+phase)),8);for(const a of gorillaArms){a.p.rotation.z+=gesture*(a.sign<0?.65:.32);a.p.rotation.y=a.sign*gesture*.15;}}
   for(const {p,sign} of wing)p.rotation.x=sign*(state.flying?.50:.065)*Math.sin(tt*(state.flying?8.8:2.8)+phase);
  }
- return {root,height:heights[species]*scale,update,setPose:update,metrics:()=>{const ms=root.getChildMeshes();return{meshes:ms.length,vertices:ms.reduce((a,b)=>a+b.getTotalVertices(),0)};},dispose(){if(disposed)return;disposed=true;root.dispose(false,false);kit.release();}};
+ return {root,height:heights[species]*scale,update,setPose:update,shadowCasters:root.getChildMeshes().filter(m=>!m.metadata?.noShadow&&m.receiveShadows),metrics:()=>{const ms=root.getChildMeshes();return{meshes:ms.length,vertices:ms.reduce((a,b)=>a+b.getTotalVertices(),0)};},dispose(){if(disposed)return;disposed=true;root.dispose(false,false);kit.release();}};
 }
