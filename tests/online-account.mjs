@@ -26,6 +26,7 @@ assert.equal(await disabled.signOut(),false);
 const makeSession=id=>({user:{id},access_token:'mock session'});
 const empty=()=>({avatar:null,coins:250,pins:[],displayedPins:[],activePin:null,ownedItems:[],discoveries:[],meetGreetings:[],version:1});
 let session=null,callback=null,actions=[],rpcCalls=[],profile=empty(),defer=null,signInFailure=false,fireProgress={best:36000,hasPlayed:true,shows:8,goldShows:6,keys:1,chestsOpened:1,pins:[],perfectStreak:4,championHatOwned:false,keyEarnedToday:false,nextKeyAt:'2026-12-31T00:00:00Z'},fireResult=null,pirateProgress={day:'2026-12-30',nextAt:'2026-12-31T00:00:00Z',keys:1,openedToday:false,available:true,opening:null},pirateResult=null;
+let rideStartResult=null,rideCompleteResult=null,rideAbortResult=null;
 const client={
  auth:{
   onAuthStateChange(fn){callback=fn;queueMicrotask(()=>fn('INITIAL_SESSION',session));return {data:{subscription:{unsubscribe(){callback=null;}}}};},
@@ -39,6 +40,9 @@ const client={
  async rpc(name,args){
    rpcCalls.push({name,args});
    if(defer){const wait=defer;defer=null;await wait;}
+   if(name==='vk_ride_start')return {data:rideStartResult};
+   if(name==='vk_ride_complete')return {data:rideCompleteResult};
+   if(name==='vk_ride_abort')return {data:rideAbortResult};
    if(name==='vk_pirates_treasure_progress')return {data:pirateProgress};
    if(name==='vk_pirates_treasure_open')return {data:pirateResult};
    if(name==='vk_fireworks_progress')return {data:fireProgress};
@@ -84,6 +88,21 @@ pirateResult={...pirateResult,status:'already_opened'};assert.equal((await contr
 pirateResult={...pirateResult,reward:{...treasureReward,pinId:'alpha-tester-pin'}};
 await assert.rejects(controller.piratesTreasureOpen(4),/online_request_failed/);
 const fav=await controller.saveFavoritePins(['castle-pin']);assert.equal(fav.status,'saved');assert.deepEqual(fav.profile.favoritePins,['castle-pin']);assert.deepEqual(rpcCalls.at(-1),{name:'vk_set_favorite_pins',args:{p_pin_ids:['castle-pin']}});assert(!('unexpected_private'in fav));assert.equal((await controller.saveFavoritePins(['unowned'])).status,'unowned');await assert.rejects(controller.saveFavoritePins(['castle-pin','castle-pin']),/invalid_favorite_pins/);await assert.rejects(controller.saveFavoritePins(['a','b','c','d','e','f']),/invalid_favorite_pins/);assert.deepEqual((await controller.saveFavoritePins([])).profile.favoritePins,[]);assert.deepEqual((await controller.loadProfile()).favoritePins,[]);
+const timestamps={startedAt:'2026-12-31T12:00:00Z',serverNow:'2026-12-31T12:00:00Z',expiresAt:'2026-12-31T12:05:00Z'};
+rideStartResult={status:'started',token,minDurationSeconds:227,...timestamps};
+assert.equal((await controller.rideStart('small-world')).minDurationSeconds,227);
+assert.deepEqual(rpcCalls.at(-1),{name:'vk_ride_start',args:{p_ride_id:'small-world'}});
+await assert.rejects(controller.rideStart('not-a-ride'),/invalid_ride/);
+await assert.rejects(controller.rideStart(),/online_request_failed/);
+rideStartResult={status:'other_ride_active',activeRideId:'snow-white',activeToken:token};
+assert.equal((await controller.rideStart('small-world')).activeRideId,'snow-white');
+rideAbortResult={status:'aborted'};assert.equal((await controller.rideAbort(token,'small-world')).status,'aborted');
+const daily={...pirateProgress,keys:2,fireworksKeys:1,bonusKeys:1,earnedToday:{fireworks:true,safari:false,'snow-white':false,'small-world':true},dailyEarnedCount:2,dailyEarnLimit:4};
+rideCompleteResult={status:'completed',profile,keyAwarded:true,treasure:daily};
+const rideReceipt=await controller.rideComplete(token,'small-world');
+assert(rideReceipt.keyAwarded);assert.equal(rideReceipt.treasure.keys,2);assert.equal(rideReceipt.profile.coins,profile.coins);assert.deepEqual(rpcCalls.at(-1),{name:'vk_ride_complete',args:{p_ride_id:'small-world',p_token:token}});
+rideCompleteResult={...rideCompleteResult,keyAwarded:'true'};await assert.rejects(controller.rideComplete(token,'small-world'),/online_request_failed/);
+console.log('PASS Small World authenticated receipt, free coin balance, correct ride token options and reward validation');
 controller.setLocked(true);assert(!controller.open());assert(!await controller.signOut());assert.equal(await controller.login('sample@example.invalid','password123'),null);controller.setLocked(false);
 let resolve;
 defer=new Promise(r=>resolve=r);const stale=controller.loadProfile();await tick();const count=seen.length;

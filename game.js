@@ -14,7 +14,7 @@ import {createCaseysChallenge} from "./models/caseys/challenge.js?v=1";
 import {planCaseysWalk,stepCaseysWalk,clearCaseysSegment,caseysTerraceRoutes} from "./models/caseys/challenge-walk.js?v=1";
 import {anniversaryDialogue} from "./models/pins/anniversary.js?v=1";
 import {mountPortal} from "./ui/portal/portal.js?v=finale7";
-import {createJungleCruise} from "./models/jungle-cruise/game.js?v=3d1";
+import {createJungleCruise} from "./models/jungle-cruise/game.js?v=treasure-hunt1";
 import {buildJunglePortal,buildJungleDockRoom} from "./models/jungle-cruise/dock.js?v=iosmemory1";
 import {dock,nearDock,dockReturn,dockBlocks,jungleDockRoom,jungleDockSpawn,jungleRoomBlocks,jungleDockCameraRadius,nearJungleDockExit,nearJungleBoarding,drawJungleDockMap} from "./models/jungle-cruise/dock-layout.js?v=wide2";
 import {buildStationPlaza} from "./models/admission/station-plaza.js?v=arrival2";
@@ -53,7 +53,7 @@ import {buildParisCastle} from "./models/castle/castle.js?v=rearstone2";
 import {buildFantasylandForecourt} from "./models/fantasyland/forecourt.js?v=paris-amber1";
 import {buildPiratesTreasureRoom,buildPiratesPortal} from "./models/pirates-treasure/room.js?v=iosmemory1";
 import {piratesRoom,piratesSpawn,piratesReturn,piratesPortal,piratesChests,nearPiratesPortal,nearPiratesExit,piratesPortalBlocks,piratesRoomBlocks,nearestPiratesChest,piratesCameraRadius,drawPiratesMap} from "./models/pirates-treasure/layout.js?v=wide2";
-import {createPiratesTreasureUI} from "./ui/pirates-treasure.js?v=1";
+import {createPiratesTreasureUI} from "./ui/pirates-treasure.js?v=treasure-hunt1";
 import {pirateHatThumb} from "./models/guest/pirate-treasure-hat-art.js?v=1";
 import {fantasylandBounds,snowWhiteBuilding,snowWhiteEntrance,snowWhiteReturn,nearSnowWhiteEntrance,fantasylandBlocks,fantasylandCameraRadius,castlePassageCameraRadius,fantasylandBuildings,fantasylandBeds,fantasylandGardenBeds,fantasylandBenches,fantasylandCarousel} from "./models/fantasyland/layout.js?v=storybook-safe2";
 import {createSnowWhiteRideAsync} from "./models/snow-white/ride.js?v=heroscenes2";
@@ -116,7 +116,8 @@ import {renderCaseysMenu,purchaseGuestHotDog,createCaseysEating} from "./models/
 import {caseysPin,caseysAttendant,purchaseCaseysPin} from "./models/caseys/attendant.js?v=caseysfood1";
 import {createWorldMusic,inMusicArea} from "./audio/room-music.js?v=fantasytheme1";
 import {onlineConfig} from "./online/config.js?v=social-profile1";
-import {createAccountController} from "./online/account.js?v=pin-retirement1";
+import {createAccountController} from "./online/account.js?v=treasure-hunt1";
+import {settleRideReceipt} from "./online/ride-reward-client.js?v=1";
 import {localGuestPreviewAllowed,canEnterPark,entryGateView} from "./online/entry-gate.js?v=1";
 import {createSocialPresence} from "./online/social-presence.js?v=rooms2";
 import {roomForWorld,socialGroundY} from "./online/social-rooms.js?v=rooms2";
@@ -131,7 +132,7 @@ import {renderShopCatalogue} from "./ui/emporium-shop.js?v=motors1";
 import {catalogueFor,shopForGuide,outdoorShopPoints,defaultShopTab} from "./ui/shop-catalogue.js?v=pin-retirement1";
 import {activePinIds,isRetiredPin} from "./models/pins/buyable-collection.js?v=pin-retirement1";
 import {pinById,pinArtwork} from "./models/pins/catalogue.js?v=pin-retirement1";
-import {createPinbook} from "./ui/pinbook.js?v=pin-retirement1";
+import {createPinbook} from "./ui/pinbook.js?v=treasure-hunt1";
 import {normalizeProfile,applyAccountEconomy,createOperationQueue} from "./online/progress.js?v=favpins1";
 import {createMeetGreets,greetingIds} from "./models/meet-greets/meet-greets.js?v=neckseams1";
 import {meetHandlers,meetQueues} from "./models/meet-greets/queues.js?v=parismeets1";
@@ -1655,7 +1656,10 @@ async function startSnowWhite(){
  try{
   if(!snowWhiteRide)snowWhiteRide=await prepareSnowWhite(s,sc);
   if(s.online){
-   let a=await onlineCall(()=>account.rideStart());if(a.status==="cooldown"){showToast("Next ride available in "+a.remainingSeconds+" seconds.");releasePreparedSnowWhite();snowWhiteSession=null;snowWhiteButton.disabled=false;return;}
+   let a=await onlineCall(()=>account.rideStart());if(a.status==="other_ride_active"){
+    if(!smallWorldRewardPending)await onlineCall(()=>account.rideAbort(a.activeToken,a.activeRideId)).catch(()=>{});
+    showToast("Your previous ride is being closed. Please try again in 10 seconds.");releasePreparedSnowWhite();snowWhiteSession=null;snowWhiteButton.disabled=false;return;
+   }if(a.status==="cooldown"){showToast("Next ride available in "+a.remainingSeconds+" seconds.");releasePreparedSnowWhite();snowWhiteSession=null;snowWhiteButton.disabled=false;return;}
    if(!["started","active"].includes(a.status))throw Error("ride unavailable");
    if(snowWhiteSession!==s||onlineUserId!==s.userId)throw Error("account changed");
    s.token=a.token;
@@ -1686,7 +1690,7 @@ function abortSnowWhite(){
 }
 async function finishSnowWhite(){
  const s=snowWhiteSession;if(s?.phase!=="riding")return;s.phase="finishing";restoreSnowWhite(s);
- let success=false;
+ let success=false,keyAwarded=false;
  try{
   if(!s.online&&!onlineMode){state.coins+=50;ui.coins.textContent=state.coins;saveProgress();success=true;}
   else if(s.online&&s.userId===onlineUserId&&s.token){
@@ -1694,7 +1698,7 @@ async function finishSnowWhite(){
     try{
      const result=await onlineCall(()=>account.rideComplete(s.token));
      if(result.profile)acceptProfile(result.profile);
-     if(["completed","already_completed"].includes(result.status)){success=true;break;}
+     if(["completed","already_completed"].includes(result.status)){success=true;keyAwarded=result.keyAwarded===true;break;}
      if(result.status==="too_early"&&result.remainingSeconds<=15){await new Promise(res=>setTimeout(res,(result.remainingSeconds+.2)*1000));continue;}
      break;
     }catch(error){if(attempt===2)throw error;await new Promise(res=>setTimeout(res,1000*(attempt+1)));}
@@ -1702,12 +1706,14 @@ async function finishSnowWhite(){
   }
  }catch(error){console.warn("Snow White reward not confirmed",error);}
  finally{if(snowWhiteSession===s)snowWhiteSession=null;}
- showToast(success?"Snow White adventure complete! +50 COINS":"Ride complete, but the online reward could not be confirmed.");
+ showToast(success?("Snow White adventure complete! +50 COINS"+(keyAwarded?" · +1 Castle Key":"")):"Ride complete, but the online reward could not be confirmed.");
 }
 snowWhiteButton.addEventListener("click",startSnowWhite);snowWhiteExit.addEventListener("click",abortSnowWhite);
 
 // Small World is a free ride with a private, one-room-at-a-time show scene
-// on the existing engine. No account, reward or multiplayer side effects.
+// on the existing engine. Admission stays free; only a verified full ride
+// can earn the first Small World daily Castle Key for signed-in players.
+let smallWorldRewardPending=false;
 const smallWorldButton=el("small-world-action"),smallWorldHUD=el("small-world-ride-hud"),smallWorldCurtain=el("small-world-curtain"),smallWorldExitButton=el("small-world-exit");
 function canBoardSmallWorld(){
  const p=world.player.position,root=world.smallWorldRoom?.root;
@@ -1737,12 +1743,25 @@ function leaveSmallWorld(completed=false,error=false){
  }
  el("game-shell").classList.remove("small-world-riding");smallWorldHUD.classList.add("hidden");smallWorldCurtain.classList.add("hidden");smallWorldCurtain.style.opacity="1";smallWorldButton.disabled=false;
  releaseAllControls();jumpQueued=false;heading=null;verticalVelocity=0;canvas.focus({preventScroll:true});
- if(error)showToast("Small World is temporarily unavailable. You're back in Fantasyland.");
- else if(completed)showToast("Au revoir! Welcome back to Fantasyland.");
+ if(completed&&s.token&&s.online&&s.userId===onlineUserId){
+  smallWorldRewardPending=true;
+  showToast("Au revoir! Checking your daily Castle Key…");
+  void settleRideReceipt({complete:()=>onlineCall(()=>account.rideComplete(s.token,"small-world")),applyProfile:profile=>acceptProfile(profile),isCurrent:()=>onlineMode&&onlineUserId===s.userId&&!accountSuspended})
+   .then(r=>{
+    if(onlineMode&&onlineUserId===s.userId){
+     if(r.status==="completed")showToast(r.keyAwarded?"Small World complete! +1 Castle Key":"Au revoir! Welcome back to Fantasyland.");
+     else if(r.status!=="abandoned")showToast("Ride complete. Your online key could not be confirmed.");
+    }
+   }).finally(()=>{smallWorldRewardPending=false;});
+ }else{
+  if(s.token&&s.online&&s.userId===onlineUserId)void onlineCall(()=>account.rideAbort(s.token,"small-world")).catch(()=>{});
+  if(error)showToast("Small World is temporarily unavailable. You're back in Fantasyland.");
+  else if(completed)showToast(s.online?"Au revoir! Welcome back to Fantasyland. No online key was confirmed.":"Au revoir! Welcome back to Fantasyland.");
+ }
 }
 async function startSmallWorld(){
  if(smallWorldSession||!canBoardSmallWorld())return;
- const c=world.camera,s={phase:"starting",ride:null,position:world.player.position.clone(),yaw:world.player.rotation.y,camAlpha:c.alpha,camBeta:c.beta,camRadius:c.radius,detached:false,pointer:null};
+ const c=world.camera,s={phase:"starting",ride:null,position:world.player.position.clone(),yaw:world.player.rotation.y,camAlpha:c.alpha,camBeta:c.beta,camRadius:c.radius,detached:false,pointer:null,online:onlineMode,userId:onlineUserId,token:null};
  smallWorldSession=s;releaseAllControls();jumpQueued=false;smallWorldButton.disabled=true;smallWorldButton.classList.add("hidden");
  el("small-world-scene").textContent="Preparing your boat…";el("small-world-subtitle").textContent="Free boat ride · Fantasyland";el("small-world-progress").value=0;el("small-world-clock").textContent=rideClock(SMALL_WORLD_DURATION);
  smallWorldCurtain.style.opacity="1";smallWorldCurtain.classList.remove("hidden");smallWorldHUD.classList.remove("hidden");el("game-shell").classList.add("small-world-riding");
@@ -1751,6 +1770,25 @@ async function startSmallWorld(){
   // Paint the boarding panel before synchronous geometry creation. Only
   // the ride scene renders while travelling; the park scene remains idle.
   await zonePaint();if(smallWorldSession!==s)return;
+  // A new ride remains playable during a network outage; no local key is minted.
+  if(s.online&&!smallWorldRewardPending){
+   let a=null;
+   try{a=await onlineCall(()=>account.rideStart("small-world"));}catch(error){console.warn("Small World online key unavailable",error);}
+   if(a?.status==="other_ride_active"&&smallWorldSession===s&&!smallWorldRewardPending){
+    // The guest is starting a new ride, not finishing the previously active
+    // reward session; close it without credit. This free ride stays available.
+    void onlineCall(()=>account.rideAbort(a.activeToken,a.activeRideId)).catch(()=>{});
+   }
+   if(a&&["started","active"].includes(a.status)){
+    if(smallWorldSession!==s||onlineUserId!==s.userId){
+     if(s.userId===onlineUserId)void onlineCall(()=>account.rideAbort(a.token,"small-world")).catch(()=>{});
+     return;
+    }
+    if(Date.parse(a.expiresAt)-Date.parse(a.serverNow)>=242000)s.token=a.token;
+    else void onlineCall(()=>account.rideAbort(a.token,"small-world")).catch(()=>{});
+   }
+   if(smallWorldSession!==s)return;
+  }
   const compact=safeGraphics()||!!window.matchMedia?.("(pointer: coarse)")?.matches||engine.getCaps().maxTextureSize<2048;
   s.ride=createSmallWorldRide(engine,{compact,reducedMotion:!!prefs.motion||!!window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches});
   if(smallWorldSession!==s){s.ride.dispose();return;}
@@ -1836,7 +1874,7 @@ async function openJungle(){
   const onOpen=()=>{releaseAllControls();jumpQueued=false;heading=null;verticalVelocity=0;multiplayer?.update({visible:false});el("game-shell").classList.add("jungle-open");};
   const onClose=()=>{el("game-shell").classList.remove("jungle-open");releaseAllControls();canvas.focus({preventScroll:true});};
   if(mode?.enabled){
-   const {createJungleCruiseV2}=await import("./models/jungle-cruise/live-v2.js?v=qol-0041");
+   const {createJungleCruiseV2}=await import("./models/jungle-cruise/live-v2.js?v=treasure-hunt1");
    if(!canPlayJungle())return;
    if(!jungleV2UI)jungleV2UI=createJungleCruiseV2({host:el("game-shell"),ranked:()=>onlineMode,
     appearance:()=>({...state.avatar,lanyardVisible:getLanyardVisible()}),studio:()=>studio,quality:()=>(safeGraphics()||window.matchMedia?.("(pointer:coarse)")?.matches)?0.65:1,
@@ -1909,17 +1947,21 @@ function togglePiratesRoom(){
  if(!room||!worldControlsAvailable()||seated)return;
  if(!room.inside){
    if(!room.portal||!state.gateOpened||indoorRoom()||!nearPiratesPortal(p.x,p.z))return;
-   if(!room.model){try{room.model=buildPiratesTreasureRoom(world.scene,{onChest:id=>piratesInteract(id),onExit:()=>{if(world.pirates?.inside&&nearPiratesExit(world.player.position.x,world.player.position.z))togglePiratesRoom();}});}
+   if(!room.model){try{room.model=buildPiratesTreasureRoom(world.scene,{compact:safeGraphics()||!!window.matchMedia?.("(pointer:coarse)")?.matches||engine.getCaps().maxTextureSize<2048,onChest:id=>piratesInteract(id),onExit:()=>{if(world.pirates?.inside&&nearPiratesExit(world.player.position.x,world.player.position.z))togglePiratesRoom();}});}
      catch(error){world.scene.getTransformNodeByName("pirates-treasure-room")?.dispose(false,true);console.warn("Pirates Treasure Room unavailable",error);showToast("The Pirates Treasure Room is temporarily unavailable.");return;}}
    if(coveredCamera){c.lowerRadiusLimit=coveredCamera.lower;c.upperRadiusLimit=coveredCamera.upper;c.lowerBetaLimit=coveredCamera.lowerBeta;c.radius=coveredCamera.radius;c.beta=coveredCamera.beta;coveredCamera=null;}
    room.cameraBackup={radius:c.radius,alpha:c.alpha,beta:c.beta,lower:c.lowerRadiusLimit,upper:c.upperRadiusLimit,lowerBeta:c.lowerBetaLimit,upperBeta:c.upperBetaLimit,fogMode:world.scene.fogMode,rotation:world.player.rotation.y};
    room.inside=true;room.model.enable(true);world.scene.fogMode=BABYLON.Scene.FOGMODE_NONE;multiplayer?.update({visible:false});
    p.set(piratesSpawn.x,0,piratesSpawn.z);world.player.rotation.y=Math.PI;
    c.alpha=Math.PI/2;c.beta=1.35;c.lowerRadiusLimit=1.2;c.upperRadiusLimit=10;c.lowerBetaLimit=.85;c.upperBetaLimit=1.50;room.desiredRadius=7.8;c.radius=piratesCameraRadius(p.x,p.z,c.alpha,c.beta,7.8);room.lastCameraRadius=c.radius;
-   ensurePiratesUI().enter();showToast("Choose one of five chests. One key, one opening each day.");
+   ensurePiratesUI().enter();showToast("Choose one of five chests. One opening each day; spare keys are banked.");
  }else{
    if(!nearPiratesExit(p.x,p.z)||piratesUI?.isBusy||!piratesUI?.exit())return;
-   room.inside=false;room.model.enable(false);multiplayer?.update({visible:false});p.set(piratesReturn.x,0,piratesReturn.z);
+   room.inside=false;room.model.enable(false);
+   if(safeGraphics()||window.matchMedia?.("(pointer:coarse)")?.matches||engine.getCaps().maxTextureSize<2048){
+     if(room.model.dispose){try{room.model.dispose();room.model=null;}catch(error){console.warn("Treasure room cleanup deferred",error);}}
+   }
+   multiplayer?.update({visible:false});p.set(piratesReturn.x,0,piratesReturn.z);
    const b=room.cameraBackup;if(b){c.lowerRadiusLimit=b.lower;c.upperRadiusLimit=b.upper;c.lowerBetaLimit=b.lowerBeta;c.upperBetaLimit=b.upperBeta;c.alpha=b.alpha;c.beta=b.beta;c.radius=b.radius;world.scene.fogMode=b.fogMode;world.player.rotation.y=b.rotation;}room.cameraBackup=null;
    showToast("Back in Fantasyland.");
  }
@@ -2818,8 +2860,8 @@ const phoebeDialogue=Object.freeze({
   ...phoebeReleaseDialogue(),
   treasureLabel:"How do I find pirate treasure?",
   prizesLabel:"What can I win?",
-  treasure:"Ooh, treasure! Your first verified ranked Castle Fireworks score of 4,660 or more each UK day earns a Castle Key in your Pinbook · Items tab. Head through the park gates, along Main Street and through the castle. The temporary pirate doorway is just beyond it in Fantasyland!",
-  prizes:"Pick any of the five chests. They’ve all got the same odds! Spend one key for one opening per UK day (resetting at UK midnight). Normal (80%): 100 coins. Rare (18%): 250 coins and a random pin you don’t own, if one is available. Ultra rare (2%): the Pirate Treasure Hat! Already got the hat? You get the rare prize instead. Good luck!",
+  treasure:"Ooh, treasure! You can earn up to four Castle Keys each UK day: score 4,660 in ranked Fireworks, finish a ranked Photo Safari, and ride Snow White and Small World all the way through. Your keys go in Pinbook · Items. The pirate doorway is just beyond the castle in Fantasyland!",
+  prizes:"Pick any of the five chests! You can open one each UK day, and your spare keys stay yours. Normal: 100 coins. Rare: 250 coins and an unowned pin if available, including five exclusive classic short-film designs. Ultra rare: the Pirate Treasure Hat! Already got it? You get the rare prize instead. Good luck!",
   park:"You’re in the Esplanade! There’s a lovely little pin stall by the fountain. Follow the promenade to the park gates, then Main Street takes you right up to the castle."
 });
 let interaction=null;

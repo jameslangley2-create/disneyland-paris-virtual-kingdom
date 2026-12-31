@@ -145,6 +145,7 @@ export async function createSafariGame(host,{appearance,studio:studioOverride,ma
    if(receipt.score!==s.score||receipt.elapsedMs!==s.t||receipt.captured!==s.captured||receipt.photosTaken!==s.photosTaken)throw Error('receipt mismatch');
    settled=true;rankedToken=null;pinWon=receipt.firstPinAwarded===true;
    resultMessage=receipt.coinsAwarded?('+'+receipt.coinsAwarded+' Park Coins · verified and saved.'):('No coins this time. Your completed ranked expedition was verified.');
+   if(receipt.keyAwarded===true)resultMessage+=' · +1 Castle Key added to Pinbook.';
    showResults(resultMessage);
   }catch{if(!disposed)showResults('No reward confirmation yet. Retry safely; your expedition can only be paid once.',true);}
   finally{busy=false;if(!disposed)paintHUD();}

@@ -1,6 +1,6 @@
 import {createFireworksV7Transport} from "./fireworks-v7-transport.js?v=finale7";
 import {createFireworksV6Transport} from "./fireworks-v6-transport.js?v=remixed-0036";
-import {normalizePiratesTreasureProgress,normalizePiratesTreasureOpening,validPiratesChest} from "../models/pirates-treasure/protocol.js?v=pin-retirement1";
+import {normalizePiratesTreasureProgress,normalizePiratesTreasureOpening,validPiratesChest} from "../models/pirates-treasure/protocol.js?v=treasure-hunt1";
 // Account UI and authenticated API adapter. This module never reads or writes
 // the guest profile, invents currency, or imports local guest progress.
 import {onlineConfig,validateOnlineConfig} from './config.js?v=social-profile1';
@@ -277,27 +277,41 @@ export function createAccountController({
   return rpc("vk_caseys_challenge_finish",{p_token:token,p_bites:bites.map(e=>({t:e.t}))},checkedCaseysFinish);
  }
  function caseysChallengeAbort(token){if(!profile||!validToken(token))return Promise.reject(Error("invalid_challenge_token"));return rpc("vk_caseys_challenge_abort",{p_token:token},checkedCaseysFinish);}
- function rideStart(){
-  if(!profile)return Promise.reject(Error("profile_required"));
-  return rpc("vk_ride_start",{p_ride_id:"snow-white"},data=>{
-   const a=unwrapRide(data);if(!a||!["started","active","cooldown","invalid"].includes(a.status))throw Error("invalid_ride_result");
+ const RIDE_DURATIONS=Object.freeze({"snow-white":150,"small-world":227});
+ function rideStart(rideId="snow-white"){
+  if(!profile||!Object.hasOwn(RIDE_DURATIONS,rideId))return Promise.reject(Error("profile_required_or_invalid_ride"));
+  const duration=RIDE_DURATIONS[rideId];
+  return rpc("vk_ride_start",{p_ride_id:rideId},data=>{
+   const a=unwrapRide(data);if(!a||!["started","active","cooldown","invalid","other_ride_active","disabled"].includes(a.status))throw Error("invalid_ride_result");
    if(a.status==="started"||a.status==="active"){
-    if(!validToken(a.token)||a.minDurationSeconds!==150||![a.startedAt,a.expiresAt,a.serverNow].every(v=>typeof v==="string"&&Number.isFinite(Date.parse(v))))throw Error("invalid_ride_start");
-    return {status:a.status,token:a.token,startedAt:a.startedAt,expiresAt:a.expiresAt,serverNow:a.serverNow,minDurationSeconds:150};
+    if(!validToken(a.token)||a.minDurationSeconds!==duration||![a.startedAt,a.expiresAt,a.serverNow].every(v=>typeof v==="string"&&Number.isFinite(Date.parse(v))))throw Error("invalid_ride_start");
+    return {status:a.status,token:a.token,startedAt:a.startedAt,expiresAt:a.expiresAt,serverNow:a.serverNow,minDurationSeconds:duration};
+   }
+   if(a.status==="other_ride_active"){
+    if(!Object.hasOwn(RIDE_DURATIONS,a.activeRideId)||a.activeRideId===rideId||!validToken(a.activeToken))throw Error("invalid_active_ride");
+    return {status:a.status,activeRideId:a.activeRideId,activeToken:a.activeToken};
    }
    return {status:a.status,remainingSeconds:Number.isSafeInteger(a.remainingSeconds)?a.remainingSeconds:0};
   });
  }
- function rideComplete(token){
-  if(!profile||!validToken(token))return Promise.reject(Error("invalid_ride_token"));
-  return rpc("vk_ride_complete",{p_ride_id:"snow-white",p_token:token},data=>{
+ // Extra keys are part of the canonical receipt only. Older cached responses
+ // remain readable without fabricating a key grant.
+ function checkedDailyKeyReceipt(a){
+  const extra={};
+  if(a.keyAwarded!==undefined){if(typeof a.keyAwarded!=="boolean")throw Error("invalid_key_receipt");extra.keyAwarded=a.keyAwarded;}
+  if(a.treasure!==undefined){if(!a.treasure)throw Error("invalid_treasure_receipt");extra.treasure=normalizePiratesTreasureProgress(a.treasure);}
+  return extra;
+ }
+ function rideComplete(token,rideId="snow-white"){
+  if(!profile||!validToken(token)||!Object.hasOwn(RIDE_DURATIONS,rideId))return Promise.reject(Error("invalid_ride_token"));
+  return rpc("vk_ride_complete",{p_ride_id:rideId,p_token:token},data=>{
    const a=unwrapRide(data);if(!a||!["completed","already_completed","too_early","expired","aborted","invalid"].includes(a.status))throw Error("invalid_ride_result");
-   return {status:a.status,profile:checkedProfile(a.profile),remainingSeconds:Number.isSafeInteger(a.remainingSeconds)?a.remainingSeconds:0};
+   return {status:a.status,profile:checkedProfile(a.profile),remainingSeconds:Number.isSafeInteger(a.remainingSeconds)?a.remainingSeconds:0,...checkedDailyKeyReceipt(a)};
   });
  }
- function rideAbort(token){
-  if(!profile||!validToken(token))return Promise.reject(Error("invalid_ride_token"));
-  return rpc("vk_ride_abort",{p_ride_id:"snow-white",p_token:token},data=>{
+ function rideAbort(token,rideId="snow-white"){
+  if(!profile||!validToken(token)||!Object.hasOwn(RIDE_DURATIONS,rideId))return Promise.reject(Error("invalid_ride_token"));
+  return rpc("vk_ride_abort",{p_ride_id:rideId,p_token:token},data=>{
    const a=unwrapRide(data);if(!a||!["aborted","already_completed","expired","invalid"].includes(a.status))throw Error("invalid_ride_result");
    return {status:a.status};
   });
@@ -360,7 +374,7 @@ export function createAccountController({
  function jungleComplete(token,events){
   if(!profile||!validToken(token)||!Array.isArray(events)||events.length>500)return Promise.reject(Error("invalid_safari_replay"));
   return rpc("vk_jungle_complete",{p_token:token,p_events:events},data=>{const a=unwrapRide(data);if(!a||!["completed","already_completed","too_early","expired","aborted","invalid"].includes(a.status))throw Error("invalid_safari_result");
-   if(["completed","already_completed"].includes(a.status)){if(!Number.isSafeInteger(a.score)||a.score<0||a.score>45000||![0,25,50,75,100].includes(a.coinsAwarded)||typeof a.firstPinAwarded!=="boolean")throw Error("invalid_safari_reward");return {...a,profile:checkedProfile(a.profile)};}return a;});
+   if(["completed","already_completed"].includes(a.status)){if(!Number.isSafeInteger(a.score)||a.score<0||a.score>45000||![0,25,50,75,100].includes(a.coinsAwarded)||typeof a.firstPinAwarded!=="boolean")throw Error("invalid_safari_reward");return {...a,...checkedDailyKeyReceipt(a),profile:checkedProfile(a.profile)};}return a;});
  }
  function jungleAbort(token){if(!profile||!validToken(token))return Promise.reject(Error("invalid_safari_token"));return rpc("vk_jungle_abort",{p_token:token},data=>{const a=unwrapRide(data);if(!a||!["aborted","already_completed","expired","invalid"].includes(a.status))throw Error("invalid_safari_abort");return a;});}
  function jungleLeaderboard(){if(!profile)return Promise.reject(Error("profile_required"));return rpc("vk_jungle_leaderboard",{},data=>{if(!Array.isArray(data)||data.length>20||data.some(r=>!Number.isSafeInteger(r.score)||r.score<1||r.score>45000||typeof r.nickname!=="string"||r.nickname.length>28))throw Error("invalid_safari_leaderboard");return data.map(r=>({nickname:r.nickname,score:r.score}));});}
@@ -386,7 +400,7 @@ export function createAccountController({
     if(a.protocol!==2||!Number.isSafeInteger(a.score)||a.score<0||a.score>83500||!Number.isSafeInteger(a.elapsedMs)||a.elapsedMs<0||a.elapsedMs>720000||a.elapsedMs%50||!Number.isSafeInteger(a.captured)||a.captured<0||a.captured>75||!Number.isSafeInteger(a.photosTaken)||a.photosTaken<a.captured||a.photosTaken>1801||![0,25,50,75,100].includes(a.coinsAwarded)||typeof a.firstPinAwarded!=="boolean")throw Error("invalid_safari_v2_reward");
     const expected=a.score>=26000?100:a.score>=18600?75:a.score>=11200?50:a.score>0?25:0;
     if(a.coinsAwarded!==expected||a.score===0&&a.firstPinAwarded)throw Error("invalid_safari_v2_reward");
-    return {status:a.status,protocol:2,score:a.score,elapsedMs:a.elapsedMs,captured:a.captured,photosTaken:a.photosTaken,coinsAwarded:a.coinsAwarded,firstPinAwarded:a.firstPinAwarded,profile:checkedProfile(a.profile)};
+    return {status:a.status,protocol:2,score:a.score,elapsedMs:a.elapsedMs,captured:a.captured,photosTaken:a.photosTaken,coinsAwarded:a.coinsAwarded,firstPinAwarded:a.firstPinAwarded,profile:checkedProfile(a.profile),...checkedDailyKeyReceipt(a)};
    }
    if(a.status==="too_early"){if(!Number.isSafeInteger(a.remainingSeconds)||a.remainingSeconds<1||a.remainingSeconds>720)throw Error("invalid_safari_v2_time");return {status:a.status,remainingSeconds:a.remainingSeconds};}
    return {status:a.status};

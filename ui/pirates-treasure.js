@@ -19,11 +19,13 @@ export function createPiratesTreasureUI({host,onRead,onOpen,onAnimate,onLock=()=
  host.append(panel);const title=panel.querySelector("h2"),copy=panel.querySelector(".pirates-treasure-copy"),bal=panel.querySelector(".pirates-treasure-balance"),primary=panel.querySelector(".pirates-primary"),secondary=panel.querySelector(".pirates-secondary"),visual=panel.querySelector(".pirates-reward-visual");
  const hud=document.createElement("aside");hud.className="pirates-treasure-hud hidden";hud.setAttribute("aria-live","polite");host.append(hud);
  let progress=null,inside=false,selected=null,busy=false,visible=false,serial=0,mode="offer",lastFetch=0,pendingRead=null,unavailable=false;
+ const sourceNames={"fireworks":"Fireworks","safari":"Photo Safari","snow-white":"Snow White","small-world":"Small World"};
+ const dailyStatus=()=>progress?.earnedToday?("Daily keys "+progress.dailyEarnedCount+"/4 · "+Object.entries(sourceNames).map(([k,name])=>(progress.earnedToday[k]?"✓ ":"○ ")+name).join("  •  ")):"";
  const label=()=>progress?progress.keys+" treasure key"+(progress.keys===1?"":"s")+" · "+(progress.openedToday?"Opened today":progress.available?"1 opening available today":"No key available"):"Checking treasure keys…";
  function syncHud(){hud.classList.toggle("hidden",!inside);hud.textContent=unavailable?"Treasure service unavailable · tap a chest to retry":label();}
  function show(){visible=true;panel.classList.remove("hidden");host.classList.add("pirates-dialog-open");onLock();secondary.focus({preventScroll:true});}
  function hide(){if(busy)return;visible=false;panel.classList.remove("pirates-revealing");panel.classList.add("hidden");host.classList.remove("pirates-dialog-open");onUnlock();}
- function statusText(){return progress?label()+"\n"+nextPiratesTime(progress.nextAt):"Key balance currently unavailable.";}
+ function statusText(){return progress?[label(),dailyStatus(),nextPiratesTime(progress.nextAt)].filter(Boolean).join("\n"):"Key balance currently unavailable.";}
  function render(){
    syncHud();if(!visible)return;panel.classList.toggle("pirates-revealing",busy&&mode==="animate");
    visual.hidden=true;visual.replaceChildren();title.textContent=selected?"Treasure Chest "+rom[selected]:"Pirates Treasure Room";
@@ -35,8 +37,8 @@ export function createPiratesTreasureUI({host,onRead,onOpen,onAnimate,onLock=()=
      const rarity=document.createElement("strong");rarity.className="pirates-reward-rarity "+progress.opening.kind;rarity.textContent=({normal:"NORMAL",rare:"RARE",ultra:"ULTRA RARE"})[progress.opening.kind]||"TREASURE";
      visual.append(rarity);const art=rewardArtwork(progress.opening);if(art instanceof Node)visual.append(art);visual.hidden=false;primary.hidden=true;return;}
    if(!progress){copy.textContent=unavailable?"Treasure service is temporarily unavailable. Please try again.":"Checking your account…";primary.textContent="Retry";primary.disabled=!!pendingRead;return;}
-   if(!progress.available){copy.textContent=progress.openedToday?"You have already opened your chest today. Come back after the daily reset.":"Earn a treasure key before opening a chest. All five chests use the same odds.";primary.hidden=true;return;}
-   copy.textContent="Use one treasure key to open chest "+rom[selected]+". Each account can open one chest per UK calendar day. All five chests share identical odds.";primary.textContent="Use 1 key · Chest "+rom[selected];secondary.textContent="Cancel";
+   if(!progress.available){copy.textContent=progress.openedToday?"You have already opened your chest today. Come back after the daily reset.":"Earn a daily key from Fireworks, Photo Safari, Snow White or Small World. All five chests use the same odds.";primary.hidden=true;return;}
+   copy.textContent="Use one treasure key to open chest "+rom[selected]+". Choose one chest per UK calendar day. Extra keys are saved for future visits. All five chests share identical odds.";primary.textContent="Use 1 key · Chest "+rom[selected];secondary.textContent="Cancel";
  }
  async function refresh(){
    if(pendingRead)return pendingRead;
