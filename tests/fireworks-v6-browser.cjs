@@ -90,6 +90,9 @@ async function fixtureShift(matchId,wall){
   await pages[1].locator('.fw-v4-level-break:not([hidden])').waitFor({timeout:130000});if(art)await pages[1].screenshot({path:path.join(art,'remixed-ranked-standings.png')});
  }
  await Promise.all(pages.map(p=>p.waitForFunction(()=>window.qaReceipt?.status==='completed',{},{timeout:process.env.QA_ACCELERATE==='1'?20000:460000})));
+ // Cast competitors are visual rows only; the real receipt has exactly 2 humans.
+ for(const p of pages)await p.waitForFunction(()=>document.querySelectorAll(".fw-results .fw-match-row[data-npc=true]").length===6&&document.querySelectorAll(".fw-results .fw-match-row").length===8&&[...document.querySelectorAll(".fw-results .fw-match-row .fw-v4-standing-rank")].every(n=>n.textContent!=="—"),{},{timeout:10000});
+ const visible=await Promise.all(pages.map(p=>p.locator(".fw-results .fw-match-row[data-npc=true]").evaluateAll(rows=>rows.map(r=>[r.querySelector("strong").textContent,r.querySelector("b").textContent,r.querySelector(".fw-v4-standing-rank").textContent]))));assert.deepEqual(visible[0],visible[1]);
  for(let i=0;i<2;i++){const result=await pages[i].evaluate(()=>({receipt:window.qaReceipt,profile:window.qaProfile(),shots:window.qaShotIds}));assert(result.receipt.score>0);assert(result.receipt.progress.gamesPlayed===1);assert.equal(result.receipt.coinsAwarded,25);assert.equal(result.profile.coins,275);assert.equal(result.receipt.match.players.length,2);console.log('browser',i,'score',result.receipt.score,'shots',result.shots.length);}
  assert.equal(new Set(checkpoints.filter(x=>x.status==='accepted').map(x=>x.actor+':'+x.round)).size,18);assert.equal(receipts.filter(x=>x.data.status==='completed').length,2);assert.deepEqual(errors,[]);
  for(const r of receipts)assert.equal(r.data.score,rules.replayScore(match[0].seed,r.events).score);

@@ -271,3 +271,7 @@
  .vk-fireworks-v4 .fw-brand>.fw-kicker{flex-basis:210px}
  .vk-fireworks-v4 .fw-lobby-name{width:142px}
 }
+
+/* Cast fill seats only in the show; these are not online user profiles. */
+.vk-fireworks-v4 .fw-match-row.npc .fw-v4-standing-state{color:#edc67d;font-weight:700;letter-spacing:.02em}
+.vk-fireworks-v4 .fw-match-row.npc .fw-v4-portrait{border-color:#b0945f}
