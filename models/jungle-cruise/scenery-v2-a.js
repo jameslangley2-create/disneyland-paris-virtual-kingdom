@@ -393,13 +393,35 @@ function buildDock(K,layout){
   const ax=x+xx,az=z+zz;K.plant(ax,az,.74,{type:'monstera',seed:319+Math.round(ax*7),leaves:6});K.flower(ax+.21,K.bankY(ax+.21,az),az,.37,{color:'flowerRed'});
  }
 }
+// Low-cost distant sculpted tree groups obscure the river room's outer edge.
+// Each cluster is a compact shaded crown instead of hundreds of tiny leaves.
+// Actual near-bank detail and dynamic habitat silhouettes remain separate.
+function distantFringe(K,layout,id){
+ const r=seededRandom(id==='dock'?942:id==='tiki'?395:614),L=layout.length,ext=L<=12?16:23,W=layout.halfWidth;
+ const palette=[K.mat.leafDark,K.mat.leafDeep,K.mat.leafMid];
+ // Outer forest groups on the far bank only, avoiding sight lines to wildlife.
+ for(let x=-ext+2;x<L+ext-1;x+=3.7){
+  const inRoom=x>=-2&&x<=L+2,z0=centre(x,layout),z=z0+(inRoom?W+8.8:W+3.6)+(r()-.5)*2.2;
+  const h=2.7+r()*1.6,base=K.bankY(x,z),sz=1.5+r()*.6;
+  K.cylinder('distant rainforest tree stem',x,base+h*.46,z,h*.92,.30,.17,K.mat.bark,K.root,7);
+  for(let k=0;k<2;k++){
+   const q=K.ellipsoid('far forest layered canopy',x+(k-.5)*.7,base+h+(k-.5)*.5,z+(r()-.5)*.7,sz*1.85,sz*1.28,sz*1.8,palette[(k+Math.round(r()*2))%3],K.root,6);
+   q.rotation.y=r()*TAU;
+  }
+ }
+ // Foreground outskirts, low textural shrubs and palm shadows, never obscuring animals.
+ for(let x=-ext+3;x<L+ext-2;x+=3.5){
+  const z=centre(x,layout)-W-(x>=0&&x<=L?10.8:4.0)-(r()*2),base=K.bankY(x,z);
+  for(let k=0;k<2;k++){const s=1.0+r()*.45;K.ellipsoid('outer fern mound',x+(k-.5)*.9,base+.37,z+(k-.5)*.8,s*1.7,.85,s*1.5,palette[(k+Math.round(r()*2))%3],K.root,5);}
+ }
+}
 export function buildSceneA(scene,name,options={}){
  const id=idFor(name);if(!id)throw Error('Unknown Jungle scene A: '+name);
  const layout=options.layout||JUNGLE_SCENE_A_LAYOUTS[id],K=createJungleArtKit(scene,{name:'jungle-v2-room-'+id,quality:options.quality??1,seed:options.seed||727});
  // Distinct ambience in each room, keeping the water route and geometry in sync.
  const palette=id==='tiki'?{deepWater:'#27587d',shallowWater:'#6aa8b4',glint:'#f6d2dc',sand:'#e7c9ac',earth:'#c8a68d',grass:'#8aab6d'}:id==='dock'?{deepWater:'#176d74',shallowWater:'#5db09b',glint:'#e0f6dc',sand:'#f4d4a2',earth:'#c8b393',grass:'#8aa578'}:{deepWater:'#0b7387',shallowWater:'#3dc4bd',glint:'#d6fff3',sand:'#e7d0a5',earth:'#c4b38c',grass:'#7da06a'};
  K.terrain(layout,{palette,extent:id==='dock'?16.5:18.5});
- if(id==='elephant')pool(K,layout);else if(id==='tiki')tiki(K,layout);else buildDock(K,layout);
+ distantFringe(K,layout,id);if(id==='elephant')pool(K,layout);else if(id==='tiki')tiki(K,layout);else buildDock(K,layout);
  const metrics=K.finish();
  return {root:K.root,kit:K,layout,metrics,shadowCasters:K.shadowCasters(),update:K.update,dispose:K.dispose};
 }

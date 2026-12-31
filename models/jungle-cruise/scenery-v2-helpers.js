@@ -5,7 +5,7 @@
 const TAU=Math.PI*2,clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 export const seededRandom=(seed=7)=>()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
 export function centre(x,layout){
- const b=layout.bends||[0,0,0,0,0],L=layout.length||32,p=clamp(x/L,0,1)*(b.length-1),i=Math.min(b.length-2,Math.floor(p));
+ const b=layout.bends||layout.centerline||[0,0,0,0,0],L=layout.length||32,p=clamp(x/L,0,1)*(b.length-1),i=Math.min(b.length-2,Math.floor(p));
  return b[i]+(b[i+1]-b[i])*(p-i);
 }
 export function bankY(x,z,layout){
@@ -67,12 +67,18 @@ export function createJungleArtKit(scene,{quality=1,name='jungle-art-v2',seed=7}
  const own=(m)=>{materials.push(m);return m;},ownTexture=(t)=>{textures.push(t);return t;};
  function terrain(layout,{palette={},extent=18}={}){
   terrainLayout=layout;const L=layout.length||32,waterHalf=layout.halfWidth??5;
-  const ROWS=low?48:72,COLS=low?11:15,x0=-3.5,x1=L+3.5;
+  const coreRows=low?48:72,COLS=low?11:15,extension=L<=12?16:23,extraRows=low?12:18;
+  extent=Math.max(extent,L<=12?22:36);
+  const xs=[];
+  for(let j=0;j<extraRows;j++)xs.push(-extension+j*extension/extraRows);
+  for(let j=0;j<=coreRows;j++)xs.push(L*j/coreRows);
+  for(let j=1;j<=extraRows;j++)xs.push(L+j*extension/extraRows);
+  const ROWS=xs.length-1,x0=xs[0],x1=xs[ROWS];
   // uv.x runs lengthwise, uv.y across river, allowing a genuine moving
   // caustic field with shore highlights. The ribbon matches the sim exactly.
   const wp=[],wi=[],wu=[];
   for(let i=0;i<=ROWS;i++){
-   const x=x0+(x1-x0)*i/ROWS,c=centre(x,layout);
+   const x=xs[i],c=centre(x,layout);
    for(let j=0;j<=8;j++){const s=j/8;wp.push(x,-.012,c+(2*s-1)*(waterHalf+.06));wu.push(x*.13,s);if(i&&j){const k=i*9+j;wi.push(k-10,k-9,k-1,k-9,k,k-1);}}
   }
   const S=B.Effect.ShadersStore;
@@ -101,7 +107,7 @@ c*=.91+sh; c+=glintColor*(bright+streak+sparkle+shore);gl_FragColor=vec4(c,1.);
   for(let side of [-1,1]){
    const pos=[],ix=[],uv=[],colors=[],sand=B.Color3.FromHexString(palette.sand||'#dfd0a1'),earth=B.Color3.FromHexString(palette.earth||'#c4b38c'),grass=B.Color3.FromHexString(palette.grass||'#7da06a');
    for(let j=0;j<=ROWS;j++){
-    const x=x0+(x1-x0)*j/ROWS,c=centre(x,layout);
+    const x=xs[j],c=centre(x,layout);
     for(let i=0;i<=COLS;i++){
      // Concentrate samples around the navigable shoreline.
      const f=i/COLS,d=(extent-waterHalf)*Math.pow(f,1.9),z=c+side*(waterHalf+d);
