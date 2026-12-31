@@ -167,7 +167,7 @@
 }
 /* Eight guests must remain readable during an eight-second ranking pause on
    a landscape phone. Pair short rows without making players scroll for rank. */
-@media(min-width:640px) and (max-height:520px) and (orientation:landscape){
+@media(min-width:640px) and (max-height:760px) and (orientation:landscape){
  .vk-fireworks-v4 .fw-v4-level-break .fw-intermission-card{width:min(720px,100%)}
  .vk-fireworks-v4 .fw-v4-level-break .fw-match-standings,
  .vk-fireworks-v4 .fw-results .fw-match-standings{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -192,7 +192,7 @@
 .fw-v4-wave-self-name strong{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px;color:#f7e5c2}
 .fw-v4-wave-self-name small{font-size:10px;font-weight:800;color:#eacb8c}
 .fw-v4-wave-self b{font-size:19px;color:#ffe3a3;font-variant-numeric:tabular-nums}
-@media(min-width:640px) and (max-height:520px) and (orientation:landscape){
+@media(min-width:640px) and (max-height:760px) and (orientation:landscape){
  .vk-fireworks-v4 .fw-v4-level-break .fw-intermission-card{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);grid-template-areas:"title title clear" "label score total" "standings standings standings" "next next countdown" "track track track";align-items:center;gap:4px 10px;padding:9px 12px}
  .vk-fireworks-v4 .fw-v4-level-break .fw-intermission-card h2{grid-area:title;justify-self:start;font-size:25px;line-height:1.1;margin:0}
  .vk-fireworks-v4 .fw-v4-level-break .fw-v4-clear-badge{grid-area:clear;justify-self:end;font-size:9px;padding:3px 7px}
