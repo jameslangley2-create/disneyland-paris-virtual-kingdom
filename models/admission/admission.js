@@ -3,6 +3,7 @@
 import {admissionPosts,admissionLanes,ticketBooths,station,stationPiers} from '../fantasia-gardens/layout.js?v=station2';
 import {installBespokeAsset} from '../bespoke/assets.js?v=station3';
 import {buildStationArt} from './station-plaza.js?v=1';
+import {beginVirtualTexture,isLowMemoryScene} from '../graphics/low-memory-textures.js?v=1';
 export function buildAdmission(scene,shadows){
   const B=BABYLON,M=B.MeshBuilder,V=B.Vector3,root=new B.TransformNode('covered-park-admission',scene);
   const mats={};
@@ -24,11 +25,11 @@ export function buildAdmission(scene,shadows){
     const p=M.CreatePlane(n,{width:w,height:h},scene);p.position.set(x,y,z);p.parent=root;p.material=material;p.rotation.y=back?0:Math.PI;p.isPickable=false;return p;
   }
   function signMaterial(n,label,subtitle='',colour='#244f49'){
-    const t=new B.DynamicTexture(n,{width:1024,height:256},scene,true),c=t.getContext();
+    const sign=beginVirtualTexture(scene,n,1024,256,768),t=sign.texture,c=sign.ctx;
     c.fillStyle=colour;c.fillRect(0,0,1024,256);c.lineWidth=8;c.strokeStyle='#c9a25d';c.strokeRect(12,12,1000,232);c.lineWidth=2;c.strokeRect(24,24,976,208);
     c.fillStyle='#f8e4b3';c.font='bold 78px Georgia';c.textAlign='center';c.textBaseline='middle';c.fillText(label,512,subtitle?99:128,932);
     if(subtitle){c.font='36px Georgia';c.fillText(subtitle,512,174,920);}
-    t.update();const m=new B.StandardMaterial(n+'-material',scene);m.emissiveTexture=t;m.disableLighting=true;m.backFaceCulling=false;return m;
+    sign.finish();const m=new B.StandardMaterial(n+'-material',scene);m.emissiveTexture=t;m.disableLighting=true;m.backFaceCulling=false;return m;
   }
   // Recessed ticket / information windows on each side, no additional economy.
   const ticketSign=signMaterial('admission-information','BILLETS / TICKETS','PARK INFORMATION');
@@ -90,7 +91,7 @@ export function buildAdmission(scene,shadows){
   }
   // Large polished stone pavers with bottle-green and terracotta inlays
   // akin to the real under-hotel ticket concourse.
-  const tex=new B.DynamicTexture('admission-mosaic',{width:1024,height:512},scene,true),ctx=tex.getContext();
+  const mosaicPaint=beginVirtualTexture(scene,'admission-mosaic',1024,512,768),tex=mosaicPaint.texture,ctx=mosaicPaint.ctx;
   ctx.fillStyle='#b7a99a';ctx.fillRect(0,0,1024,512);
   let seed=712;const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
   for(let y=0;y<512;y+=43)for(let x=0;x<1024;x+=52){
@@ -101,7 +102,7 @@ export function buildAdmission(scene,shadows){
   for(const x of [35,971]){stripe(x,0,18,512,'#355a50');stripe(x+18,0,7,512,'#966f60');}
   for(const y of [20,302,473]){stripe(0,y,1024,10,'#446b5b');stripe(0,y+13,1024,5,'#93685c');}
   for(const x of [132,870])for(const y of [132,386]){ctx.fillStyle='#446b5b';ctx.beginPath();ctx.moveTo(x,y-14);ctx.lineTo(x+14,y);ctx.lineTo(x,y+14);ctx.lineTo(x-14,y);ctx.closePath();ctx.fill();}
-  tex.update();tex.anisotropicFilteringLevel=4;
+  mosaicPaint.finish();tex.anisotropicFilteringLevel=isLowMemoryScene(scene)?1:4;
   const mosaic=new B.StandardMaterial('admission-mosaic-material',scene);mosaic.diffuseTexture=tex;mosaic.specularColor.set(.13,.13,.13);mosaic.specularPower=38;
   const floor=M.CreateGround('admission-mosaic-floor',{width:14.2,height:8.15},scene);floor.position.set(0,.094,49.15);floor.material=mosaic;floor.parent=root;floor.isPickable=false;floor.receiveShadows=true;
   for(const x of [-6.82,6.82])box('concourse-mosaic-edging',x,.11,49.15,.1,.025,8.1,'green');

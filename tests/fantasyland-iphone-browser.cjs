@@ -1,11 +1,12 @@
-const {chromium}=require('playwright'),fs=require('fs'),path=require('path'),http=require('http'),assert=require('assert/strict');
+const {chromium,webkit}=require('playwright'),fs=require('fs'),path=require('path'),http=require('http'),assert=require('assert/strict');
 const root=path.resolve(__dirname,'..'),bundle=process.env.BABYLON_JS,artifact=path.resolve(process.env.QA_ARTIFACT_DIR||path.join(root,'qa-output'));
 if(!bundle||!fs.existsSync(bundle))throw Error('Set BABYLON_JS to a local Babylon bundle');fs.mkdirSync(artifact,{recursive:true});
 const mime={'.js':'text/javascript','.html':'text/html','.css':'text/css','.glb':'model/gltf-binary','.png':'image/png','.webp':'image/webp','.svg':'image/svg+xml','.json':'application/json'};
 const server=http.createServer((req,res)=>{let p=path.join(root,decodeURIComponent(new URL(req.url,'http://localhost').pathname));if(p.endsWith('/'))p+='index.html';if(!p.startsWith(root)||!fs.existsSync(p)){res.writeHead(404).end();return;}res.setHeader('Content-Type',mime[path.extname(p)]||'application/octet-stream');let bytes=fs.readFileSync(p);if(p===path.join(root,'game.js'))bytes=Buffer.concat([bytes,Buffer.from('\nwindow.__zoneQA={world,state,engine,stream:fantasylandStreaming,blocksWalking,availableNewShop,toggleNewShop,nearSnowWhiteEntrance,worldControlsAvailable,safeGraphics,releaseAllControls};')]);res.end(bytes);});
 const snapshot=()=>{const {world,engine,stream}=window.__zoneQA,s=world.scene;return {safe:window.__zoneQA.safeGraphics(),loaded:stream.loaded,busy:stream.busy,frame:s.getFrameId(),lost:!!engine._contextWasLost,meshes:s.meshes.length,materials:s.materials.length,textures:s.textures.length,geometries:s.geometries.length,vertices:s.meshes.reduce((v,m)=>v+m.getTotalVertices(),0),triangles:s.meshes.reduce((v,m)=>v+m.getTotalIndices()/3,0),textureDetails:s.textures.map(t=>({id:t.uniqueId,name:t.name,width:t.getSize().width,height:t.getSize().height,internal:!!t._texture})),textureMiB:+(s.textures.reduce((sum,t)=>{const sz=t.getSize();return sum+sz.width*sz.height*(t._texture?.generateMipMaps?4/3:1)*4},0)/1048576).toFixed(2)}};
 (async()=>{await new Promise(r=>server.listen(0,'127.0.0.1',r));const url='http://127.0.0.1:'+server.address().port+'/?guestLab=1',mode=process.argv[2]||'iphone';
- const browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE||undefined,headless:true,args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--disable-dev-shm-usage']});
+ const useWebKit=process.env.QA_BROWSER==='webkit';
+ const browser=useWebKit?await webkit.launch({headless:true,executablePath:process.env.WEBKIT_EXECUTABLE||undefined}):await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE||undefined,headless:true,args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--disable-dev-shm-usage']});
  const context=await browser.newContext(mode==='iphone'?{viewport:{width:390,height:844},deviceScaleFactor:3,hasTouch:true,isMobile:true,userAgent:'Mozilla/5.0 (iPhone; CPU iPhone OS 17_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.6 Mobile/15E148 Safari/604.1'}:{viewport:{width:1280,height:800},deviceScaleFactor:1});
  const guest={starter:'park',name:'Synthetic Zone QA',gender:'male',face:'oval',hairStyle:'classic'};
  await context.addInitScript(v=>localStorage.setItem('vk-avatar',JSON.stringify(v)),guest);
@@ -14,8 +15,23 @@ const snapshot=()=>{const {world,engine,stream}=window.__zoneQA,s=world.scene;re
  const place=async(x,z,alpha=Math.PI/2)=>page.evaluate(({x,z,alpha})=>{const q=window.__zoneQA;q.releaseAllControls();q.state.gateOpened=true;q.world.player.position.set(x,0,z);q.world.camera.target.set(x,1.5,z);q.world.camera.alpha=alpha;q.world.camera.beta=1.36;q.world.camera.radius=8;},{x,z,alpha});
  const waitFrame=async()=>{const f=await page.evaluate(()=>window.__zoneQA.world.scene.getFrameId());await page.waitForFunction(n=>window.__zoneQA.world.scene.getFrameId()>n+1,f,{timeout:120000});};
  try{
-  console.log('Opening actual game',mode);await page.goto(url,{waitUntil:'domcontentloaded',timeout:180000});await page.waitForFunction(()=>!!window.__zoneQA,{},{timeout:180000});await page.locator('#portal-play').click();
-  await page.waitForFunction(()=>window.__zoneQA.worldControlsAvailable(),{},{timeout:180000});await place(0,-87.75);await waitFrame();const baseline=await page.evaluate(snapshot);if(process.env.FRONT_ONLY==='1'){
+  console.log('Opening actual game',mode,useWebKit?'WebKit':'Chromium');await page.goto(url,{waitUntil:'domcontentloaded',timeout:180000});await page.waitForFunction(()=>!!window.__zoneQA,{},{timeout:180000});await page.locator('#portal-play').click();
+  await page.waitForFunction(()=>window.__zoneQA.worldControlsAvailable(),{},{timeout:180000});
+  if(process.env.QA_HOTEL_LIFECYCLE==='1'&&mode==='iphone'){
+   await place(-33.2,57);await waitFrame();
+   assert(await page.evaluate(()=>!!window.__zoneQA.world.lobby&&!window.__zoneQA.world.lobby.root),'compact lobby should not be boot-resident');
+   const preHotel=await page.evaluate(snapshot);
+   for(let i=0;i<2;i++){
+    await page.locator('#hotel-lobby-action').click();
+    await page.waitForFunction(()=>window.__zoneQA.world.lobby.inside&&!!window.__zoneQA.world.lobby.root,{},{timeout:120000});await waitFrame();
+    const hotel=await page.evaluate(snapshot);assert(hotel.vertices>preHotel.vertices);
+    await page.locator('#hotel-lobby-action').click();
+    await page.waitForFunction(()=>!window.__zoneQA.world.lobby.inside&&!window.__zoneQA.world.lobby.root,{},{timeout:120000});await waitFrame();
+    const left=await page.evaluate(snapshot);for(const k of ['meshes','geometries','materials','vertices','textureMiB'])assert.equal(left[k],preHotel[k],k+' compact lobby not released');assert(!left.lost);
+    console.log('PASS compact hotel real entry/exit',i+1,hotel.vertices-preHotel.vertices,'temporary vertices');
+   }
+  }
+  await place(0,-87.75);await waitFrame();const baseline=await page.evaluate(snapshot);if(process.env.FRONT_ONLY==='1'){
  const textureReport=await page.evaluate(()=>{const s=window.__zoneQA.world.scene,seen=new Set(),items=[];for(const t of s.textures){if(!t._texture||seen.has(t._texture))continue;seen.add(t._texture);const sz=t.getSize(),mip=!!t._texture.generateMipMaps,miB=sz.width*sz.height*(mip?4/3:1)*4/1048576;items.push({name:t.name,width:sz.width,height:sz.height,mip,miB:+miB.toFixed(2),materials:s.materials.filter(m=>m.getActiveTextures?.().some(x=>x._texture===t._texture)).slice(0,4).map(m=>m.name)});}items.sort((a,b)=>b.miB-a.miB);return{unique:items.length,uniqueMiB:items.reduce((sum,i)=>sum+i.miB,0),top:items.slice(0,25)};});console.log('FRONT_TEXTURE_REPORT',JSON.stringify(textureReport,null,2));return;
  }assert.equal(baseline.safe,mode==='iphone');assert(!baseline.loaded);console.log('base',{...baseline,textureDetails:undefined});
   let globalTextureWrappers=baseline.textures;for(let i=0;i<(mode==='iphone'?2:1);i++){
@@ -34,6 +50,20 @@ const snapshot=()=>{const {world,engine,stream}=window.__zoneQA,s=world.scene;re
    for(const k of ['meshes','geometries','materials','vertices','textureMiB'])assert.equal(returned[k],baseline[k],k+' not released');if(i===0)globalTextureWrappers=returned.textures;else assert(returned.textures<=globalTextureWrappers,'tiny wrappers grow across repeated rear loads');
    await place(0,-87.75);await waitFrame();
   }
-  assert.deepEqual(errors,[]);console.log('PASS actual '+mode+' game land seam, whole-land continuous travel, reachable attractions, exact resident release and no context loss');
+  if(process.env.QA_GUIDE_EVICTION==='1'&&mode==='iphone'){
+   // Visit an existing lazy front cast placement then use the normal castle
+   // movement seam. No account, purchases or production data are touched.
+   await place(-4,81);await page.waitForFunction(()=>window.__zoneQA.world.parkGuides.some(g=>g.id==='arrival'&&g.zoneGuideResources),{},{timeout:120000});
+   const withGuide=await page.evaluate(snapshot);assert(withGuide.vertices>baseline.vertices);
+   await place(0,-87.75);await page.locator('#renderCanvas').focus();await page.keyboard.down('w');
+   await page.waitForFunction(()=>window.__zoneQA.stream.busy||window.__zoneQA.stream.loaded,{},{timeout:120000});await page.keyboard.up('w');
+   await page.waitForFunction(()=>window.__zoneQA.stream.loaded&&!window.__zoneQA.stream.busy,{},{timeout:180000});
+   assert(await page.evaluate(()=>!window.__zoneQA.world.parkGuides.some(g=>g.id==='arrival')&&window.__zoneQA.world.pendingParkGuides.some(g=>g.id==='arrival')));
+   await place(0,-85.9,-Math.PI/2);await page.keyboard.down('w');await page.waitForFunction(()=>window.__zoneQA.stream.busy||!window.__zoneQA.stream.loaded,{},{timeout:120000});await page.keyboard.up('w');
+   await page.waitForFunction(()=>!window.__zoneQA.stream.loaded&&!window.__zoneQA.stream.busy,{},{timeout:180000});await waitFrame();
+   const evicted=await page.evaluate(snapshot);for(const k of ['meshes','geometries','materials','vertices','textureMiB'])assert.equal(evicted[k],baseline[k],k+' guide resources retained');
+   assert(!evicted.lost);console.log('PASS lazy guide allocation evicted at actual castle seam and requeued for next visit');
+  }
+  assert.deepEqual(errors,[]);console.log('PASS actual '+mode+' '+(useWebKit?'WebKit':'Chromium')+' game land seam, whole-land continuous travel, reachable attractions, exact resident release and no context loss');
  }catch(e){console.error(e);await page.screenshot({path:path.join(artifact,'failure-'+mode+'.png'),timeout:20000}).catch(()=>{});process.exitCode=1;}finally{await browser.close();server.close();}
 })().catch(e=>{console.error(e);process.exit(1)});

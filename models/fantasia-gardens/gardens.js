@@ -1,5 +1,6 @@
 import {pond,floral,sideBeds,entryBeds,parterres,streamGardens,viewGazebos,hotelApron,gardenApproachPaths,sideGalleryPaths} from './layout.js?v=garden7';
 import {buildGardenDetails} from './detail.js?v=garden7';
+import {beginVirtualTexture,isLowMemoryScene} from '../graphics/low-memory-textures.js?v=1';
 // Deterministic, material-batched garden geometry; no external textures.
 export function buildFantasiaGardens(scene,shadows,reducedMotion=()=>false){
   const B=BABYLON,M=B.MeshBuilder,root=new B.TransformNode('fantasia-gardens',scene);
@@ -17,7 +18,7 @@ export function buildFantasiaGardens(scene,shadows,reducedMotion=()=>false){
   }
   // Decorative paving: warm clay setts and two sinuous paths alongside the pond.
   const groundMat=mat('paving','#ffffff',.045),px=compact?1024:2048;
-  const tex=new B.DynamicTexture('fantasia-forecourt-plan',{width:px,height:px/2},scene,true),c=tex.getContext(),W=px,H=px/2;
+  const paint=beginVirtualTexture(scene,'fantasia-forecourt-plan',px,px/2,768),tex=paint.texture,c=paint.ctx,W=px,H=px/2;
   c.fillStyle='#b1a28d';c.fillRect(0,0,W,H);
   let seed=1247;const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
   const scale=px/2048,tileW=13*scale,tileH=8*scale;
@@ -65,7 +66,7 @@ export function buildFantasiaGardens(scene,shadows,reducedMotion=()=>false){
   // drawn over either water or planted geometry.
   strokePath([[-11.2,73.2],[11.2,73.2]],1.85,'rgba(238,218,186,.7)');
   for(const b of [pond,floral,...sideBeds,...entryBeds,...parterres,...streamGardens,...viewGazebos]){const [x,z]=project(b.x,b.z);c.beginPath();c.ellipse(x,z,(b.rx+.34)*W/72,(b.rz+.34)*H/36,0,0,2*Math.PI);c.strokeStyle='#e6cdaa';c.lineWidth=2.6;c.stroke();}
-  tex.update();tex.anisotropicFilteringLevel=8;groundMat.diffuseTexture=tex;
+  paint.finish();tex.anisotropicFilteringLevel=isLowMemoryScene(scene)?1:8;groundMat.diffuseTexture=tex;
   const floor=M.CreateGround('fantasia-forecourt',{width:72,height:36},scene);floor.position.set(0,.085,67);floor.material=groundMat;floor.parent=root;floor.receiveShadows=true;floor.isPickable=false;
   // Lower formal pool, pale sandstone edge and original caustic/ripple
   // field. The broad water surface visually connects the entry to the hotel.

@@ -13,6 +13,7 @@
   <link rel="stylesheet" href="./ui/pinbook.css?v=2">
   <link rel="stylesheet" href="./ui/emporium-shop.css?v=wikipinart1">
   <link rel="stylesheet" href="./ui/snow-white-ride.css?v=1">
+  <link rel="stylesheet" href="./ui/small-world-ride.css?v=sw2">
   <link rel="stylesheet" href="./ui/pirates-treasure.css?v=1">
   <link rel="stylesheet" href="./models/jungle-cruise/game.css?v=3d1">
   <link rel="stylesheet" href="./models/jungle-cruise/game-v2.css?v=safari-0037">
@@ -152,6 +153,12 @@
     <section id="snow-white-ride-hud" class="snow-white-ride-hud hidden" aria-label="Snow White ride">
       <header><small>FANTASYLAND · BLANCHE-NEIGE</small><h2>Snow White’s Scary Adventures</h2><p id="snow-white-scene">Boarding the mine cart</p><div class="snow-ride-progress"><progress id="snow-white-progress" value="0" max="1" aria-label="Ride progress"></progress><span id="snow-white-clock">2:30</span></div><small>Complete the ride to earn 50 coins</small></header>
       <button id="snow-white-exit" type="button">EXIT RIDE · NO REWARD</button>
+    </section>
+    <button id="small-world-action" type="button" class="hotel-lobby-action hidden">BOARD IT’S A SMALL WORLD · E</button>
+    <div id="small-world-curtain" class="small-world-curtain hidden" aria-hidden="true"></div>
+    <section id="small-world-ride-hud" class="small-world-ride-hud hidden" aria-label="It’s a Small World boat ride">
+      <header><small>FANTASYLAND · IT’S A SMALL WORLD</small><h2 id="small-world-scene">Preparing your boat…</h2><p id="small-world-subtitle">A journey around the world</p><div class="small-world-progress"><progress id="small-world-progress" max="1" value="0" aria-label="Ride progress"></progress><span id="small-world-clock">3:47</span></div></header>
+      <div class="small-world-actions"><span class="small-world-look-note">Drag to look around · Leave at any time</span><button type="button" id="small-world-left" aria-label="Look left">LOOK LEFT</button><button type="button" id="small-world-centre" aria-label="Centre view">CENTRE</button><button type="button" id="small-world-right" aria-label="Look right">LOOK RIGHT</button><button type="button" id="small-world-exit" class="small-world-exit">EXIT RIDE</button></div>
     </section>
     <button id="main-street-shop-action" class="hotel-lobby-action hidden" type="button">ENTER SHOP · E</button>
     <button id="boutique-action" class="hotel-lobby-action hidden" type="button">ENTER LA BOUTIQUE DU CHÂTEAU · E</button>

@@ -1,0 +1,19 @@
+/* First-person river cruise: quiet typography, room artwork remains dominant. */
+#game-shell.small-world-riding > :is(.topbar,.toolbar,.mini-map-open,.mini-map-toggle,.touch-controls,.bench-action,.hotel-lobby-action,.park-guide-action,.visit-shop,.guest-services,.enter-park,.read-news,.music-toggle,.emporium-view,.vk-social-rail,.vk-social-panel){display:none!important}
+.small-world-ride-hud{position:absolute;inset:0;z-index:55;pointer-events:none;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:max(12px,env(safe-area-inset-top)) 10px max(18px,env(safe-area-inset-bottom));color:#fff4de;font-family:Georgia,serif}
+.small-world-ride-hud.hidden{display:none!important}
+.small-world-ride-hud header{max-width:min(92vw,470px);min-width:min(220px,80vw);text-align:center;border:1px solid #d8ba77a0;border-radius:15px;background:linear-gradient(160deg,#163341eb,#203448e6);box-shadow:0 6px 26px #05091f66;padding:10px 22px;pointer-events:none}
+.small-world-ride-hud small{font:800 9px system-ui,sans-serif;letter-spacing:.14em;color:#f1dca2}
+.small-world-ride-hud h2{margin:5px 0 2px;font-size:clamp(16px,3.6vw,25px);line-height:1.1;font-weight:700}
+.small-world-ride-hud p{margin:4px 0 8px;color:#e6dfc9;font-size:13px}
+.small-world-progress{display:flex;align-items:center;gap:8px;font:700 10px system-ui,sans-serif;color:#ffe9b1}
+.small-world-progress progress{width:100%;height:7px;accent-color:#edc574;min-width:80px}
+.small-world-actions{pointer-events:none;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px;max-width:min(100%,560px)}
+.small-world-actions button{pointer-events:auto;min-height:44px;border:1px solid #edc97ca6;border-radius:10px;background:#15333ee8;color:#fff4d9;padding:9px 14px;font:800 10px system-ui,sans-serif;letter-spacing:.035em;box-shadow:0 4px 16px #0005;cursor:pointer}
+.small-world-actions button:focus-visible{outline:2px solid #f9db82;outline-offset:2px}
+.small-world-actions .small-world-exit{background:#193041ed;border-color:#dfbf82;color:#ffebc1}
+.small-world-look-note{width:100%;text-align:center;font:650 11px system-ui,sans-serif;text-shadow:0 2px 5px #000;color:#fff5de;margin-bottom:2px}
+.small-world-curtain{position:absolute;inset:0;background:#090d1d;z-index:53;pointer-events:none;opacity:1}
+.small-world-curtain.hidden{display:none!important}
+@media(max-width:600px){.small-world-ride-hud header{padding:7px 14px;max-width:91vw}.small-world-ride-hud h2{font-size:18px}.small-world-ride-hud p{font-size:11px;margin:3px 0 6px}.small-world-actions button{padding:8px 11px;font-size:10px}}
+@media(max-height:460px) and (orientation:landscape){.small-world-ride-hud{align-items:flex-start;padding:6px 9px 7px}.small-world-ride-hud header{max-width:45vw;min-width:180px;padding:5px 9px}.small-world-ride-hud h2{font-size:16px}.small-world-ride-hud p{font-size:10px;margin:2px 0 4px}.small-world-actions{align-self:flex-end}.small-world-actions button{min-height:39px}.small-world-look-note{font-size:9px}}

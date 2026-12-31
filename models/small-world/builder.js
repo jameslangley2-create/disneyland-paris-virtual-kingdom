@@ -97,12 +97,13 @@ export function buildSmallWorldDistrict(scene,shadows,{reducedMotion=()=>false,.
   if(Math.abs(u-11.3)<1.7||Math.abs(u+11.8)<1.7)continue;
   archedPanel(u,1.92,-.045,1.45,2.35,j%3===0?'aqua':'rose','ivory',.07);di('gold',u,2.17,.045,.51,.67);ds('cream',u,1.2,.04,.15,.04,12);
  }
- // A covered arched gateway is visually open/recessed, but the show building
- // stays solid until the future boat experience has its own actual transfer.
+ // The real boat-ride transfer is at the marked boarding threshold. The
+ // dark recessed gateway hides the separate show room, not a walk-through wall.
  for(const [u,name] of [[smallWorldBoarding.x-fx,'EMBARQUEMENT'],[smallWorldExit.x-fx,'SORTIE']]){
   archedPanel(u,1.93,.0,2.55,3.28,'dark','ivory',.14);
-  b('teal',u,.67,.04,2.22,.12,.10);for(let j=0;j<7;j++)r('teal',[u-1.04+j*.34,.40,.065],[u-1.04+j*.34,1.04,.065],.025);
-  const tex=paint(name.toLowerCase(),384,112,(c,w,h)=>label(c,w,h,name,'“IT’S A SMALL WORLD”','#467b77'));
+  b('gold',u,.105,.04,2.42,.07,.11);for(const s of [-1,1]){b('teal',u+s*1.17,.57,.07,.12,1.04,.12);ball('lamp',...at(u+s*1.17,1.16,.19),.092,.12,.092);}
+  for(let j=0;j<5;j++){const a=j*PI/4;ball('lamp',...at(u+1.28*Math.cos(a),2.26+1.15*Math.sin(a),.17),.058,.058,.055);}
+  const tex=paint(name.toLowerCase(),384,112,(c,w,h)=>label(c,w,h,name,name==='EMBARQUEMENT'?'BOARD THE BOAT':'AU REVOIR · EXIT','#467b77'));
   plane('ride-'+name.toLowerCase(),fx+u,3.56,fz+.19,2.65,.62,PI,tex);
  }
  // Sculptural silhouettes of a global architecture collage. Roofs are made
@@ -247,8 +248,8 @@ export function buildSmallWorldDistrict(scene,shadows,{reducedMotion=()=>false,.
  // Real Paris entrance's broad globe dome with shaped golden plank boat,
  // cheerful painted children and colorful international flags.
  const globeRoot=buildSmallWorldArrivalGlobe(scene,root,g,G,(sc,prefixNode,name)=>createBuilder(sc,prefixNode,name,profile));
- // Separate ornamental water basin and disabled wooden boat. The open
- // boarding/exit corridors remain dry, safe and future ride-ready.
+ // Separate ornamental water basin with miniature show boats. The dry,
+ // accessible boarding/exit corridors connect to the real ride transfer.
  cyl('stone',W.x,.16,W.z,1,.28,48,1,'y',0,W.rx,W.rz);
  cyl('ivory',W.x,.31,W.z,1,.13,48,1,'y',0,W.rx+.015,W.rz+.015);
  cyl('water',W.x,.385,W.z,1,.03,48,1,'y',0,W.rx-.18,W.rz-.18);
@@ -258,7 +259,7 @@ export function buildSmallWorldDistrict(scene,shadows,{reducedMotion=()=>false,.
   const a=j*TAU/48,b=(j+1)*TAU/48,p=(t,y)=>[W.x+(W.rx-.07)*Math.cos(t),y,W.z+(W.rz-.07)*Math.sin(t)];
   rod('teal',p(a,.91),p(b,.91),.032);if(j%2===0)rod('teal',p(a,.36),p(a,.91),.027);if(j%6===0)ball('goldLight',...p(a,.94),.065);
  }
- // Visible miniature future boats in the lagoon, separated by the railing.
+ // Visible miniature boats in the lagoon, separated by the railing.
  for(const [X,Z] of [[W.x-1.8,W.z+.55],[W.x+1.7,W.z-.67]]){
   box('teal',X,.48,Z,2.46,.21,.83);ball('teal',X-1.23,.50,Z,.45,.15,.39);ball('teal',X+1.23,.50,Z,.45,.15,.39);
   box('ivory',X,.62,Z,2.42,.13,.66);for(const z of [-.23,.23])box('gold',X,.73,Z+z,2.41,.07,.065);
@@ -275,7 +276,7 @@ export function buildSmallWorldDistrict(scene,shadows,{reducedMotion=()=>false,.
    box('cream',x,3.53,z+s*rz,rx*2+.12,.15,.16);box('gold',x,3.64,z+s*rz,rx*2+.12,.065,.12);
    for(let j=0;j<Math.floor(rx*4);j++)ball('goldLight',x-rx+.25+j*.5,3.52,z+s*(rz+.09),.040,.045,.04);
   }
-  const m=paint(q.id+'-queue-sign',512,128,(c,w,h)=>label(c,w,h,q.id==='boarding'?'RIDE ENTRANCE':'RIDE EXIT',q.id==='boarding'?'EMBARQUEMENT · SOON':'SORTIE','#467a76'));
+  const m=paint(q.id+'-queue-sign',512,128,(c,w,h)=>label(c,w,h,q.id==='boarding'?'RIDE ENTRANCE':'RIDE EXIT',q.id==='boarding'?'BOAT RIDE · FREE ENTRY':'SORTIE · FANTASYLAND','#467a76'));
   plane(q.id+'-queue-sign',x,3.16,z+rz+.12,Math.min(rx*1.55,4.5),.65,PI,m);
  }
  for(const p of smallWorldPosts){
@@ -326,6 +327,6 @@ export function buildSmallWorldDistrict(scene,shadows,{reducedMotion=()=>false,.
  }waterTex.uOffset=reduce?0:.012*Math.sin(time*.44);};
  const observer=scene.onBeforeRenderObservable.add(()=>clockState(performance.now()*.001,reducedMotion()||!!globalThis.window?.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches));
  root.onDisposeObservable.addOnce(()=>scene.onBeforeRenderObservable.remove(observer));
- root.metadata={authored:true,district:'small-world',clock:'Paris sun and moon',rideAvailable:false,movingDecorations:motions.length,queueShelters:smallWorldCanopies.length,storybookGarden:flora.metadata,arrivalMonument:globeRoot.metadata,compact,lowMemory:profile.lowMemory,board:smallWorldBoarding,exit:smallWorldExit,clockState,...metrics};
+ root.metadata={authored:true,district:'small-world',clock:'Paris sun and moon',rideAvailable:true,movingDecorations:motions.length,queueShelters:smallWorldCanopies.length,storybookGarden:flora.metadata,arrivalMonument:globeRoot.metadata,compact,lowMemory:profile.lowMemory,board:smallWorldBoarding,exit:smallWorldExit,clockState,...metrics};
  return root;
 }

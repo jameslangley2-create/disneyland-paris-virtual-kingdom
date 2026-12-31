@@ -1,6 +1,7 @@
 // Refurbished Disney Village, reference-led authored meshes. All displays
 // remain opaque closed scenery and all geometry fits the shared footprint.
 import {villageBuildings} from './layout.js?v=1';
+import {beginVirtualTexture,isLowMemoryScene} from '../graphics/low-memory-textures.js?v=1';
 export function buildDisneyVillage(scene,shadows){
  const B=BABYLON,V=B.Vector3,Q=B.Quaternion,root=new B.TransformNode('disney-village-architecture',scene),compact=!!globalThis.window?.matchMedia?.('(pointer: coarse)')?.matches;
  const groups=new Map(),mats={},cache=new Map(),cylCache=new Map(),unit=B.VertexData.CreateBox({size:1}),sphere=B.VertexData.CreateSphere({diameter:1,segments:compact?5:8}),zero=Q.Identity();
@@ -20,7 +21,7 @@ export function buildDisneyVillage(scene,shadows){
   world:['WORLD OF DISNEY','THE DISNEY VILLAGE COLLECTION','#823b3f','#f9e7c5'],style:['DISNEY STYLE','FASHION & ACCESSORIES','#1d333b','#f1e8cf'],glamour:['DISNEY GLAMOUR','JEWELLERY & ACCESSORIES','#376e7c','#fff6df'],deco:['DECO BY DISNEY','ART · HOME · DESIGN','#365568','#f5e9d7'],
   casa:['CASA GIULIA','RISTORANTE ITALIANO','#536a52','#f2e4c6'],lego:['LEGO','BUILD · PLAY · IMAGINE','#b9433f','#fff4d5'],wonders:['DISNEY WONDERS','DISCOVER YOUR STORY','#254f72','#eaf2ee']
  };
- function atlas(name){const w=compact?1024:2048,h=compact?512:1024,tex=new B.DynamicTexture('village-'+name,{width:w,height:h},scene,true),ctx=tex.getContext(),cw=w/4,ch=h/2,regions={};return {w,h,tex,ctx,cw,ch,regions,cell(id,i,draw){const x=i%4*cw,y=Math.floor(i/4)*ch;ctx.save();ctx.translate(x,y);ctx.scale(cw/256,ch/256);draw(ctx);ctx.restore();regions[id]=[(x+2)/w,(y+2)/h,(x+cw-2)/w,(y+ch-2)/h];},finish(){tex.update();tex.anisotropicFilteringLevel=compact?2:4;}};}
+ function atlas(name){const w=compact?1024:2048,h=compact?512:1024,paint=beginVirtualTexture(scene,'village-'+name,w,h,name==='signs'?768:640),tex=paint.texture,ctx=paint.ctx,cw=w/4,ch=h/2,regions={};return {w,h,tex,ctx,cw,ch,regions,cell(id,i,draw){const x=i%4*cw,y=Math.floor(i/4)*ch;ctx.save();ctx.translate(x,y);ctx.scale(cw/256,ch/256);draw(ctx);ctx.restore();regions[id]=[(x+2)/w,(y+2)/h,(x+cw-2)/w,(y+ch-2)/h];},finish(){paint.finish();tex.anisotropicFilteringLevel=isLowMemoryScene(scene)?1:compact?2:4;}};}
  const label=atlas('signs'),art=atlas('original-murals'),display=atlas('original-showcases');
  function rect(c,x,y,w,h,color){c.fillStyle=color;c.fillRect(x,y,w,h);}
  function ellipse(c,x,y,rx,ry,color){c.beginPath();c.ellipse(x,y,rx,ry,0,0,Math.PI*2);c.fillStyle=color;c.fill();}

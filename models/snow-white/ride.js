@@ -1,5 +1,5 @@
 import {SNOW_WHITE_DURATION,SNOW_WHITE_ORIGIN,trackLength,sections,sampleSnowWhite,railSamples} from "./layout.js";
-import {buildSnowWhiteScenery} from "./scenery.js?v=parisactor2";
+import {buildSnowWhiteScenery} from "./scenery.js?v=parisactor7";
 export {SNOW_WHITE_DURATION,SNOW_WHITE_ORIGIN,sections,sampleSnowWhite,trackLength};
 
 // Construction takes place only when the player boards. Synchronous
@@ -110,7 +110,36 @@ function assembleRide(scene,root,S,{reducedMotion=false,onComplete=()=>{},onAbor
     const fx=Math.sin(q.yaw),fz=Math.cos(q.yaw),rx=fz,rz=-fx;
     // Middle row's seated, first-person perspective, gentle side composition.
     const cameraPosition=new V(x-fx*.19,y+1.61,z-fz*.19);
-    const cameraTarget=new V(x+fx*4.8+rx*q.bias*(reduced?.6:1),y+1.75,z+fz*4.8+rz*q.bias*(reduced?.6:1));
+    // The 2026 Paris finale places Snow White above the track on the
+    // ride-through stone bridge. Gently lift the seated gaze during the
+    // approach, then return to the original forward gaze before passing
+    // underneath. The seat, vehicle timing/route and station camera stay fixed.
+    const u=Math.max(0,Math.min(1,(q.z-q.stage.from)/(q.stage.to-q.stage.from)));
+    const smooth=v=>{const n=Math.max(0,Math.min(1,v));return n*n*(3-2*n);};
+    const bell=(a,b,c,d)=>smooth((u-a)/(b-a))*(1-smooth((u-c)/(d-c)));
+    let lift=0,look=q.bias;
+    // Briefly centre the elevated figures in portrait too: the old
+    // forward-facing bias cropped Snow White on the left in the first
+    // cottage reveal. Smooth cubic entry/exit blends keep the camera's
+    // actual seat fixed and do not alter the rail trajectory or timing.
+    if(q.stage.id==="cottage"){
+      lift=.62*bell(.03,.15,.32,.47);
+      look=Math.min(q.bias,-4.40*bell(.025,.145,.28,.46));
+    }
+    if(q.stage.id==="queen-window"){
+      lift=.58*bell(.04,.18,.55,.85);
+      look=Math.max(q.bias,3.95*bell(.035,.20,.51,.82));
+    }
+    if(q.stage.id==="mine"){
+      // Glance toward the left worker when approaching his workstation,
+      // then blend back into the ride's original forward tunnel view.
+      look=Math.min(q.bias,-4.0*bell(.16,.35,.52,.78));
+    }
+    if(q.stage.id==="finale"){
+      const bridge=bell(.10,.32,.48,.70);lift=1.42*bridge;look=q.bias*(1-.76*bridge);
+    }
+    if(reduced){lift*=.38;look*=.60;}
+    const cameraTarget=new V(x+fx*4.8+rx*look,y+1.75+lift,z+fz*4.8+rz*look);
     return {position:new V(x,y+.68,z),yaw:q.yaw,cameraPosition,cameraTarget,sceneId:q.stage.id,sceneTitle:q.stage.title,progress:q.progress,elapsed,duration:SNOW_WHITE_DURATION};
   };
   function place(){
@@ -123,6 +152,7 @@ function assembleRide(scene,root,S,{reducedMotion=false,onComplete=()=>{},onAbor
     for(let i=0;i<S.stages.length;i++){
       const s=S.stages[i];if(mask[i]!=="1")continue;
       const local=Math.max(0,Math.min(1,(current.z-s.from)/(s.to-s.from)));
+      s.cue?.(local,reduced);
       for(const e of s.effects)e.run(elapsed,reduced,local);
     }
   }

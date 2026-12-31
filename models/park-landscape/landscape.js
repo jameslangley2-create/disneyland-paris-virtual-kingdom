@@ -1,7 +1,8 @@
 // Disney-style sightline control: landscaped berms, clipped low foliage and
 // a second layer of taller, irregular deciduous trees. No scenery is placed
 // on the playable side of the existing colliders, or across future entrances.
-// Original batched geometry, no imported images or textures.
+// Original batched geometry and authored leaf textures for the courtyard.
+import {createCourtCanopyKit} from './court-trees.js?v=phase2a';
 export const frontLandscape=Object.freeze([
  // Esplanade and Fantasia gardens; leave the Village gateway wide open.
  {a:[-47,55],b:[-47,150],width:8,h:2.15},
@@ -62,6 +63,7 @@ export function buildLandscapeGround(scene){
 }
 export function buildLandscapeBelts(scene,kind,{parent=null,compact=false,village=true,lowMemory=false}={}){
  const B=BABYLON,V=B.Vector3,root=new B.TransformNode('park-landscape-'+kind,scene);if(parent)root.parent=parent;
+ const courtCanopy=kind==='court'?createCourtCanopyKit(B,scene,root,{compact,lowMemory}):null;
  // Use separate segment batches so normal frustum culling and front zone
  // suspension continue to work. Avoid geometry/material churn per tree.
  const source=B.VertexData.CreateIcoSphere({radius:1,subdivisions:lowMemory||kind==='horizon'?1:2,flat:false});
@@ -87,6 +89,7 @@ export function buildLandscapeBelts(scene,kind,{parent=null,compact=false,villag
  function finish(d,k,s){if(!d.i.length)return;const mesh=new B.Mesh('landscape-'+kind+'-'+s+'-'+k,scene),v=new B.VertexData();v.positions=lowMemory?Float32Array.from(d.p):d.p;v.normals=lowMemory?Float32Array.from(d.n):d.n;v.colors=lowMemory?Float32Array.from(d.c):d.c;v.indices=lowMemory?(d.p.length/3<=65535?Uint16Array:Uint32Array).from(d.i):d.i;v.applyToMesh(mesh);mesh.material=mats[k];mesh.parent=root;mesh.isPickable=false;mesh.receiveShadows=false;triangles+=d.i.length/3;batches++;}
  for(let si=0;si<lines.length;si++){
   const s=lines[si],dx=s.b[0]-s.a[0],dz=s.b[1]-s.a[1],L=Math.hypot(dx,dz),ux=dx/L,uz=dz/L,nx=-uz,nz=ux;
+  const refined=!!courtCanopy&&courtLandscape.includes(s)&&!s.courtOnly;
   const earth=makeBatch(),bark=makeBatch(),growth=makeBatch(),steps=Math.max(2,Math.ceil(L/3.5)),across=6;
   // Both faces slope softly into the terrain, not a straight retaining wall.
   for(let i=0;i<=steps;i++){const t=i/steps,U=t*L,top=s.h*(.84+.16*Math.sin(U*.29+si));for(let j=0;j<=across;j++){
@@ -103,13 +106,19 @@ export function buildLandscapeBelts(scene,kind,{parent=null,compact=false,villag
    // Tapered trunk and slight asymmetry, foliage high enough to hide rooflines.
    instance(bark,trunk,X,ground+H*.31,Z,.46,H*.64,.46,[.34,.25,.16],0,rot);
    const n=kind==='horizon'||lowMemory?2:compact?3:4;
-   for(let j=0;j<n;j++){const a=rot+j*Math.PI*2/n,r=j===0?.15:spread*.45,sy=H*(j===0?.27:.21),Y=ground+H*(j===0?.78:.61)+rnd()*.39;instance(growth,source,X+Math.cos(a)*r,Y,Z+Math.sin(a)*r,spread*(j===0?.82:.72),sy,spread*(j===0?.88:.74),col,.08,a);}
+   for(let j=0;j<n;j++){const a=rot+j*Math.PI*2/n,r=j===0?.15:spread*.45,sy=H*(j===0?.27:.21),Y=ground+H*(j===0?.78:.61)+rnd()*.39,cx=X+Math.cos(a)*r,cz=Z+Math.sin(a)*r,rx=spread*(j===0?.82:.72),rz=spread*(j===0?.88:.74);
+    if(refined)courtCanopy.lobe(si,cx,Y,cz,rx,sy,rz,col,a);else instance(growth,source,cx,Y,cz,rx,sy,rz,col,.08,a);
+   }
    trees++;
    // Low clipped foliage bridges the gaps and hides visible trunks/stage edges.
-   for(const sign of (kind==='horizon'||lowMemory?[0]:[-1,0,1])){const off2=sign*s.width*.29,shade=palette[(rnd()*palette.length)|0],bx=baseX+nx*off2,bz=baseZ+nz*off2;instance(growth,source,bx,s.h*.67+.7,bz,2.0+rnd()*.35,1.2+rnd()*.40,2.7,shade,.09,rot+.5);bushes++;}
+   for(const sign of (kind==='horizon'||lowMemory?[0]:[-1,0,1])){const off2=sign*s.width*.29,shade=palette[(rnd()*palette.length)|0],bx=baseX+nx*off2,bz=baseZ+nz*off2,rx=2.0+rnd()*.35,ry=1.2+rnd()*.40;
+    if(refined)courtCanopy.lobe(si,bx,s.h*.67+.7,bz,rx,ry,2.7,shade,rot+.5,true);else instance(growth,source,bx,s.h*.67+.7,bz,rx,ry,2.7,shade,.09,rot+.5);
+    bushes++;
+   }
   }
   finish(earth,'earth',si);finish(bark,'bark',si);finish(growth,'growth',si);
+  if(refined){const detail=courtCanopy.finishSegment(si);triangles+=detail.triangles;batches+=detail.batches;}
  }
- root.metadata={authored:true,kind,trees,bushes,triangles,batches};
+ root.metadata={authored:true,kind,trees,bushes,triangles,batches,...(courtCanopy?{courtyardCanopy:courtCanopy.metadata}:{})};
  return root;
 }

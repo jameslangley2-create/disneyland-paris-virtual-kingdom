@@ -3,6 +3,7 @@ import {buildOpenShopfront,streetFacadeY,scaleStreetFacadeVertices} from "../sho
 // art; no photograph, copied logo artwork or downloadable texture required.
 // These two footprints are deliberately solid (entrance teleports via game).
 import {boxBlocks} from '../../park-collision.js?v=2';
+import {beginVirtualTexture} from '../graphics/low-memory-textures.js?v=1';
 export const storybookStore=Object.freeze({id:'storybook-store',name:'The Storybook Store',x:29.425,z:20.15,halfW:4.075,halfD:4.05,entry:Object.freeze({x:23.8,z:20.2}),frontX:25.35,doorZ:20.2,openInterior:true});
 export const transportationCompany=Object.freeze({id:'main-street-transportation',name:'Main Street Transportation Co.',x:-29.425,z:29.65,halfW:4.075,halfD:5.25,frontX:-25.35,openInterior:false});
 export const townSquareStreetscapeBuildings=[storybookStore,transportationCompany];
@@ -33,11 +34,11 @@ export function buildTownSquareStreetscape(scene,shadows){
  // Period type-only signage drawn from scratch. Text orientation correct on
  // each street-facing sign; no Disney artwork or book covers reproduced.
  function sign(f,key,u,y,d,w,h,lines,bg,fg,curve=false){
-  const t=new B.DynamicTexture('town-square-sign-'+key,{width:1024,height:384},scene,true),c=t.getContext();c.clearRect(0,0,1024,384);c.fillStyle=bg;c.strokeStyle='#9c8060';c.lineWidth=8;
+  const paint=beginVirtualTexture(scene,'town-square-sign-'+key,1024,384,768),t=paint.texture,c=paint.ctx;c.clearRect(0,0,1024,384);c.fillStyle=bg;c.strokeStyle='#9c8060';c.lineWidth=8;
   if(curve){c.beginPath();c.moveTo(16,366);c.lineTo(16,137);c.lineTo(176,137);c.quadraticCurveTo(204,18,512,18);c.quadraticCurveTo(820,18,848,137);c.lineTo(1008,137);c.lineTo(1008,366);c.closePath();c.fill();c.stroke();}
   else{c.fillRect(0,0,1024,384);c.strokeRect(12,12,1000,360);}
   c.textAlign='center';c.textBaseline='middle';c.fillStyle=fg;for(let i=0;i<lines.length;i++){const size=lines.length===1?122:(i===0?58:113);c.font=(i===0?'bold ':'')+size+'px Georgia';c.fillText(lines[i],512,lines.length===1?200:lines[0]==='THE'?110+i*128:105+i*118,955);}
-  t.hasAlpha=curve;t.update();const m=new B.StandardMaterial('town-square-sign-material-'+key,scene);m.diffuseTexture=t;m.emissiveColor.set(.20,.16,.11);m.useAlphaFromDiffuseTexture=curve;m.backFaceCulling=false;m.specularColor.set(.04,.04,.04);
+  t.hasAlpha=curve;paint.finish();const m=new B.StandardMaterial('town-square-sign-material-'+key,scene);m.diffuseTexture=t;m.emissiveColor.set(.20,.16,.11);m.useAlphaFromDiffuseTexture=curve;m.backFaceCulling=false;m.specularColor.set(.04,.04,.04);
   const p=M.CreatePlane('town-square-sign-'+key,{width:w,height:h},scene);p.position.copyFrom(f.at(u,f===S?streetFacadeY(y):y,d));if(f===S)p.scaling.y=(streetFacadeY(y+h/2)-streetFacadeY(y-h/2))/h;p.rotation.y=f.yaw+Math.PI;p.material=m;p.parent=root;p.isPickable=false;return p;
  }
  function window(f,u,y,d,w,h,trim='bluePale',arched=true){
