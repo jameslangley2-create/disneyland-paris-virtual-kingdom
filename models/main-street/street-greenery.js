@@ -2,11 +2,13 @@
 // Static geometry, three material batches, no textures/lights or animation.
 // All solid ground footprints are exported; hanging greenery begins above
 // avatar head height and remains separated from shopfronts.
+import {createCourtCanopyKit} from '../park-landscape/court-trees.js?v=phase2a';
 export const streetTrees=Object.freeze([-1,1].flatMap(side=>[5,-7,-38].map(z=>Object.freeze({x:side*10.1,z,r:.26}))));
 const TAU=Math.PI*2;
 function random(i,s){const n=Math.sin((i+1)*177.43+s*23.785)*43758.5453;return n-Math.floor(n);}
-export function buildStreetGreenery(scene,root,lamps,compact=false){
+export function buildStreetGreenery(scene,root,lamps,compact=false,{detailedCrowns=false}={}){
  const B=BABYLON,V=B.Vector3,Q=B.Quaternion,groups=new Map();
+ const crownKit=detailedCrowns?createCourtCanopyKit(B,scene,root,{compact,lowMemory:compact}):null;
  const sphere=B.VertexData.CreateSphere({diameter:1,segments:compact?2:3}),petal=B.VertexData.CreateSphere({diameter:1,segments:1}),box=B.VertexData.CreateBox({size:1}),trunk=B.VertexData.CreateCylinder({height:1,diameterBottom:1,diameterTop:.72,tessellation:8});
  // Small leaf/petal diamonds interrupt the rounded clump silhouette without
  // high-poly individual leaves. Two-sided indices work from any approach.
@@ -47,6 +49,19 @@ export function buildStreetGreenery(scene,root,lamps,compact=false){
   }
   // Clustered leaves differ subtly by height and tilt. An irregular clipped
   // crown has real silhouette depth, not a billboard or one giant sphere.
+  if(crownKit){
+   // Original tree positions, trunk and grates remain unchanged. A set of
+   // dense solid cores with individually textured, tilted leaf silhouettes
+   // replaces the very visible near-player stack of polygonal green balls.
+   const count=compact?9:13,base=hue('#61954c');
+   crownKit.lobe('street-trees',x,3.40,z,.81,.72,.82,[base.r,base.g,base.b],offset);
+   for(let i=0;i<count;i++){
+    const a=i*2.399+offset,u=(i+.5)/count,v=u*2-1,rad=Math.sqrt(1-v*v),r=.54+random(i,j)*.29;
+    const c=hue(greens[(i+j*2)%greens.length]),rr=.43+random(i,j+49)*.18;
+    crownKit.lobe('street-trees',x+rad*r*Math.cos(a),3.49+v*.64,z+rad*r*Math.sin(a),rr,rr*(.82+random(i,j+89)*.33),rr*(.92+random(i,j+93)*.18),[c.r,c.g,c.b],a);
+   }
+   continue;
+  }
   oval('foliage',x,3.40,z,.80,.72,.82,greens[j%greens.length]);
   const count=compact?18:27;
   for(let i=0;i<count;i++){
@@ -97,5 +112,7 @@ export function buildStreetGreenery(scene,root,lamps,compact=false){
   const mat=new B.StandardMaterial('ms-street-'+kind+'-material',scene);mat.diffuseColor.set(1,1,1);mat.specularColor.set(.03,.04,.03);
   const vd=new B.VertexData();Object.assign(vd,g);const mesh=new B.Mesh('ms-street-'+kind+'-batch',scene);vd.applyToMesh(mesh);mesh.parent=root;mesh.material=mat;mesh.useVertexColors=true;mesh.isPickable=false;mesh.receiveShadows=true;mesh.freezeWorldMatrix();vertices+=mesh.getTotalVertices();triangles+=mesh.getTotalIndices()/3;
  }
- return {trees:streetTrees.length,baskets:lamps.length*2,batches:groups.size,vertices,triangles};
+ const crowns=crownKit?.finishSegment('street-trees');
+ if(crowns){vertices+=crowns.vertices;triangles+=crowns.triangles;}
+ return {trees:streetTrees.length,baskets:lamps.length*2,batches:groups.size+(crowns?.batches??0),vertices,triangles,...(crownKit?{authoredCrowns:crownKit.metadata}:{})};
 }

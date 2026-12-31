@@ -1,5 +1,5 @@
 import {beginVirtualTexture,compactPosterURL,isLowMemoryScene} from "./models/graphics/low-memory-textures.js?v=1";
-import {buildSmallWorldDistrict} from "./models/small-world/builder.js?v=sw-open1";
+import {buildSmallWorldDistrict} from "./models/small-world/builder.js?v=visualrefresh3";
 import {createSmallWorldRide,SMALL_WORLD_DURATION} from "./models/small-world/ride.js?v=sw5";
 import {nearSmallWorldBoarding} from "./models/small-world/layout.js?v=wide2";
 import {createFantasylandTwilight} from "./models/fantasyland/twilight.js?v=storybook-safe2";
@@ -49,7 +49,7 @@ import {grantCharacterMaster,characterMasterJournal} from "./models/character-ma
 import {clothing,kits,owned,equip,buyClothing,slots} from "./wardrobe.js?v=portrait7-sir1";
 import {parkBoundaryBlocks,buildParkBoundaryFences} from "./models/main-street/park-boundary.js?v=wide2";
 import {buildParisCastle} from "./models/castle/castle.js?v=rearstone2";
-import {buildFantasylandForecourt} from "./models/fantasyland/forecourt.js?v=phase2a";
+import {buildFantasylandForecourt} from "./models/fantasyland/forecourt.js?v=visualrefresh3";
 import {buildPiratesTreasureRoom,buildPiratesPortal} from "./models/pirates-treasure/room.js?v=iosmemory1";
 import {piratesRoom,piratesSpawn,piratesReturn,piratesPortal,piratesChests,nearPiratesPortal,nearPiratesExit,piratesPortalBlocks,piratesRoomBlocks,nearestPiratesChest,piratesCameraRadius,drawPiratesMap} from "./models/pirates-treasure/layout.js?v=wide2";
 import {createPiratesTreasureUI} from "./ui/pirates-treasure.js?v=1";
@@ -101,7 +101,7 @@ import {buildParkGuides,updateParkGuides} from "./models/park-guides/guides.js?v
 import {phoebeCartoonLook,applyCartoonPhoebe} from "./models/park-guides/cartoon-wardrobe.js?v=portrait7-sir1";
 import {createPhoebeWand} from "./models/park-guides/phoebe-wand.js?v=2";
 import {makeDetailTextures} from "./models/main-street/surface-detail.js?v=1";
-import {street,buildMainStreetGround,streetGroundBlocks} from "./models/main-street/street-ground.js?v=streetlife1";
+import {street,buildMainStreetGround,streetGroundBlocks} from "./models/main-street/street-ground.js?v=visualrefresh3";
 import {mainStreetBuildings,mainStreetFacadeBlocks} from "./models/main-street/facade-layout.js?v=1";
 import {buildMainStreetFacades} from "./models/main-street/facades.js?v=visualrefresh2";
 import {buildMainStreetArcades} from "./models/main-street/arcades.js?v=staged2";
@@ -1056,7 +1056,7 @@ for(const side of [-1,1]){
   // outside world. No scene changes, teleporting or purchase required.
   try{
     mainStreet=buildMainStreetFacades(scene,shadows,{enhancedArchitecture:true});
-    buildMainStreetGround(scene,paving,shadows,()=>prefs.motion||!!window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches);
+    buildMainStreetGround(scene,paving,shadows,()=>prefs.motion||!!window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches,{detailedCrowns:true});
     arcades=buildMainStreetArcades(scene,shadows);
     for(const mesh of scene.meshes.filter(m=>m.name==="main-street-kerb"&&m.position.z<20))mesh.dispose();
   }catch(error){

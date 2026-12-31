@@ -11,7 +11,7 @@ scene.clearColor=new B.Color4(.66,.76,.87,1);scene.fogMode=B.Scene.FOGMODE_EXP2;
 const sky=new B.HemisphericLight('sky-light',new B.Vector3(.1,1,0),scene);sky.intensity=.8;sky.groundColor.set(.55,.50,.47);
 const sun=new B.DirectionalLight('sun',new B.Vector3(-.40,-.78,.44),scene);sun.intensity=.95;
 daylightSky(scene,sun,true);const paving=new B.StandardMaterial('paving',scene);paving.diffuseColor.set(.72,.64,.54);
-buildMainStreetGround(scene,paving,null,()=>true);
+buildMainStreetGround(scene,paving,null,()=>true,{detailedCrowns:enhanced});
 const floor=B.MeshBuilder.CreateGround('backstop',{width:90,height:130},scene);floor.position.set(0,-.035,-18);floor.material=paving;
 const building=buildMainStreetFacades(scene,null,{enhancedArchitecture:enhanced});
 const camera=new B.FreeCamera('review',new B.Vector3(3,3,12),scene);camera.minZ=.05;camera.maxZ=220;camera.fov=.91;scene.activeCamera=camera;
@@ -23,10 +23,10 @@ const server=http.createServer((req,res)=>{const u=new URL(req.url,'http://local
 (async()=>{await new Promise(r=>server.listen(0,'127.0.0.1',r));const base='http://127.0.0.1:'+server.address().port;const b=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE,headless:true,args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--disable-dev-shm-usage']});try{
  for(const mode of [{id:'desktop',viewport:{width:1100,height:760},hasTouch:false,isMobile:false,deviceScaleFactor:1},{id:'compact',viewport:{width:390,height:844},hasTouch:true,isMobile:true,deviceScaleFactor:1}]){
   if(process.env.QA_MODE&&process.env.QA_MODE!==mode.id)continue;
-  for(const enhanced of [false,true]){
+  for(const enhanced of (process.env.QA_ENHANCED_ONLY==='1'?[true]:[false,true])){
    const {id,...options}=mode,p=await b.newPage(options);p.setDefaultTimeout(180000);const errors=[];p.on('pageerror',e=>errors.push(e.message));
    await p.route('**/*',r=>r.request().url().startsWith(base)?r.continue():r.abort());await p.goto(base+'/?enhanced='+Number(enhanced),{waitUntil:'domcontentloaded'});await p.waitForFunction(()=>window.ready);
-   for(const view of (process.env.QA_LANDMARKS==='1'?['emporium','walts','caseys']:id==='compact'?['emporium','walts','caseys']:['emporium','walts','caseys','harringtons','axis'])){
+   for(const view of (process.env.QA_VIEW?[process.env.QA_VIEW]:process.env.QA_LANDMARKS==='1'?['emporium','walts','caseys']:id==='compact'?['emporium','walts','caseys']:['emporium','walts','caseys','harringtons','axis'])){
     const shot=await p.evaluate(view=>window.qa.shot(view),view);assert(shot.gl);assert.equal(shot.meta.detailPass,enhanced?4:3);
     fs.writeFileSync(path.join(artifact,id+'-'+view+'-'+(enhanced?'after':'before')+'.png'),Buffer.from(shot.png,'base64'));console.log(id,enhanced,view,JSON.stringify(shot.meta.architecture));
    }

@@ -18,7 +18,7 @@ function metrics(){
  for(const t of scene.textures){const I=t.getInternalTexture?.()||t;if(textureSet.has(I))continue;textureSet.add(I);let size=t.getSize?.()||{width:0,height:0};
   // NullEngine may not decode static WebP; use the known exact 256px compact
   // art dimensions rather than pretending these GPU bytes are zero.
-  const url=t.url||t.name||'',isArt=/\/art\/(court-setts-compact|green-crown|pink-crown|pink-blossoms-compact)\.webp/.test(url);
+  const url=t.url||t.name||'',isArt=/\/art\/(court-setts-compact|green-crown|pink-crown|green-leaves-compact|pink-blossoms-compact)\.webp/.test(url);
   if(isArt){const key=url.split('/').pop().split('?')[0];if(textureKeys.has(key))continue;textureKeys.add(key);staticBytes+=256*256*4;continue;}
   bytes+=(size.width||0)*(size.height||0)*(t._texture?.generateMipMaps?4/3:1)*4;
  }

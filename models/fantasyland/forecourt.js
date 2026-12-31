@@ -7,7 +7,7 @@ import {fantasylandBounds,fantasylandCarousel,fantasylandBuildings,fantasylandBe
 import {smallWorldConnection} from '../small-world/layout.js?v=wide2';
 import {buildFantasylandCarousel} from './carrousel.js?v=phase2-light';
 import {createStorybookPaving,drawHoneyGlass} from './art-surfaces.js?v=vmkland1';
-import {createStorybookGardens} from './garden-art.js?v=vmkland1';
+import {createStorybookGardens} from './garden-art.js?v=visualrefresh3';
 import {buildSnowWhiteExterior} from '../snow-white/exterior.js?v=paris-memory1';
 import {fantasylandRenderProfile,virtualTexture,uploadTypedGeometry} from './render-profile.js?v=vmkland2';
 import {buildSevenDwarfsCottage} from './cottage-exterior.js?v=vmkland1';
@@ -62,7 +62,7 @@ export function buildFantasylandForecourt(scene,shadows,reduced=()=>false,option
  const B=BABYLON,root=new B.TransformNode('paris-fantasyland-forecourt',scene),profile=fantasylandRenderProfile(scene,options),compact=profile.compact;if(compact)shadows=null;
  const d=builder(scene,root,'fantasyland-',{stone:'#ad9e91',darkstone:'#79746b',castleAshlar:'#b5b3a7',castleCoping:'#d7c9b2',cream:'#e5d4ae',plaster:'#ebd3ad',gold:['#cbb06b',.30],iron:'#414b46',wood:'#63452e',walnut:'#3c2b25',lightwood:'#8f6c48',roof:'#3a625c',roof2:'#516e68',roof3:'#735341',redroof:'#814855',deepblue:'#365a72',dark:'#252e34',window:['#b89567',.18,.32],glow:['#e5b76a',.15,.33],leaf:'#467149',leaf2:'#648554',grass:'#6d9055',soil:'#725843',pink:'#ca9295',rose:'#b34b56',yellow:'#e2bb5f',ivory:'#fff1c8',purple:'#81708a'},profile);
  const {box,cylinder,sphere,rod,arch,ring,paint,plane,floor,surface}=d,PI=Math.PI;
- const garden=createStorybookGardens(scene,root,shadows,{compact,prefix:'court-storybook-gardens'});
+ const garden=createStorybookGardens(scene,root,shadows,{compact,prefix:'court-storybook-gardens',compactCrowns:true});
  let seed=419;const rnd=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};
  const tex=(name,draw)=>paint(name,512,512,draw).diffuseTexture;
  const stone=tex('limestone', (c,w,h)=>{c.fillStyle='#777c77';c.fillRect(0,0,w,h);for(let j=0;j<10;j++)for(let i=-1;i<6;i++){const x=i*85+(j%2)*42,y=j*51,l=Math.floor(177+rnd()*45);c.fillStyle='rgb('+l+','+(l-1)+','+(l-5)+')';c.fillRect(x+2,y+2,81,47);c.fillStyle='#f3e7d122';c.fillRect(x+3,y+3,79,2);c.fillStyle='#544f4329';c.fillRect(x+3,y+46,79,2);for(let k=0;k<10;k++){c.fillStyle='#716e5c15';c.fillRect(x+4+rnd()*76,y+5+rnd()*41,2+rnd()*3,1+rnd()*2);}}});

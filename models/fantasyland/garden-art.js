@@ -5,7 +5,7 @@ import {seeded,lampPoolMaterial} from './art-surfaces.js?v=vmkland1';
 import {botanicalTexture,botanicalSurfaceTexture} from './foliage-atlas.js?v=vmkland1';
 import {uploadTypedGeometry} from './render-profile.js?v=vmkland2';
 const PI=Math.PI,T=PI*2;
-export function createStorybookGardens(scene,parent,shadows,{compact=false,prefix='story-garden',seed=53193}={}){
+export function createStorybookGardens(scene,parent,shadows,{compact=false,prefix='story-garden',seed=53193,compactCrowns=false}={}){
  const B=BABYLON,V=B.Vector3,Q=B.Quaternion,R=seeded(seed),root=new B.TransformNode(prefix,scene);root.parent=parent;
  const colors={foliage:'#ffffff',blossom:'#ffffff',leafCard:'#ffffff',pinkCard:'#ffffff',flower:'#ffffff',bark:'#ffffff',stone:'#ffffff',soil:'#60503c',iron:'#263e32',gold:'#b98b4c',glass:'#f9cd73',bulb:'#ffe9ba'};
  const mats={},groups=new Map(),counts={trees:0,flowers:0,curbs:0,lamps:0},cache=new Map(),TEX=[];
@@ -19,7 +19,7 @@ export function createStorybookGardens(scene,parent,shadows,{compact=false,prefi
   if(k==='blossom'||k==='pinkCard')m.emissiveColor.set(.125,.068,.108);if(k==='foliage'||k==='leafCard')m.emissiveColor.set(.045,.066,.036);
   if(k==='glass')m.emissiveColor.set(.81,.47,.14);if(k==='bulb'){m.emissiveColor.set(1,.76,.35);m.disableLighting=true;}
  }
- for(const [key,kind,offset] of (compact?[['pinkCard','blossom',731]]:[['leafCard','foliage',219],['pinkCard','blossom',731]])){const m=mats[key],t=botanicalTexture(scene,prefix+'-'+key+'-botanical',compact,kind,seed+offset,tex=>{m.diffuseTexture=tex;TEX.push(tex);});m.diffuseTexture=t;m.useAlphaFromDiffuseTexture=true;m.transparencyMode=B.Material.MATERIAL_ALPHATEST;m.alphaCutOff=.24;m.backFaceCulling=false;m.twoSidedLighting=true;TEX.push(t);}
+ for(const [key,kind,offset] of (compact&&!compactCrowns?[['pinkCard','blossom',731]]:[['leafCard','foliage',219],['pinkCard','blossom',731]])){const m=mats[key],t=botanicalTexture(scene,prefix+'-'+key+'-botanical',compact,kind,seed+offset,tex=>{m.diffuseTexture=tex;TEX.push(tex);});m.diffuseTexture=t;m.useAlphaFromDiffuseTexture=true;m.transparencyMode=B.Material.MATERIAL_ALPHATEST;m.alphaCutOff=.24;m.backFaceCulling=false;m.twoSidedLighting=true;TEX.push(t);}
  for(const [key,kind] of [['foliage','foliage'],['blossom','blossom']]){const m=mats[key],t=botanicalSurfaceTexture(scene,prefix+'-solid-'+key,compact,kind,tex=>{m.diffuseTexture=tex;TEX.push(tex);});m.diffuseTexture=t;m.diffuseColor.set(1,1,1);if(compact){t.uScale=2;t.vScale=1.4;}TEX.push(t);}
  mats.soil.backFaceCulling=false;
  const card=B.VertexData.CreatePlane({size:1}),compactCrown=B.VertexData.CreateSphere({diameter:2,segments:2});
@@ -45,7 +45,7 @@ export function createStorybookGardens(scene,parent,shadows,{compact=false,prefi
  function cyl(k,x,y,z,r,h,top=1,segments=12,hex='#ffffff',sx=1,sz=1){const id=segments+'/'+top;if(!cache.has(id))cache.set(id,B.VertexData.CreateCylinder({height:1,diameterTop:top,diameterBottom:1,tessellation:segments}));append(k,cache.get(id),x,y,z,r*2*sx,h,r*2*sz,identity,hex,.06);}
  function tapered(k,a,b,r0,r1,hex='#ffffff',seg=7){const A=V.FromArray(a),D=V.FromArray(b).subtract(A),L=D.length();if(L<.003||r0<.003)return;const C=A.add(D.scale(.5)),ratio=Math.round(r1/r0*20)/20,id=seg+'/'+ratio;if(!cache.has(id))cache.set(id,B.VertexData.CreateCylinder({height:1,diameterTop:ratio,diameterBottom:1,tessellation:seg}));append(k,cache.get(id),C.x,C.y,C.z,r0*2,L,r0*2,Q.FromUnitVectorsToRef(V.Up(),D.normalize(),new Q()),hex,.09);}
  function lobe(k,x,y,z,rx,ry,rz,hex,detail=false){const tex=k==='foliage'||k==='blossom',rot=Q.RotationYawPitchRoll(R()*T,(R()-.5)*.20,(R()-.5)*.20);if(canInstance&&tex){crownInstance(k,x,y,z,rx,ry,rz,rot);return;}append(k,compact?compactCrown:detail?icoDetail:ico,x,y,z,rx,ry,rz,rot,tex?(compact?'#f8f8f1':'#dce4d3'):hex,tex?.08:.12,compact?(k==='blossom'?.066:.047):.035);}
- function foliageCard(kind,x,y,z,w,h,yaw,pitch=0,roll=0,tint='#ffffff'){if(compact&&kind!=='pinkCard')return;append(kind,card,x,y,z,w,h,1,Q.RotationYawPitchRoll(yaw,pitch,roll),tint,.02);}
+ function foliageCard(kind,x,y,z,w,h,yaw,pitch=0,roll=0,tint='#ffffff',allowCompact=false){if(compact&&kind!=='pinkCard'&&!allowCompact)return;append(kind,card,x,y,z,w,h,1,Q.RotationYawPitchRoll(yaw,pitch,roll),tint,.02);}
  const ball=(k,x,y,z,rx,ry,rz,hex='#ffffff')=>append(k,sphere,x,y,z,2*rx,2*ry,2*rz,identity,hex,.03);
  // A narrow sculpted petal and pointed leaf, surface normals computed once.
  function leafShape(petalShape=false){
@@ -76,13 +76,24 @@ export function createStorybookGardens(scene,parent,shadows,{compact=false,prefi
  // A graceful branched trunk with variations and compound canopy lobes;
  // low-poly sculpted mass works from gameplay distance and stays airy above
  // the player's head. Flowering cherry/plum trees invoke VMK's lush pinks.
+ function compactTreeCrown(key,x,y,z,rx,ry,rz,angle,pink){
+  if(!compactCrowns){lobe(key,x,y,z,rx,ry,rz,'#ffffff');return;}
+  // Keep a truly solid shaded center for depth, with crossed translucent
+  // leaf silhouettes breaking the low-poly outer profile. No extra random
+  // draws or moving tree positions, and the compact atlas is shared.
+  lobe(key,x,y,z,rx*.76,ry*.79,rz*.77,'#ffffff');
+  const cardKey=pink?'pinkCard':'leafCard',tint=pink?'#fff2f7':'#ecf3df';
+  for(let j=0;j<2;j++){const a=angle+j*PI*.5,r=.05*(j?1:-1);
+   foliageCard(cardKey,x+rx*r*Math.cos(a),y+ry*.04,z+rz*r*Math.sin(a),Math.max(rx,rz)*2.05,ry*2.18,a,(j?-.17:.13),r,tint,true);
+  }
+ }
  function tree(x,z,base,height,{pink=false,width=height*.38,boundary=false}={}){
   counts.trees++;
   if(compact){
    const tr=height*.045,bx=(R()-.5)*width*.20,bz=(R()-.5)*width*.20,Y=base+height*.59,key=pink?'blossom':'foliage';
    tapered('bark',[x,base,z],[x+bx,base+height*.36,z+bz],tr*1.18,tr*.78,barkColors[1],6);tapered('bark',[x+bx,base+height*.36,z+bz],[x+bx*.55,Y,z+bz*.55],tr*.78,tr*.30,barkColors[2],5);
-   const N=boundary?2:4;for(let j=0;j<N;j++){const a=j*T/N+R()*.26,r=width*(.38+.10*R()),X=x+Math.cos(a)*width*.48,Z=z+Math.sin(a)*width*.48,yy=base+height*(.73+.08*R());tapered('bark',[x+bx,base+height*.42,z+bz],[X,yy-height*.13,Z],tr*.42,tr*.08,barkColors[2],5);lobe(key,X,yy,Z,r,height*.19,r*.91,'#ffffff');}
-   lobe(key,x+bx*.5,base+height*.87,z+bz*.5,width*.54,height*.19,width*.49,'#ffffff');
+   const N=boundary?2:4;for(let j=0;j<N;j++){const a=j*T/N+R()*.26,r=width*(.38+.10*R()),X=x+Math.cos(a)*width*.48,Z=z+Math.sin(a)*width*.48,yy=base+height*(.73+.08*R());tapered('bark',[x+bx,base+height*.42,z+bz],[X,yy-height*.13,Z],tr*.42,tr*.08,barkColors[2],5);compactTreeCrown(key,X,yy,Z,r,height*.19,r*.91,a,pink);}
+   compactTreeCrown(key,x+bx*.5,base+height*.87,z+bz*.5,width*.54,height*.19,width*.49,Math.PI*.23,pink);
    return;
   }
   const T0=[x,base,z],bendX=(R()-.5)*width*.28,bendZ=(R()-.5)*width*.28;
@@ -185,7 +196,7 @@ export function createStorybookGardens(scene,parent,shadows,{compact=false,prefi
     // Only solid trunks and larger manageable canopy batches cast shadows;
     // flower geometry uses its baked sculpted colour and contact silhouettes.
     if(['bark','foliage','blossom'].includes(g.key)&&!compact)shadows?.addShadowCaster(m);
-  }groups.clear();cache.clear();root.metadata={authored:true,component:'storybook-gardens',compact,vertices,triangles,meshes,instanceCount,...counts};
+  }groups.clear();cache.clear();root.metadata={authored:true,component:'storybook-gardens',compact,compactCrowns:compact&&compactCrowns,vertices,triangles,meshes,instanceCount,...counts};
   root.onDisposeObservable.addOnce(()=>{for(const m of Object.values(mats))m.dispose(false,false);glowPool?.dispose(false,false);shadeMat?.dispose(false,false);for(const t of TEX)t.dispose();});return root;
  }
  return {root,ovalBed,islandBed,tree,topiary,woodland,hedge,boundaryHedge,flower,lamp,finish};

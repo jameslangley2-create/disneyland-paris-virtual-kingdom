@@ -1,6 +1,6 @@
 import {installBespokeAsset} from "../bespoke/assets.js?v=station3";
 import {streetUrns,buildStreetAtmosphere} from "./street-atmosphere.js?v=1";
-import {streetTrees,buildStreetGreenery} from "./street-greenery.js?v=streetcolor1";
+import {streetTrees,buildStreetGreenery} from "./street-greenery.js?v=visualrefresh3";
 import {makeDetailTextures,buildStreetContactShading,buildLampContactShading} from "./surface-detail.js?v=streetcolor1";
 // Shared compressed Main Street coordinates, Paris-oriented. The park guest
 // walks towards -Z, so west/visitor-left is +X. Dimensions are game scale,
@@ -10,7 +10,7 @@ export const streetCross={minZ:-20,maxZ:-14};
 export const streetLamps=[-1,1].flatMap(side=>[-24,-34,-44].map(z=>({x:side*9.9,z,r:.30})));
 const streetSolid=[...streetLamps,...streetTrees,...streetUrns];
 export const streetGroundBlocks=(x,z,pad=.34)=>streetSolid.some(b=>Math.hypot(x-b.x,z-b.z)<b.r+pad);
-export function buildMainStreetGround(scene,paving,shadows,reducedMotion=()=>false){
+export function buildMainStreetGround(scene,paving,shadows,reducedMotion=()=>false,{detailedCrowns=false}={}){
  const B=BABYLON,root=new B.TransformNode('paris-main-street-ground',scene),mats={};
  function color(name,hex){const m=new B.StandardMaterial('ms-ground-'+name,scene);m.diffuseColor=B.Color3.FromHexString(hex);m.specularColor.set(.05,.05,.05);return m;}
  mats.iron=color('iron','#2d524e');mats.brass=color('brass','#b79a58');mats.lamp=color('lamp','#ffdc91');mats.lamp.emissiveColor.set(.48,.31,.11);mats.road=color('road','#ae9990');mats.kerb=color('kerb','#b8a38c');mats.rail=color('rail','#655753');mats.sleeper=color('sleeper','#806c61');mats.drain=color('drain','#55534a');mats.limestone=color('limestone','#c7b49a');mats.inlay=color('inlay','#8d7362');mats.cover=color('cover','#766d5c');
@@ -86,7 +86,7 @@ export function buildMainStreetGround(scene,paving,shadows,reducedMotion=()=>fal
  ground('ms-central-plaza',0,street.plazaZ,street.plazaHalfW*2,street.plazaHalfD*2,paving,.10);
  ground('ms-castle-approach',0,-69,20,6,paving,.10);
  buildStreetContactShading(scene,root,street);buildLampContactShading(scene,root,[...streetLamps,...streetTrees]);
- const greenery=buildStreetGreenery(scene,root,streetLamps,compact);
+ const greenery=buildStreetGreenery(scene,root,streetLamps,compact,{detailedCrowns});
  const atmosphere=buildStreetAtmosphere(scene,root,streetLamps,compact,reducedMotion);
  root.metadata={detailPass:5,greenery,atmosphere,flushStreetDressing:true,streetLampCount:streetLamps.length,authoredPavers:true,contactShading:true};
  return root;
