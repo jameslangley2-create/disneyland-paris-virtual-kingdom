@@ -7,7 +7,7 @@ const PI=Math.PI,TAU=PI*2;
 
 function meshKit(scene,root,compact,characterOnly=false,lowMemory=compact){
  const B=BABYLON,V=B.Vector3,Q=B.Quaternion,groups=new Map(),cache=new Map(),materials={},zero=Q.Identity();
- const palette={ashlar:'#d3d0c4',ashlarDark:'#b0aaa0',block:'#c8c1b3',trim:'#e9e2cf',ivory:'#f2e9d2',plaster:'#fff1d8',oak:'#c28d56',oakLight:'#d9a66b',oakDark:'#805b38',roof:'#6b9287',roofLight:'#79a697',roofDeep:'#50766b',iron:'#564a41',gold:'#c3a066',lamp:['#edc69a',.45,.42],blueGlass:['#4a92a7',.30,.11],dark:'#2d2a2b',window:'#474c50',leads:'#8a806f',curtain:'#64404e',stoneShadow:'#9b948a',sign:'#d9c8a8',queenBlack:'#242532',queenPurple:'#58356d',queenWhite:'#f6ecdb',queenSkin:'#e9bfab',queenLip:'#aa3950',queenBrow:'#28232b',queenGold:'#e6ba5a'};
+ const palette={ashlar:'#d3d0c4',ashlarDark:'#b0aaa0',block:'#c8c1b3',trim:'#e9e2cf',ivory:'#f2e9d2',plaster:'#fff1d8',oak:'#c28d56',oakLight:'#d9a66b',oakDark:'#805b38',roof:'#6b9287',roofLight:'#79a697',roofDeep:'#50766b',iron:'#564a41',gold:'#c3a066',lamp:['#ffcf91',.24,.76],blueGlass:['#5ba5ba',.24,.35],entryVault:['#b0a187',.06,.11],entryJamb:['#b49c7f',.06,.075],dark:'#2d2a2b',window:'#474c50',leads:'#8a806f',curtain:'#64404e',stoneShadow:'#9b948a',sign:'#d9c8a8',queenBlack:'#242532',queenPurple:'#58356d',queenWhite:['#f6ecdb',.08,.16],queenSkin:['#e9bfab',.08,.17],queenLip:'#aa3950',queenBrow:'#28232b',queenGold:['#e6ba5a',.16,.23]};
  for(const [key,val] of Object.entries(palette)){if(characterOnly!==key.startsWith('queen'))continue;const [hex,spec=.08,em=0]=Array.isArray(val)?val:[val],m=materials[key]=new B.StandardMaterial('snow-paris-'+key,scene);m.diffuseColor=B.Color3.FromHexString(hex);m.specularColor.set(spec,spec,spec);m.specularPower=48;m.backFaceCulling=false;if(em)m.emissiveColor=m.diffuseColor.scale(em);}
  const unit=B.VertexData.CreateBox({size:1}),orb=B.VertexData.CreateIcoSphere({radius:.5,subdivisions:characterOnly?(lowMemory?1:compact?2:3):compact?1:2,flat:false});
  const p=new V(),n=new V(),out=new V(),rot=new B.Matrix();
@@ -19,8 +19,8 @@ function meshKit(scene,root,compact,characterOnly=false,lowMemory=compact){
   for(let j=0;j<src.positions.length;j+=3){
    p.set(src.positions[j]*sx,src.positions[j+1]*sy,src.positions[j+2]*sz);V.TransformCoordinatesToRef(p,m,out);const X=out.x+u,Y=out.y+y,Z=out.z-depth;b.p.push(X,Y,Z);
    n.set(src.normals[j]/sx,src.normals[j+1]/sy,src.normals[j+2]/sz);V.TransformNormalToRef(n,m,out);out.normalize();b.n.push(out.x,out.y,out.z);
-   if(['ashlar','ashlarDark','block','stoneShadow','plaster','oak','oakLight','oakDark'].includes(k)){
-    const stone=k==='ashlar'||k==='ashlarDark'||k==='block'||k==='stoneShadow',ux=stone?2.5:k==='plaster'?1.8:.80,vy=stone?2.15:k==='plaster'?1.8:2.8;
+   if(['ashlar','ashlarDark','block','stoneShadow','entryVault','entryJamb','plaster','oak','oakLight','oakDark'].includes(k)){
+    const stone=k==='ashlar'||k==='ashlarDark'||k==='block'||k==='stoneShadow'||k==='entryVault'||k==='entryJamb',ux=stone?2.5:k==='plaster'?1.8:.80,vy=stone?2.15:k==='plaster'?1.8:2.8;
     b.uv.push((Math.abs(out.x)>.6?Z:X)/ux,(Math.abs(out.y)>.65?Z:Y)/vy);
    }else b.uv.push(src.uvs?.[j/3*2]??0,src.uvs?.[j/3*2+1]??0);
   }for(const i of src.indices)b.i.push(start+i);
@@ -63,7 +63,7 @@ function meshKit(scene,root,compact,characterOnly=false,lowMemory=compact){
     c.strokeStyle='rgba(54,51,47,.27)';c.beginPath();c.moveTo(...corners[2]);c.lineTo(...corners[3]);c.stroke();c.restore();x+=w;
   }}
  },'#b7b2a5');
- for(const key of ['ashlar','ashlarDark','block','stoneShadow'])if(rough.diffuseTexture)materials[key].diffuseTexture=rough.diffuseTexture;
+ for(const key of ['ashlar','ashlarDark','block','stoneShadow','entryVault','entryJamb'])if(rough.diffuseTexture)materials[key].diffuseTexture=rough.diffuseTexture;
  const mortar=paint('limed-plaster',256,256,(c,W,H)=>{c.fillStyle='#fff1da';c.fillRect(0,0,W,H);for(let i=0;i<3700;i++){c.fillStyle=i%2?'#fff4d522':'#917e6420';c.fillRect(rnd()*W,rnd()*H,1+rnd()*3,1+rnd()*3);}},'#e9dcc2');
  if(mortar.diffuseTexture)materials.plaster.diffuseTexture=mortar.diffuseTexture;
  const timber=paint('oak-grain',256,512,(c,W,H)=>{
@@ -140,13 +140,27 @@ export function buildSnowWhiteExterior(scene,parent,shadows=null,{nearby=null,re
  // True recessed stone arches. Polygonal voussoirs, inner vault cheeks
  // and a dark setback wall rather than a rectangular black decal.
  const n=compact?12:18;
- function roundArch(u,spring,r,outer,d,top,backDepth=.86,shade='ashlar'){
+ // The real recessed vault is unchanged. Two small, matte baked surfaces
+ // describe amber practical light falling off into the closed scenic depth;
+ // no dynamic lights, shadow maps, bloom or new walkable space.
+ const passageMat=paint('entrance-amber-depth',128,128,(c,W,H)=>{
+  const glow=c.createRadialGradient(W*.50,H*.11,W*.035,W*.50,H*.11,W*.96);
+  glow.addColorStop(0,'#9d7952');glow.addColorStop(.30,'#65503c');glow.addColorStop(.75,'#413329');glow.addColorStop(1,'#302725');c.fillStyle=glow;c.fillRect(0,0,W,H);
+  // Dim rear stonework fades at the threshold; a darker arch inside this
+  // actual geometric recess suggests the unlit corridor beyond.
+  for(let j=0;j<8;j++){let y=H*j/8;c.strokeStyle='rgba(31,25,24,.35)';c.lineWidth=.65;c.beginPath();c.moveTo(0,y);c.lineTo(W,y);c.stroke();
+   for(let k=-1;k<5;k++){let x=(k+(j%2)*.5)*W/4;c.beginPath();c.moveTo(x,y);c.lineTo(x,y+H/8);c.stroke();}}
+  const dusk=c.createLinearGradient(0,H*.23,0,H);dusk.addColorStop(0,'#534031');dusk.addColorStop(.38,'#332923');dusk.addColorStop(1,'#211c1d');c.fillStyle=dusk;
+  c.beginPath();c.moveTo(W*.18,H);c.lineTo(W*.18,H*.55);c.quadraticCurveTo(W*.18,H*.32,W*.50,H*.21);c.quadraticCurveTo(W*.82,H*.32,W*.82,H*.55);c.lineTo(W*.82,H);c.closePath();c.fill();
+ },'#45362b',.025);
+ if(passageMat.diffuseTexture)passageMat.emissiveTexture=passageMat.diffuseTexture;passageMat.emissiveColor.set(.20,.16,.11);
+ function roundArch(u,spring,r,outer,d,top,backDepth=.86,shade='ashlar',litEntry=false){
   const ap=(t,R,D)=>[u+R*Math.cos(t),spring+R*Math.sin(t),D];
   for(let i=0;i<n;i++){
    const a=i*PI/n,b=(i+1)*PI/n,A=ap(a,r,d),D=ap(b,r,d),O=ap(a,outer,d),P=ap(b,outer,d);
    poly(i%3===0?'block':shade,[A,D,P,O]);
    poly(shade,[O,P,[P[0],top,d],[O[0],top,d]]);
-   poly('ashlarDark',[A,ap(a,r,d+backDepth),ap(b,r,d+backDepth),D]);
+   poly(litEntry?'entryVault':'ashlarDark',[A,ap(a,r,d+backDepth),ap(b,r,d+backDepth),D]);
    rod('trim',A,D,.041,5);
    // Inset short mortar marks articulate the wedge without heavy mesh.
    if(i%2===0)rod('stoneShadow',[A[0],A[1],d-.013],[O[0],O[1],d-.013],.023,5);
@@ -154,17 +168,17 @@ export function buildSnowWhiteExterior(scene,parent,shadows=null,{nearby=null,re
   // Recessed shadow field, solid structural jambs and lintel.
   const P=[[u-r,.15,d+backDepth],[u+r,.15,d+backDepth]];
   for(let j=0;j<=n;j++){const a=j*PI/n;P.push([u+r*Math.cos(a),spring+r*Math.sin(a),d+backDepth]);}
-  poly('dark',P);
+  if(litEntry)poly('entrance-amber-depth',P,P.map(([x,y])=>[(x-u+r)/(2*r),(y-.15)/(spring+r-.15)]));else poly('dark',P);
   for(const side of [-1,1]){
    const x=u+side*(r+outer)*.5;
-   box(shade,x,spring*.5,d+backDepth*.49,outer-r,spring,backDepth+.02);
+   box(litEntry?'entryJamb':shade,x,spring*.5,d+backDepth*.49,outer-r,spring,backDepth+.02);
    box('block',x,.15,d+.035,outer-r+.09,.26,.21);
    box('trim',x,spring-.08,d+.025,outer-r+.13,.18,.22);
   }
  }
  // Central tower masonry surrounds the original narrow, shadowed entry.
  const gateSpring=2.62,gateR=1.69,gateOuter=2.13,gateTop=5.57;
- roundArch(u0,gateSpring,gateR,gateOuter,.025,gateTop,1.04);
+ roundArch(u0,gateSpring,gateR,gateOuter,.025,gateTop,1.04,'ashlar',true);
  box('ashlar',u0-2.46,2.82,.57,.66,5.62,1.10);
  box('ashlar',u0+2.46,2.82,.57,.66,5.62,1.10);
  // Irregular shallow masonry stones are modeled in relief at the
@@ -189,6 +203,7 @@ export function buildSnowWhiteExterior(scene,parent,shadows=null,{nearby=null,re
  box('block',u0,.095,.53,3.22,.16,1.06);
  rod('iron',[u0,4.14,.73],[u0,3.70,.73],.027,5);
  cyl('iron',u0,3.69,.73,.17,.13,8,.64);cyl('lamp',u0,3.44,.73,.135,.37,8,.70);cyl('iron',u0,3.20,.73,.13,.10,8,.84);
+ for(let j=0;j<6;j++){const a=j*TAU/6,x=u0+.137*Math.cos(a),z=.73+.137*Math.sin(a);rod('iron',[x,3.27,z],[x,3.61,z],.012,5);}
  // Gallery arcade on the LEFT when facing the actual facade. Round grey
  // stone bays connected by twisted white columns and a crenellated course.
  for(const u of [4.12,6.78])roundArch(u,2.15,1.11,1.35,.10,4.27,.82);
@@ -215,19 +230,26 @@ export function buildSnowWhiteExterior(scene,parent,shadows=null,{nearby=null,re
  // The carved stone title follows the arch, rather than a rectangular
  // marquee. This font is rendered from original procedural geometry/text.
  const inR=1.81,outR=2.48,titleZ=-.11,spring=gateSpring+.03;
- const titleMat=paint('carved-title',1024,540,(c,W,H)=>{
-  c.fillStyle='#c3b39d';c.fillRect(0,0,W,H);for(let i=0;i<2400;i++){c.fillStyle=i%3?'#f5e4c621':'#796a5620';c.fillRect(k.rnd()*W,k.rnd()*H,1+k.rnd()*4,1+k.rnd()*3);}
-  const cx=W/2,cy=H-8,outer=W*.495,R=outer*(inR/outR),rr=(outer+R)/2;
-  for(const [r,color,lw] of [[outer-8,'#665947',7],[outer-19,'#eee0c4',6],[R+8,'#6b5948',5],[R+16,'#e8d5b4',3]]){c.strokeStyle=color;c.lineWidth=lw;c.beginPath();c.arc(cx,cy,r,PI,TAU);c.stroke();}
-  c.font='bold 52px Georgia';c.textAlign='center';c.textBaseline='middle';const letters=[...'Blanche-Neige et les Sept Nains'],widths=letters.map(x=>c.measureText(x).width+2.2),total=widths.reduce((a,b)=>a+b,0),ratio=Math.min(1,(rr*2.54)/total);let along=-total*ratio/2;
-  for(let i=0;i<letters.length;i++){const advance=widths[i]*ratio,a=-PI/2+(along+advance/2)/rr;c.save();c.translate(cx+rr*Math.cos(a),cy+rr*Math.sin(a));c.rotate(a+PI/2);c.lineWidth=2.1;c.strokeStyle='#8b6840';c.strokeText(letters[i],0,1);c.fillStyle='#f1c778';c.fillText(letters[i],0,0);c.restore();along+=advance;}
-  // Small scroll terminals, deliberately original carved ornament.
-  for(const theta of [PI+.13,TAU-.13]){
-   const X=cx+rr*Math.cos(theta),Y=cy+rr*Math.sin(theta);c.strokeStyle='#8e795b';c.lineWidth=4;c.beginPath();c.arc(X,Y,20,0,TAU);c.stroke();for(let j=0;j<4;j++){const a=j*PI/2;c.beginPath();c.ellipse(X+Math.cos(a)*12,Y+Math.sin(a)*12,9,5,a,0,TAU);c.stroke();}
-  }
- },'#d0bda0');
+ // Arc-length UVs use the entire narrow horizontal atlas for lettering
+ // rather than squeezing it into a small fraction of a square texture.
+ // A matching black-background emissive mask lifts only the gilded letters
+ // under blue-hour lighting; the weathered stone band never glows.
+ function titleLetters(c,W,H,emission=false){
+  const text='Blanche-Neige et les Sept Nains';c.save();c.font='bold 80px Georgia';c.textAlign='center';c.textBaseline='middle';c.translate(W*.5,H*.53);c.scale(Math.min(1,W*.86/Math.max(1,c.measureText(text).width)),1);
+  if(!emission){c.lineJoin='round';c.lineWidth=6;c.strokeStyle='#4f3926';c.strokeText(text,0,1.8);}
+  const gold=c.createLinearGradient(0,-39,0,34);gold.addColorStop(0,emission?'#ffd49a':'#fff0c7');gold.addColorStop(.56,emission?'#f4b64f':'#f5d27d');gold.addColorStop(1,emission?'#bd782f':'#ad7438');c.fillStyle=gold;c.fillText(text,0,0);c.restore();
+ }
+ const titleMat=paint('carved-title',1024,128,(c,W,H)=>{
+  const stone=c.createLinearGradient(0,0,0,H);stone.addColorStop(0,'#c9b79b');stone.addColorStop(.15,'#9c8970');stone.addColorStop(.50,'#a18d70');stone.addColorStop(.86,'#947f64');stone.addColorStop(1,'#cbb79a');c.fillStyle=stone;c.fillRect(0,0,W,H);
+  for(let i=0;i<2400;i++){c.fillStyle=i%3?'#f5e4c625':'#796a5627';c.fillRect(k.rnd()*W,k.rnd()*H,1+k.rnd()*4,1+k.rnd()*3);}
+  for(const [y,color,lw] of [[5,'#6c5b46',5],[14,'#e7d7b9',5],[H-5,'#6b5948',5],[H-15,'#e8d5b4',3]]){c.strokeStyle=color;c.lineWidth=lw;c.beginPath();c.moveTo(0,y);c.lineTo(W,y);c.stroke();}
+  titleLetters(c,W,H);
+  for(const x of [W*.026,W*.974]){c.strokeStyle='#75634b';c.lineWidth=3;c.beginPath();c.arc(x,H*.5,15,0,TAU);c.stroke();for(let i=0;i<4;i++){const a=i*TAU/4;c.beginPath();c.ellipse(x+Math.cos(a)*12,H*.5+Math.sin(a)*12,7,4,a,0,TAU);c.stroke();}}
+ },'#c3ac8b',.025);
+ const letterGlow=paint('carved-title-letter-mask',1024,128,(c,W,H)=>{c.fillStyle='#000000';c.fillRect(0,0,W,H);titleLetters(c,W,H,true);},'#000000',0);
+ if(letterGlow.diffuseTexture){titleMat.emissiveTexture=letterGlow.diffuseTexture;titleMat.emissiveColor.set(.66,.52,.34);}
  function titlePoint(theta,r,d){return [u0+r*Math.cos(theta),spring+r*Math.sin(theta),d];}
- const uv=([u,y])=>[(outR-(u-u0))/(2*outR),(y-spring)/outR*.965+.018];
+ const uv=([u,y])=>[Math.max(.001,Math.min(.999,Math.atan2(y-spring,u-u0)/PI)),Math.max(.002,Math.min(.998,(Math.hypot(u-u0,y-spring)-inR)/(outR-inR)))];
  for(let i=0;i<n*2;i++){const a=i*PI/(n*2),b=(i+1)*PI/(n*2),P=[titlePoint(a,inR,titleZ),titlePoint(b,inR,titleZ),titlePoint(b,outR,titleZ),titlePoint(a,outR,titleZ)];
   poly('carved-title',P,P.map(uv));poly('trim',[P[2],P[3],titlePoint(a,outR,-.01),titlePoint(b,outR,-.01)]);rod('trim',P[2],P[3],.049,6);
  }
@@ -287,7 +309,16 @@ export function buildSnowWhiteExterior(scene,parent,shadows=null,{nearby=null,re
  function ltop(u,r,spring,rise,N=12){const pts=[];for(let j=0;j<=N;j++){const a=(PI/3)*j/N;pts.push([u-r+2*r*Math.cos(a),spring+rise*Math.sin(a)/(.8660254)]);}for(let j=N-1;j>=0;j--){const a=(PI/3)*j/N;pts.push([u+r-2*r*Math.cos(a),spring+rise*Math.sin(a)/(.8660254)]);}return pts;}
  const windowTop=ltop(u0,windowR,windowSpring,windowRise,compact?10:15);
  const pointed=[[u0-windowR,windowBottom,windowFront+.48],[u0+windowR,windowBottom,windowFront+.48],[u0+windowR,windowSpring,windowFront+.48],...windowTop.slice(1).map(p=>[...p,windowFront+.48])];
- poly('dark',pointed);
+ // Candle-like burgundy/amber falloff lies behind the original leaded
+ // glass, curtains and moving Queen. The chamber remains dark when empty.
+ const chamber=paint('queen-chamber-amber',128,256,(c,W,H)=>{
+  const g=c.createRadialGradient(W*.52,H*.62,W*.035,W*.50,H*.57,H*.64);
+  g.addColorStop(0,'#987045');g.addColorStop(.22,'#72503d');g.addColorStop(.51,'#4b3034');g.addColorStop(1,'#211c28');
+  c.fillStyle=g;c.fillRect(0,0,W,H);
+  for(let i=0;i<9;i++){const x=(i+.5)*W/9;c.fillStyle=i%2?'rgba(30,19,27,.14)':'rgba(186,126,67,.045)';c.fillRect(x,H*.04,W*.045,H*.92);}
+ },'#49372e',.015);
+ if(chamber.diffuseTexture)chamber.emissiveTexture=chamber.diffuseTexture;chamber.emissiveColor.set(.24,.19,.14);
+ poly('queen-chamber-amber',pointed,pointed.map(([x,y])=>[(x-u0+windowR)/(2*windowR),(y-windowBottom)/(windowSpring+windowRise-windowBottom)]));
  for(const s of [-1,1]){
   box('oakDark',u0+s*1.19,(windowBottom+windowSpring)/2,windowFront+.05,.28,windowSpring-windowBottom+.05,.32);
   twistColumn(u0+s*1.19,windowFront-.01,windowBottom-.07,2.59,.16,3.2);
@@ -431,6 +462,6 @@ export function buildSnowWhiteExterior(scene,parent,shadows=null,{nearby=null,re
   for(const t of ownTextures)if(scene.textures.includes(t))t.dispose();
  });
  if(!compact)for(const m of root.getChildMeshes())if(m.parent===root&&/ashlar|roof|oak|block/.test(m.name))shadows?.addShadowCaster(m);
- root.metadata={compact,lowMemory,authored:true,parisSnowWhite:true,actualBlueprint:true,queenWindow:true,queenPeek:(t,near=true,reduce=false)=>{seconds=t;lastNear=near;return apply(t,near,reduce);},queenNode:Q,queenMetrics,...architecture};
+ root.metadata={compact,lowMemory,authored:true,parisSnowWhite:true,actualBlueprint:true,queenWindow:true,practicalLighting:'baked-amber-arc-title',queenPeek:(t,near=true,reduce=false)=>{seconds=t;lastNear=near;return apply(t,near,reduce);},queenNode:Q,queenMetrics,...architecture};
  return root;
 }

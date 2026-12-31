@@ -123,3 +123,7 @@ music are not changed. Use `tests/snow-white-hero-visual.cjs` with
 WebGL and measure geometry, decoded texture estimates, route poses and cleanup.
 
 Actual compact WebGL review confirmed more continuous fractured mine scenery and carved cottage detail. The bridge faces now use separate planar dressed-face vertices and outward normals on the bevels to avoid false concavity under stage lights. The haunted-forest ceiling retains its restrained nocturnal palette, with a slightly more legible mirror-free bark rim at the actual first approach.
+
+## Blue-hour exterior readability pass
+
+The authentic curved Blanche-Neige attraction title keeps its original stone shape and French lettering. Arc-length atlas coordinates sharpen the gilded words, and a separate small letter-only emissive mask makes the entrance readable without lighting the whole plaque. The actual recessed arch and original walk-up ride trigger stay unchanged; a matte amber vault/backdrop and lantern materials suggest the practical interior light. The leaded Queen window has a restrained baked chamber glow, while the existing Queen cameo timing, reduced motion and visibility conditions remain unchanged. No dynamic lights or extra shadows were added. All new textures remain 256 px or less on compact devices.
