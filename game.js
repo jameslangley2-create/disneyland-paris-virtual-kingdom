@@ -2310,7 +2310,12 @@ function openFireworks(){
   onOpen:()=>{releaseAllControls();jumpQueued=false;heading=null;verticalVelocity=0;multiplayer?.update({visible:false});el("game-shell").classList.add("fireworks-open");fireworksInert=[...el("game-shell").children].filter(n=>!n.classList.contains("vk-fireworks")&&!n.inert);for(const n of fireworksInert)n.inert=true;},
   onClose:()=>{fireworksPortraitCache?.clear();socialUI?.setRooftopHost?.(null);for(const n of fireworksInert)n.inert=false;fireworksInert=[];el("game-shell").classList.remove("fireworks-open");releaseAllControls();jumpQueued=false;if(world.castleTour?.active==="gallery")world.player.position.set(fireworksGalleryReturn.x,castleGalleryFloorY(fireworksGalleryReturn.x,fireworksGalleryReturn.z),fireworksGalleryReturn.z);canvas.focus({preventScroll:true});}
  });
- fireworksUI.open();fireworksPortraitCache?.prepare([state.avatar]);
+ fireworksUI.open();
+ // The entrance click/key is a fresh user gesture. Prime the newly selected
+ // lobby track here rather than waiting for the next render frame (mobile
+ // browsers may reject a new media element started outside the gesture).
+ if(prefs.musicVolume!=="0")areaMusic.unlock(entranceMusicState());
+ fireworksPortraitCache?.prepare([state.avatar]);
 }
 fireworksButton.addEventListener("click",openFireworks);
 function currentCastlePortal(){
