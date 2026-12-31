@@ -97,8 +97,24 @@ export function buildCastlePlaza(scene,shadows){
   for(let i=0;i<=Math.ceil(len/.57);i++){const x=a+(b-a)*i/Math.ceil(len/.57);cyl('iron',x,.55,z,.023,.77,1,6);if(i%5===0){cyl('iron',x,.62,z,.065,1.11,1,8);ell('gold',x,1.24,z,.09,.12,.09,6);}}
   }
  }
- const DP=dragonWestPath;ground('dragon-west-paved-walk',DP.x,(DP.z0+DP.z1)/2,DP.halfW*2,DP.z0-DP.z1+.12,paving,.165,3);
- for(const side of [-1,1]){const x=DP.x+side*DP.halfW;box('roseStone',x,.34,-68.14,.24,.44,4.22);box('cream',x,.61,-68.14,.35,.12,4.22);for(let z=-66.3;z>-70.2;z-=1.05){box('limestone',x,.57,z,.36,.85,.36);ell('gold',x,1.06,z,.08,.12,.08);}}
+ const DP=dragonWestPath;
+ // Continue the same stone paving physically from the plaza to the cave.
+ // A slim dressed foundation and alternating capstones mask the plane/water
+ // seam; no extra width is added to the playable/collision corridor.
+ box('stoneShadow',DP.x,.095,(DP.z0+DP.z1)/2,DP.halfW*2-.025,.13,DP.z0-DP.z1+.15);
+ ground('dragon-west-paved-walk',DP.x,(DP.z0+DP.z1)/2,DP.halfW*2,DP.z0-DP.z1+.12,paving,.165,3);
+ ground('dragon-west-approach-apron',DP.x,-64.71,DP.halfW*2,1.0,paving,.164,3);
+ for(const side of [-1,1]){
+  const x=DP.x+side*DP.halfW;
+  // Lower weathered parapet with individual capstones; ornamented posts
+  // terminate before the grotto rather than intersecting it.
+  box('stoneShadow',x,.31,-68.08,.31,.36,4.12);
+  for(let i=0;i<8;i++){const z=-66.27-i*.52;box('limestone',x,.53,z,.35,.12,.50);}
+  for(const z of [-66.32,-67.75,-69.1]){box('limestone',x,.55,z,.39,.76,.39);box('cream',x,.96,z,.45,.12,.45);ell('gold',x,1.07,z,.073,.09,.073);}
+  // The two ends transition into the existing moat rail and cliff. A narrow
+  // dark waterline below each wall ensures no bright grass gap.
+  box('rock',x+side*.15,.10,-68.12,.16,.12,4.02);
+ }
  const brass=pattern('castle-bridge-compass',512,512,(c,w,h)=>{c.fillStyle='#dac7a5';c.fillRect(0,0,w,h);c.translate(256,256);for(const [r,col,th] of [[238,'#a88754',9],[224,'#eee1bb',5],[201,'#a88754',3]]){c.strokeStyle=col;c.lineWidth=th;c.beginPath();c.arc(0,0,r,0,Math.PI*2);c.stroke();}for(let i=0;i<8;i++){c.save();c.rotate(i*Math.PI/4);c.fillStyle=['#bb8295','#8caa86','#678ca7','#d1a96c'][i%4];c.beginPath();c.moveTo(0,-178);c.lineTo(27,-36);c.lineTo(0,0);c.lineTo(-27,-36);c.closePath();c.fill();c.restore();}c.fillStyle='#b78e4d';c.beginPath();c.arc(0,0,40,0,Math.PI*2);c.fill();c.fillStyle='#fff0c5';c.textAlign='center';c.textBaseline='middle';c.font='bold 33px Georgia';c.fillText('✧',0,0);});
  const bd=M.CreateDisc('castle-bridge-medallion',{radius:1.72,tessellation:48},scene);bd.material=brass;bd.rotation.x=Math.PI/2;bd.position.set(0,.161,-65.1);bd.parent=root;bd.receiveShadows=true;bd.isPickable=false;
  function mergeGroups(batchMap,prefix){const result=[];for(const [k,meshes] of batchMap){const m=B.Mesh.MergeMeshes(meshes,true,true);if(!m)continue;m.name=prefix+k+'-batch';m.parent=root;m.isPickable=false;m.receiveShadows=true;if(shadows&&['limestone','roseStone','iron','foliage','oak'].includes(k))shadows.addShadowCaster(m);result.push(m);}return result;}

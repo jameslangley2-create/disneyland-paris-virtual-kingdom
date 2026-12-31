@@ -21,5 +21,5 @@ assert(westPathCameraRadius(14,-69.4,0,1.4,7)<2);
 assert(castlePassageCameraRadius(0,-80,Math.PI,1.4,7)>4);
 console.log('PASS connected hall, three return routes, independent west cave, shop/stair prompts, terrain bounds',paths.length);
 const require=createRequire(import.meta.url);globalThis.BABYLON=require('babylonjs');const B=BABYLON;
-const ctx=new Proxy({}, {get:(t,k)=>t[k]??(()=>{}),set:(t,k,v)=>(t[k]=v,true)});globalThis.OffscreenCanvas=class{constructor(w,h){this.width=w;this.height=h;}getContext(){return ctx;}};
+const ctx=new Proxy({}, {get:(t,k)=>t[k]??((k==='createLinearGradient'||k==='createRadialGradient')?()=>({addColorStop(){}}):()=>{}),set:(t,k,v)=>(t[k]=v,true)});globalThis.OffscreenCanvas=class{constructor(w,h){this.width=w;this.height=h;}getContext(){return ctx;}};
 for(const compact of [true,false]){globalThis.window={matchMedia:()=>({matches:compact}),addEventListener(){},removeEventListener(){}};const e=new B.NullEngine(),s=new B.Scene(e),r=buildCastleGroundFloor(s,null);assert(r.metadata.stairs&&r.metadata.westDragonEntrance);let vertices=0;for(const m of r.getChildMeshes()){assert(m.getVerticesData(B.VertexBuffer.PositionKind)?.every(Number.isFinite));vertices+=m.getTotalVertices();}assert(vertices<60000);console.log('PASS hall and west cave geometry',compact,vertices);s.dispose();e.dispose();}
