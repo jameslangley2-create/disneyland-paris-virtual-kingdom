@@ -131,22 +131,52 @@ export function createSnowWhiteDetails(scene,api){
   const o=mesh(g,haloMaterials.get(col),x,y,z,B.MeshBuilder.CreatePlane('subtle-local-light-halo',{width:size,height:size,sideOrientation:B.Mesh.DOUBLESIDE},scene));o.rotation.y=yaw;o.visibility=opacity/.23;return o;
  }
  function cottageSet(g,L,figure){
-  const wall=node('cottage-timber-wall',g,-5.63,.36,0);wall.rotation.y=PI/2;const plaster=mat('cottage-aged-plaster','#a2937c',.10,.045);plaster.diffuseTexture=M.cream.diffuseTexture;
+  const wall=node('cottage-timber-wall',g,-5.63,.36,0);wall.rotation.y=PI/2;const plaster=mat('cottage-aged-plaster','#c7af90',.11,.035);plaster.diffuseTexture=M.cream.diffuseTexture;
   for(let z=-L/2+.42;z<L/2;z+=.43){box(g,woodLight,-4.34,.353,z,3.08,.045,.41);box(g,woodDark,4.34,.352,z,3.08,.044,.41);}
   box(wall,woodDark,0,2.17,-.08,L-.24,4.36,.16);
   for(let x=-L/2+.8;x<L/2-.28;x+=2.25){box(wall,plaster,x,2.17,.006,2.055,4.31,.14);box(wall,woodDark,x-.98,2.2,.17,.18,4.4,.21);box(wall,woodLight,x,1.07,.14,2.1,.15,.13);beam(wall,woodDark,[x-.94,3.3,.16],[x+.89,4.29,.16],.15,.12);for(let a of [-1,1])ell(wall,woodEdge,x-.98,2.2+a*.90,.28,.055,.055,.025,0,7);}
+  // Paris-inspired carved running scroll band, built in relief from
+  // front/ridge/beveled strips. Existing oak material and no new textures.
+  box(wall,woodDark,0,4.02,.26,L-.50,.40,.25);
+  for(const y of [3.83,4.21])box(wall,woodEdge,0,y,.405,L-.47,.045,.047);
+  const trimCount=Math.floor((L-.9)/.88),trimW=(L-.90)/trimCount;
+  function reliefSpiral(cx,cy,side){
+   const P=[],I=[],U=[],N=compact?10:16;
+   for(let j=0;j<=N;j++){
+    const t=j/N,a=side*(t*PI*1.74+.15),r=.156*(1-.68*t),width=.024*(1-.45*t),x=cx+r*Math.cos(a),y=cy+r*Math.sin(a);
+    for(let k=0;k<3;k++){
+     const q=k-1;P.push(x+q*width*Math.cos(a),y+q*width*Math.sin(a),.404+(k===1?.035:.004));U.push(k/2,t);
+    }
+    if(j)for(let k=0;k<2;k++){const q=(j-1)*3+k;I.push(q,q+3,q+1,q+1,q+3,q+4);}
+   }
+   raw(wall,woodLight,P,I,U);
+  }
+  for(let i=0;i<trimCount;i++){const x=-L/2+.45+(i+.5)*trimW;reliefSpiral(x-.18,4.02,1);reliefSpiral(x+.18,4.02,-1);}
   function windowPanel(X){
    const w=node('woodland-window',wall,X,2.65,.22);box(w,woodDark,0,0,0,1.90,1.81,.17);box(w,woodLight,0,0,.090,1.75,1.65,.09);
    painting(w,'blue-woodland-window',0,0,.15,1.56,1.44,PI,(ctx,W,H)=>{forestPaint(ctx,W,H,'cottage');const gl=ctx.createRadialGradient(W*.43,H*.31,0,W*.43,H*.31,H*.57);gl.addColorStop(0,'rgba(171,248,255,.38)');gl.addColorStop(1,'rgba(31,75,126,.03)');ctx.fillStyle=gl;ctx.fillRect(0,0,W,H);
     ctx.fillStyle='#18304f';ctx.beginPath();ctx.moveTo(0,H*.91);ctx.quadraticCurveTo(W*.23,H*.70,W*.39,H*.80);ctx.quadraticCurveTo(W*.55,H*.95,W,H*.76);ctx.lineTo(W,H);ctx.lineTo(0,H);ctx.fill();
     for(let x of [W*.14,W*.77]){let y=H*.82;ctx.fillStyle='#b7ced9';ctx.beginPath();ctx.ellipse(x,y,W*.045,H*.085,0,0,TAU);ctx.fill();ctx.beginPath();ctx.ellipse(x+W*.028,y-H*.093,W*.028,H*.05,0,0,TAU);ctx.fill();for(let s of [-1,1]){ctx.beginPath();ctx.ellipse(x+W*(.028+s*.021),y-H*.156,W*.012,H*.048,s*.24,0,TAU);ctx.fill();}}},'#659bc8');
-   for(let s of [-1,1]){box(w,woodLight,s*.783,0,.19,.10,1.49,.10);box(w,woodLight,0,s*.73,.19,1.57,.092,.10);const sh=node('shutter',w,s*.99,0,.12);sh.rotation.y=s*-.18;box(sh,woodDark,0,0,0,.43,1.55,.10);for(let i=0;i<7;i++)box(sh,woodLight,0,-.66+i*.22,.058,.38,.045,.04);}
+   for(let s of [-1,1]){box(w,woodLight,s*.783,0,.19,.10,1.49,.10);box(w,woodLight,0,s*.73,.19,1.57,.092,.10);const sh=node('shutter',w,s*.99,0,.12);sh.rotation.y=s*-.18;box(sh,woodDark,0,0,0,.43,1.55,.10);for(let j=0;j<6;j++)for(let i=0;i<2;i++){
+     const x=-.095+i*.19,y=-.60+j*.23,r=.087,k=(i+j*3)%4,material=[woodEdge,bluePot,pottery,clay][k];
+     const P=[x,y,.066],I=[],U=[.5,.5];for(let n=0;n<7;n++){const a=n*TAU/7;P.push(x+r*Math.cos(a),y+r*Math.sin(a),.057);U.push(.5+.5*Math.cos(a),.5+.5*Math.sin(a));I.push(0,1+(n+1)%7,1+n);}raw(sh,material,P,I,U);
+    }for(const yy of [-.69,.69])box(sh,woodEdge,0,yy,.08,.39,.045,.05);}
    box(w,woodDark,0,0,.21,.065,1.46,.09);box(w,woodDark,0,0,.21,1.54,.065,.09);box(w,woodLight,0,-.83,.22,2.10,.18,.27);scallops(w,0,.89,.22,2.02);
   }
   [-4.2,1.4,5.7].forEach(windowPanel);for(let x of [-1.25,3.71]){box(wall,woodDark,x,3.63,.28,.62,.77,.10);box(wall,woodLight,x,3.63,.34,.54,.68,.05);for(let j=0;j<3;j++){dish(wall,x,3.39+j*.23,.39,.23,bluePot,PI/2);ring(wall,woodEdge,x,3.39+j*.23,.43,.17,.17,.019);}}for(let x of [-5.9,-.7,4.1]){box(wall,woodLight,x,.73,.17,1.03,.71,.12);for(let j=0;j<4;j++)box(wall,woodDark,x-.39+j*.26,.73,.235,.045,.68,.035);scallops(wall,x,1.12,.25,1.05);}
+  // A small handcarved oval clock, placed above the laundry line
+  // beside the running timber relief, without moving any performers.
+  const clock=node('carved-cottage-clock',wall,-.05,3.47,.30);
+  box(clock,woodDark,0,-.12,0,.61,.92,.12);
+  ell(clock,woodLight,0,.16,.067,.77,.77,.21,0,12);
+  ell(clock,woodEdge,0,.16,.181,.60,.60,.038,0,12);
+  ell(clock,pottery,0,.16,.204,.50,.50,.025,0,12);
+  for(let j=0;j<12;j++){const a=TAU*j/12;box(clock,woodDark,.206*Math.sin(a),.16+.206*Math.cos(a),.224,.023,.048,.016,0,-a);}
+  beam(clock,woodDark,[0,.16,.237],[-.070,.290,.237],.025,.018);beam(clock,woodDark,[0,.16,.238],[.139,.10,.238],.020,.015);
+  box(clock,woodLight,0,-.28,.07,.45,.27,.08);
   for(let z=-L/2+1;z<L/2;z+=3.5){box(g,woodDark,0,4.85,z,11.8,.29,.26);for(let s of [-1,1]){beam(g,woodDark,[s*5.56,4.74,z],[s*1.69,4.15,z],.23,.30);beam(g,woodLight,[s*5.56,4.62,z],[s*4.5,3.57,z],.14,.16);}}
   const wash=node('wash-basin',g,-4.38,.38,-4.35);wash.rotation.y=PI/2;furniture(wash,0,0,0,1.66,.72,.79);ell(wash,bluePot,0,.916,.125,1.12,.21,.54,0,14);ell(wash,M.water,0,1.001,.125,.93,.023,.43,0,12);
-  for(let i=0;i<4;i++)dish(wash,-.48,.89+i*.052,.13,.16+.032*(4-i),i%2?bluePot:pottery);crock(wash,.64,.87,-.17,.136,.38,pottery,true);
+  for(let i=0;i<4;i++){const dishN=dish(wash,-.46+Math.sin(i*.9)*.037,.91+i*.060,.14,.19+.026*(4-i),i%2?bluePot:pottery,-.12+.05*i);dishN.rotation.z=(i-2)*.045;}crock(wash,.64,.87,-.17,.16,.42,pottery,true);
   const board=node('washboard',wash,.15,1.08,-.22);board.rotation.x=-.32;box(board,woodLight,0,0,0,.51,.70,.069);box(board,pewter,0,0,.043,.40,.50,.022);for(let i=0;i<11;i++)box(board,woodEdge,0,-.23+i*.046,.063,.40,.019,.018);for(let s of [-1,1])box(board,woodDark,s*.244,-.11,.011,.074,.93,.097);
   crock(wash,-.51,.01,.02,.232,.43,woodLight);for(let j=0;j<3;j++)dish(wash,.44,.19+j*.055,.13,.19,bluePot);
   for(let x of [-2.65,3.55]){box(wall,woodDark,x,1.51,.27,1.52,.13,.35);scallops(wall,x,1.42,.43,1.52);box(wall,woodDark,x,2.20,.24,1.52,.10,.26);for(let j=0;j<4;j++){crock(wall,x-.60+j*.37,1.57,.31,.11+.02*(j%2),.26+.08*(j%2),[pottery,bluePot,clay][j%3],!!(j%2));dish(wall,x-.60+j*.37,2.27,.29,.13,pottery,-.23);}}

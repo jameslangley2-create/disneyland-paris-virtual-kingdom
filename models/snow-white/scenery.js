@@ -1,8 +1,8 @@
 // Procedural, original theatrical scenery and painted animatronic figures.
 // Scene geometry is built once; pieces are batched by material per scene,
 // with a handful of moving figures and effects retained as local nodes.
-import {createRideCharacterFactory} from "./characters.js?v=snowvisual2";
-import {createSnowWhiteDetails} from "./details.js?v=snowvisual2";
+import {createRideCharacterFactory} from "./characters.js?v=parisactor2";
+import {createSnowWhiteDetails} from "./details.js?v=parisactor2";
 import {sections,laneX} from "./layout.js";
 export function buildSnowWhiteScenery(scene,root,{defer=false}={}){
   const B=BABYLON,V=B.Vector3,C=B.Color3,TAU=Math.PI*2;
@@ -201,7 +201,7 @@ export function buildSnowWhiteScenery(scene,root,{defer=false}={}){
     const mid=(section.to+section.from)/2,dir=section.direction===1?1:-1;
     light.diffuse=C.FromHexString(tint);light.intensity=section.id==="cottage"?.25:.31;light.range=10;light.position.y=3.10;lights.push(light);
     const photometry={
-      boarding:["#ffdfab","#b8b9e9"],unload:["#ffdfab","#b8b9e9"],cottage:["#ffd09a","#9e94e6"],"queen-window":["#ccaaed","#609acc"],
+      boarding:["#ffdfab","#b8b9e9"],unload:["#ffdfab","#b8b9e9"],cottage:["#ffc584","#a78bdc"],"queen-window":["#ccaaed","#609acc"],
       mine:["#83b1ff","#66c4b3"],vultures:["#a4b4e3","#9279b2"],mirror:["#c4a5ef","#ffbd95"],dungeon:["#778add","#bda7df"],
       cauldron:["#baf5b2","#eea266"],boat:["#67b7d9","#867cba"],forest:["#719fe6","#af68c8"],apple:["#f4b584","#98a2f0"],
       cliff:["#94b9ed","#b697d6"],finale:["#ffdfb2","#94c8ff"]
@@ -209,15 +209,15 @@ export function buildSnowWhiteScenery(scene,root,{defer=false}={}){
     const [key,fill]=photometry[section.id],localLights=[light];
     const right=["queen-window","vultures","boat","cliff"].includes(section.id)?1:-1,heroZ=section.id==="finale"?2.2:section.id==="cauldron"?2.5:section.id==="cottage"?2.5:.8;
     const keyPos=new V(laneX(section.lane)-right*.35*dir,3.7,mid+(heroZ-4.2)*dir),hero=new V(laneX(section.lane)+right*3.55*dir,1.53,mid+heroZ*dir);
-    const keyLight=new B.SpotLight("snow-key-"+section.id,keyPos,hero.subtract(keyPos).normalize(),Math.PI*(section.id==="cottage"?.57:.72),section.id==="cottage"?4:3,scene);
-    keyLight.diffuse=C.FromHexString(key);keyLight.intensity=section.id==="cottage"?1.47:1.54;keyLight.range=section.id==="cottage"?9.0:12.5;localLights.push(keyLight);lights.push(keyLight);
-    const flood=new B.PointLight("snow-fill-"+section.id,new V(laneX(section.lane)-right*2.1*dir,2.65,mid+(heroZ+2.1)*dir),scene);flood.diffuse=C.FromHexString(fill);flood.intensity=.65;flood.range=10.4;localLights.push(flood);lights.push(flood);
+    const keyLight=new B.SpotLight("snow-key-"+section.id,keyPos,hero.subtract(keyPos).normalize(),Math.PI*(section.id==="cottage"?.61:.72),section.id==="cottage"?4:3,scene);
+    keyLight.diffuse=C.FromHexString(key);keyLight.intensity=section.id==="cottage"?1.57:1.54;keyLight.range=section.id==="cottage"?9.0:12.5;localLights.push(keyLight);lights.push(keyLight);
+    const flood=new B.PointLight("snow-fill-"+section.id,new V(laneX(section.lane)-right*2.1*dir,2.65,mid+(heroZ+2.1)*dir),scene);flood.diffuse=C.FromHexString(fill);flood.intensity=section.id==="cottage"?.78:.65;flood.range=10.4;localLights.push(flood);lights.push(flood);
     if(["forest","mine"].includes(section.id)){const color=section.id==="mine"?"#58e7d3":"#986bdc";const glow=new B.PointLight("snow-blacklight-"+section.id,new V(laneX(section.lane)+right*1.7*dir,1.7,mid+2.7*dir),scene);glow.diffuse=C.FromHexString(color);glow.intensity=.60;glow.range=8.6;localLights.push(glow);lights.push(glow);}
     // Small selective pools of coloured reflected light on the authentic
     // story beats; they only illuminate this stage, never the park.
     if(section.id==="cottage"||section.id==="cauldron"){
-      const cottage=section.id==="cottage",colour=cottage?"#559be9":"#a6f991",xx=cottage?-4.65:-3.35,yy=cottage?2.67:1.42,zz=cottage?1.4:2.25;
-      const l=new B.PointLight("snow-reflected-glow-"+section.id,new V(laneX(section.lane)+xx*dir,yy,mid+zz*dir),scene);l.diffuse=C.FromHexString(colour);l.intensity=cottage?.39:.61;l.range=cottage?4.1:3.6;localLights.push(l);lights.push(l);
+      const cottage=section.id==="cottage",colour=cottage?"#477fff":"#a6f991",xx=cottage?-4.65:-3.35,yy=cottage?2.67:1.42,zz=cottage?1.4:2.25;
+      const l=new B.PointLight("snow-reflected-glow-"+section.id,new V(laneX(section.lane)+xx*dir,yy,mid+zz*dir),scene);l.diffuse=C.FromHexString(colour);l.intensity=cottage?.52:.61;l.range=cottage?4.1:3.6;localLights.push(l);lights.push(l);
     }
 
     const stage={...section,g,light,lights:localLights,L,effects:[],staticMeshes:[]};stages.push(stage);

@@ -17,24 +17,24 @@ export function createRideCharacterFactory(scene,{mat,textures,compact=!!globalT
  const B=BABYLON,V=B.Vector3,Q=B.Quaternion,S=scene,mm=new Map(),sphere=new Map(),cube=B.VertexData.CreateBox({size:1}),zero=Q.Identity(),tmp=new V(),tm2=new V(),rot=new B.Matrix(),detail=(n,min=6)=>Math.max(min,Math.round(n*(compact?.56:.78)));
  function M(k,c,e=.16,s=.09){if(mm.has(k))return mm.get(k);const m=mat('sculpt-'+k,c,e,s);m.backFaceCulling=false;m.twoSidedLighting=true;m.specularPower=s>.20?64:38;mm.set(k,m);return m;}
  function texture(kind,hex){
-  const N=kind==='complexion'?192:96,px=new Uint8Array(N*N*4);
+  const N=kind==='complexion'?(compact?128:192):(compact?64:96),px=new Uint8Array(N*N*4);
   for(let y=0;y<N;y++)for(let x=0;x<N;x++){
    const u=x/N-.5,v=y/N-.5,a=Math.sin(x*12.98+y*78.233)*43758.54,noise=(a-Math.floor(a)-.5)*4;
    let r,g,b;if(kind==='complexion'){
-    const cheek=G(Math.abs(u)-.21,v+.07,.11,.10),nose=G(u,v+.01,.09,.08),lid=G(Math.abs(u)-.14,v-.12,.10,.05),base=250-12*lid+noise;const flush=(hex==='hag'?.43:hex==='queen'?.38:.85)*cheek+nose*(hex==='dwarf'?.7:.20);
-    r=base+flush*3;g=base-32*flush;b=base-24*flush;
+    const cheek=G(Math.abs(u)-.205,v+.065,.098,.086),nose=G(u,v+.01,.075,.075),lid=G(Math.abs(u)-.14,v-.12,.088,.05),jaw=G(u,v+.30,.24,.10),base=251-9*lid-4*jaw+noise*.62;const flush=(hex==='hag'?.40:hex==='queen'?.27:hex==='snow'?1.0:.79)*cheek+nose*(hex==='dwarf'?.65:.10);
+    r=base+flush*4;g=base-34*flush;b=base-19*flush;
    }else{const tone=kind==='hair'?233+7*Math.sin(x*.74+Math.sin(y*.11)*2.7)+5*Math.sin(x*1.91-y*.06)+noise:243+3*Math.sin(x*PI/2)*Math.sin(y*PI/3)+noise;r=g=b=tone;}
    px.set([clamp(r,0,255),clamp(g,0,255),clamp(b,0,255),255],(y*N+x)*4);
   }
-  const t=B.RawTexture.CreateRGBATexture(px,N,N,S,true,false,B.Texture.TRILINEAR_SAMPLINGMODE);t.name='snow-sculpt-'+kind;t.uScale=kind==='fabric'?4:1;t.vScale=kind==='fabric'?4:1;textures.push(t);return t;
+  const t=B.RawTexture.CreateRGBATexture(px,N,N,S,!compact,false,compact?B.Texture.BILINEAR_SAMPLINGMODE:B.Texture.TRILINEAR_SAMPLINGMODE);t.name='snow-sculpt-'+kind;t.uScale=kind==='fabric'?4:1;t.vScale=kind==='fabric'?4:1;textures.push(t);return t;
  }
  const texF=texture('fabric'),texH=texture('hair'),faceTex={snow:texture('complexion','snow'),queen:texture('complexion','queen'),hag:texture('complexion','hag'),dwarf:texture('complexion','dwarf')};
  const C=(k,c,e=.17,s=.075)=>{const m=M(k,c,e,s);m.diffuseTexture=texF;return m;},H=(k,c)=>{const m=M(k,c,.12,.15);m.diffuseTexture=texH;return m;};
  const black=C('velvet','#242031',.10),ivory=M('ivory','#f4ebd6',.19,.13),white=M('eye','#f4ebdf',.15,.10),pupil=M('pupil','#181521',.12,.21),gold=M('gold','#d8ad55',.20,.38),brown=M('wood','#8b5333',.17,.13),leather=M('leather','#67402d',.11,.11),sole=M('sole','#2f2730',.10,.06),
-  blue=C('snow-blue','#25497e',.21,.10),sleeve=C('snow-sleeve','#6590ce',.24,.11),red=C('snow-red','#b52e45',.21,.12),redLit=M('red-glaze','#da4a55',.24,.24),yellow=C('snow-yellow','#e7c65b',.24,.10),hem=C('snow-hem','#f1d984',.23,.08),purple=C('queen-purple','#65458d',.18,.09),lining=C('red-cape','#85344e',.16,.08),darkCape=C('dark-cape','#272136',.13,.08),steel=M('steel','#b0b0a9',.14,.30),apple=M('apple','#cc3945',.25,.32),leaf=M('leaf','#548b47',.22,.07);
+  blue=C('snow-blue','#254876',.17,.08),sleeve=C('snow-sleeve','#3f72ba',.21,.09),red=C('snow-red','#b52b3b',.20,.08),redLit=M('red-glaze','#d43c47',.20,.17),yellow=C('snow-yellow','#efcc65',.22,.075),hem=C('snow-hem','#f0d991',.21,.06),purple=C('queen-purple','#594076',.15,.06),lining=C('red-cape','#733244',.14,.06),darkCape=C('dark-cape','#1e1c2b',.10,.05),steel=M('steel','#b0b0a9',.14,.30),apple=M('apple','#cc3945',.25,.32),leaf=M('leaf','#548b47',.22,.07);
  function build(parent,role,{x=0,y=0,z=0,scale=1,yaw=0,pose='default'}={}){
   const dwarf=role.startsWith('dwarf'),snow=role==='snow',queen=role==='queen',hag=role==='hag',ds=dwarf?dwarfSpec(role):null,key=dwarf?ds[0]:role;const root=new B.TransformNode('snow-sculpt-'+key,S);root.parent=parent;root.position.set(x,y,z);root.rotation.y=yaw;root.scaling.setAll(scale);
-  const buckets=new Map(),quality=compact?(scale<.64?.45:.56):(scale<.64?.59:.78),detail=(n,min=6)=>Math.max(min,Math.round(n*quality));
+  const buckets=new Map(),quality=compact?(scale<.64?.43:.53):(scale<.64?.59:.78),detail=(n,min=6)=>Math.max(min,Math.round(n*quality));
   const node=(name,p,x=0,y=0,z=0)=>{let n=new B.TransformNode('theatrical-'+name,S);n.parent=p;n.position.set(x,y,z);return n;};
   function bucket(p,m){const k=p.uniqueId+':'+m.uniqueId;if(!buckets.has(k))buckets.set(k,{parent:p,mat:m,p:[],i:[],n:[],u:[],c:[]});return buckets.get(k);}
   function append(p,m,d,o=[0,0,0],sc=[1,1,1],q=zero){const b=bucket(p,m),base=b.p.length/3;B.Matrix.FromQuaternionToRef(q,rot);
@@ -60,7 +60,7 @@ export function createRideCharacterFactory(scene,{mat,textures,compact=!!globalT
   }
   const line=(p,m,pts,r=.01)=>sweep(p,m,pts.map(a=>[...a,r]),{rows:Math.max(12,pts.length*2),sides:8});
   const ring=(p,m,x,y,z,rx,ry,r=.014)=>line(p,m,Array.from({length:31},(_,i)=>[x+rx*Math.cos(i*TAU/30),y+ry*Math.sin(i*TAU/30),z]),r);
-  const skinHex=dwarf?ds[5]:snow?'#f3cbb4':queen?'#ecc4b3':'#d2b999',skin=M(key+'-skin',skinHex,.20,.13),face=M(key+'-face',skinHex,.22,.13),lip=M(key+'-lip',snow?'#bc5760':queen?'#87354d':hag?'#9b665e':'#b97458',.19,.10),mouth=M(key+'-mouth','#642735',.12,.07),brow=M(key+'-brow',dwarf?'#8a664e':hag?'#635e61':'#342635',.13,.08),iris=M(key+'-iris',dwarf?ds[6]:queen?'#557952':hag?'#688253':'#6b4538',.18,.22);
+  const skinHex=dwarf?ds[5]:snow?'#f2c5ab':queen?'#e8bcb0':'#cab498',skin=M(key+'-skin',skinHex,.18,snow?.055:.09),face=M(key+'-face',skinHex,.19,snow?.035:.055),lip=M(key+'-lip',snow?'#a44950':queen?'#792941':hag?'#945f58':'#b97458',.17,.075),mouth=M(key+'-mouth','#642735',.12,.07),brow=M(key+'-brow',dwarf?'#8a664e':hag?'#635e61':'#342635',.13,.08),iris=M(key+'-iris',dwarf?ds[6]:queen?'#557952':hag?'#688253':'#6b4538',.18,.22);
   face.diffuseTexture=faceTex[dwarf?'dwarf':role];
   let cloth,cuff;
   if(dwarf){
@@ -78,31 +78,37 @@ export function createRideCharacterFactory(scene,{mat,textures,compact=!!globalT
    cloth=blue;cuff=ivory;
    loft(root,yellow,[[.045,.51,.44,0,0],[.074,.56,.47,0,0],[.23,.58,.47,0,0],[.48,.50,.42,0,0],[.75,.41,.35,0,0],[.99,.29,.24,0,0],[1.19,.198,.177,0,0],[1.29,.201,.182,0,0]],46,49,.084,10);
    loft(root,hem,[[.041,.52,.45,0,0],[.066,.568,.475,0,0],[.085,.565,.475,0,0]],7,36,.080,10);
-   loft(root,blue,[[1.18,.186,.173,0,0],[1.27,.182,.167,0,0],[1.37,.214,.187,0,.003],[1.50,.253,.214,0,.016],[1.60,.267,.189,0,.007],[1.71,.196,.153,0,0],[1.78,.113,.112,0,0]],31,36,.02,7);
-   for(let s of [-1,1])line(root,sleeve,[[s*.14,1.65,.163],[s*.104,1.48,.212],[s*.043,1.30,.174]],.008);
-   loft(root,skin,[[1.72,.100,.10,0,.007],[1.84,.104,.106,0,.006],[1.94,.11,.11,0,.004]],13,22);
-   patch(root,ivory,18,25,(u,v)=>{const a=PI*.55+v*PI*.90,r=.11+u*.20;return[r*Math.sin(a),1.73+u*(.24+.083*Math.sin(PI*v)),r*Math.cos(a)-.04];});
+   // Continuous upper torso split at the sculpted scoop neckline, retaining
+   // the real 2026 Paris figure's blue bodice and visible neck/chest.
+   const torso=[[1.18,.186,.173,0,0],[1.27,.182,.167,0,0],[1.37,.214,.187,0,.003],[1.50,.253,.214,0,.016],[1.60,.267,.189,0,.007],[1.71,.196,.153,0,0],[1.78,.113,.112,0,0],[1.90,.103,.106,0,.006],[1.99,.108,.111,0,.004]];
+   const neck=a=>1.755-.227*Math.max(0,Math.cos(a))**3.6-.037*Math.max(0,-Math.cos(a))**2;
+   const shape=(a,y,delta=0)=>{const [rx,rz,,cz]=spline(torso,y);return[(rx+delta)*Math.sin(a),y,cz+(rz+delta)*Math.cos(a)];};
+   patch(root,blue,31,36,(u,v)=>{const a=v*TAU,y=mix(1.18,neck(a),u);return shape(a,y);},{wrap:true,color:(p,u,v)=>.96+.04*Math.cos(v*TAU*4)});
+   patch(root,skin,19,36,(u,v)=>{const a=v*TAU,y=mix(neck(a),1.99,u);return shape(a,y);},{wrap:true});
+   line(root,blue,Array.from({length:37},(_,i)=>{const a=i/36*TAU;return shape(a,neck(a),.004);}),.007);
+   for(let side of [-1,1])line(root,blue,[[side*.12,1.52,.20],[side*.095,1.37,.197],[side*.065,1.24,.164]],.006);
+   patch(root,ivory,15,25,(u,v)=>{const a=PI*.55+v*PI*.90,r=.110+u*.166;return[r*Math.sin(a),1.75+u*(.15+.076*Math.sin(PI*v)),r*Math.cos(a)-.025];});
   }else{
    cloth=hag?black:purple;cuff=hag?black:ivory;const hun=hag?.09:0;
-   loft(root,cloth,[[.042,.35,.34,0,.04],[.094,.43,.37,0,.04],[.29,.44,.38,0,.03],[.63,.37,.33,0,.02],[.93,.28,.247,0,.03],[1.22,.19,.18,0,.04],[1.37,.21,.20,0,.03+hun],[1.58,.265,.20,0,.05+hun],[1.69,.24,.173,0,.06+hun],[1.78,.105,.11,0,.07+hun]],42,36,.055,hag?11:7);
+   loft(root,cloth,[[.042,.35,.34,0,.04],[.094,.43,.37,0,.04],[.29,.44,.38,0,.03],[.63,.37,.33,0,.02],[.93,.28,.247,0,.03],[1.22,.19,.18,0,.04],[1.37,.21,.20,0,.03+hun],[1.58,.265,.20,0,.05+hun],[1.69,.24,.173,0,.06+hun],[1.78,.105,.11,0,.07+hun]],42,36,hag?.085:.12,hag?11:8);
    for(const [m,dr] of [[hag?black:lining,0],[darkCape,.025]])patch(root,m,34,42,(u,v)=>{const a=PI*.25+v*PI*1.50,r=mix(hag?.52:.61,.27,u)+.035*Math.cos(a*7+u)+dr;return[r*Math.sin(a),mix(.047,1.73,u),.06+hun*u+r*Math.cos(a)];},{flip:m===darkCape,color:(p,u,v)=>.87+.11*Math.cos(v*PI*9)});
    if(queen){
-    patch(root,ivory,22,38,(u,v)=>{const a=PI*(.43+v*1.14),r=mix(.116,.365,u),top=.29+.075*Math.abs(Math.cos(v*PI));return[r*Math.sin(a),1.72+u*top,.04+r*Math.cos(a)];},{flip:true});
+    patch(root,ivory,20,36,(u,v)=>{const a=PI*(.36+v*1.28),r=mix(.116,.344,u),top=.30+.10*Math.sin(PI*v);return[r*Math.sin(a),1.69+u*top,.008+r*Math.cos(a)-u*.065];},{flip:true,color:(p,u,v)=>.89+.11*u});
     ball(root,gold,0,1.61,.235,.078,.094,.026);ball(root,redLit,0,1.61,.266,.042,.060,.016);
     loft(root,skin,[[1.72,.092,.091,0,.017],[1.94,.102,.103,0,.014]],14,20);
    }else loft(root,skin,[[1.60,.10,.090,0,.16],[1.84,.09,.108,0,.18]],14,20);
   }
 
-  const headY=dwarf?1.40:hag?1.94:2.03,head=node('head',root,0,headY,hag?.16:0),size=dwarf?ds[7]:1;head.scaling.setAll(snow?.855:queen?.90:dwarf?.97:1);
+  const headY=dwarf?1.40:hag?1.94:snow?2.095:2.035,head=node('head',root,0,headY,hag?.16:0),size=dwarf?ds[7]:1;head.scaling.setAll(snow?.80:queen?.89:dwarf?.97:1);
   const prof=dwarf?
    [[-.36,.004,.013,0,.018],[-.32,.13,.14,0,.016],[-.23,.26,.235,0,.017],[-.12,.315,.29,0,.005],[.015,.345,.315,0,-.005],[.135,.33,.30,0,-.012],[.25,.28,.27,0,-.025],[.34,.15,.15,0,-.035],[.37,.005,.01,0,-.04]]:
-   snow?[[-.365,.005,.01,0,.017],[-.33,.103,.13,0,.03],[-.26,.193,.204,0,.014],[-.165,.254,.24,0,.013],[-.06,.282,.26,0,.006],[.06,.29,.266,0,0],[.166,.271,.256,0,-.01],[.26,.232,.228,0,-.021],[.345,.16,.167,0,-.028],[.39,.005,.009,0,-.028]]:
+   snow?[[-.365,.005,.01,0,.020],[-.33,.094,.126,0,.034],[-.26,.170,.192,0,.023],[-.165,.238,.236,0,.015],[-.06,.275,.26,0,.006],[.06,.288,.266,0,0],[.166,.271,.256,0,-.01],[.26,.232,.228,0,-.021],[.345,.16,.167,0,-.028],[.39,.005,.009,0,-.028]]:
    queen?[[-.39,.006,.012,0,.032],[-.34,.11,.13,0,.045],[-.26,.18,.19,0,.018],[-.15,.237,.24,0,.01],[-.02,.255,.254,0,-.003],[.10,.253,.252,0,-.015],[.22,.231,.237,0,-.02],[.33,.16,.166,0,-.035],[.38,.005,.01,0,-.035]]:
    [[-.39,.005,.012,0,.11],[-.34,.103,.15,0,.115],[-.26,.18,.20,0,.052],[-.14,.235,.24,0,.017],[.00,.27,.265,0,0],[.10,.279,.269,0,-.011],[.22,.247,.242,0,-.03],[.32,.15,.158,0,-.04],[.36,.005,.01,0,-.045]];
   const lo=prof[0][0],hi=prof.at(-1)[0],ns=dwarf?ds[8]:1;
   function sculpt(x,y,z,on){
-   const a=Math.abs(x),nose=dwarf?.061*ns*G(x,y+.012,.113,.103)+.026*ns*G(x,y-.080,.075,.12)+.021*G(a-.074,y+.042,.052,.055):snow?.055*G(x,y+.005,.061,.092)+.026*G(x,y-.10,.046,.115):queen?.079*G(x,y+.006,.057,.115)+.045*G(x,y-.10,.045,.14):.205*G(x,y+.008,.072,.14)+.090*G(x,y+.10,.078,.055)+.049*G(x,y-.12,.045,.13);
-   return z+on*(nose+(dwarf?(key==='happy'?.090:key==='dopey'?.055:.067):snow?.042:.033)*G(a-(dwarf?.206:.176),y+.076,.095,.10)-(dwarf?.007:.030)*G(a-(dwarf?.153:.135),y-.102,.10,.061)+(hag?.075:snow?.012:queen?.032:.018)*G(x,y+.27,.125,.08)+(dwarf?.03:.018)*G(x,y+.15,.14,.066));
+   const a=Math.abs(x),nose=dwarf?.061*ns*G(x,y+.012,.113,.103)+.026*ns*G(x,y-.080,.075,.12)+.021*G(a-.074,y+.042,.052,.055):snow?.054*G(x,y+.016,.055,.073)+.030*G(x,y-.073,.050,.095):queen?.079*G(x,y+.006,.057,.115)+.045*G(x,y-.10,.045,.14):.152*G(x,y+.025,.062,.108)+.117*G(x,y+.109,.070,.052)+.078*G(x,y-.067,.043,.115);
+   return z+on*(nose+(dwarf?(key==='happy'?.090:key==='dopey'?.055:.067):snow?.062:.033)*G(a-(dwarf?.206:.176),y+.076,.095,.10)-(dwarf?.007:.030)*G(a-(dwarf?.153:.135),y-.102,.10,.061)+(hag?.075:snow?.012:queen?.032:.018)*G(x,y+.27,.125,.08)+(dwarf?.03:.018)*G(x,y+.15,.14,.066));
   }
   function fz(x,y){let [rx,rz,,cz]=spline(prof,clamp(y,lo,hi)),p=clamp(x/Math.max(.009,rx*size),-.999,.999),f=Math.sqrt(1-p*p);return sculpt(x/size,y,cz+rz*f,f*f);}
   patch(head,face,56,72,(u,v)=>{let y=mix(lo,hi,u),[rx,rz,,cz]=spline(prof,y),a=v*TAU,x=rx*size*Math.sin(a);return[x,y,sculpt(x/size,y,cz+rz*Math.cos(a),Math.max(0,Math.cos(a))**2)];},{wrap:true,uvfn:p=>[clamp(.5+p[0]/(.90*size),0,1),p[2]>.05?clamp(.5+p[1]/.90,0,1):.96]});
@@ -116,42 +122,42 @@ export function createRideCharacterFactory(scene,{mat,textures,compact=!!globalT
    ball(head,bulb,0,-.016,zz,rr,.085*ns,.082*ns,0,18);
 
   }
-  const eyeX=dwarf?.147*size:snow?.132:queen?.131:.143,eyeY=dwarf?.100:snow?.075:queen?.085:.086,half=dwarf?.098:snow?.085:queen?.086:.094,opening=dwarf?(key==='sleepy'?.047:key==='grumpy'?.062:key==='dopey'?.105:.086):snow?.079:queen?.067:.090;
+  const eyeX=dwarf?.147*size:snow?.130:queen?.131:.143,eyeY=dwarf?.100:snow?.084:queen?.091:.086,half=dwarf?.098:snow?.079:queen?.081:.094,opening=dwarf?(key==='sleepy'?.047:key==='grumpy'?.062:key==='dopey'?.105:.086):snow?.070:queen?.052:.064;
   for(const s of [-1,1]){
-   const X=s*eyeX,fn=(t,u,add=0)=>{const x=X+t*half,fade=Math.max(0,1-t*t),center=eyeY+(queen?.014:snow?.005:key==='grumpy'?-s*.012:0)*t,y=center+(u-.45)*opening*fade**.64,ballBulge=.023*Math.sin(PI*u)**.76*fade**.73;return[x,y,fz(x,y)+.003+ballBulge+add];};
+   const X=s*eyeX,fn=(t,u,add=0)=>{const x=X+t*half,fade=Math.max(0,1-t*t),center=eyeY+(queen?.014:snow?.005:key==='grumpy'?-s*.012:0)*t,y=center+(u-.45)*opening*fade**.64,ballBulge=(dwarf?.023:snow?.015:queen?.012:.014)*Math.sin(PI*u)**.76*fade**.73;return[x,y,fz(x,y)+.003+ballBulge+add];};
    patch(head,white,15,34,(u,v)=>fn(v*2-1,u));
    function disk(m,r,h,off){patch(head,m,11,32,(u,v)=>{const a=v*TAU,t=r*u*Math.cos(a)/half+.015*s;return fn(t,clamp(.51+h*u*Math.sin(a),.01,.99),off);},{wrap:true,flip:false,color:m===iris?(p,u,v)=>.91+.08*Math.sin(v*TAU*13+u*7)-.26*Math.max(0,(u-.68)/.32):null});}
-   disk(iris,key==='dopey'?.046:snow?.041:dwarf?.040:.040,key==='sleepy'?.40:.455,.005);disk(pupil,key==='dopey'?.023:.020,.224,.008);
+   disk(iris,key==='dopey'?.046:snow?.038:dwarf?.040:queen?.037:.035,key==='sleepy'?.40:.455,.005);disk(pupil,key==='dopey'?.023:.018,.214,.008);
    const g=fn(-.13,.67,.013);ball(head,white,g[0],g[1],g[2],.0076,.0083,.0042,0,10);
    for(const side of [0,1]){
-    patch(head,face,13,36,(u,v)=>{const t=2*v-1,inner=fn(t,side),f=Math.max(0,1-t*t),outerY=inner[1]+(side===1?.024:-.016)*f**.55*u,xx=inner[0]+t*.008*u,outerZ=fz(xx,outerY)+.001;return[xx,outerY,mix(inner[2]+.001,outerZ,u)+.004*Math.sin(PI*u)*f];},{flip:side===1,uvfn:p=>[clamp(.5+p[0]/(.90*size),0,1),clamp(.5+p[1]/.90,0,1)],color:(p,u,v)=>.98+.02*u});
-    if(side===1&&(snow||queen))line(head,brow,Array.from({length:25},(_,i)=>fn(i/12-1,1,.003)),snow?.0032:.0045);
+    patch(head,face,13,36,(u,v)=>{const t=2*v-1,inner=fn(t,side),f=Math.max(0,1-t*t),outerY=inner[1]+(dwarf?(side===1?.024:-.016):(side===1?.014:-.008))*f**.55*u,xx=inner[0]+t*.008*u,outerZ=fz(xx,outerY)+.001;return[xx,outerY,mix(inner[2]+.001,outerZ,u)+(dwarf?.004:.0016)*Math.sin(PI*u)*f];},{flip:side===1,uvfn:p=>[clamp(.5+p[0]/(.90*size),0,1),clamp(.5+p[1]/.90,0,1)],color:(p,u,v)=>.98+.02*u});
+    if(side===1&&(snow||queen))line(head,brow,Array.from({length:25},(_,i)=>fn(i/12-1,1,.003)),snow?.0028:.004);
    }
-   if(snow||queen)for(let k=0;k<2;k++){let p=fn(s*(.91-k*.14),1,.004);sweep(head,brow,[[p[0],p[1],p[2],.005],[p[0]+s*(.013+k*.004),p[1]+.011+k*.004,p[2]+.011,.0035],[p[0]+s*(.022+k*.004),p[1]+.017+k*.004,p[2]+.005,.001]],{rows:10,sides:7});}
+   if(snow||queen)for(let k=0;k<1;k++){let p=fn(s*(.91-k*.14),1,.004);sweep(head,brow,[[p[0],p[1],p[2],.005],[p[0]+s*(.013+k*.004),p[1]+.011+k*.004,p[2]+.011,.0035],[p[0]+s*(.022+k*.004),p[1]+.017+k*.004,p[2]+.005,.001]],{rows:10,sides:7});}
    const tilt=queen?.032:key==='grumpy'?.045:0;
-   sweep(head,brow,Array.from({length:17},(_,i)=>{const t=i/8-1,x=X+t*half,y=eyeY+.077+.027*Math.sin(i*PI/16)+s*t*tilt;return[x,y,fz(x,y)+.012,.002+(dwarf?.018:snow?.010:queen?.016:.013)*Math.sin(i*PI/16)**.65];}),{rows:24,sides:11,flat:.43});
+   sweep(head,brow,Array.from({length:17},(_,i)=>{const t=i/8-1,x=X+t*half,y=eyeY+.077+.027*Math.sin(i*PI/16)+s*t*tilt;return[x,y,fz(x,y)+.012,.002+(dwarf?.018:snow?.008:queen?.013:.013)*Math.sin(i*PI/16)**.65];}),{rows:24,sides:11,flat:.43});
    if(hag)for(let j=0;j<3;j++)line(head,lip,[[X+s*.081,eyeY+.017-j*.024,fz(X+s*.081,eyeY+.017-j*.024)+.004],[X+s*.112,eyeY+.006-j*.026,fz(X+s*.112,eyeY+.006-j*.026)+.004]],.0045);
    if(hag){const nx=s*.038,ny=-.111;ball(head,mouth,nx,ny,fz(nx,ny)+.002,.008,.004,.002,s*.18,8);}
   }
   if(hag){ball(head,M('hag-wart','#a78d78',.17,.07),.055,-.020,fz(.055,-.020)+.008,.015,.014,.012,0,12);}
-  const mid=dwarf?-.145:hag?-.184:snow?-.146:-.171,mw=dwarf?.141:hag?.156:snow?.096:.098,sm=dwarf?ds[9]:hag?1.34:snow?1.1:-.30,openingM=dwarf?.051*(sm>.25?1:.3):hag?.073:snow?.024:.016;
-  function mf(t,u,add=0){const x=t*mw,y=mid+sm*.029*t*t+(snow?.003*Math.cos(t*PI*2):0)+(hag?.012*t:0)+(u-.5)*openingM*Math.max(0,1-t*t)**.66;return[x,y,fz(x,y)+.008+add];}
+  const mid=dwarf?-.145:hag?-.192:snow?-.153:-.171,mw=dwarf?.141:hag?.132:snow?.097:.086,sm=dwarf?ds[9]:hag?1.18:snow?1.15:-.39,openingM=dwarf?.051*(sm>.25?1:.3):hag?.050:snow?.025:.011;
+  function mf(t,u,add=0){const x=t*mw,y=mid+sm*.029*t*t+(snow?.004*Math.cos(t*PI*2):0)+(hag?.012*t:0)+(u-.5)*openingM*Math.max(0,1-t*t)**.66;return[x,y,fz(x,y)+.008+add];}
   patch(head,mouth,10,34,(u,v)=>mf(v*2-1,u));
-  for(const side of [0,1])patch(head,lip,13,37,(u,v)=>{const t=v*2-1,f=Math.max(0,1-t*t),inP=mf(t,side),y=inP[1]+(side===1?1:-1)*u*(snow?.015:queen?.017:.016)*f**.66,x=inP[0],z=mix(inP[2],fz(x,y)+.002,u)+.007*Math.sin(PI*u)*f;return[x,y,z];},{flip:side===1,color:(p,u,v)=>.89+.10*Math.sin(PI*u)});
+  for(const side of [0,1])patch(head,lip,13,37,(u,v)=>{const t=v*2-1,f=Math.max(0,1-t*t),inP=mf(t,side),y=inP[1]+(side===1?1:-1)*u*(snow?(.011+.007*Math.exp(-(((Math.abs(t)-.27)/.23)**2))):queen?.014:.016)*f**.66,x=inP[0],z=mix(inP[2],fz(x,y)+.002,u)+.007*Math.sin(PI*u)*f;return[x,y,z];},{flip:side===1,color:(p,u,v)=>.89+.10*Math.sin(PI*u)});
   if(sm>.2&&!queen){patch(head,ivory,7,24,(u,v)=>mf(v*1.48-.74,mix(.59,.91,u),.006));if(hag){const p=mf(.48,.28,.012);ball(head,ivory,...p,.016,.022,.009,0,8);}else patch(head,lip,6,17,(u,v)=>mf(v*1.10-.55,.08+u*.18,.006));}
   if(snow){
-   const hair=H('snow-bob','#27232b'),strand=H('snow-bob-lustre','#3d323b');
+   const hair=H('snow-bob','#211f28'),strand=H('snow-bob-lustre','#322b36');
    patch(head,hair,50,70,(u,v)=>{
-    const a=v*TAU,f=Math.max(0,Math.cos(a)),b=Math.max(0,-Math.cos(a)),edge=.055+.185*f**.80-.255*b+.065*Math.sin(a)*f,y=mix(edge,.408,u),[rx,rz,,cz]=spline(prof,clamp(y,lo,hi)),r=.025+.032*Math.sin(PI*u)+.009*Math.cos(a*8+u*4)*Math.sin(PI*u);return[(rx+r)*Math.sin(a),y,cz+(rz+r)*Math.cos(a)-.016];
+    const a=v*TAU,f=Math.max(0,Math.cos(a)),b=Math.max(0,-Math.cos(a)),edge=.090+.155*f**.70-.285*b+.080*Math.sin(a)*f,y=mix(edge,.408,u),[rx,rz,,cz]=spline(prof,clamp(y,lo,hi)),r=.025+.032*Math.sin(PI*u)+.009*Math.cos(a*8+u*4)*Math.sin(PI*u);return[(rx+r)*Math.sin(a),y,cz+(rz+r)*Math.cos(a)-.016];
    },{wrap:true,color:(p,u,v)=>.91+.085*Math.sin(v*TAU*8+u*4)**2});
    for(const s of [-1,1]){
-    sweep(head,hair,[[s*.09,.365,.15,.047],[s*.185,.295,.154,.060],[s*.254,.173,.106,.070],[s*.287,.032,.022,.09],[s*.260,-.15,.036,.089],[s*.219,-.231,.096,.033]],{rows:40,sides:22,flat:.81,groove:.017});
-    sweep(head,hair,[[s*.216,.210,-.12,.111],[s*.272,.040,-.144,.131],[s*.256,-.16,-.11,.12],[s*.179,-.26,-.073,.058]],{rows:36,sides:22,flat:.94,groove:.018});
+    sweep(head,hair,[[s*.09,.365,.15,.047],[s*.185,.295,.154,.060],[s*.254,.173,.106,.070],[s*.286,.032,.026,.073],[s*.254,-.13,.064,.075],[s*.190,-.215,.112,.038]],{rows:40,sides:22,flat:.81,groove:.017});
+    sweep(head,hair,[[s*.216,.210,-.12,.111],[s*.265,.040,-.144,.105],[s*.249,-.145,-.10,.105],[s*.173,-.235,-.052,.048]],{rows:36,sides:22,flat:.94,groove:.018});
     sweep(head,strand,[[s*.115,.358,.176,.019],[s*.181,.308,.193,.022],[s*.247,.206,.152,.018],[s*.280,.054,.093,.010]],{rows:29,sides:12,flat:.25,groove:.008});
    }
    sweep(head,red,Array.from({length:17},(_,i)=>{const a=i*PI/16;return[.296*Math.cos(a),.153+.239*Math.sin(a),-.033+.014*Math.sin(a),.024];}),{rows:28,sides:11,flat:.60});
-   for(let s of [-1,1])sweep(head,red,[[s*.014,.399,.106,.026],[s*.079,.432,.112,.059],[s*.136,.425,.114,.050],[s*.146,.398,.115,.023],[s*.130,.382,.111,.008]],{rows:27,sides:15,flat:.48,groove:.035});
-   ball(head,redLit,0,.406,.114,.040,.047,.035,0,13);
+   for(let s of [-1,1])sweep(head,red,[[s*.014,.399,.106,.026],[s*.072,.428,.112,.049],[s*.136,.409,.114,.044],[s*.140,.390,.115,.020],[s*.130,.379,.111,.008]],{rows:27,sides:15,flat:.48,groove:.035});
+   ball(head,redLit,0,.398,.114,.034,.037,.026,0,13);
   }else if(dwarf){
    const hat=C(key+'-cap',ds[2],.20,.085),edge=C(key+'-cap-edge',ds[2],.22,.10),p=key==='dopey'?.14:key==='sleepy'?.105:key==='happy'?.032:key==='grumpy'?.058:.080;
    loft(head,hat,[[.185,.298*size,.278,0,-.006],[.205,.327*size,.296,0,-.006],[.24,.322*size,.292,0,-.009],[.34,.287*size,.258,-p*.35,-.017],[.40,.237,.223,-p,-.051],[.48,.185,.163,-p*1.4,-.072],[.535,.132,.121,-p*1.95,-.095],[.565,.081,.074,-p*2.35,-.09],[.586,.033,.028,-p*2.65,-.07],[.595,.004,.006,-p*2.8,-.055]],32,36,.035,6);
@@ -176,7 +182,7 @@ export function createRideCharacterFactory(scene,{mat,textures,compact=!!globalT
   }else{
    const gray=H('hag-grey','#b6b1a6'),grayDark=H('hag-darker-grey','#878381');
    patch(head,black,40,48,(u,v)=>{const a=v*TAU,f=Math.max(0,Math.cos(a)),edge=-.40+.65*f**.72,y=mix(edge,.55,u),[rx,rz,,cz]=spline(prof,clamp(y,lo,hi)),r=(.057+.041*Math.sin(PI*u)+.012*Math.cos(a*7))*Math.max(.015,1-u**8);return[(rx+r)*Math.sin(a)-.070*u*u,y,cz+(rz+r)*Math.cos(a)-.12*u*u];},{wrap:true,color:(p,u,v)=>.88+.11*Math.cos(v*TAU*7+u)});
-   for(let s of [-1,1])for(let k=0;k<7;k++)sweep(head,k%3?gray:grayDark,[[s*(.191+k*.012),.216-k*.009,.185-.011*k,.023],[s*(.252+k*.004),.080,.178-k*.015,.028],[s*(.252+k*.009),-.135,.179-k*.015,.029],[s*(.249+k*.010),-.37-k*.011,.153-k*.013,.009]],{sides:12,rows:24,flat:.65,groove:.029});
+   for(let s of [-1,1])for(let k=0;k<5;k++)sweep(head,k%3?gray:grayDark,[[s*(.186+k*.018),.216-k*.009,.185-.011*k,.023],[s*(.249+k*.008),.080,.178-k*.015,.028],[s*(.245+k*.013),-.135,.179-k*.015,.029],[s*(.242+k*.015),-.37-k*.011,.153-k*.013,.009]],{sides:12,rows:24,flat:.65,groove:.029});
    for(let s of [-1,1]){let pts=[[s*.108,-.055],[s*.145,-.11],[s*.162,-.165],[s*.185,-.205]];line(head,lip,pts.map(([x,y])=>[x,y,fz(x,y)+.005]),.005);for(let j=0;j<2;j++)line(head,brow,[[s*.054,.260+j*.029,fz(s*.054,.260+j*.029)+.005],[s*.12,.257+j*.031,fz(s*.12,.257+j*.031)+.005],[s*.18,.23+j*.03,fz(s*.18,.23+j*.03)+.005]],.0038);}
   }
 
@@ -225,7 +231,7 @@ export function createRideCharacterFactory(scene,{mat,textures,compact=!!globalT
    else if(['work','cliff'].includes(pose)){const p=node('pickaxe',root,.19,.89,.315);p.rotation.z=-.80;line(p,brown,[[0,-.44,0],[0,.28,0]],.025);sweep(p,steel,[[-.22,.30,0,.005],[-.145,.35,0,.026],[0,.31,0,.050],[.14,.35,0,.026],[.25,.27,0,.005]],{rows:22,sides:10});}
   }
   let vertices=0,triangles=0,meshes=0;
-  for(const g of buckets.values()){if(!g.i.length)continue;const d=new B.VertexData();d.positions=g.p;d.indices=g.i;d.normals=g.n;d.uvs=g.u;d.colors=g.c;const mesh=new B.Mesh('snow-character-'+key+'-'+g.parent.name+'-'+g.mat.name,S);d.applyToMesh(mesh,false);mesh.parent=g.parent;mesh.material=g.mat;mesh.isPickable=false;mesh.metadata={snowCharacter:key};vertices+=g.p.length/3;triangles+=g.i.length/3;meshes++;}
+  for(const g of buckets.values()){if(!g.i.length)continue;const d=new B.VertexData();d.positions=Float32Array.from(g.p);d.indices=(g.p.length/3<65536?Uint16Array:Uint32Array).from(g.i);d.normals=Float32Array.from(g.n);d.uvs=Float32Array.from(g.u);d.colors=Float32Array.from(g.c);const mesh=new B.Mesh('snow-character-'+key+'-'+g.parent.name+'-'+g.mat.name,S);d.applyToMesh(mesh,false);mesh.parent=g.parent;mesh.material=g.mat;mesh.isPickable=false;mesh.metadata={snowCharacter:key};vertices+=g.p.length/3;triangles+=g.i.length/3;meshes++;g.p.length=g.i.length=g.n.length=g.u.length=g.c.length=0;}buckets.clear();
   const phase=(x*1.3+z*2.7+scale)%TAU;
   function run(t,reduce){const a=reduce?0:t+phase,gain=pose==='finale'?.28:1;head.rotation.y=reduce?0:gain*.055*Math.sin(a*.70);head.rotation.z=(key==='bashful'?.070:key==='sleepy'?.039:0)+(reduce?0:gain*.034*Math.sin(a*.88));for(const l of limbs){const w=reduce?0:Math.sin(a*1.3+l.s*.95),amp=dwarf&&pose==='music'?.048:.023;l.sh.rotation.x=l.xa+amp*w*gain;l.sh.rotation.z=l.za+amp*.60*w*gain;l.el.rotation.x=l.xe+(reduce?0:amp*.75*Math.sin(a*1.8+l.s)*gain);}}
   return {root,run,stats:{vertices,triangles,meshes},role:key};
