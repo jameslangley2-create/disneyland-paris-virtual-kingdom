@@ -98,7 +98,10 @@ export function buildStreetAtmosphere(scene,root,lamps,compact=false,reducedMoti
  // Each has its own small mesh, original gold stripe & teal/crimson cloth.
  const bracketMat=new B.StandardMaterial('ms-pennant-brass',scene);bracketMat.diffuseColor=B.Color3.FromHexString('#aa8751');bracketMat.specularColor.set(.16,.13,.08);
  const flags=[],flagMat=new B.StandardMaterial('ms-victorian-pennants',scene);flagMat.diffuseColor.set(1,1,1);flagMat.backFaceCulling=false;flagMat.specularColor.set(.04,.04,.04);
- for(const side of [-1,1])for(const [j,z] of [8.1,-5.6,-24.8,-36.9].entries()){
+ for(const side of [-1,1])for(const [j,originalZ] of [8.1,-5.6,-24.8,-36.9].entries()){
+  // Shift only the teal Emporium flag and its bracket between the two
+  // shop marquees. Other seven flags, flowers and street lamps stay put.
+  const z=side===1&&j===0?4.12:originalZ;
   const x=side*12.92,top=4.83,L=1.1,w=.63;
   const arm=M.CreateCylinder('pennant-brass-bracket',{height:1.1,diameter:.045,tessellation:8},scene);arm.rotation.z=Math.PI/2;arm.position.set(x-side*.52,top+.04,z);arm.parent=root;arm.isPickable=false;arm.material=bracketMat;
   // 6 x 4 tessellation, central golden heraldic stripe, swallow-tail hem.

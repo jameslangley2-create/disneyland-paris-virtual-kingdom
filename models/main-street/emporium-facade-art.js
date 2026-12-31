@@ -63,7 +63,7 @@ export function createEmporiumFacadeArt({box,ball,cyl,rod,polygon,quad,rectPts,f
   return p;
  }
  function verticalFace(f,d=0){
-  const u=0,y=5.03,w=.69,h=2.62,outer=capsule(u,y,w,h,compact?8:14),inner=capsule(u,y,w-.102,h-.12,compact?8:14);
+  const u=0,y=5.44,w=.69,h=2.62,outer=capsule(u,y,w,h,compact?8:14),inner=capsule(u,y,w-.102,h-.12,compact?8:14);
   polygon(f,'plain',redShadow,outer,d-.035);
   for(let j=0;j<outer.length;j++){const a=outer[j],b=outer[(j+1)%outer.length];quad(f,'plain',redShadow,[[...b,d-.075],[...a,d-.075],[...a,d+.016],[...b,d+.016]]);}
   polygon(f,'plain',red,outer,d+.016);polygon(f,'plain','#bc5263',inner,d+.022);
@@ -85,9 +85,9 @@ export function createEmporiumFacadeArt({box,ball,cyl,rod,polygon,quad,rectPts,f
  function verticalBlade(street,w){
   // Cast-iron double-faced blade mounted perpendicular to Main Street on
   // its existing corner, within the decorative 13..23 facade envelope.
-  const P=street.at(w*.32,0,.51),f=frame(P[0],P[2],0),r=frame(P[0],P[2],Math.PI);
+  const P=street.at(w*.32,0,.57),f=frame(P[0],P[2],0),r=frame(P[0],P[2],Math.PI);
   verticalFace(f,.055);verticalFace(r,.055);
-  for(const Y of [4.10,5.93]){
+  for(const Y of [4.51,6.34]){
    box(f,'metal','#4e3b38',.46,Y,0,.42,.075,.145);box(f,'plain','#4a3a35',.64,Y,0,.09,.26,.18);
    rod(f,'metal','#4e3b38',[.29,Y,0],[.64,Y-.23,0],.035,6);
    rod(f,'metal','#4e3b38',[.32,Y+.05,0],[.57,Y+.16,0],.023,5);
