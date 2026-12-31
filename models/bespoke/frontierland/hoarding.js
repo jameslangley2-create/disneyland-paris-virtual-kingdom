@@ -50,10 +50,13 @@ export function buildHoarding(B,scene,parent,{compact=false,shadows=null}={}){
 }
 export function buildFrontierlandTeaser(scene,shadows,options={}){
  const B=BABYLON,p=frontierlandTeaserPlacement;
- const root=new B.TransformNode('frontierland-closed-teaser',scene);root.position.set(p.x,p.y,p.z);root.rotation.y=p.yaw;root.scaling.setAll(p.scale);
+ // Batch at model origin; applying the placement before Mesh.MergeMeshes
+ // would bake world-space positions and then transform them a second time.
+ const root=new B.TransformNode('frontierland-closed-teaser',scene);
  const wall=buildHoarding(B,scene,root,{...options,shadows});
  const ground=B.MeshBuilder.CreateBox('frontierland-construction-ground',{width:21.0,height:.26,depth:10.45},scene);ground.position.set(0,-.13,-1.05);ground.parent=root;ground.isPickable=false;ground.receiveShadows=true;
  const soil=new B.StandardMaterial('frontierland-construction-earth',scene);soil.diffuseColor=color(B,'#85735e');soil.specularColor.set(.02,.02,.02);ground.material=soil;
+ root.position.set(p.x,p.y,p.z);root.rotation.y=p.yaw;root.scaling.setAll(p.scale);
  root.metadata={closed:true,teaserOnly:true,placement:p,wall:wall.metadata,gateLoaded:false};
  root.gateLoading=typeof document==='undefined'?Promise.resolve(false):loadGateway(B,scene,new URL('./fort-comstock-gateway.glb?v=1',import.meta.url),{parent:root,mirrorX:!scene.useRightHandedSystem}).then(result=>{
   if(root.isDisposed?.()||scene.isDisposed){result.root.dispose(false,true);return false;}
