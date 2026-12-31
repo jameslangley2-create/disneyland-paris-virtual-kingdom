@@ -51,7 +51,7 @@ function buildShape(scene,target,mat){
 }
 function staticSurface(mesh,player=null,{occlusion=false}={}){
  if(!mesh||mesh.isDisposed?.()||mesh.infiniteDistance||mesh.metadata?.hiddenMickey||!mesh.isEnabled?.()||!mesh.isVisible||mesh.visibility<.15||!mesh.getTotalVertices?.())return false;
- if(/sky|horizon|cloud|shadow-overlay|shadow-disc|contact-shade|lightmap|weather-particle|sparkle|haze|beam-effect/i.test(mesh.name))return false;
+ if(/sky|horizon|cloud|shadow-overlay|shadow-disc|contact-shad|lightmap|weather-particle|sparkle|haze|beam-effect/i.test(mesh.name))return false;
  if(mesh.material&&(mesh.material.alpha<.24||mesh.material.disableDepthWrite))return false;
  for(let node=mesh;node;node=node.parent){
   if(node===player)return false;
