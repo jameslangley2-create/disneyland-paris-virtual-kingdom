@@ -14,11 +14,11 @@ export function bankY(x,z,layout){
 }
 const hash=(str)=>String(str).split('').reduce((h,c)=>Math.imul(h^c.charCodeAt(0),16777619)>>>0,2166136261);
 function qualityLow(q){return q===false||q==='low'||(typeof q==='number'&&q<.85);}
-export function createJungleArtKit(scene,{quality=1,name='jungle-art-v2',seed=7}={}){
+export function createJungleArtKit(scene,{quality=1,name='jungle-art-v2',seed=7,artDirectionExperiment=false}={}){
  const B=globalThis.BABYLON;if(!B)throw Error('Jungle art requires Babylon.js');
- const low=qualityLow(quality),random=seededRandom(seed),V=(x=0,y=0,z=0)=>new B.Vector3(x,y,z);
+ const art=!!artDirectionExperiment,low=qualityLow(quality),random=seededRandom(seed),V=(x=0,y=0,z=0)=>new B.Vector3(x,y,z);
  const root=new B.TransformNode(name,scene),materials=[],textures=[],animations=[],leafBatches=new Map();
- let terrainLayout=null,waterShader=null,terrainSurface=null,disposed=false,finished=false;
+ let terrainLayout=null,waterShader=null,terrainSurface=null,contactMaterial=null,disposed=false,finished=false;
  const staticShade=[];
  const node=(n,p=root)=>{const q=new B.TransformNode(n,scene);q.parent=p??root;return q;};
  function material(n,hex,spec=.055,em=0,opt={}){
@@ -32,7 +32,7 @@ export function createJungleArtKit(scene,{quality=1,name='jungle-art-v2',seed=7}
   const t=new B.Texture(new URL('./materials/'+n+'.webp',import.meta.url).href,scene,false,true,B.Texture.TRILINEAR_SAMPLINGMODE);
   t.wrapU=t.wrapV=B.Texture.WRAP_ADDRESSMODE;t.uScale=t.vScale=scale;t.anisotropicFilteringLevel=low?2:4;textures.push(t);return t;
  }
- const leafTex=tex('leaf'),stoneTex=tex('rock'),woodTex=tex('wood'),soilTex=tex('soil'),canopyTex=tex('v2-canopy',1.4),barkTex=tex('v2-bark'),thatchTex=tex('v2-thatch',1.2),bankTex=tex('v2-bank');
+ const leafTex=tex('leaf'),stoneTex=tex(art?'v2-exp-stone':'rock'),woodTex=tex(art?'v2-exp-timber':'wood'),soilTex=tex('soil'),canopyTex=tex(art?'v2-exp-canopy':'v2-canopy',art?1.15:1.4),barkTex=tex('v2-bark'),thatchTex=tex('v2-thatch',1.2),bankTex=tex('v2-bank'),broadTex=art?tex('v2-exp-leaf'):null;
  const mat={
   sand:material('sand','#f1d6a4'),earth:material('earth','#a58d57'),grass:material('grass','#4f7334'),moss:material('moss','#738942'),
   rock:material('rock','#c6c0a4'),rockDark:material('rock-dark','#8f9381'),stone:material('weathered-cut-stone','#d0b78c'),
@@ -54,6 +54,15 @@ export function createJungleArtKit(scene,{quality=1,name='jungle-art-v2',seed=7}
  mat.thatch.diffuseTexture=thatchTex;mat.thatch.diffuseColor.set(.95,.89,.79);mat.thatch.specularColor.set(.018,.018,.018);
  mat.bark.diffuseTexture=barkTex;mat.bark.diffuseColor.set(.91,.90,.82);
  mat.earth.diffuseTexture=soilTex;
+ if(art){
+  mat.wood.diffuseColor=B.Color3.FromHexString('#c6a47c');mat.woodDark.diffuseColor=B.Color3.FromHexString('#84694b');mat.woodLight.diffuseColor=B.Color3.FromHexString('#d6b187');
+  mat.bark.diffuseColor=B.Color3.FromHexString('#9e8971');mat.bark.specularColor.set(.014,.014,.014);
+  mat.brass.diffuseColor=B.Color3.FromHexString('#a17b43');mat.brass.specularColor.set(.29,.26,.19);mat.brass.specularPower=48;
+  mat.rope.diffuseColor=B.Color3.FromHexString('#b39d75');mat.rope.specularColor.set(.018,.018,.018);mat.thatch.diffuseColor=B.Color3.FromHexString('#cab68c');
+  mat.rock.diffuseColor=B.Color3.FromHexString('#c5c1af');mat.rockDark.diffuseColor=B.Color3.FromHexString('#969480');mat.stoneLight.diffuseColor=B.Color3.FromHexString('#ded3b7');
+  mat.canopyDeep.diffuseColor=B.Color3.FromHexString('#cae5b9');mat.canopyMid.diffuseColor=B.Color3.FromHexString('#d4ebb5');mat.canopyDark.diffuseColor=B.Color3.FromHexString('#a4c2a0');
+ }
+
  const resolve=m=>typeof m==='string'?mat[m]||mat.stone:m||mat.stone;
  const add=(mesh,x,y,z,m,parent=root)=>{mesh.parent=parent||root;mesh.position.set(x,y,z);mesh.material=resolve(m);mesh.isPickable=false;mesh.receiveShadows=true;return mesh;};
  const box=(n,x,y,z,w,h,d,m,p=root,yaw=0)=>{const q=add(B.MeshBuilder.CreateBox(n,{width:w,height:h,depth:d},scene),x,y,z,m,p);q.rotation.y=yaw;return q;};
@@ -80,10 +89,10 @@ export function createJungleArtKit(scene,{quality=1,name='jungle-art-v2',seed=7}
   const ROWS=xs.length-1,x0=xs[0],x1=xs[ROWS];
   // uv.x runs lengthwise, uv.y across river, allowing a genuine moving
   // caustic field with shore highlights. The ribbon matches the sim exactly.
-  const wp=[],wi=[],wu=[];
+  const wp=[],wi=[],wu=[],understoryTex=art?tex('v2-exp-understory'):null;
   // Visual erosion beyond—not inside—the safe navigable channel.
   const shoreD=(x,side)=>.13+.22*(.5+.5*Math.sin(x*.67+side*2.7))+.14*(.5+.5*Math.sin(x*1.87-side*1.32));
-  terrainSurface=(x,z)=>{const c=centre(x,layout),side=z<c?-1:1,d=Math.abs(z-c)-waterHalf,sd=shoreD(x,side);let y=bankY(x,z,layout)*clamp((d-sd)/.65,0,1);if(d>3.5)y+=Math.min(.4,(d-3.5)*.032)*Math.sin(x*.47+side*1.43)*Math.sin(z*.65);return y;};
+  terrainSurface=(x,z)=>{const c=centre(x,layout),side=z<c?-1:1,d=Math.abs(z-c)-waterHalf,sd=shoreD(x,side);let y=bankY(x,z,layout)*clamp((d-sd)/.65,0,1);if(d>3.5)y+=Math.min(art?.54:.4,(d-3.5)*(art?.048:.032))*Math.sin(x*.47+side*1.43)*Math.sin(z*.65);if(art&&d>4.0)y+=Math.min(.16,(d-4.0)*.025)*Math.sin(x*.19+side*2)*Math.cos(z*.32);return y;};
   for(let i=0;i<=ROWS;i++){
    const x=xs[i],c=centre(x,layout);
    for(let j=0;j<=8;j++){const s=j/8;wp.push(x,-.012,c+(2*s-1)*(waterHalf+shoreD(x,s<.5?-1:1)+.035));wu.push(x*.13,s);if(i&&j){const k=i*9+j;wi.push(k-10,k-9,k-1,k-9,k,k-1);}}
@@ -114,7 +123,7 @@ float sunpatch=smoothstep(.37,.76,N(p*.21+vec2(2.4,1.7))); c+=glintColor*vec3(1.
   // Two continuous sculpted banks. Material is a single soil atlas and
   // blended vertex colours, rather than thousands of terrain tiles.
   for(let side of [-1,1]){
-   const pos=[],ix=[],uv=[],colors=[],sand=B.Color3.FromHexString(palette.sand||'#dfd0a1'),earth=B.Color3.FromHexString(palette.earth||'#c4b38c'),grass=B.Color3.FromHexString(palette.grass||'#7da06a');
+   const pos=[],ix=[],uv=[],colors=[],outerColors=[],sand=B.Color3.FromHexString(palette.sand||'#dfd0a1'),earth=B.Color3.FromHexString(palette.earth||'#c4b38c'),grass=B.Color3.FromHexString(palette.grass||'#7da06a');
    for(let j=0;j<=ROWS;j++){
     const x=xs[j],c=centre(x,layout);
     for(let i=0;i<=COLS;i++){
@@ -125,15 +134,24 @@ float sunpatch=smoothstep(.37,.76,N(p*.21+vec2(2.4,1.7))); c+=glintColor*vec3(1.
      const cc=B.Color3.Lerp(sand,B.Color3.Lerp(earth,grass,clamp((d-1.5)/3.0,0,1)),clamp((d-.22)/1.75,0,1));
      const shade=.93+.15*Math.sin(x*.95+z*.62)+.09*Math.sin(z*3.09+x*1.81);
      colors.push(cc.r*shade,cc.g*shade,cc.b*shade,1);
+     const grassAlpha=clamp((d-1.75)/3.1,0,1);outerColors.push(.88*shade,.95*shade,.84*shade,grassAlpha*grassAlpha*(3-2*grassAlpha));
      if(j&&i){const k=j*(COLS+1)+i; if(side>0)ix.push(k-COLS-2,k,k-COLS-1,k-COLS-2,k-1,k);else ix.push(k-COLS-2,k-COLS-1,k,k-COLS-2,k,k-1);}
     }
    }
    const bm=material('bank-'+side,'#ffffff',.03,.015,{twoSided:true});bm.diffuseTexture=bankTex;bm.diffuseColor.set(.98,.98,.95);bm.emissiveColor.set(.055,.070,.044);
    const b=custom('sculpted shaded bank '+side,pos,ix,bm,root,uv,colors);b.metadata={noBatch:true,noShadow:true};
+   if(art&&understoryTex){
+    // Low-cost organic texture transition along the banks; no hard material
+    // seam or rows of decor. The two transparent overlays share one atlas.
+    const um=material('interwoven forest floor-'+side,'#c4ce9f',.018,.035,{twoSided:true,alpha:1});um.diffuseTexture=understoryTex;
+    um.transparencyMode=B.Material.MATERIAL_ALPHABLEND;um.disableDepthWrite=true;
+    const po=pos.map((v,i)=>i%3===1?v+.018:v),q=custom('soft interwoven understory bank '+side,po,ix,um,root,uv,outerColors);q.hasVertexAlpha=true;q.receiveShadows=false;q.metadata={noBatch:true,noShadow:true};
+   }
+
   }
   return w;
  }
- const getBank=(x,z,l=terrainLayout)=>l?bankY(x,z,l):0;
+ const getBank=(x,z,l=terrainLayout)=>l?(art&&terrainSurface&&Math.abs(z-centre(x,l))-(l.halfWidth??5)>3.5?terrainSurface(x,z):bankY(x,z,l)):0;
  const getCentre=(x,l=terrainLayout)=>l?centre(x,l):0;
  function leafBatch(material,parent=root){
   // Dynamic actor-specific plants may opt out; scenery is rooted at identity.
@@ -159,6 +177,7 @@ float sunpatch=smoothstep(.37,.76,N(p*.21+vec2(2.4,1.7))); c+=glintColor*vec3(1.
   }
  }
  function rock(x,y,z,size=1,{height=.63,width=1,depth=.74,seed:rs=hash(x+':'+z),moss=true,material='rock',parent=root,yaw=null}={}){
+  if(art&&Math.abs(y-getBank(x,z))<.90)shadeStamp(x+.08*size,z+.04*size,size*width*1.0,size*depth*.95,.32);
   const r=seededRandom(rs),q=B.MeshBuilder.CreateIcoSphere('sculpted boulder',{radius:1,subdivisions:low?2:3,flat:false},scene),
   pp=q.getVerticesData(B.VertexBuffer.PositionKind),uv=q.getVerticesData(B.VertexBuffer.UVKind),colors=[];
   for(let i=0;i<pp.length;i+=3){
@@ -205,12 +224,14 @@ float sunpatch=smoothstep(.37,.76,N(p*.21+vec2(2.4,1.7))); c+=glintColor*vec3(1.
   }
   const q=custom('authored jungle dapple ground shadows',P,I,sm,root,U,C);q.receiveShadows=false;q.metadata={noBatch:true,noShadow:true};staticShade.length=0;
  }
- const leafMaterials=[mat.leafDeep,mat.leafMid,mat.leafLight,mat.leafGold,mat.leafDark];
+ const leafMaterials=[mat.leafDeep,mat.leafMid,mat.leafLight,mat.leafGold,mat.leafDark],broadMaterials=art?[material('broad jungle leaf deep','#a5d593',.065,.04,{twoSided:true}),material('broad jungle leaf middle','#bfe9a1',.075,.05,{twoSided:true}),material('broad jungle leaf sunlit','#d9eca4',.095,.06,{twoSided:true}),material('broad jungle leaf ochre','#e5d888',.07,.045,{twoSided:true}),material('broad jungle leaf shade','#8eb78a',.045,.035,{twoSided:true})]:leafMaterials;
+ if(art)for(const m of broadMaterials){m.diffuseTexture=broadTex;m.twoSidedLighting=true;m.specularPower=28;}
+
  function plant(x,z,size=1,{y=getBank(x,z),type='fern',seed:rs=hash(x+':'+z+':plant'),parent=root,color=null,leaves=null}={}){
   shadeStamp(x+.09,z+.08,size*.84,size*.75,.19);
   const r=seededRandom(rs),n=leaves??(type==='grass'?(low?9:15):type==='monstera'?7:type==='banana'?6:9),a0=r()*TAU;
   for(let i=0;i<n;i++){
-   const a=a0+i*TAU/n+(r()-.5)*.38,mt=color||leafMaterials[Math.floor(r()*leafMaterials.length)];
+   const a=a0+i*TAU/n+(r()-.5)*.38,materialsForLeaf=type==='monstera'||type==='banana'?broadMaterials:leafMaterials,mt=color||materialsForLeaf[Math.floor(r()*materialsForLeaf.length)];
    let len=size*(.65+r()*.65),w=len*(type==='grass'?.045:type==='banana'?.28:type==='monstera'?.31:.20),height=size*(.28+r()*.64);
    if(type==='grass'){len*=.58;leaf([x,y,z],a,len,w,height,mt,{parent,steps:5,drop:.1,twist:.4});continue;}
    if(type==='fern'){
@@ -269,7 +290,7 @@ float sunpatch=smoothstep(.37,.76,N(p*.21+vec2(2.4,1.7))); c+=glintColor*vec3(1.
    const a=rot+i*TAU/n+(r()-.5)*.23,ln=size*(.95+r()*.46),h=size*(.48+r()*.65),x0=x+Math.cos(a)*size*.25,z0=z+Math.sin(a)*size*.25;
    tube('broadleaf plant curved petiole',[[x,y,z],[x0,y+h*.57,z0],[x+Math.cos(a)*size*.4,y+h,z+Math.sin(a)*size*.4]],.025*size,mat.leafDeep,parent,{radii:[.030*size,.026*size,.018*size],sides:5});
    const t=[x+Math.cos(a)*size*.4,y+h,z+Math.sin(a)*size*.4];
-   leaf(t,a,ln,ln*.36,size*.26,leafMaterials[(i+(rs%3+3)%3)%3],{parent,steps:low?8:12,drop:.25,cut:.29,twist:(i%2?1:-1)*.35,skew:(r()-.5)*.19});
+   leaf(t,a,ln,ln*.36,size*.26,broadMaterials[(i+(rs%3+3)%3)%3],{parent,steps:low?8:12,drop:.25,cut:.29,twist:(i%2?1:-1)*.35,skew:(r()-.5)*.19});
   }
  }
  function hardwood(x,z,size=1,{y=getBank(x,z),seed:rs=hash(x+':'+z+':tree'),parent=root,canopy=1}={}){
@@ -345,8 +366,18 @@ float sunpatch=smoothstep(.37,.76,N(p*.21+vec2(2.4,1.7))); c+=glintColor*vec3(1.
  function update(t,state){if(disposed)return;waterShader?.setFloat('time',Math.max(0,t||0)/1000);for(const fn of animations)fn(t||0,state);}
  function dispose(){if(disposed)return;disposed=true;root.dispose(false,false);for(const m of materials)m.dispose(false,false);for(const tex of textures)tex.dispose();leafBatches.clear();staticShade.length=0;animations.length=0;}
  function contactShadow(x,y,z,rx,rz,alpha=.19,parent=root){
-  const q=B.MeshBuilder.CreateDisc('soft contact shadow',{radius:1,tessellation:low?12:24},scene);add(q,x,y,z,mat.shadow,parent);q.rotation.x=Math.PI/2;q.scaling.set(rx,rz,1);q.receiveShadows=false;q.metadata={noShadow:true};return q;
+  let m=mat.shadow;
+  if(art){
+   const S=B.Effect.ShadersStore;
+   if(!S.vkJungleV2ContactVertexShader){
+    S.vkJungleV2ContactVertexShader='precision highp float;attribute vec3 position;attribute vec2 uv;uniform mat4 worldViewProjection;varying vec2 vUV;void main(){vUV=uv;gl_Position=worldViewProjection*vec4(position,1.);}';
+    S.vkJungleV2ContactFragmentShader='precision highp float;varying vec2 vUV;void main(){float r=length(vUV*2.-1.);float a=(1.-smoothstep(.08,1.,r))*.46;gl_FragColor=vec4(.040,.061,.020,a);}';
+   }
+   if(!contactMaterial){contactMaterial=own(new B.ShaderMaterial(name+'-soft-animal-contact',scene,{vertex:'vkJungleV2Contact',fragment:'vkJungleV2Contact'},{attributes:['position','uv'],uniforms:['worldViewProjection'],needAlphaBlending:true}));contactMaterial.backFaceCulling=false;contactMaterial.disableDepthWrite=true;}
+   m=contactMaterial;
+  }
+  const q=B.MeshBuilder.CreateDisc('soft contact shadow',{radius:1,tessellation:low?14:28},scene);add(q,x,y,z,m,parent);q.rotation.x=Math.PI/2;q.scaling.set(rx,rz,1);q.receiveShadows=false;q.metadata={noShadow:true};return q;
  }
- return {root,mat,low,V,node,box,ellipsoid,cylinder,tube,custom,material,own,ownTexture,terrain,bankY:getBank,centre:getCentre,rock,canopy:sculptCanopy,shadeStamp,leaf,palm,hardwood,plant,elephantEarPlant,lily,vine,flower,markDynamic,contactShadow,addAnimation,finish,update,dispose,ownMaterials,
+ return {root,mat,low,art,V,node,box,ellipsoid,cylinder,tube,custom,material,own,ownTexture,terrain,bankY:getBank,centre:getCentre,rock,canopy:sculptCanopy,shadeStamp,leaf,palm,hardwood,plant,elephantEarPlant,lily,vine,flower,markDynamic,contactShadow,addAnimation,finish,update,dispose,ownMaterials,
   shadowCasters:()=>root.getChildMeshes().filter(m=>!m.metadata?.noShadow&&m.receiveShadows)};
 }

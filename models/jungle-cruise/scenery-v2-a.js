@@ -47,7 +47,7 @@ function crate(K,x,y,z,size=.56,parent=K.root){
  }
 }
 function lantern(K,x,y,z,size=.26,parent=K.root,glow=null){
- const {mat,box,cylinder,ellipsoid,tube}=K,g=glow||K.material('warm-lantern-glass','#ffce71',.04,.75,{unlit:true});
+ const {mat,box,cylinder,ellipsoid,tube}=K,g=glow||K.material('warm-lantern-glass','#dca25b',.025,.38,{unlit:true});
  cylinder('bronze lantern base',x,y-size*.40,z,size*.12,size*.61,size*.64,mat.brass,parent,9);
  box('glowing amber lantern casing',x,y,z,size*.53,size*.72,size*.53,g,parent);
  cylinder('bronze lantern roof',x,y+size*.40,z,size*.19,size*.82,size*.15,mat.woodDark,parent,10);
@@ -70,7 +70,7 @@ function lushBanks(K,layout,{seed=11,style='pool',exclusions=[],foreground=1,bac
  // playable wildlife strip on the far (+z) bank.
  const backCount=Math.round((L===12?9:18)*background*(low?.68:1));
  for(let j=0;j<backCount;j++){
-  const x=-4+j*(L+8)/Math.max(1,backCount-1)+(r()-.5)*1.9,z=shore(x,1,5.6+r()*5.7),s=.85+r()*.60;
+  const x=-3.2+j*(L+6.4)/Math.max(1,backCount-1)+(r()-.5)*2.3,z=shore(x,1,5.5+r()*5.0),s=.92+r()*.64;
   if(excluded(x,z,1.6))continue;
   if(j%3===0)K.hardwood(x,z,s,{seed:seed*100+j,canopy:.87});
   else K.palm(x,z,s,{seed:seed*100+j,kind:j%4===0?'fan':'coconut'});
@@ -82,13 +82,13 @@ function lushBanks(K,layout,{seed=11,style='pool',exclusions=[],foreground=1,bac
  }
  // Far bank medium and understory. The first three metres inland remain
  // visible for protocol wildlife's feet, with only tiny clumps on the margin.
- for(let j=0;j<Math.round((L===12?42:92)*background*(low?.67:1));j++){
+ for(let j=0;j<Math.round((L===12?42:92)*background*(low?.62:1));j++){
   const x=-2+r()*(L+5),z=shore(x,1,3.5+r()*7.5);if(excluded(x,z,.7))continue;
   K.plant(x,z,.56+r()*.88,{type:j%8===0?'fern':j%3===0?'banana':'monstera',leaves:low?5:7,seed:seed*700+j});
  }
  // Near-bank low silhouette, bright red ginger and glossy lush groundcover.
  // Camera comes from -z; tall leaves never hide an animal at its target slots.
- for(let j=0;j<Math.round((L===12?35:85)*foreground*(low?.68:1));j++){
+ for(let j=0;j<Math.round((L===12?35:85)*foreground*(low?.64:1));j++){
   const x=-2.5+r()*(L+5),z=shore(x,-1,1.8+r()*5.0);if(excluded(x,z,.72))continue;
   K.plant(x,z,.68+r()*.75,{type:j%16===0?'fern':j%3===0?'banana':'monstera',leaves:low?6:7,seed:seed*900+j});
   if(j%9===0)for(let k=0;k<2;k++){const xx=x+.16*k,zz=z-.19*k;K.flower(xx,K.bankY(xx,zz),zz,.29+r()*.18,{color:j%18===0?'flowerRed':'flowerWhite',seed:seed*13+j+k});}
@@ -96,7 +96,7 @@ function lushBanks(K,layout,{seed=11,style='pool',exclusions=[],foreground=1,bac
  // Layered broad-leaf silhouettes, red ginger, and elephant-ear greens
  // form a lush near-bank frame rather than leaving an exposed field.
  for(let i=0;i<(L===12?6:12);i++){
-  const x=-2.8+i*(L+5.2)/Math.max(1,(L===12?5:11))+(r()-.5)*.7,z=shore(x,-1,4.6+r()*2.1);
+  const cluster=Math.floor(i/2),n=Math.ceil((L===12?6:12)/2),anchor=-2.0+cluster*(L+4)/Math.max(1,n-1),x=anchor+(i%2?1:-1)*(.29+r()*.52)+(r()-.5)*1.05,z=shore(x,-1,3.9+r()*3.2);
   if(excluded(x,z,1.1))continue;K.elephantEarPlant(x,z,.94+r()*.48,{seed:seed*27+i});
   if(i%3===0){const xx=x+.28,zz=z-.21;K.flower(xx,K.bankY(xx,zz),zz,.48,{seed:seed*20+i,color:'flowerRed'});}
  }
@@ -105,9 +105,9 @@ function lushBanks(K,layout,{seed=11,style='pool',exclusions=[],foreground=1,bac
  for(const side of [-1,1]){
   const n=low?22:31;
   for(let j=0;j<n;j++){
-   const x=-2+j*(L+4)/(n-1)+(r()-.5)*.7,z=shore(x,side,.54+r()*.45);
+   const cluster=Math.floor(j/3),groups=Math.ceil(n/3),anchor=-2+cluster*(L+4)/Math.max(1,groups-1),x=anchor+(j%3-1)*(.36+r()*.42)+(r()-.5)*1.15,z=shore(x,side,.49+r()*.70);
    if(excluded(x,z,.75))continue;
-   const s=.27+r()*.36;K.rock(x,K.bankY(x,z)+s*.14,z,s,{height:.45+r()*.11,width:.76+r()*.35,depth:.68,seed:seed*18+j+side*101});
+   const s=.25+r()*.42;K.rock(x,K.bankY(x,z)+s*.14,z,s,{height:.37+r()*.20,width:.72+r()*.53,depth:.60+r()*.27,seed:seed*18+j+side*101,moss:j%5!==0});
    if(j%2===0)K.plant(x+.22,z+side*.55,.45+r()*.24,{type:j%4===0?'monstera':'grass',leaves:7,seed:seed*17+j});
   }
   for(let j=0;j<(low?9:20);j++){
@@ -117,7 +117,7 @@ function lushBanks(K,layout,{seed=11,style='pool',exclusions=[],foreground=1,bac
   }
   // Lily pads outside the useful central water; no phantom obstacle bodies.
   for(let j=0;j<(low?9:14);j++){
-   const x=-1+r()*(L+2),z=shore(x,side,-.20-r()*.18);if(excluded(x,z,.7))continue;
+   const x=-1+r()*(L+2),z=shore(x,side,-.12-r()*.32);if(excluded(x,z,.7))continue;
    K.lily(x,z,.18+r()*.19,{seed:seed*12+j,bloom:j%4===0});
   }
  }
@@ -192,21 +192,22 @@ function ancientRelief(K,layout){
   const xx=x+(i-1.5)*.75+(j%2)*.13,yy=y+.25+j*.44;
   stoneBlock(K,'chamfered hand-cut sandstone block',xx,yy,z,.72,.40,.70,j%3===0?mat.rock:mat.stone,root,.065);
  }
- const xx=x+.02,front=z-.405,cy=y+1.77;
+ const xx=x+.02,front=z-.405,cy=y+1.79;
+ const carve=K.material('weathered sculpture mellow carved sandstone','#c5b89d',.045,.035),crease=K.material('dark recessed carved facial grooves','#807561',.025,.018);
  stoneBlock(K,'ancient sculpted relic central panel',xx,cy,z-.28,1.44,1.72,.27,mat.stoneLight,root,.20);
  // A generic weathered architectural face relief, original sculpt geometry.
- K.ellipsoid('carved jaw relief',xx,cy-.32,front-.06,.82,.45,.19,mat.stone,root,12);
+ K.ellipsoid('carved jaw relief',xx,cy-.32,front-.06,.90,.53,.26,carve,root,12);
  for(const s of [-1,1]){
-  K.ellipsoid('weathered protruding cheek',xx+s*.38,cy+.01,front-.08,.39,.53,.22,mat.stoneLight,root,12);
-  K.tube('brow carving arch',[[xx+s*.69,cy+.45,front],[xx+s*.43,cy+.57,front-.08],[xx+s*.19,cy+.48,front-.09]],.073,mat.stone,root,{radii:[.055,.092,.055],sides:8});
-  const q=K.ellipsoid('sunken stone eye',xx+s*.35,cy+.24,front-.135,.35,.095,.055,mat.rockDark,root,9);q.rotation.z=-s*.10;
+  K.ellipsoid('weathered protruding cheek',xx+s*.36,cy+.01,front-.09,.45,.59,.27,carve,root,12);
+  K.tube('brow carving arch',[[xx+s*.69,cy+.45,front],[xx+s*.43,cy+.57,front-.08],[xx+s*.19,cy+.48,front-.09 ]],.084,carve,root,{radii:[.06,.108,.060],sides:8});
+  const q=K.ellipsoid('sunken stone eye',xx+s*.35,cy+.24,front-.155,.34,.11,.055,crease,root,9);q.rotation.z=-s*.10;
  }
- const p=[xx-.13,cy+.15,front-.14,xx+.13,cy+.15,front-.14,xx,cy+.41,front-.07,xx,cy-.14,front-.19,xx-.18,cy-.09,front-.05,xx+.18,cy-.09,front-.05],ix=[0,2,1,0,1,3,0,3,4,1,5,3,3,5,4];K.custom('beveled relief nose',p,ix,mat.stone,root);
- K.tube('smile carved in aged stone',[[xx-.38,cy-.38,front-.11],[xx-.19,cy-.43,front-.14],[xx+.13,cy-.43,front-.13],[xx+.36,cy-.36,front-.11]],.045,mat.rockDark,root,{sides:7});
+ const p=[xx-.13,cy+.15,front-.14,xx+.13,cy+.15,front-.14,xx,cy+.41,front-.07,xx,cy-.14,front-.19,xx-.18,cy-.09,front-.05,xx+.18,cy-.09,front-.05],ix=[0,2,1,0,1,3,0,3,4,1,5,3,3,5,4];K.custom('beveled relief nose',p,ix,carve,root);
+ K.tube('smile carved in aged stone',[[xx-.38,cy-.38,front-.11],[xx-.19,cy-.43,front-.14],[xx+.13,cy-.43,front-.13],[xx+.36,cy-.36,front-.11 ]],.051,crease,root,{sides:7});
  stoneBlock(K,'flared weathered top cornice',x,y+3.15,z,3.22,.27,1.03,mat.stone,root,.08);
  stoneBlock(K,'layered carved lintel band',x,y+3.34,z+.025,3.42,.16,1.06,mat.stoneLight,root,.06);
  for(let i=0;i<7;i++)stoneBlock(K,'individual recessed lintel ornament',x+(i-3)*.43,y+3.17,z-.55,.22,.16,.09,mat.rock,root,.04);
- for(let i=0;i<7;i++){const vx=x+(i-3)*.46,top=y+3.30,zz=z-.42;K.vine([[vx,top,zz],[vx+.07,top-.37,zz-.14],[vx-.07,top-.74,zz-.16],[vx+.11,top-1.15-r()*.32,zz-.15]],{seed:99+i,leafSize:.20});}
+ for(let i=0;i<6;i++){const side=i<3?-1:1,vx=x+side*(.88+(i%3)*.37),top=y+3.30,zz=z-.42;K.vine([[vx,top,zz],[vx+.07,top-.37,zz-.14],[vx-.07,top-.74,zz-.16],[vx+.11,top-1.15-r()*.32,zz-.15]],{seed:99+i,leafSize:.20});}
 }
 function pool(K,layout){
  const ex=[{x:6,z:centre(6,layout)+layout.halfWidth+4.2,rx:2.1,rz:1.0},{x:30.0,z:centre(31.6,layout)+layout.halfWidth+3.3,rx:3.0,rz:2.0}];
@@ -215,6 +216,13 @@ function pool(K,layout){
  lushBanks(K,layout,{seed:9167,exclusions:ex});
  ancientRelief(K,layout);
  const fx=31.6,fz=centre(fx,layout)+layout.halfWidth+1.80;cascade(K,fx,fz,{width:3.4,height:3.65,seed:14});
+ // A few asymmetrically grouped stones and ferns frame the far-bank
+ // bathing lawn without occupying the protocol animal anchors.
+ for(const [x,scale] of [[1.7,.65],[7.9,.70],[12.9,.52],[20.1,.68],[24.0,.52]]){
+  const z=centre(x,layout)+layout.halfWidth+1.55,y=K.bankY(x,z);K.rock(x,y+.18,z,scale,{height:.53,width:1.12,depth:.81,seed:501+Math.floor(x*10),moss:false});
+  K.rock(x+.46,y+.10,z+.17,scale*.43,{height:.55,seed:734+Math.floor(x*8)});
+  K.plant(x+.23,z+.42,.56,{type:'monstera',seed:619+Math.floor(x*7),leaves:4});
+ }
  // Bright ginger clusters and broadleaf islands on the far-bank edge.
  for(const [x,s] of [[1,.72],[7,.87],[11,.70],[20,.9],[24,.64],[31,.70]]){
   const z=centre(x,layout)+layout.halfWidth+3.7;
@@ -425,29 +433,38 @@ function buildDock(K,layout){
 // Each cluster is a compact shaded crown instead of hundreds of tiny leaves.
 // Actual near-bank detail and dynamic habitat silhouettes remain separate.
 function distantFringe(K,layout,id){
- const r=seededRandom(id==='dock'?942:id==='tiki'?395:614),L=layout.length,ext=L<=12?16:23,W=layout.halfWidth;
+ const r=seededRandom(id==='dock'?942:id==='tiki'?395:614),L=layout.length,ext=L<=12?9.5:11.2,W=layout.halfWidth;
  const palette=[K.mat.canopyDark,K.mat.canopyDeep,K.mat.canopyMid];
- // Outer forest groups on the far bank only, avoiding sight lines to wildlife.
- for(let x=-ext+2;x<L+ext-1;x+=3.7){
-  const inRoom=x>=-2&&x<=L+2,z0=centre(x,layout),z=z0+(inRoom?W+8.8:W+3.6)+(r()-.5)*2.2;
-  const h=2.7+r()*1.6,base=K.bankY(x,z),sz=1.5+r()*.6;
-  K.cylinder('distant rainforest tree stem',x,base+h*.46,z,h*.92,.30,.17,K.mat.bark,K.root,7);K.shadeStamp(x+1,z+.7,sz*1.45,sz*1.2,.25);
-  for(let k=0;k<2;k++){
-   const q=K.canopy(x+(k-.5)*.7,base+h+(k-.5)*.5,z+(r()-.5)*.7,sz*1.85,sz*1.28,sz*1.8,palette[(k+Math.round(r()*2))%3],K.root,Math.floor(r()*918));
-   q.rotation.y=r()*TAU;
+ // Irregular clustered crowns and curved, partly hidden stems make one
+ // continuous rainforest silhouette, with overlapping depth tiers instead
+ // of evenly spaced round "lollipop" trees on bare ground.
+ for(let x=-ext+1.1;x<L+ext-1;x+=2.35+r()*2.20){
+  const xx=x+(r()-.5)*1.18,inRoom=xx>=-2&&xx<=L+2,z0=centre(xx,layout),z=z0+(inRoom?W+7.9:W+4.3)+r()*3.0;
+  const h=3.3+r()*2.0,base=K.bankY(xx,z),sz=1.75+r()*.9,lean=(r()-.5)*.90;
+  const c=[xx+lean,base+h,z+(r()-.5)*.6];
+  K.tube('curving distant rainforest stem',[[xx,base,z],[xx+lean*.29,base+h*.45,z],[c[0],c[1],c[2]]],.15,K.mat.bark,K.root,{radii:[.22,.16,.095],sides:7});
+  K.shadeStamp(xx+.8,z+.65,sz*1.35,sz*1.17,.36);
+  for(let k=0;k<3;k++){
+   const f=k===0?1:k===1?.78:.63,ox=c[0]+(k-1)*(.7+r()*.5),oy=c[1]+(k===0?.50:k===1?.10:-.45),oz=c[2]+(r()-.5)*1.4;
+   const q=K.canopy(ox,oy,oz,sz*1.82*f,sz*1.18*f,sz*1.71*f,palette[(k+Math.round(r()*2))%3],K.root,Math.floor(r()*918));q.rotation.y=r()*TAU;
   }
+  if(r()>.42){const bx=xx+(r()-.5)*1.8,bz=z-1.15-r()*.72,by=K.bankY(bx,bz);K.canopy(bx,by+.75,bz,sz*1.18,1.24,sz*.91,palette[0],K.root,725+Math.round(xx*5));}
  }
- // Foreground outskirts, low textural shrubs and palm shadows, never obscuring animals.
- for(let x=-ext+3;x<L+ext-2;x+=3.5){
-  const z=centre(x,layout)-W-(x>=0&&x<=L?9.0:4.0)-(r()*3.8),base=K.bankY(x,z);
-  for(let k=0;k<2;k++){const s=1.0+r()*.45;K.canopy(x+(k-.5)*.9,base+.37,z+(k-.5)*.8,s*1.7,.85,s*1.5,palette[(k+Math.round(r()*2))%3],K.root,Math.floor(r()*752));}K.shadeStamp(x,z,1.25,.84,.25);
+ // Foreground outskirts: interwoven groups of broad shapes and undergrowth,
+ // varying distance and silhouette, with room for clear animal sightlines.
+ for(let x=-ext+1.5;x<L+ext-1;x+=2.5+r()*2.8){
+  const xx=x+(r()-.5)*1.25,z=centre(xx,layout)-W-(xx>=0&&xx<=L?7.7:4.0)-r()*3.6,base=K.bankY(xx,z);
+  const group=r()>.52?3:2;
+  for(let k=0;k<group;k++){const a=r()*TAU,s=.95+r()*.71;K.canopy(xx+Math.cos(a)*.75,base+.30+s*.18,z+Math.sin(a)*.70,s*1.72,.79*s,s*1.47,palette[(k+Math.round(r()*2))%3],K.root,Math.floor(r()*752));}
+  K.shadeStamp(xx,z,1.50,1.12,.31);
+  if(r()>.52)K.elephantEarPlant(xx-.48,z+.62,.88,{seed:351+Math.round((xx+50)*4)});
  }
 }
 export function buildSceneA(scene,name,options={}){
  const id=idFor(name);if(!id)throw Error('Unknown Jungle scene A: '+name);
- const layout=options.layout||JUNGLE_SCENE_A_LAYOUTS[id],K=createJungleArtKit(scene,{name:'jungle-v2-room-'+id,quality:options.quality??1,seed:options.seed||727});
+ const layout=options.layout||JUNGLE_SCENE_A_LAYOUTS[id],K=createJungleArtKit(scene,{name:'jungle-v2-room-'+id,quality:options.quality??1,seed:options.seed||727,artDirectionExperiment:true});
  // Distinct ambience in each room, keeping the water route and geometry in sync.
- const palette=id==='tiki'?{deepWater:'#214974',shallowWater:'#467e86',glint:'#e4d8bb',sand:'#e7c9ac',earth:'#c8a68d',grass:'#8aab6d'}:id==='dock'?{deepWater:'#145e60',shallowWater:'#559b7f',glint:'#d3efd0',sand:'#f4d4a2',earth:'#c8b393',grass:'#8aa578'}:{deepWater:'#07596c',shallowWater:'#29978e',glint:'#b9f1d7',sand:'#e7d0a5',earth:'#c4b38c',grass:'#7da06a'};
+ const palette=id==='tiki'?{deepWater:'#214974',shallowWater:'#467e86',glint:'#e4d8bb',sand:'#e7c9ac',earth:'#c8a68d',grass:'#8aab6d'}:id==='dock'?{deepWater:'#145e60',shallowWater:'#559b7f',glint:'#d3efd0',sand:'#f4d4a2',earth:'#c8b393',grass:'#8aa578'}:{deepWater:'#095c6d',shallowWater:'#329c99',glint:'#b8e9c9',sand:'#e7d0a5',earth:'#c4b38c',grass:'#7da06a'};
  K.terrain(layout,{palette,extent:id==='dock'?16.5:18.5});
  distantFringe(K,layout,id);if(id==='elephant')pool(K,layout);else if(id==='tiki')tiki(K,layout);else buildDock(K,layout);
  const metrics=K.finish();

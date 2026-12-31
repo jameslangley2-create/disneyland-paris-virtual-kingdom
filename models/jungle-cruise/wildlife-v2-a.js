@@ -8,10 +8,10 @@ function palette(K){
  if(palettes.has(K))return palettes.get(K);
  const B=globalThis.BABYLON,scene=K.root.getScene(),m=(n,h,s=.08,e=0)=>K.material('wildlife-a-'+n,h,s,e),tex=n=>{const t=K.ownTexture(new B.Texture(new URL('./materials/'+n+'.webp',import.meta.url).href,scene));t.wrapU=t.wrapV=B.Texture.WRAP_ADDRESSMODE;t.anisotropicFilteringLevel=K.low?2:4;return t;};
  const hide=tex('v2-hide'),scales=tex('v2-reptile');
- const p={elephant:m('elephant-skin','#aab3b0',.095),ear:m('elephant-ear-inner','#bf9d9b',.04),elephantDark:m('elephant-fold','#818b89',.055),elephantLight:m('elephant-highlight','#c7cdca',.07),
+ const p={elephant:m('elephant-skin','#a0aaa7',.065),ear:m('elephant-ear-inner','#b9908c',.035),elephantDark:m('elephant-fold','#89928f',.04),elephantLight:m('elephant-highlight','#c7cdca',.07),
   hippo:m('hippopotamus-skin','#b7a3b1',.16),hippoLight:m('hippo-muzzle','#c0a9a9',.09),hippoDark:m('hippo-skin-fold','#897a8c',.055),
   croc:m('crocodile-olive','#b6c288',.12),crocDark:m('reptile-armour','#818e58',.10),crocLight:m('crocodile-belly','#d1c78e',.07),crocStripe:m('reptile-dark-bands','#566944',.10),
-  ivory:m('ivory','#f7e6c5',.09),nails:m('nails','#a49e92',.10),eyeWhite:m('eye-sclera','#fff2df',.30),iris:m('deep-brown-iris','#5e4028',.37),irisGold:m('golden-reptile-iris','#d6a346',.36),pupil:m('shiny-black-pupil','#211b1b',.66),
+  ivory:m('ivory','#ebd7aa',.07),nails:m('nails','#9c988d',.055),eyeWhite:m('eye-sclera','#fff2df',.30),iris:m('deep-brown-iris','#5e4028',.37),irisGold:m('golden-reptile-iris','#d6a346',.36),pupil:m('shiny-black-pupil','#211b1b',.66),
   mouth:m('mouth-inner','#6b4547',.025),tongue:m('tongue','#e5a29f',.07),nostril:m('nostril','#514b48',.07),dark:m('tail-bristles','#574c44',.08),foam:K.mat.foam};
  for(const k of ['elephant','ear','elephantDark','elephantLight','hippo','hippoLight','hippoDark'])p[k].diffuseTexture=hide;
  for(const k of ['croc','crocDark','crocLight','crocStripe'])p[k].diffuseTexture=scales;
@@ -27,8 +27,22 @@ function loftX(K,name,knots,mat,parent,{steps=K.low?18:29,sides=K.low?14:24}={})
   const u=i/steps*(knots.length-1),j=Math.min(knots.length-2,Math.floor(u)),f=u-j,a=knots[Math.max(0,j-1)],b=knots[j],c=knots[j+1],d=knots[Math.min(knots.length-1,j+2)],g=b.map((v,k)=>cat(a[k],v,c[k],d[k],f)),[x,y,ry,rz]=g;
   for(let k=0;k<=sides;k++){
    const a0=k/sides*TAU,cy=Math.cos(a0),cz=Math.sin(a0),sy=Math.max(.003,ry),sz=Math.max(.003,rz);
-   positions.push(x,y+cy*sy,cz*sz);uvs.push(i/steps,k/sides);const tone=.93+.065*cy;colors.push(tone,tone,tone,1);
+   positions.push(x,y+cy*sy,cz*sz);uvs.push(i/steps,k/sides);const tone=.86+.135*cy+.026*Math.sin(i*.7)*Math.sin(a0*3.);colors.push(tone,tone,tone,1);
    if(i&&k){const q=i*(sides+1)+k;indices.push(q-sides-2,q-1,q-sides-1,q-sides-1,q-1,q);}
+  }
+ }
+ return K.custom(name,positions,indices,mat,parent,uvs,colors);
+}
+function loftY(K,name,knots,mat,parent,{steps=K.low?15:22,sides=K.low?13:20}={}){
+ // Vertical sculpt with a joined, broad padded foot, shaped knee and shoulder;
+ // no cylindrical leg plus separate ball-foot silhouettes.
+ const positions=[],indices=[],uvs=[],colors=[];
+ for(let i=0;i<=steps;i++){
+  const u=i/steps*(knots.length-1),j=Math.min(knots.length-2,Math.floor(u)),f=u-j,a=knots[Math.max(0,j-1)],b=knots[j],c=knots[j+1],d=knots[Math.min(knots.length-1,j+2)],g=b.map((v,k)=>cat(a[k],v,c[k],d[k],f)),[y,xc,zc,rx,rz]=g;
+  for(let k=0;k<=sides;k++){
+   const angle=k/sides*TAU,cx=Math.cos(angle),cz=Math.sin(angle),sx=Math.max(.004,rx),sz=Math.max(.004,rz),tone=.80+.16*(i/steps)+.05*cx;
+   positions.push(xc+cx*sx,y,zc+cz*sz);uvs.push(k/sides,i/steps);colors.push(tone,tone,tone,1);
+   if(i&&k){const q=i*(sides+1)+k;indices.push(q-sides-2,q-sides-1,q-1,q-sides-1,q,q-1);}
   }
  }
  return K.custom(name,positions,indices,mat,parent,uvs,colors);
@@ -61,7 +75,11 @@ function smoothEar(K,M,parent,side){
    if(j&&i){const q=j*(n+1)+i;if(side>0)ix.push(q-n-2,q-1,q-n-1,q-n-1,q-1,q);else ix.push(q-n-2,q-n-1,q-1,q-n-1,q,q-1);}
   }
  }
- const mesh=K.custom('sculpted soft elephant fan ear',pos,ix,M.elephant,parent,uv,colors);mesh.material.backFaceCulling=false;mesh.material.twoSidedLighting=true;
+ const outer=pos.slice(),outerUV=uv.slice(),outerColors=colors.slice(),outerIx=ix.slice(),offset=pos.length/3;
+ for(let i=0;i<offset;i++){const j=Math.floor(i/(n+1)),r=j/rings;outer.push(pos[i*3],pos[i*3+1],pos[i*3+2]-side*(.036+.034*(1-r)));outerUV.push(uv[2*i],uv[2*i+1]);outerColors.push(.84,.84,.83,1);}
+ for(let i=0;i<ix.length;i+=3)outerIx.push(ix[i]+offset,ix[i+2]+offset,ix[i+1]+offset);
+ for(let i=0;i<n;i++){const j=rings*(n+1)+i;outerIx.push(j,j+offset,j+1,j+1,j+offset,j+1+offset);}
+ const mesh=K.custom('thick sculpted elephant fan ear with joined rim',outer,outerIx,M.elephant,parent,outerUV,outerColors);mesh.material.backFaceCulling=false;mesh.material.twoSidedLighting=true;
  // The inset pink-grey inner face keeps the rim visible from the side.
  const inset=pos.map((v,k)=>k%3===0?-.11+(v+.11)*.83:k%3===1?.10+(v-.10)*.82:v+side*.016);
  K.custom('inner elephant ear softly textured inset',inset,ix,M.ear,parent,uv);M.ear.backFaceCulling=false;M.ear.twoSidedLighting=true;
@@ -84,26 +102,33 @@ function mergeStatic(K,node){
 }
 function elephant(K,M,model,{variant='adult'}={}){
  const B=globalThis.BABYLON,scale=variant==='calf'?.57:1;
- // Broad rounded hips, shoulder hump, chest, neck and head are continuous
- // sculpted shells. Extra ellipses only used where anatomical asymmetry
- // warrants an overlapping shoulder or eye ridge.
- loftX(K,'continuous elephant barrel-and-shoulder sculpt',[[-1.20,1.29,.02,.016],[-1.10,1.30,.49,.43],[-.79,1.38,.72,.61],[-.36,1.47,.77,.68],[.10,1.48,.78,.64],[.56,1.53,.70,.56],[.85,1.77,.48,.38],[1.02,1.85,.30,.22],[1.08,1.86,.03,.02]],M.elephant,model);
- loftX(K,'sculpted elephant cranium and brow',[ [.25,1.86,.03,.03],[.40,1.93,.32,.33],[.67,2.03,.45,.47],[.86,2.04,.39,.43],[1.04,1.98,.32,.34],[1.17,1.90,.24,.22],[1.20,1.84,.04,.07]],M.elephant,model,{steps:21,sides:24});
- loftX(K,'rounded lower elephant cheek and jaw',[[.43,1.63,.02,.02],[.62,1.68,.23,.27],[.85,1.70,.24,.29],[1.05,1.65,.13,.17],[1.13,1.68,.02,.02]],M.elephant,model,{steps:14,sides:16});
+ // One continuous anatomically curved torso, neck, forehead and cheek
+ // surface. The varying cross-sections include the shoulder hump, neck
+ // narrowing, raised cranium and the soft lower jaw transition, so the
+ // body and head meet without separate stacked shells.
+ loftX(K,'continuous elephant body neck and rounded head',[
+  [-1.23,1.29,.018,.018],[-1.15,1.30,.40,.36],[-.92,1.40,.66,.56],[-.58,1.47,.75,.65],[-.20,1.48,.79,.69],[.12,1.51,.79,.62],[.38,1.61,.71,.52],[.54,1.76,.64,.49],
+  [.68,1.87,.58,.52],[.84,1.94,.52,.50],[1.00,1.92,.40,.40],[1.14,1.83,.27,.25],[1.23,1.77,.06,.075]
+ ],M.elephant,model,{steps:K.low?32:46,sides:K.low?20:30});
  const legs=[];
  for(let front of [false,true])for(const side of [-1,1]){
-  const x=front?.58:-.76,z=side*(front?.36:.38),leg=K.markDynamic(K.node('articulated weight-bearing elephant leg',model));leg.position.set(x,1.30,z);
-  const points=front?[[0,.22,0],[.015,-.22,.025*side],[-.04,-.66,-.006*side],[.02,-1.14,.00]]:[[0,.31,0],[-.08,-.10,.025*side],[.07,-.60,-.015*side],[-.06,-1.13,.00]];
-  bodyTube(K,'tapered sculpted elephant limb',points,[.29,.25,.19,.17],M.elephant,leg,14);
-  K.ellipsoid('weighty soft padded elephant foot',points[3][0]+.06,-1.19,0,.45,.18,.37,M.elephant,leg,13);
-  for(let j=0;j<3;j++){const zz=(j-1)*.105;K.ellipsoid('rounded toenail',points[3][0]+.235,-1.20,zz,.079,.080,.074,M.nails,leg,8);}
-  for(let j=0;j<2;j++)K.tube('subtle elephant knee skin creases',[[.126,-.53-j*.055,-.13],[.185,-.55-j*.056,0],[.13,-.54-j*.055,.13]],.009,M.elephantDark,leg,{sides:5});
+  const x=front?.54:-.73,z=side*(front?.34:.36),leg=K.markDynamic(K.node('articulated continuous weight-bearing elephant leg',model));leg.position.set(x,1.28,z);
+  const sw=side*.022;
+  const knots=front?[
+   [-1.27,.055,0,.025,.021],[-1.25,.047,0,.205,.177],[-1.19,.044,0,.241,.205],[-1.10,.018,0,.219,.183],[-.89,-.006,-sw,.184,.164],[-.61,-.034,-sw,.192,.169],[-.34,.01,sw,.225,.205],[-.08,.005,sw,.280,.242],[.21,-.02,sw,.303,.255],[.37,-.03,sw,.08,.075]
+  ]:[
+   [-1.27,-.015,0,.025,.021],[-1.25,-.013,0,.197,.170],[-1.18,-.009,0,.227,.199],[-1.08,-.055,sw,.205,.179],[-.82,-.035,sw,.182,.161],[-.56,.05,-sw,.218,.188],[-.26,-.06,sw,.253,.224],[.08,-.06,sw,.310,.277],[.32,-.01,sw,.316,.272],[.46,0,0,.06,.05]
+  ];
+  loftY(K,'sculpted elephant continuous foot ankle and muscular leg',knots,M.elephant,leg);
+  const toeX=front?.255:.194;
+  for(let j=0;j<3;j++){const zz=(j-1)*.112;K.ellipsoid('small muted elephant toenail',toeX-Math.abs(j-1)*.025,-1.195,zz,.070,.062,.060,M.nails,leg,8);}
+  for(let j=0;j<2;j++)K.tube('soft bent elephant knee skin crease',[[.135,-.58-j*.048,-.10],[.186,-.60-j*.048,0],[.14,-.59-j*.048,.11]],.007,M.elephantDark,leg,{sides:5});
   legs.push(leg);
  }
  const ears=[];
  for(const side of [-1,1]){
-  const ear=K.markDynamic(K.node('animating elephant ear',model));ear.position.set(.58,2.13,side*.29);smoothEar(K,M,ear,side);ear.scaling.set(1.03,1.12,1.18);ears.push(ear);
-  eye(K,M,model,.94,2.035,side*.330,side,.89);
+  const ear=K.markDynamic(K.node('animating elephant ear',model));ear.position.set(.61,2.13,side*.36);smoothEar(K,M,ear,side);ear.scaling.set(1.03,1.12,1.18);ears.push(ear);
+  eye(K,M,model,.965,2.055,side*.412,side,.87);
   if(variant!=='calf')bodyTube(K,'curved hand-sculpted ivory tusk',[[1.08,1.58,side*.19],[1.26,1.43,side*.22],[1.45,1.44,side*.24],[1.60,1.56,side*.22]],[.069,.058,.035,.005],M.ivory,model,12);
   K.tube('soft smile fold',[[.93,1.625,side*.206],[1.03,1.61,side*.177],[1.15,1.64,side*.14]],.018,M.elephantDark,model,{sides:7});
  }
@@ -148,8 +173,9 @@ function elephant(K,M,model,{variant='adult'}={}){
  }};
 }
 function hippo(K,M,model){
- loftX(K,'continuous broad rounded hippo torso',[[-1.05,.58,.02,.02],[-.96,.64,.29,.33],[-.72,.73,.47,.48],[-.32,.77,.53,.55],[.12,.71,.46,.49],[.51,.60,.35,.39],[.70,.58,.17,.23],[.76,.57,.02,.02]],M.hippo,model,{steps:19,sides:20});
- loftX(K,'round hippo head',[ [.28,.79,.02,.02],[.40,.83,.29,.31],[.66,.89,.39,.40],[.91,.83,.34,.38],[1.14,.67,.29,.39],[1.24,.67,.02,.05]],M.hippo,model,{steps:16,sides:20});
+ loftX(K,'one-piece plump hippo torso neck and broad head',[
+ [-1.08,.56,.018,.018],[-.96,.63,.31,.33],[-.72,.73,.47,.48],[-.32,.78,.53,.55],[.08,.75,.48,.51],[.38,.78,.41,.44],[.66,.88,.40,.40],[.92,.81,.35,.38],[1.12,.72,.30,.38],[1.24,.67,.025,.05]
+ ],M.hippo,model,{steps:K.low?28:39,sides:K.low?19:27});
  // Segmented jaw pivot and broad muzzle with big rounded nostrils.
  const jaw=K.markDynamic(K.node('hippo animated lower jaw',model));jaw.position.set(.63,.59,0);
  loftX(K,'rounded broad hippo lower jaw',[[0,.02,.01,.01],[.13,.00,.15,.31],[.37,-.01,.15,.35],[.57,.02,.13,.31],[.68,.03,.01,.04]],M.hippoLight,jaw,{steps:12,sides:14});
@@ -229,10 +255,10 @@ export function createWildlifeA(scene,species,{quality=1,id='a',variant='adult',
  // emerged water targets instead of making them look like floating toys.
  const B=globalThis.BABYLON,rippleRoot=K.markDynamic(K.node('animal water displacement',root)),rings=[];
  for(let i=0;i<2;i++){const q=B.MeshBuilder.CreateTorus('animated animal concentric ripple',{diameter:1,thickness:.017,tessellation:K.low?18:28},scene);q.parent=rippleRoot;q.material=M.foam;q.position.y=.018+i*.001;q.isPickable=false;q.receiveShadows=false;q.metadata={noShadow:true};rings.push(q);}
- rippleRoot.setEnabled(false);
+ rippleRoot.setEnabled(false);const ground=K.contactShadow(0,.016,0,s==='elephant'?1.24:s==='hippo'?1.0:1.1,s==='elephant'?.71:s==='hippo'?.63:.34,.35,root);ground.setEnabled(false);
  let disposed=false;
  return {root,height:actor.height,
-  update(t,state={}){if(disposed)return;actor.update(t,state);const em=state.emerge??1,water=!!state.water&&em>.10;rippleRoot.setEnabled(water);if(water){const r=s==='elephant'?[1.70,1.08]:s==='hippo'?[1.42,.88]:[1.76,.55];for(let i=0;i<rings.length;i++){const u=(t*.00063+i/rings.length)%1,k=.73+u*.94;rings[i].scaling.set(r[0]*k,.58,r[1]*k);rings[i].visibility=(1-u)*Math.min(.62,em*.64);}}},
+  update(t,state={}){if(disposed)return;actor.update(t,state);const em=state.emerge??1,water=!!state.water&&em>.10;rippleRoot.setEnabled(water);ground.setEnabled(!state.water&&em>.12);ground.visibility=Math.min(1,em*1.25);if(water){const r=s==='elephant'?[1.70,1.08]:s==='hippo'?[1.42,.88]:[1.76,.55];for(let i=0;i<rings.length;i++){const u=(t*.00063+i/rings.length)%1,k=.73+u*.94;rings[i].scaling.set(r[0]*k,.58,r[1]*k);rings[i].visibility=(1-u)*Math.min(.62,em*.64);}}},
   shadowCasters:root.getChildMeshes().filter(m=>m.material!==M.foam&&m.receiveShadows),
   dispose(){if(disposed)return;disposed=true;if(own)K.dispose();else root.dispose(false,false);}
  };
