@@ -6,11 +6,13 @@ This branch starts from Build 0045. It keeps the existing account system, social
 
 1. Tap a nearby avatar or select **Friends → Online → View** for a player in the same room. Choose **Trade pins**.
 2. The other player has 45 seconds to open the invitation and accept. Either player can decline or cancel. A player can only take part in one pending or active exchange at a time.
-3. Each player chooses one to five distinct tradeable pins. The open exchange lasts five minutes. Worn pins can be traded. Credits, clothing, retired pins and bound rewards are excluded.
-4. Both players lock the offers, review the two columns, tick the checkbox and confirm separately. Editing or unlocking clears both locks and both confirmations. Closing the panel minimises an exchange. Use **Cancel trade** to end it.
+3. Each player chooses one to five distinct tradeable pins. Use **All pins**, **Open**, **Limited** or **Special** to filter your Pinbook. The last space in each offer shows how many of the five slots are filled. Tap an inventory pin again to withdraw it. Tap a pin in either offer to inspect its name and rarity.
+4. Both players choose **Lock offer**, review the two lists, tick the checkbox and confirm separately. Editing or unlocking clears both locks and both confirmations. The × minimises the window. Use **Stop trading** to cancel the swap.
 5. Each received pin goes into the Pinbook. A departed pin leaves the sender's lanyard, active slot and favourites. Unrelated items and balances stay unchanged.
 
-A room change, explicit departure, expired presence, block, suspension or disabled pilot prevents completion. An interrupted connection can recover within the existing 18-second presence window. If the final response is lost, the next successful heartbeat checks the profile version and reloads the collection. A completed trade cannot execute twice.
+Room chat is public to the current room, including players outside the trade. It uses the existing filtered composer and block list. Use **Open chat** to report or block someone. Return via the trade notification. Players can also send or accept a friend request while choosing pins.
+
+The open exchange lasts five minutes. Worn pins can be traded. Credits, clothing, retired pins and bound rewards are excluded. A room change, explicit departure, expired presence, block, suspension or disabled pilot prevents completion. An interrupted connection can recover within the existing 18-second presence window. If the final response is lost, the next successful heartbeat checks the profile version and reloads the collection. A completed trade cannot execute twice.
 
 ## Integration
 
@@ -30,6 +32,7 @@ update vk_private.online_settings set trading_enabled = false where id;
 - The state of the current exchange is included in `vk_social_room_sync`. Each browser session numbers requests so a late packet cannot overwrite a newer room within the same stream. The client waits at least 700 ms between ordinary movement updates and 2.6 s when idle. An open trade polls at 950 ms. Test traffic and database latency at the expected guest count before a wider rollout.
 - The private ledger contains completed trades with account references and pin IDs. Public clients have no direct access. Account deletion cascades to the associated records. The database test checks the tradeable allowlist against the shared catalogue. Keep them aligned when adding or retiring pins.
 - When integrating with later graphics changes, retain their current launcher and asset versions. Carry forward the social imports and event handlers in `game.js`, the trade stylesheet in `index.html` and the two rooftop arrival callbacks. Refresh the changed module URLs together.
+- Ship the banner and local Latin WOFF2 files under `online/trading/` with the stylesheet. Anton and Nunito are from Fontsource and include their SIL Open Font Licences in that folder.
 
 ## Verification
 

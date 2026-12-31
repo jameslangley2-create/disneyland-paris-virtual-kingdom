@@ -3,7 +3,7 @@ const e=id=>document.getElementById(id);
 let supported=false;
 try{supported=!!globalThis.BABYLON?.Engine?.isSupported();}catch{}
 if(supported){
- try{await import('../../game.js?v=rooms2');}
+ try{await import('../../game.js?v=trading2');}
  catch(error){
   console.error('Park initialization failed:',error);
   if(e('portal-login').dataset.portalMounted!=='1')await fallback('The 3D park could not start on this device. You can still use your account and the website.');

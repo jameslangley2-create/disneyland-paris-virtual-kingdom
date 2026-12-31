@@ -2,12 +2,12 @@ const {chromium}=require('playwright');
 const fs=require('fs'),path=require('path'),http=require('http'),assert=require('assert/strict'),{pathToFileURL}=require('url');
 const root=path.resolve(__dirname,'..'),B=process.env.BABYLON_JS,artifacts=path.resolve(process.env.QA_ARTIFACT_DIR||path.join(root,'qa-output'));
 if(!B||!fs.existsSync(B))throw new Error('Set BABYLON_JS to a local Babylon.js bundle');fs.mkdirSync(artifacts,{recursive:true});
-const media={'.js':'text/javascript','.html':'text/html','.css':'text/css','.glb':'model/gltf-binary','.png':'image/png','.webp':'image/webp','.svg':'image/svg+xml','.json':'application/json'};
+const media={'.js':'text/javascript','.html':'text/html','.css':'text/css','.glb':'model/gltf-binary','.png':'image/png','.webp':'image/webp','.svg':'image/svg+xml','.json':'application/json','.woff2':'font/woff2'};
 const A='b8c20000-0000-4000-8000-000000000044',B1='b8c20000-0000-4000-8000-000000000045',C='b8c20000-0000-4000-8000-000000000046',D='b8c20000-0000-4000-8000-000000000047',E='b8c20000-0000-4000-8000-000000000048';
 let db,serial=Promise.resolve(),saves=0;
 const session={user:{id:A,email:'synthetic-local-only@example.test'},access_token:'local-test-session'};
 const sdk=`export function createClient(){return {auth:{getSession:async()=>({data:{session:${JSON.stringify(session)}}}),onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}})},rpc:async(name,args={})=>{const r=await fetch('/qa-rpc',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,args})});return r.json();}}}`;
-const whitelist={vk_pin_trade:['p_action','p_trade_id','p_player_id','p_revision','p_pins'],vk_fireworks_v7_progress:[],vk_get_profile:[],vk_save_profile:['p_avatar','p_displayed_pins','p_active_pin'],vk_social_room_sync:['p_stream','p_sequence','p_zone','p_position','p_yaw','p_wave'],vk_social_sync:['p_zone','p_position','p_yaw','p_wave'],vk_social_leave:[],vk_fireworks_progress:[],vk_social_friend:['p_player_id','p_action'],vk_social_peer_profile:['p_player_id'],vk_economy_action:['p_kind','p_id']};
+const whitelist={vk_pin_trade:['p_action','p_trade_id','p_player_id','p_revision','p_pins'],vk_social_chat:['p_text'],vk_fireworks_v7_progress:[],vk_get_profile:[],vk_save_profile:['p_avatar','p_displayed_pins','p_active_pin'],vk_social_room_sync:['p_stream','p_sequence','p_zone','p_position','p_yaw','p_wave'],vk_social_sync:['p_zone','p_position','p_yaw','p_wave'],vk_social_leave:[],vk_fireworks_progress:[],vk_social_friend:['p_player_id','p_action'],vk_social_peer_profile:['p_player_id'],vk_economy_action:['p_kind','p_id']};
 function flatten(v){return v&&typeof v==='object'&&!Array.isArray(v)?JSON.stringify(v):v;}
 const first=async (sql,args=[]) =>(await db.query(sql,args)).rows[0];
 async function rpc(fn,args=[]){return (await first('select public.'+fn+'('+args.map((_,i)=>'$'+(i+1)).join(',')+') as value',args.map(flatten))).value;}
@@ -33,8 +33,11 @@ const server=http.createServer(async(req,res)=>{
  for(const [id,name] of people){await become(id);await rpc('vk_save_profile',[{starter:'park',name,face:'angular',gender:'female',hairStyle:'taper fade',skin:'#f1c7a5',eyes:'green',earrings:'none'},[],null]);}
  if(process.env.TRADE_QA==='1'){
   await db.exec('reset role;update vk_private.online_settings set trading_enabled=true');
-  await become(A);await rpc('vk_economy_action',['buy_pin','castle-pin']);
-  await become(B1);await rpc('vk_economy_action',['buy_pin','gifts-pin']);
+  await db.exec('update vk_private.profiles set coins=1500');
+  await become(A);
+  for(const id of ['castle-pin','arcade-pin','bakery-pin','fireworks-pin','cafe-pin','candy-palace-pin'])await rpc('vk_economy_action',['buy_pin',id]);
+  await become(B1);
+  for(const id of ['gifts-pin','disney-co-toy-pin'])await rpc('vk_economy_action',['buy_pin',id]);
  }
  if(process.env.PIN_RETIREMENT==='1'){await db.exec('reset role');await db.query("update vk_private.profiles set pins=array['vmk-blank-pin','vmk-ring-box-blue-pin','vmk-ring-box-red-pin','vmk-aladdin-pin'],owned_items=owned_items||array['vmk-blank-pin','vmk-ring-box-blue-pin','vmk-ring-box-red-pin','vmk-aladdin-pin'],displayed_pins=array['vmk-blank-pin','vmk-ring-box-blue-pin','vmk-ring-box-red-pin','vmk-aladdin-pin'],favorite_pins=array['vmk-blank-pin','vmk-ring-box-blue-pin','vmk-ring-box-red-pin','vmk-aladdin-pin'],active_pin='vmk-blank-pin' where user_id=$1",[A]);await become(A);}
  await refreshOtherGuests();const blocked=(await become(E),await rpc('vk_social_sync',['park',{x:0,y:0,z:0},0,false])).self;
@@ -115,13 +118,27 @@ const server=http.createServer(async(req,res)=>{
   await page.getByRole('button',{name:'Trade pins'}).click();
   await page.getByText('Invitation sent',{exact:true}).waitFor();
   await asPartner(async act=>{
-   assert.equal(await act('accept'),'accepted');assert.equal(await act('offer',['gifts-pin']),'updated');
+   assert.equal(await act('accept'),'accepted');assert.equal(await act('offer',['gifts-pin','disney-co-toy-pin']),'updated');
+   assert.equal((await rpc('vk_social_chat',['Could I trade for your castle pin?'])).status,'sent');
   });
   await page.getByRole('button',{name:'Offer Sleeping Beauty Castle'}).click();
+  await page.getByRole('button',{name:'Offer Market Street Bakery'}).click();
+  await page.getByRole('button',{name:'Remove Market Street Bakery'}).waitFor();
+  await asPartner(async act=>assert.equal(await act('lock'),'locked'));
+  await page.getByText('Offer locked',{exact:true}).waitFor();
+  await page.locator('.vk-trade-log').getByText(/Could I trade for your castle pin/).waitFor();
+  await page.getByRole('textbox',{name:'Zone chat message'}).fill('Yes! I like your balloon pin too.');
+  await page.getByRole('button',{name:'Send zone chat message'}).click();
+  await page.locator('.vk-trade-log').getByText(/I like your balloon pin too/).waitFor();
+  await page.locator('.vk-social-inline-feedback').waitFor({state:'hidden'});
+  assert.equal(await page.locator('.toolbar').isVisible(),false);
+  await page.mouse.move(1,1);
+  await page.evaluate(()=>document.fonts.ready);
+  await page.screenshot({path:path.join(artifacts,'trade-'+device+'.png'),timeout:120000});
   await page.getByRole('button',{name:'Lock offer'}).click();
   await page.getByRole('button',{name:'Edit offer'}).waitFor();
-  await asPartner(async act=>assert.equal(await act('lock'),'locked'));
   await page.locator('.vk-trade-review input').check();
+  await page.screenshot({path:path.join(artifacts,'trade-review-'+device+'.png'),timeout:120000});
   await page.getByRole('button',{name:'Confirm trade'}).click();
   await page.getByText(/Waiting for the other player to confirm/).waitFor();
   await asPartner(async act=>assert.equal(await act('confirm'),'completed'));

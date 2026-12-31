@@ -1,4 +1,4 @@
-import {createPinTrading} from "./pin-trading.js?v=1";
+import {createPinTrading} from "./pin-trading.js?v=2";
 import {makeFavoritePinCard} from "../ui/favorite-pins.js?v=1";
 // PostgreSQL validates free-text, room, rate limits, and block/report rules.
 // All incoming chat is rendered as plain text, never as HTML.
@@ -85,7 +85,8 @@ export function createSocialUI({host,tradeAction,getPins,sendChat,friendAction,r
   const codeSummary=el("summary","vk-social-code-summary","Add friend by player code");
   codeArea.append(codeSummary,yourLabel,codeRow,addForm,codeNote);
   friendsView.append(friendSummary,tabs,friendList,codeArea);
-  const trading=createPinTrading({el,button,tradeAction,getPins,open:()=>open("trade"),close,isOpen:()=>mode==="trade",say,toast});
+  const trading=createPinTrading({el,button,tradeAction,getPins,open:()=>open("trade"),close,isOpen:()=>mode==="trade",say,toast,
+    openChat,friendAction:friendAction&&runFriend,friendState:id=>pending.has("friend:"+id)?"pending":friends.find(f=>f.id===id)?.status});
   panel.append(header,panelTabs,chatView,friendsView,trading.view,feedback);
   if(!dock)wrapper.append(rail);
   wrapper.append(preview,panel,trading.notice);host.append(wrapper);
@@ -112,7 +113,13 @@ export function createSocialUI({host,tradeAction,getPins,sendChat,friendAction,r
   const viewport=globalThis.window?.visualViewport;
   function updateKeyboardInset(){const focused=document.activeElement===search;const inset=focused&&viewport?Math.max(0,Math.round(window.innerHeight-viewport.height-viewport.offsetTop)):0;wrapper.style.setProperty("--vk-chat-keyboard-inset",inset+"px");}
   viewport?.addEventListener("resize",updateKeyboardInset);viewport?.addEventListener("scroll",updateKeyboardInset);
-  function chatNotice(message){inlineFeedback.textContent=message;}
+  let noticeTimer;
+  function chatNotice(message){
+    clearTimeout(noticeTimer);inlineFeedback.textContent=message;
+    if(message==="Message sent."||message==="Connected. You can send your draft now."){
+      noticeTimer=setTimeout(()=>{inlineFeedback.textContent="";},2000);
+    }
+  }
   function refreshChatInputs(){submit.disabled=!enabled||chatConnection.state!=="online"||!chatConnection.zone||!chatText(search.value)||pending.has("chat");}
   search.addEventListener("input",()=>{chatNotice("");refreshChatInputs();});
   search.addEventListener("focus",()=>{onTyping(true);updateKeyboardInset();if(chatConnection.state!=="online")chatNotice("Chat is disconnected or connecting. You may type a draft, then send when connected.");});
@@ -153,11 +160,11 @@ export function createSocialUI({host,tradeAction,getPins,sendChat,friendAction,r
   }
   async function runFriend(id,action){
     if(!validCode(id)||id===self?.id||pending.has("friend:"+id))return;
-    const token=revision;pending.add("friend:"+id);renderFriends(true);say("");
+    const token=revision;pending.add("friend:"+id);renderFriends(true);trading.draw();say("");
     try{const result=await friendAction(id,action);if(token!==revision)return;say(resultMessage(result,"Friend action could not be completed."));
       if(action==="block"&&["blocked","ok"].includes(result?.status)){directory=directory.filter(p=>p.id!==id);refreshBadges();clearPeerFavorites();selectedPeer=null;activeTab="blocked";}
     }catch{if(token===revision)say("This friend action is unavailable. Please try again.");}
-    finally{if(token===revision){pending.delete("friend:"+id);renderFriends(true);renderChat();}}
+    finally{if(token===revision){pending.delete("friend:"+id);renderFriends(true);renderChat();trading.draw();}}
   }
   async function runReport(m){
     if(!m.id||reports.has(m.id)||pending.has("report:"+m.id))return;
@@ -253,8 +260,16 @@ export function createSocialUI({host,tradeAction,getPins,sendChat,friendAction,r
     codeDisplay.value=validCode(self?.id)?self.id:"Unavailable";copyBtn.disabled=!validCode(self?.id);
     friendList.scrollTop=scroll;
   }
+  function visibleMessages(){
+    const blocked=new Set(friends.filter(f=>f.status==="blocked").map(f=>f.id));
+    return messages.filter(m=>!blocked.has(m.senderId)).slice(-80);
+  }
+  function renderTradingChat(){
+    if(mode!=="trade"||trading.chat.hidden)return;
+    trading.setMessages(visibleMessages().map(m=>({id:m.id,name:m.senderId===self?.id?"You":cleanName(m.nickname),text:chatText(m.text)||"Message unavailable"})));
+  }
   function renderChat(force=false){
-    const blocked=new Set(friends.filter(f=>f.status==="blocked").map(f=>f.id));const rows=messages.filter(m=>!blocked.has(m.senderId)).slice(-80);
+    const rows=visibleMessages();
     const sig=JSON.stringify([rows,[...reports],[...pending]]);
     if(!force&&sig===chatSignature)return;chatSignature=sig;
     const scroll=log.scrollTop,bottom=log.scrollHeight-log.clientHeight-scroll<45;
@@ -283,8 +298,13 @@ export function createSocialUI({host,tradeAction,getPins,sendChat,friendAction,r
     mode=next;wrapper.dataset.mode=next;wrapper.classList.add("is-open");panel.hidden=false;chatView.hidden=next!=="chat";friendsView.hidden=next!=="friends";
     chatBtn.setAttribute("aria-expanded",String(next==="chat"));friendsBtn.setAttribute("aria-expanded",String(next==="friends"));
     trading.view.hidden=next!=="trade";panelTabs.hidden=next==="trade";
-    title.textContent=next==="trade"?"Pin trading":next==="chat"?"Park Chat":"Park Friends";panelChat.setAttribute("aria-current",next==="chat"?"page":"false");panelFriends.setAttribute("aria-current",next==="friends"?"page":"false");say("");
+    title.textContent=next==="trade"?"Trading":next==="chat"?"Park Chat":"Park Friends";panelChat.setAttribute("aria-current",next==="chat"?"page":"false");panelFriends.setAttribute("aria-current",next==="friends"?"page":"false");say("");
+    // Keep one room composer so filtering, rate limits and drafts work identically.
+    search.placeholder=next==="trade"?"Message the room":"Say hello to the park";
+    if(next==="trade")trading.chat.append(preview);
+    else if(preview.parentNode!==wrapper)wrapper.insertBefore(preview,panel);
     trading.draw(true);
+    renderTradingChat();
     if(next==="chat"){unread=0;refreshBadges();renderChat(true);}else if(next==="friends")renderFriends(true);
     panel.focus({preventScroll:true});return true;
   }
@@ -293,6 +313,8 @@ export function createSocialUI({host,tradeAction,getPins,sendChat,friendAction,r
   function showPeer(peer){if(!enabled||!validCode(peer?.id)||peer.id===self?.id)return false;clearPeerFavorites();selectedPeer={id:peer.id,nickname:cleanName(peer.nickname)};activeTab="online";const opened=open("friends");if(opened)loadPeerFavorites(peer.id);return opened;}
   function close(){
     if(!mode)return;
+    if(preview.parentNode!==wrapper)wrapper.insertBefore(preview,panel);
+    search.placeholder="Say hello to the park";
     clearPeerFavorites();mode=null;trading.draw();delete wrapper.dataset.mode;panel.hidden=true;wrapper.classList.remove("is-open");chatBtn.setAttribute("aria-expanded","false");friendsBtn.setAttribute("aria-expanded","false");onClose();
     if(lastFocus?.isConnected&&(wrapper.contains(lastFocus)||rail.contains(lastFocus)))lastFocus.focus({preventScroll:true});
     lastFocus=null;
@@ -309,9 +331,9 @@ export function createSocialUI({host,tradeAction,getPins,sendChat,friendAction,r
   function setConnection(status={}){
     const next={state:typeof status.state==="string"?status.state:"offline",zone:typeof status.zone==="string"?status.zone:null};
     const changedRoom=chatConnection.zone!==next.zone;
-    if(changedRoom){chatRevision++;pending.delete("chat");if(chatConnection.zone&&search.value){search.value="";chatNotice("You changed chat rooms. Type a new message for this zone.");}}
+    if(changedRoom){chatRevision++;pending.delete("chat");if(chatConnection.zone&&search.value){search.value="";chatNotice("You changed chat rooms. Type a new message for this zone.");}else if(!search.value)chatNotice("");}
     if(!changedRoom&&chatConnection.state==="online"&&next.state!=="online")chatNotice("Chat is disconnected or connecting. Your draft is kept.");
-    if(!changedRoom&&chatConnection.state!=="online"&&next.state==="online"&&inlineFeedback.textContent.includes("disconnected"))chatNotice("Connected. You can send your draft now.");
+    if(!changedRoom&&chatConnection.state!=="online"&&next.state==="online"&&inlineFeedback.textContent.includes("disconnected"))chatNotice(search.value?"Connected. You can send your draft now.":"");
     chatConnection=next;trading.setOnline(next.state==="online");
     if(mode==="friends")renderFriends();refreshBadges();refreshChatInputs();
   }
@@ -331,13 +353,14 @@ export function createSocialUI({host,tradeAction,getPins,sendChat,friendAction,r
     if(selectedPeer&&(!peers.some(p=>p.id===selectedPeer.id)||friends.some(f=>f.id===selectedPeer.id&&f.status==="blocked"))){clearPeerFavorites();peerUnavailable=true;}
     if(Array.isArray(update.messages)){
       messages=update.messages.slice(-80);const next=new Set(messages.map(m=>m.id));
-      if(started&&mode!=="chat"){
+      if(started&&mode!=="chat"&&(mode!=="trade"||trading.chat.hidden)){
         const blocked=new Set(friends.filter(f=>f.status==="blocked").map(f=>f.id));
         unread=Math.min(99,unread+messages.filter(m=>!latest.has(m.id)&&m.senderId!==self?.id&&!blocked.has(m.senderId)).length);
       }
       latest=next;started=true;
     }
     trading.setData(update);
+    renderTradingChat();
     refreshBadges();if(mode==="chat")renderChat();if(mode==="friends")renderFriends();
   }
   const keyHandler=e=>{

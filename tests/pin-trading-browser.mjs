@@ -18,13 +18,15 @@ async function client(user,mobile){
   const url=new URL(route.request().url());
   if(url.hostname!=='localhost')return route.abort();
   if(url.pathname==='/')return route.fulfill({contentType:'text/html',body:shell});
-  if(!/^\/[a-zA-Z0-9_/-]+\.(css|js)$/.test(url.pathname))return route.abort();
+  if(!/^\/[a-zA-Z0-9_/-]+\.(css|js|svg|woff2)$/.test(url.pathname))return route.abort();
   const file=new URL('..'+url.pathname,import.meta.url);
-  return route.fulfill({path:file.pathname,contentType:url.pathname.endsWith('.js')?'text/javascript':'text/css'});
+  return route.fulfill({path:file.pathname,contentType:({js:'text/javascript',css:'text/css',woff2:'font/woff2',svg:'image/svg+xml'})[url.pathname.split('.').pop()]});
  });
  await page.exposeFunction('testRPC',async(name,args)=>{
   if(name==='vk_social_room_sync')return {data:await user.rpc(name,args.p_stream,args.p_sequence,args.p_zone,args.p_position,args.p_yaw,args.p_wave)};
   if(name==='vk_pin_trade')return {data:await user.rpc(name,args.p_action,args.p_trade_id,args.p_player_id,args.p_revision,args.p_pins)};
+  if(name==='vk_social_chat')return {data:await user.rpc(name,args.p_text)};
+  if(name==='vk_social_friend')return {data:await user.rpc(name,args.p_player_id,args.p_action)};
   if(name==='vk_get_profile')return {data:await user.profile()};
   if(name==='vk_social_peer_profile')return {data:await user.rpc(name,args.p_player_id)};
   throw Error('Unexpected RPC '+name);
@@ -35,6 +37,7 @@ async function client(user,mobile){
   const host=document.querySelector('main'),client={rpc:window.testRPC},world={scene:{}},roof={};
   let profile=(await client.rpc('vk_get_profile')).data;
   const ui=createSocialUI({host,tradeAction:(op,request)=>m.tradeAction(op,request),getPins:()=>profile.pins,
+   sendChat:text=>m.sendChat(text),friendAction:(id,op)=>m.friendAction(id,op),
    getPeerProfile:async code=>(await client.rpc('vk_social_peer_profile',{p_player_id:code})).data,viewCharacter:()=>{}});
   const m=createSocialPresence({client,user:{id},roomSync:true,world,onStatus:ui.setConnection,
    onData(data){
@@ -61,7 +64,7 @@ const waitForOffer=(p,n)=>p.waitForFunction(n=>window.snapshot().state.data?.tra
 const layout=async p=>assert(await p.locator('.vk-social-panel').evaluate(panel=>{
  const box=panel.getBoundingClientRect();
  return box.left>=-1&&box.top>=-1&&box.right<=innerWidth+1&&box.bottom<=innerHeight+1&&
-  [...panel.querySelectorAll('.vk-trade-body,.vk-trade-footer')].every(n=>n.scrollWidth<=n.clientWidth+1);
+  [...panel.querySelectorAll('.vk-trade-body,.vk-trade-footer,.vk-trade-tabs,.vk-trade-chat,.vk-trade-scroll,.vk-trade-pair,.vk-trade-grid')].every(n=>n.scrollWidth<=n.clientWidth+1);
 }),'trade panel overflows the viewport');
 async function invite(a,b){
  await a.getByRole('button',{name:/^Friends list/}).click();
@@ -79,8 +82,33 @@ try{
  const [a,b]=await Promise.all([client(alice,true),client(alex,false)]);
  await invite(a,b);
  assert(await button(a,'Lock offer').isDisabled());
+ for(const viewport of [{width:320,height:568},{width:780,height:360},{width:390,height:844}]){
+  await a.setViewportSize(viewport);await layout(a);
+ }
+ const picks=a.locator('.vk-trade-pick'),draft=a.getByRole('textbox',{name:'Zone chat message'});
+ assert.equal(await a.locator('.vk-trade-grid > *').count(),14);
+ await click(a,'Limited');assert.equal(await picks.count(),2);
+ await click(a,'Special');assert.equal(await picks.count(),0);
+ await click(a,'Open');assert.equal(await picks.count(),4);
+ await click(a,'How to trade');await a.locator('.vk-trade-help').waitFor();
+ await click(a,'All pins');assert.equal(await picks.count(),6);
+ await draft.fill('Trade for my castle pin?');
+ await click(a,'Close social panel');
+ assert.equal(await a.locator('.vk-social > .vk-social-preview input').inputValue(),'Trade for my castle pin?');
+ await a.locator('.vk-trade-notice').click();
+ assert.equal(await draft.inputValue(),'Trade for my castle pin?');
+ await click(a,'Send zone chat message');
+ await b.locator('.vk-trade-log').getByText(/Trade for my castle pin/).waitFor();
+ await click(a,'Add friend');await click(b,'Accept friend');
+ await a.locator('.vk-trade-footer button:disabled',{hasText:'Friends'}).waitFor();
+ await click(a,'Open room chat to report or block');
+ await a.locator('.vk-social-log').getByText('Trade for my castle pin?',{exact:true}).waitFor();
+ await a.locator('.vk-trade-notice').click();
+ console.log('PASS inventory tabs, help, small screens, preserved draft, room chat and friend request in exchange');
  await click(a,'Offer Sleeping Beauty Castle');await waitForOffer(b,1);
  await click(a,'Offer Market Street Bakery');await waitForOffer(b,2);
+ await click(b,'Inspect Market Street Bakery');
+ await b.getByText('Market Street Bakery · Open Edition',{exact:true}).waitFor();
  await click(b,'Offer Castle Gifts');await waitForOffer(a,1);
  await click(b,'Offer Disney & Co. Toy Shop');await waitForOffer(a,2);
  await click(b,'Lock offer');await a.waitForFunction(()=>snapshot().state.data.trade?.peerLocked);
