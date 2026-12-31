@@ -58,7 +58,7 @@ export function buildFrontierlandTeaser(scene,shadows,options={}){
  const soil=new B.StandardMaterial('frontierland-construction-earth',scene);soil.diffuseColor=color(B,'#85735e');soil.specularColor.set(.02,.02,.02);ground.material=soil;
  root.position.set(p.x,p.y,p.z);root.rotation.y=p.yaw;root.scaling.setAll(p.scale);
  root.metadata={closed:true,teaserOnly:true,placement:p,wall:wall.metadata,gateLoaded:false};
- root.gateLoading=typeof document==='undefined'?Promise.resolve(false):loadGateway(B,scene,new URL('./fort-comstock-gateway.glb?v=1',import.meta.url),{parent:root,mirrorX:!scene.useRightHandedSystem}).then(result=>{
+ root.gateLoading=typeof document==='undefined'?Promise.resolve(false):loadGateway(B,scene,new URL('./fort-comstock-gateway.glb?v=1',import.meta.url),{parent:root,mirrorX:!scene.useRightHandedSystem,compact:!!options.compact}).then(result=>{
   if(root.isDisposed?.()||scene.isDisposed){result.root.dispose(false,true);return false;}
   for(const mesh of result.root.getChildMeshes()){mesh.isPickable=false;if(shadows)shadows.addShadowCaster(mesh);}
   root.metadata={...root.metadata,gateLoaded:true,gateTriangles:result.triangleCount,gateVertices:result.vertexCount};return true;

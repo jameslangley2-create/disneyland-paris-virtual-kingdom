@@ -18,7 +18,7 @@ const views={eye:closed?[[0,3.6,25.1],[0,4.8,.8]]:[teaser?[0,1.86,14.1]:[0,1.8,1
 function choose(name){let [p,t]=views[name];const f=innerWidth<580?(name==='eye'?1.48:Math.max(1,1.12*innerHeight/innerWidth)):1;camera.setTarget(new B.Vector3(...t));camera.setPosition(new B.Vector3(t[0]+(p[0]-t[0])*f,t[1]+(p[1]-t[1])*f,t[2]+(p[2]-t[2])*f));}
 for(const name of Object.keys(views))document.getElementById(name).onclick=()=>choose(name);choose('eye');
 const status=document.getElementById('status');
-try{const result=await loadGateway(B,scene); if(closed){const wall=buildHoarding(B,scene,result.root,{compact:innerWidth<580,shadows:shadow});await scene.whenReadyAsync();window.hoardingQA={wall,metadata:wall.metadata};} result.root.getChildMeshes().forEach(m=>shadow.addShadowCaster(m));status.textContent=result.triangleCount.toLocaleString()+' triangles · '+result.meshCount+' batches';window.gatewayQA={...result,scene,engine,camera,choose,ready:true};}
+try{const result=await loadGateway(B,scene,undefined,{compact:innerWidth<580}); if(closed){const wall=buildHoarding(B,scene,result.root,{compact:innerWidth<580,shadows:shadow});await scene.whenReadyAsync();window.hoardingQA={wall,metadata:wall.metadata};} result.root.getChildMeshes().forEach(m=>shadow.addShadowCaster(m));status.textContent=result.triangleCount.toLocaleString()+' triangles · '+result.meshCount+' batches';window.gatewayQA={...result,scene,engine,camera,choose,ready:true};}
 catch(e){status.textContent='Could not load gateway';throw e;}
 engine.runRenderLoop(()=>scene.render());window.addEventListener('resize',()=>{engine.resize();});
 </script></body></html>
