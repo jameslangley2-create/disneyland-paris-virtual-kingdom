@@ -1,5 +1,7 @@
 import {beginVirtualTexture,compactPosterURL,isLowMemoryScene} from "./models/graphics/low-memory-textures.js?v=1";
-import {buildSmallWorldDistrict} from "./models/small-world/builder.js?v=storybook-safe2";
+import {buildSmallWorldDistrict} from "./models/small-world/builder.js?v=sw-open1";
+import {createSmallWorldRide,SMALL_WORLD_DURATION} from "./models/small-world/ride.js?v=sw1";
+import {nearSmallWorldBoarding} from "./models/small-world/layout.js?v=wide2";
 import {createFantasylandTwilight} from "./models/fantasyland/twilight.js?v=storybook-safe2";
 import {smallWorldBounds,smallWorldConnection,smallWorldFacade,smallWorldWater,smallWorldGlobe,smallWorldBeds,smallWorldBoarding,smallWorldExit} from "./models/small-world/layout.js?v=wide2";
 import {buildImportsExterior} from "./models/small-world-imports/exterior.js?v=iosmemory1";
@@ -1308,6 +1310,7 @@ function makeRecoveryScene(){
 let sceneRecoveryError=null;
 let world,meetGreets=null,fireworksUI=null,guestFireworksSession=null;
 let snowWhiteSession=null,snowWhiteRide=null;
+let smallWorldSession=null;
 try{world=makeScene();}catch(error){sceneRecoveryError=error;console.error("Virtual Kingdom scene recovery:",error);try{world=makeRecoveryScene();}catch(recoveryError){console.error("Recovery scene failed:",recoveryError);world=makeEmergencyScene();}}
 
 
@@ -1473,7 +1476,7 @@ function startOnlineWorld(){
       toast:showToast,
       onTyping:()=>{releaseAllControls();jumpQueued=false;},
       onLeaveComposer:()=>{releaseAllControls();jumpQueued=false;if(fireworksUI?.isSocialLobby())fireworksUI.focusLobby();else if(worldControlsAvailable())canvas.focus({preventScroll:true});},
-      onOpen:()=>{if(fantasylandStreaming?.busy||jungleUI?.isOpen()||caseysChallengeActive()||admissionScan||settings.open||piratesUI?.isOpen||snowWhiteSession||(fireworksUI?.isOpen()&&!fireworksUI.isSocialLobby())||characterProfile?.isOpen()||!creator.classList.contains("hidden")||interaction||meetGreets?.active){return false;}hidePanel();releaseAllControls();jumpQueued=false;el("game-shell").classList.add("social-open");},
+      onOpen:()=>{if(fantasylandStreaming?.busy||jungleUI?.isOpen()||caseysChallengeActive()||admissionScan||settings.open||piratesUI?.isOpen||snowWhiteSession||smallWorldSession||(fireworksUI?.isOpen()&&!fireworksUI.isSocialLobby())||characterProfile?.isOpen()||!creator.classList.contains("hidden")||interaction||meetGreets?.active){return false;}hidePanel();releaseAllControls();jumpQueued=false;el("game-shell").classList.add("social-open");},
       onClose:()=>{publicCharacterProfile?.close();el("game-shell").classList.remove("social-open");releaseAllControls();jumpQueued=false;if(fireworksUI?.isSocialLobby())fireworksUI.focusLobby();else if(!characterProfile?.isOpen()&&creator.classList.contains("hidden"))canvas.focus({preventScroll:true});}
     });
     socialUI.setEnabled(true);socialUI.setConnection({state:"connecting",zone:null});
@@ -1674,6 +1677,74 @@ async function finishSnowWhite(){
  showToast(success?"Snow White adventure complete! +50 COINS":"Ride complete, but the online reward could not be confirmed.");
 }
 snowWhiteButton.addEventListener("click",startSnowWhite);snowWhiteExit.addEventListener("click",abortSnowWhite);
+
+// Small World is a free ride with a private, one-room-at-a-time show scene
+// on the existing engine. No account, reward or multiplayer side effects.
+const smallWorldButton=el("small-world-action"),smallWorldHUD=el("small-world-ride-hud"),smallWorldCurtain=el("small-world-curtain"),smallWorldExitButton=el("small-world-exit");
+function canBoardSmallWorld(){
+ const p=world.player.position,root=world.smallWorldRoom?.root;
+ return !!root&&root.metadata?.rideAvailable===true&&state.gateOpened&&!indoorRoom()&&!seated&&Math.abs(p.y)<.65&&worldControlsAvailable()&&nearSmallWorldBoarding(p.x,p.z);
+}
+function paintSmallWorld(p){
+ const title=el("small-world-scene"),subtitle=el("small-world-subtitle"),clock=el("small-world-clock");
+ if(title.textContent!==p.chapter.title)title.textContent=p.chapter.title;
+ if(subtitle.textContent!==p.chapter.subtitle)subtitle.textContent=p.chapter.subtitle;
+ const t=rideClock(p.duration-p.elapsed);if(clock.textContent!==t)clock.textContent=t;
+ el("small-world-progress").value=p.progress;
+ smallWorldCurtain.style.opacity=p.fade.toFixed(3);
+}
+function leaveSmallWorld(completed=false,error=false){
+ const s=smallWorldSession;if(!s)return;smallWorldSession=null;
+ try{s.ride?.dispose();}catch(e){console.warn("Small World scene disposal",e);}
+ if(s.detached){
+  const c=world.camera,sc=world.scene;
+  sc.activeCamera=c;world.player.setEnabled(true);
+  // Use the existing accessible exit corridor, next to the Imports path,
+  // not the boarding line. Cancel during preparation keeps original location.
+  world.player.position.set(s.phase==="riding"?smallWorldExit.x:s.position.x,0,s.phase==="riding"?smallWorldExit.z:s.position.z);
+  world.player.rotation.y=s.phase==="riding"?0:s.yaw;
+  c.alpha=s.phase==="riding"?-Math.PI/2:s.camAlpha;c.beta=s.phase==="riding"?1.32:s.camBeta;c.radius=s.phase==="riding"?7:s.camRadius;
+  c.target.set(world.player.position.x,1.5,world.player.position.z);c.inertialAlphaOffset=c.inertialBetaOffset=c.inertialRadiusOffset=0;
+  c.getViewMatrix(true);try{c.attachControl(canvas,true);}catch(e){console.warn("Small World controls restored after context recovery",e);}
+ }
+ el("game-shell").classList.remove("small-world-riding");smallWorldHUD.classList.add("hidden");smallWorldCurtain.classList.add("hidden");smallWorldCurtain.style.opacity="1";smallWorldButton.disabled=false;
+ releaseAllControls();jumpQueued=false;heading=null;verticalVelocity=0;canvas.focus({preventScroll:true});
+ if(error)showToast("Small World is temporarily unavailable. You're back in Fantasyland.");
+ else if(completed)showToast("Au revoir! Welcome back to Fantasyland.");
+}
+async function startSmallWorld(){
+ if(smallWorldSession||!canBoardSmallWorld())return;
+ const c=world.camera,s={phase:"starting",ride:null,position:world.player.position.clone(),yaw:world.player.rotation.y,camAlpha:c.alpha,camBeta:c.beta,camRadius:c.radius,detached:false,pointer:null};
+ smallWorldSession=s;releaseAllControls();jumpQueued=false;smallWorldButton.disabled=true;smallWorldButton.classList.add("hidden");
+ el("small-world-scene").textContent="Preparing your boat…";el("small-world-subtitle").textContent="Free boat ride · Fantasyland";el("small-world-progress").value=0;el("small-world-clock").textContent=rideClock(SMALL_WORLD_DURATION);
+ smallWorldCurtain.style.opacity="1";smallWorldCurtain.classList.remove("hidden");smallWorldHUD.classList.remove("hidden");el("game-shell").classList.add("small-world-riding");
+ multiplayer?.update({visible:false});smallWorldExitButton.focus({preventScroll:true});
+ try{
+  // Paint the boarding panel before synchronous geometry creation. Only
+  // the ride scene renders while travelling; the park scene remains idle.
+  await zonePaint();if(smallWorldSession!==s)return;
+  const compact=safeGraphics()||!!window.matchMedia?.("(pointer: coarse)")?.matches||engine.getCaps().maxTextureSize<2048;
+  s.ride=createSmallWorldRide(engine,{compact,reducedMotion:!!prefs.motion||!!window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches});
+  if(smallWorldSession!==s){s.ride.dispose();return;}
+  c.detachControl(canvas);s.detached=true;world.player.setEnabled(false);s.phase="riding";
+  paintSmallWorld(s.ride.pose());s.ride.render();
+ }catch(error){console.warn("Small World boarding failed",error);if(smallWorldSession===s)leaveSmallWorld(false,true);else s.ride?.dispose();}
+}
+function updateSmallWorld(dt){
+ const s=smallWorldSession;if(s?.phase!=="riding")return;
+ try{const p=s.ride.update(dt);if(smallWorldSession!==s)return;paintSmallWorld(p);if(p.finished){leaveSmallWorld(true);return;}s.ride.render();}
+ catch(error){console.warn("Small World room unavailable",error);leaveSmallWorld(false,true);}
+}
+smallWorldButton.addEventListener("click",startSmallWorld);
+smallWorldExitButton.addEventListener("click",()=>leaveSmallWorld());
+el("small-world-left").addEventListener("click",()=>smallWorldSession?.ride?.lookBy(-.36));
+el("small-world-centre").addEventListener("click",()=>smallWorldSession?.ride?.lookAt(0));
+el("small-world-right").addEventListener("click",()=>smallWorldSession?.ride?.lookBy(.36));
+canvas.addEventListener("pointerdown",e=>{const s=smallWorldSession;if(s?.phase!=="riding")return;s.pointer={id:e.pointerId,x:e.clientX};try{canvas.setPointerCapture(e.pointerId);}catch(_){}});
+canvas.addEventListener("pointermove",e=>{const s=smallWorldSession;if(s?.pointer?.id!==e.pointerId)return;const dx=e.clientX-s.pointer.x;s.pointer.x=e.clientX;s.ride?.lookBy(-dx*.0045);});
+for(const type of ["pointerup","pointercancel","lostpointercapture"])canvas.addEventListener(type,e=>{const s=smallWorldSession;if(s?.pointer?.id===e.pointerId)s.pointer=null;});
+engine.onContextLostObservable?.add(()=>{if(smallWorldSession)leaveSmallWorld(false,true);});
+
 const newShopButton=el("main-street-shop-action");
 const boutiqueButton=el("boutique-action"),fireworksButton=el("fireworks-action");
 const castlePortalButton=document.getElementById("castle-portal-action");
@@ -3108,7 +3179,7 @@ function syncDistrictTransition(){
  }
  return false;
 }
-const worldControlsAvailable=()=>!fantasylandStreaming?.busy&&!caseysChallengeActive()&&!caseysEatQueued&&!caseysEating&&!caseysFoodPending&&!admissionScan&&!jungleUI?.isOpen()&&!piratesUI?.isOpen&&!fireworksUI?.isOpen()&&!snowWhiteSession&&!interaction&&!meetGreets?.active&&!previewEngine&&!settings.open&&!socialUI?.isOpen()&&!socialUI?.isTyping()&&!characterProfile?.isOpen()&&
+const worldControlsAvailable=()=>!fantasylandStreaming?.busy&&!caseysChallengeActive()&&!caseysEatQueued&&!caseysEating&&!caseysFoodPending&&!admissionScan&&!jungleUI?.isOpen()&&!piratesUI?.isOpen&&!fireworksUI?.isOpen()&&!snowWhiteSession&&!smallWorldSession&&!interaction&&!meetGreets?.active&&!previewEngine&&!settings.open&&!socialUI?.isOpen()&&!socialUI?.isTyping()&&!characterProfile?.isOpen()&&
   el("splash-screen").classList.contains("splash-dismissed")&&
   creator.classList.contains("hidden")&&ui.panel.classList.contains("hidden");
 const isTypingTarget=target=>target instanceof HTMLElement && (target.isContentEditable || /INPUT|TEXTAREA|SELECT|BUTTON/.test(target.tagName));
@@ -3118,6 +3189,7 @@ window.addEventListener("keydown",e=>{
    return;
  }
   if(jungleUI?.isOpen()||fireworksUI?.isOpen())return;
+  if(smallWorldSession){if(e.key==="Escape"){e.preventDefault();leaveSmallWorld();}else if(e.key==="ArrowLeft"){e.preventDefault();smallWorldSession.ride?.lookBy(-.3);}else if(e.key==="ArrowRight"){e.preventDefault();smallWorldSession.ride?.lookBy(.3);}return;}
   if(snowWhiteSession){if(e.key==="Escape"&&snowWhiteSession.phase==="riding"){e.preventDefault();abortSnowWhite();}else if(e.key==="Escape"&&snowWhiteSession.prepareAbort){e.preventDefault();snowWhiteSession.prepareAbort.abort();}return;}
   if(piratesUI?.isOpen||socialUI?.isOpen()||characterProfile?.isOpen())return;
   if(interaction){interactionKeys(e);return;}
@@ -3141,6 +3213,7 @@ window.addEventListener("keydown",e=>{
     if(canPlayFireworks()){e.preventDefault();openFireworks();return;}
     if(canEnterBoutique()&&(!world.boutique.inside||!nearbyParkGuide())){e.preventDefault();toggleBoutique();return;}
     const newShop=availableNewShop();if(newShop&&(!newShop.room.inside||!nearbyParkGuide())){e.preventDefault();toggleNewShop();return;}
+    if(canBoardSmallWorld()){e.preventDefault();startSmallWorld();return;}
     if(canBoardSnowWhite()){e.preventDefault();startSnowWhite();return;}
     const castleDestination=currentCastlePortal();if(castleDestination){e.preventDefault();visitCastleRoom(castleDestination);return;}
     if(world.castleTour?.active){if(world.castleTour.active==="gallery"&&nearbyCastleStory(world.player.position.x,world.player.position.z)){e.preventDefault();readCastleStory();}return;}
@@ -3226,7 +3299,7 @@ if(world.mainStreet&&world.town){
 function entranceMusicState(){
   const p=world.player.position,fw=fireworksUI?.getPhase();
   const fireworksRoom=fireworksUI?.isOpen()?(fw==="menu"?"fireworks-lobby":"fireworks-game"):null;
-  return {entered:worldEntered&&!studioRequested,creating:!creator.classList.contains("hidden"),indoors:!!jungleUI?.isOpen()||!!fireworksRoom||!!indoorRoom()||snowWhiteSession?.phase==="riding",hidden:document.hidden,room:fireworksRoom||(world.emporium?.inside?"emporium":world.castleTour?.active==="gallery"?"castle-gallery":world.castleTour?.active==="cavern"?"castle-cavern":world.boutique?.inside?"boutique":world.caseys?.inside?"caseys":world.storybook?.inside?"storybook":world.disneyCo?.inside?"disneyCo":world.candy?.inside?"candy":world.motors?.inside?"motors":world.imports?.inside?"small-world-imports":world.sirMickeys?.inside?"sir-mickeys":null),x:p.x,z:p.z,village:!!world.village,cutoffZ:world.admission?station.z-station.halfD+.75:47.5};
+  return {entered:worldEntered&&!studioRequested,creating:!creator.classList.contains("hidden"),indoors:!!smallWorldSession||!!jungleUI?.isOpen()||!!fireworksRoom||!!indoorRoom()||snowWhiteSession?.phase==="riding",hidden:document.hidden,room:smallWorldSession?"small-world-ride":fireworksRoom||(world.emporium?.inside?"emporium":world.castleTour?.active==="gallery"?"castle-gallery":world.castleTour?.active==="cavern"?"castle-cavern":world.boutique?.inside?"boutique":world.caseys?.inside?"caseys":world.storybook?.inside?"storybook":world.disneyCo?.inside?"disneyCo":world.candy?.inside?"candy":world.motors?.inside?"motors":world.imports?.inside?"small-world-imports":world.sirMickeys?.inside?"sir-mickeys":null),x:p.x,z:p.z,village:!!world.village,cutoffZ:world.admission?station.z-station.halfD+.75:47.5};
 }
 function updateEntranceMusic(dt){areaMusic.update(entranceMusicState(),dt);}
 function resumeMusicOnGesture(){if(worldEntered&&!studioRequested&&inMusicArea(entranceMusicState())&&prefs.musicVolume!=="0")areaMusic.unlock(entranceMusicState());}
@@ -3236,7 +3309,7 @@ document.addEventListener("visibilitychange",()=>{if(document.hidden)areaMusic.s
 
 function syncWorldSocial(dt,renderLobby=true){
  if(!multiplayer)return;
- if(jungleUI?.isOpen()){multiplayer.update({visible:false});return;}
+ if(jungleUI?.isOpen()||smallWorldSession){multiplayer.update({visible:false});return;}
  if(fireworksUI?.isOpen()){
   const lobby=fireworksUI.getLobbySocialFrame();
   multiplayer.update(lobby?{...lobby,room:"fireworks-rooftop",gateOpened:state.gateOpened,dt,visible:onlineMode&&worldEntered&&!document.hidden}:{visible:false});
@@ -3263,6 +3336,7 @@ engine.runRenderLoop(()=>{
   }
   socialUI?.setRooftopHost?.(null);
   if(jungleUI?.isOpen()){syncWorldSocial(0);updateEntranceMusic(audioDt);return;}
+  if(smallWorldSession){if(!document.hidden&&smallWorldSession.phase==="riding")updateSmallWorld(Math.min(engine.getDeltaTime()/1000,.10));updateEntranceMusic(audioDt);return;}
   if(snowWhiteSession?.phase==="riding"){if(!document.hidden){updateSnowWhite(Math.min(engine.getDeltaTime()/1000,.10));world.scene.render();}updateEntranceMusic(audioDt);return;}
   if(syncDistrictTransition()){updateEntranceMusic(audioDt);return;}
   const forwardInput=(keys.has("w")?1:0)-(keys.has("s")?1:0)+state.moveZ;
@@ -3371,6 +3445,8 @@ engine.runRenderLoop(()=>{
     }
     if(tour?.active==="cavern")tour.cavern.update?.(dt,!!prefs.motion||!!window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches);
   }
+  smallWorldButton.classList.toggle("hidden",!canBoardSmallWorld());
+  if(!smallWorldButton.classList.contains("hidden")){const label="BOARD IT’S A SMALL WORLD"+(window.matchMedia?.("(pointer: coarse)")?.matches?"":" · E");if(smallWorldButton.textContent!==label)smallWorldButton.textContent=label;}
   snowWhiteButton.classList.toggle("hidden",!canBoardSnowWhite());
   if(jungleButton){const available=canUseJungleDock();jungleButton.classList.toggle("hidden",!available);
     if(available){const p=world.player.position;const label=world.jungleDock.inside?(nearJungleDockExit(p.x,p.z)?"RETURN TO FANTASYLAND":"BOARD JUNGLE CRUISE SAFARI"):"ENTER JUNGLE CRUISE DOCK";jungleButton.textContent=label+(window.matchMedia?.("(pointer: coarse)")?.matches?"":" · E");}}

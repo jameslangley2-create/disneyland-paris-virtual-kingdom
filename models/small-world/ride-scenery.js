@@ -1,0 +1,371 @@
+// Original low-draw-call geometric show sets for the Small World river.
+const TAU=Math.PI*2,PI=Math.PI;
+const colours={night:"#191732",navy:"#23375a",blue:"#4c9fc1",sky:"#a2dff0",aqua:"#65c5ce",sea:"#398b9f",teal:"#498c87",mint:"#b6dfc1",cream:"#fff0cf",ivory:"#fff7e6",gold:"#dfb35c",ochre:"#ae794b",yellow:"#f6cb65",coral:"#e27778",rose:"#e4a1b7",pink:"#f6b8c8",red:"#c75b67",lilac:"#bdacd9",purple:"#8b6eb3",forest:"#47785a",green:"#80b678",turquoise:"#53b8a7",wood:"#90684f",black:"#282635",silver:"#dce5eb"};
+function pick(a,i){return a[((i%a.length)+a.length)%a.length];}
+function seeded(seed){return()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);}
+function shade(hex,n){let h=colours[hex]||hex;const v=parseInt(h.slice(1),16),rgb=[v>>16&255,v>>8&255,v&255].map(x=>Math.min(255,Math.max(0,Math.round(x*n))).toString(16).padStart(2,"0"));return "#"+rgb.join("");}
+export function createSmallWorldMaterials(B,scene){
+ const make=(name,emissive,spec=.10)=>{const m=new B.StandardMaterial("small-world-ride-"+name,scene);m.diffuseColor.set(1,1,1);m.specularColor.set(spec,spec,spec);m.specularPower=48;m.emissiveColor.set(emissive,emissive,emissive);m.backFaceCulling=false;return m;};
+ return {solid:make("painted-wood",.025),glow:make("illuminated-ornament",.16,.20),water:make("water",.05,.65),shell:make("theatre-shell",.008,.01)};
+}
+// One mesh per material group (and moving pivot), with real coloured 3D
+// surfaces. Shared vertex data avoids creating separate Babylon objects for
+// beads, flower petals, eyes and costume embroidery.
+export function createBatchFactory(B,scene,materials,compact){
+ const V=B.Vector3,Q=B.Quaternion,unit=B.VertexData.CreateBox({size:1}),sphere=B.VertexData.CreateSphere({diameter:1,segments:compact?5:8}),mediumSphere=B.VertexData.CreateSphere({diameter:1,segments:compact?3:5}),smallSphere=B.VertexData.CreateSphere({diameter:1,segments:compact?2:3}),caches=new Map(),rgb=new Map();
+ const primitive=(kind,n=12,top=1)=>{const k=kind+":"+n+":"+top;if(!caches.has(k)){let src;
+ if(kind==="cylinder")src=B.VertexData.CreateCylinder({height:1,diameterBottom:1,diameterTop:top,tessellation:Math.min(n,compact?14:28),cap:B.Mesh.CAP_ALL});
+ else if(kind==="rod"){const positions=[],normals=[],indices=[],sides=compact?Math.min(6,n):Math.min(9,n);for(let j=0;j<sides;j++){const a=j*TAU/sides,x=Math.cos(a),z=Math.sin(a);for(const y of [-.5,.5]){positions.push(x*.5,y,z*.5);normals.push(x,0,z);}}for(let j=0;j<sides;j++){const a=j*2,b=(j+1)%sides*2;indices.push(a,b,a+1,b,b+1,a+1);}src={positions,normals,indices};}
+ caches.set(k,src);}return caches.get(k);};
+ const colour=k=>{const h=colours[k]||k;if(!rgb.has(h))rgb.set(h,B.Color3.FromHexString(h));return rgb.get(h);};
+ const ident=Q.Identity(),v=new V(),w=new V(),normal=new V(),m=new B.Matrix();
+ const yaw=a=>a?Q.RotationAxis(B.Axis.Y,a):ident;
+ function batch(root,name="set"){
+  const groups=new Map();
+  function append(k,src,p,s,q=ident,mode="solid"){
+   if(!src?.positions?.length||!src.indices?.length)return;
+   let g=groups.get(mode);if(!g)groups.set(mode,g={positions:[],normals:[],colors:[],indices:[]});
+   const h=colour(k),base=g.positions.length/3;B.Matrix.FromQuaternionToRef(q,m);
+   for(let j=0;j<src.positions.length;j+=3){
+    v.set(src.positions[j]*s[0],src.positions[j+1]*s[1],src.positions[j+2]*s[2]);V.TransformNormalToRef(v,m,w);
+    g.positions.push(p[0]+w.x,p[1]+w.y,p[2]+w.z);
+    v.set(src.normals[j]/s[0],src.normals[j+1]/s[1],src.normals[j+2]/s[2]);V.TransformNormalToRef(v,m,normal);normal.normalize();g.normals.push(normal.x,normal.y,normal.z);
+    g.colors.push(h.r,h.g,h.b,1);
+   }for(const i of src.indices)g.indices.push(base+i);
+  }
+  const box=(k,x,y,z,wx,hy,dz,a=0,mode="solid")=>append(k,unit,[x,y,z],[wx,hy,dz],typeof a==="number"?yaw(a):a,mode);
+  const ell=(k,x,y,z,rx,ry=rx,rz=rx,a=0,mode="solid")=>append(k,Math.max(rx,ry,rz)<.17?smallSphere:Math.max(rx,ry,rz)<.36?mediumSphere:sphere,[x,y,z],[rx*2,ry*2,rz*2],typeof a==="number"?yaw(a):a,mode);
+  const cyl=(k,x,y,z,r,h,top=1,n=16,a=0,stretchX=1,stretchZ=1,mode="solid")=>append(k,primitive("cylinder",n,top),[x,y,z],[2*r*stretchX,h,2*r*stretchZ],typeof a==="number"?yaw(a):a,mode);
+  function rod(k,A,C,r=.05,n=9,mode="solid"){const a=V.FromArray(A),v=V.FromArray(C).subtract(a),len=v.length();if(len<.001)return;const q=Q.FromUnitVectorsToRef(V.Up(),v.normalize(),new Q()),p=a.add(V.FromArray(C)).scale(.5);append(k,primitive("rod",n,1),p.asArray(),[2*r,len,2*r],q,mode);}
+  function tube(k,points,r=.035,n=7,mode="solid"){for(let i=1;i<points.length;i++)rod(k,points[i-1],points[i],r,n,mode);}
+  function ring(k,x,y,z,r,h=r,th=.03,plane="xy",angle=0,span=TAU,count=compact?12:24,mode="solid"){
+   const pt=t=>plane==="xz"?[x+r*Math.cos(t),y,z+h*Math.sin(t)]:plane==="yz"?[x,y+h*Math.sin(t),z+r*Math.cos(t)]:[x+r*Math.cos(t),y+h*Math.sin(t),z];
+   for(let j=0;j<count;j++)rod(k,pt(angle+j*span/count),pt(angle+(j+1)*span/count),th,5,mode);
+  }
+  // Explicit extrusion of cut-paper show silhouettes (concave fan shapes
+  // use a central point). Distinct bevels are authored as nested silhouettes.
+  function relief(k,x,y,z,points,depth=.09,a=0,mode="solid"){
+   const positions=[],indices=[],normals=[],center=points.reduce((s,p)=>[s[0]+p[0]/points.length,s[1]+p[1]/points.length],[0,0]);
+   for(const side of [-1,1]){const off=positions.length/3;positions.push(center[0],center[1],side*depth/2);for(const p of points)positions.push(p[0],p[1],side*depth/2);for(let i=0;i<points.length;i++){const q=off+1+i,r=off+1+(i+1)%points.length;indices.push(off,side===1?r:q,side===1?q:r);}}
+   for(let i=0;i<points.length;i++){const p=points[i],q=points[(i+1)%points.length],off=positions.length/3;positions.push(p[0],p[1],-depth/2,p[0],p[1],depth/2,q[0],q[1],depth/2,q[0],q[1],-depth/2);indices.push(off,off+1,off+2,off,off+2,off+3);}
+   B.VertexData.ComputeNormals(positions,indices,normals);append(k,{positions,indices,normals},[x,y,z],[1,1,1],yaw(a),mode);
+  }
+  const star=(k,x,y,z,r,n=8,inner=.45,a=0,mode="solid")=>relief(k,x,y,z,Array.from({length:n*2},(_,i)=>{const t=PI/2+i*PI/n,d=i%2?r*inner:r;return [Math.cos(t)*d,Math.sin(t)*d];}),.09,a,mode);
+  const diamond=(k,x,y,z,w,h,a=0,mode="solid")=>relief(k,x,y,z,[[0,h/2],[w/2,0],[0,-h/2],[-w/2,0]],.09,a,mode);
+  // Pleats and panelled boat hulls are custom lathe meshes, not box bodies.
+  function lathe(k,x,y,z,profile,aspectX=1,aspectZ=1,n=compact?14:24,pleat=0,mode="solid"){
+   const positions=[],indices=[],normals=[];for(let j=0;j<profile.length;j++){const [r,Y]=profile[j];for(let i=0;i<n;i++){const t=i*TAU/n,v=r*(1+pleat*Math.cos(t*6));positions.push(v*Math.cos(t)*aspectX,Y,v*Math.sin(t)*aspectZ);}}
+   for(let j=1;j<profile.length;j++)for(let i=0;i<n;i++){let a=(j-1)*n+i,c=(j-1)*n+(i+1)%n,b=a+n,d=c+n;indices.push(a,c,b,c,d,b);}
+   B.VertexData.ComputeNormals(positions,indices,normals);append(k,{positions,indices,normals},[x,y,z],[1,1,1],ident,mode);
+  }
+  function finish(){const output=[];for(const [mode,g] of groups){if(!g.indices.length)continue;const mesh=new B.Mesh("small-world-"+name+"-"+mode,scene);const data=new B.VertexData();data.positions=new Float32Array(g.positions);data.normals=new Float32Array(g.normals);data.colors=new Float32Array(g.colors);data.indices=(g.positions.length/3>65535?new Uint32Array(g.indices):new Uint16Array(g.indices));data.applyToMesh(mesh);mesh.parent=root;mesh.material=materials[mode];mesh.isPickable=false;mesh.useVertexColors=true;mesh.hasVertexAlpha=false;output.push(mesh);}groups.clear();return output;}
+  return {box,ell,cyl,rod,tube,ring,relief,star,diamond,lathe,finish};
+ }
+ return batch;
+}
+function node(B,scene,parent,name,x=0,y=0,z=0,yaw=0){const n=new B.TransformNode("sw-"+name,scene);n.parent=parent;n.position.set(x,y,z);n.rotation.y=yaw;return n;}
+// A doll is a carved/storybook figure inspired by museum craft traditions:
+// oversized sculpted cheeks and eyes, distinct hair shapes, geometric
+// costume embroidery, spherical joint accents and expressive moving arms.
+function makeDoll(B,scene,root,batch,x,z,base,scale,side,style,idx,compact){
+ const r=node(B,scene,root,"doll-"+idx,x,base,z,side*PI/2);r.scaling.setAll(scale);
+ const body=batch(r,"doll-body-"+idx),skin=style.skin,hair=style.hair,shirt=style.shirt,skirt=style.skirt,trim=style.trim;
+ const {cyl,ell,box,lathe,diamond,star,rod}=body;
+ // Lower body and rounded wooden toy shoes.
+ for(const s of [-1,1]){ell("black",s*.17,.10,.13,.21,.125,.29);cyl(style.trousers||"cream",s*.17,.39,0,.114,.52,.92,10);ell("cream",s*.17,.20,.045,.12,.065,.14);}
+ if(style.dress){
+  lathe(skirt,0,.34,0,[[.43,0],[.53,.11],[.49,.36],[.33,.61],[.25,.72]],1,1,compact?16:24,.045);
+  lathe(trim,0,.33,0,[[.44,0],[.54,.095],[.52,.15]],1,1,compact?16:24,.045);
+  lathe(shirt,0,1.04,0,[[.25,0],[.285,.16],[.274,.40],[.19,.55]],1,.82,18);
+  // Front apron + patterned trim, gently curved over fluted skirt.
+  body.relief("cream",0,.68,.43,[[-.25,-.24],[.25,-.24],[.20,.23],[-.20,.23]],.08);
+  for(const sx of [-.15,0,.15])diamond(trim,sx,.70,.49,.095,.13);
+  box(trim,0,1.05,.21,.52,.085,.09);
+ }else{
+  for(const s of [-1,1])cyl(skirt,s*.17,.56,0,.17,.60,.96,12);
+  lathe(shirt,0,.87,0,[[.28,0],[.29,.14],[.30,.39],[.21,.69]],1,.80,18);
+  box(trim,0,.94,.23,.56,.10,.11);
+  for(let j=0;j<3;j++)ell(trim,0,1.10+j*.11,.263,.038,.04,.031);
+ }
+ // Ribbon round collar, embroidered brocade, contrasting throat.
+ ell(skin,0,1.53,0,.16,.15,.15);
+ for(const s of [-1,1]){body.relief(trim,s*.13,1.43,.225,[[0,-.12],[s*.14,.01],[s*.04,.13],[-s*.08,.07]],.045);}
+ if(style.accessory==="scarf"){box(trim,0,1.35,.245,.13,.25,.045);ell(trim,0,1.50,.20,.18,.072,.10);}
+ if(style.accessory==="obi"){box(trim,0,1.02,.245,.59,.18,.06);ell(trim,0,.98,-.22,.36,.18,.14);}
+ if(style.accessory==="sash")rod(trim,[-.18,1.47,.24],[.16,.94,.24],.06,6);
+ if(style.accessory==="pattern"){for(let a=0;a<6;a++){const t=a*TAU/6;diamond(trim,.29*Math.sin(t),1.23,.24*Math.cos(t),.10,.20,t);}}
+ body.finish();
+ const head=node(B,scene,r,"head-"+idx,0,1.57,0),h=batch(head,"doll-head-"+idx);
+ // Facial geometry is deliberately stylized and equally expressive for all
+ // shades. Eyebrows, catches, cheeks and smile are separate hand-shaped details.
+ h.ell(skin,0,.42,0,.405,.445,.34);
+ h.ell(skin,-.385,.41,.00,.095,.13,.09);h.ell(skin,.385,.41,.00,.095,.13,.09);
+ h.ell(shade(skin,.96),0,.32,.305,.105,.085,.08);
+ for(const s of [-1,1]){
+  h.ell("ivory",s*.152,.48,.303,.124,.139,.061);
+  h.ell(style.eye||"#3b2d28",s*.151,.47,.352,.071,.092,.027);
+  h.ell("black",s*.151,.471,.366,.042,.060,.02);
+  h.ell("ivory",s*.151-.024,.515,.380,.018,.025,.014);
+  h.tube(hair,[[s*.25,.655,.267],[s*.16,.683,.31],[s*.073,.665,.287]],.022,5);
+  const blush=style.blush||shade(skin,1.04);
+  h.ell(blush,s*.245,.305,.308,.086,.041,.018);
+ }
+ h.tube("#6a3f3c",[[-.126,.235,.313],[-.086,.204,.338],[0,.194,.354],[.086,.205,.338],[.126,.235,.313]],.019,6);
+ h.ell("#a76a64",0,.194,.35,.057,.018,.014);
+ // Back hair cap stays behind facial features; sculpted separate locks.
+ h.ell(hair,0,.61,-.084,.423,.298,.337);
+ h.ell(hair,-.19,.744,.025,.247,.173,.275);
+ h.ell(hair,.145,.755,.025,.245,.155,.271);
+ h.ell(hair,-.332,.533,-.039,.115,.245,.23);
+ h.ell(hair,.333,.533,-.039,.115,.245,.23);
+ if(style.hairstyle==="braids"){for(const s of [-1,1]){for(let j=0;j<5;j++)h.ell(hair,s*(.36+.018*j),.37-j*.103,-.026,.10,.085,.096);h.ell(trim,s*.435,-.045,.002,.112,.055,.10);}}
+ else if(style.hairstyle==="bun"){h.ell(hair,.03,.80,-.29,.265,.243,.258);h.ell(trim,.03,.78,-.42,.267,.057,.201);}
+ else if(style.hairstyle==="curls"){for(let i=0;i<10;i++){const a=TAU*i/10;h.ell(hair,.32*Math.cos(a),.70+.10*Math.sin(a),-.03,.12,.12,.22);}}
+ if(style.hat==="cap"){h.lathe(trim,0,.78,0,[[.36,0],[.43,.045],[.33,.145],[.23,.22]],1,1,20);h.ell(trim,0,1.01,0,.08,.07,.08);}
+ if(style.hat==="flower"){h.ell(trim,-.34,.765,.044,.11,.11,.11);for(let j=0;j<5;j++){const q=j*TAU/5;h.ell("yellow",-.34+.10*Math.cos(q),.765+.10*Math.sin(q),.11,.075,.07,.035);}}
+ if(style.hat==="straw"){h.cyl("ochre",0,.80,0,.54,.06,1,22);h.cyl("yellow",0,.92,0,.30,.24,.82,20);h.cyl(trim,0,.84,0,.307,.06,1,18);}
+ if(style.hat==="bow"){h.ell(trim,0,.85,.056,.07,.06,.065);for(const s of [-1,1])h.ell(trim,s*.14,.855,.044,.15,.09,.065);}
+ if(style.hat==="beret"){h.ell(trim,.04,.85,0,.43,.13,.36);h.ell(trim,.04,.97,0,.05,.07,.05);}
+ h.finish();
+ const arms=[];
+ for(const s of [-1,1]){const arm=node(B,scene,r,"arm-"+idx+"-"+s,s*.295,1.40,0),a=batch(arm,"doll-arm-"+idx+"-"+s);a.ell(shirt,s*.08,-.08,0,.16,.19,.16);a.rod(shirt,[s*.09,-.10,0],[s*.22,-.30,.02],.112,9);a.ell(trim,s*.245,-.32,.02,.116,.07,.12);a.rod(skin,[s*.24,-.33,.02],[s*.30,-.48,.055],.087,9);a.ell(skin,s*.31,-.52,.08,.105,.122,.091);a.ell(skin,s*.22,-.52,.115,.046,.075,.04);a.finish();arms.push([s,arm]);}
+ return {r,head,arms,phase:idx*.73+1,kind:style.dress?"dance":"wave",base,scale};
+}
+const skins=["#a66f55","#e9b68e","#754c3a","#cd956d","#f3c7a6","#936142","#b98062"];
+const hairs=["#332a28","#7b4e32","#211c25","#573c2f","#c08b45","#282331"];
+function dollStyle(theme,i,dress){
+ const sets={
+ boarding:[["blue","mint","cream"],["rose","aqua","gold"],["teal","lilac","cream"]],
+ europe:[["blue","red","cream"],["coral","navy","ivory"],["teal","rose","gold"],["purple","mint","cream"]],
+ asia:[["red","pink","gold"],["teal","mint","yellow"],["lilac","purple","cream"],["rose","coral","gold"]],
+ africa:[["yellow","teal","red"],["coral","gold","ivory"],["mint","navy","ochre"],["aqua","ochre","cream"]],
+ "latin-america":[["coral","rose","mint"],["teal","red","yellow"],["purple","blue","pink"],["yellow","coral","cream"]],
+ "north-america":[["blue","red","cream"],["mint","navy","rose"],["ochre","teal","yellow"],["red","blue","ivory"]],
+ oceania:[["aqua","mint","gold"],["coral","yellow","cream"],["rose","teal","ivory"],["blue","lilac","pink"]],
+ finale:[["ivory","cream","gold"],["cream","ivory","silver"],["ivory","pink","gold"],["cream","lilac","silver"]],
+ unloading:[["aqua","cream","gold"],["pink","mint","cream"]]};
+ const [shirt,skirt,trim]=pick(sets[theme],i),hair=pick(hairs,i+theme.length);
+ return {skin:pick(skins,i+theme.length),hair,shirt,skirt,trim,dress,hairstyle:pick(["braids","bun","short","curls","short","bun"],i),hat:pick(["flower","cap","bow","straw","beret",""],i),accessory:theme==="asia"?"obi":theme==="africa"||theme==="latin-america"?"pattern":theme==="europe"?"scarf":theme==="finale"?"sash":"sash",blush:undefined,eye:i%5===0?"#5b7b77":i%4===0?"#6e5a43":"#3b2d28"};
+}
+function archPoints(w,h){const r=w/2,b=-h/2,s=h/2-w/2;return [[-r,b],[r,b],[r,s],...Array.from({length:13},(_,i)=>[r*Math.cos((i+1)*PI/13),s+r*Math.sin((i+1)*PI/13)]),[-r,b]];}
+function petals(g,k,x,y,z,r,yaw=0){for(let j=0;j<6;j++){const a=j*TAU/6;g.ell(k,x+r*.48*Math.cos(a)*Math.cos(yaw),y+r*.48*Math.sin(a),z-r*.48*Math.cos(a)*Math.sin(yaw),r*.44,r*.44,r*.15,yaw);}g.ell("gold",x,y,z,r*.25,r*.25,r*.19,yaw);}
+function createStage(B,scene,root,batch,side,distance,Z,name="stage"){
+ const r=node(B,scene,root,name+"-"+Z+"-"+side,side*distance,0,Z,-side*PI/2),g=batch(r,name+"-"+side+"-"+Z);
+ return {r,g,finish:()=>g.finish()};
+}
+function house(g,x,z,w,h,c,roof,facade="gable"){
+ g.box("cream",x,.18,z,w+.26,.36,2.25);g.box(c,x,h/2+.24,z,w,h,1.95);g.box("cream",x,h+.24,z,w+.18,.15,2.1);
+ if(facade==="gable"){g.relief(roof,x,h+.78,z+.03,[[-w*.58,-.5],[0,w*.43],[w*.58,-.5]],2.25);g.relief("cream",x,h+.70,z+1.17,[[-w*.42,-.38],[0,w*.32],[w*.42,-.38]],.12);}
+ else if(facade==="stepped")for(let i=0;i<4;i++)g.box(i%2?c:roof,x,h+.46+i*.29,z,w*(1-i*.2),.31,1.98);
+ else if(facade==="dome"){g.lathe(roof,x,h+.31,z,[[w*.5,0],[w*.49,.18],[w*.38,.56],[w*.24,.85],[.045,1.15]],1,.8,20);g.ell("gold",x,h+1.60,z,.12,.19,.12);}
+ for(const sx of [-1,1]){g.box("cream",x+sx*(w*.46),h*.5+.23,z+1.005,.13,h,.15);for(let yy=.82;yy<h-.25;yy+=1.22){const xx=x+sx*w*.24;g.relief("cream",xx,yy,z+1.07,archPoints(.67,.93),.08);g.relief("navy",xx,yy,z+1.12,archPoints(.48,.75),.08);g.box("gold",xx,yy,z+1.18,.045,.68,.046);g.box("gold",xx,yy-.03,z+1.18,.45,.04,.045);g.box("rose",xx,yy-.50,z+1.14,.73,.19,.20);}}
+ g.relief("cream",x,.83,z+1.10,archPoints(.85,1.25),.12);g.relief("teal",x,.82,z+1.18,archPoints(.65,1.07),.07);
+}
+function pillar(g,x,y,z,h,colour="cream",r=.24){g.cyl("gold",x,y+.10,z,r*1.4,.2,1,12);g.cyl(colour,x,y+h*.5,z,r,h,.9,14);g.cyl("gold",x,y+h-.08,z,r*1.35,.18,1,12);}
+function lamp(g,x,y,z,r=.16,k="gold"){g.rod("gold",[x,y-.45,z],[x,y+.20,z],r*.12,7);g.ell(k,x,y,z,r,r*1.25,r,0,"glow");g.ell("cream",x,y+.18,z,r*.60,.05,r*.60);}
+function tree(g,x,z,h,c="mint",kind="round"){
+ g.cyl("wood",x,h*.30,z,.17,h*.60,.75,10);
+ if(kind==="pine"){for(let i=0;i<4;i++)g.cyl(i%2?c:shade(c,.83),x,h*(.44+i*.13),z,h*(.26-i*.047),h*.32,0,18);}
+ else if(kind==="palm"){for(let i=0;i<7;i++){const a=i*TAU/7;g.rod(c,[x,h,z],[x+Math.cos(a)*h*.48,h*.86,z+Math.sin(a)*h*.48],.075,8);g.ell(c,x+Math.cos(a)*h*.28,h*.94,z+Math.sin(a)*h*.28,h*.28,.10,h*.115,-a);}}
+ else{g.ell(c,x,h*.74,z,h*.32,h*.33,h*.32);g.ell(shade(c,1.08),x-h*.19,h*.85,z+.10,h*.22,h*.22,h*.22);}
+}
+function flowerBed(g,x,z,w,depth=1){g.box("rose",x,.15,z,w,.30,depth);g.box("forest",x,.31,z,w-.14,.16,depth-.12);for(let i=0;i<Math.floor(w/.32);i++){const px=x-w/2+.2+i*.32,k=pick(["coral","yellow","ivory","pink"],i);g.rod("forest",[px,.39,z],[px,.66+(i%3)*.045,z],.024,5);g.ell(k,px,.72+(i%3)*.045,z,.13,.14,.13);g.ell("green",px-.09,.53,z,.10,.04,.045);}}
+function lanternString(g,x1,y,z1,x2,z2,count=8){g.rod("gold",[x1,y,z1],[x2,y,z2],.024,6);for(let j=0;j<count;j++){const p=(j+.5)/count,x=x1+(x2-x1)*p,z=z1+(z2-z1)*p,Y=y-.25*Math.sin(p*PI);g.rod("gold",[x,y,z],[x,Y-.12,z],.018,5);g.ell(pick(["rose","yellow","aqua","lilac"],j),x,Y-.24,z,.18,.23,.18,0,"glow");g.cyl("gold",x,Y-.02,z,.095,.06,1,10);}}
+function mountain(g,x,z,w,h,k){g.relief(k,x,h/2,z,[[-w/2,-h/2],[0,h/2],[w/2,-h/2]],.36);g.relief("ivory",x,h*.80,z+.2,[[-w*.13,-h*.10],[0,h*.20],[w*.14,-h*.1],[0,-h*.02]],.10);}
+function pagoda(g,x,z,w,h,k){g.box(k,x,h*.43,z,w*.7,h*.86,1.45);for(let i=0;i<3;i++){let Y=h*.43+i*.76,W=w*(1-i*.21);g.relief("navy",x,Y,z,[[-W/2,-.10],[-W*.42,.16],[-W*.35,.28],[0,.55],[W*.35,.28],[W*.42,.16],[W/2,-.10]],2.10-i*.2);g.box("gold",x,Y-.09,z+1.03-i*.09,W,.065,.08);for(const s of [-1,1])g.ell("gold",x+s*W*.47,Y+.03,z+1.0-i*.09,.08);}
+ g.rod("gold",[x,h*.43+1.75,z],[x,h*.43+2.38,z],.035,7);g.ell("yellow",x,h*.43+2.4,z,.10);}
+function trellis(g,x,z,w,h,k){for(const s of [-1,1])pillar(g,x+s*w*.5,0,z,h,k,.17);g.ring("gold",x,h,z,w*.5,w*.36,.075,"xy",0,PI,18);g.ring(k,x,h,z,w*.44,w*.30,.065,"xy",0,PI,18);for(let i=0;i<7;i++){const a=i*PI/6;petals(g,"rose",x+w*.5*Math.cos(a),h+w*.36*Math.sin(a),z+.11,.16);}}
+function giraffe(g,x,z,s,c="yellow"){
+ for(const x2 of [-.28,.28])for(const z2 of [-.21,.21]){g.cyl("ochre",x+x2*s,.43*s,z+z2*s,.073*s,.86*s,.85,8);g.ell("black",x+x2*s,.08*s,z+z2*s,.10*s,.08*s,.13*s);}
+ g.ell(c,x,1*s,z,.49*s,.32*s,.34*s);g.rod(c,[x+.34*s,1.1*s,z],[x+.58*s,2.17*s,z],.135*s,10);g.ell(c,x+.65*s,2.23*s,z,.24*s,.16*s,.145*s);
+ for(const t of [-1,1]){g.ell("black",x+.77*s,2.25*s,z+t*.115*s,.035*s,.045*s,.024*s);g.rod("ochre",[x+.62*s,2.35*s,z+t*.075*s],[x+.62*s,2.51*s,z+t*.075*s],.032*s,6);g.ell("ochre",x+.54*s,2.31*s,z+t*.16*s,.08*s,.035*s,.09*s);}
+ for(let i=0;i<9;i++){const a=i*TAU/9;g.ell("ochre",x+.34*s*Math.cos(a),1*s+.19*s*Math.sin(a),z+.30*s,.10*s,.065*s,.035*s);}
+}
+function elephant(g,x,z,s){
+ for(const x2 of [-.34,.34])for(const z2 of [-.28,.28])g.cyl("blue",x+x2*s,.34*s,z+z2*s,.13*s,.67*s,.9,10);
+ g.ell("blue",x,.82*s,z,.60*s,.43*s,.40*s);g.ell("blue",x+.52*s,.86*s,z,.38*s,.32*s,.31*s);
+ for(const sgn of [-1,1]){g.ell("aqua",x+.34*s,.94*s,z+sgn*.31*s,.22*s,.30*s,.09*s);g.ell("black",x+.65*s,.97*s,z+sgn*.25*s,.04*s,.055*s,.035*s);}
+ g.tube("blue",[[x+.77*s,.78*s,z],[x+.96*s,.53*s,z],[x+1.13*s,.52*s,z],[x+1.20*s,.69*s,z]],.105*s,9);g.box("coral",x,.99*s,z,.64*s,.10*s,.61*s);g.box("gold",x,1.06*s,z,.54*s,.07*s,.56*s);
+}
+function fish(g,x,y,z,s,k){g.ell(k,x,y,z,.29*s,.15*s,.11*s);g.relief("gold",x-.36*s,y,z,[[-.17*s,-.16*s],[.12*s,0],[-.17*s,.17*s]],.08);g.ell("black",x+.16*s,y+.03*s,z+.091*s,.025*s,.028*s,.025*s);g.ell("ivory",x+.15*s,y+.04*s,z+.112*s,.01*s,.012*s,.012*s);}
+function sail(g,x,z,s,k){
+ g.lathe("wood",x,.22,z,[[.50,0],[.84,.20],[.94,.36]],1.4,.46,16);
+ g.rod("gold",[x,.6,z],[x,2.2*s,z],.045,6);g.relief(k,x+.36*s,1.44*s,z,[[ -.32*s,-.77*s],[-.32*s,.77*s],[.63*s,-.65*s]],.085);g.relief("cream",x-.29*s,1.47*s,z,[[.25*s,.67*s],[.25*s,-.63*s],[-.52*s,-.53*s]],.07);}
+function deck(g,x,z,w,d,k="rose"){g.box("gold",x,.15,z,w+.13,.3,d+.13);g.box(k,x,.43,z,w,.38,d);g.box("cream",x,.65,z,w+.06,.07,d+.06);for(let j=0;j<Math.ceil(w/.5);j++)g.diamond("gold",x-w/2+.22+j*.48,.40,z+d/2+.03,.19,.22);}
+function skyline(g,x,z,w,h,k){g.box(k,x,h*.5,z,w,h,1.4);g.box("cream",x,h,z,w+.16,.12,1.55);for(let y=.55;y<h-.25;y+=.58)for(let i=0;i<3;i++)g.box(i%2?"yellow":"cream",x+(i-1)*w*.28,y,z+.72,w*.16,.28,.07,0,"glow");}
+function wheel(B,scene,parent,batch,x,y,z,r,k="gold"){
+ const pivot=node(B,scene,parent,"wheel",x,y,z),g=batch(pivot,"wheel");g.ring("gold",0,0,0,r,r,.055,"xy",0,TAU,26);
+ for(let i=0;i<8;i++){const a=i*TAU/8;g.rod("cream",[0,0,0],[r*Math.cos(a),r*Math.sin(a),0],.045,6);g.ell(k,r*Math.cos(a),r*Math.sin(a),.035,.14,.14,.11);}
+ g.ell(k,0,0,0,.22,.22,.12);g.finish();return pivot;
+}
+
+function drawTheatre(B,scene,root,batch,theme,compact){
+ const g=batch(root,"theatre"),rand=seeded(214+theme.length*47);
+ const palette={boarding:["teal","cream","lilac"],europe:["lilac","sky","rose"],asia:["navy","lilac","rose"],africa:["ochre","coral","teal"],"latin-america":["purple","coral","lilac"],"north-america":["blue","mint","navy"],oceania:["sea","aqua","blue"],finale:["lilac","pink","cream"],unloading:["teal","cream","lilac"]}[theme];
+ // A true dark-ride theatre; no remote outdoor geometry visible behind sets.
+ g.box("night",0,8.4,0,29,.40,44,0,"shell");g.box("night",0,-.39,0,29,.30,44,0,"shell");for(const side of [-1,1])g.box("night",side*14.2,4.15,0,.30,8.6,44,0,"shell");
+ for(const z of [-21,21])g.box("night",0,4.0,z,29,8.8,.30,0,"shell");
+ // Tall backdrop panels, soft pinprick stars, gold geometric trims.
+ for(const side of [-1,1]){
+  for(let i=0;i<5;i++){
+   let Z=-16+i*8;g.box(shade(palette[0],.63),side*13.74,3.76,Z,.25,7.53,7.8);
+   g.box(palette[1],side*13.5,.20,Z,.23,.40,7.6);
+   for(let n=0;n<9;n++)g.ell(n%3===0?"yellow":"cream",side*13.53,3.6+rand()*3.6,Z-3.4+rand()*6.8,.037+rand()*.03,.04,.04,0,n%3?"solid":"glow");
+   g.box("gold",side*13.48,7.40,Z,.08,.075,7.65);
+  }
+ }
+ // The bright gently moving channel stays wide enough for boat and camera.
+ g.box("sea",0,-.10,0,6.2,.17,42,0,"water");
+ for(let j=0;j<(compact?70:145);j++){const X=(rand()-.5)*5.8,Z=(rand()-.5)*41,w=.13+rand()*.70;g.box(j%3?"aqua":"blue",X,-.003,Z,w,.008,.038,rand()*.14-.07,"water");}
+ for(const side of [-1,1]){
+  g.box(palette[0],side*8.63,.16,0,10.4,.42,42);
+  g.box("cream",side*3.22,.31,0,.26,.61,42);g.box("gold",side*3.04,.57,0,.09,.085,42);g.box("rose",side*3.27,.10,0,.10,.14,42);
+  for(let j=0;j<28;j++){const Z=-20.2+j*1.48;g.ell("yellow",side*3.19,.55,Z,.052,.064,.064,0,"glow");g.diamond(palette[2],side*3.065,.29,Z,.32,.24,-side*PI/2);}
+  // Sculpted low dais at every performance bay. Front row dolls are raised
+  // into the passengers' sightline but safely behind the waterline.
+  for(let j=0;j<3;j++){const Z=-10.3+j*10.3;g.box("gold",side*4.17,.43,Z,1.82,.17,5.95);g.box("cream",side*4.15,.56,Z,1.73,.13,5.90);g.box(palette[2],side*5.47,.59,Z,1.05,.33,5.90);}
+ }
+ // Entrance/exit cavern panels actually frame the water; no portal plane
+ // is visible. A short dark curtain masks the chapter replacement.
+ for(const z of [-18.5,18.5]){
+  for(const s of [-1,1]){
+   g.box("night",s*8.8,3.65,z,10,7.4,.44,0,"shell");
+   g.box(palette[0],s*3.55,2.2,z,.75,4.4,.50);
+   g.box("gold",s*3.18,2.1,z+.27,.10,4.18,.11);
+   g.box("cream",s*3.75,4.13,z,.90,.25,.64);
+  }
+  g.ring("gold",0,4.08,z,3.39,2.17,.11,"xy",0,PI,compact?14:23);
+  g.ring(palette[1],0,4.08,z,3.69,2.48,.22,"xy",0,PI,compact?14:23);
+  for(let j=0;j<(compact?10:16);j++){const n=compact?9:15,a=j*PI/n;g.ell("yellow",3.69*Math.cos(a),4.08+2.48*Math.sin(a),z+.24,.065,.065,.06,0,"glow");}
+  g.box("night",0,7.5,z,7.3,1.1,.55,0,"shell");
+ }
+ g.finish();
+}
+function stageScene(B,scene,root,batch,side,Z,theme,part,compact,motions){
+ const {r,g,finish}=createStage(B,scene,root,batch,side,8.3,Z,theme+"-scenery");
+ const base=theme==="finale"?"ivory":theme==="africa"?"ochre":theme==="oceania"?"sea":"rose";
+ // Backdrops are broad theatrical layer profiles, not rows of cubes.
+ deck(g,0,-.7,8.3,3,base);
+ const aspect=side>0?part+1:part;
+ if(theme==="boarding"||theme==="unloading"){
+  for(const s of [-1,1]){pillar(g,s*2.8,0,.12,4.6,"cream",.23);g.box("teal",s*2.8,2.30,0,.24,3.9,.14);}
+  trellis(g,0,-.12,4.95,3.50,"aqua");g.relief("rose",0,4.65,-.28,[[0,.78],[2.65,-.12],[0,-.55],[-2.65,-.12]],.19);
+  g.ring("gold",0,3.60,.28,1.05,1.05,.09);g.ell("yellow",0,3.60,.29,.96,.96,.13);for(const t of [-1,1]){g.ell("navy",t*.31,3.65,.44,.095,.15,.035);g.ell("coral",t*.40,3.37,.42,.15,.07,.025);}g.tube("ochre",[[-.32,3.39,.46],[-.18,3.26,.48],[.18,3.26,.48],[.32,3.39,.46]],.043);
+  for(let j=0;j<5;j++)petals(g,pick(["pink","yellow","aqua","ivory"],j),-2.40+j*1.20,1.07,1.2,.35);lanternString(g,-3.5,4.95,.72,3.5,.72,10);
+ }else if(theme==="europe"){
+  if(aspect%3===0){
+   mountain(g,-2.9,-1.9,4.7,5.0,"blue");mountain(g,2.8,-1.9,4.9,5.9,"lilac");house(g,-2.2,-.5,2.6,2.7,"rose","navy","gable");house(g,.65,-.40,2.45,3.45,"aqua","rose","stepped");
+   tree(g,3.45,.5,2.6,"mint","pine");flowerBed(g,-.2,1.22,4.5);
+  }else if(aspect%3===1){
+   house(g,-2.45,-.6,2.3,3.45,"lilac","navy","stepped");house(g,2.65,-.7,2.3,3.7,"teal","red","gable");
+   g.cyl("cream",0,2.15,-.30,1.04,3.9,.60,16);g.cyl("red",0,4.50,-.30,.74,.90,0,14);g.box("blue",0,2.1,.62,.56,1.2,.12);
+   const mill=node(B,scene,r,"windmill",0,3.45,.76),w=batch(mill,"windmill-blades");
+   for(let j=0;j<4;j++){const a=j*PI/2+.34,s=Math.sin(a),c=Math.cos(a);w.rod("wood",[0,0,0],[1.74*c,1.74*s,0],.065,7);w.relief("cream",.95*c-.20*s,.95*s+.20*c,.025,[[-.36,-.78],[.36,-.78],[.36,.78],[-.36,.78]].map(([x,y])=>[x*Math.cos(a-PI/2)-y*Math.sin(a-PI/2),x*Math.sin(a-PI/2)+y*Math.cos(a-PI/2)]),.08);};w.ell("gold",0,0,.08,.21,.21,.12);w.finish();motions.push({node:mill,kind:"wheel",speed:.32});
+   flowerBed(g,.10,1.25,6.5);
+  }else{
+   house(g,-2.5,-.4,2.5,3.0,"pink","blue","gable");house(g,2.5,-.6,2.5,3.0,"aqua","rose","stepped");
+   const t=0;g.rod("gold",[t-1.25,0,.2],[t-.27,5.7,.2],.10,8);g.rod("gold",[t+1.25,0,.2],[t+.27,5.7,.2],.10,8);
+   g.rod("gold",[t-.27,5.7,.2],[t,6.35,.2],.06);g.rod("gold",[t+.27,5.7,.2],[t,6.35,.2],.06);
+   for(let j=0;j<8;j++){const y=j*.61+.55,w=1.25-y*.145;g.box("gold",t,y,.2,w*2,.10,.12);if(j<7){g.rod("gold",[t-w,y,.2],[t+w-.08,y+.55,.2],.035,6);g.rod("gold",[t+w,y,.2],[t-w+.08,y+.55,.2],.035,6);}}
+   trellis(g,-.1,1.11,2.65,1.5,"cream");
+  }
+ }else if(theme==="asia"){
+  if(aspect%3===0){pagoda(g,-1.2,-.7,3.3,4.5,"coral");pagoda(g,2.6,-1.1,2.6,3.75,"teal");tree(g,-3.25,.3,3.45,"pink");lanternString(g,-3.8,4.16,.8,3.8,.8,11);}
+  else if(aspect%3===1){for(const s of [-1,1]){house(g,s*2.65,-.60,2.15,3.75,"lilac","gold","dome");pillar(g,s*1.75,0,.20,4.45,"cream",.20);}
+   g.relief("cream",0,2.73,.15,archPoints(3.2,4.30),1.1);g.relief("teal",0,2.69,.76,archPoints(2.55,3.69),.15);g.lathe("rose",0,4.55,-.40,[[1.7,0],[1.6,.25],[1.28,.58],[.91,.92],[.33,1.20],[.05,1.48]],1,.6,24);g.ell("gold",0,6.22,-.40,.12,.19,.12);
+   elephant(g,-2.75,1.04,.84);elephant(g,1.75,1.10,.78);
+  }else{
+   g.relief("lilac",0,3.05,-1.2,[[-4,-3.1],[0,3.35],[4,-3.1]],.28);g.relief("pink",0,4.58,-.96,[[-1.4,-.45],[0,1.73],[1.54,-.45]],.11);trellis(g,-1.75,.25,3.45,2.7,"coral");trellis(g,1.95,.10,3.18,2.9,"gold");
+   tree(g,-3.4,.25,3.35,"green");tree(g,3.3,.5,2.8,"rose");for(let i=0;i<7;i++)petals(g,pick(["pink","ivory","rose"],i),-3+i,1.0,1.41,.33);
+  }
+ }else if(theme==="africa"){
+  if(aspect%3===0){g.relief("gold",-2.0,2.08,-1.1,[[-2.3,-2.08],[0,2.55],[2.3,-2.08]],.75);g.relief("ochre",1.3,1.60,-1.0,[[-2.0,-1.7],[0,2.43],[2.0,-1.7]],.75);
+   for(const s of [-1,1]){pillar(g,s*2.7,0,.55,3.1,"ochre",.31);pillar(g,s*.9,0,.55,3.1,"cream",.26);}
+   g.box("gold",0,3.26,.5,6.7,.34,1.1);for(let j=0;j<12;j++)g.diamond("turquoise",-3.10+j*.55,3.25,1.10,.28,.32);g.star("yellow",0,4.04,.65,.62,12,.72,0,"glow");
+  }else if(aspect%3===1){for(let j=0;j<3;j++){let X=(j-1)*2.5;g.cyl(pick(["ochre","coral","cream"],j),X,1.2,-1,.87,2.4,1,15);g.cyl("wood",X,2.90,-1,1.23,1.13,0,18);g.relief("navy",X,.88,-.12,archPoints(.6,1.25),.10);for(let n=0;n<4;n++)g.diamond("turquoise",X-.4+n*.26,2.08,-.12,.18,.26);}
+   for(const s of [-1,1])tree(g,s*3.5,.65,3.7,"green");lanternString(g,-3.5,3.68,.85,3.5,.85,8);
+  }else{g.ell("yellow",0,4.67,-.85,1.31,1.31,.10,0,"glow");for(const s of [-1,1]){g.cyl("wood",s*2.6,1.55,-.4,.18,3.1,.72,10);for(let j=0;j<4;j++)g.ell("forest",s*2.6+(j-1.5)*.44,3.19,-.3,.82,.28,.54);}
+   giraffe(g,-1.8,.85,1.13);giraffe(g,1.25,.50,1.4);g.ell("ochre",.3,.55,1.1,.64,.35,.35);g.ell("gold",.8,.83,1.12,.24,.28,.25);g.ell("black",.96,.86,1.33,.04,.044,.035);
+  }
+ }else if(theme==="latin-america"){
+  if(aspect%3===0){for(let j=0;j<3;j++)house(g,(j-1)*2.55,-.65,2.35,3.0+j%2*.65,pick(["coral","aqua","yellow"],j),pick(["navy","rose","teal"],j),"gable");
+   for(let i=0;i<11;i++){const X=-3.5+i*.67;g.relief(pick(["pink","blue","mint","coral","gold"],i),X,4.45+.2*Math.cos(i*.7),.95,[[-.26,.24],[.26,.24],[.23,-.23],[0,-.34],[-.23,-.23]],.065);}g.rod("gold",[-3.85,4.75,.95],[3.85,4.75,.95],.032,6);
+  }else if(aspect%3===1){for(let j=0;j<6;j++)g.box(j%2?"ochre":"gold",0,.43+j*.48,-.75,6.8-j*.90,.52,2.35-j*.18);
+   g.box("cream",0,3.44,-.80,2.5,1.2,1.45);g.relief("navy",0,3.36,-.02,archPoints(.8,.90),.15);g.box("gold",0,4.10,-.7,2.9,.20,1.6);
+   for(let i=0;i<7;i++)g.box("cream",0,.36+i*.49,.75-i*.12,1.10,.10,.42);
+   for(const s of [-1,1]){tree(g,s*3.5,.55,3.26,"forest","palm");flowerBed(g,s*2.8,1.2,2.1);}
+  }else{
+   for(const s of [-1,1]){g.relief("lilac",s*2.3,2.30,-1.25,[[ -2.3,-2.3],[0,2.8],[2.3,-2.3]],.28);g.relief("cream",s*2.3,3.7,-1.02,[[-.72,-.38],[0,1.05],[.73,-.38]],.10);tree(g,s*3.1,.46,2.4,"mint");}
+   for(let j=0;j<6;j++)petals(g,pick(["pink","coral","yellow","aqua"],j),-2.75+j*1.10,2.0+Math.sin(j*1.7)*.5,.20,.47);trellis(g,0,.22,3.25,3.23,"teal");
+  }
+ }else if(theme==="north-america"){
+  if(aspect%3===0){for(let j=0;j<5;j++)skyline(g,-3.15+j*1.56,-.65,1.31,3.1+(j%3)*1.15,pick(["blue","lilac","teal","navy"],j));
+   const tower=1.53;g.rod("gold",[tower,5.64,-.4],[tower,6.35,-.4],.045,7);g.ell("yellow",tower,6.38,-.4,.09,.10,.09,0,"glow");g.box("red",0,.85,1.1,7.7,.14,1.05);
+   for(const s of [-1,1]){g.box("coral",s*2.5,2.02,.95,.28,2.5,.42);g.box("coral",s*2.5,3.27,.95,.67,.16,.46);}
+   g.tube("cream",[[-2.5,3.26,.99],[-1.6,2.40,.99],[0,1.36,.99],[1.6,2.40,.99],[2.5,3.26,.99]],.048,7);for(let x=-2.30;x<2.4;x+=.42)g.rod("cream",[x,.96,.99],[x,1.36+2*Math.abs(x)/2.5,.99],.025,5);
+  }else if(aspect%3===1){
+   mountain(g,-2.5,-1.5,5.1,5.5,"blue");mountain(g,3.0,-1.9,4.7,6.3,"lilac");
+   house(g,-1.2,-.25,3.1,2.80,"coral","cream","gable");for(const s of [-1,1])tree(g,s*3.15,.75,3.7,"forest","pine");flowerBed(g,0,1.38,3.5);
+  }else{house(g,-2.6,-.7,2.2,3.30,"blue","navy","gable");house(g,.2,-.65,2.8,3.8,"rose","cream","stepped");house(g,2.82,-.72,2.15,2.75,"mint","teal","gable");for(let j=0;j<5;j++)g.star("gold",-2.8+j*1.4,2.1,1.21,.24,5,.4,0,"glow");lanternString(g,-3.6,4.7,.92,3.6,.92,9);}
+ }else if(theme==="oceania"){
+  for(const s of [-1,1]){tree(g,s*3.2,-.55,4.65,"mint","palm");g.relief("aqua",s*1.95,1.82,-.85,[[-1.95,-1.8],[0,2.5],[1.95,-1.8]],.36);}
+  for(let j=0;j<5;j++){const X=(j-2)*1.5;g.relief(pick(["teal","blue","aqua"],j),X,.55,.15,[[-.86,-.35],[.86,-.35],[.50,.2],[.06,.42],[-.43,.33],[-.75,.05]],.13);fish(g,X,1.2+j%2*.8,.87,.65,pick(["coral","yellow","pink"],j));}
+  if(aspect%2===0){sail(g,-1.45,.80,1.38,"cream");sail(g,1.25,.50,1.55,"rose");}
+  else{g.ell("coral",0,.43,.7,.88,.32,.50);for(const s of [-1,1])for(let j=0;j<4;j++){const a=(j-1.5)*.33;g.rod("coral",[s*.38,.50,.68],[s*(.58+.27*j),1.24+Math.sin(j)*.35,.71],.093,7);}g.ell("yellow",0,4.7,-.65,1.23,1.23,.09,0,"glow");}
+ }else if(theme==="finale"){
+  // The all-white finale echoes the real attraction's celebration of unity.
+  for(const s of [-1,1]){g.lathe("cream",s*2.6,0,-.35,[[1.0,0],[1.08,.18],[.90,.32],[.89,2.2],[1.13,2.36]],1,.8,20);g.lathe("ivory",s*2.6,2.23,-.38,[[1.12,0],[1.05,.16],[.82,.54],[.41,.92],[.06,1.28]],1,.82,22);g.ell("gold",s*2.6,3.62,-.35,.12,.24,.11);for(let j=0;j<5;j++)g.star("gold",s*2.6,1.0+j*.28,.54,.13,6,.47);}
+  if(aspect%2===0){const globe=node(B,scene,r,"friendship-globe",0,3.22,.13),orb=batch(globe,"finale-earth");orb.ell("aqua",0,0,0,1.38,1.38,1.38);for(let j=0;j<7;j++){const a=j*TAU/7;orb.ell("mint",1.08*Math.cos(a),.36*Math.sin(j*1.8),1.09*Math.sin(a),.39,.55,.36,a);};orb.ring("gold",0,0,0,1.45,1.45,.047,"xz");orb.ring("gold",0,0,0,1.45,1.45,.047,"xy");orb.finish();motions.push({node:globe,kind:"globe",speed:.23});}
+  else{for(let j=0;j<5;j++)g.ring(pick(["rose","gold","cream","lilac","aqua"],j),0,2.45,.25,2.24-j*.20,1.96-j*.16,.095,"xy",0,PI,22, j===2?"glow":"solid");}
+  for(let j=0;j<9;j++){const X=(j-4)*.83;g.ell("ivory",X,.95,.95,.36,.12,.34);petals(g,j%3?"ivory":"gold",X,1.1,1.02,.22);}
+  lanternString(g,-3.8,5.23,.52,3.8,.52,12);
+ }
+ finish();
+}
+export function buildSmallWorldChapter(B,scene,batch,chapter,compact){
+ const root=node(B,scene,null,"chapter-"+chapter.id),motions=[],dolls=[];
+ try{
+  drawTheatre(B,scene,root,batch,chapter.id,compact);
+  for(const side of [-1,1])for(let j=0;j<3;j++)stageScene(B,scene,root,batch,side,-10.4+j*10.4,chapter.id,j,compact,motions);
+  let idx=0;for(const side of [-1,1]){
+   for(let j=0;j<3;j++){
+    const z=-10.3+j*10.3;
+    // Articulated dolls close to the channel plus a second elevated row.
+    const count=compact?2:3;
+    for(let k=0;k<count;k++){
+     const offset=(k-(count-1)/2)*(count===2?2.38:1.66),dress=(k+j+idx)%2===0;
+     const d=makeDoll(B,scene,root,batch,side*(k%3===2?5.18:4.16),z+offset,k%3===2?.94:.68,chapter.id==="finale"?1.13:1.06,-side,dollStyle(chapter.id,idx,dress),idx,compact);dolls.push(d);idx++;
+    }
+    if(!compact&&chapter.id==="finale"){const d=makeDoll(B,scene,root,batch,side*5.7,z-1.1,1.06,1.14,-side,dollStyle(chapter.id,idx,true),idx,compact);dolls.push(d);idx++;}
+   }
+  }
+ }catch(error){root.dispose(false,false);throw error;}
+ const meshes=root.getChildMeshes(),metrics={meshCount:meshes.length,vertices:meshes.reduce((n,m)=>n+(m.getTotalVertices?.()||0),0),dolls:dolls.length,kinetic:motions.length};
+ function update(time,reduced=false){
+  for(const d of dolls){const swing=reduced?0:Math.sin(time*1.65+d.phase);d.r.rotation.z=.035*swing;d.r.position.y=d.base+(reduced?0:.025*(1+Math.cos(time*2+d.phase)));d.head.rotation.y=reduced?0:.125*Math.sin(time*1.09+d.phase);d.head.rotation.z=reduced?0:.038*swing;for(const [s,a] of d.arms){a.rotation.z=s*(.12+(reduced?0:.32*Math.sin(time*1.7+d.phase+s*.7)));a.rotation.x=reduced?0:.26*Math.sin(time*1.4+d.phase+s*.3);}}
+  for(const m of motions){if(m.kind==="wheel")m.node.rotation.z=reduced?0:time*m.speed;else m.node.rotation.y=reduced?0:time*m.speed;}
+ }
+ return {root,update,metrics,dispose(){root.dispose(false,false);}};
+}
+export function buildSmallWorldBoat(B,scene,batch){
+ const r=node(B,scene,null,"guest-boat"),g=batch(r,"passenger-boat");
+ // Open lofted hull: wider at the gunwale, thinner at the waterline, a
+ // tapered lower keel. Actual seating, brass piped edges and decorative bow.
+ g.lathe("teal",0,-.16,0,[[.50,0],[.94,.16],[1.10,.38],[1.13,.62]],1,2.45,24);
+ g.lathe("rose",0,.23,0,[[1.10,0],[1.12,.16],[1.10,.24]],1,2.45,24);
+ g.ring("gold",0,.48,0,1.11,2.70,.055,"xz",0,TAU,34);
+ g.ring("cream",0,.45,0,1.02,2.45,.038,"xz",0,TAU,34);
+ g.box("wood",0,.17,0,1.76,.10,4.18);
+ for(const z of [-1.45,-.3,.86,1.63]){
+  const w=z>1?.97:1.78;g.box("cream",0,.38,z,w,.22,.54);g.box("aqua",0,.48,z,w*.92,.11,.46);
+  if(z<1.3){g.box("cream",0,.61,z-.31,w,.36,.11);g.box("pink",0,.65,z-.25,w*.92,.26,.07);}
+ }
+ for(const s of [-1,1]){
+  for(let j=0;j<6;j++){const Z=-1.96+j*.65,X=s*(1.05-Math.abs(Z)*.10);g.ell("gold",X,.40,Z,.044,.048,.055);}
+  g.tube("gold",[[s*.64,.48,-2.04],[s*1.0,.54,-1.2],[s*1.10,.55,0],[s*1.0,.54,1.20],[s*.63,.48,2.11]],.037,8);
+ }
+ g.ell("cream",0,.59,2.0,.42,.19,.36);g.ell("gold",0,.63,2.14,.24,.18,.15);g.star("yellow",0,.77,2.18,.15,7,.48,0,"glow");
+ // A restrained V of ripples, parented to the moving hull.
+ for(const s of [-1,1]){for(let j=0;j<6;j++){const Z=-2.2-j*.39,X=s*(.85+j*.13);g.rod("aqua",[X,.018,Z],[X+s*.36,.018,Z-.21],.025,5,"water");}}
+ g.finish();return r;
+}
