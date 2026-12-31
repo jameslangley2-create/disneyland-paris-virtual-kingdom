@@ -5,7 +5,7 @@ import {isLowMemoryScene} from '../graphics/low-memory-textures.js?v=1';
 
 const W=1024,H=448;
 const dark={
-  top:[[18,405],[43,373],[59,310],[103,260],[192,201],[223,141],[268,133],[302,129],[360,86],[425,51],[480,43],[512,14],[544,43],[599,51],[664,86],[722,129],[756,133],[801,141],[832,201],[921,260],[965,310],[981,373],[1006,405]],
+  top:[[18,405],[43,373],[59,310],[103,260],[192,201],[223,141],[268,133],[302,129],[360,86],[425,51],[480,43],[493,25],[503,18],[512,16],[521,18],[531,25],[544,43],[599,51],[664,86],[722,129],[756,133],[801,141],[832,201],[921,260],[965,310],[981,373],[1006,405]],
   bottom:[[18,405],[98,416],[190,394],[310,370],[420,347],[512,342],[604,347],[714,370],[834,394],[926,416],[1006,405]],
   width:7.25,height:2.67,base:5.27,board:'#55301e',edge:'#b97d47'
 };
@@ -53,14 +53,14 @@ function paint(c,w,h,s,illuminated){
  outline(c,s);c.strokeStyle=illuminated?'#e3ad71':'#e9bd94';c.lineWidth=12;c.stroke();
  outline(c,s);c.strokeStyle=illuminated?'#7a4829':'#875e42';c.lineWidth=3;c.stroke();
  if(illuminated){
-  letters(c,'DISCOVERY',{y:161,rise:23,font:'Georgia',size:76,spacing:10,fill:'#fff5d3',stroke:'#a7ad85',shadow:'#192b1d',weight:3});
+  letters(c,'DISCOVERY',{y:161,rise:23,font:'Georgia',size:70,spacing:8,fill:'#fff5d3',stroke:'#a7ad85',shadow:'#192b1d',weight:3});
   letters(c,'ARCADE',{y:268,rise:36,font:'Georgia',size:116,spacing:7,fill:'#fff7d9',stroke:'#a4b19a',shadow:'#244a34',weight:4});
   for(const m of [-1,1]){
    scroll(c,512+m*389,370,m,1.13,'#d89f68',8);scroll(c,512+m*250,145,-m,.60,'#d8a56c',7);
    scroll(c,512+m*34,58,m,.58,'#dba46a',7);
   }
  }else{
-  letters(c,'DISCOVERY',{y:222,rise:13,font:'Georgia',size:53,spacing:2,fill:'#bd6854',stroke:'#eed7c4',shadow:'#925139',weight:3});
+  letters(c,'DISCOVERY',{y:222,rise:13,font:'Georgia',size:49,spacing:2,fill:'#bd6854',stroke:'#eed7c4',shadow:'#925139',weight:3});
   letters(c,'ARCADE',{y:354,rise:0,font:'Georgia',size:68,spacing:20,fill:'#4a766c',stroke:'#e9dec8',shadow:'#ae9474',weight:4});
   c.strokeStyle='#ba8e69';c.lineWidth=4;c.strokeRect(163,285,698,109);
   for(const m of [-1,1]){
@@ -95,6 +95,11 @@ export function addDiscoveryMarquee(scene,d,mat,C,z,north){
  const border=[...s.top,...s.bottom.slice().reverse(),s.top[0]];
  for(let i=1;i<border.length;i++)d.rod(north?'bronze':'gold',p(...border[i-1],frontZ+.008*direction),p(...border[i],frontZ+.008*direction),.033,5);
  const bulbs=north?spacedPath(border,17):[];
+ if(north)for(const [cx,cy,mirror,scale] of [[123,370,-1,1.13],[901,370,1,1.13],[262,145,1,.60],[762,145,-1,.60],[478,58,-1,.58],[546,58,1,.58]]){
+  const coil=[];for(let j=0;j<=26;j++){let t=j/26,a=(-.3+2.1*t)*Math.PI,r=34*(1-t)+3;coil.push([cx+mirror*scale*r*Math.cos(a),cy+scale*r*Math.sin(a)]);}
+  for(let j=1;j<coil.length;j++)d.rod('bronze',p(...coil[j-1],frontZ+.027*direction),p(...coil[j],frontZ+.027*direction),.036,5);
+  bulbs.push(...spacedPath(coil,20));
+ }
  for(const [x,y] of bulbs){const [a,b,c]=p(x,y,frontZ+.05*direction);d.sphere('bulb',a,b,c,.045);}
  if(!north){d.box('greenDark',C,5.32,frontZ,8.43,.10,.23);d.box('gold',C,5.39,frontZ+.07*direction,8.20,.035,.08);}
  return {face:north?'town-square':'central-plaza',key,bulbs:bulbs.length,width:s.width,height:s.height,base:s.base};
