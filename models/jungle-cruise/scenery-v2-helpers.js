@@ -238,6 +238,16 @@ float sunpatch=smoothstep(.37,.76,N(p*.21+vec2(2.4,1.7))); c+=glintColor*((brigh
   }
   ellipsoid('green growing crown',top[0],top[1]-.18*size,top[2],.37*size,.4*size,.35*size,mat.leafMid,parent,9);
   const fronds=low?6:10,rot=r()*TAU;
+  if(kind==='fan'){
+   // Distinct broad pleated fan palm: a real radial leaf skirt, long petiole,
+   // scalloped pointed tips and eight individual fan blades each frond.
+   for(let i=0;i<(low?7:10);i++){
+    const a=rot+i*TAU/(low?7:10),ln=size*(1.35+r()*.65),origin=[top[0],top[1]+.10*size,top[2]],tip=[origin[0]+Math.cos(a)*ln*.61,origin[1]+size*.33,origin[2]+Math.sin(a)*ln*.61];
+    tube('fan palm petiole',[origin,[origin[0]+Math.cos(a)*ln*.32,origin[1]+size*.19,origin[2]+Math.sin(a)*ln*.32],tip],.035*size,mat.leafDeep,parent,{radii:[.042*size,.033*size,.018*size],sides:5});
+    for(let j=0;j<(low?6:9);j++){const f=j/(low?5:8)-.5,b=a+f*1.68,w=ln*(.61+.13*(1-2*Math.abs(f))),mt=leafMaterials[(j+i)%3],rr=size*(.16+.12*Math.cos(f*Math.PI));leaf(tip,b,w,w*.125,rr,mt,{parent,steps:low?6:9,drop:.31,cut:.14,twist:f*.4});}
+   }
+   return;
+  }
   for(let i=0;i<fronds;i++){
    const a=rot+i*TAU/fronds,ln=size*(2.0+r()*.8),rise=size*(.35+r()*.42),mt=leafMaterials[i%3],
    origin=[top[0],top[1]+.1*size,top[2]];
@@ -250,6 +260,16 @@ float sunpatch=smoothstep(.37,.76,N(p*.21+vec2(2.4,1.7))); c+=glintColor*((brigh
    }
   }
   for(let j=0;j<4;j++){let a=rot+j*TAU/4;ellipsoid('coconut cluster',top[0]+.17*size*Math.cos(a),top[1]-.12*size,top[2]+.17*size*Math.sin(a),.24*size,.31*size,.25*size,mat.woodDark,parent,8);}
+ }
+ function elephantEarPlant(x,z,size=1,{seed:rs=hash(x+':'+z+':earplant'),parent=root,y=getBank(x,z)}={}){
+  const r=seededRandom(rs),n=low?5:7,rot=r()*TAU;
+  shadeStamp(x,z,size*.9,size*.8,.23);
+  for(let i=0;i<n;i++){
+   const a=rot+i*TAU/n+(r()-.5)*.23,ln=size*(.95+r()*.46),h=size*(.48+r()*.65),x0=x+Math.cos(a)*size*.25,z0=z+Math.sin(a)*size*.25;
+   tube('broadleaf plant curved petiole',[[x,y,z],[x0,y+h*.57,z0],[x+Math.cos(a)*size*.4,y+h,z+Math.sin(a)*size*.4]],.025*size,mat.leafDeep,parent,{radii:[.030*size,.026*size,.018*size],sides:5});
+   const t=[x+Math.cos(a)*size*.4,y+h,z+Math.sin(a)*size*.4];
+   leaf(t,a,ln,ln*.36,size*.26,leafMaterials[(i+(rs%3+3)%3)%3],{parent,steps:low?8:12,drop:.25,cut:.29,twist:(i%2?1:-1)*.35,skew:(r()-.5)*.19});
+  }
  }
  function hardwood(x,z,size=1,{y=getBank(x,z),seed:rs=hash(x+':'+z+':tree'),parent=root,canopy=1}={}){
   shadeStamp(x+size*1.6,z+size*1.0,size*2.65,size*2.1,.40);shadeStamp(x,z,size*.76,size*.66,.37);
@@ -326,6 +346,6 @@ float sunpatch=smoothstep(.37,.76,N(p*.21+vec2(2.4,1.7))); c+=glintColor*((brigh
  function contactShadow(x,y,z,rx,rz,alpha=.19,parent=root){
   const q=B.MeshBuilder.CreateDisc('soft contact shadow',{radius:1,tessellation:low?12:24},scene);add(q,x,y,z,mat.shadow,parent);q.rotation.x=Math.PI/2;q.scaling.set(rx,rz,1);q.receiveShadows=false;q.metadata={noShadow:true};return q;
  }
- return {root,mat,low,V,node,box,ellipsoid,cylinder,tube,custom,material,own,ownTexture,terrain,bankY:getBank,centre:getCentre,rock,canopy:sculptCanopy,shadeStamp,leaf,palm,hardwood,plant,lily,vine,flower,markDynamic,contactShadow,addAnimation,finish,update,dispose,ownMaterials,
+ return {root,mat,low,V,node,box,ellipsoid,cylinder,tube,custom,material,own,ownTexture,terrain,bankY:getBank,centre:getCentre,rock,canopy:sculptCanopy,shadeStamp,leaf,palm,hardwood,plant,elephantEarPlant,lily,vine,flower,markDynamic,contactShadow,addAnimation,finish,update,dispose,ownMaterials,
   shadowCasters:()=>root.getChildMeshes().filter(m=>!m.metadata?.noShadow&&m.receiveShadows)};
 }

@@ -8,10 +8,10 @@ function palette(K){
  if(palettes.has(K))return palettes.get(K);
  const B=globalThis.BABYLON,scene=K.root.getScene(),m=(n,h,s=.08,e=0)=>K.material('wildlife-a-'+n,h,s,e),tex=n=>{const t=K.ownTexture(new B.Texture(new URL('./materials/'+n+'.webp',import.meta.url).href,scene));t.wrapU=t.wrapV=B.Texture.WRAP_ADDRESSMODE;t.anisotropicFilteringLevel=K.low?2:4;return t;};
  const hide=tex('v2-hide'),scales=tex('v2-reptile');
- const p={elephant:m('elephant-skin','#d0c8c2',.095),ear:m('elephant-ear-inner','#c9a6a3',.04),elephantDark:m('elephant-fold','#918a88',.055),elephantLight:m('elephant-highlight','#e0d9d0',.07),
+ const p={elephant:m('elephant-skin','#aab3b0',.095),ear:m('elephant-ear-inner','#bf9d9b',.04),elephantDark:m('elephant-fold','#818b89',.055),elephantLight:m('elephant-highlight','#c7cdca',.07),
   hippo:m('hippopotamus-skin','#b7a3b1',.16),hippoLight:m('hippo-muzzle','#c0a9a9',.09),hippoDark:m('hippo-skin-fold','#897a8c',.055),
   croc:m('crocodile-olive','#b6c288',.12),crocDark:m('reptile-armour','#818e58',.10),crocLight:m('crocodile-belly','#d1c78e',.07),crocStripe:m('reptile-dark-bands','#566944',.10),
-  ivory:m('ivory','#f7e6c5',.09),nails:m('nails','#b3a598',.10),eyeWhite:m('eye-sclera','#fff2df',.30),iris:m('deep-brown-iris','#5e4028',.37),irisGold:m('golden-reptile-iris','#d6a346',.36),pupil:m('shiny-black-pupil','#211b1b',.66),
+  ivory:m('ivory','#f7e6c5',.09),nails:m('nails','#a49e92',.10),eyeWhite:m('eye-sclera','#fff2df',.30),iris:m('deep-brown-iris','#5e4028',.37),irisGold:m('golden-reptile-iris','#d6a346',.36),pupil:m('shiny-black-pupil','#211b1b',.66),
   mouth:m('mouth-inner','#6b4547',.025),tongue:m('tongue','#e5a29f',.07),nostril:m('nostril','#514b48',.07),dark:m('tail-bristles','#574c44',.08),foam:K.mat.foam};
  for(const k of ['elephant','ear','elephantDark','elephantLight','hippo','hippoLight','hippoDark'])p[k].diffuseTexture=hide;
  for(const k of ['croc','crocDark','crocLight','crocStripe'])p[k].diffuseTexture=scales;
@@ -70,13 +70,17 @@ function smoothEar(K,M,parent,side){
 }
 function mergeStatic(K,node){
  const B=globalThis.BABYLON,buckets=new Map();
+ if(node.metadata?.noMergeChildren)return;
  for(const q of node.getChildMeshes())if(q.parent===node&&q.material&&q.getTotalVertices()){
   const key=q.material.uniqueId+':'+q.getVerticesDataKinds().sort().join(',');if(!buckets.has(key))buckets.set(key,[]);buckets.get(key).push(q);
  }
  for(const a of buckets.values()){
-  if(a.length<2)continue;const mat=a[0].material;for(const m of a)m.computeWorldMatrix(true);
-  const q=B.Mesh.MergeMeshes(a,true,true,undefined,false,true);if(q){q.parent=node;q.material=mat;q.isPickable=false;q.receiveShadows=true;}
+  if(a.length<2)continue;const mat=a[0].material;for(const m of a){m.parent=null;m.computeWorldMatrix(true);}
+  const q=B.Mesh.MergeMeshes(a,true,false,undefined,false,true);if(q){q.parent=node;q.material=mat;q.isPickable=false;q.receiveShadows=true;}else for(const m of a){if(!m.isDisposed())m.parent=node;}
  }
+ // Merge each articulated group's own local meshes, preserving its transform
+ // and child joints. Individually animated spray particles stay separate.
+ for(const child of node.getChildTransformNodes(true))if(!(child instanceof B.AbstractMesh))mergeStatic(K,child);
 }
 function elephant(K,M,model,{variant='adult'}={}){
  const B=globalThis.BABYLON,scale=variant==='calf'?.57:1;
@@ -98,11 +102,17 @@ function elephant(K,M,model,{variant='adult'}={}){
  }
  const ears=[];
  for(const side of [-1,1]){
-  const ear=K.markDynamic(K.node('animating elephant ear',model));ear.position.set(.58,2.13,side*.29);smoothEar(K,M,ear,side);ears.push(ear);
-  eye(K,M,model,.94,2.035,side*.330,side,.70);
+  const ear=K.markDynamic(K.node('animating elephant ear',model));ear.position.set(.58,2.13,side*.29);smoothEar(K,M,ear,side);ear.scaling.set(1.03,1.12,1.18);ears.push(ear);
+  eye(K,M,model,.94,2.035,side*.330,side,.89);
   if(variant!=='calf')bodyTube(K,'curved hand-sculpted ivory tusk',[[1.08,1.58,side*.19],[1.26,1.43,side*.22],[1.45,1.44,side*.24],[1.60,1.56,side*.22]],[.069,.058,.035,.005],M.ivory,model,12);
   K.tube('soft smile fold',[[.93,1.625,side*.206],[1.03,1.61,side*.177],[1.15,1.64,side*.14]],.018,M.elephantDark,model,{sides:7});
  }
+ // A soft open smiling bathing mouth below the trunk, with a joined
+ // lower lip and tongue. The cavity expands in the bathing pose only.
+ const mouth=K.markDynamic(K.node('elephant expressive smiling mouth',model));mouth.position.set(1.085,1.61,0);
+ K.ellipsoid('small gentle elephant open mouth',.031,0,0,.15,.206,.27,M.mouth,mouth,11);
+ K.ellipsoid('rounded lower lip',.032,-.102,0,.165,.075,.29,M.elephant,mouth,11);
+ K.ellipsoid('subtle little tongue',.087,-.057,0,.065,.062,.17,M.tongue,mouth,9);mouth.scaling.y=.24;
  const neckCrease=[[[.73,1.54,-.33],[.82,1.46,-.16],[.85,1.44,.05]],[[.70,1.50,.35],[.79,1.44,.20],[.84,1.43,.05]]];for(const pts of neckCrease)K.tube('soft neck skin fold',pts,.015,M.elephantDark,model,{sides:6});
  const tail=K.markDynamic(K.node('swishing elephant tail',model));tail.position.set(-1.12,1.35,0);
  bodyTube(K,'tapered elephant tail',[[0,.02,0],[-.18,-.20,0],[-.16,-.56,.04],[-.23,-.91,.08]],[.065,.049,.028,.018],M.elephant,tail,9);
@@ -120,7 +130,7 @@ function elephant(K,M,model,{variant='adult'}={}){
  const tip=K.markDynamic(K.node('two small nostrils at articulated trunk tip',trunkRoot));
  K.ellipsoid('rounded trunk tip',0,0,0,.091,.094,.095,M.elephant,tip,10);
  for(const side of [-1,1])K.ellipsoid('trunk nostril',.034,0,side*.028,.022,.027,.024,M.nostril,tip,8);
- const spray=K.markDynamic(K.node('arc of bathing elephant spray',model)),droplets=[];
+ const spray=K.markDynamic(K.node('arc of bathing elephant spray',model)),droplets=[];spray.metadata={...spray.metadata,noMergeChildren:true};
  for(let j=0;j<(K.low?12:24);j++){const q=K.ellipsoid('tiny water spray droplet',0,0,0,.053,.085,.053,M.foam,spray,7);q.receiveShadows=false;droplets.push(q);}
  spray.setEnabled(false);
  mergeStatic(K,model);model.scaling.setAll(scale);
@@ -132,7 +142,8 @@ function elephant(K,M,model,{variant='adult'}={}){
   model.position.y=water?(-.94-.82*(1-em))*scale:-(1-em)*.24*scale;
   model.setEnabled(em>.015);lastPath=pathFor(t,pose);B.MeshBuilder.CreateTube('continuous muscular elephant trunk',{path:lastPath,radiusFunction:i=>radii[i],instance:trunk,cap:B.Mesh.CAP_ALL},model.getScene());
   const end=lastPath[count],before=lastPath[count-1],d=end.subtract(before);tip.position.copyFrom(end);tip.rotation.z=Math.atan2(d.y,d.x);tip.rotation.y=-Math.atan2(d.z,Math.hypot(d.x,d.y));
-  const spraying=water&&em>.8&&pose>.68;spray.setEnabled(spraying);
+  mouth.scaling.y=water?.45+.55*pose:.22+.10*Math.sin(age*1.35);
+  const spraying=water&&em>.70&&pose>.56;spray.setEnabled(spraying);
   if(spraying)for(let i=0;i<droplets.length;i++){const u=(age*1.50+i/droplets.length)%1,q=droplets[i],a=1.3+(.1*Math.sin(i*7));q.position.set(end.x+.18+u*a,end.y+.95*Math.sin(u*Math.PI)-u*.52,end.z+Math.sin(i*5.77)*.11*u);q.visibility=(1-u*.45);q.scaling.set(.053*(.75+u*.25),.085*(.85+u*.35),.053*(.75+u*.25));}
  }};
 }

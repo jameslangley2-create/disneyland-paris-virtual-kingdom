@@ -93,6 +93,13 @@ function lushBanks(K,layout,{seed=11,style='pool',exclusions=[],foreground=1,bac
   K.plant(x,z,.68+r()*.75,{type:j%16===0?'fern':j%3===0?'banana':'monstera',leaves:low?6:7,seed:seed*900+j});
   if(j%9===0)for(let k=0;k<2;k++){const xx=x+.16*k,zz=z-.19*k;K.flower(xx,K.bankY(xx,zz),zz,.29+r()*.18,{color:j%18===0?'flowerRed':'flowerWhite',seed:seed*13+j+k});}
  }
+ // Layered broad-leaf silhouettes, red ginger, and elephant-ear greens
+ // form a lush near-bank frame rather than leaving an exposed field.
+ for(let i=0;i<(L===12?6:12);i++){
+  const x=-2.8+i*(L+5.2)/Math.max(1,(L===12?5:11))+(r()-.5)*.7,z=shore(x,-1,4.6+r()*2.1);
+  if(excluded(x,z,1.1))continue;K.elephantEarPlant(x,z,.94+r()*.48,{seed:seed*27+i});
+  if(i%3===0){const xx=x+.28,zz=z-.21;K.flower(xx,K.bankY(xx,zz),zz,.48,{seed:seed*20+i,color:'flowerRed'});}
+ }
  // Edge grass and individually sculpted rounded mossy boulders. Leave the
  // animals' habitat anchors and navigable width exactly as the sim expects.
  for(const side of [-1,1]){
@@ -128,19 +135,19 @@ function cascade(K,x,z,{width=3.05,height=3.6,seed=121}={}){
  // Sculpted stacked bedrock, crevices and mossy cap; not cubes or tubes.
  for(let k=0;k<3;k++)for(let j=0;j<5;j++){
   const xx=x+(j-2)*width*.24+(r()-.5)*.25,zz=z+.50+k*.09+(r()-.5)*.36,y=baseY+.46+k*height*.27+r()*.20,s=(.85+r()*.35)*(1-k*.10);
-  K.rock(xx,y,zz,s,{height:.69+height*.045,width:1.1,depth:1.2,seed:seed*71+k*10+j,material:k===0?'rockDark':'rock',moss:true});
+  K.rock(xx,y,zz,s,{height:.69+height*.045,width:1.1,depth:1.2,seed:seed*71+k*10+j,material:k===0?'rockDark':'rock',moss:j%3!==0});
  }
  for(let i=0;i<5;i++){const s=.4+r()*.41;K.rock(x+(i-2)*width*.33,baseY+height*.72+r()*.18,z+.50,s,{height:.4,width:1.25,depth:.8,seed:seed*12+i});}
  K.shadeStamp(x,z+.5,width*.6,width*.48,.35);
  const shader=B.Effect.ShadersStore;
  if(!shader.vkJungleV2FallsVertexShader){
   shader.vkJungleV2FallsVertexShader='precision highp float;attribute vec3 position;attribute vec2 uv;uniform mat4 worldViewProjection;varying vec2 vUV;void main(){vUV=uv;gl_Position=worldViewProjection*vec4(position,1.);}';
-  shader.vkJungleV2FallsFragmentShader=`precision highp float;varying vec2 vUV;uniform float time;float H(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}void main(){vec2 uv=vUV;float f=sin(uv.x*38.+sin(uv.y*13.-time*2.3)*.72)*.5+.5;float band=smoothstep(.18,.90,f);float micro=H(floor(vec2(uv.x*30.,(uv.y-time*.55)*31.)));float foam=pow(smoothstep(.38,1.,band),1.5)*.64 + smoothstep(.68,.99,micro)*.17 + uv.y*.16;vec3 c=mix(vec3(.17,.47,.52),vec3(.96,1.,.98),clamp(foam+.22,0.,1.));float edge=smoothstep(.0,.08,uv.x)*smoothstep(0.,.08,1.-uv.x);gl_FragColor=vec4(c,(.66+.28*foam)*edge);}`;
+  shader.vkJungleV2FallsFragmentShader=`precision highp float;varying vec2 vUV;uniform float time;float H(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}float N(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(H(i),H(i+vec2(1.,0.)),f.x),mix(H(i+vec2(0.,1.)),H(i+vec2(1.,1.)),f.x),f.y);}void main(){vec2 uv=vUV;float flow=uv.y-time*.55;float warp=N(vec2(uv.x*4.,flow*6.));float streak=N(vec2(uv.x*29.+warp*.75,flow*5.));float froth=N(vec2(uv.x*13.+warp*1.8,flow*24.));float high=smoothstep(.36,.82,streak*.62+froth*.38);float end=smoothstep(.80,1.,uv.y);float foam=clamp(.22+high*.67+end*.19,0.,1.);vec3 c=mix(vec3(.10,.34,.40),vec3(.94,1.,.98),foam);float edge=smoothstep(.0,.115,uv.x)*smoothstep(0.,.115,1.-uv.x);float a=(.47+.45*foam)*edge;gl_FragColor=vec4(c,a);}`;
  }
  const fl=K.own(new B.ShaderMaterial('authored scrolling waterfall sheets',K.root.getScene(),{vertex:'vkJungleV2Falls',fragment:'vkJungleV2Falls'},{attributes:['position','uv'],uniforms:['worldViewProjection','time'],needAlphaBlending:true}));fl.backFaceCulling=false;fl.setFloat('time',0);
  for(let side=0;side<2;side++){
   const u=side===0?1:.64,xx=x+(side===0?-.31:.76),w=width*(side===0?.55:.27),hh=height*(side===0?.90:.72),p=[],ix=[],uv=[],R=16,C=12;
-  const path=[[baseY+hh,z+.37],[baseY+hh-.20,z-.02],[baseY+hh*.67,z-.14],[baseY+hh*.42,z-.43],[baseY+hh*.27,z-.71],[.07,z-1.70]];
+  const path=[[baseY+hh,z+.37],[baseY+hh-.20,z-.02],[baseY+hh*.72,z-.19],[baseY+hh*.58,z-.58],[baseY+hh*.43,z-.67],[baseY+hh*.30,z-1.04],[.07,z-1.70]];
   for(let j=0;j<=R;j++){
    const t=j/R,jj=t*(path.length-1),i=Math.min(path.length-2,Math.floor(jj)),f=jj-i,y=path[i][0]+(path[i+1][0]-path[i][0])*f,zz=path[i][1]+(path[i+1][1]-path[i][1])*f;
    for(let k=0;k<=C;k++){const s=k/C,shift=(s-.5)*w*(.92+.17*Math.sin(t*3.14));p.push(xx+shift+.04*Math.sin(t*13+k*.7),y+.055*Math.sin(s*12+t*18),zz+.028*Math.sin(k*1.7+j));uv.push(s,t);
