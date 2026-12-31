@@ -1,14 +1,16 @@
 // Original 3D terrace meshes. Referenced the current Paris Victorian canopy
 // and older uncovered café terrace. No external imagery or recording used.
+import {installBespokeAsset} from "../bespoke/assets.js?v=caseyshero1";
 import {builder,border,title,ball} from './room.js?v=caseysterrace1';
 import {terraceBounds,terraceTables,terraceSeats,terracePosts,terraceRails,caseysStatuePlacement} from './terrace-layout.js?v=caseystatue1';
 import {buildCaseysStatue} from './statue.js?v=1';
 export function buildCaseysTerrace(scene,shadows){
  const B=BABYLON,root=new B.TransformNode('caseys-outdoor-terrace',scene);
- const d=builder(scene,root,'caseys-terrace-',{
+ const palette={
  ivory:'#f2e6cd',cream:'#e5d3ad',stone:'#bca38a',paveA:'#c4ab90',paveB:'#d4bba0',paveC:'#ccaf94',red:['#963e32',.24],wine:'#6e2928',green:['#315245',.32],iron:['#264b40',.35],gold:['#bc9355',.45],
  wood:'#99784e',dark:'#574237',bat:'#d3b678',baseball:'#fff0d3',glass:['#ffedc3',.16,.58],paper:'#f9eac8',ketchup:'#b64730',mustard:'#dcb43c',bread:'#d9a45c',sausage:'#a44937',roof:['#667c70',.17],roofDark:'#405d52',roofHighlight:'#82968a',flower:'#bf6255',leaf:'#5e8248',black:'#30372a'
- },4);
+ };
+ const d=builder(scene,root,'caseys-terrace-',palette,4);
  const {box,cylinder,rod,sphere,ring,plane,paint,floor}=d;
  // A small patterned stone patio; its floor is flush with existing plaza.
  const pavers=paint('patterned-paving',512,512,(c,w,h)=>{
@@ -22,6 +24,10 @@ export function buildCaseysTerrace(scene,shadows){
  // Two elegant Victorian gabled canopies: green roof, ivory timber and spun
  // brass globes. All posts have collision footprints. Open sides preserve
  // castle views; the roof stands above the normal walking camera.
+ const canopyFallback=new B.TransformNode('caseys-canopy-fallback',scene);canopyFallback.parent=root;
+ const canopyBuilder=builder(scene,canopyFallback,'caseys-canopy-fallback-',palette,4);
+ {
+ const {box,cylinder,rod,sphere}=canopyBuilder;
  const eave=4.32,roofH=1.17,spanX=14.35;
  for(const post of terracePosts){
   const {x,z}=post;cylinder('stone',x,.30,z,.235,.27,8,.86);cylinder('green',x,.63,z,.17,.43,12,.68);
@@ -33,7 +39,7 @@ export function buildCaseysTerrace(scene,shadows){
   const run=(a-b)/2,length=Math.hypot(run,roofH),pitch=Math.atan2(roofH,run);
   for(const s of [-1,1]){
    const roof=B.MeshBuilder.CreateBox('caseys-terrace-pitched-roof',{width:spanX,height:.13,depth:length+.27},scene);
-   roof.position.set(24,eave+roofH/2,z+s*run/2);roof.rotation.x=s*pitch;roof.parent=root;roof.material=d.materials.roof;roof.isPickable=false;roof.receiveShadows=true;
+   roof.position.set(24,eave+roofH/2,z+s*run/2);roof.rotation.x=s*pitch;roof.parent=canopyFallback;roof.material=canopyBuilder.materials.roof;roof.isPickable=false;roof.receiveShadows=true;
    const end=z+s*run;box('ivory',24,eave-.06,end,spanX,.22,.17);box('red',24,eave+.09,end,spanX,.095,.21);
    for(let x=17.2;x<=30.8;x+=.29){
     rod('roofDark',[x,eave+.112,end],[x,eave+roofH+.112,z],.028,5);
@@ -61,6 +67,8 @@ export function buildCaseysTerrace(scene,shadows){
    rod('gold',[x,eave+.51,z],[x,3.81,z],.045);cylinder('gold',x,3.83,z,.17,.10,12);sphere('glass',x,3.55,z,.25,1.04);cylinder('gold',x,3.31,z,.10,.09,12);
   }
  }
+ canopyBuilder.finish();
+ }
  // Low wrought iron gate panels; repeated slender bat motif and baseball.
  for(const r of terraceRails){
   const horizontal=r.halfW>r.halfD,L=2*Math.max(r.halfW,r.halfD);
@@ -74,8 +82,8 @@ export function buildCaseysTerrace(scene,shadows){
  // Individual tables and genuinely usable chairs. Their low, open backs
  // show crossed bats, baseball rondels and seat contours.
  for(const t of terraceTables){
-  cylinder('green',t.x,.27,t.z,.38,.12,16);cylinder('green',t.x,.65,t.z,.075,.73,12);cylinder('gold',t.x,.39,t.z,.105,.09,12);
-  cylinder('green',t.x,1.10,t.z,t.r,.13,28);cylinder('ivory',t.x,1.178,t.z,t.r-.035,.035,28);
+  cylinder('wine',t.x,.27,t.z,.38,.12,16);cylinder('wine',t.x,.65,t.z,.075,.73,12);cylinder('gold',t.x,.39,t.z,.105,.09,12);
+  cylinder('wine',t.x,1.10,t.z,t.r,.13,28);cylinder('ivory',t.x,1.178,t.z,t.r-.035,.035,28);
   cylinder('gold',t.x,1.205,t.z,t.r-.16,.014,28);cylinder('cream',t.x,1.225,t.z,t.r-.19,.02,28);
   // A tray with period paper sleeves, mustard and ketchup; leave open
   // table space for players to eat without occluding the character.
@@ -84,14 +92,14 @@ export function buildCaseysTerrace(scene,shadows){
  }
  for(const chair of terraceSeats){
   const s=chair.yaw===0?-1:1,{x,z}=chair;
-  cylinder('iron',x,.77,z,.40,.073,20);cylinder('cream',x,.822,z,.37,.047,20);
+  cylinder('red',x,.77,z,.40,.073,20);cylinder('cream',x,.822,z,.37,.047,20);
   for(const dx of [-.25,.25])for(const dz of [-.25,.25]){
-   rod('green',[x+dx*.91,.75,z+dz*.91],[x+dx*1.22,.20,z+dz*1.22],.043,7);
+   rod('red',[x+dx*.91,.75,z+dz*.91],[x+dx*1.22,.20,z+dz*1.22],.043,7);
    sphere('gold',x+dx*1.22,.21,z+dz*1.22,.046);
   }
   const backZ=z+s*.40;
-  for(const dx of [-.33,.33]){rod('green',[x+dx,.81,backZ],[x+dx,1.49,backZ+s*.025],.047,8);sphere('gold',x+dx,1.49,backZ+s*.025,.05);}
-  rod('green',[x-.33,1.46,backZ],[x+.33,1.46,backZ],.053,10);rod('green',[x-.30,.92,backZ],[x+.30,.92,backZ],.037);
+  for(const dx of [-.33,.33]){rod('red',[x+dx,.81,backZ],[x+dx,1.49,backZ+s*.025],.047,8);sphere('gold',x+dx,1.49,backZ+s*.025,.05);}
+  rod('red',[x-.33,1.46,backZ],[x+.33,1.46,backZ],.053,10);rod('red',[x-.30,.92,backZ],[x+.30,.92,backZ],.037);
   rod('bat',[x-.22,.94,backZ],[x+.22,1.42,backZ],.043,9);rod('bat',[x+.22,.94,backZ],[x-.22,1.42,backZ],.043,9);
   sphere('baseball',x,1.18,backZ,.11);
  }
@@ -101,5 +109,6 @@ export function buildCaseysTerrace(scene,shadows){
  box('red',17.09,3.26,-57.51,.12,1.04,3.35);plane('terrace-sign',16.99,3.26,-57.51,3.24,.95,Math.PI/2,sign);
  const statue=buildCaseysStatue(scene,caseysStatuePlacement,shadows,root);
  root.metadata={authored:true,caseysTerrace:true,statue:statue.metadata,tables:terraceTables.length,seats:terraceSeats.length,batches:d.finish()};
+ root.caseysHeroReady=installBespokeAsset(scene,root,'caseysCanopy',[{x:0,z:0}],canopyFallback.getChildMeshes(),shadows).then(ok=>{if(!root.isDisposed()){root.metadata.caseysHero=ok;if(ok)canopyFallback.dispose(false,false);}return ok;});
  return root;
 }
