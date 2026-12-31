@@ -86,10 +86,10 @@ import {room as lobbyRoom,roomSpawn,lobbyReturn,lobbyEntry,lobbyBlocks,lobbyEntr
 import { finishEsplanade } from "./esplanade-materials.js?v=iosfront1";
 import {getLanyardVisible,setLanyardVisible} from "./models/guest/rigged/actor.js?v=1";
 import {createExplorer,prepareClassic} from "./avatar.js?v=portrait7";
-import {parkNews,recentParkNews,phoebeReleaseDialogue} from "./models/esplanade/park-news.js?v=phoebe-0035";
+import {parkNews,recentParkNews,phoebeReleaseDialogue} from "./models/esplanade/park-news.js?v=fireworks-ten-release";
 import {pavilionClock,newsPoster,standards} from "./models/esplanade/details.js?v=eastworld1";
 import {amongFlowers} from "./models/esplanade/court.js";
-import {buildAdvertisingBoards,advertisingBlocks,advertisingCameraRadius} from "./models/esplanade/advertising.js?v=iosfront1";
+import {buildAdvertisingBoards,advertisingBlocks,advertisingCameraRadius} from "./models/esplanade/advertising.js?v=champion-score5";
 import {buildFountain,fountainRadius} from "./models/esplanade/fontaine.js?v=portrait7-sir1";
 import {buildPinCart,cart} from "./models/pin-cart/cart.js?v=portrait7-sir1";
 import {buildParkGuides,updateParkGuides} from "./models/park-guides/guides.js?v=portrait7-sir1";
@@ -345,7 +345,7 @@ function refreshCloset(){
   const copy=el("closet-copy");
   copy.textContent=items.length+" items owned · Browse Disney & Co., Main Street Motors and Sir Mickey’s Boutique in Fantasyland for clothing.";
   const championNote=document.createElement("small");championNote.className="closet-champion-note";
-  championNote.textContent=items.includes("fireworks-champion-hat")?"✦ Fireworks Champion Hat unlocked · Select it under Hat.":"✦ Fireworks Champion Hat · 5 consecutive perfect ranked Castle Fireworks shows (36,000 each).";
+  championNote.textContent=items.includes("fireworks-champion-hat")?"✦ Fireworks Champion Hat unlocked · Select it under Hat.":"✦ Fireworks Champion Hat · Five completed ranked Castle Fireworks shows scoring 4,800+ (not necessarily consecutive).";
   copy.append(championNote);
   const pirateNote=document.createElement("small");pirateNote.className="closet-champion-note";
   pirateNote.textContent=items.includes("pirate-treasure-hat")?"✦ Pirate Treasure Hat unlocked · Select it under Hat.":"✦ Pirate Treasure Hat · Ultra-rare reward from the Pirate Treasure Room chest.";
@@ -355,7 +355,7 @@ function refreshCloset(){
     fireworksProgress().then(p=>{
       if(!championNote.isConnected||!onlineMode||onlineUserId!==currentUser)return;
       if(p?.championHatOwned)championNote.textContent="✦ Fireworks Champion Hat unlocked on your account.";
-      else championNote.textContent="✦ Fireworks Champion Hat · "+(p?.perfectStreak??0)+" / 5 perfect ranked shows in a row.";
+      else championNote.textContent="✦ Fireworks Champion Hat · "+(p?.hatQualifyingShows??0)+" / 5 ranked shows at 4,800+.";
     }).catch(()=>{});
   }
 }
@@ -2676,7 +2676,7 @@ const phoebeDialogue=Object.freeze({
   ...phoebeReleaseDialogue(),
   treasureLabel:"How do I find pirate treasure?",
   prizesLabel:"What can I win?",
-  treasure:"Ooh, treasure! Your first verified ranked Castle Fireworks score of 30,000 or more each UK day earns a Castle Key in your Pinbook · Items tab. Head through the park gates, along Main Street and through the castle. The temporary pirate doorway is just beyond it in Fantasyland!",
+  treasure:"Ooh, treasure! Your first verified ranked Castle Fireworks score of 4,660 or more each UK day earns a Castle Key in your Pinbook · Items tab. Head through the park gates, along Main Street and through the castle. The temporary pirate doorway is just beyond it in Fantasyland!",
   prizes:"Pick any of the five chests. They’ve all got the same odds! Spend one key for one opening per UK day (resetting at UK midnight). Normal (80%): 100 coins. Rare (18%): 250 coins and a random pin you don’t own, if one is available. Ultra rare (2%): the Pirate Treasure Hat! Already got the hat? You get the rare prize instead. Good luck!",
   park:"You’re in the Esplanade! There’s a lovely little pin stall by the fountain. Follow the promenade to the park gates, then Main Street takes you right up to the castle."
 });
