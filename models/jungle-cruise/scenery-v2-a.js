@@ -193,7 +193,8 @@ function ancientRelief(K,layout){
   stoneBlock(K,'chamfered hand-cut sandstone block',xx,yy,z,.72,.40,.70,j%3===0?mat.rock:mat.stone,root,.065);
  }
  const xx=x+.02,front=z-.405,cy=y+1.79;
- const carve=K.material('weathered sculpture mellow carved sandstone','#c5b89d',.045,.035),crease=K.material('dark recessed carved facial grooves','#807561',.025,.018);
+ const carve=K.material('weathered sculpture mellow carved sandstone','#d0c3a8',.025,.025),crease=K.material('dark recessed carved facial grooves','#807561',.015,.010);
+ carve.diffuseTexture=mat.stoneLight.diffuseTexture;crease.diffuseTexture=mat.rockDark.diffuseTexture;
  stoneBlock(K,'ancient sculpted relic central panel',xx,cy,z-.28,1.44,1.72,.27,mat.stoneLight,root,.20);
  // A generic weathered architectural face relief, original sculpt geometry.
  K.ellipsoid('carved jaw relief',xx,cy-.32,front-.06,.90,.53,.26,carve,root,12);
