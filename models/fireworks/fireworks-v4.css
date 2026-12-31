@@ -216,3 +216,28 @@
  .vk-fireworks-v4 .fw-v4-level-break .fw-break-countdown{grid-area:countdown;text-align:right;font-size:10px;line-height:1.15}
  .vk-fireworks-v4 .fw-v4-level-break .fw-v4-break-track{grid-area:track;margin:0;height:4px}
 }
+/* Desktop keeps the landscape, not the HUD, as the focus. This version of
+   the power button next to the selector buys back nearly a hundred pixels
+   of sky without shrinking any symbol hit area. */
+@media(min-width:701px) and (min-height:521px){
+ .vk-fireworks-v4 .fw-titlebar{padding:5px 14px}
+ .vk-fireworks-v4 .fw-title{font-size:23px}
+ .vk-fireworks-v4 .fw-close{width:36px;height:36px}
+ .vk-fireworks-v4 .fw-hud{min-height:62px}
+ .vk-fireworks-v4 .fw-score,.vk-fireworks-v4 .fw-round{padding:4px 6px}
+ .vk-fireworks-v4 .fw-score strong{font-size:clamp(24px,3vw,32px)}
+ .vk-fireworks-v4 .fw-round strong{font-size:clamp(15px,1.7vw,19px)}
+ .vk-fireworks-v4 .fw-v4-status-strip{min-height:43px}
+ .vk-fireworks-v4 .fw-v4-multiplier{grid-template-columns:auto auto 1fr;gap:7px;padding:4px 8px}
+ .vk-fireworks-v4 .fw-v4-multiplier strong{font-size:24px}
+ .vk-fireworks-v4 .fw-v4-combo-card{grid-template-columns:auto auto 1fr;grid-template-areas:"heading icons copy";justify-items:center;gap:7px;padding:4px 10px}
+ .vk-fireworks-v4 .fw-controls{padding:5px 6px;margin-top:5px;display:grid;grid-template-columns:minmax(0,1fr) minmax(145px,19%);column-gap:7px;align-items:center;grid-template-areas:"title all" "pal all" "hint hint"}
+ .vk-fireworks-v4 .fw-palette-title{grid-area:title;margin:0 0 2px}
+ .vk-fireworks-v4 .fw-palette{grid-area:pal}
+ .vk-fireworks-v4 .fw-type{min-height:44px;padding:4px 3px;gap:3px}
+ .vk-fireworks-v4 .fw-type span{font-size:11px}
+ .vk-fireworks-v4 .fw-icon{width:25px;height:25px;flex-basis:25px}
+ .vk-fireworks-v4 .fw-v4-explode{grid-area:all;min-height:58px;margin:0}
+ .vk-fireworks-v4 .fw-v4-explode strong{font-size:13px}
+ .vk-fireworks-v4 .fw-live-hint{grid-area:hint;margin-top:3px}
+}
