@@ -23,31 +23,37 @@ export function buildAdventureIsleVista({B,scene,root,g,lamps,compact,materials,
   for(let i=0;i<=cols;i++){
    const u=i/cols*2-1,x=u*hw;
    const edge=Math.abs(u),rough=.06*Math.sin(x*2.7+y*2.1)+.09*Math.cos(x*4.2-y*.63);
-   function hollow(sign){const dx=x-sign*2.32,dy=y-8.10+sign*dx*.20,q=(dx/1.63)**2+(dy/1.46)**2;return Math.max(0,1-q)**.66;}
+   function hollow(sign){const dx=x-sign*2.32,dy=y-8.10+sign*dx*.20,q=(Math.abs(dx)/1.65)**1.8+(Math.abs(dy)/1.47)**1.7;return Math.max(0,1-q)**.66;}
    const eyes=Math.max(hollow(-1),hollow(1));
    const noseWidth=.37+.66*clamp((6.95-y)/1.60,0,1),nose=Math.max(0,1-(x/noseWidth)**2-((y-6.13)/1.05)**2)**.73;
    const jawY=4.33+.08*Math.abs(x),mouth=Math.max(0,1-(x/3.35)**2-((y-jawY)/.78)**2)**.73;
    const recess=Math.max(eyes,nose*.88,mouth*.94);
-   const forehead=.28*Math.exp(-(((y-10.45)/1.08)**2)),cheek=.39*Math.exp(-(((Math.abs(x)-4.45)/1.44)**2)-((y-6.53)/.93)**2);
-   const z=fz+.92*edge*edge+.31*(t-.55)**2+rough-forehead-cheek+2.08*eyes+1.50*nose+1.42*mouth;
+   const forehead=.28*Math.exp(-(((y-10.45)/1.08)**2)),cheek=.67*Math.exp(-(((Math.abs(x)-4.36)/1.50)**2)-((y-6.60)/1.04)**2);
+   const brow=.58*Math.exp(-(((Math.abs(x)-2.44)/2.03)**2)-((y-(9.30+.14*Math.cos(x*.9)))/.56)**2);
+   const z=fz+.92*edge*edge+.31*(t-.55)**2+rough-forehead-cheek-brow+2.08*eyes+1.50*nose+1.42*mouth;
    const shade=clamp(.75+.12*Math.sin(y*1.86+x*.5)+.06*Math.cos(x*3-y*.78)-recess*.80,.035,.94);
    p.push(cx+x,y+rough*.43,z);uv.push(i/cols*2.4,t*2.5);col.push(shade*.96,shade,shade*.95,1);
    if(j&&i){const a=j*(cols+1)+i;ix.push(a,a-1,a-cols-1,a-1,a-cols-2,a-cols-1);}
   }
  }
  mesh("skull-carved-relief","jSkullRelief",p,ix,uv,col);
- // Individual broken brows and irregular jaw 'teeth' blend into the
- // sandstone instead of bright geometric cartoon features.
+ // Brow and cheek contours are integrated into the carved relief above;
+ // only the outer edges merge into the backing rock. No separate bright
+ // stones sitting on the face. Weathered angular hanging teeth form the
+ // natural broken roof of the cavern mouth, like eroded stalactites.
  for(const side of [-1,1]){
-  for(let i=0;i<3;i++){const x=cx+side*(1.25+i*1.43),y=9.48+.24*Math.sin(i*1.7),z=fz-.16+i*.15;g.ell(i===0?"jStoneLight":"jRock",x,y,z,1.95,.7+.13*r(),1.38);}
-  g.ell("jRock",cx+side*4.62,6.72,fz+.14,2.55,1.37,1.72);
-  g.ell("jStoneDark",cx+side*5.08,4.56,fz+.91,2.15,2.66,2.55);
-  g.ell("jCliff",cx+side*2.85,2.93,fz+.46,2.65,1.5,2.05);
+  g.ell("jRock",cx+side*5.38,6.05,fz+1.17,2.75,2.7,3.0);
+  g.ell("jCliff",cx+side*3.15,2.90,fz+1.18,2.95,1.55,2.70);
  }
+ const tp=[],ti=[],tu=[],tc=[];
  for(let i=0;i<7;i++){
-  const x=cx+(i-3)*.91,y=4.96+.12*Math.cos(i*1.41),z=fz-.32+.045*Math.abs(i-3);
-  g.ell(i%3===0?"jStoneDark":"jStone",x,y,z,.69+r()*.2,.86+r()*.32,.95+r()*.28);
+  const local=(i-3)*.87,x=cx+local,top=5.48+.11*Math.cos(i*1.42),height=.79+r()*.35,w=.58+r()*.23,z=fz-.08+.06*Math.abs(i-3),base=tp.length/3;
+  const points=[[-w*.53,top,z+.05],[w*.52,top+.03,z+.10],[w*.46,top-height*.57,z-.045],[w*.27,top-height,z+.035],[-w*.29,top-height*.91,z+.01],[-w*.49,top-height*.52,z-.06]];
+  for(let side=0;side<2;side++)for(let q=0;q<6;q++){const [px,yy,zz]=points[q];tp.push(x+px,yy,zz+side*.55);tu.push((px/w)+.5,(yy-top+height)/height);const sh=side?.52:.64+.13*r();tc.push(sh*.96,sh,sh*.94,1);}
+  for(let q=1;q<5;q++){ti.push(base,base+q+1,base+q,base+6,base+6+q,base+6+q+1);}
+  for(let q=0;q<6;q++){const k=(q+1)%6;ti.push(base+q,base+k,base+q+6,base+k,base+k+6,base+q+6);}
  }
+ mesh("skull-weathered-cave-teeth","jSkullRelief",tp,ti,tu,tc);
  for(let i=0;i<9;i++){
   const x=cx-4.8+i*1.22,y=10.7+1.15*(1-Math.abs(i-4)/5),z=32.15+.24*(i%3);
   g.canopy(i%2?"jMoss":"jCanopyDeep",x,y,z,1.7+r()*.62,.50+r()*.36,1.6+r()*.55);
@@ -55,7 +61,7 @@ export function buildAdventureIsleVista({B,scene,root,g,lamps,compact,materials,
  for(let i=0;i<6;i++){const x=cx-5.35+i*.96,y=.46+r()*.7,z=28.9+r()*1.7;g.ell(i%2?"jCliff":"jStoneDark",x,y,z,1.4+r()*1.65,.7+r()*.75,1.2+r()*1.15);}
  // A broadside, curved timber galleon. Sectioned hull, separate deck,
  // raised stern gallery, tapered masts, sewn canvas and individual ropes.
- const sx=9.1,sz=22.15,len=15.0,beam=4.9,steps=compact?15:22,levels=[0,.56,1.30,2.10,2.65],radii=[.26,.62,.91,1,.91];
+ const sx=9.1,sz=22.15,len=15.0,beam=4.9,steps=compact?12:18,levels=[0,.56,1.30,2.10,2.65],radii=[.26,.62,.91,1,.91];
  function section(u){const x=sx+u*len*.5,breadth=beam*.5*Math.max(.11,Math.sin((u+1)*Math.PI*.5)**.54)*(u<-.68?.93:1),top=2.65+(u<-.55?1.18*((-u-.55)/.45)**1.3:u>.62?.78*((u-.62)/.38)**1.4:0);return {x,breadth,top};}
  const hp=[],hi=[],hu=[],hc=[];
  for(const side of [-1,1]){const base=hp.length/3;
@@ -97,7 +103,7 @@ export function buildAdventureIsleVista({B,scene,root,g,lamps,compact,materials,
  // crosses the input sky overlay.
  function canvasSail(x,y,z,w,h,seed){
   const pp=[],ii=[],uu=[],cc=[],nx=compact?8:12,ny=compact?5:8,rand=localRandom(seed);
-  for(let j=0;j<=ny;j++){const v=j/ny;for(let i=0;i<=nx;i++){const u=i/nx,xx=x+(u-.5)*w*(.90+.13*v),yy=y-h*v+.20*Math.sin(u*Math.PI)*v,zz=z-.60*Math.sin(Math.PI*u)*Math.sin(Math.PI*v)+.055*Math.cos(u*19+v*1.6);
+  for(let j=0;j<=ny;j++){const v=j/ny;for(let i=0;i<=nx;i++){const u=i/nx,xx=x+(u-.5)*w*(.90+.13*v),yy=y-h*v+.30*Math.sin(u*Math.PI)*v,zz=z-.78*Math.sin(Math.PI*u)*Math.sin(Math.PI*v)+.055*Math.cos(u*19+v*1.6);
     pp.push(xx,yy,zz);uu.push(u,v);const shade=.82+.14*Math.sin(Math.PI*u)+.035*rand();cc.push(shade,shade*.96,shade*.88,1);
     if(i&&j){const a=j*(nx+1)+i;ii.push(a,a-1,a-nx-1,a-1,a-nx-2,a-nx-1);}
   }}
@@ -126,7 +132,7 @@ export function buildAdventureIsleVista({B,scene,root,g,lamps,compact,materials,
  // Two sagging timber rope bridges: a high cliff crossing emerging beside
  // Skull Rock, and a low foreground crossing on weathered stone footings.
  function bridge(name,a,b,sag,wide){
-  const dx=b[0]-a[0],dz=b[2]-a[2],distance=Math.hypot(dx,dz),nx=-dz/distance,nz=dx/distance,steps=compact?15:22,yaw=Math.atan2(dx,dz);
+  const dx=b[0]-a[0],dz=b[2]-a[2],distance=Math.hypot(dx,dz),nx=-dz/distance,nz=dx/distance,steps=compact?12:17,yaw=Math.atan2(dx,dz);
   function at(t,side=0,yOff=0){return [mix(a[0],b[0],t)+nx*side,mix(a[1],b[1],t)-Math.sin(t*Math.PI)*sag+yOff,mix(a[2],b[2],t)+nz*side];}
   for(let i=0;i<=steps;i++){
    const t=i/steps,q=at(t);
