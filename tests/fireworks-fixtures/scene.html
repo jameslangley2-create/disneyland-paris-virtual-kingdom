@@ -1,0 +1,8 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><script src="./babylon.js"></script><style>html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#000}.stack{position:relative;width:100%;height:100%}canvas{position:absolute;width:100%;height:100%}</style></head><body><div class="stack"><canvas id="vista"></canvas></div><script type="module">
+const mod=await import(new URLSearchParams(location.search).has("v3")?'../../models/fireworks/show-scene.js':'../../models/fireworks/show-scene-v4.js');
+const canvas=document.getElementById("vista");
+const api=mod.createFireworksShowScene(canvas,{compact:new URLSearchParams(location.search).has("compact"),captureMode:true});
+await api.ready;
+window.sceneQA={api,async render(index,time,transparent,flash=false){const w=innerWidth,h=innerHeight;api.resize(w,h);if(api.setSkyVisible)api.setSkyVisible(!transparent);else api.scene.getMeshByName("fw-night-sky-dome").setEnabled(!transparent);api.render(index,time,flash?[{grade:{points:24},now:time-90,x:w*.36,type:2,color:"#ef8fdb"}]:[]);api.scene.render();await api.scene.whenReadyAsync();await new Promise(r=>setTimeout(r,180));api.scene.render();await new Promise(r=>requestAnimationFrame(r));api.scene.render();return {image:canvas.toDataURL('image/png'),glows:api.glows(w,h),falls:api.waterfallClips?.(w,h)||[],river:api.riverClip?.(w,h)||[],stats:api.getStats(),renderWidth:api.engine.getRenderWidth(),renderHeight:api.engine.getRenderHeight(),meshes:api.scene.meshes.length,activeMeshes:api.scene.getActiveMeshes().length,enabled:api.scene.meshes.filter(x=>x.isEnabled()).map(x=>x.name)}},dispose(){api.dispose();}};
+window.ready=true;
+</script></body></html>

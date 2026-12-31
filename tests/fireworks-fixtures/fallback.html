@@ -1,0 +1,10 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body{margin:0;width:100%;height:100%;overflow:hidden;background:black}canvas{width:100%;height:100%}</style></head><body><canvas id="vista"></canvas><script type="module">
+import {preloadCachedNightBackdrops,drawCachedNightBackdrop} from '../../models/fireworks/night-backdrops-v4.js';
+import {drawAtmosphere} from '../../models/fireworks/art.js';
+const canvas=document.querySelector('canvas'),w=canvas.width=innerWidth,h=canvas.height=innerHeight,ctx=canvas.getContext('2d',{willReadFrequently:true});
+preloadCachedNightBackdrops(w,h);let attempts=0;
+while(![0,1,2,3,4].every(i=>drawCachedNightBackdrop(ctx,w,h,i,0,[],true))){await new Promise(r=>setTimeout(r,50));if(++attempts>100)throw Error('backdrop load timeout');}
+await new Promise(r=>setTimeout(r,200));
+window.draw=(i,t,reduced=false,flash=false)=>{if(!drawCachedNightBackdrop(ctx,w,h,i,t,flash?[{grade:{points:24},now:t-40,x:w*.36,type:2,color:'#ef8fdb'}]:[],reduced))throw Error('missing backdrop');drawAtmosphere(ctx,w,h,t,reduced,i);return canvas.toDataURL('image/png')};
+window.ready=true;
+</script></body></html>

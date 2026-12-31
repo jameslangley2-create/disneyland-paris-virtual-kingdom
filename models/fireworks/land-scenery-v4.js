@@ -39,32 +39,32 @@ export function createV4LandScenery(B,scene,{compact=false,group,materials}){
   fSoil:'#4a3534',fCliff:'#e6d3bc',fShore:'#76503c',fRock:'#98613e',fBark:'#605041',fPine:'#263735',fPineLight:'#385247',fWood:'#68503c',fWoodLight:'#9b7951',fWoodDark:'#423c35',fWall:'#82694c',fWallLight:'#9c7752',fRoof:'#4f4e4d',fRust:'#925e45',fTrail:'#8b624a',fGrass:'#626146',fStone:'#ad7952'
  };
  for(const [k,hex] of Object.entries(defs))mat(k,hex);
- const jGlint=mat('jGlint','#6fa7b5',{emissive:'#24434d',alpha:.58,twoSided:true});
+ const jGlint=mat('jGlint','#91bfd1',{emissive:'#527f91',alpha:.62,twoSided:true});
  const lamp=mat('landLamp','#ffe2a0',{unlit:true}),jWater=mat('jWater','#285c76',{emissive:'#0d2638',twoSided:true}),jFalls=mat('jFalls','#89c6df',{emissive:'#2b5d80',twoSided:true}),jFoam=mat('jFoam','#8dc4ca',{emissive:'#24484d',alpha:.54,twoSided:true});
  const dGlass=mat('dGlass','#ffd09a',{unlit:true}), dGoldLight=mat('dGoldLight','#e7ae64',{unlit:true}),dGlassBlue=mat('dGlassBlue','#96d3e7',{unlit:true});
- const fRiver=mat('fRiver','#233e63',{emissive:'#101b38',twoSided:true}), fWaterGlint=mat('fWaterGlint','#6e809e',{emissive:'#283146',alpha:.63,twoSided:true});
+ const fRiver=mat('fRiver','#405e80',{emissive:'#222f45',twoSided:true}), fWaterGlint=mat('fWaterGlint','#9aadb9',{emissive:'#5c6480',alpha:.68,twoSided:true}),fAmberGlint=mat('fAmberGlint','#cba477',{emissive:'#966744',alpha:.60,twoSided:true});
  for(const key of ['dGold','dBrass','dCopperLight','dCopper']){materials[key].specularColor.set(.37,.26,.13);materials[key].specularPower=55;}
  // Hand-painted, low-memory grain and stratification. A few 128x128 maps
  // instead of high-resolution photo imagery keep mobile texture usage low.
  function texture(name,w,h,paint,mips=true){const tx=new B.DynamicTexture('fw-v4-'+name,{width:w,height:h},scene,mips);paint(tx.getContext(),w,h);tx.update(false);return tx;}
  // Matte, variegated leaf flecks and longer continuous bark lines add
  // authored surface detail without a costly normal or photograph texture.
- const foliage=texture('leaf-canopy',128,128,(c,w,h)=>{const r=seeded(99217);c.fillStyle='#c4cbb9';c.fillRect(0,0,w,h);for(let i=0;i<1270;i++){const x=r()*w,y=r()*h,v=118+Math.round(r()*112),a=r()*Math.PI*2,rx=1.0+r()*2.8,ry=.65+r()*1.9;c.fillStyle='rgba('+v+','+Math.min(255,v+9)+','+Math.max(80,v-15)+',.25)';c.beginPath();c.ellipse(x,y,rx,ry,a,0,Math.PI*2);c.fill();}for(let i=0;i<350;i++){const x=r()*w,y=r()*h;c.fillStyle='#e0f1d542';c.fillRect(x,y,1+r(),.7+r()*1.3);}});
+ const foliage=texture('leaf-canopy',128,128,(c,w,h)=>{const r=seeded(99217);c.fillStyle='#b3c1a6';c.fillRect(0,0,w,h);for(let i=0;i<1800;i++){const x=r()*w,y=r()*h,v=118+Math.round(r()*112),a=r()*Math.PI*2,rx=1.0+r()*2.8,ry=.65+r()*1.9;c.fillStyle='rgba('+v+','+Math.min(255,v+9)+','+Math.max(80,v-15)+',.25)';c.beginPath();c.ellipse(x,y,rx,ry,a,0,Math.PI*2);c.fill();}for(let i=0;i<350;i++){const x=r()*w,y=r()*h;c.fillStyle='#e0f1d542';c.fillRect(x,y,1+r(),.7+r()*1.3);}});
  for(const k of ['jCanopy','jCanopyDeep','jCanopyLight','jMoss','jFern','jDark','fPine','fPineLight','fGrass']){materials[k].diffuseTexture=foliage;materials[k].specularColor.set(.012,.014,.018);materials[k].specularPower=8;}
  const bark=texture('aged-bark',64,128,(c,w,h)=>{const r=seeded(1804);c.fillStyle='#bbb3a2';c.fillRect(0,0,w,h);for(let i=0;i<120;i++){const x=r()*w,y=r()*h;c.fillStyle=i%2?'#594f3b4f':'#eeead553';c.beginPath();c.moveTo(x,y);c.lineTo(x+.4+r()*1.8,y+16+r()*67);c.lineTo(x+2+r()*2,y+11+r()*43);c.closePath();c.fill();}});for(const k of ['jTrunk','fBark','jPlank'])materials[k].diffuseTexture=bark;
  const planks=texture('boardwalk-planks',128,128,(c,w,h)=>{const r=seeded(6318);c.fillStyle='#b5a18e';c.fillRect(0,0,w,h);for(let y=0;y<h;y+=16){const v=145+Math.round(r()*67);c.fillStyle='rgb('+v+','+Math.round(v*.91)+','+Math.round(v*.8)+')';c.fillRect(0,y,w,15);c.fillStyle='#57463b88';c.fillRect(0,y+15,w,1);for(let k=0;k<14;k++){c.fillStyle=k%2?'#ebe5cf36':'#30291f25';c.fillRect(r()*w,y+1+r()*12,12+r()*41,.55+r());}for(let x=0;x<w;x+=45){c.fillStyle='#3b332e99';c.fillRect(x+(y%32?18:0),y+1,1,13);}}});for(const k of ['fWood','fWoodDark','fWoodLight','fWall','fWallLight','dWood','jPlank'])materials[k].diffuseTexture=planks;
  const paving=texture('discovery-cobbles',128,128,(c,w,h)=>{const r=seeded(4564);c.fillStyle='#77716b';c.fillRect(0,0,w,h);for(let y=0;y<h;y+=8){for(let x=-16;x<w;x+=16){const v=133+Math.round(r()*58);c.fillStyle='rgb('+v+','+Math.round(v*.97)+','+Math.round(v*.92)+')';c.fillRect(x+(y%16?8:0)+1,y+1,14,6);c.fillStyle='#bbb29f30';c.fillRect(x+(y%16?8:0)+1,y+2,13,1);}}});paving.uScale=paving.vScale=9;materials.dPave.diffuseTexture=paving;
  const sediment=texture('sandstone-strata',128,128,(c,w,h)=>{
    const r=seeded(80210);c.fillStyle='#c5b99f';c.fillRect(0,0,w,h);
-   for(let y=0;y<h;y+=4){const v=145+Math.round(r()*83);c.fillStyle='rgba('+v+','+Math.round(v*.91)+','+Math.round(v*.78)+',.52)';c.beginPath();c.moveTo(0,y);for(let x=0;x<=w;x+=8)c.lineTo(x,y+(r()-.5)*2.4);c.lineTo(w,y+2.3);for(let x=w;x>=0;x-=8)c.lineTo(x,y+2+(r()-.5)*1.7);c.closePath();c.fill();}for(let i=0;i<11;i++){c.strokeStyle='#594a3550';c.lineWidth=.7+r();c.beginPath();let x=r()*w;c.moveTo(x,0);for(let y=0;y<=h;y+=9){x+=(r()-.5)*2.2;c.lineTo(x,y);}c.stroke();}
+   for(let y=0;y<h;y+=4){const v=145+Math.round(r()*83);c.fillStyle='rgba('+v+','+Math.round(v*.91)+','+Math.round(v*.78)+',.52)';c.beginPath();c.moveTo(0,y);for(let x=0;x<=w;x+=8)c.lineTo(x,y+(r()-.5)*2.4);c.lineTo(w,y+2.3);for(let x=w;x>=0;x-=8)c.lineTo(x,y+2+(r()-.5)*1.7);c.closePath();c.fill();}for(const yy of [14,29,49,72,89,114]){c.fillStyle='#3f30277c';c.beginPath();c.moveTo(0,yy);for(let x=0;x<=w;x+=6)c.lineTo(x,yy+Math.sin(x*.12+yy)*1.3+(r()-.5)*1.7);c.lineTo(w,yy+2.8);for(let x=w;x>=0;x-=6)c.lineTo(x,yy+2.8+Math.sin(x*.12+yy)*1.3+(r()-.5)*1.7);c.closePath();c.fill();}for(let i=0;i<11;i++){c.strokeStyle='#594a3578';c.lineWidth=.7+r();c.beginPath();let x=r()*w;c.moveTo(x,0);for(let y=0;y<=h;y+=9){x+=(r()-.5)*2.2;c.lineTo(x,y);}c.stroke();}
    for(let i=0;i<1100;i++){const x=r()*w,y=r()*h,a=.045+r()*.14;c.fillStyle='rgba(50,44,39,'+a+')';c.fillRect(x,y,1+r()*8,.5+r()*1.4);}
  });materials.fCliff.diffuseTexture=sediment;materials.fRock.diffuseTexture=sediment;
- const dampStone=texture('damp-cliff',128,128,(c,w,h)=>{const r=seeded(5584);c.fillStyle='#aab5b2';c.fillRect(0,0,w,h);for(let i=0;i<1250;i++){let v=85+Math.round(r()*105);c.fillStyle='rgba('+v+','+(v+4)+','+(v+6)+',.22)';c.fillRect(r()*w,r()*h,1+r()*7,1+r()*4);}for(let y=0;y<h;y+=16){c.fillStyle='#5b716a22';c.fillRect(0,y,w,1+r()*2);}});materials.jRock.diffuseTexture=dampStone;materials.jCliff.diffuseTexture=dampStone;
+ const dampStone=texture('damp-cliff',128,128,(c,w,h)=>{const r=seeded(5584);c.fillStyle='#aab5b2';c.fillRect(0,0,w,h);for(let i=0;i<1250;i++){let v=85+Math.round(r()*105);c.fillStyle='rgba('+v+','+(v+4)+','+(v+6)+',.22)';c.fillRect(r()*w,r()*h,1+r()*7,1+r()*4);}for(let y=0;y<h;y+=10){c.fillStyle=y%20?'#3d554c61':'#d1d9c53d';c.beginPath();c.moveTo(0,y);for(let x=0;x<=w;x+=5)c.lineTo(x,y+Math.sin(y*1.3+x*.09)*1.1);c.lineTo(w,y+1.9);for(let x=w;x>=0;x-=5)c.lineTo(x,y+1.9+Math.sin(y*1.3+x*.09)*1.1);c.closePath();c.fill();}});materials.jRock.diffuseTexture=dampStone;materials.jCliff.diffuseTexture=dampStone;
  const patina=texture('observatory-patina',128,128,(c,w,h)=>{const r=seeded(1257);c.fillStyle='#c9c5ba';c.fillRect(0,0,w,h);for(let i=0;i<1150;i++){let v=128+Math.round(r()*100);c.fillStyle='rgba('+v+','+(v+4)+','+v+',.26)';c.fillRect(r()*w,r()*h,2+r()*7,1+r()*4);}for(let y=0;y<h;y+=32){c.fillStyle='#5c686256';c.fillRect(0,y,w,1);}for(let x=0;x<w;x+=32){c.fillStyle='#52574f33';c.fillRect(x,0,1,h);}});for(const k of ['dTeal','dTealDeep','dTealLight','dCopper','dCopperLight','dCopperDeep'])materials[k].diffuseTexture=patina;
  const cascadeTex=texture('cascade',128,256,(c,w,h)=>{const r=seeded(1925),g=c.createLinearGradient(0,0,w,0);g.addColorStop(0,'#1d3c54');g.addColorStop(.10,'#3d7899');g.addColorStop(.35,'#89ccdd');g.addColorStop(.57,'#579fb7');g.addColorStop(.77,'#9ac9d8');g.addColorStop(1,'#23445a');c.fillStyle=g;c.fillRect(0,0,w,h);for(let i=0;i<170;i++){const x=r()*w,y=r()*h,l=22+r()*96;c.fillStyle=i%4===0?'#effbffe0':'#b8dbff55';c.fillRect(x,y,.6+r()*2.8,l);if(y+l>h)c.fillRect(x,0,.5+r()*2.5,y+l-h);}for(let i=0;i<250;i++){c.fillStyle='#d7f5ff45';c.fillRect(r()*w,r()*h,1+r(),2+r()*6);}});cascadeTex.wrapV=B.Texture.WRAP_ADDRESSMODE;cascadeTex.wrapU=B.Texture.CLAMP_ADDRESSMODE;cascadeTex.vScale=1.55;jFalls.diffuseTexture=cascadeTex;jFalls.emissiveTexture=cascadeTex;jFalls.emissiveColor.set(.105,.22,.32);
- function rippleTexture(name,base,glint){return texture(name,128,128,(c,w,h)=>{const r=seeded(22642);c.fillStyle=base;c.fillRect(0,0,w,h);for(let i=0;i<180;i++){c.fillStyle=glint;c.globalAlpha=.09+r()*.27;const x=r()*w,y=r()*h,len=2+r()*27;c.fillRect(x,y,len,.7+r()*1.3);}c.globalAlpha=1;});}
+ function rippleTexture(name,base,glint){return texture(name,128,128,(c,w,h)=>{const r=seeded(22642);c.fillStyle=base;c.fillRect(0,0,w,h);for(let i=0;i<280;i++){c.fillStyle=glint;c.globalAlpha=.13+r()*.42;const x=r()*w,y=r()*h,len=2+r()*27;c.fillRect(x,y,len,.7+r()*1.3);}c.globalAlpha=1;});}
  const jRipples=rippleTexture('jungle-ripple','#527180','#d0edf2');jWater.diffuseTexture=jRipples;jRipples.uScale=5;jRipples.vScale=7;jRipples.wrapU=jRipples.wrapV=B.Texture.WRAP_ADDRESSMODE;
- const fRipples=rippleTexture('river-ripple','#61758a','#d8b995');fRiver.diffuseTexture=fRipples;fRipples.uScale=5;fRipples.vScale=8;fRipples.wrapU=fRipples.wrapV=B.Texture.WRAP_ADDRESSMODE;
+ const fRipples=rippleTexture('river-ripple','#61758a','#d8b995');fRiver.diffuseTexture=fRipples;fRipples.uScale=3;fRipples.vScale=5;fRipples.wrapU=fRipples.wrapV=B.Texture.WRAP_ADDRESSMODE;
  animated.cascade=cascadeTex;animated.jRipples=jRipples;animated.fRipples=fRipples;
  const foamTex=texture('foam-mist',128,64,(c,w,h)=>{const r=seeded(6965);c.clearRect(0,0,w,h);for(let i=0;i<27;i++){const x=r()*w,y=14+r()*33,rr=9+r()*24;const g=c.createRadialGradient(x,y,0,x,y,rr);g.addColorStop(0,'#dffaff90');g.addColorStop(.45,'#b9e6f84b');g.addColorStop(1,'#91bcc800');c.fillStyle=g;c.fillRect(x-rr,y-rr,rr*2,rr*2);}});foamTex.hasAlpha=true;jFoam.diffuseTexture=foamTex;jFoam.useAlphaFromDiffuseTexture=true;jFoam.emissiveTexture=foamTex;
  // A hand-shaped sandstone/rainforest outcrop with independent irregular
@@ -81,10 +81,10 @@ export function createV4LandScenery(B,scene,{compact=false,group,materials}){
   }}
   for(let j=0;j<profile.length-1;j++)for(let k=0;k<n;k++){const a=j*n+k,b=j*n+(k+1)%n;ix.push(a,b,a+n,b,b+n,a+n);}
   const top=p.length/3;p.push(x+leanX,base+h*.99,z+leanZ);uv.push(.5,1);col.push(...bands.at(-1),1);for(let k=0;k<n;k++)ix.push(top,(profile.length-1)*n+(k+1)%n,(profile.length-1)*n+k);
-  // Flat per-face normals and tinted irregular strata sell the serrated
-  // sandstone/cliff geometry; split triangles are still a small mesh.
-  const fp=[],fi=[],fu=[],fc=[];for(let a=0;a<ix.length;a+=3){const shade=.90+rr()*.15;for(let j=0;j<3;j++){const v=ix[a+j];fp.push(p[v*3],p[v*3+1],p[v*3+2]);fu.push(uv[v*2],uv[v*2+1]);fc.push(clamp(col[v*4]*shade,0,1),clamp(col[v*4+1]*shade,0,1),clamp(col[v*4+2]*shade,0,1),1);fi.push(fi.length);}}
-  return rawMesh(B,scene,root,name,materials[key],fp,fi,fu,fc);
+  // Shared ring vertices let lighting follow continuous rounded rock
+  // profiles; the vertex pigment bands plus hand-painted seams preserve
+  // layered sandstone rather than faceted triangles on every surface.
+  return rawMesh(B,scene,root,name,materials[key],p,ix,uv,col);
  }
  function waterRibbon(root,name,points,key,y=0.02){
   const p=[],ix=[],uv=[];for(let i=0;i<points.length;i++){const [cx,z,half]=points[i];p.push(cx-half,y,z,cx+half,y,z);uv.push(0,i/(points.length-1),1,i/(points.length-1));if(i){const a=i*2;ix.push(a-2,a,a-1,a-1,a,a+1);}}
@@ -99,13 +99,31 @@ export function createV4LandScenery(B,scene,{compact=false,group,materials}){
    leaf(points,width,side){const b=p.length/3,n=points.length;for(let i=0;i<n;i++){const f=i/(n-1),scale=Math.sin(Math.PI*(f*.91+.065))**.65,widthHere=width*scale*(1-f*.20);const q=points[i];p.push(q[0]+side[0]*widthHere,q[1],q[2]+side[1]*widthHere,q[0],q[1]+.11*widthHere,q[2],q[0]-side[0]*widthHere,q[1],q[2]-side[1]*widthHere);uv.push(0,f,.5,f,1,f);if(i){const a=b+i*3-3;ix.push(a,a+3,a+1,a+1,a+3,a+4,a+1,a+4,a+2,a+2,a+4,a+5);}}},finish(){materials[key].backFaceCulling=false;return rawMesh(B,scene,root,'fw-v4-leaves-'+key,materials[key],p,ix,uv);}
   };
  }
+ // Smooth but irregular crown clusters replace the boxy silhouette of the
+ // distant generic icospheres. Indexed vertices stay cheap and each crown
+ // remains one of three pigment batches, not a new draw call per tree.
+ function makeCrownBatch(root,key){
+  const p=[],ix=[],uv=[],col=[],rings=compact?5:6,sides=compact?8:10;let id=0;
+  return {crown(x,y,z,wx,hy,dz){const r=seeded(9201+id++*415),base=p.length/3,ph=r()*Math.PI*2,ph2=r()*Math.PI*2;
+   for(let j=0;j<=rings;j++){const theta=Math.PI*j/rings,st=Math.sin(theta),ct=Math.cos(theta);for(let k=0;k<=sides;k++){const a=k/sides*Math.PI*2,wr=1+.10*Math.sin(a*3+ph)*st+.07*Math.sin(a*5+theta*2+ph2)*st,shade=.82+.12*Math.cos(a+ph)*st+.06*r();p.push(x+Math.cos(a)*st*wx*.5*wr,y+ct*hy*.5+Math.sin(a*4+ph)*hy*.035*st,z+Math.sin(a)*st*dz*.5*wr);uv.push(k/sides,1-j/rings);col.push(shade,shade,shade,1);if(j&&k){const v=base+j*(sides+1)+k;ix.push(v,v-sides-1,v-1,v-1,v-sides-1,v-sides-2);}}}
+  },finish(){return rawMesh(B,scene,root,'fw-v4-organic-crowns-'+key,materials[key],p,ix,uv,col);}};
+ }
+ // Wide irregular specular streak groups sit on the water plane. A subtle
+ // vertex alpha and animated ripple texture preserve the hand-lit reflection
+ // impression without introducing another render target on mobile.
+ function reflectionPatch(root,name,points,key,seed){
+  const r=seeded(seed),p=[],uv=[],ix=[],col=[];for(const [x,z,w,d,count] of points)for(let i=0;i<count;i++){
+   const xx=x+(r()-.5)*w,zz=z+(r()-.5)*d,q=.20+r()*1.20,th=.035+r()*.085,a=.12+r()*.40,v=p.length/3;
+   p.push(xx-q,.092,zz,xx+q,.092,zz,xx+q*.88,.092,zz+th,xx-q*.75,.092,zz+th);uv.push(0,0,1,0,1,1,0,1);ix.push(v,v+2,v+1,v,v+3,v+2);for(let j=0;j<4;j++)col.push(.75+r()*.20,.80+r()*.14,.90+r()*.10,a);
+  }const m=rawMesh(B,scene,root,name,materials[key],p,ix,uv,col);m.hasVertexAlpha=true;return m;
+ }
  function lantern(g,lamps,x,y,z,key='jTrim',sh=.9){
   g.rod(key,[x,y,z],[x,y+sh*1.62,z],.055,6);g.tube(key,x,y+sh*.08,z,.18*sh,.16*sh,8);
   g.box('landLamp',x,y+sh*1.74,z,.20*sh,.30*sh,.20*sh);g.tube(key,x,y+sh*1.93,z,.18*sh,.12*sh,6,.15);
   g.box(key,x,y+sh*1.56,z,.27*sh,.08*sh,.27*sh);lamps.push(new V(x,y+sh*1.74,z));
  }
  function jungle(){
-  const root=landRoots[1]=new B.TransformNode('fw-v4-adventureland',scene),g=group(root),lamps=lampPoints[1]=[],fronds=makeLeafBatch(root,'jFrond'),lightFronds=makeLeafBatch(root,'jFrondLight');
+  const root=landRoots[1]=new B.TransformNode('fw-v4-adventureland',scene),g=group(root),lamps=lampPoints[1]=[],fronds=makeLeafBatch(root,'jFrond'),lightFronds=makeLeafBatch(root,'jFrondLight'),crowns=Object.fromEntries(['jCanopyDeep','jCanopy','jCanopyLight'].map(k=>[k,makeCrownBatch(root,k)]));
   g.box('jSoil',0,-.55,35,150,1.0,132);g.box('jBank',0,-.06,62,136,.17,72);
   const jRiver=[[2,-15,25],[3,2,21],[-1,15,16],[0,28,12],[1,40,14],[0,53,16]];waterRibbon(root,'fw-v4-jungle-river',jRiver,'jWater',.06);riverBounds[1]=[...jRiver.map(([x,z,r])=>new V(x-r,.06,z)),...jRiver.slice().reverse().map(([x,z,r])=>new V(x+r,.06,z))];
   const bands=[[.46,.59,.56],[.40,.53,.53],[.58,.68,.62],[.39,.55,.56],[.52,.66,.62],[.63,.73,.65]];
@@ -125,8 +143,8 @@ export function createV4LandScenery(B,scene,{compact=false,group,materials}){
   for(let i=0;i<(compact?32:54);i++){const side=i%2?-1:1,z=2+rand()*37,x=side*(12.5+rand()*17);g.canopy(i%3?'jFern':'jCanopyDeep',x,.45+rand()*.8,z,1.9+rand()*1.5,1.0+rand(),1.2+rand()*1.6);}
   for(let i=0;i<(compact?21:33);i++){const x=-13+rand()*29,z=18+rand()*14;g.box('jGlint',x,.078,z,.18+rand()*1.7,.004,.10+rand()*.10);}
   function broad(x,z,base,h,r,idx){const lean=(rand()-.5)*.7;g.rod('jTrunk',[x,base,z],[x+lean,base+h*.65,z],.13+r*.09,7);
-    const tiers=compact?3:5;for(let k=0;k<tiers;k++){const a=k*2*Math.PI/tiers+idx*.47,r1=r*(.42+.13*rand()),ox=Math.cos(a)*r1,oz=Math.sin(a)*r1;const key=k%3===0?'jCanopyDeep':k%3===1?'jCanopy':'jCanopyLight';g.canopy(key,x+ox+lean,base+h*(.66+rand()*.26),z+oz,r*(1.28+rand()*.5),h*(.32+rand()*.12),r*(1.37+rand()*.45));}
-    g.canopy('jCanopy',x+lean*.7,base+h*.91,z,r*1.52,h*.40,r*1.56);if(base<4&&idx%3===0){g.rod('jTrunk',[x,base+h*.36,z],[x-r*.62,base+h*.65,z+r*.27],.09,5);g.canopy('jCanopyDeep',x-r*.75,base+h*.59,z+r*.55,r*1.36,h*.32,r*1.19);}
+    const tiers=compact?3:5;for(let k=0;k<tiers;k++){const a=k*2*Math.PI/tiers+idx*.47,r1=r*(.42+.13*rand()),ox=Math.cos(a)*r1,oz=Math.sin(a)*r1;const key=k%3===0?'jCanopyDeep':k%3===1?'jCanopy':'jCanopyLight';crowns[key].crown(x+ox+lean,base+h*(.66+rand()*.26),z+oz,r*(1.40+rand()*.5),h*(.34+rand()*.12),r*(1.47+rand()*.45));}
+    crowns.jCanopy.crown(x+lean*.7,base+h*.91,z,r*1.63,h*.43,r*1.62);if(base<4&&idx%3===0){g.rod('jTrunk',[x,base+h*.36,z],[x-r*.62,base+h*.65,z+r*.27],.09,5);crowns.jCanopyDeep.crown(x-r*.75,base+h*.59,z+r*.55,r*1.45,h*.35,r*1.27);}
   }
   for(let i=0;i<(compact?60:102);i++){const x=-55+rand()*110,z=57+rand()*36,base=7+rand()*3.4,h=2.9+rand()*5.8; broad(x,z,base,h,1.5+rand()*1.8,i);}
   for(let i=0;i<(compact?42:75);i++){const side=i%2?-1:1,x=side*(16+rand()*33),z=7+rand()*45,base=(z>39?3.5:0)+rand()*.9,h=3.4+rand()*5.2; broad(x,z,base,h,1.3+rand()*1.8,i);}
@@ -149,7 +167,16 @@ export function createV4LandScenery(B,scene,{compact=false,group,materials}){
   ruin(-18.7,23,.80);ruin(21.0,30,.60);
   for(let j=0;j<17;j++){const z=8+j*.81,x=-12.8-.12*j;g.box('jPlank',x,.36,z,2.45,.16,.77,.10);if(j%4===0){g.rod('jPlank',[x+1.05,0,z],[x+1.05,1.30,z],.09,7);g.rod('jPlank',[x-1.05,0,z],[x-1.05,1.30,z],.09,7);if(j<16){g.rod('jTrim',[x+1.05,1.1,z],[x+.57,1.1,z+3.2],.065,6);g.rod('jTrim',[x-1.05,1.1,z],[x-1.53,1.1,z+3.2],.065,6);}}}
   for(const [x,z] of [[-13,12],[-18,8],[-31,24],[15,13],[24,9],[34,22],[-16,33],[21,39]])lantern(g,lamps,x,0,z,'jTrim',.82);
-  g.finish();fronds.finish();lightFronds.finish();return root;
+  // Foreground understory and smaller palm/bamboo silhouettes frame the
+  // visitor's view. Leaf stems layer under the larger broadleaf crowns.
+  for(const side of [-1,1])for(let i=0;i<(compact?7:12);i++){
+   const x=side*(15.4+i*.89),z=5+(i%4)*3.7,base=.12;
+   for(let j=0;j<7;j++){const a=j*Math.PI*2/7+i*.45,len=1.6+(j%3)*.28,pts=[];for(let k=0;k<=5;k++){const f=k/5;pts.push([x+Math.cos(a)*len*f,base+Math.sin(Math.PI*f*.78)*(.85+len*.25),z+Math.sin(a)*len*f]);}(j%3?fronds:lightFronds).leaf(pts,.19+(j%2)*.05,[-Math.sin(a),Math.cos(a)]);}
+   if(i%2===0){const h=3.0+(i%3)*.44;g.rod('jMoss',[x,0,z],[x+.22,h,z+.14],.035,5);for(let j=0;j<4;j++){const a=j*1.7+i,len=.7+(j%2)*.30;fronds.leaf([[x,j*h/4+.6,z],[x+Math.cos(a)*len*.55,j*h/4+.88,z+Math.sin(a)*len*.55],[x+Math.cos(a)*len,j*h/4+.50,z+Math.sin(a)*len]],.105,[-Math.sin(a),Math.cos(a)]);}}
+  }
+  for(const x of [-10.8,10.8]){g.box('jPlank',x,.30,16.6,4.2,.14,2.3);for(const side of [-1,1]){g.rod('jPlank',[x+side*1.7,-.1,15.65],[x+side*1.7,1.1,15.65],.09,7);g.rod('jTrim',[x+side*1.7,.85,15.65],[x+side*1.7,.85,17.5],.060,6);}lantern(g,lamps,x+1.6,.44,17.4,'jTrim',.66);}
+  reflectionPatch(root,'fw-v4-waterfall-shimmer',[[-2,26,8.2,15,compact?30:54],[4,29,6,12,compact?20:38],[11,30,3.0,10,compact?10:22]],'jGlint',9881);
+  g.finish();fronds.finish();lightFronds.finish();for(const v of Object.values(crowns))v.finish();return root;
  }
  function discovery(){
   const root=landRoots[2]=new B.TransformNode('fw-v4-discoveryland',scene),g=group(root),lamps=lampPoints[2]=[];
@@ -186,13 +213,46 @@ export function createV4LandScenery(B,scene,{compact=false,group,materials}){
   for(let j=0;j<16;j++){const f=j/15,P=pt(f*.66);g.box('dWood',P[0],P[1]-.69,P[2],1.8,.14,.61,.47);}
   g.rod('dBrass',[A[0]-.6,A[1]-.53,A[2]+.3],[pt(.66)[0]-.6,pt(.66)[1]-.53,pt(.66)[2]+.3],.075,7);g.rod('dBrass',[A[0]+.6,A[1]-.53,A[2]-.3],[pt(.66)[0]+.6,pt(.66)[1]-.53,pt(.66)[2]-.3],.075,7);
   // Smaller Victorian industrial outbuildings, brass lantern fences and orrery.
-  function pavilion(x,z,w,d,h){g.box('dStone',x,h*.5,z,w,h,d);g.box('dCopperDeep',x,h+.12,z,w+.15,.24,d+.18);g.roof('dTealDeep',x,h+.24,z,w+.25,1.20,d+.18);for(let j=0;j<4;j++){const px=x+(j-1.5)*w*.2;g.box('dBrass',px,h*.49,z-d*.5-.04,.50,.91,.12);g.box('dGlass',px,h*.49,z-d*.5-.115,.36,.70,.07);}for(const s of [-1,1])lantern(g,lamps,x+s*w*.48,0,z-d*.52-.5,'dLampStand',.88);}
+  function pavilion(x,z,w,d,h){const front=z-d*.5;g.box('dStone',x,h*.5,z,w,h,d);g.box('dCopperDeep',x,h+.12,z,w+.15,.24,d+.18);g.roof('dTealDeep',x,h+.24,z,w+.25,1.20,d+.18);g.box('dDark',x,.23,front-.065,w+.12,.42,.15);g.box('dBrass',x,h*.79,front-.08,w+.13,.11,.17);g.box('dGold',x,h*.90,front-.12,w+.20,.095,.18);
+   for(let j=0;j<5;j++){const px=x+(j-2)*w*.22;g.box('dCopperDeep',px,h*.48,front-.095,.18,h*.70,.22);g.box('dGold',px,h*.82,front-.18,.29,.10,.22);}
+   for(let j=0;j<4;j++){const px=x+(j-1.5)*w*.22;g.box('dIron',px,h*.49,front-.14,.68,1.18,.13);g.box('dBrass',px,h*.49,front-.235,.54,.98,.12);g.box(j%3?'dGlass':'dGlassBlue',px,h*.49,front-.31,.42,.78,.065);g.box('dIron',px,h*.49,front-.354,.032,.78,.03);g.box('dIron',px,h*.49,front-.36,.42,.032,.028);g.box('dGold',px,h*.49-.53,front-.31,.76,.105,.17);lamps.push(new V(px,h*.49,front-.34));}
+   // Side elevations are equally modeled because the oblique balcony
+   // camera sees the end faces of the closest wing pavilions.
+   for(const side of [-1,1]){const sx=x+side*w*.5;g.box('dDark',sx+side*.065,.23,z,.15,.42,d+.12);g.box('dGold',sx+side*.075,h*.9,z,.16,.095,d+.17);
+    for(let j=0;j<3;j++){const wz=z+(j-1)*d*.28;g.box('dCopperDeep',sx+side*.085,h*.48,wz,.19,h*.70,.14);g.box('dIron',sx+side*.12,h*.49,wz+d*.11,.13,1.09,.61);g.box('dBrass',sx+side*.23,h*.49,wz+d*.11,.12,.92,.51);g.box('dGlass',sx+side*.31,h*.49,wz+d*.11,.06,.74,.39);g.box('dIron',sx+side*.35,h*.49,wz+d*.11,.028,.74,.033);g.box('dIron',sx+side*.35,h*.49,wz+d*.11,.028,.033,.39);}
+   }
+   // A curved metallic hood over the middle bay and finial ridge.
+   g.box('dCopperLight',x,h*.79,front-.43,w*.51,.17,.85);g.box('dCopperDeep',x,h*.87,front-.43,w*.55,.11,.94);for(const side of [-1,1]){g.rod('dGold',[x+side*w*.24,h*.70,front-.10],[x+side*w*.24,h*.77,front-.80],.047,6);g.ell('dGold',x+side*w*.42,h+.31,front-.05,.20,.32,.20);lantern(g,lamps,x+side*w*.48,0,front-.5,'dLampStand',.88);}
+   g.rod('dGold',[x-w*.5,h+.25,front-.10],[x,h+1.36,front-.10],.041,5);g.rod('dGold',[x+w*.5,h+.25,front-.10],[x,h+1.36,front-.10],.041,5);
+  }
   pavilion(17.4,39,6.6,5.3,2.8);pavilion(25,43,5.3,3.8,2.3);pavilion(-28,35,5.4,4,2.5);pavilion(35,50,7.3,5.1,3.0);pavilion(-35,46,6.3,4.4,2.7);
   for(let j=0;j<7;j++){const x=31+j*2.4,z=29+(j%2)*.9;g.tube('dIron',x,.59,z,.12,1.18,7);g.ell('dGold',x,1.21,z,.22,.22,.22);if(j<6){g.rod('dBrass',[x,.86,z],[x+2.4,.86,29+((j+1)%2)*.9],.051,6);g.rod('dIron',[x,.38,z],[x+2.4,.38,29+((j+1)%2)*.9],.043,6);}}
   for(let j=0;j<10;j++){const x=-37+j*7.1,z=14+(j%3)*3.2;g.tube('dStone',x,.12,z,1.06,.21,12);g.canopy('jCanopyDeep',x,.35,z,1.85,.69,1.61);g.canopy('jCanopyLight',x+.25,.68,z,1.20,.73,1.05);}
   const ox=18.5,oz=26.0,oy=3.8;g.tube('dCopperDeep',ox,.55,oz,1.45,1.1,16,.8);g.tube('dBrass',ox,1.44,oz,.50,.74,12,.8);g.rod('dGold',[ox,1.62,oz],[ox,oy,oz],.15,8);g.ell('dTealLight',ox,oy,oz,1.7,1.7,1.7);const rotor=animated.orrery=new B.TransformNode('fw-v4-orrery-rotor',scene);rotor.parent=root;rotor.position.set(ox,oy,oz);const rg=group(rotor);rg.ell('dGoldLight',1.8,.38,-.15,.28,.27,.28);
   for(let j=0;j<28;j++){const a=j*Math.PI/14,b=(j+1)*Math.PI/14;rg.rod('dGold',[2.05*Math.cos(a),.68*Math.sin(a),1.35*Math.sin(a)],[2.05*Math.cos(b),.68*Math.sin(b),1.35*Math.sin(b)],.065,6);}rg.finish();for(const m of rotor.getChildMeshes())m.unfreezeWorldMatrix();
   for(const [x,z] of [[-25,16],[-17,21],[-9,22],[0,23],[9,21],[16,17],[25,15],[29,29],[-33,28],[-14,30]])lantern(g,lamps,x,0,z,'dLampStand',.92);
+  // A rich foreground promenade frames the observatory: a shallow
+  // inlaid medallion, copper rail, cast pillars, fountain and planters.
+  const px=3,pz=11.5;
+  g.tube('dCopperDeep',px,.045,pz,8.1,.10,compact?30:42);g.tube('dBrass',px,.105,pz,7.95,.035,compact?30:42);g.tube('dPaveDark',px,.134,pz,7.60,.039,compact?30:42);g.tube('dGold',px,.16,pz,4.65,.019,compact?24:36);g.tube('dTealDeep',px,.181,pz,4.43,.026,compact?24:36);g.tube('dCopperLight',px,.203,pz,1.34,.030,18);
+  for(let k=0;k<12;k++){const a=k*Math.PI/6,gx=px+Math.cos(a)*5.95,gz=pz+Math.sin(a)*5.95;g.box(k%3?'dCopperLight':'dTealLight',gx,.159,gz,1.48,.025,.20,-a);g.box('dGold',px+Math.cos(a)*7.22,.158,pz+Math.sin(a)*7.22,.30,.02,.13,-a);}
+  for(const side of [-1,1]){
+   const x=px+side*9.4;g.box('dStone',x,.48,9.8,3.7,.95,6.8);g.box('dCopperDeep',x,.97,9.8,3.91,.18,7.0);g.box('dGold',x,1.06,9.8,4.02,.045,7.08);
+   for(let j=0;j<5;j++)g.canopy(j%2?'jCanopyLight':'jCanopy',x,.96,7.1+j*1.35,2.75,1.37,1.68);
+   for(let j=0;j<9;j++){const z=6.9+j*.67;g.ell(j%3?'dGoldLight':'dCopperLight',x-side*1.24,1.07,z,.14,.14,.14);}
+   for(let k=0;k<4;k++){const x1=px+side*(12.1+k*2.65),z=15.0+k*.66;g.tube('dIron',x1,.55,z,.12,1.10,7);g.ell('dGold',x1,1.13,z,.20,.20,.20);if(k<3){const next=x1+side*2.65;g.rod('dGold',[x1,.83,z],[next,.83,z+.66],.053,6);g.rod('dIron',[x1,.32,z],[next,.32,z+.66],.04,5);g.rod('dBrass',[x1,.35,z],[next,.81,z+.66],.027,5);g.rod('dBrass',[x1,.81,z],[next,.35,z+.66],.027,5);}}lantern(g,lamps,x+side*1.1,1.02,7.0,'dLampStand',1.10);lantern(g,lamps,x+side*1.1,1.02,12.3,'dLampStand',.96);
+  }
+  // Secondary elevated brass-trim machinery gives a layered skyline,
+  // leaving the major cone recognizable rather than cluttering the sky.
+  for(const [x,z,h] of [[-37,42,4.2],[27,39,3.8]]){g.tube('dCopperDeep',x,.36,z,1.12,.72,12,.82);g.tube('dTealDeep',x,h*.53,z,.87,h*.78,14);for(const f of [.22,.53,.82])g.tube('dBrass',x,h*f,z,.94,.11,14);g.tube('dCopperDeep',x,h*.96,z,.92,.60,14,.70);g.tube('dGold',x,h*1.06,z,.62,.12,12);g.tube('dTealLight',x,h*1.17,z,.45,.83,12,.18);g.ell('dGoldLight',x,h*1.29,z,.16,.16,.16);lamps.push(new V(x,h*1.29,z));}
+  // Wing pavilions and topiary on both outer approaches mask the flat
+  // out-of-bounds horizon without reducing the central target sky.
+  pavilion(-42,27,6.8,5.8,3.8);pavilion(44,31,7.0,5.2,3.6);
+  for(const side of [-1,1])for(let i=0;i<8;i++){const x=side*(26.5+i*3.8),z=47+(i%3)*2.2,h=1.9+(i%4)*.35;g.canopy('jDark',x,h*.52,z,5.0,h,3.6);g.canopy('jCanopyDeep',x+.35,h*.85,z,3.7,h*.78,3.0);}
+  for(const side of [-1,1]){
+   for(let k=0;k<5;k++){const x=side*(26+k*3.8),z=9+k*.90;g.box('dStone',x,.24,z,3.45,.48,1.48,.10*side);g.box('dCopperDeep',x,.49,z,3.61,.15,1.60,.10*side);g.canopy('jCanopy',x,.82,z,3.34,1.15,1.48);g.canopy('jCanopyLight',x+.35,1.04,z,2.52,.86,1.14);}
+   for(let k=0;k<3;k++){const x=side*(25+k*8.0),z=8+k*.9,sh=1.14;lantern(g,lamps,x,.0,z,'dLampStand',sh);g.rod('dBrass',[x,.48,z],[x,1.73,z],.075,7);g.rod('dGold',[x,1.65,z],[x+side*.63,1.65,z],.05,6);g.ell('dGlass',x+side*.63,1.59,z,.22,.34,.22);lamps.push(new V(x+side*.63,1.59,z));}
+  }
   // Small bushes and low silhouettes frame the lower third.
   for(let i=0;i<(compact?23:39);i++){const x=-45+rand()*90,z=50+rand()*24;g.canopy('jDark',x,1.8,z,3.0+rand()*3.2,2.6+rand()*2.2,2.0+rand()*2.2);}
   g.finish();return root;
@@ -242,6 +302,16 @@ export function createV4LandScenery(B,scene,{compact=false,group,materials}){
   for(let i=0;i<(compact?38:65);i++){const x=-54+rand()*108,z=60+rand()*31,base=3+rand()*3;pine(x,z,base,3.2+rand()*4.3,1.0+rand()*.9);}
   for(let i=0;i<(compact?17:29);i++){const side=i%2?-1:1,x=side*(24+rand()*23),z=18+rand()*42;pine(x,z,0,2.8+rand()*4,1+rand()*.7);}
   for(const [x,z] of [[-21,11],[-27,15],[-15,18],[20,19],[26,12],[34,25],[17,32],[-6,38]])lantern(g,lamps,x,0,z,'fWoodDark',.88);
+  // A weathered foreground jetty, reed banks and boat silhouettes give
+  // the dark river a layered shore rather than an empty flat plane.
+  for(const side of [-1,1]){
+   const x=side*15.9,z=12.2;g.box('fWoodDark',x,.41,z,5.2,.25,2.55,.12*side);for(let k=0;k<8;k++){const xx=x-2.3+k*.64;g.box('fWoodLight',xx,.56,z,.61,.06,2.50,.12*side);if(k%3===0)for(const dz of [-1,1]){g.rod('fWoodDark',[xx,-.4,z+dz*.96],[xx,.91,z+dz*.96],.091,6);g.ell('fWoodLight',xx,.96,z+dz*.96,.19,.15,.19);}}
+   lantern(g,lamps,x+side*1.93,.54,z-.86,'fWoodDark',.62);
+   for(let j=0;j<(compact?14:23);j++){const xx=side*(16.0+rand()*7.8),zz=2.0+rand()*17;for(let k=0;k<4;k++){const a=k*1.55+j,h=.28+rand()*.58;g.rod('fGrass',[xx,0,zz],[xx+Math.cos(a)*h*.21,h,zz+Math.sin(a)*h*.24],.026,4);}if(j%3===0)g.canopy('fGrass',xx,.21,zz,1.15,.54,.88);}
+  }
+  for(const [x,z,yaw] of [[-12.4,14.0,.36],[15.2,19,-.25]]){g.box('fWoodDark',x,.24,z,1.08,.27,3.15,yaw);g.box('fWoodLight',x,.42,z,1.18,.09,3.01,yaw);for(let j=0;j<3;j++)g.box('fWood',x,.48,z-.72+j*.72,.83,.09,.20,yaw);}
+  reflectionPatch(root,'fw-v4-western-water-reflections',[[-11,20,5.4,10.8,compact?34:53],[12.9,22,4.1,16,compact?32:48],[2.5,30,17.8,13.1,compact?29:60],[-3,10,18,9,compact?15:32]],'fWaterGlint',8522);
+  reflectionPatch(root,'fw-v4-western-amber-reflections',[[-13.4,24,6.1,11.3,compact?23:40],[-16,14,3,7,compact?13:22],[13.3,14.0,4.9,8.7,compact?18:32],[8.3,31,5.5,7.8,compact?11:20]],'fAmberGlint',8602);
   // Hand-laid glints on water capture the golden shore light.
   for(let i=0;i<(compact?28:48);i++){const side=i%2?-1:1,z=4+rand()*32,x=side*(7+rand()*11);g.box('fWaterGlint',x,.084,z,.28+rand()*1.65,.004,.085+rand()*.15);}
   g.finish();return root;
