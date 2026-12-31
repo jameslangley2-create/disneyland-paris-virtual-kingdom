@@ -1,0 +1,273 @@
+/* V4-only VMK-style HUD and standings. Load after fireworks.css.
+   No V1 classes are overridden outside .vk-fireworks-v4. */
+.vk-fireworks-v4{--v4-surface:#192b43;--v4-border:#5b6e86}
+.vk-fireworks-v4 *{box-sizing:border-box}
+.vk-fireworks-v4 .fw-titlebar{padding:8px max(15px,env(safe-area-inset-right)) 8px max(15px,env(safe-area-inset-left));}
+.vk-fireworks-v4 .fw-title{font-size:clamp(20px,2.8vw,28px)}
+.vk-fireworks-v4 .fw-close{width:39px;height:39px}
+.vk-fireworks-v4 .fw-stage{padding:6px max(12px,env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
+.vk-fireworks-v4 .fw-hud{grid-template-columns: minmax(0,1fr) minmax(0,1.48fr) minmax(0,1fr);min-height:76px;gap:6px}
+.vk-fireworks-v4 .fw-score,.vk-fireworks-v4 .fw-round{padding:6px 6px;min-width:0}
+.vk-fireworks-v4 .fw-score strong{font-variant-numeric:tabular-nums;font-size:clamp(24px,3.8vw,37px)}
+.vk-fireworks-v4 .fw-round strong{font:600 clamp(13px,2.2vw,21px)/1.12 Cinzel,Georgia,serif;text-align:center;white-space:normal;max-width:100%}
+.vk-fireworks-v4 .fw-v4-wave-name{font-size:12px!important;font-weight:700;color:#dddec9;letter-spacing:0}
+.vk-fireworks-v4 .fw-score-target{font-size:8px!important;max-width:100%;text-align:center;white-space:normal;line-height:1.05}
+.vk-fireworks-v4 .fw-v4-rank-pill{display:block;padding:1px 5px;margin-top:2px;background:#293a50;border-radius:9px;color:#f6df99;line-height:1.25;letter-spacing:.055em;font-weight:800;font-size:9px;white-space:nowrap}
+.vk-fireworks-v4 .fw-dots{width:min(110px,80%);gap:6px;justify-content:center;margin-top:5px}
+.vk-fireworks-v4 .fw-dot{width:42%;height:5px;border-radius:99px}
+.vk-fireworks-v4 .fw-dot.complete{background:#78bca9}
+.vk-fireworks-v4 .fw-dot.active{background:#eccb82}
+.vk-fireworks-v4 .fw-timer-track{margin:5px 0;height:6px}
+.fw-v4-status-strip{display:grid;grid-template-columns:minmax(0,.78fr) minmax(0,1.22fr);gap:7px;margin-bottom:5px;min-height:53px;flex-shrink:0}
+.fw-v4-multiplier strong{font-size:clamp(23px,3.6vw,33px);font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
+.fw-v4-multiplier.maximum{border-color:#eecb80;background:linear-gradient(145deg,#344962,#20324b)}
+.fw-v4-multiplier.maximum small{color:#a9ddc3}
+.vk-fireworks-v4 .fw-canvas-wrap{border-radius:13px;min-height:80px}
+.vk-fireworks-v4 .fw-controls{margin-top:6px;padding:6px 8px 5px}
+.vk-fireworks-v4 .fw-palette-title{margin-bottom:4px}
+.vk-fireworks-v4 .fw-palette-title span,.vk-fireworks-v4 .fw-palette-title strong{font-size:11px;font-weight:700}
+.vk-fireworks-v4 .fw-palette{grid-template-columns:repeat(var(--fw-v4-unlocked,2),minmax(0,1fr));gap:5px}
+.vk-fireworks-v4 .fw-type{min-height:45px;gap:4px;min-width:0;padding:5px 3px}
+.vk-fireworks-v4 .fw-type span{line-height:1.06;font-weight:800;font-size:12px;text-align:center}
+.vk-fireworks-v4 .fw-type[aria-pressed=true]{border:2px solid var(--firework-color);box-shadow:0 0 0 1px var(--firework-color),0 4px 14px #0004}
+.vk-fireworks-v4 .fw-live-hint{margin-top:4px;font-size:11px;min-height:17px;color:#e8d6ab}
+.fw-v4-explode{position:relative;isolation:isolate;width:100%;margin-top:6px;min-height:41px;border:1px solid #ffdfa0;border-radius:10px;padding:3px 5px 4px;color:#17283e;background:linear-gradient(180deg,#fee6ad,#dbad5e);display:grid;justify-items:center;align-items:center;gap:0;overflow:hidden}
+.fw-v4-explode strong{font-size:15px;line-height:1.18;letter-spacing:.035em}
+.fw-v4-explode small{font-size:9px;line-height:1.2;font-weight:800}
+.fw-v4-explode:disabled{opacity:.83!important;cursor:not-allowed}
+.fw-v4-explode.recharging{background:#766444;color:#fff3ca}
+.fw-v4-explode.recharging::before{content:"";position:absolute;z-index:-1;inset:0;transform:scaleX(calc(1 - var(--fw-v4-cooldown,1)));transform-origin:left;background:linear-gradient(180deg,#f4d998,#c9974e)}
+.fw-v4-preview-mode{font:700 11px/1.3 system-ui,sans-serif;color:#f1dfb7;background:#122035df;border:1px solid #e8c77b50;border-radius:9px;padding:6px 7px;margin:7px 0 1px;pointer-events:none}
+.vk-fireworks-v4 .fw-intermission{background:#081422bf;padding:12px max(12px,env(safe-area-inset-right)) 12px max(12px,env(safe-area-inset-left));}
+.vk-fireworks-v4 .fw-intermission-card{max-height:100%;width:min(540px,100%);padding:14px;border-radius:16px;background:linear-gradient(152deg,#263851f5,#101f33fc);border:1px solid #dfc080ae;display:flex;flex-direction:column;gap:3px;pointer-events:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.fw-v4-clear-badge{display:inline-flex;align-self:center;justify-content:center;align-items:center;border:1px solid #86bdaf55;border-radius:20px;background:#183747;color:#a9e1c8;padding:4px 9px;font-size:10px;line-height:1.2;letter-spacing:.065em;font-weight:800}
+.vk-fireworks-v4 .fw-intermission-card h2{font:600 clamp(24px,5vw,35px)/1.15 Cinzel,Georgia,serif;margin:6px 0 3px;color:#ffe8bb}
+.vk-fireworks-v4 .fw-intermission-card .fw-round-score{font-size:32px;line-height:1;font-weight:800;color:#f9d78a}
+.vk-fireworks-v4 .fw-intermission-card>small{font-size:10px;color:#bbc9db;font-weight:700;letter-spacing:.06em}
+.vk-fireworks-v4 .fw-intermission-card p{font-size:12px;line-height:1.3;margin:2px 0}
+.fw-v4-break-next{font-weight:800;color:#f2d990!important}
+.fw-v4-break-track{background:#35475c;height:5px;border-radius:9px;overflow:hidden;flex:0 0 5px;margin-top:3px}
+.fw-v4-break-track i{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#c69b52,#ffe1a0)}
+.vk-fireworks-v4 .fw-v4-wave-break{background:#09122024;pointer-events:none}
+.vk-fireworks-v4 .fw-v4-wave-break .fw-intermission-card{width:min(360px,87vw);border:1px solid #f5d8948c;padding:13px;box-shadow:0 16px 45px #0007;pointer-events:none}
+.vk-fireworks-v4 .fw-match-standings{display:grid;gap:3px;margin:4px 0 6px}
+.vk-fireworks-v4 .fw-match-label{font-size:9px;font-weight:800;color:#e1cfa6;letter-spacing:.12em}
+.fw-v4-place{background:#293e51;padding:5px;text-align:center;border-radius:9px;color:#ffe0a0;font-size:10px;font-weight:800;letter-spacing:.025em}
+.fw-v4-standings-head{display:grid;grid-template-columns:72px minmax(0,1fr) max-content;gap:8px;padding:2px 10px 4px;border-bottom:1px solid #6e83944d;color:#b0c4d9;font-size:9px;font-weight:800;letter-spacing:.08em}
+.vk-fireworks-v4 .fw-match-row{display:grid;grid-template-columns:22px 42px minmax(0,1fr) max-content;gap:7px;min-height:47px;padding:4px 9px;border:1px solid #5369817d;background:#192b42;border-radius:10px;box-sizing:border-box;color:#f6e6c7;font-size:13px}
+.vk-fireworks-v4 .fw-match-row.own{background:linear-gradient(100deg,#2e3e53,#37384b);border:2px solid #f5d487;padding:3px 8px;box-shadow:inset 3px 0 #f5d487}
+.fw-v4-standing-rank{font-weight:800;text-align:center;font-size:19px;color:#bdcedf;font-variant-numeric:tabular-nums}
+.vk-fireworks-v4 .fw-match-row.own .fw-v4-standing-rank,.vk-fireworks-v4 .fw-match-row.own b{color:#ffe19b}
+.fw-v4-portrait{display:grid;place-items:center;width:39px;height:39px;border-radius:50%;border:2px solid #8097a9;overflow:hidden;background:#375468;flex-shrink:0}
+.fw-v4-portrait img,.fw-v4-portrait svg{display:block;width:100%;height:100%;object-fit:cover}
+.fw-match-row.own .fw-v4-portrait{border-color:#f7dc97}
+.fw-v4-standing-name{display:flex;flex-direction:column;min-width:0;gap:0}
+.vk-fireworks-v4 .fw-v4-standing-name strong{font-weight:800;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vk-fireworks-v4 .fw-v4-standing-name small{font-size:10px;color:#a5bad0;line-height:1.1}
+.vk-fireworks-v4 .fw-match-row.own .fw-v4-standing-name small{align-self:flex-start;background:#efce85;color:#233047;border-radius:8px;padding:2px 5px;font-weight:900;font-size:8px}
+.vk-fireworks-v4 .fw-match-row b{font-size:20px;font-weight:800;color:#f6e2b7;font-variant-numeric:tabular-nums}
+.vk-fireworks-v4 .fw-result-card{width:min(540px,100%);max-width:100%;padding:16px}
+.vk-fireworks-v4 .fw-result-stats{grid-template-columns:repeat(3,minmax(0,1fr));margin:10px 0}
+.vk-fireworks-v4 .fw-result-stats>div{padding:7px 4px}
+.vk-fireworks-v4 .fw-result-stats strong{font-size:18px}
+.vk-fireworks-v4 .fw-result-stats small{font-size:10px}
+@media(max-width:700px){
+ .vk-fireworks-v4 .fw-titlebar{padding:6px max(10px,env(safe-area-inset-right)) 6px max(10px,env(safe-area-inset-left))}
+ .vk-fireworks-v4 .fw-title{font-size:21px}
+ .vk-fireworks-v4 .fw-close{width:36px;height:36px;border-radius:10px}
+ .vk-fireworks-v4 .fw-stage{padding:6px max(7px,env(safe-area-inset-right)) calc(7px + env(safe-area-inset-bottom)) max(7px,env(safe-area-inset-left))}
+ .vk-fireworks-v4 .fw-hud{min-height:76px;gap:4px}
+ .vk-fireworks-v4 .fw-score,.vk-fireworks-v4 .fw-round{padding:5px 3px}
+ .vk-fireworks-v4 .fw-score strong{font-size:clamp(23px,6vw,30px)}
+ .vk-fireworks-v4 .fw-round strong{font:600 clamp(13px,3.4vw,17px)/1.08 Cinzel,Georgia,serif}
+ .vk-fireworks-v4 .fw-v4-wave-name{font-size:11px!important}
+ .fw-v4-status-strip{gap:4px;grid-template-columns:minmax(0,.77fr) minmax(0,1.23fr)}
+ .fw-v4-multiplier strong{font-size:27px}
+ .vk-fireworks-v4 .fw-controls{padding:5px 5px 4px}
+ .vk-fireworks-v4 .fw-palette{gap:4px}
+ .vk-fireworks-v4 .fw-type{flex-direction:column;min-height:53px;gap:2px;padding:3px 2px}
+ .vk-fireworks-v4 .fw-type span{font-size:10px}
+ .vk-fireworks-v4 .fw-icon{width:26px;height:26px;flex-basis:26px}
+ .vk-fireworks-v4 .fw-live-hint{font-size:10px;min-height:15px}
+ .fw-v4-explode{min-height:43px;margin-top:5px}
+}
+@media(max-width:355px){
+ .vk-fireworks-v4 .fw-palette[data-unlocked="7"]{grid-template-columns:repeat(4,minmax(0,1fr))}
+ .vk-fireworks-v4 .fw-palette[data-unlocked="7"] .fw-type{min-height:40px;flex-direction:row;padding:2px 3px}
+ .vk-fireworks-v4 .fw-palette[data-unlocked="7"] .fw-icon{width:20px;height:20px;flex-basis:20px}
+ .vk-fireworks-v4 .fw-palette[data-unlocked="7"] .fw-type span{font-size:9px}
+ .vk-fireworks-v4 .fw-intermission-card{padding:10px}
+ .vk-fireworks-v4 .fw-match-row{grid-template-columns:19px 34px minmax(0,1fr) max-content;gap:5px;padding:3px 6px}
+ .fw-v4-portrait{width:32px;height:32px}
+ .vk-fireworks-v4 .fw-match-row b{font-size:17px}
+ .vk-fireworks-v4 .fw-v4-standing-name strong{font-size:12px}
+}
+@media(max-height:640px) and (orientation:portrait){
+ .vk-fireworks-v4 .fw-titlebar{padding-top:4px;padding-bottom:4px}
+ .vk-fireworks-v4 .fw-hud{min-height:65px}
+ .vk-fireworks-v4 .fw-type{min-height:45px}
+ .vk-fireworks-v4 .fw-intermission-card{padding:9px;gap:2px}
+ .vk-fireworks-v4 .fw-intermission-card h2{margin:3px 0 1px;font-size:23px}
+ .vk-fireworks-v4 .fw-intermission-card .fw-round-score{font-size:24px}
+ .vk-fireworks-v4 .fw-match-row{min-height:38px;padding-top:2px;padding-bottom:2px}
+ .vk-fireworks-v4 .fw-match-row.own{padding-top:1px;padding-bottom:1px}
+ .fw-v4-portrait{width:31px;height:31px}
+}
+@media(max-height:520px) and (orientation:landscape){
+ .vk-fireworks-v4 .fw-titlebar{padding:3px 10px}
+ .vk-fireworks-v4 .fw-title{font-size:18px}
+ .vk-fireworks-v4 .fw-close{width:31px;height:31px}
+ .vk-fireworks-v4 .fw-stage{padding:3px 8px 5px}
+ .vk-fireworks-v4 .fw-hud{min-height:48px}
+ .vk-fireworks-v4 .fw-score,.vk-fireworks-v4 .fw-round{padding:2px 4px}
+ .vk-fireworks-v4 .fw-score strong{font-size:20px}
+ .vk-fireworks-v4 .fw-round strong{font-size:15px}
+ .vk-fireworks-v4 .fw-v4-wave-name{font-size:10px!important}
+ .vk-fireworks-v4 .fw-dots{margin-top:2px}
+ .vk-fireworks-v4 .fw-dot{height:3px}
+ .vk-fireworks-v4 .fw-timer-track{margin:3px 0;height:3px}
+ .fw-v4-status-strip{min-height:35px;margin-bottom:3px}
+ .fw-v4-multiplier{grid-template-columns:1fr auto 1fr;gap:4px;padding:3px}
+ .fw-v4-multiplier strong{font-size:22px}
+ .vk-fireworks-v4 .fw-controls{padding:3px;margin-top:4px;display:grid;grid-template-columns:minmax(0,1fr) 160px;column-gap:5px;align-items:center;grid-template-areas:"title all" "pal all" "hint hint"}
+ .vk-fireworks-v4 .fw-palette-title{grid-area:title;margin:0 0 2px}
+ .vk-fireworks-v4 .fw-palette{grid-area:pal}
+ .vk-fireworks-v4 .fw-type{flex-direction:row;min-height:35px;padding:2px 3px;gap:3px}
+ .vk-fireworks-v4 .fw-type span{font-size:10px}
+ .vk-fireworks-v4 .fw-icon{width:22px;height:22px;flex-basis:22px}
+ .fw-v4-explode{grid-area:all;margin:0;min-height:44px}
+ .fw-v4-explode strong{font-size:13px}
+ .vk-fireworks-v4 .fw-live-hint{grid-area:hint;margin-top:2px;min-height:13px;line-height:1.1}
+ .vk-fireworks-v4 .fw-intermission-card{max-height:calc(100dvh - 14px);padding:10px}
+ .vk-fireworks-v4 .fw-match-row{min-height:37px;padding-top:2px;padding-bottom:2px}
+ .fw-v4-portrait{width:30px;height:30px}
+}
+/* Eight guests must remain readable during an eight-second ranking pause on
+   a landscape phone. Pair short rows without making players scroll for rank. */
+@media(min-width:640px) and (max-height:760px) and (orientation:landscape){
+ .vk-fireworks-v4 .fw-v4-level-break .fw-intermission-card{width:min(720px,100%)}
+ .vk-fireworks-v4 .fw-v4-level-break .fw-match-standings,
+ .vk-fireworks-v4 .fw-results .fw-match-standings{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .vk-fireworks-v4 .fw-v4-level-break .fw-match-label,
+ .vk-fireworks-v4 .fw-v4-level-break .fw-v4-place,
+ .vk-fireworks-v4 .fw-results .fw-match-label,
+ .vk-fireworks-v4 .fw-results .fw-v4-place{grid-column:1/-1}
+ .vk-fireworks-v4 .fw-v4-level-break .fw-v4-standings-head,
+ .vk-fireworks-v4 .fw-results .fw-v4-standings-head{display:none}
+ .vk-fireworks-v4 .fw-v4-level-break .fw-match-row,
+ .vk-fireworks-v4 .fw-results .fw-match-row{grid-template-columns:18px 30px minmax(0,1fr) max-content;gap:4px;padding:2px 5px}
+ .vk-fireworks-v4 .fw-v4-level-break .fw-match-row.own,
+ .vk-fireworks-v4 .fw-results .fw-match-row.own{padding:1px 4px}
+ .vk-fireworks-v4 .fw-v4-level-break .fw-match-row b,
+ .vk-fireworks-v4 .fw-results .fw-match-row b{font-size:17px}
+}
+/* Short wave breaks carry the player's own avatar/rank while the longer
+   level break displays every guest. Pending ranks are not fabricated. */
+.fw-v4-wave-self{display:grid;grid-template-columns:40px minmax(0,1fr) max-content;gap:8px;align-items:center;text-align:left;min-height:47px;margin:4px 0;padding:4px 8px;border:1px solid #e9cc838d;border-radius:10px;background:linear-gradient(100deg,#2e4358,#303647)}
+.fw-v4-wave-self[hidden]{display:none!important}
+.fw-v4-wave-self-name{display:grid;gap:3px;min-width:0}
+.fw-v4-wave-self-name strong{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px;color:#f7e5c2}
+.fw-v4-wave-self-name small{font-size:10px;font-weight:800;color:#eacb8c}
+.fw-v4-wave-self b{font-size:19px;color:#ffe3a3;font-variant-numeric:tabular-nums}
+@media(min-width:640px) and (max-height:760px) and (orientation:landscape){
+ .vk-fireworks-v4 .fw-v4-level-break .fw-intermission-card{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);grid-template-areas:"title title clear" "label score total" "standings standings standings" "next next countdown" "track track track";align-items:center;gap:4px 10px;padding:9px 12px}
+ .vk-fireworks-v4 .fw-v4-level-break .fw-intermission-card h2{grid-area:title;justify-self:start;font-size:25px;line-height:1.1;margin:0}
+ .vk-fireworks-v4 .fw-v4-level-break .fw-v4-clear-badge{grid-area:clear;justify-self:end;font-size:9px;padding:3px 7px}
+ .vk-fireworks-v4 .fw-v4-level-break .fw-intermission-card>small{grid-area:label;text-align:right}
+ .vk-fireworks-v4 .fw-v4-level-break .fw-round-score{grid-area:score;font-size:25px}
+ .vk-fireworks-v4 .fw-v4-level-break .fw-v4-break-total{grid-area:total;text-align:left}
+ .vk-fireworks-v4 .fw-v4-level-break .fw-match-standings{grid-area:standings;margin:1px 0}
+ .vk-fireworks-v4 .fw-v4-level-break .fw-v4-break-next{grid-area:next;text-align:left}
+ .vk-fireworks-v4 .fw-v4-level-break .fw-break-countdown{grid-area:countdown;text-align:right;font-size:11px}
+ .vk-fireworks-v4 .fw-v4-level-break .fw-v4-break-track{grid-area:track;margin:0;height:4px}
+}
+@media(max-height:640px) and (orientation:portrait){
+ .vk-fireworks-v4 .fw-v4-level-break .fw-intermission-card{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);grid-template-areas:"title title clear" "label score total" "standings standings standings" "next next countdown" "track track track";align-items:center;gap:4px 5px;padding:8px}
+ .vk-fireworks-v4 .fw-v4-level-break .fw-intermission-card h2{grid-area:title;text-align:left;font-size:21px;line-height:1.1;margin:0}
+ .vk-fireworks-v4 .fw-v4-level-break .fw-v4-clear-badge{grid-area:clear;justify-self:end;max-width:104px;font-size:8px;line-height:1.1;padding:2px 5px;text-align:center}
+ .vk-fireworks-v4 .fw-v4-level-break .fw-intermission-card>small{grid-area:label;text-align:right;font-size:9px;line-height:1.1}
+ .vk-fireworks-v4 .fw-v4-level-break .fw-round-score{grid-area:score;font-size:24px}
+ .vk-fireworks-v4 .fw-v4-level-break .fw-v4-break-total{grid-area:total;text-align:left;line-height:1.1}
+ .vk-fireworks-v4 .fw-v4-level-break .fw-match-standings{grid-area:standings;margin:1px 0;gap:3px}
+ .vk-fireworks-v4 .fw-v4-level-break .fw-v4-break-next{grid-area:next;text-align:left;font-size:10px;line-height:1.15}
+ .vk-fireworks-v4 .fw-v4-level-break .fw-break-countdown{grid-area:countdown;text-align:right;font-size:10px;line-height:1.15}
+ .vk-fireworks-v4 .fw-v4-level-break .fw-v4-break-track{grid-area:track;margin:0;height:4px}
+}
+/* Desktop keeps the landscape, not the HUD, as the focus. This version of
+   the power button next to the selector buys back nearly a hundred pixels
+   of sky without shrinking any symbol hit area. */
+@media(min-width:701px) and (min-height:521px){
+ .vk-fireworks-v4 .fw-titlebar{padding:5px 14px}
+ .vk-fireworks-v4 .fw-title{font-size:23px}
+ .vk-fireworks-v4 .fw-close{width:36px;height:36px}
+ .vk-fireworks-v4 .fw-hud{min-height:62px}
+ .vk-fireworks-v4 .fw-score,.vk-fireworks-v4 .fw-round{padding:4px 6px}
+ .vk-fireworks-v4 .fw-score strong{font-size:clamp(24px,3vw,32px)}
+ .vk-fireworks-v4 .fw-round strong{font-size:clamp(15px,1.7vw,19px)}
+ .vk-fireworks-v4 .fw-v4-status-strip{min-height:43px}
+ .vk-fireworks-v4 .fw-v4-multiplier{grid-template-columns:auto auto 1fr;gap:7px;padding:4px 8px}
+ .vk-fireworks-v4 .fw-v4-multiplier strong{font-size:24px}
+ .vk-fireworks-v4 .fw-controls{padding:5px 6px;margin-top:5px;display:grid;grid-template-columns:minmax(0,1fr) minmax(145px,19%);column-gap:7px;align-items:center;grid-template-areas:"title all" "pal all" "hint hint"}
+ .vk-fireworks-v4 .fw-palette-title{grid-area:title;margin:0 0 2px}
+ .vk-fireworks-v4 .fw-palette{grid-area:pal}
+ .vk-fireworks-v4 .fw-type{min-height:44px;padding:4px 3px;gap:3px}
+ .vk-fireworks-v4 .fw-type span{font-size:11px}
+ .vk-fireworks-v4 .fw-icon{width:25px;height:25px;flex-basis:25px}
+ .vk-fireworks-v4 .fw-v4-explode{grid-area:all;min-height:58px;margin:0}
+ .vk-fireworks-v4 .fw-v4-explode strong{font-size:13px}
+ .vk-fireworks-v4 .fw-live-hint{grid-area:hint;margin-top:3px}
+}
+
+
+/* Slim ten-round layout. The sky is the focal point, not status chrome. */
+.vk-fireworks-v4 .fw-hud{grid-template-columns:repeat(3,minmax(0,1fr));min-height:64px;gap:6px}
+.vk-fireworks-v4 .fw-hud .fw-v4-multiplier{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:5px 4px;color:#f8dfae;border:1px solid #e8c77b64;background:linear-gradient(145deg,#1c304b,#15243b);border-radius:11px}
+.vk-fireworks-v4 .fw-hud .fw-v4-multiplier strong{font-variant-numeric:tabular-nums;font-size:clamp(23px,3.8vw,36px);font-weight:800}
+.vk-fireworks-v4 .fw-hud .fw-v4-multiplier small{font-size:10px;color:#bccfda;font-weight:600;line-height:1.1;text-align:center}
+.vk-fireworks-v4 .fw-stage-intro{--intro-ink:#ffe4b1;--intro-edge:#e5b66a;--intro-glow:#a971c8;--intro-surface:#231b44e8;pointer-events:none;position:absolute;z-index:8;top:11%;left:50%;transform:translateX(-50%);display:grid;justify-items:center;gap:3px;width:min(82%,510px);padding:12px 16px 14px;text-align:center;color:var(--intro-ink);background:linear-gradient(145deg,var(--intro-surface),#081226e8);border:2px solid var(--intro-edge);border-radius:20px 20px 13px 13px;box-shadow:0 0 20px color-mix(in srgb,var(--intro-glow) 55%,transparent),inset 0 0 0 3px #ffffff0d;max-width:94%}
+.vk-fireworks-v4 .fw-stage-intro[hidden]{display:none}
+.fw-stage-intro-emblem{font-size:clamp(20px,5vw,32px);line-height:1;color:var(--intro-edge);text-shadow:0 0 12px var(--intro-glow)}
+.fw-stage-intro-name{font:bold clamp(25px,6vw,45px)/1.13 Cinzel,Georgia,serif;letter-spacing:.03em;color:var(--intro-ink);text-shadow:0 2px 3px #000,0 0 10px var(--intro-glow)}
+.fw-stage-intro-round{font:800 11px/1.3 system-ui,sans-serif;color:var(--intro-edge);letter-spacing:.16em}
+.fw-stage-intro[data-theme=fantasy]{--intro-ink:#fff0d8;--intro-edge:#ecc27e;--intro-glow:#e89ae1;--intro-surface:#39264eeb}
+.fw-stage-intro[data-theme=adventure]{--intro-ink:#fff1ce;--intro-edge:#e4bd75;--intro-glow:#8fb568;--intro-surface:#203e2aeb;border-radius:5px}
+.fw-stage-intro[data-theme=adventure] .fw-stage-intro-name{font-family:Georgia,serif;font-variant:small-caps}
+.fw-stage-intro[data-theme=discovery]{--intro-ink:#e2f6fe;--intro-edge:#e0bc79;--intro-glow:#5fc9dc;--intro-surface:#173a4eeb;border-radius:42px}
+.fw-stage-intro[data-theme=discovery] .fw-stage-intro-name{font-family:system-ui,sans-serif;font-weight:800;letter-spacing:.055em}
+.fw-stage-intro[data-theme=frontier]{--intro-ink:#ffe5aa;--intro-edge:#e9b06b;--intro-glow:#c97c4b;--intro-surface:#503026eb;border-radius:3px}
+.fw-stage-intro[data-theme=frontier] .fw-stage-intro-name{font-family:Rockwell,Georgia,serif;font-variant:small-caps}
+.fw-stage-intro[data-theme=finale]{--intro-ink:#fff0c3;--intro-edge:#ffce76;--intro-glow:#8a89ff;--intro-surface:#20234feb;border-radius:28px 28px 10px 10px}
+@media(max-width:700px){.vk-fireworks-v4 .fw-hud{min-height:64px;gap:4px}.vk-fireworks-v4 .fw-hud .fw-v4-multiplier strong{font-size:26px}.fw-stage-intro-round{font-size:10px}}
+@media(max-height:640px) and (orientation:portrait){.vk-fireworks-v4 .fw-hud{min-height:58px}.vk-fireworks-v4 .fw-hud .fw-v4-multiplier strong{font-size:23px}}
+@media(max-height:520px) and (orientation:landscape){.vk-fireworks-v4 .fw-hud{min-height:47px}.vk-fireworks-v4 .fw-hud .fw-v4-multiplier{padding:2px 4px;gap:0}.vk-fireworks-v4 .fw-hud .fw-v4-multiplier strong{font-size:21px}.vk-fireworks-v4 .fw-stage-intro{top:5%;width:min(72%,460px);gap:1px;padding:5px 8px}.fw-stage-intro-name{font-size:clamp(22px,4vw,34px)}.fw-stage-intro-emblem{font-size:18px}}
+
+.vk-fireworks-v4 .fw-result-stats{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(max-width:500px){.vk-fireworks-v4 .fw-result-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* The supplied classic Remixed attraction artwork, restored as a local WebP. No fonts/network
+   dependencies. The playtest designation stays visible beside the logo. */
+.vk-fireworks-v4 .fw-titlebar{gap:8px}
+.vk-fireworks-v4 .fw-brand{min-width:0;flex:1 1 auto;flex-direction:row;align-items:center;gap:9px}
+.vk-fireworks-v4 .fw-title{flex:0 1 134px;min-width:0;line-height:0;margin:0}
+.vk-fireworks-v4 .fw-castle-logo{display:block;width:100%;height:auto;aspect-ratio:1440/605;object-fit:contain;border-radius:5px}
+.vk-fireworks-v4 .fw-brand>.fw-kicker{flex:0 1 135px;font-size:8px;line-height:1.35;letter-spacing:.07em;overflow-wrap:normal}
+.vk-fireworks-v4 .fw-close{flex-shrink:0}
+.vk-fireworks-v4.fw-lobby-open .fw-brand{display:none}
+.vk-fireworks-v4 .fw-lobby-name{width:min(100%,210px);margin:0 auto;text-shadow:none;line-height:0}
+.vk-fireworks-v4 .fw-lobby-crest{padding-top:0;padding-bottom:7px}
+@media(max-width:700px){
+ .vk-fireworks-v4 .fw-titlebar{padding-top:3px;padding-bottom:3px;gap:6px}
+ .vk-fireworks-v4 .fw-brand{gap:5px}
+ .vk-fireworks-v4 .fw-title{flex-basis:130px}
+ .vk-fireworks-v4 .fw-brand>.fw-kicker{flex:0 1 100px;font-size:8px}
+}
+@media(max-width:355px){
+ .vk-fireworks-v4 .fw-title{flex-basis:119px}
+ .vk-fireworks-v4 .fw-brand>.fw-kicker{flex:0 1 80px;font-size:7.5px}
+}
+@media(max-height:520px) and (orientation:landscape){
+ .vk-fireworks-v4 .fw-titlebar{padding:2px 10px}
+ .vk-fireworks-v4 .fw-title{flex-basis:88px}
+ .vk-fireworks-v4 .fw-brand>.fw-kicker{flex-basis:210px}
+ .vk-fireworks-v4 .fw-lobby-name{width:142px}
+}
