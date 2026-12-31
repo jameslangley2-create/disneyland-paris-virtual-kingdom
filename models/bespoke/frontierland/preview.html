@@ -3,6 +3,8 @@
 <canvas id="view"></canvas><header><small>Virtual Kingdom · Bespoke asset preview</small><h1>Fort Comstock</h1><small>Frontierland gateway</small></header><div id="status" role="status">Loading original model…</div><div class="controls"><button id="eye">Eye-level</button><button id="wide">Full gate</button><button id="sign">Sign detail</button><button id="rear">Bridge</button></div>
 <script type="module">
 import {loadGateway} from "./gateway-loader.js";
+import {makeTeaserContext} from "./teaser-context.js";
+const teaser=new URLSearchParams(location.search).get("teaser")==="1";
 const B=BABYLON,canvas=document.querySelector('canvas'),engine=new B.Engine(canvas,true,{preserveDrawingBuffer:true}),scene=new B.Scene(engine);
 const software=/swiftshader|llvmpipe|software/i.test(engine.getGlInfo().renderer||'');if(software)engine.setHardwareScalingLevel(1.35);
 scene.useRightHandedSystem=true;scene.clearColor=new B.Color4(.67,.78,.87,1);
@@ -10,8 +12,8 @@ const camera=new B.ArcRotateCamera('gateway-camera',Math.PI/2,Math.PI/2,20,new B
 const hemi=new B.HemisphericLight('sky',new B.Vector3(.1,1,.1),scene);hemi.intensity=.83;hemi.groundColor.set(.56,.43,.30);
 const sun=new B.DirectionalLight('sun',new B.Vector3(.52,-.80,-.35),scene);sun.position.set(-12,18,10);sun.intensity=1.10;sun.diffuse.set(1,.85,.67);
 const shadow=new B.ShadowGenerator(innerWidth<580||software?512:1024,sun);shadow.usePercentageCloserFiltering=true;shadow.bias=.001;shadow.normalBias=.06;shadow.setDarkness(.18);
-const ground=B.MeshBuilder.CreateGround('approach',{width:70,height:70},scene);const gm=new B.StandardMaterial('earth',scene);gm.diffuseColor.set(.52,.39,.28);gm.specularColor.set(.02,.02,.02);ground.material=gm;ground.receiveShadows=true;
-const views={eye:[[0,1.8,18],[0,4.4,0]],wide:[[-13,6.3,26],[0,4.1,-1]],sign:[[0,6.15,7.8],[0,5.74,.3]],rear:[[9,7.6,-15],[0,3.8,-3]]};
+const ground=B.MeshBuilder.CreateGround('approach',{width:70,height:70},scene);const gm=new B.StandardMaterial('earth',scene);gm.diffuseColor.set(.52,.39,.28);gm.specularColor.set(.02,.02,.02);ground.material=gm;ground.receiveShadows=true;if(teaser){makeTeaserContext(B,scene,ground);document.querySelector('header').style.display='none';document.querySelector('.controls').style.display='none';document.getElementById('status').style.display='none';}
+const views={eye:[teaser?[0,1.86,14.1]:[0,1.8,18],[0,4.4,0]],wide:[[-13,6.3,26],[0,4.1,-1]],sign:[[0,6.15,7.8],[0,5.74,.3]],rear:[[9,7.6,-15],[0,3.8,-3]]};
 function choose(name){let [p,t]=views[name];const f=innerWidth<580?(name==='eye'?1.48:Math.max(1,1.12*innerHeight/innerWidth)):1;camera.setTarget(new B.Vector3(...t));camera.setPosition(new B.Vector3(t[0]+(p[0]-t[0])*f,t[1]+(p[1]-t[1])*f,t[2]+(p[2]-t[2])*f));}
 for(const name of Object.keys(views))document.getElementById(name).onclick=()=>choose(name);choose('eye');
 const status=document.getElementById('status');

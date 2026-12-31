@@ -20,6 +20,7 @@ people, external game models or stock textures are embedded.
   distant red-rock silhouettes, vegetation and lighting are render-only
   and never exported as part of the reusable landmark.
 - `preview.html`: Babylon desktop/mobile orbit viewer. Choose eye-level,
+  Append ?teaser=1 for a clean contextual presentation of the exact same model; only the standalone preview adds original scenic silhouettes and foliage.
   wide, hand-painted sign detail, or raised bridge. Serve from HTTP rather
   than opening a file URL so embedded texture loading works.
 - `gateway-loader.js`: bounded loader for the authored GLB's explicit UVs and
