@@ -328,7 +328,12 @@ function buildOne(scene,parent,descriptor,mat,floorMat,compact){
   if(liberty){
    box('greenDark',C,5.58,z+(north?.24:-.24),4.35,.76,.13);
    sign(d,descriptor.id+'-atlas',0,C,5.58,z+(north?.32:-.32),4.22,.69,north?'north':'south');
-  }else discoveryMarquees.push(addDiscoveryMarquee(scene,d,mat,C,z,north));
+  }else{
+   // Thin upper portal trims attach the new crest to the existing masonry.
+   // They begin at the top of existing columns, well clear of the passage.
+   for(const s of [-1,1]){box('brick',C+s*3.99,5.02,z,.56,.72,.37);box(north?'chestnut':'greenDark',C+s*3.99,5.01,z+(north?.23:-.23),.59,.69,.09);}
+   discoveryMarquees.push(addDiscoveryMarquee(scene,d,mat,C,z,north));
+  }
   // Face sign toward interior as well; light strip under arch.
   sign(d,descriptor.id+'-atlas',0,C,5.58,z+(north?-.24:.24),4.22,.69,north?'south':'north');
   for(let j=-5;j<=5;j++){const angle=Math.PI/2+j*.135;sphere('bulb',C+3.38*Math.cos(angle),3.49+1.60*Math.sin(angle),z+(north?.20:-.20),.057);}
