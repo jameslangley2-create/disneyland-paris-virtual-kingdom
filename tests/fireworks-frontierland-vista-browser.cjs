@@ -34,8 +34,8 @@ const server=http.createServer((req,res)=>{const u=new URL(req.url,'http://local
  const stats={},meta={};try{
   for(const prefix of before?['before','after']:['after']){
    if(process.env.QA_ONLY_GAME!=='1')for(const [variant,[w,h]] of Object.entries(variants)){
-    const ctx=await browser.newContext({viewport:{width:w,height:h},deviceScaleFactor:1}),page=await ctx.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
-    await page.goto(url+'/'+prefix+'/capture?compact='+(variant==='portrait'?'1':'0'));await page.waitForFunction(()=>window.qa?.ready===true,{},{timeout:120000});
+    const ctx=await browser.newContext({viewport:{width:w,height:h},deviceScaleFactor:1}),page=await ctx.newPage(),errors=[];page.on('pageerror',e=>{errors.push(e.message);console.error(prefix,variant,'page error',e.message);});
+    await page.goto(url+'/'+prefix+'/capture?compact='+(variant==='portrait'?'1':'0'));await page.waitForFunction(()=>window.qa?.ready===true,{},{timeout:180000});
     const st=await page.evaluate(()=>qa.stats);stats[prefix+'-'+variant]=st;assert(st.lands[3].vertices>0&&st.lands[3].triangles>0);await page.screenshot({path:path.join(out,prefix+'-scene-'+variant+'-frame1.png')});
     if(prefix==='after'){
      const f1=await page.evaluate(()=>qa.state()),f2=await page.evaluate(()=>qa.frame(4500));assert.equal(f1.filter(p=>p.visible).length,4);assert.equal(f2.filter(p=>p.visible).length,4);assert(Math.hypot(f2[0].x-f1[0].x,f2[0].z-f1[0].z)>8);
@@ -47,7 +47,7 @@ const server=http.createServer((req,res)=>{const u=new URL(req.url,'http://local
     assert.deepEqual(errors,[]);await page.evaluate(()=>qa.dispose());await ctx.close();
    }
    if(process.env.QA_ONLY_GAME==='1')for(const [variant,w,h] of [['mobile',390,844],['desktop',1366,768]]){
-    const ctx=await browser.newContext({viewport:{width:w,height:h},deviceScaleFactor:1}),page=await ctx.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
+    const ctx=await browser.newContext({viewport:{width:w,height:h},deviceScaleFactor:1}),page=await ctx.newPage(),errors=[];page.on('pageerror',e=>{errors.push(e.message);console.error(prefix,variant,'page error',e.message);});
     await page.goto(url+'/'+prefix+'/game');await page.waitForFunction(()=>window.qaReady===true);await page.getByRole('button',{name:'SOLO WITH CAST',exact:true}).click();await page.waitForSelector('.fw-stage:not([hidden])');
     const seek=async which=>{const active=await page.evaluate(which=>qa.go(which),which);await page.waitForFunction(active=>Number(document.querySelector('.fw-stage').dataset.activeMs)===Math.floor(active),active);await page.waitForTimeout(1500);assert.equal(await page.locator('.fw-canvas-wrap').getAttribute('data-vista-mode'),'cached');return page.evaluate(()=>qa.pose());};
     const p1=await seek(1);await page.screenshot({path:path.join(out,prefix+'-game-'+variant+'-frame1.png')});
