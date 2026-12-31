@@ -142,6 +142,7 @@ function makeDoll(B,scene,root,batch,x,z,base,scale,side,style,idx,compact){
  for(const s of [-1,1]){body.relief(trim,s*.13,1.43,.225,[[0,-.12],[s*.14,.01],[s*.04,.13],[-s*.08,.07]],.045);}
  if(style.accessory==="scarf"){box(trim,0,1.35,.245,.13,.25,.045);ell(trim,0,1.50,.20,.18,.072,.10);}
  if(style.accessory==="obi"){box(trim,0,1.02,.245,.59,.18,.06);ell(trim,0,.98,-.22,.36,.18,.14);}
+ if(style.accessory==="lei"){for(let j=0;j<5;j++){const a=j*PI/4;ell(j%2?"rose":"cream",.25*Math.cos(a),1.42-.25*Math.sin(a),.25,.075,.06,.044);}}
  if(style.accessory==="sash")rod(trim,[-.18,1.47,.24],[.16,.94,.24],.06,6);
  if(style.accessory==="pattern"){for(let a=0;a<6;a++){const t=a*TAU/6;diamond(trim,.29*Math.sin(t),1.23,.24*Math.cos(t),.10,.20,t);}}
  // Tiny tactile instruments give specific performers a purpose. The ride
@@ -157,6 +158,8 @@ function makeDoll(B,scene,root,batch,x,z,base,scale,side,style,idx,compact){
  }else if(style.instrument==="drum"){
   cyl("coral",0,1.04,.47,.235,.28,1,14);cyl("cream",0,1.20,.47,.24,.045,1,15);
   for(let j=0;j<8;j++){const a=j*TAU/8;rod("gold",[.22*Math.cos(a),.90,.47+.22*Math.sin(a)],[.24*Math.cos(a+.2),1.18,.47+.24*Math.sin(a+.2)],.022,5);}
+ }else if(style.instrument==="fan"){
+  body.relief(trim,.18,1.34,.42,[[-.24,.02],[-.20,.22],[-.10,.31],[.05,.34],[.18,.29],[.26,.17],[.27,.02],[0,-.17]],.045);rod("wood",[.18,1.16,.45],[.18,1.00,.45],.025,6);for(let j=0;j<5;j++){const a=j*PI/4;rod(shirt,[.18,1.22,.46],[.18+.22*Math.cos(a),1.37+.19*Math.sin(a),.46],.013,4);}
  }
  body.finish();
  const head=node(B,scene,r,"head-"+idx,0,1.57,0),h=batch(head,"doll-head-"+idx);
@@ -178,8 +181,7 @@ function makeDoll(B,scene,root,batch,x,z,base,scale,side,style,idx,compact){
  h.ell("#a76a64",0,.194,.35,.057,.018,.014);
  // Back hair cap stays behind facial features; sculpted separate locks.
  h.ellSmooth(hair,0,.61,-.084,.423,.298,.337);
- h.ellSmooth(hair,-.19,.744,.025,.247,.173,.275);
- h.ellSmooth(hair,.145,.755,.025,.245,.155,.271);
+ if(compact){h.ell(hair,-.19,.744,.025,.247,.173,.275);h.ell(hair,.145,.755,.025,.245,.155,.271);}else{h.ellSmooth(hair,-.19,.744,.025,.247,.173,.275);h.ellSmooth(hair,.145,.755,.025,.245,.155,.271);}
  h.ell(hair,-.332,.533,-.039,.115,.245,.23);
  h.ell(hair,.333,.533,-.039,.115,.245,.23);for(const q of [-1,1])h.ell(hair,q*.19,.86,-.125,.19,.08,.16);
  if(style.hairstyle==="braids"){for(const s of [-1,1]){for(let j=0;j<5;j++)h.ell(hair,s*(.36+.018*j),.37-j*.103,-.026,.10,.085,.096);h.ell(trim,s*.435,-.045,.002,.112,.055,.10);}}
@@ -190,6 +192,10 @@ function makeDoll(B,scene,root,batch,x,z,base,scale,side,style,idx,compact){
  if(style.hat==="straw"){h.cyl("ochre",0,.80,0,.54,.06,1,22);h.cyl("yellow",0,.92,0,.30,.24,.82,20);h.cyl(trim,0,.84,0,.307,.06,1,18);}
  if(style.hat==="bow"){h.ell(trim,0,.85,.056,.07,.06,.065);for(const s of [-1,1])h.ell(trim,s*.14,.855,.044,.15,.09,.065);}
  if(style.hat==="beret"){h.ell(trim,.04,.85,0,.43,.13,.36);h.ell(trim,.04,.97,0,.05,.07,.05);}
+ if(style.hat==="headwrap"){h.lathe(trim,0,.77,0,[[.39,0],[.44,.09],[.37,.18],[.20,.23]],1,.94,compact?12:20,.04,"pattern");h.ell(skirt,-.28,.92,.03,.14,.09,.11);}
+ if(style.hat==="conical"){h.cyl("ochre",0,.83,0,.51,.05,1,16);h.cyl("yellow",0,.95,0,.49,.22,.08,16);}
+ if(style.hat==="bonnet"){h.ell("cream",0,.72,-.18,.46,.27,.26);h.ell(trim,-.32,.65,.035,.08,.14,.09);h.ell(trim,.32,.65,.035,.08,.14,.09);}
+ if(style.hat==="wreath"){for(let j=0;j<5;j++){const a=(j-2)*.34;h.ell(j%2?"rose":"yellow",.39*Math.sin(a),.80+.07*Math.cos(a),.28*Math.cos(a),.09,.075,.06);}}
  h.finish();
  const arms=[];
  for(const s of [-1,1]){const arm=node(B,scene,r,"arm-"+idx+"-"+s,s*.295,1.40,0),a=batch(arm,"doll-arm-"+idx+"-"+s);a.ell(shirt,s*.08,-.08,0,.16,.19,.16);a.rod(shirt,[s*.09,-.10,0],[s*.22,-.30,.02],.112,9);a.ell(trim,s*.245,-.32,.02,.116,.07,.12);a.rod(skin,[s*.24,-.33,.02],[s*.30,-.48,.055],.087,9);a.ell(skin,s*.31,-.52,.08,.105,.122,.091);a.ell(skin,s*.22,-.52,.115,.046,.075,.04);a.finish();arms.push([s,arm]);}
@@ -209,7 +215,8 @@ function dollStyle(theme,i,dress){
  finale:[["ivory","cream","gold"],["cream","ivory","silver"],["ivory","pink","gold"],["cream","lilac","silver"]],
  unloading:[["aqua","cream","gold"],["pink","mint","cream"]]};
  const [shirt,skirt,trim]=pick(sets[theme],i),hair=pick(hairs,i+theme.length);
- return {skin:pick(skins,i+theme.length),hair,shirt,skirt,trim,dress,hairstyle:pick(["braids","bun","short","curls","short","bun"],i),hat:pick(["flower","cap","bow","straw","beret",""],i),accessory:theme==="asia"?"obi":theme==="africa"||theme==="latin-america"?"pattern":theme==="europe"?"scarf":theme==="finale"?"sash":"sash",instrument:theme==="europe"&&i%4===0?"accordion":(theme==="latin-america"||theme==="oceania"||theme==="north-america")&&i%4===1?"guitar":theme==="africa"&&i%4===1?"drum":null,blush:undefined,eye:i%5===0?"#5b7b77":i%4===0?"#6e5a43":"#3b2d28"};
+ const hats={europe:["bonnet","beret","cap","flower","straw",""],asia:["flower","conical","bow","cap","","flower"],africa:["headwrap","straw","cap","flower","headwrap",""],"latin-america":["straw","flower","bow","straw","","flower"],"north-america":["cap","beret","straw","flower","","bow"],oceania:["wreath","flower","bow","wreath","","flower"],finale:["bonnet","flower","bow","cap","wreath","beret"]};
+ return {skin:pick(skins,i+theme.length),hair,shirt,skirt,trim,dress,hairstyle:pick(["braids","bun","short","curls","short","bun"],i),hat:pick(hats[theme]||["flower","cap","bow","straw","beret",""],i),accessory:theme==="asia"?"obi":theme==="africa"||theme==="latin-america"?"pattern":theme==="europe"?"scarf":theme==="oceania"?"lei":"sash",instrument:theme==="europe"&&i%4===0?"accordion":(theme==="latin-america"||theme==="oceania"||theme==="north-america")&&i%4===1?"guitar":theme==="africa"&&i%4===1?"drum":theme==="asia"&&i%4===2?"fan":null,blush:undefined,eye:i%5===0?"#5b7b77":i%4===0?"#6e5a43":"#3b2d28"};
 }
 function archPoints(w,h){const r=w/2,b=-h/2,s=h/2-w/2;return [[-r,b],[r,b],[r,s],...Array.from({length:13},(_,i)=>[r*Math.cos((i+1)*PI/13),s+r*Math.sin((i+1)*PI/13)]),[-r,b]];}
 function petals(g,k,x,y,z,r,yaw=0){for(let j=0;j<6;j++){const a=j*TAU/6;g.ell(k,x+r*.48*Math.cos(a)*Math.cos(yaw),y+r*.48*Math.sin(a),z-r*.48*Math.cos(a)*Math.sin(yaw),r*.44,r*.44,r*.15,yaw);}g.ell("gold",x,y,z,r*.25,r*.25,r*.19,yaw);}
@@ -320,7 +327,7 @@ function drawTheatre(B,scene,root,batch,theme,compact){
  for(const z of [-18.5,18.5]){
   for(const s of [-1,1]){
    g.box(shade(palette[0],.64),s*8.8,3.65,z,10,7.4,.44,0,"shell");
-   const X=s*8.3;g.relief(palette[0],X,2.5,z-.23,[[-4.6,-2.5],[-4.1,.7],[-2.8,1.5],[-1.7,1.1],[-.3,2.6],[1.4,1.42],[2.8,2.2],[4.5,1.6],[4.6,-2.5]],.12,PI);g.relief(palette[1],X+s*.5,4.7,z-.29,[[-2.5,-.24],[-2.2,.44],[-1.1,.66],[-.8,1.18],[.5,1.0],[1,.48],[2.1,.62],[2.5,-.14],[1.2,-.58],[-1.7,-.51]],.09,PI);for(const yy of [1.12,2.22,3.36])flowerSilhouette(g,X+s*.85*Math.sin(yy),yy,z-.37,.52+.15*(yy%1),palette[2]);
+   const X=s*8.3;g.relief(palette[0],X,2.5,z-.23,[[-4.6,-2.5],[-4.1,.7],[-2.8,1.5],[-1.7,1.1],[-.3,2.6],[1.4,1.42],[2.8,2.2],[4.5,1.6],[4.6,-2.5]],.12,PI);g.relief(shade(palette[1],.72),X+s*.5,4.7,z-.29,[[-2.5,-.24],[-2.2,.44],[-1.1,.66],[-.8,1.18],[.5,1.0],[1,.48],[2.1,.62],[2.5,-.14],[1.2,-.58],[-1.7,-.51]],.09,PI);for(const yy of [1.12,2.22,3.36])flowerSilhouette(g,X+s*.85*Math.sin(yy),yy,z-.37,.52+.15*(yy%1),palette[2]);
    g.box(palette[0],s*3.55,2.2,z,.75,4.4,.50);
    g.box("gold",s*3.18,2.1,z+.27,.10,4.18,.11);
    g.box("cream",s*3.75,4.13,z,.90,.25,.64);
@@ -429,7 +436,7 @@ function flowerSilhouette(g,x,y,z,r,colour){
  g.relief(shade(colour,.72),x,y,z,outline,.13);
  g.relief(colour,x,y,z+.075,outline.map(([X,Y])=>[X*.89,Y*.89]),.075);
  for(let j=0;j<5;j++){const a=j*TAU/5;g.rod("cream",[x+.14*r*Math.cos(a),y+.14*r*Math.sin(a),z+.13],[x+.65*r*Math.cos(a),y+.65*r*Math.sin(a),z+.13],.018*r+.009,5);}
- g.ell("gold",x,y,z+.16,r*.22,r*.22,.08,0,"glow");
+ g.ell("gold",x,y,z+.16,r*.22,r*.22,.08);
 }
 function scenicFlowers(B,scene,root,batch,theme,compact){
  const picks=theme==="finale"?["ivory","cream","gold","rose"]:theme==="africa"?["yellow","coral","teal","gold"]:theme==="oceania"?["aqua","coral","pink","yellow"]:["pink","coral","lilac","yellow","aqua"];
@@ -526,12 +533,12 @@ function overheadShow(B,scene,root,batch,theme,compact,motions){
  // Layered theatrical cloud shapes suspend from unobtrusive filaments,
  // completing the sky above the foreground performance stages.
  for(let i=0;i<4;i++){
-  const z=-9+i*7.8,x=(i%2?-1:1)*(2.8+(i%3)*.55),Y=6.32+(i%2)*.62,k=pick(clouds,i);
+  const z=-9+i*7.8,x=(i%2?-1:1)*(4.65+(i%3)*.30),Y=6.66+(i%2)*.37,k=pick(clouds,i);
   const pts=[[-1.65,-.30],[-1.95,.12],[-1.68,.52],[-1.18,.60],[-.96,.94],[-.42,.97],[-.14,.62],[.28,1.04],[.87,.94],[1.11,.52],[1.58,.53],[1.96,.14],[1.67,-.31]];
   g.rod("navy",[x-.68,Y+.55,z],[x-.68,8.05,z],.015,5);
   g.rod("navy",[x+.68,Y+.55,z],[x+.68,8.05,z],.015,5);
   g.relief(shade(k,.73),x,Y,z,pts,.17,PI);
-  g.relief(k,x,Y+.045,z-.11,pts.map(([X,H])=>[X*.88,H*.79]),.11,PI);
+  g.relief(shade(k,.78),x,Y+.045,z-.11,pts.map(([X,H])=>[X*.88,H*.79]),.11,PI);
   const inner=pick(["ivory","gold","rose"],i);
   for(let j=0;j<3;j++){g.star(inner,x+(j-1)*.81,Y+.02,z-.18,.16,6,.58,PI,"glow");}
  }
@@ -546,20 +553,20 @@ function overheadShow(B,scene,root,batch,theme,compact,motions){
  }
  g.finish();
 }
-function distantChorus(B,scene,root,batch,theme,compact,motions){
+function distantChorus(B,scene,root,batch,theme,compact,motions){let total=0;
  // Elevated back-row performers turn the 12 fully articulated foreground
  // dolls into an immersive chorus. These smaller, hand-carved silhouettes
  // share one mesh per material on each gently animated, tiered stage.
  for(const side of [-1,1])for(let j=0;j<3;j++){
   const z=-10.3+j*10.3+(side>0?.64:-.45),r=node(B,scene,root,"chorus-"+side+"-"+j,side*5.87,1.48,z,-side*PI/2);
-  const g=batch(r,"chorus");g.box(shade(theme==="finale"?"cream":"lilac",.85),0,-.63,0,2.62,1.0,.97,0,"pattern");g.box("gold",0,-.10,0,2.71,.22,1.12);g.box(theme==="finale"?"ivory":"lilac",0,.035,0,2.62,.12,1.07,0,"pattern");for(const X of [-.98,0,.98]){g.box("cream",X,-.64,.49,.12,.91,.09);g.star("gold",X,-.47,.55,.16,6,.52);}
-  const count=3;
+  const g=batch(r,"chorus");g.box(shade(theme==="finale"?"cream":"lilac",.85),0,-.63,0,2.62,1.0,.97);g.box("gold",0,-.10,0,2.71,.22,1.12);g.box(theme==="finale"?"ivory":"lilac",0,.035,0,2.62,.12,1.07);for(const X of [-.98,0,.98]){g.box("cream",X,-.64,.49,.12,.91,.09);g.star("gold",X,-.47,.55,.16,6,.52);}
+  const count=compact?2:3;total+=count;
   for(let i=0;i<count;i++){
-   const X=(i-(count-1)/2)*.76,style=dollStyle(theme,3+j*3+i+(side>0?9:0),i%2===0),s=.75,skin=style.skin,hair=style.hair,shirt=style.shirt,skirt=style.skirt,trim=style.trim;
+   const X=(i-(count-1)/2)*(compact?.99:.76),style=dollStyle(theme,3+j*3+i+(side>0?9:0),i%2===0),s=.75,skin=style.skin,hair=style.hair,shirt=style.shirt,skirt=style.skirt,trim=style.trim;
    // Shoes, pleated apparel, tiny sleeves and painted faces, all rendered
    // dimensional from the channel. Primary dolls have detailed joint rigs.
    for(const q of [-1,1])g.ell("black",X+q*.13,.16,.10,.13,.065,.17);
-   if(style.dress){g.lathe(skirt,X,.19,0,[[.26,0],[.33,.08],[.26,.35],[.16,.53]],1,.85,compact?10:16,.045,"pattern");g.lathe(shirt,X,.70,0,[[.16,0],[.20,.15],[.13,.34]],1,.83,12);}
+   if(style.dress){g.lathe(skirt,X,.19,0,[[.26,0],[.33,.08],[.26,.35],[.16,.53]],1,.85,compact?10:16,.045);g.lathe(shirt,X,.70,0,[[.16,0],[.20,.15],[.13,.34]],1,.83,12);}
    else {for(const q of [-1,1])g.cyl(skirt,X+q*.105,.40,0,.10,.52,.85,8);g.lathe(shirt,X,.64,0,[[.19,0],[.21,.18],[.13,.40]],1,.82,12);}
    g.ell(skin,X,1.10,0,.09,.12,.09);
    g.ell(skin,X,1.35,0,.285,.302,.234);g.ell(hair,X,1.49,-.059,.30,.18,.25);
@@ -571,6 +578,7 @@ function distantChorus(B,scene,root,batch,theme,compact,motions){
   }
   g.finish();motions.push({node:r,kind:"chorus",speed:1.5,phase:j*1.25+side});
  }
+ return total;
 }
 
 function finaleCarousel(B,scene,root,batch,side,compact,motions){
@@ -619,12 +627,16 @@ function mountTheatreMural(B,scene,root,chapter){
   for(const side of [-1,1]){
    const mesh=B.MeshBuilder.CreatePlane("small-world-mural-wall-"+side,{width:41.8,height:7.82},scene);mesh.parent=root;mesh.position.set(side*11.22,4.02,0);mesh.rotation.y=-side*PI/2;mesh.material=material;mesh.isPickable=false;mesh.setEnabled(settled&&tex.isReady());meshes.push(mesh);
   }
+  for(const side of [-1,1]){
+   const mesh=B.MeshBuilder.CreatePlane("small-world-mural-end-"+side,{width:7.04,height:7.82},scene);mesh.parent=root;mesh.position.set(side*7.78,4.02,18.05);mesh.rotation.y=0;mesh.material=material;mesh.isPickable=false;
+   const uv=mesh.getVerticesData(B.VertexBuffer.UVKind);for(let i=0;i<uv.length;i+=2)uv[i]=side<0?uv[i]*.25:.75+uv[i]*.25;mesh.setVerticesData(B.VertexBuffer.UVKind,uv,true);mesh.setEnabled(settled&&tex.isReady());meshes.push(mesh);
+  }
  }catch(error){console.warn("Small World mural fallback",error);done(false);}
  return {ready,dispose(){if(dead)return;dead=true;done(false);try{material?.dispose(false,false);}catch{}try{tex?.dispose();}catch{}}};
 }
 
 export function buildSmallWorldChapter(B,scene,batch,chapter,compact){
- const root=node(B,scene,null,"chapter-"+chapter.id),motions=[],dolls=[];let mural;
+ const root=node(B,scene,null,"chapter-"+chapter.id),motions=[],dolls=[];let mural,chorusCount=0;
  try{
   mural=mountTheatreMural(B,scene,root,chapter.id);
   drawTheatre(B,scene,root,batch,chapter.id,compact);
@@ -632,7 +644,7 @@ export function buildSmallWorldChapter(B,scene,batch,chapter,compact){
   overheadShow(B,scene,root,batch,chapter.id,compact,motions);
   focalPassage(B,scene,root,batch,chapter.id,compact,motions);
   for(const side of [-1,1])for(let j=0;j<3;j++)stageScene(B,scene,root,batch,side,-10.4+j*10.4,chapter.id,j,compact,motions);
-  distantChorus(B,scene,root,batch,chapter.id,compact,motions);
+  chorusCount=distantChorus(B,scene,root,batch,chapter.id,compact,motions);
   if(chapter.id==="finale")finaleCarousel(B,scene,root,batch,1,compact,motions);
   let idx=0;for(const side of [-1,1]){
    for(let j=0;j<3;j++){
@@ -647,7 +659,7 @@ export function buildSmallWorldChapter(B,scene,batch,chapter,compact){
    }
   }
  }catch(error){mural?.dispose();root.dispose(false,false);throw error;}
- const meshes=root.getChildMeshes(),waterMesh=meshes.find(m=>m.name==='small-world-theatre-water'),metrics={meshCount:meshes.length,vertices:meshes.reduce((n,m)=>n+(m.getTotalVertices?.()||0),0),dolls:dolls.length,kinetic:motions.length};
+ const meshes=root.getChildMeshes(),waterMesh=meshes.find(m=>m.name==='small-world-theatre-water'),metrics={meshCount:meshes.length,vertices:meshes.reduce((n,m)=>n+(m.getTotalVertices?.()||0),0),dolls:dolls.length,chorus:chorusCount,totalFigures:dolls.length+chorusCount+(chapter.id==="finale"?(compact?4:6):0),kinetic:motions.length};
  function update(time,reduced=false){
   if(waterMesh)waterMesh.position.z=reduced?0:.065*Math.sin(time*.82);
   for(const d of dolls){const swing=reduced?0:Math.sin(time*1.65+d.phase);d.r.rotation.z=(d.kind==="dance"?.055:.027)*swing;d.r.rotation.y=d.yaw+(reduced?0:.10*Math.sin(time*.89+d.phase));d.r.position.y=d.base+(reduced?0:.025*(1+Math.cos(time*2+d.phase)));d.head.rotation.y=reduced?0:.125*Math.sin(time*1.09+d.phase);d.head.rotation.z=reduced?0:.038*swing;for(const [s,a] of d.arms){a.rotation.z=s*(d.kind==="musician"?-.19:.12)+(reduced?0:s*(d.kind==="musician"?.10:.32)*Math.sin(time*1.7+d.phase+s*.7));a.rotation.x=reduced?0:(d.kind==="musician"?.18:.26)*Math.sin(time*1.4+d.phase+s*.3);}}

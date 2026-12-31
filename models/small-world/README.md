@@ -8,7 +8,7 @@ Visual references:
 - Disneyland Paris fan photo guide: https://www.dein-dlrp.de/en/disneyland-resort-paris/disneyland-park/fantasyland/its-a-small-world.html — pastel design, Paris-specific clock animation.
 - DLP Guide: https://www.dlpguide.com/guidebook/disneyland-park/fantasyland/its-a-small-world/ — pathways, landscaping, globe landmark, boarding location.
 
-All models, painted motifs, typography and renderable surfaces are made from locally authored geometry and procedural textures. The sun/moon clock illustration is an original shape interpretation. No reference image, ride recording or song is embedded. The ride doors are scenic physical thresholds and the queue routes remain walkable.
+All exterior models, painted motifs and typography are made from locally authored geometry and procedural textures. The sun/moon clock illustration is an original shape interpretation. No reference image, ride recording or song is embedded. The ride doors are scenic physical thresholds and the queue routes remain walkable.
 
 ## Shared world layout
 
@@ -54,7 +54,7 @@ One additional **scene on the existing Babylon engine/context**, not another
 WebGL canvas/engine. Only one themed room is resident; the dark tunnel curtain
 covers replacement. Every previous room root and its geometry is disposed
 before the next room builds. Shared vertex-color materials remain across
-chapters, no imported textures, no real-time shadows; the original park stays
+chapters, one compact original scenic wall texture plus one shared procedural pattern, no real-time shadows; the original park stays
 idle until the boat ride exits. Geometry is material-batched with compact
 profiles for touch/iPhone/low-capability devices. Actual rendered performance
 should still be verified on physical Safari hardware.
@@ -89,3 +89,22 @@ guitars and drums, colour-washed lighting, moving reflected water glints, the
 European bridge with an animated miniature red bus, lantern gates, other
 regional overhead passage ornaments, world-celebration balloons and a rotating
 white-and-gold finale carousel provide more dimensional show choreography.
+
+### Scenic art pass
+
+Eight original illustrated theatre murals are packaged as 1024×256 WebP assets
+(approximately 700 KB total). They complement, never replace, the 3D sets.
+Original uncompressed image masters are preserved on the native repository branch
+`small-world-scenic-art-sources`, commit `a4453d40a6d01672e786cdc8dca4d2b09128d7`.
+Each room has 24 modeled performers in compact mode, 28 in the finale, including
+articulated foreground figures and animated rear chorus. Rooms have layered
+stage trim, colored overhead ornaments, procedural moving water reflections,
+regional costumes, illuminated decorations and original landmark-inspired sets.
+Exactly one room's mural texture is resident at a time, and the geometric set
+remains available without the artwork if it fails to load. No ride music,
+extracted theme-park assets or rewards are included.
+
+NullEngine regression: nine chapters, 227 seconds, compact peak 126,319 vertices
+/ 103 meshes; desktop 265,201 / 143; complete disposal and replay. Browser
+fixture tests assert two or fewer active textures and less than 2.1 MiB of
+estimated texture residency. Physical iPhone Safari testing remains necessary.

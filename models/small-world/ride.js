@@ -1,5 +1,5 @@
-import {SMALL_WORLD_CHAPTERS,SMALL_WORLD_DURATION,sampleSmallWorld} from "./ride-layout.js?v=sw3";
-import {createSmallWorldMaterials,createBatchFactory,buildSmallWorldChapter,buildSmallWorldBoat,smallWorldMuralURL} from "./ride-scenery.js?v=sw4";
+import {SMALL_WORLD_CHAPTERS,SMALL_WORLD_DURATION,sampleSmallWorld} from "./ride-layout.js?v=sw5";
+import {createSmallWorldMaterials,createBatchFactory,buildSmallWorldChapter,buildSmallWorldBoat,smallWorldMuralURL} from "./ride-scenery.js?v=sw5";
 export {SMALL_WORLD_CHAPTERS,SMALL_WORLD_DURATION,sampleSmallWorld};
 
 // One independent scene in the SAME engine/context as the park. No second
@@ -61,8 +61,8 @@ export function createSmallWorldRide(engine,{compact=false,reducedMotion=false,B
     look+=(targetLook-look)*Math.min(1,d*8);
     return place();
    },
-   lookBy(delta){if(disposed||!Number.isFinite(delta))return;targetLook=Math.max(-.65,Math.min(.65,targetLook+delta));},
-   lookAt(offset){if(disposed||!Number.isFinite(offset))return;targetLook=Math.max(-.65,Math.min(.65,offset));},
+   lookBy(delta){if(disposed||!Number.isFinite(delta))return;targetLook=Math.max(-1.15,Math.min(1.15,targetLook+delta));},
+   lookAt(offset){if(disposed||!Number.isFinite(offset))return;targetLook=Math.max(-1.15,Math.min(1.15,offset));},
    render(){if(!disposed)scene.render();},
    dispose(){if(disposed)return;disposed=true;nextBackdrop=null;room?.dispose();room=null;scene.dispose();}
   };

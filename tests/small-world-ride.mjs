@@ -24,7 +24,7 @@ for(const compact of [true,false,true]){
   const m=ride.chapterMetrics;
   assert.equal(ride.scene.transformNodes.filter(n=>n.name.startsWith('sw-chapter-')).length,1);
   peakVertices=Math.max(peakVertices,m.vertices);peakMeshes=Math.max(peakMeshes,m.meshCount);
-  assert(m.vertices<(compact?138000:280000),m.vertices);assert(m.dolls>=12);assert(m.meshCount<(compact?115:155));
+  assert(m.vertices<(compact?130000:280000),m.vertices);assert(m.dolls>=12&&m.totalFigures>=24);assert(m.meshCount<(compact?115:155));
   for(const mesh of ride.scene.meshes){
    const xyz=mesh.getVerticesData(B.VertexBuffer.PositionKind),norm=mesh.getVerticesData(B.VertexBuffer.NormalKind),cs=mesh.getVerticesData(B.VertexBuffer.ColorKind),ix=mesh.getIndices();
    assert(xyz.every(Number.isFinite)&&norm.every(Number.isFinite)&&cs.every(Number.isFinite));

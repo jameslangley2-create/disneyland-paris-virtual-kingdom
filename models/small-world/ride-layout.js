@@ -12,6 +12,7 @@ export const SMALL_WORLD_CHAPTERS=Object.freeze([
  {id:"unloading",title:"Au revoir · See you again",subtitle:"Welcome back to Fantasyland",duration:12,look:0,curve:.05}
 ].map(Object.freeze));
 export const SMALL_WORLD_DURATION=SMALL_WORLD_CHAPTERS.reduce((sum,c)=>sum+c.duration,0);
+const TAU=Math.PI*2;
 const clamp=(x,min,max)=>Math.max(min,Math.min(max,x));
 const smooth=x=>{x=clamp(x,0,1);return x*x*(3-2*x);};
 export function sampleSmallWorld(elapsed,{reducedMotion=false,lookOffset=0}={}){
@@ -24,8 +25,8 @@ export function sampleSmallWorld(elapsed,{reducedMotion=false,lookOffset=0}={}){
  const travel=(index===0||index===SMALL_WORLD_CHAPTERS.length-1)?smooth(p):p;
  const x=chapter.curve*Math.sin(travel*Math.PI*2),z=-15.5+31*travel;
  const tangent=Math.atan2(chapter.curve*Math.PI*2*Math.cos(travel*Math.PI*2),31);
- const autoLook=reducedMotion?0:Math.sign(chapter.look)*.63*Math.sin(Math.PI*travel)*Math.cos(travel*Math.PI*.70);
- const look=tangent+autoLook+clamp(lookOffset,-.65,.65);
+ const autoLook=reducedMotion?0:Math.sign(chapter.look)*.98*Math.sin(Math.PI*travel)*Math.cos(travel*Math.PI*.70)+(chapter.id==="finale"?.60*Math.sin(TAU*travel):0);
+ const look=tangent+autoLook+clamp(lookOffset,-1.15,1.15);
  const bob=reducedMotion?0:.018*Math.sin(e*1.4);
  // A curtain hides the one-room-at-a-time replacement. The boat's
  // motion is continuous across the dark passage; no extra loading screen.
