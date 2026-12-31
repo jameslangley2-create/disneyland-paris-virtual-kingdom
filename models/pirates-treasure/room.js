@@ -14,6 +14,13 @@ export function buildPiratesTreasureRoom(scene,{onChest=()=>{},onExit=()=>{}}={}
  const cavern=mat("cavern-shell","#8b8e89",.095,.048);
  const wood=mat("chest-wood","#905b38",.12,.02),woodLight=mat("mahogany","#bb8153",.13,.02),dark=mat("timber","#493225",.08,.03),gold=mat("gilded-brass","#c9a267",.38,.065),goldLight=mat("gilt-highlight","#e6c77b",.51,.075),black=mat("iron","#293235",.26,.015),blue=mat("galleon","#305064",.12,.04),hull=mat("hull","#6a4933",.13,.04),sail=mat("sail","#cbbb9b",.06,.035),rope=mat("hemp","#b59b71",.055,.025),water=mat("lagoon","#a8d4d0",.58,.14),amber=mat("lantern-glow","#f6b66c",.20,.79),cyan=mat("waterglow","#2b8392",.32,.45),red=mat("banner","#7b3231",.055,.035),velvet=mat("chest-lining","#642821",.05,.055),gemTeal=mat("treasure-turquoise","#219ca8",.61,.12),gemRuby=mat("treasure-ruby","#9f344d",.61,.10),windowGlow=mat("stern-luminous-glass","#d59a5c",.24,.43);
  function texture(name,w,h,draw){const scale=compact?Math.min(1,320/Math.max(w,h)):1,W=Math.max(16,Math.round(w*scale)),H=Math.max(16,Math.round(h*scale)),t=new B.DynamicTexture("pirate-"+name,{width:W,height:H},scene,true);const c=t.getContext();c.save();c.scale(W/w,H/h);draw(c,w,h);c.restore();t.update();t.anisotropicFilteringLevel=compact?1:4;ownedTextures.push(t);return t;}
+ const coinTex=texture("doubloon-stamped-relief",128,128,(c,w,h)=>{
+  const X=w/2,Y=h/2,rr=w*.46,g=c.createRadialGradient(X-w*.18,Y-h*.18,1,X,Y,rr);g.addColorStop(0,"#f5dfa3");g.addColorStop(.66,"#d6b36a");g.addColorStop(1,"#a77a37");c.fillStyle=g;c.fillRect(0,0,w,h);
+  for(const [r,th,col] of [[rr,2.0,"#a37d3f"],[rr*.91,1.2,"#f4dfa5"],[rr*.76,1.6,"#af8849"]]){c.beginPath();c.arc(X,Y,r,0,TAU);c.lineWidth=th;c.strokeStyle=col;c.stroke();}
+  for(let j=0;j<24;j++){const a=j*TAU/24;c.beginPath();c.moveTo(X+Math.sin(a)*rr*.79,Y+Math.cos(a)*rr*.79);c.lineTo(X+Math.sin(a)*rr*.89,Y+Math.cos(a)*rr*.89);c.strokeStyle="#b58b40";c.lineWidth=1.1;c.stroke();}
+  c.beginPath();for(let i=0;i<8;i++){const a=i*TAU/8,r=rr*(i%2?.18:.58);i?c.lineTo(X+Math.sin(a)*r,Y+Math.cos(a)*r):c.moveTo(X+Math.sin(a)*r,Y+Math.cos(a)*r);}c.closePath();c.fillStyle="#edcf85";c.fill();c.strokeStyle="#a27a3a";c.lineWidth=1.3;c.stroke();
+ });
+ const coinMat=mat("struck-doubloon","#f1cf82",.48,.075);coinMat.diffuseTexture=coinTex;coinMat.specularPower=84;
  const maps=createPiratesSurfaceMaps(scene,{compact,track:t=>ownedTextures.push(t)});
  // The grey-blue mineral atlas is shared with the sculpted cavern. Aged
  // oak, rubbed brass and canvas avoid the old uniformly saturated orange.
@@ -148,7 +155,7 @@ export function buildPiratesTreasureRoom(scene,{onChest=()=>{},onExit=()=>{}}={}
  const exitPick=box("pirates-exit-trigger",0,2.5,13.45,4.9,5,.15,mat("exit-pick","#ffffff",0),root,false);exitPick.visibility=0;exitPick.isPickable=true;exitPick.actionManager=new B.ActionManager(scene);exitPick.actionManager.registerAction(new B.ExecuteCodeAction(B.ActionManager.OnPickTrigger,onExit));
  // Ship stern in the lagoon, detailed tiered hull planking, balustrades,
  // warm captain's windows, gold scrollwork and torn cloth.
- const ship=new B.TransformNode("pirate-galleon",scene);ship.parent=root;ship.position.set(4.6,-.63,-17.65);ship.rotation.y=-.98;
+ const ship=new B.TransformNode("pirate-galleon",scene);ship.parent=root;ship.position.set(4.6,-.77,-17.65);ship.rotation.y=-.98;
  // Continuous wooden hull planked into genuine strakes, including a
  // closed transom and deck. The damp dark oak hull now supports the stern
  // architecture rather than looking like a group of floating shelves.
@@ -255,10 +262,18 @@ export function buildPiratesTreasureRoom(scene,{onChest=()=>{},onExit=()=>{}}={}
   for(const [y,r] of [[.17,.49],[.46,.56],[.91,.56],[1.20,.49]]){const hoop=torus("cask-riveted-iron-hoop",x,y*scale,z,r*2*scale,.061*scale,black);hoop.rotation.x=0;}
   for(let j=0;j<n;j++){const a=j*TAU/n;const pts=profile.map(([y,r])=>[x+(r+.008)*scale*Math.cos(a),y*scale,z+(r+.008)*scale*Math.sin(a)]);tube("cask-stave-seam",pts,.014*scale,dark);}
  }
+ // Weathered shore outcrops deliberately top out below the existing
+ // flagstone disk: grouped scenic casks/crates no longer float over water.
+ for(const side of [-1,1]){
+  for(const [x,z,w,d] of [[14.05,3.1,1.62,1.2],[14.30,.4,1.35,1.18],[14.50,-3.2,1.26,1.10]])rockAt(side*x,-.42,z,w,.43,d,rock[2]);
+  rockAt(side*15.25,-.28,1.6,1.12,.43,.80,rock[0]);
+  for(let j=0,N=compact?13:19;j<N;j++){const angle=j*2.399,rr=.54*Math.sqrt((j+.4)/N),X=side*(15.20+Math.cos(angle)*rr),Z=1.6+Math.sin(angle)*rr*.7;const p=cyl("shore-treasure-doubloon",X,.165+(j%4)*.034,Z,.032,.17,.17,coinMat,10);p.rotation.x=.04*Math.sin(j*2);}
+ }
+ rockAt(14.6,-.43,-5.6,1.22,.44,1.18,rock[1]);
  for(const s of [-1,1]){
   barrel(s*13.4,3.1,1.15);barrel(s*14,-3.2,.78);
   box("treasure-crate",s*13.7,.43,.4,1.26,.86,1.3,woodLight);for(const x of [-.49,.49])box("crate-band",s*13.7+x,.44,1.08,.10,.89,.06,dark);
-  for(let i=0;i<24;i++)cyl("coin",s*(13.3+rng()*.95),.04+rng()*.08,1.2+rng()*1.5,.045,.18,.18,goldLight,10);
+  for(let i=0;i<24;i++)cyl("coin",s*(13.3+rng()*.95),.04+rng()*.08,1.2+rng()*1.5,.045,.18,.18,coinMat,10);
   lantern(s*13.7,.9,.4,root,.82);
  }
  const anchorX=14.5,anchorZ=-5.6;
@@ -334,8 +349,8 @@ export function buildPiratesTreasureRoom(scene,{onChest=()=>{},onExit=()=>{}}={}
    // The entire doubloon bed is purely cosmetic and identical in each
    // actor. It is only visible after the existing successful chest action.
    const coins=compact?34:48;
-   for(let j=0;j<coins;j++){const a=j*2.399,r=.75*Math.sqrt((j+.9)/coins),X=Math.cos(a)*r*1.24,Z=Math.sin(a)*r*.73,Y=.028+(j%5)*.036;const co=cyl("chest-gold-coin",X,Y,Z,.042,.164+(j%3)*.019,.164+(j%3)*.019,j%4?goldLight:gold,10,lootRoot,false);co.rotation.set(Math.sin(a)*.13,0,Math.cos(a)*.12);}
-   for(const [X,Z,H] of [[-.55,-.27,3],[.51,.27,4],[-.18,.25,3]])for(let i=0;i<H;i++)cyl("chest-doubloon-stack",X,.038+i*.04,Z,.035,.21,.21,i%2?gold:goldLight,12,lootRoot,false);
+   for(let j=0;j<coins;j++){const a=j*2.399,r=.75*Math.sqrt((j+.9)/coins),X=Math.cos(a)*r*1.24,Z=Math.sin(a)*r*.73,Y=.028+(j%5)*.036;const co=cyl("chest-gold-coin",X,Y,Z,.042,.164+(j%3)*.019,.164+(j%3)*.019,coinMat,10,lootRoot,false);co.rotation.set(Math.sin(a)*.13,0,Math.cos(a)*.12);}
+   for(const [X,Z,H] of [[-.55,-.27,3],[.51,.27,4],[-.18,.25,3]])for(let i=0;i<H;i++)cyl("chest-doubloon-stack",X,.038+i*.04,Z,.035,.21,.21,coinMat,12,lootRoot,false);
    for(const [X,Y,Z,R,m] of [[.31,.20,-.10,.16,gemTeal],[-.39,.14,.15,.13,gemRuby],[.04,.19,.27,.11,gemTeal]]){const gem=add(M.CreatePolyhedron("chest-treasure-jewel",{type:1,size:R},scene),X,Y,Z,m,lootRoot,false);gem.scaling.set(.86,1.1,.86);gem.rotation.y=R*12;}
    lootRoot.setEnabled(false);
    const hit=box("chest-click-target",0,1.24,0,2.72,2.50,1.90,black,actor,false);

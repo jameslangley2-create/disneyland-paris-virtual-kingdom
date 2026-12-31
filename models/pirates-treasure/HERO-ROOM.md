@@ -6,7 +6,7 @@ selection hitboxes, base and hinge pivots, animations, exit trigger and
 return/entry rules are retained. All five identical animated treasure beds
 are presentation only; no key, reward, chest-selection or account rules
 were changed. The new vessel is shifted 0.55m farther out into the lagoon
-to keep its entire low hull outside the playable island.
+to keep its entire low hull outside the playable island, and lowered 0.14m to sit naturally at water level. Low scenic shelves support casks and crates; the stamped decorative doubloons remain purely cosmetic.
 
 ## Art and performance
 - A continuous twenty-layer sculpted damp cavern vault and ribs with closed
@@ -28,9 +28,9 @@ to keep its entire low hull outside the playable island.
 Deterministic geometry totals (NullEngine with real Babylon):
 | | Before (both profiles) | Compact refreshed | Desktop refreshed |
 |---|---:|---:|---:|
-| Child meshes | 292 | 237 | 245 |
-| Vertices | 114,677 | 103,597 | 127,872 |
-| Triangles | 135,352 | 113,280 | 149,680 |
+| Child meshes | 292 | 241 | 249 |
+| Vertices | 114,677 | 105,333 | 130,160 |
+| Triangles | 135,352 | 114,500 | 151,380 |
 
 Tests: `tests/pirates-hero-room.mjs` (two repeated lifetimes per profile,
 exact five original picks/poses, geometry and collision guard, lighting
