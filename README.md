@@ -115,6 +115,8 @@ python -m http.server 8000
 
 Then visit http://localhost:8000.
 
+The live park is unchanged. A separate Main Street graphics demo is available at http://localhost:8000/gfx-demo.html or http://localhost:8000/?gfxDemo=1. See [gfx-demo/README.md](./gfx-demo/README.md).
+
 ## Deploy with GitHub Pages
 
 1. Open repository Settings → Pages.
