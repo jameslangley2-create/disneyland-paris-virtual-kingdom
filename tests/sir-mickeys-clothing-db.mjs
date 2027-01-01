@@ -24,7 +24,7 @@ const folder=new URL('../supabase/migrations/',import.meta.url);
 const files=(await readdir(folder)).filter(f=>f.endsWith('.sql')).sort();
 const find=suffix=>{const f=files.find(n=>n.endsWith(suffix));assert(f,suffix);return f;};
 const apply=async f=>db.exec(await readFile(new URL(f,folder),'utf8'));
-for(const f of files.filter(n=>!/_avatar_face_presets\.sql$|_sir_mickeys_clothing\.sql$|_sir_mickeys_social_room\.sql$/.test(n)))await apply(f);
+for(const f of files.filter(n=>n<find('_sir_mickeys_clothing.sql')&&!/_avatar_face_presets\.sql$/.test(n)))await apply(f);
 const first=async(sql,args=[])=> (await db.query(sql,args)).rows[0];
 const rpc=async(fn,args=[])=> (await first('select public.'+fn+'('+args.map((_,i)=>'$'+(i+1)).join(',')+') as value',args)).value;
 const impersonate=async(user,role='authenticated',anonymous=false)=>{await db.exec('reset role;set role '+role);await db.query("select set_config('request.jwt.claim.sub',$1,false),set_config('request.jwt.claim.is_anonymous',$2,false)",[user,String(anonymous)]);};
@@ -35,9 +35,9 @@ const expected=[
  ['sir-mickeys-royal-coat','outfitStyle','fantasy royal coat',220,'#294d72'],
  ['sir-mickeys-royal-trousers','bottoms','fantasy ivory trousers',120,'#e8dbc0'],
  ['sir-mickeys-royal-circlet','hat','fantasy royal circlet',145,null],
- ['sir-mickeys-sorcerer-tunic','outfitStyle','fantasy sorcerer tunic',210,'#33315f'],
- ['sir-mickeys-sorcerer-trousers','bottoms','fantasy indigo trousers',120,'#303b68'],
- ['sir-mickeys-sorcerer-hat','hat','fantasy pointed hat',145,null],
+ ['sir-mickeys-sorcerer-tunic','outfitStyle','fantasy sorcerer tunic',210,'#b02132'],
+ ['sir-mickeys-sorcerer-trousers','bottoms','fantasy indigo trousers',120,'#303b4a'],
+ ['sir-mickeys-sorcerer-hat','hat','fantasy pointed hat',500,null],
  ['sir-mickeys-knight-tabard','outfitStyle','fantasy knight tabard',195,'#8e293e'],
  ['sir-mickeys-knight-trousers','bottoms','fantasy charcoal trousers',125,'#454551'],
  ['sir-mickeys-knight-helm','hat','fantasy knight helm',135,null],
@@ -60,6 +60,16 @@ try {
  await apply(find('_avatar_face_presets.sql'));await apply(find('_sir_mickeys_clothing.sql'));await apply(find('_sir_mickeys_social_room.sql'));
  assert.deepEqual(await first('select * from vk_private.profiles where user_id=$1',[A]),priorProfile);
  assert.deepEqual((await db.query("select * from vk_private.clothing_catalog where id not like 'sir-mickeys-%' order by id")).rows,priorRows);
+ for(const f of files.filter(n=>n>find('_sir_mickeys_social_room.sql')&&n<find('_sorcerer_costume_refresh.sql')))await apply(f);
+
+ // An owner who bought at the old price is grandfathered: no debit,
+ // loss of ownership, or forced profile rewrite by the migration.
+ await db.query('update vk_private.profiles set coins=145 where user_id=$1',[C]);
+ await impersonate(C);let oldHat=await buy('sir-mickeys-sorcerer-hat');assert.equal(oldHat.status,'purchased');assert.equal(oldHat.profile.coins,0);
+ await save({...oldHat.profile.avatar,hat:'fantasy pointed hat'});await db.exec('reset role');const previousHatOwner=await first('select * from vk_private.profiles where user_id=$1',[C]);
+ await apply(find('_sorcerer_costume_refresh.sql'));assert.deepEqual(await first('select * from vk_private.profiles where user_id=$1',[C]),previousHatOwner);
+ await impersonate(C);const already=await buy('sir-mickeys-sorcerer-hat');assert.equal(already.status,'owned');assert.equal(already.profile.coins,0);assert.equal(already.profile.avatar.hat,'fantasy pointed hat');
+ await db.exec('reset role');await db.query('update vk_private.profiles set coins=499 where user_id=$1',[B]);await impersonate(B);const insufficient=await buy('sir-mickeys-sorcerer-hat');assert.notEqual(insufficient.status,'purchased');assert.equal((await rpc('vk_get_profile')).coins,499);await db.exec('reset role');
  for(const [id,slot,style,price,color] of expected)assert.deepEqual(await first('select id,slot,style,price,color,kit from vk_private.clothing_catalog where id=$1',[id]),{id,slot,style,price,color,kit:null});
  // Unowned premium clothes cannot be equipped even by submitting the raw style/color.
  await impersonate(B);let b=await rpc('vk_get_profile');const denied=await save({...b.avatar,face:'heart',hat:'fantasy pointed hat',outfitStyle:'fantasy royal coat',outfit:'#294d72',bottoms:'fantasy ivory trousers',trousers:'#e8dbc0'});

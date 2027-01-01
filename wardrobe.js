@@ -1,4 +1,4 @@
-import {SIR_MICKEYS_ITEMS} from "./models/sir-mickeys/catalogue.js?v=1";
+import {SIR_MICKEYS_ITEMS} from "./models/sir-mickeys/catalogue.js?v=outfit-knight-0049";
 // Slot, mesh style, label, coin price and optional fabric colour.
 // A zero price denotes a quest item, never a free shop purchase.
 export const clothing={

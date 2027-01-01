@@ -24,9 +24,9 @@ import {buildDisneyCoRoom} from "./models/disney-co/room.js?v=1";
 import {disneyCoRoom,disneyCoSpawn,disneyCoReturn,nearDisneyCoEntry,nearDisneyCoExit,disneyCoKeeper,disneyCoBlocks,drawDisneyCoMap} from "./models/disney-co/layout.js?v=1";
 import {buildSirMickeysExterior} from "./models/sir-mickeys/exterior.js?v=1";
 import {buildSirMickeysRoom} from "./models/sir-mickeys/room.js?v=1";
-import {sirMickeysRoom,sirMickeysSpawn,sirMickeysReturn,nearSirMickeysEntry,nearSirMickeysExit,sirMickeysAttendant,sirMickeysBlocks,drawSirMickeysMap,sirMickeysExterior} from "./models/sir-mickeys/layout.js?v=1";
-import {isFantasyTallHat} from "./models/sir-mickeys/catalogue.js?v=1";
-import {buildTrackedSirMickeysGuide,releaseTrackedSirMickeysGuide} from "./models/sir-mickeys/guide-lifecycle.js?v=1";
+import {sirMickeysRoom,sirMickeysSpawn,sirMickeysReturn,nearSirMickeysEntry,nearSirMickeysExit,sirMickeysAttendant,sirMickeysBlocks,drawSirMickeysMap,sirMickeysExterior} from "./models/sir-mickeys/layout.js?v=outfit-knight-0049";
+import {isFantasyTallHat} from "./models/sir-mickeys/catalogue.js?v=outfit-knight-0049";
+import {buildTrackedSirMickeysGuide,releaseTrackedSirMickeysGuide} from "./models/sir-mickeys/guide-lifecycle.js?v=outfit-knight-0049";
 import {buildZoneTrackedGuide,releaseZoneTrackedGuides} from "./models/park-guides/zone-lifecycle.js?v=staged2";
 import {buildMotorsRoom} from "./models/motors/room.js?v=vintage-display1";
 import {motorsRoom,motorsSpawn,motorsReturn,nearMotorsEntry,nearMotorsExit,motorsAttendant,motorsBlocks,drawMotorsMap} from "./models/motors/layout.js?v=motors1";
@@ -39,7 +39,7 @@ import {buildCastleBoutique} from "./models/castle-boutique/room.js?v=1";
 import {buildBoutiqueEntrance} from "./models/castle-boutique/entrance.js?v=shopfront1";
 import {boutiqueRoom,boutiqueSpawn,boutiqueReturn,nearBoutiqueEntry,nearBoutiqueExit,boutiqueKeeper,boutiqueBlocks,drawBoutiqueMap,nearFireworksStair,atFireworksDoor,fireworksGalleryReturn,nearCastleUpstairs,castleUpstairsReturn} from "./models/castle-boutique/layout.js?v=hall1";
 import {replayScore,FIREWORKS_DURATION} from "./models/fireworks/rules.js?v=legacy";
-import {createCastleFireworksV4} from "./models/fireworks/fireworks-v7.js?v=rooms2";
+import {createCastleFireworksV4} from "./models/fireworks/fireworks-v7.js?v=outfit-knight-0049";
 import {SHOW_WALL_DURATION} from "./models/fireworks/timeline-v4.js?v=vmk6slim";
 import {normalizeProgress,completeProgress} from "./models/fireworks/progression.js?v=piratestreasure1";
 import {castleGalleryRoom,castleGallerySpawn,nearCastleGalleryRearExit,dragonCavernRoom,dragonCavernSpawn,castleGalleryBlocks,castleGalleryFloorY,dragonCavernBlocks,castleGalleryCameraRadius,dragonCavernCameraRadius,drawCastleGalleryMap,drawDragonCavernMap} from "./models/castle/interior-layout.js?v=hall1";
@@ -47,7 +47,7 @@ import {nearbyCastleStory} from "./models/castle/gallery-stories.js?v=1";
 import {castleExteriorReturn,castleTourAction} from "./models/castle/tour-navigation.js?v=hall1";
 import {parkMapBounds,parkMapProjection,mapZoneName,mapHeadingVector} from "./models/park-map.js?v=arrival2";
 import {grantCharacterMaster,characterMasterJournal} from "./models/character-master/quest.js?v=1";
-import {clothing,kits,owned,equip,buyClothing,slots} from "./wardrobe.js?v=vintage1";
+import {clothing,kits,owned,equip,buyClothing,slots} from "./wardrobe.js?v=outfit-knight-0049";
 import {parkBoundaryBlocks,buildParkBoundaryFences} from "./models/main-street/park-boundary.js?v=arrival2";
 import {buildParisCastle} from "./models/castle/castle.js?v=dragon-grotto1";
 import {buildFantasylandForecourt} from "./models/fantasyland/forecourt.js?v=paris-amber1";
@@ -97,9 +97,9 @@ import {buildHotelLobby,buildLobbyEntrance} from "./models/hotel-lobby/lobby.js?
 import {room as lobbyRoom,roomSpawn,lobbyReturn,lobbyEntry,lobbyBlocks,lobbyEntryBlocks,nearLobbyEntry,nearLobbyExit,indoorCameraRadius,drawLobbyMap} from "./models/hotel-lobby/layout.js?v=map2";
 import { finishEsplanade } from "./esplanade-materials.js?v=iosfront1";
 import {getLanyardVisible,setLanyardVisible} from "./models/guest/rigged/actor.js?v=1";
-import {createExplorer,prepareClassic} from "./avatar.js?v=vintage1";
-import {parkNews,recentParkNews,phoebeReleaseDialogue} from "./models/esplanade/park-news.js?v=rides-rail-0048";
-import {pavilionClock,newsPoster,standards} from "./models/esplanade/details.js?v=rides-rail-0048";
+import {createExplorer,prepareClassic} from "./avatar.js?v=outfit-knight-0049";
+import {parkNews,recentParkNews,phoebeReleaseDialogue} from "./models/esplanade/park-news.js?v=outfit-knight-0049";
+import {pavilionClock,newsPoster,standards} from "./models/esplanade/details.js?v=outfit-knight-0049";
 import {amongFlowers} from "./models/esplanade/court.js";
 import {buildAdvertisingBoards,advertisingBlocks,advertisingCameraRadius} from "./models/esplanade/advertising.js?v=remixed-0036";
 import {buildFountain,fountainRadius} from "./models/esplanade/fontaine.js?v=qol-0041";
@@ -125,23 +125,23 @@ import {onlineConfig} from "./online/config.js?v=social-profile1";
 import {createAccountController} from "./online/account.js?v=treasure-hunt1";
 import {settleRideReceipt} from "./online/ride-reward-client.js?v=1";
 import {localGuestPreviewAllowed,canEnterPark,entryGateView} from "./online/entry-gate.js?v=1";
-import {createSocialPresence,socialZone} from "./online/social-presence.js?v=rooms2";
+import {createSocialPresence,socialZone} from "./online/social-presence.js?v=outfit-knight-0049";
 import {buildHiddenMickeyMarkers} from "./models/hidden-mickey/markers.js?v=1";
 import {createHiddenMickeyPractice} from "./models/hidden-mickey/protocol.js?v=1";
 import {createHiddenMickeyCamera} from "./ui/hidden-mickey-camera.js?v=1";
-import {roomForWorld,socialGroundY} from "./online/social-rooms.js?v=rooms2";
-import {createPeerAvatar,normalizePeerAppearance} from "./online/peer-avatar.js?v=vintage1-sir1";
+import {roomForWorld,socialGroundY} from "./online/social-rooms.js?v=outfit-knight-0049";
+import {createPeerAvatar,normalizePeerAppearance} from "./online/peer-avatar.js?v=outfit-knight-0049";
 import {createFireworksPortraitCache} from "./models/fireworks/portrait-cache-v6.js?v=remixed-0036";
-import {createSocialUI} from "./online/social-ui.js?v=hidden-mickey-2019-v1";
-import {fetchPublicCharacter} from "./online/public-profile.js?v=pin-retirement1";
-import {createCharacterProfile} from "./ui/character-profile.js?v=vintage1";
+import {createSocialUI} from "./online/social-ui.js?v=outfit-knight-0049";
+import {fetchPublicCharacter} from "./online/public-profile.js?v=outfit-knight-0049";
+import {createCharacterProfile} from "./ui/character-profile.js?v=outfit-knight-0049";
 import {FACE_PRESET_IDS,FACE_PRESET_LABELS,normalizeFacePreset} from "./models/guest/face-presets.js?v=1";
 import {createFacePresetPicker} from "./ui/face-preset-picker.js?v=1";
-import {renderShopCatalogue} from "./ui/emporium-shop.js?v=motors1";
-import {catalogueFor,shopForGuide,outdoorShopPoints,defaultShopTab} from "./ui/shop-catalogue.js?v=arcade-walkthrough1";
+import {renderShopCatalogue} from "./ui/emporium-shop.js?v=outfit-knight-0049";
+import {catalogueFor,shopForGuide,outdoorShopPoints,defaultShopTab} from "./ui/shop-catalogue.js?v=outfit-knight-0049";
 import {activePinIds,isRetiredPin} from "./models/pins/buyable-collection.js?v=pin-retirement1";
-import {pinById,pinArtwork} from "./models/pins/catalogue.js?v=hidden-mickey-2019-v1";
-import {createPinbook} from "./ui/pinbook.js?v=hidden-mickey-2019-v1";
+import {pinById,pinArtwork} from "./models/pins/catalogue.js?v=outfit-knight-0049";
+import {createPinbook} from "./ui/pinbook.js?v=outfit-knight-0049";
 import {normalizeProfile,applyAccountEconomy,createOperationQueue} from "./online/progress.js?v=favpins1";
 import {createMeetGreets,greetingIds} from "./models/meet-greets/meet-greets.js?v=neckseams1";
 import {meetHandlers,meetQueues} from "./models/meet-greets/queues.js?v=parismeets1";
@@ -173,7 +173,7 @@ if(useGuest||avatarLab==="1"){
   let timer;
   try{
     const mod=await Promise.race([
-      useGuest?import("./models/guest/stylised.js?v=vintage1")
+      useGuest?import("./models/guest/stylised.js?v=outfit-knight-0049")
               :import("./experiments/anatomical-avatar/anatomical.js"),
       new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error("Avatar loading timed out")),6000);})
     ]);
@@ -1892,7 +1892,7 @@ async function openJungle(){
   const onOpen=()=>{releaseAllControls();jumpQueued=false;heading=null;verticalVelocity=0;multiplayer?.update({visible:false});el("game-shell").classList.add("jungle-open");};
   const onClose=()=>{el("game-shell").classList.remove("jungle-open");releaseAllControls();canvas.focus({preventScroll:true});};
   if(mode?.enabled){
-   const {createJungleCruiseV2}=await import("./models/jungle-cruise/live-v2.js?v=treasure-hunt1");
+   const {createJungleCruiseV2}=await import("./models/jungle-cruise/live-v2.js?v=outfit-knight-0049");
    if(!canPlayJungle())return;
    if(!jungleV2UI)jungleV2UI=createJungleCruiseV2({host:el("game-shell"),ranked:()=>onlineMode,
     appearance:()=>({...state.avatar,lanyardVisible:getLanyardVisible()}),studio:()=>studio,quality:()=>(safeGraphics()||window.matchMedia?.("(pointer:coarse)")?.matches)?0.65:1,

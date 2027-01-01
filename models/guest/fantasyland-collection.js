@@ -2,7 +2,8 @@
 // three separate wardrobe slots each. Reuse the animated guest's existing
 // torso, limb rig, head anchor and skin/hand materials. No image downloads,
 // costume-model dependencies, or permanent extra geometry on unowned looks.
-import {FANTASY_TOPS,FANTASY_BOTTOMS,isFantasyHat} from "../sir-mickeys/catalogue.js";
+import {FANTASY_TOPS,FANTASY_BOTTOMS,isFantasyHat} from "../sir-mickeys/catalogue.js?v=outfit-knight-0049";
+import {makeSorcererHat,makeSorcererRobe} from "./sorcerer-costume.js?v=outfit-knight-0049";
 const TAU=Math.PI*2,clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),lerp=(a,b,t)=>a+(b-a)*t;
 const smooth=x=>x<=0?0:x>=1?1:x*x*(3-2*x),bell=(x,r)=>Math.exp(-x*x/(r*r));
 function femalePattern(x,y,z){
@@ -28,21 +29,21 @@ export function createFantasyCollection(api){
    const x=Math.max(.001,rx)*Math.cos(ang)+cx,z=Math.max(.001,rz)*Math.sin(ang)+cz;return detail?detail(x,y,z,ang,rx,rz):[x,y,z];
   },material,parent);
  };
- const host=node("fantasy-costume-host",torsoRig,0,0,0),groups=new Map(),palette=new Map(),changed=new Map();
- let skirtRig=null,skirtRest=null,skirtBlend=-1,activeBottom="";
+ const host=node("fantasy-costume-host",torsoRig,0,0,0),groups=new Map(),palette=new Map(),changed=new Map(),changedVisibility=new Map();
+ let skirtRig=null,skirtRest=null,skirtBlend=-1,activeBottom="",activeTop="",robeParts=null;
  const hex=x=>B.Color3.FromHexString(x),rear=frontSampler(torso,-1);
  function mat(name,color,shine=.04,power=44){
   if(!palette.has(name)){const a=m("fantasy-"+name,color,shine,power);a.backFaceCulling=false;palette.set(name,a);}return palette.get(name);
  }
  function weave(name,base,accent,pattern="velvet"){
   if(palette.has(name))return palette.get(name);
-  const q=mat(name,"#ffffff",pattern==="velvet"?.025:.045),N=simple?96:128,H=N,C=hex(base),A=hex(accent),pixels=new Uint8Array(N*H*4);
+  const q=mat(name,"#ffffff",["velvet","plush"].includes(pattern)?.025:.045),N=simple?96:128,H=N,C=hex(base),A=hex(accent),pixels=new Uint8Array(N*H*4);
   for(let j=0;j<H;j++)for(let i=0;i<N;i++){
    const u=i/N,v=j/H,a=TAU*u,b=TAU*v;
    const diamond=Math.max(0,Math.cos(a*8+b*8)-.94)+Math.max(0,Math.cos(a*8-b*8)-.94);
    const stripe=Math.max(0,Math.cos(a*12)-.955);
    const floral=Math.max(0,Math.cos(a*5+b*4)*Math.cos(a*5-b*4)-.74);
-   const factor=pattern==="quilt"?Math.min(.9,diamond*7):pattern==="stripe"?Math.min(.62,stripe*14):pattern==="brocade"?Math.min(.58,floral*2.5+diamond*3.1):Math.min(.26,diamond*2.6);
+   const factor=pattern==="plush"?.10+.055*Math.sin(i*2.71+j*3.13)+.034*Math.cos(i*1.43-j*2.22):pattern==="quilt"?Math.min(.9,diamond*7):pattern==="stripe"?Math.min(.62,stripe*14):pattern==="brocade"?Math.min(.58,floral*2.5+diamond*3.1):Math.min(.26,diamond*2.6);
    const c=B.Color3.Lerp(C,A,factor),grain=.975+.021*Math.sin(i*1.57)*Math.cos(j*1.57)+.009*Math.sin(i*3.31+j*5.21);
    pixels.set([Math.round(c.r*255*grain),Math.round(c.g*255*grain),Math.round(c.b*255*grain),255],(j*N+i)*4);
   }
@@ -52,7 +53,7 @@ export function createFantasyCollection(api){
  const gold=()=>mat("gilded-braid","#d8ad56",.27,65),amber=()=>mat("antique-brass","#aa7539",.19,58),
   pearl=()=>mat("pearl","#f4e4c5",.11,60),cream=()=>weave("linen","#eddfbf","#d2b98f","stripe"),ink=()=>mat("ink","#293243"),
   royal=()=>weave("royal-velvet","#294d72","#456d90","velvet"),royalEdge=()=>mat("royal-edge","#1e345a"),
-  sorcerer=()=>weave("sorcerer-brocade","#33315f","#605789","brocade"),sorcererEdge=()=>mat("sorcerer-edge","#253054"),
+  sorcerer=()=>weave("wizard-red-velvet","#ad1123","#e12b31","plush"),sorcererEdge=()=>mat("wizard-red-fold","#840e1e",.12,42),
   knight=()=>weave("ruby-tabard","#8e293e","#bc5a69","brocade"),knightEdge=()=>mat("ruby-edge","#642536"),
   quilt=()=>weave("quilted-mail","#a2a7ad","#d1c9b6","quilt"),leather=()=>mat("leather","#533a31",.10),
   forest=()=>weave("tailor-fabric","#426747","#73946a","brocade"),forestEdge=()=>mat("forest-edge","#2d493b"),
@@ -60,7 +61,8 @@ export function createFantasyCollection(api){
   roseEdge=()=>mat("rose-edge","#875773"),blush=()=>mat("blush-satin","#efc1cc",.11),leaf=()=>mat("leaf-enamel","#5f8f79",.13),
   jewel=()=>mat("sapphire","#3273a6",.38,88),ruby=()=>mat("ruby","#bc5263",.30,75),steel=()=>mat("antique-steel","#949eae",.24,65);
  function setM(mesh,material){if(!changed.has(mesh))changed.set(mesh,mesh.material);mesh.material=material;}
- function restore(){for(const [mesh,material] of changed)mesh.material=material;changed.clear();}
+ function setVisible(mesh,enabled){if(!changedVisibility.has(mesh))changedVisibility.set(mesh,mesh.isEnabled(false));mesh.setEnabled(enabled);}
+ function restore(){for(const [mesh,material] of changed)mesh.material=material;changed.clear();for(const [mesh,enabled] of changedVisibility)mesh.setEnabled(enabled);changedVisibility.clear();}
  function part(key,fn){
   let g=groups.get(key);
   if(!g){const start=meshes.length;fn();const pieces=meshes.splice(start),buckets=new Map();g=[];
@@ -206,20 +208,7 @@ export function createFantasyCollection(api){
     }
     star(0,1.99,.047,gold(),.044);shellTail(royal(),gold(),1.19);
    }else if(style==="fantasy sorcerer tunic"){
-    collar(sorcererEdge(),gold(),true);mantle(sorcererEdge(),gold(),1.10);shellTail(sorcerer(),gold(),1.13);
-    waistBelt(sorcererEdge(),gold(),1.47);
-    panel("sorcerer-placket",sorcererEdge(),[[-.14,2.29],[.14,2.29],[.11,1.55],[-.11,1.55]],.020);
-    for(const s of [-1,1]){
-     seam("sorcerer-gilded-edge",[[s*.135,2.29],[s*.11,1.89],[s*.108,1.55]],.006,gold(),.028);
-     for(const [x,y,r] of [[.21,2.06,.041],[.26,1.81,.039],[.17,1.65,.032]])star(s*x,y,r,gold());
-    }
-    shoulder(sorcerer(),gold(),.171);sleeveBraid(gold());
-    // Original crescent and constellation, deliberately not a copied logo.
-    surface("fantasy-celestial-crescent",5,simple?24:40,(u,v)=>{
-     const a=lerp(.52,5.76,v),r=.108,x=lerp(.041+Math.cos(a)*.080,Math.cos(a)*r,u),y=lerp(2.035+Math.sin(a)*.087,2.02+Math.sin(a)*r,u);
-     return[x,y,z(x,y,.031)];
-    },gold(),host,false,true);
-    star(.105,2.08,.042,pearl(),.036);diamond(0,1.69,.043,jewel(),.028);
+    robeParts=makeSorcererRobe({simple,host,legs,armPivots,elbowPivots,meshes,loft,surface,ball,cord,node,frontAt,mat,weave,setM,setVisible});
    }else if(style==="fantasy knight tabard"){
     collar(quilt(),gold());shoulder(quilt(),gold(),.194);sleeveBraid(leather());shellTail(knight(),gold(),1.15);waistBelt(leather(),gold(),1.45);
     panel("knight-cream-panel",cream(),[[-.12,2.255],[.12,2.255],[.123,1.54],[-.123,1.54]],.018);
@@ -255,7 +244,7 @@ export function createFantasyCollection(api){
  const skirtColor=()=>weave("lavender-lustre","#b49ac5","#d7b5d7","brocade");
  function bottom(style){
   const fabric=style==="fantasy ivory trousers"?weave("ivory-trouser","#e8dbc0","#d5bb84","stripe"):
-    style==="fantasy indigo trousers"?weave("indigo-trouser","#303b68","#57689e","brocade"):
+    style==="fantasy indigo trousers"?weave("wizard-black-underlayer","#161a24","#2b303a","plush"):
     style==="fantasy charcoal trousers"?weave("charcoal-trouser","#454551","#717584","quilt"):
     style==="fantasy russet trousers"?weave("russet-trouser","#885945","#c38368","stripe"):mat("rose-stockings","#594661");
   setM(hips,style==="fantasy lavender skirt"?skirtColor():fabric);
@@ -287,27 +276,7 @@ export function createFantasyCollection(api){
      else{ball("fantasy-circlet-finial",x,y+height*.65,z,.025,.046,.024,pearl(),skinHead,8);}
     }
    }else if(style==="fantasy pointed hat"){
-    // Crooked conical silhouette, shaped fabric crown, original celestial
-    // embroidery, a curved broad brim and plum velvet hatband.
-    const profile=[[.279,.419,.399,0,-.005],[.338,.435,.419,0,-.007],[.44,.392,.379,-.012,-.012],[.60,.30,.287,-.033,-.016],[.78,.21,.199,-.058,-.020],[.96,.129,.121,-.11,-.033],[1.095,.061,.057,-.185,-.04],[1.165,.026,.024,-.25,-.04],[1.195,.004,.004,-.30,-.045]];
-    loft("fantasy-wizard-crown",profile,sorcerer(),skinHead,(x,y,z,a)=>{const f=1+.016*Math.cos(a*9+y*8);return[x*f,y,z*f];},48,32);
-    surface("fantasy-wizard-brim",simple?8:13,simple?44:64,(u,v)=>{
-     const a=TAU*v,r=lerp(.415,.670,u),y=.279+.036*Math.sin(a*3)*u+.029*Math.cos(a)*u+.018*Math.sin(Math.PI*u);
-     return [r*Math.sin(a),y,r*.94*Math.cos(a)-.008];
-    },sorcererEdge(),skinHead,false,true);
-    surface("fantasy-wizard-brim-braid",3,simple?44:64,(u,v)=>{const a=TAU*v,r=lerp(.653,.675,u);return [r*Math.sin(a),.279+.036*Math.sin(a*3)+.029*Math.cos(a)+.006,r*.94*Math.cos(a)-.008];},gold(),skinHead,false,true);
-    loft("fantasy-wizard-band",[[.306,.441,.422,0,-.007],[.329,.444,.426,0,-.007],[.392,.421,.405,-.006,-.009],[.406,.417,.401,-.008,-.010]],mat("wizard-plum-band","#6a405e"),skinHead,null,48,8);
-    loft("fantasy-wizard-braid",[[.395,.425,.411,-.007,-.010],[.407,.420,.405,-.009,-.010]],gold(),skinHead,null,48,3);
-    const front=(x,y)=>{
-     let i=0;while(i<profile.length-2&&y>profile[i+1][0])i++;
-     const a=profile[i],b=profile[i+1],t=clamp((y-a[0])/(b[0]-a[0]),0,1);
-     const rx=lerp(a[1],b[1],t),rz=lerp(a[2],b[2],t),cx=lerp(a[3],b[3],t),cz=lerp(a[4],b[4],t);
-     return cz+rz*Math.sqrt(Math.max(.035,1-((x-cx)/rx)**2))+.012;
-    };
-    for(const [x,y,r] of [[.004,.616,.080],[-.195,.55,.052],[.165,.51,.041],[-.083,.835,.045]])polygon("wizard-star",gold(),starPoints(x,y,r),skinHead,front);
-    // A small teardrop sapphire on the band, not a borrowed insignia.
-    ball("fantasy-wizard-brooch",0,.36,.424,.092,.087,.028,gold(),skinHead,12);
-    ball("fantasy-wizard-jewel",0,.36,.442,.048,.061,.027,jewel(),skinHead,12);
+    makeSorcererHat({simple,skinHead,surface,loft,ball,cord,polygon,starPoints,mat,weave});
    }else if(style==="fantasy knight helm"){
     // Open face, rounded antique satin-metal costume helmet and a small
     // plume. Side guards stop at the jaw; eyes/mouth stay unobstructed.
@@ -348,13 +317,23 @@ export function createFantasyCollection(api){
  return {
   reset(){restore();for(const g of groups.values())g.forEach(p=>p.setEnabled(false));},
   dress(a){
+   activeTop=FANTASY_TOPS.includes(a.outfitStyle)?a.outfitStyle:"";
    activeBottom=FANTASY_BOTTOMS.includes(a.bottoms)?a.bottoms:"";
-   if(FANTASY_TOPS.includes(a.outfitStyle))top(a.outfitStyle);
+   if(activeTop)top(activeTop);
    if(activeBottom)bottom(activeBottom);
+   if(activeTop==="fantasy sorcerer tunic"&&robeParts){
+    for(const mesh of meshes){if(/^avatar-(palm|thenar|thumb|finger|knuckle|nail)$/.test(mesh.name))setM(mesh,robeParts.glove);
+     if(robeParts.footHosts.includes(mesh.parent)&&mesh.name.startsWith("avatar-shoe"))setVisible(mesh,false);}
+   }
    if(isFantasyHat(a.hat))hat(a.hat);
    for(const g of groups.values())for(const x of g)x.metadata.fantasyFit?.(a.gender==="female");
   },
   sync(){
+   if(activeTop==="fantasy sorcerer tunic"&&robeParts){
+    const [a,b]=legPivots.map(p=>p.rotation.x),pitch=(a+b)*.5;
+    robeParts.rig.rotation.x=clamp(pitch*.75,-.72,.32);
+    robeParts.rig.scaling.z=1+Math.min(.62,Math.abs(a-b)*.42);
+   }
    if(activeBottom!=="fantasy lavender skirt"||!skirtRig)return;
    const [a,b]=legPivots.map(p=>p.rotation.x),pitch=(a+b)*.5,seat=smooth(clamp((-pitch-.59)/.80,0,1));
    if(!skirtRest)skirtRest=(groups.get("bottom:fantasy lavender skirt")||[]).map(mesh=>{

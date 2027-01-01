@@ -1,0 +1,17 @@
+{
+  "collection": "Medieval Magic Collection",
+  "name": "Mickey Knight",
+  "reference": "https://pinandpop.com/pins/10465/medieval-magic-collection-mickey-knight",
+  "reference_id": 10465,
+  "original_release": "2019-06-06",
+  "physical_edition": 1000,
+  "source": "Player-supplied exact original photograph, no downloaded or generative art",
+  "source_sha256": "30074e5704649c56e9d012197ed7968a47d68e4c7081b613c87bd7c392e4e60c",
+  "source_dimensions": [1000, 991],
+  "asset": "mickey-knight.webp",
+  "dimensions": [768, 634],
+  "bytes": 419658,
+  "sha256": "71bb0ff74223d00575e654d64cdc345d38ca71d8e0582451bf45b00d5f42e318",
+  "method": "Manually traced precisely around actual metal perimeter; remove exposed felt, narrow supersampled alpha, crop and lossless WebP. Original photo pixels and gold/enamel details retained, no redraw or AI variation.",
+  "game_offer": "200 Park Coins at Sir Mickey’s Boutique, no virtual edition cap, tradeable."
+}

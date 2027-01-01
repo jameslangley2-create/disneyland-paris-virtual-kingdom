@@ -1,4 +1,4 @@
-import {createPinTrading} from "./pin-trading.js?v=hidden-mickey-2019-v1";
+import {createPinTrading} from "./pin-trading.js?v=outfit-knight-0049";
 import {makeFavoritePinCard} from "../ui/favorite-pins.js?v=1";
 // PostgreSQL validates free-text, room, rate limits, and block/report rules.
 // All incoming chat is rendered as plain text, never as HTML.

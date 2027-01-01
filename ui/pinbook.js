@@ -1,7 +1,7 @@
 // The Pinbook is an inventory presentation only. Authoritative ownership,
 // lanyard and favourite persistence are provided by the live game controller.
-import {pinGuideEntries,AVAILABILITY} from '../models/pins/guide.js?v=hidden-mickey-2019-v1';
-import {pinArtwork} from '../models/pins/catalogue.js?v=hidden-mickey-2019-v1';
+import {pinGuideEntries,AVAILABILITY} from '../models/pins/guide.js?v=outfit-knight-0049';
+import {pinArtwork} from '../models/pins/catalogue.js?v=outfit-knight-0049';
 const categories=[
  ['main','Main Street U.S.A.','M18 84V38L50 14l32 24v46M12 84h76M28 84V50h12v34m20 0V50h12v34M50 14V4M42 26h16'],
  ['attractions','Attractions','M7 86 39 24l15 29 15-19 24 52ZM28 45l11-21 10 20M66 45l3-11 7 11'],
@@ -19,7 +19,7 @@ export function pinbookCategory(entry){
  const {id,series='',rarity=''}=entry;
  if(series==='25th Anniversary Collection'||series==='Founding Collection'||/Limited Edition|Limited Release|Timed Exclusive/i.test(rarity))return 'limited';
  if(series==='Main Street Memories'||id==='vmk-hong-kong-main-street-pin')return 'main';
- if(series==='Character Classics'||series==='Kingdom Characters'||characters.has(id))return 'characters';
+ if(series==='Character Classics'||series==='Kingdom Characters'||series==='Medieval Magic Collection'||characters.has(id))return 'characters';
  if(series==='Castle Games'||series==='Main Street Games'||series==='Seasonal Celebrations'||id==='fireworks-pin')return 'events';
  if(series==='Adventureland Adventures'||attractions.has(id))return 'attractions';
  if(series==='Park Icons'||series==='Resort Memories'||resort.has(id))return 'resort';

@@ -3,7 +3,7 @@
 // scope, so low-memory iOS exits can dispose them without touching shared
 // scene materials, other NPCs, player avatar, or account state.
 import {loadShopRoom,unloadShopRoom} from '../shops/room-runtime.js?v=1';
-import {sirMickeysAttendant} from './layout.js';
+import {sirMickeysAttendant} from './layout.js?v=outfit-knight-0049';
 export function buildTrackedSirMickeysGuide(scene,build){
  let built=[];
  const owner={root:null,build:()=>{built=build();return built[0]?.root||null;}};

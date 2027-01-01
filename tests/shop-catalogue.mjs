@@ -8,7 +8,7 @@ const expected={
  emporium:[['main-street-usa-pin',50],['castle-pin',50],['mouse-icon-pin',125],['fireworks-pin',110],['arcade-pin',90]],
  'pin-stall':[['alpha-tester-pin',2000],['castle-pin',50],['mouse-icon-pin',125],['fireworks-pin',110]],
  hotel:[['disneyland-hotel-pin',200]],caseys:[['caseys-hotdog-pin',50]],storybook:[['storybook-store-pin',50]],
- disneyCo:[['disney-co-toy-pin',50]],candy:[['candy-palace-pin',50]],boutique:[['castle-holiday-pin',125]],
+ sirMickeys:[['medieval-magic-mickey-knight-pin',200]],disneyCo:[['disney-co-toy-pin',50]],candy:[['candy-palace-pin',50]],boutique:[['castle-holiday-pin',125]],
  cafe:[['cafe-pin',50]],arcade:[['arcade-pin',90]],gifts:[['gifts-pin',50]],bakery:[['bakery-pin',50]]
 };
 for(const [id,list] of Object.entries(expected)){
