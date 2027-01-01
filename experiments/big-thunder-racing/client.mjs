@@ -1,7 +1,8 @@
-import {trackAt,TRACK_LENGTH,LAPS,sectionAt} from './track.mjs';
+import {trackAt,TRACK_LENGTH,LAPS,sectionAt,signedTrackDelta} from './track.mjs';
 import {buildThunderScenery} from './scenery.mjs';
 import {buildMineCart,defaultLook} from './cart.mjs';
 import {readRaceAvatar,appearanceForRace} from './avatar-bridge.mjs';
+import {cameraOccluderOpacity} from './camera-occlusion.mjs';
 import {newRace,addRacer,setReady,startRace,inputRace,stepRace,snapshot,TICK} from './race-core.mjs';
 import {raceMusicSource} from './race-audio-config.mjs';
 import {createRaceMusic} from './race-music.mjs';
@@ -138,7 +139,10 @@ function frame(snap=false){
    if(!near&&!cars.has(r.id))continue;const v=cartFor(r,i),goal=r.distance+(phase==='racing'&&r.finishTime===null?r.speed*lat:0),blend=1-Math.exp(-dt*17);
    if(snap||Math.abs(goal-v.distance)>18||prevPhase==='lobby'||prevPhase==='join'){v.distance=goal;v.lane=r.lane;}else{v.distance+=(goal-v.distance)*blend;v.lane+=(r.lane-v.lane)*blend;}
    const local=me?.id===r.id,t=trackAt(v.distance,v.lane),m=me?trackAt(me.distance,me.lane):t,visible=local||Math.hypot(t.x-m.x,t.y-m.y,t.z-m.z)<(compact?90:145);
-   v.cart.root.setEnabled(visible);if(visible)v.cart.update(t,r.speed,local?input().steer:(r.lane-v.lane)*1.4,dt);
+   v.cart.root.setEnabled(visible);if(visible){v.cart.update(t,r.speed,local?input().steer:(r.lane-v.lane)*1.4,dt);
+    const tall=['fantasy pointed hat','fireworks champion hat','pirate tricorn'].includes(me?.appearance?.hat);
+    v.cart.setCameraFade(cameraOccluderOpacity({isLocal:local,relativeS:signedTrackDelta(v.distance,me?.distance??v.distance),lateralDelta:v.lane-(me?.lane??v.lane),compact,tall}));
+   }
    if(local){cameraFollow(v,dt,snap||prevPhase==='lobby'||prevPhase==='join'||lastPos===null,r.speed,r.boost>0,r.appearance);lastPos=v.distance;if(dust){const behind=trackAt(v.distance-1.45,v.lane);dust.emitter.set(behind.x,behind.y+.20,behind.z);dust.direction1.set(-Math.sin(t.yaw)*2,.25,-Math.cos(t.yaw)*2);dust.direction2.set(-Math.sin(t.yaw)*4,.9,-Math.cos(t.yaw)*4);dust.emitRate=phase==='racing'?Math.round(Math.min(compact?65:125,r.speed*(r.boost>0?5.8:3.1))):0;}}
   }
  }

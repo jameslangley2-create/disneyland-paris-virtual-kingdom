@@ -90,6 +90,10 @@ export function buildMineCart(scene,index,appearance,studio,compact=false,cast=f
   if(poseTimer>.07){rig.updatePose(Math.min(poseTimer,.15),0,false,false,steer*.4,seatHeight);for(let i=0;i<2;i++){const side=i?1:-1;rig.armPivots?.[i]?.rotation.set(-.94+side*steer*.12,side*.035,side*-.15);if(rig.elbowPivots?.[i])rig.elbowPivots[i].rotation.x=-.49-side*.08*steer;}rig.syncPoseJoints?.();poseTimer=0;}
  };
  update({x:0,y:0,z:0,pitch:0,yaw:0,bank:0},0,0,.08);
- return {root,rig,avatar,update,dispose(){root.dispose(false,true);for(const m of created)m.dispose();}};
+ // Cache mesh visibilities after approved wardrobe creation. The local
+ // camera can fade only a nearby rear occluder, never the actual simulation.
+ const fadeParts=root.getChildMeshes().map(m=>[m,m.visibility]);let fade=1;
+ function setCameraFade(a){a=Math.max(.09,Math.min(1,a));if(Math.abs(a-fade)<.018)return;fade=a;for(const [m,base] of fadeParts)if(!m.isDisposed())m.visibility=base*a;}
+ return {root,rig,avatar,update,setCameraFade,get cameraFade(){return fade;},dispose(){root.dispose(false,true);for(const m of created)m.dispose();}};
 }
 const TAU=Math.PI*2;
