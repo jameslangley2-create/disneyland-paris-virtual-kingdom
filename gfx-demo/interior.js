@@ -28,8 +28,6 @@ function addVmKDetails(scene, root, profile) {
   const brass = mat(scene, "gfx-add-brass", "#c6a056");
   const iron = mat(scene, "gfx-add-iron", "#2a2422");
   const sail = mat(scene, "gfx-add-sail", "#f3e6c4");
-  const beam = mat(scene, "gfx-add-beam", "#7eb6ff", {alpha: 0.10, emissive: "#3d78d0"});
-
   // Hanging ship, clear of the live windows and fortune booth.
   const ship = new BABYLON.TransformNode("gfx-add-ship", scene);
   ship.parent = root;
@@ -65,16 +63,6 @@ function addVmKDetails(scene, root, profile) {
   chain.position.set(7.6, 5.7, -7.3);
   chain.material = iron;
   chain.isPickable = false;
-
-  if (profile.high) {
-    for (const [x, z] of [[-3.2, -4.8], [3.4, -5.2], [0.2, 2.4]]) {
-      const cone = BABYLON.MeshBuilder.CreateCylinder("gfx-add-beam", {height: 5.2, diameterTop: 0.18, diameterBottom: 1.5, tessellation: 12}, scene);
-      cone.parent = root;
-      cone.position.set(x, 4.4, z);
-      cone.material = beam;
-      cone.isPickable = false;
-    }
-  }
   return {ship};
 }
 
@@ -144,9 +132,11 @@ export function createInteriorSession(scene, camera, interior, post = null) {
         post.pipeline.bloomEnabled = false;
         post.pipeline.sharpenEnabled = false;
       }
-      scene.environmentIntensity = 0.2;
-      if (sun) sun.intensity *= 0.14;
-      if (hemi) hemi.intensity *= 0.55;
+      // Match the live Emporium indoor levels so cards, signs and NPCs keep
+      // the same contrast. Outdoor demo lights are brighter than live.
+      scene.environmentIntensity = 0;
+      if (sun) sun.intensity = 1.06 * 0.14;
+      if (hemi) hemi.intensity = 0.746 * 0.55;
       scene.clearColor = new BABYLON.Color4(0.062, 0.045, 0.09, 1);
       scene.fogMode = BABYLON.Scene.FOGMODE_NONE;
       scene.getMeshByName("gfx-hdri-sky")?.setEnabled(false);

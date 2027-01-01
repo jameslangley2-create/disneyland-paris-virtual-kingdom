@@ -9,6 +9,8 @@ import {buildParkBoundaryFences} from "../models/main-street/park-boundary.js";
 import {buildLandscapeGround, buildLandscapeBelts} from "../models/park-landscape/landscape.js";
 import {buildCaseysTerrace} from "../models/caseys/terrace.js";
 import {buildCastleGroundFloor} from "../models/castle/ground-floor.js";
+import {buildFantasylandPortalPreview} from "../models/fantasyland/portal-preview.js";
+import {buildHiddenMickeyMarkers} from "../models/hidden-mickey/markers.js";
 import {buildBoutiqueEntrance} from "../models/castle-boutique/entrance.js";
 import {buildMeetQueues} from "../models/meet-greets/queues.js";
 import {buildMeetGreets} from "../models/meet-greets/meet-greets.js";
@@ -78,6 +80,17 @@ export async function buildShowpieceWorld(scene, shadows, onProgress = () => {})
     await step("castle ground floor", () => buildCastleGroundFloor(scene, shadows));
   } catch (error) {
     console.warn("Castle ground floor skipped", error);
+  }
+  // Live Main Street looks through the castle arch onto this Fantasyland vista.
+  try {
+    await step("castle arch vista", () => buildFantasylandPortalPreview(scene));
+  } catch (error) {
+    console.warn("Castle arch vista skipped", error);
+  }
+  try {
+    await step("hidden Mickey inlays", () => buildHiddenMickeyMarkers(scene, "front"));
+  } catch (error) {
+    console.warn("Hidden Mickey inlays skipped", error);
   }
   if (admission) {
     try {
