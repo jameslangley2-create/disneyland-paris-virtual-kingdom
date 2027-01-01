@@ -4,7 +4,7 @@
 -- Gold/hat/key/coin rules, accounts, medals and reward history untouched.
 begin;
 alter table vk_private.online_settings add column fireworks_magic_enabled boolean not null default false;
-alter table vk_private.fireworks_progress add column magic_gold_streak integer not null default 0 check(magic_gold_streak between 0 and 5);
+alter table vk_private.fireworks_progress add column magic_gold_streak integer not null default 0 check(magic_gold_streak between 0 and 5), add column magic_equipped boolean not null default false;
 create table vk_private.fireworks_magic_casts(
  user_id uuid primary key references vk_private.profiles(user_id) on delete cascade,
  event_id uuid unique not null default gen_random_uuid(),
@@ -156,19 +156,34 @@ end; $$;
 -- untouched so this migration is independent of Lanyard/trading changes.
 create function public.vk_fireworks_magic_progress() returns jsonb
 language plpgsql security definer set search_path=pg_catalog as $$
-declare u uuid:=vk_private.identity();p vk_private.profiles;t timestamptz:=clock_timestamp();streak integer;enabled boolean;cast_at timestamptz;
+declare u uuid:=vk_private.identity();p vk_private.profiles;t timestamptz:=clock_timestamp();streak integer;enabled boolean;equipped boolean;cast_at timestamptz;
 begin
  select * into p from vk_private.profiles where user_id=u and suspended_at is null;
  if not found then raise exception 'Magic unavailable' using errcode='42501';end if;
  select fireworks_magic_enabled into enabled from vk_private.online_settings where id;
  select activated_at into cast_at from vk_private.fireworks_magic_casts where user_id=u;
- select magic_gold_streak into streak from vk_private.fireworks_progress where user_id=u;
+ select magic_gold_streak,magic_equipped into streak,equipped from vk_private.fireworks_progress where user_id=u;
  -- Reflect a not-yet-refreshed terminal attempt without changing the ledger
  -- in this read-only endpoint. The canonical status update resets on refresh.
  if exists(select 1 from vk_private.fireworks_runs r where r.user_id=u and r.protocol_version=7 and r.status='active' and r.expires_at<=t)
   or exists(select 1 from vk_private.fireworks_v6_match_players mp join vk_private.fireworks_v6_matches m on m.id=mp.match_id
     where mp.user_id=u and mp.state='joined' and m.protocol_version=7 and m.starts_at is not null and m.starts_at+interval '12 minutes'<=t) then streak:=0;end if;
- return jsonb_build_object('enabled',coalesce(enabled,false),'goldStreak',coalesce(streak,0),'owned','fireworks-magic-pin'=any(p.pins),'equipped',coalesce(p.active_pin='fireworks-magic-pin' and 'fireworks-magic-pin'=any(p.displayed_pins),false),'cooldownUntil',cast_at+interval '60 seconds','serverNow',t);
+ return jsonb_build_object('enabled',coalesce(enabled,false),'goldStreak',coalesce(streak,0),'owned','fireworks-magic-pin'=any(p.pins),'equipped',coalesce(equipped,false) and 'fireworks-magic-pin'=any(p.pins),'cooldownUntil',cast_at+interval '60 seconds','serverNow',t);
+end $$;
+
+-- Explicit independent Magic slot: no legacy display/favorite/active-pin
+-- alteration, no auto-equip on award, no trade-offer or profile-version change.
+create function public.vk_fireworks_magic_equip(p_equipped boolean) returns jsonb
+language plpgsql security definer set search_path=pg_catalog as $$
+declare u uuid:=vk_private.identity();p vk_private.profiles;
+begin
+ select * into p from vk_private.profiles where user_id=u and avatar is not null and suspended_at is null for update;
+ if not found or p_equipped is null or not ('fireworks-magic-pin'=any(p.pins))
+  or not exists(select 1 from vk_private.online_settings where id and fireworks_magic_enabled) then
+  raise exception 'Magic equip unavailable' using errcode='42501';end if;
+ insert into vk_private.fireworks_progress(user_id,magic_equipped) values(u,p_equipped)
+ on conflict(user_id) do update set magic_equipped=excluded.magic_equipped;
+ return public.vk_fireworks_magic_progress();
 end $$;
 
 -- Cosmetic activation: server-verified ownership + explicitly equipped
@@ -182,7 +197,7 @@ begin
  if not found or not exists(select 1 from vk_private.online_settings where id and fireworks_magic_enabled and social_enabled) then return jsonb_build_object('status','unavailable');end if;
  t:=clock_timestamp();
  if not ('fireworks-magic-pin'=any(p.pins)) then return jsonb_build_object('status','locked');end if;
- if p.active_pin is distinct from 'fireworks-magic-pin' or not ('fireworks-magic-pin'=any(p.displayed_pins)) then return jsonb_build_object('status','not_equipped');end if;
+ if not exists(select 1 from vk_private.fireworks_progress where user_id=u and magic_equipped) then return jsonb_build_object('status','not_equipped');end if;
  select zone into zone_name from vk_private.social_presence where user_id=u and zone in ('esplanade','park') and updated_at>t-interval '12 seconds';
  if zone_name is null then return jsonb_build_object('status','not_available_here');end if;
  -- Canonical ranked active attempts also disable the cosmetic outside the
@@ -223,6 +238,6 @@ begin
  return jsonb_build_object('events',(select coalesce(jsonb_agg(e - 'distance'),'[]'::jsonb) from jsonb_array_elements(events) e),'serverNow',t);
 end $$;
 revoke all on function vk_private.fireworks_magic_break_run(),vk_private.fireworks_magic_break_match() from public,anon,authenticated;
-revoke all on function public.vk_fireworks_magic_progress(),public.vk_fireworks_magic_activate(),public.vk_fireworks_magic_nearby() from public,anon,authenticated;
-grant execute on function public.vk_fireworks_magic_progress(),public.vk_fireworks_magic_activate(),public.vk_fireworks_magic_nearby() to authenticated;
+revoke all on function public.vk_fireworks_magic_progress(),public.vk_fireworks_magic_equip(boolean),public.vk_fireworks_magic_activate(),public.vk_fireworks_magic_nearby() from public,anon,authenticated;
+grant execute on function public.vk_fireworks_magic_progress(),public.vk_fireworks_magic_equip(boolean),public.vk_fireworks_magic_activate(),public.vk_fireworks_magic_nearby() to authenticated;
 commit;
