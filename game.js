@@ -2059,8 +2059,9 @@ let seated=null,coveredCamera=null,castleVistaActive=false,castleVistaLift=0;
 let magicUser=null,magicStatus=null,magicStatusLoading=false,magicStatusChecked=false,magicLastStatusAt=-Infinity,magicCooldownAt=0,magicDirector=null,magicPollAt=0,magicPollPending=false,magicActionPending=false,magicEpoch=0,magicLastUIAt=0;
 function magicCurrentUser(){return onlineMode&&!accountSuspended&&account?.session?.user?.id===onlineUserId?onlineUserId:null;}
 function resetMagicUser(user){if(magicUser===user)return;magicUser=user;magicEpoch++;magicStatus=null;magicStatusLoading=false;magicStatusChecked=false;magicLastStatusAt=-Infinity;magicCooldownAt=0;magicPollAt=0;magicPollPending=false;magicActionPending=false;magicDirector?.dispose();magicDirector=null;}
+function magicLanyardOpen(){return activePanelType==="lanyard"&&!ui.panel.classList.contains("hidden");}
 function magicWorldSafe(casting=false){
- return !!(worldEntered&&magicCurrentUser()&&!document.hidden&&!graphicsContextLost&&!previewEngine&&!studioRequested&&!indoorRoom()&&!coveredCamera&&!seated&&!interaction&&!meetGreets?.active&&!admissionScan&&!railroadJourney?.active&&!railroadUI?.isOpen&&!smallWorldSession&&!snowWhiteSession&&!jungleUI?.isOpen()&&!fireworksUI?.isOpen()&&!piratesUI?.isOpen&&!hiddenMickey?.isOpen&&!fantasylandStreaming?.busy&&!caseysChallengeActive()&&!caseysEatQueued&&!caseysEating&&!caseysFoodPending&&!settings.open&&(!casting||world.player.position.y<.15));
+ return !!(worldEntered&&magicCurrentUser()&&!document.hidden&&!graphicsContextLost&&(!previewEngine||casting&&magicLanyardOpen())&&!studioRequested&&!indoorRoom()&&!coveredCamera&&!seated&&!interaction&&!meetGreets?.active&&!admissionScan&&!railroadJourney?.active&&!railroadUI?.isOpen&&!smallWorldSession&&!snowWhiteSession&&!jungleUI?.isOpen()&&!fireworksUI?.isOpen()&&!piratesUI?.isOpen&&!hiddenMickey?.isOpen&&!fantasylandStreaming?.busy&&!caseysChallengeActive()&&!caseysEatQueued&&!caseysEating&&!caseysFoodPending&&!settings.open&&(!casting||world.player.position.y<.15));
 }
 function magicCooldownSeconds(){return Math.max(0,Math.ceil((magicCooldownAt-performance.now())/1000));}
 function applyMagicCooldown(data){if(data?.serverNow&&data?.cooldownUntil)magicCooldownAt=performance.now()+Math.max(0,Math.min(60000,Date.parse(data.cooldownUntil)-Date.parse(data.serverNow)));else if(data&&Object.hasOwn(data,"cooldownUntil"))magicCooldownAt=0;}
@@ -2098,10 +2099,11 @@ async function activateFireworksMagic(){
  }catch{if(epoch===magicEpoch)showToast("Fireworks Magic could not be cast. Please try again.");}
  finally{if(epoch===magicEpoch){magicActionPending=false;refreshMagicLanyardSection();}}
 }
+function updateMagicLanyardClock(){if(!magicLanyardOpen())return;const t=performance.now();if(t-magicLastUIAt>250){magicLastUIAt=t;const section=ui.panelContent.querySelector("[data-magic-section]");if(section)updateMagicCooldown(section,magicLanyardView());}}
 function updateWorldMagic(){
  const user=magicCurrentUser();resetMagicUser(user);if(user&&!magicStatusChecked&&worldEntered)refreshMagicStatus();
  const safe=magicWorldSafe();magicDirector?.update(safe,world.camera);
- const t=performance.now();if(t-magicLastUIAt>250){magicLastUIAt=t;const section=ui.panelContent.querySelector("[data-magic-section]");if(section)updateMagicCooldown(section,magicLanyardView());}
+ const t=performance.now();
  if(!safe||!magicStatus?.enabled||!multiplayer||magicPollPending||t<magicPollAt)return;const presence=multiplayer.getState();if(!["park","esplanade"].includes(presence?.zone)||!presence.peers)return;
  magicPollAt=t+1700;magicPollPending=true;const epoch=magicEpoch;
  account.fireworksMagic.nearby().then(data=>{if(epoch!==magicEpoch||user!==magicCurrentUser()||!magicWorldSafe())return;for(const ev of data.events)getMagicDirector().accept(ev,{serverNow:data.serverNow});}).catch(()=>{if(epoch===magicEpoch)magicPollAt=performance.now()+10000;}).finally(()=>{if(epoch===magicEpoch)magicPollPending=false;});
@@ -3658,10 +3660,11 @@ const gravity=-24,jumpImpulse=9;
 let lastMapPaint=-Infinity;
 engine.runRenderLoop(()=>{
   if(magicDirector&&!magicWorldSafe())magicDirector.suspend();
+  updateMagicLanyardClock();
   // The illustrated title and account form fully cover the 3D scene. Do not
   // burn mobile GPU time rendering the hidden park while signing in.
   const audioDt=Math.min(engine.getDeltaTime()/1000,.25);
-  if(previewEngine||!el("splash-screen").classList.contains("splash-dismissed")){if(publicCharacterProfile?.isOpen())syncWorldSocial(Math.min(audioDt,.05),false);else if(worldEntered&&previewEngine)multiplayer?.update({visible:false});updateEntranceMusic(audioDt);return;}
+  if(previewEngine||!el("splash-screen").classList.contains("splash-dismissed")){if(publicCharacterProfile?.isOpen()||magicLanyardOpen())syncWorldSocial(Math.min(audioDt,.05),false);else if(worldEntered&&previewEngine)multiplayer?.update({visible:false});updateEntranceMusic(audioDt);return;}
   const dt=Math.min(engine.getDeltaTime()/1000,.05);
   if(railroadJourney?.active){multiplayer?.update({visible:false});if(!document.hidden&&!graphicsContextLost&&railroadJourney.state.phase==="riding"){const f=railroadJourney.tick(Math.min(engine.getDeltaTime()/1000,.12));if(f)railroadUI?.frame(f);}updateEntranceMusic(audioDt);return;}
   if(fireworksUI?.isOpen()){
