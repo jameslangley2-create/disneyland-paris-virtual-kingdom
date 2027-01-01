@@ -37,14 +37,16 @@ try{
  assert.deepEqual(await page.evaluate(()=>qa.requests),[{id:'12345678-1234-4123-8123-000000000002',op:'request'}]);
  // Temporary disconnect: draft survives, online counts are not claimed.
  await page.getByRole('button',{name:'Close social panel'}).click();
- const composer=page.getByRole('textbox',{name:'Zone chat message'});
+ const composer=page.getByRole('textbox',{name:'Park chat message'});
  await composer.fill('Hello there');
+ await page.evaluate(()=>qa.ui.setConnection({state:"online",zone:"emporium"}));
+ assert.equal(await composer.inputValue(),"Hello there");
  await page.evaluate(()=>qa.ui.setConnection({state:'reconnecting',zone:'esplanade'}));
  assert.equal(await page.locator('.vk-social-friend-summary').textContent(),'Reconnecting…Player status updating');
- assert(await page.getByRole('button',{name:'Send zone chat message'}).isDisabled());
+ assert(await page.getByRole('button',{name:'Send park chat message'}).isDisabled());
  assert.equal(await composer.inputValue(),'Hello there');
  await page.evaluate(()=>{qa.snapshot();qa.ui.setConnection({state:'online',zone:'esplanade'});});
- assert(await page.getByRole('button',{name:'Send zone chat message'}).isEnabled());
+ assert(await page.getByRole('button',{name:'Send park chat message'}).isEnabled());
  // A blocked player or expired snapshot must never survive row caching.
  await page.evaluate(()=>{qa.ui.openFriends();qa.snapshot(true,true);});
  assert.equal(await add.count(),0);
