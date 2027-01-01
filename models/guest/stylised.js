@@ -189,6 +189,8 @@ export function createFace(api){
   const smile=new B.MorphTarget("smile",.5,api.scene);
   const blend=new B.MorphTargetManager(api.scene);
   blend.useTextureToStoreTargets=false;
+  // Avatar/peer disposal must release the scene-owned smile buffers too.
+  head.onDisposeObservable.addOnce(()=>blend.dispose());
   const smilePoints=base.slice(),smileNormals=new Float32Array(base.length);
   let fittedPreset=facePreset("oval");
   function softenFacialNormals(p,n){

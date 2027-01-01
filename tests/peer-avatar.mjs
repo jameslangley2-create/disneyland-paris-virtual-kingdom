@@ -6,11 +6,11 @@ const oldFetch=globalThis.fetch;globalThis.fetch=async(input,init)=>String(input
 const {createPeerAvatar,normalizePeerAppearance}=await import('../online/peer-avatar.js');
 const studio=await import('../models/guest/stylised.js');
 const engine=new B.NullEngine(),scene=new B.Scene(engine);
-const counts=()=>['meshes','materials','textures','lights','skeletons','transformNodes'].map(k=>scene[k].length);
+const counts=()=>['meshes','materials','textures','lights','skeletons','transformNodes','morphTargetManagers'].map(k=>scene[k].length);
 const base=counts(),look=normalizePeerAppearance({gender:'female',face:'round',skin:'#d6a27e',eyes:'green',hair:'#241b18',hairStyle:'layered waves',beard:'none',build:'slim',hat:'stitch ears',outfitStyle:'varsity',bottoms:'jeans',shoes:'trainers',glasses:'round',name:'private',email:'private@example.com',meshUrl:'https://bad.example',coins:999});
 assert(!('name'in look)&&!('email'in look)&&!('meshUrl'in look)&&!('coins'in look));
 assert.equal(look.outfit,'#21395c');assert.equal(look.trousers,'#486987');
-assert.equal(normalizePeerAppearance({skin:'url(https://bad.example)',hairStyle:'<script>',outfit:'#b02132'}).outfitStyle,'letter');
+assert.equal(normalizePeerAppearance({skin:'url(https://bad.example)',hairStyle:'<script>',outfit:'#b02132'}).outfitStyle,'fantasy sorcerer tunic'); // exact approved Build0049 catalogue now owns this colour
 for(const highDetail of [true,false]){
  const peer=createPeerAvatar(scene,look,()=>{}, {studio,highDetail});
  assert.equal(peer.highDetail,highDetail);let children=peer.root.getChildMeshes();assert(children.length>50);

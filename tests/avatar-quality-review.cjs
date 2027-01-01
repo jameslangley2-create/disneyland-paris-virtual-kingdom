@@ -36,6 +36,13 @@ const server=http.createServer((req,res)=>{let p=path.join(root,decodeURICompone
     const m=await page.evaluate(()=>{const q=__qaFace,p=q.previewParts,ms=p.meshes.filter(m=>m.isEnabled());return{look:{...q.state.avatar},meshes:ms.length,vertices:ms.reduce((n,m)=>n+m.getTotalVertices(),0),triangles:ms.reduce((n,m)=>n+m.getTotalIndices()/3,0),hair:ms.filter(m=>m.metadata?.portraitHair).map(m=>({name:m.name,lod:m.metadata.lod,vertices:m.getTotalVertices()})),faceTextures:q.previewScene.textures.filter(t=>String(t.name).startsWith('guest-skin-')).map(t=>({name:t.name,width:t.getSize().width,height:t.getSize().height}))};});
     stats.push(m);console.log('captured',a.face,m.look.gender,m.look.hairStyle,m.triangles);assert.equal(m.look.face,a.face);assert(m.triangles<(device==='mobile'?115000:135000));
   }
+  if(candidate&&process.env.QA_NEUTRAL==='1'){
+    // Identical complexion, hairstyle, body, eye colour and camera make the
+    // six authored preset sculpts genuinely comparable without presenting
+    // different hair/skin as face-preset differences.
+    for(const k of ['gender','build','skin','hairStyle','hair'])await select(k,looks[0][k]);await tabs('Features');for(const k of ['eyes','beard'])await select(k,looks[0][k]);await tabs('Appearance');
+    for(const a of looks){await page.getByRole('button',{name:'Next face preset'}).click();assert.equal(await page.evaluate(()=>__qaFace.state.avatar.face),a.face);await capture('neutral-'+a.face,Math.PI/2+.075);}
+  }
   fs.writeFileSync(path.join(artifacts,'stats.json'),JSON.stringify(stats,null,2));assert.deepEqual(errors,[]);console.log('PASS actual',device,'6 face portraits, 2 full body, 3 side profiles, Features and real rig stats');
   }catch(e){await page.screenshot({path:path.join(artifacts,'creator-'+device+'-failure.png'),timeout:25000}).catch(()=>{});console.error(e);process.exitCode=1;}finally{await browser.close();server.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;server.close()});
