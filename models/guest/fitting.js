@@ -2,15 +2,12 @@
 // dispatches the same change as the keyboard-accessible named option.
 export function fittingRoom(el,focus){
   const looks=el("looks"),scroll=looks.closest(".fitting-scroll");
-  const appearance=looks.querySelector(".creator-grid"),features=document.createElement("div");
-  features.className="creator-grid";
-  features.id="guest-details";
-  looks.append(features);
+  const appearance=looks.querySelector(".creator-grid");
   const tabs=document.createElement("nav");
   tabs.className="fitting-tabs";
   tabs.setAttribute("aria-label","Character options");
   scroll.prepend(tabs);
-  const sections=["Appearance","Features","Wardrobe"];
+  const sections=["Appearance","Wardrobe"];
   const buttons=sections.map((name,i)=>{
     const b=document.createElement("button");
     b.type="button";b.textContent=name;
@@ -20,7 +17,7 @@ export function fittingRoom(el,focus){
   });
   const get=id=>el("creator-"+id);
   for(const id of ["eyes","beard"]){
-    features.append(get(id).parentElement);
+    appearance.append(get(id).parentElement); // the only remaining independent face details
   }
   const sets=[];
   for(const id of ["skin","hair"]){
@@ -50,18 +47,20 @@ export function fittingRoom(el,focus){
   const sync=()=>sets.forEach(update=>update());
   function choose(n){
     for(let i=0;i<buttons.length;i++)buttons[i].setAttribute("aria-pressed",String(i===n));
-    appearance.hidden=n!==0;features.hidden=n!==1;
-    el("closet").hidden=n!==2;
-    el("identity").hidden=n!==2;
-    looks.hidden=n===2;
+    appearance.hidden=n!==0;
+    el("closet").hidden=n!==1;
+    el("identity").hidden=n!==1;
+    looks.hidden=n===1;
     scroll.scrollTop=0;
-    focus(n!==2);
+    focus(n!==1);
   }
   function show(active,editing,mode="both"){
-    tabs.hidden=!active;
-    buttons[2].hidden=!editing;
+    // Creation needs one compact Appearance flow, not an empty tab bar.
+    // Returning guests retain the two clear Appearance/Wardrobe choices.
+    tabs.hidden=!active||!editing;
+    buttons[1].hidden=!editing;
     sync();
-    if(active)choose(editing&&mode==="wardrobe"?2:0);
+    if(active)choose(editing&&mode==="wardrobe"?1:0);
   }
   return {sync,show};
 }

@@ -395,7 +395,7 @@
   [data-guest-model] .fitting #creator-preview-canvas{height:calc(100% - 42px)}
   [data-guest-model] .fitting .creator-grid{gap:9px 12px}
   .fitting-tabs{margin-bottom:8px}
-  .fitting-tabs button{min-height:32px;font-size:13px}
+  .fitting-tabs button{min-height:44px;font-size:13px}
   .guest-colours{gap:4px}
   .guest-swatches{gap:1.95%}
   .guest-swatches button{width:min(38px,10.72%)}

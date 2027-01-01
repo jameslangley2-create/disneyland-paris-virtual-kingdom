@@ -38,7 +38,7 @@ const server=http.createServer((req,res)=>{let p=path.join(root,decodeURICompone
   console.log('creator scene',await page.evaluate(()=>({meshes:window.__qaFace.previewScene.meshes.length,active:window.__qaFace.previewScene.getActiveMeshes().length,frame:window.__qaFace.previewScene.getFrameId(),look:window.__qaFace.state.avatar.face})));
   await page.locator('.creator-face-picker').scrollIntoViewIfNeeded();await page.screenshot({path:path.join(artifacts,'creator-'+device+'.png'),timeout:120000});
   await page.locator('#creator-hair-style').selectOption('layered waves');await page.waitForTimeout(1200);await page.locator('.creator-face-picker').scrollIntoViewIfNeeded();await page.screenshot({path:path.join(artifacts,'creator-'+device+'-waves.png'),timeout:120000});await page.locator('#creator-hair-style').selectOption('long curls');const dims=await next.boundingBox();assert(dims.height>=44);console.log('touch target',dims);
-  await page.getByRole('button',{name:'Features',exact:true}).click();await page.locator('#creator-eyes').selectOption({index:1});await page.getByRole('button',{name:'Appearance',exact:true}).click();assert.equal(await page.locator('[data-face-name]').textContent(),'Charming');
+  assert.equal(await page.getByRole('button',{name:'Features',exact:true}).count(),0);await page.locator('#creator-eyes').selectOption({index:1});await page.locator('.creator-face-picker').scrollIntoViewIfNeeded();assert.equal(await page.locator('[data-face-name]').textContent(),'Charming');
   if(process.env.SAVE_TEST==='1'){
   await page.locator('#create-character').click();await page.locator('#kit-list button').first().click();await page.locator('#create-character').click();await page.locator('#creator-name').fill('Test Park Guest');await page.locator('#create-character').click();
   await page.waitForFunction(()=>window.__qaFace.worldEntered,{},{timeout:90000});assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('vk-avatar')).face),'charming');
@@ -48,6 +48,6 @@ const server=http.createServer((req,res)=>{let p=path.join(root,decodeURICompone
   assert.equal(await page.locator('[data-face-name]').textContent(),'Charming');await next.click();assert.equal(await page.locator('[data-face-name]').textContent(),'Classic');await page.locator('#create-character').click();
   await page.waitForFunction(()=>JSON.parse(localStorage.getItem('vk-avatar')).face==='oval',{},{timeout:90000});console.log('Character-profile editing and subsequent save passed');
   }
-  console.log('PASS actual '+device+' creator stepper, keyboard/touch, long hairstyles, independent Features, live Babylon preview',errors);assert.deepEqual(errors,[]);
+  console.log('PASS actual '+device+' creator stepper, keyboard/touch, long hairstyles, retained independent eye colour/facial hair, live Babylon preview',errors);assert.deepEqual(errors,[]);
   }catch(e){await page.screenshot({path:path.join(artifacts,'creator-'+device+'-failure.png'),timeout:25000}).catch(()=>{});console.error(e);process.exitCode=1;}finally{await browser.close();server.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;server.close()});
