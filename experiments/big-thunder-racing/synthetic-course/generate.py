@@ -14,6 +14,11 @@ def p(t,l=0,h=0):
 # Rotate start away from crossover and maintain exact paired route/mesh.
 ts=[math.pi/4+TAU*i/N for i in range(N)]
 points=[p(t) for t in ts]
+arc=[0.]
+for i in range(N):arc.append(arc[-1]+math.dist(points[i],points[(i+1)%N]))
+frac=lambda i:arc[i]/arc[-1]
+gate_indices=[0,72,160,235]
+boost_indices=[(44,-2.2),(210,2.2)]
 buf=bytearray();views=[];access=[];meshes=[];nodes=[];materials=[]
 def addview(raw,target):
  while len(buf)%4:buf.append(0)
@@ -48,8 +53,11 @@ ribbon('VK_EDGE_LEFT',-W/2-.28,-W/2+.02,.04,(.92,.48,.08))
 ribbon('VK_EDGE_RIGHT',W/2-.02,W/2+.28,.04,(.92,.48,.08))
 # Technical lane center and color-coded gates; separate unreviewed meshes.
 for k in range(0,N,9):ribbon('lane-mark-%03d'%k,-.07,.07,.025,(.94,.91,.68),range(k,k+4))
-for i,f in enumerate([0,.22,.50,.74]):
- k=round(f*N);ribbon('gate-%d'%i,-W/2,W/2,.028,[(.93,.93,.89),(.12,.75,.9),(.15,.88,.47),(.84,.44,.92)][i],range(k,k+2))
+for i,k in enumerate(gate_indices):
+ ribbon('gate-%d'%i,-W/2,W/2,.028,[(.93,.93,.89),(.12,.75,.9),(.15,.88,.47),(.84,.44,.92)][i],range(k,k+2))
+for i,(k,lane) in enumerate(boost_indices):
+ ribbon('BOOST_RAIL_%d'%i,lane-1.07,lane+1.07,.032,(.97,.59,.045),range(k-2,k+3))
+ ribbon('BOOST_RAIL_CENTRE_%d'%i,lane-.10,lane+.10,.038,(1,.93,.44),range(k-2,k+3))
 # Road is elevated at the true crossing; underside strips and piers are
 # outside the validated route surfaces. Build original simple tunnel shell.
 verts=[];tri=[];start=47;end=73;n=14
@@ -79,6 +87,6 @@ j=json.dumps(doc,separators=(',',':')).encode()
 while len(j)%4:j+=b' '
 data=struct.pack('<4sII',b'glTF',2,12+8+len(j)+8+len(buf))+struct.pack('<I4s',len(j),b'JSON')+j+struct.pack('<I4s',len(buf),b'BIN\0')+buf
 (HERE/'course.glb').write_bytes(data)
-manifest={'schema':'vk-race-course-v1','id':'synthetic-calibration','name':'Original calibration course','cyclic':True,'points':points,'width':W,'originIndex':0,'reverse':False,'laps':3,'checkpoints':[.22,.5,.74,1],'boosts':[{'fraction':.16,'lane':-2.2},{'fraction':.66,'lane':2.2}],'sections':[{'name':'Start / banked bend','start':0,'end':.18},{'name':'Tunnel clearance','start':.18,'end':.26},{'name':'Lower crossing','start':.26,'end':.54},{'name':'Gradient and bank','start':.54,'end':.80},{'name':'Upper bridge','start':.80,'end':1}],'roadNodes':['VK_ROAD'],'glbSha256':hashlib.sha256(data).hexdigest(),'provenance':{'synthetic':True,'description':'Original technical fixture, no commercial game data','coordinateFrame':'Babylon LH metres, glTF import mirrored X'}}
+manifest={'schema':'vk-race-course-v1','id':'synthetic-calibration','name':'Original calibration course','cyclic':True,'points':points,'width':W,'originIndex':0,'reverse':False,'laps':3,'checkpoints':[frac(k) for k in gate_indices[1:]]+[1],'boosts':[{'fraction':frac(k),'lane':lane} for k,lane in boost_indices],'sections':[{'name':'Start / banked bend','start':0,'end':frac(47)},{'name':'Tunnel clearance','start':frac(47),'end':frac(73)},{'name':'Lower crossing','start':frac(73),'end':frac(160)},{'name':'Gradient and bank','start':frac(160),'end':frac(265)},{'name':'Upper bridge','start':frac(265),'end':frac(296)},{'name':'Final bend','start':frac(296),'end':1}],'roadNodes':['VK_ROAD'],'glbSha256':hashlib.sha256(data).hexdigest(),'provenance':{'synthetic':True,'description':'Original technical fixture, no commercial game data','coordinateFrame':'Babylon LH metres, glTF import mirrored X'}}
 (HERE/'route.json').write_text(json.dumps(manifest,separators=(',',':')))
 print('Original synthetic fixture',len(data),'bytes',len(points),'route samples',manifest['glbSha256'])
