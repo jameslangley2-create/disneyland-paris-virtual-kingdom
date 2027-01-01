@@ -1,3 +1,4 @@
+import {fullscreenOnEntry} from './fullscreen.js';
 import {mountPortal} from './portal.js?v=roof-portals1';
 import {createAccountController} from '../../online/account.js?v=lanyard-utility1';
 import {entryGateView,localGuestPreviewAllowed,canEnterPark} from '../../online/entry-gate.js';
@@ -49,7 +50,7 @@ if(!studio){
 
 // Keep page settings functional before the engine exists. Runtime adopts
 // the same saved preference keys and replaces these local handlers.
-const defaults={resolution:'auto',shadows:true,fps:false,distance:'13',sensitivity:'1',invert:false,touch:'auto',map:true,motion:false,musicVolume:'75'};
+const defaults={mobileFullscreen:true,resolution:'auto',shadows:true,fps:false,distance:'13',sensitivity:'1',invert:false,touch:'auto',map:true,motion:false,musicVolume:'75'};
 const prefs={...defaults},settings=e('settings'),settingHandlers=new AbortController();
 try{const raw=JSON.parse(localStorage.getItem('vk-settings-v1'));for(const key of Object.keys(defaults)){const field=e('pref-'+key);if(typeof defaults[key]==='boolean'?typeof raw?.[key]==='boolean':[...field.options].some(o=>o.value===raw?.[key]))prefs[key]=raw[key];}}catch{}
 const fill=values=>{for(const key of Object.keys(values)){const field=e('pref-'+key);field[typeof values[key]==='boolean'?'checked':'value']=values[key];}};
@@ -70,6 +71,7 @@ async function enter(){
  if(!entry.preview&&!entry.online){if(account?.session)loadProfile(account.session);else account?.openLogin();return;}
  const intent={wantsOnline:!entry.preview,owner:account?.session?.user?.id??null};
  if(!canEnterPark(intent.wantsOnline,current()))return;
+ fullscreenOnEntry(prefs.mobileFullscreen);
  booting=true;refresh();e('splash-note').textContent='';
  showEntryLoading('entry',4,'Starting the park graphics…');
  try{
@@ -82,7 +84,7 @@ async function enter(){
   stageEntrySession({account,portal,get owner(){return owner;},get profile(){return profile;},get suspended(){return suspended;},
     adopt(callbacks){runtime=callbacks;settingHandlers.abort();}});
   importAttempted=true;
-  const game=await import('../../game.js?v=castle0057');
+  const game=await import('../../game.js?v=mobilefs1');
   if(!game.enterFromPortal(intent)){hideEntryLoading();e('splash-note').textContent='Your park account changed. Sign in or retry your profile before entering.';}
  }catch(error){
   console.error('Park initialization failed:',error);clearEntrySession();hideEntryLoading();

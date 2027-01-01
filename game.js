@@ -1,3 +1,4 @@
+import {fullscreenOnEntry} from "./ui/portal/fullscreen.js";
 import {disneyVillageOpen,buildVillageClosure} from "./models/disney-village/closure.js?v=arrival-hotel-0051";
 import {entryStage,showEntryLoading,hideEntryLoading} from "./ui/portal/entry-loading.js?v=entry-click1";
 import {consumeEntrySession} from "./ui/portal/entry-session.js?v=entry-click1";
@@ -211,7 +212,7 @@ if(safeGraphics()&&BABYLON.MaterialFlags)BABYLON.MaterialFlags.BumpTextureEnable
 const engine = new BABYLON.Engine(canvas, !iosGraphics, { preserveDrawingBuffer: !iosGraphics, stencil: true, adaptToDeviceRatio: false });
 const compactWorldGraphics=()=>safeGraphics()||mobileGraphics||engine.getCaps().maxTextureSize<2048;
 // Preferences are deliberately independent of saved avatars and inventory.
-const defaults={resolution:"auto",shadows:true,fps:false,distance:"13",sensitivity:"1",invert:false,touch:"auto",map:true,motion:false,musicVolume:"75"};
+const defaults={mobileFullscreen:true,resolution:"auto",shadows:true,fps:false,distance:"13",sensitivity:"1",invert:false,touch:"auto",map:true,motion:false,musicVolume:"75"};
 const options={resolution:["auto","0.6","0.8","1"],distance:["9","13","17"],sensitivity:["0.5","0.75","1","1.5","2"],touch:["auto","on","off"],musicVolume:["0","25","50","75","100"]};
 const storageKey="vk-settings-v1";
 const prefs={...defaults};
@@ -521,9 +522,10 @@ function setupCharacterCreator(){
   };
   el("touch-controls").classList.add("hidden");
   el("click-to-play").onclick=()=>{
-    if(localGuestPreview&&!account?.session){startGameMode(false);return;}
+    if(localGuestPreview&&!account?.session){fullscreenOnEntry(prefs.mobileFullscreen);startGameMode(false);return;}
     if(!account?.session){account?.openLogin();return;}
     if(!onlineProfile||candidateUserId!==account.session.user.id){loadCandidateProfile(account.session);return;}
+    fullscreenOnEntry(prefs.mobileFullscreen);
     startGameMode(true);
   };
 }

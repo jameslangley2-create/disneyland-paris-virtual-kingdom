@@ -1,0 +1,9 @@
+{
+  "name": "Disneyland Paris Virtual Kingdom",
+  "short_name": "Virtual Kingdom",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "background_color": "#101827",
+  "theme_color": "#007b9c"
+}
