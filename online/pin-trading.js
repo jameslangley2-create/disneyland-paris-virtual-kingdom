@@ -1,9 +1,9 @@
 // One exchange per person. Only the server's next snapshot can change the
 // offer on screen. No local transfer, speculative confirmations or auto-retry.
-import {pinById,pinArtwork} from '../models/pins/catalogue.js?v=outfit-knight-0049';
-import {isRetiredPin} from '../models/pins/buyable-collection.js?v=pin-retirement1';
-const eligible=id=>pinById(id)?.tradeable===true&&!isRetiredPin(id);
+import {pinById} from '../models/pins/catalogue.js?v=outfit-knight-0049';
+import {eligible,pinIcon as art,pinPreview} from './community.js?v=1';
 const messages={
+ paused:'This guest has paused new trade invitations.',
  busy:'One of you already has a trade in progress.',
  rate_limited:'Wait a few seconds before sending another invitation.',
  invalid:'That pin or action isn’t available. Check your offer.',
@@ -97,19 +97,6 @@ export function createPinTrading({el,button,tradeAction,getPins,open,close,isOpe
  const helpButton=button('?','vk-trade-help-button',()=>{help=!help;inspected=null;draw();},'How to trade');
  tabs.append(...filters,helpButton);
 
- function art(id){
-  const pin=pinById(id),icon=el('span','vk-trade-art');
-  icon.setAttribute('aria-hidden','true');
-  // Artwork only comes from the local catalogue. Player text never uses HTML.
-  if(pin){
-   icon.addEventListener('error',()=>{
-    icon.textContent=pin.name.split(/\s+/).slice(0,2).map(word=>word[0]).join('');
-    icon.classList.add('vk-trade-initials');
-   },{capture:true,once:true});
-   icon.innerHTML=pinArtwork(pin,'small');
-  }
-  return icon;
- }
  function pinName(id){return pinById(id)?.name||'Unknown pin';}
  function describe(id){return pinName(id)+' · '+(pinById(id)?.rarity||'Unavailable');}
  function tip(text){
@@ -128,6 +115,7 @@ export function createPinTrading({el,button,tradeAction,getPins,open,close,isOpe
    const notes=el('div','vk-trade-help');
    notes.append(el('strong','','How to trade'),
     el('p','','Tap a pin to add it. Tap it again to remove it. Tap an offered pin to see its name and rarity.'),
+    el('p','','Gold diamonds mark limited pins. Pink diamonds mark special pins.'),
     el('p','','Lock both offers, check the lists, then both confirm. Changes reset both approvals.'),
     el('p','','The × hides this window. Stop trading cancels the swap. Chat is public. Never share personal details.'));
    body.append(notes);
@@ -139,7 +127,7 @@ export function createPinTrading({el,button,tradeAction,getPins,open,close,isOpe
      pinFocus=id;inspected=null;
      run('offer',{pins:selected?trade.mine.filter(k=>k!==id):[...trade.mine,id]});
     },(selected?'Remove ':'Offer ')+pinName(id));
-    toggle.title=describe(id);toggle.dataset.pin=id;
+    toggle.title=describe(id);toggle.dataset.pin=id;toggle.dataset.rarity=category(id);
     toggle.setAttribute('aria-pressed',String(selected));
     toggle.disabled=busy||!online||(!selected&&trade.mine.length>=5);
     toggle.append(art(id));
@@ -160,7 +148,7 @@ export function createPinTrading({el,button,tradeAction,getPins,open,close,isOpe
    const tile=button('','vk-trade-tile',()=>{
     inspected=inspected===id?null:id;draw();
    },'Inspect '+pinName(id));
-   tile.dataset.inspect=id;tile.title=describe(id);
+   tile.dataset.inspect=id;tile.dataset.rarity=category(id);tile.title=describe(id);
    tile.setAttribute('aria-pressed',String(inspected===id));tile.append(art(id));rack.append(tile);
   }
   for(let i=ids.length;i<5;i++)rack.append(el('span','vk-trade-tile'));
@@ -249,7 +237,7 @@ export function createPinTrading({el,button,tradeAction,getPins,open,close,isOpe
    pair.classList.toggle('long-name',t.peer.nickname.length>16);
    pair.append(offer(t.mine,true,canLock),offer(t.theirs,false,canLock));
    body.append(pair);
-   if(inspected&&[...t.mine,...t.theirs].includes(inspected))body.append(tip(describe(inspected)));
+   if(inspected&&[...t.mine,...t.theirs].includes(inspected))body.append(pinPreview(inspected));
    friendButton(friend);footer.append(stop);
    grid.scrollTop=gridTop;inventoryTray.sync();
   }else{

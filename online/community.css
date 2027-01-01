@@ -1,0 +1,218 @@
+/* Room chat, friends and pin cards use the trading window's local fonts. */
+.vk-social{
+ --ice:#a2e7ff;--ink:#032055;--sea:#125c9e;
+ --poster:400 17px/1.15 VKPoster,Impact,sans-serif;
+ --round:800 14px/1.3 VKRound,system-ui,sans-serif
+}
+.vk-social :is(.vk-card,.vk-my-card,.vk-card *,.vk-my-card *){box-sizing:border-box}
+.vk-social:is([data-mode=chat],[data-mode=friends],[data-mode=card]) .vk-social-panel{
+ background:linear-gradient(135deg,#195898,#0c3676 68%);border:3px solid #b3e6ff;border-radius:24px 12px 14px 14px;
+ color:white;box-shadow:0 0 0 4px #032454,0 10px 25px #010f34a8,inset 0 0 0 2px #226ca8;
+ font:var(--round);backdrop-filter:none
+}
+.vk-social .vk-social-mode-tabs.with-card{grid-template-columns:repeat(3,1fr)}
+.vk-social:not([data-mode=trade]) .vk-social-header{
+ padding:8px 10px 7px 15px;background:linear-gradient(#228ecb,#1c65a6 54%,#144b89);border-bottom:2px solid #52aee7
+}
+.vk-social:not([data-mode=trade]) .vk-social-heading h2{
+ font:400 25px/1.15 VKPoster,Impact,sans-serif;text-transform:uppercase;color:white;text-shadow:0 2px #073473;letter-spacing:.6px
+}
+.vk-social:not([data-mode=trade]) .vk-social-kicker{display:none}
+.vk-social:not([data-mode=trade]) .vk-social-close,.vk-social .vk-card-square{
+ display:grid;place-content:center;width:34px;height:34px;background:linear-gradient(#3aa8df,#1268ae 55%,#105090);
+ box-shadow:inset 0 1px 2px #fff8,0 2px 2px #001d40;border:1px solid #6ec7f9;border-radius:9px;
+ color:white;font:1000 23px/1 VKRound,sans-serif;cursor:pointer;text-shadow:0 1px 3px #01366b;padding:0
+}
+.vk-social .vk-social-mode-tabs{padding:6px 9px;background:#092e6a;border-bottom:1px solid #459cd4}
+.vk-social .vk-social-mode-tab,.vk-social .vk-social-tab{
+ font:800 13px/1.2 VKRound,system-ui,sans-serif;color:#d4efff;background:#154e8b;border:1px solid #357ebc;min-width:0;padding:5px 2px
+}
+.vk-social .vk-social-mode-tab{font:var(--poster);font-size:16px;text-transform:uppercase;letter-spacing:.5px;min-height:37px}
+.vk-social .vk-social-mode-tab[aria-current=page],.vk-social .vk-social-tab[aria-pressed=true]{
+ color:white;background:linear-gradient(#34a4e3,#1570b2);border-color:#8bdeff;text-shadow:0 1px 1px #00204a
+}
+.vk-social .vk-social-tabs{background:var(--ink);border-color:#479ad7;margin:5px 9px}
+.vk-social .vk-social-tab{font-size:12px;min-height:34px}
+.vk-social .vk-social-context,.vk-social .vk-social-friend-summary{
+ padding:9px 12px;font:800 12px/1.3 VKRound,system-ui,sans-serif;color:#eefaff;background:#0a3367;gap:7px
+}
+.vk-social .vk-social-friend-summary span{font:inherit;color:inherit}
+.vk-social .vk-social-friend-summary strong{font-size:12px;color:#a2ffcb}
+.vk-social .vk-social-log,.vk-social:not(.vk-show-card) .vk-social-friend-list{
+ background:#031f51;border:2px solid #479ad7;border-radius:11px;padding:8px;margin:5px 9px;
+ scrollbar-color:#69b9eb #06437d
+}
+.vk-social .vk-social-player{padding:10px 2px;gap:7px;border-color:#3688c388}
+.vk-social .vk-social-player-icon{
+ background:radial-gradient(circle at 42% 20%,#80d6ff,#225eb9 60%,#103d82);
+ border:2px solid var(--ice);border-radius:50%;color:white;font:var(--poster);text-shadow:0 1px 2px #05246c
+}
+.vk-social .vk-social-player-info strong{font:900 14px/1.3 VKRound,system-ui,sans-serif;color:white}
+.vk-social .vk-social-player-state{color:#96ddff;font-size:12px;overflow-wrap:anywhere}
+.vk-social .vk-social-row-actions button,.vk-social .vk-social-code-row button{
+ font:800 12px/1.2 VKRound,system-ui,sans-serif;padding:6px 8px;color:white;background:linear-gradient(#2474ba,#125194);
+ border:1px solid #62b5ec;border-radius:8px;min-height:34px
+}
+.vk-social .vk-social-row-actions .vk-social-primary,.vk-social .vk-social-code-row .vk-social-primary{
+ background:linear-gradient(#15aa76,#087056);border-color:#8effc9
+}
+.vk-social .vk-social-row-actions .vk-join{width:100%}
+.vk-social .vk-social-input{font-family:VKRound,system-ui,sans-serif;background:#041e51;border-color:#6cbdeb;color:white}
+.vk-social .vk-social-codes{background:transparent;padding:7px 12px;border:0}
+.vk-social .vk-social-code-summary,.vk-social .vk-social-code-label,.vk-social .vk-social-section-label{color:var(--ice);font-size:12px}
+.vk-social .vk-social-help,.vk-social .vk-social-context small,.vk-social .vk-social-empty small{font:700 12px/1.35 VKRound,system-ui,sans-serif;color:#b8dfff}
+.vk-social .vk-social-empty strong{font-size:15px;color:white}
+.vk-social .vk-social-message{background:#14488b;border:1px solid #2866ac;border-radius:4px 14px 14px 14px;margin:0 12px 8px 0;padding:8px 10px}
+.vk-social .vk-social-message.self{background:#0c546e;border-color:#227c99;border-radius:14px 4px 14px 14px;margin:0 0 8px 12px}
+.vk-social .vk-social-message-meta strong{color:#ffdf84;font-size:14px}
+.vk-social .vk-social-message.self strong{color:#97f8e4}
+.vk-social .vk-social-message-meta time{font-size:11px;color:#bcdfff}
+.vk-social .vk-social-message p{font:var(--round);color:white;font-size:15px}
+.vk-social .vk-social-text-button{font:800 12px/1.2 VKRound,system-ui,sans-serif;color:#cdeaff}
+.vk-social .vk-social-chat-policy{margin:2px 12px 9px;padding:0;background:transparent}
+.vk-social:not([data-mode=trade]) .vk-social-feedback{font:var(--round);font-size:13px;color:#fff2a5;background:#022150}
+.vk-social .vk-inline-label{display:none}
+.vk-social>.vk-social-preview.vk-social-inline{
+ background:linear-gradient(180deg,#3e93cb,#1a619f);box-shadow:0 0 0 3px #052455,0 3px 10px #00142c99,inset 0 1px 4px #e7fbff7a;
+ border:2px solid #a2daff;border-radius:16px 16px 30px 30px;padding:2px 7px 3px 13px;gap:6px
+}
+.vk-social>.vk-social-preview .vk-inline-label{display:block;color:white;text-transform:uppercase;font:var(--poster);text-shadow:0 2px 2px #073577}
+.vk-social>.vk-social-preview .vk-social-inline-input{border-radius:16px;box-shadow:inset 0 2px 2px #001133;background:#041b41;border:1px solid #72c2f7;color:#fff;font:800 16px/1.1 VKRound,system-ui,sans-serif;padding:3px 10px}
+.vk-social>.vk-social-preview .vk-social-preview-status{font:800 11px/1 VKRound,sans-serif;color:#eaf7ff}
+.vk-social>.vk-social-preview .vk-social-inline-send{height:32px;background:#054989;color:#fff;border-color:#8dd7ff;border-radius:10px 10px 20px 10px;font:var(--poster);font-size:15px;text-transform:uppercase}
+.vk-social>.vk-social-preview .vk-social-inline-send:disabled{opacity:.75}
+.vk-social .vk-speech{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.vk-social.is-open .vk-speech{display:none}
+.vk-social .vk-bubble{
+ position:absolute;left:0;top:0;width:max-content;max-width:min(265px,75vw);padding:8px 15px;overflow-wrap:anywhere;
+ font:900 16px/1.23 VKRound,system-ui,sans-serif;background:linear-gradient(#fff,#d2efff);color:#09295c;
+ border:2px solid #10386b;border-radius:20px;box-shadow:inset 0 0 0 2px #fff,0 2px 6px #0005;text-align:center
+}
+.vk-social .vk-bubble.mine{background:linear-gradient(#fffffd,#ffe7a4);border-color:#723e0e}
+.vk-social .vk-bubble::after{content:"";position:absolute;top:calc(100% - 6px);left:var(--tail);width:12px;height:12px;background:#d2efff;border:solid #10386b;border-width:0 2px 2px 0;transform:translateX(-50%) rotate(45deg)}
+.vk-social .vk-bubble.mine::after{background:#ffe7a4;border-color:#723e0e}
+
+/* Guest portrait on the park layer. Keep the illustrated buttons reachable
+   on short landscape screens through a single scrolling surface. */
+.vk-social.vk-show-card:is([data-mode=friends],[data-mode=card]) .vk-social-panel{
+ left:50%;top:50%;bottom:auto;transform:translate(-50%,-50%);width:min(398px,calc(100% - 24px));
+ height:auto;max-height:calc(100% - 26px - env(safe-area-inset-bottom) - env(safe-area-inset-top));
+ border:3px solid #469bdc;border-radius:24px 24px 16px 16px;background:linear-gradient(126deg,#062e69,#011746 65%,#052765);
+ box-shadow:0 0 0 3px #021138,0 12px 34px #0008,inset 0 1px 4px #7ec4f799
+}
+#game-shell:has(>.vk-social.vk-show-card.is-open)>:is(.toolbar,.topbar,.mini-map-open,.mini-map-toggle),
+.vk-social.vk-show-card>.vk-social-rail,
+.vk-social.vk-show-card :is(.vk-social-header,.vk-social-mode-tabs,.vk-social-friend-summary,.vk-social-tabs,.vk-social-codes),
+.vk-social.vk-show-card .vk-trade-notice,.vk-social.vk-show-card>.vk-social-preview{display:none!important}
+.vk-social.vk-show-card .vk-social-friends,.vk-social.vk-show-card .vk-social-friend-list,.vk-social .vk-my-card{
+ min-height:0;flex:0 1 auto;padding:0;margin:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-color:#4097d6 #031c51;scrollbar-width:thin
+}
+.vk-social .vk-card{position:relative;padding:0 10px 8px}
+.vk-card-head{
+ margin:8px 0 2px;display:flex;align-items:center;gap:6px;position:relative;
+ font-family:VKRound,system-ui,sans-serif
+}
+.vk-my-card>.vk-card-head{margin:8px 9px}
+.vk-card-head h2{
+ min-width:0;flex:1;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:0;
+ padding:4px 5px;font:1000 21px/1.32 VKRound,system-ui,sans-serif;color:#fff;letter-spacing:.35px;text-shadow:0 2px 2px #012653;
+ border-radius:9px;background:linear-gradient(#2885c0,#1462a5 50%,#124c91 51%,#155a9b);
+ box-shadow:inset 0 1px 2px #7accff99,inset 0 -1px 2px #05588b,0 2px 3px #00143d
+}
+.vk-card-medals{display:flex;align-items:center;gap:8px;padding:10px 3px 6px}
+.vk-medal{
+ position:relative;flex:0 0 43px;aspect-ratio:1;display:grid;place-content:center;background:radial-gradient(circle at 32% 22%,#fdbeff,#b016cc 42%,#54117c 87%);
+ border:2px solid #f898ff;border-radius:50%;color:#fff2fb;font:1000 25px/1 VKRound,system-ui,sans-serif;
+ box-shadow:0 2px 3px #0006,0 0 0 2px #271349,inset 0 -3px 4px #26045088,inset 0 2px 3px #fff5;
+ text-shadow:0 2px 3px #58034a
+}
+.vk-medal::after{position:absolute;inset:1px;content:"";border-radius:50%;background:linear-gradient(#fff6,transparent 41%);pointer-events:none}
+.vk-medal.gold{background:radial-gradient(circle at 40% 20%,#ffea97,#fbb526 57%,#af5512);border-color:#fff1a0;color:#fff9c4;text-shadow:0 2px 2px #994100}
+.vk-medal.portrait{background:radial-gradient(#ffe8a0,#ec7015);border-color:#ffb467;overflow:hidden}
+.vk-medal.portrait svg{position:absolute;inset:0;width:100%;height:100%}
+.vk-card-status{flex:1;min-width:0;display:grid;gap:2px;padding-left:5px}
+.vk-card-status strong{font:1000 16px/1.15 VKRound,system-ui,sans-serif;color:#ffdc86}
+.vk-card-status strong.ready{color:#80ffc6}
+.vk-card-status span{font:750 13px/1.16 VKRound,system-ui,sans-serif;color:#e1f3ff;overflow-wrap:anywhere}
+.vk-card-strip{
+ display:flex;align-items:center;gap:8px;margin:5px 0 3px;color:#bfeaff;text-transform:uppercase;
+ letter-spacing:1px;font:900 11px/1.25 VKRound,system-ui,sans-serif
+}
+.vk-card-strip::after{content:"";flex:1;height:2px;background:linear-gradient(90deg,#3581bd,#13509422)}
+.vk-card-strip.wishlist{color:#ffe09b}
+.vk-card-strip.offering{color:#83efd9}
+.vk-card-row{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px}
+.vk-card-tile{
+ display:block;position:relative;min-width:0;aspect-ratio:1;padding:0;cursor:pointer;touch-action:manipulation;border-radius:6px;
+ background:radial-gradient(ellipse at center,#62abdc,#2765a1 72%,#113974);
+ border:2px solid #68b4e5;box-shadow:inset 0 0 0 2px #174b88,inset 0 2px 8px #00255c,0 1px 1px #0005
+}
+.vk-card-tile.empty{cursor:default;background:linear-gradient(155deg,#052457,#0e3c73);border-color:#215e95}
+.vk-card-tile .vk-trade-art{inset:2%}
+.vk-card-tile:enabled:hover,.vk-card-tile[aria-pressed=true]{border-color:#ffec9b;background:#3976b3}
+.vk-card-tools,.vk-card-switch{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.vk-card-tools{width:87%;margin:16px auto 2px}
+.vk-card-button{
+ min-width:0;min-height:37px;cursor:pointer;touch-action:manipulation;border-radius:9px;border:2px solid #e3f7ff;color:white;
+ background:linear-gradient(#45b8fc,#267ace 48%,#0b5bb8 52%,#248fd3);font:var(--poster);letter-spacing:.65px;
+ text-shadow:0 1px 3px #063575;box-shadow:0 2px 3px #0008,inset 0 0 0 2px #ffffff38,inset 0 -2px 4px #0002;
+ text-transform:uppercase;padding:5px 3px
+}
+.vk-card-tools .vk-social-character-button{margin:0;min-height:37px}
+.vk-card-button.wide{grid-column:1/-1}
+.vk-card-button.green,.vk-card-switch button[aria-pressed=true]{background:linear-gradient(#91ed66,#31c745 48%,#0cab38 52%,#21ce47);border-color:#dfffdc;text-shadow:0 1px 3px #00591a}
+.vk-card-button.red{background:linear-gradient(#ff7b73,#f63e49 48%,#db1734 52%,#ed3548);border-color:#ffe4da;text-shadow:0 1px 3px #8e121f}
+.vk-card-button:enabled:hover,.vk-card-square:hover{filter:brightness(1.12)}
+.vk-card-button:enabled:active{transform:translateY(1px)}
+.vk-card-return{display:block;color:#addefc;font:800 12px/1.3 VKRound,system-ui,sans-serif;background:none;margin:6px auto 0;border:0;cursor:pointer;min-height:24px}
+.vk-card-info{
+ position:absolute;top:49px;left:9px;right:9px;padding:15px;color:#fff;background:linear-gradient(#155599,#052661);
+ border:2px solid #8dd6fa;border-radius:14px;box-shadow:0 8px 12px #0008;max-height:70%;overflow:auto;z-index:1
+}
+.vk-card-info>.vk-card-square{float:right;margin:0 0 5px 6px}
+.vk-card-info>strong{font-size:17px}
+.vk-card-info p{margin:10px 0}
+.vk-card-report{display:block;cursor:pointer;width:100%;margin:8px auto;background:#06255b;color:white;text-align:left;padding:9px;font:var(--round);border:1px solid #88d8ff;border-radius:10px;overflow-wrap:anywhere}
+.vk-pin-preview{display:flex;align-items:center;gap:10px;padding:8px 12px;font:var(--round);color:white;background:#04245c;border:2px solid #65bce9;border-radius:12px}
+.vk-pin-preview .vk-trade-art{position:relative;inset:auto;flex:none;width:clamp(78px,24%,135px);aspect-ratio:1}
+.vk-card-info .vk-pin-preview{flex-direction:column;width:100%;font-size:17px;text-align:center}
+.vk-card-info .vk-pin-preview .vk-trade-art{width:min(76%,180px)}
+.vk-social [data-rarity=Limited]::before,.vk-social [data-rarity=Special]::before{
+ content:"";position:absolute;top:5%;left:5%;width:14%;aspect-ratio:1;background:#ffe171;border:1px solid #684319;transform:rotate(45deg);z-index:1;pointer-events:none
+}
+.vk-social [data-rarity=Special]::before{background:#ff94dd;border-color:#751e67}
+.vk-card-editor,.vk-card-receipts{padding:8px 12px 14px}
+.vk-card-note{font:var(--round);color:#e0f6ff;margin:8px 3px;text-align:center}
+.vk-card-note:empty{display:none}
+.vk-card-editor .vk-social-input{margin:10px 0;height:40px;width:100%}
+.vk-card-choices{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;max-height:min(28dvh,220px);min-height:75px;overflow:auto;overscroll-behavior:contain;padding:3px}
+.vk-card-choices>.vk-card-tile{aspect-ratio:auto;display:flex;flex-direction:column;align-items:center;padding:1px 1px 4px;gap:2px;color:white;font:800 11px/1.12 VKRound,system-ui,sans-serif;overflow-wrap:anywhere}
+.vk-card-choices>.vk-card-tile .vk-trade-art{position:relative;inset:auto;width:90%;aspect-ratio:1}
+.vk-card-choices>.vk-card-tile[aria-pressed=true]{background:#036b60}
+.vk-card-choices .vk-card-note,.vk-card-choices .vk-card-button{grid-column:1/-1}
+.vk-card-check{display:flex;align-items:center;gap:7px;cursor:pointer;padding:5px 0;font:var(--round)}
+.vk-card-check input{appearance:auto;width:20px;height:20px;accent-color:#0c9d6a}
+.vk-card-editor .vk-card-switch:last-child{margin-top:6px}
+.vk-receipt{background:#153f78;border:1px solid #5597d9;padding:9px;border-radius:12px;margin:9px 0}
+.vk-receipt time{display:block;color:#bce4ff;font-size:12px}
+.vk-receipt .vk-pin-preview{margin-top:8px}
+@media(max-width:440px){
+ .vk-social .vk-social-player-info strong{font-size:13px}
+ .vk-social .vk-social-row-actions button{font-size:11px;padding:6px 7px}
+ .vk-social .vk-social-friend-summary,.vk-social .vk-social-friend-summary strong{font-size:11px}
+ .vk-social>.vk-social-preview .vk-social-preview-status{display:none}
+ .vk-card-tools{width:94%}
+}
+@media(max-width:365px){
+ .vk-card-medals{gap:5px}
+ .vk-medal{flex-basis:34px}
+ .vk-card-button{font-size:15px}
+ .vk-social .vk-social-tab{font-size:11px}
+ .vk-social .vk-social-friend-summary,.vk-social .vk-social-friend-summary strong{font-size:10px}
+}
+@media(max-height:560px) and (orientation:landscape){
+ .vk-social.vk-show-card:is([data-mode=friends],[data-mode=card]) .vk-social-panel{max-height:calc(100% - 12px)}
+ .vk-card-choices{max-height:48dvh}
+}
+
+@media(max-width:365px){.vk-card-button.vk-social-character-button{font-size:14px;letter-spacing:.2px;padding-inline:1px}}

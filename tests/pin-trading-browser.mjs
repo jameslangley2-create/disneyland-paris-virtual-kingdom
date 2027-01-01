@@ -9,7 +9,7 @@ const errors=[];
 let browser;
 const shell=`<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/online/social.css">
-<link rel="stylesheet" href="/online/pin-trading.css"><main id="game-shell"><nav class="toolbar"></nav></main>`;
+<link rel="stylesheet" href="/online/pin-trading.css"><link rel="stylesheet" href="/online/community.css"><main id="game-shell"><nav class="toolbar"></nav></main>`;
 async function client(user,mobile){
  const page=await browser.newPage(mobile?{viewport:{width:390,height:844},isMobile:true,hasTouch:true}:{viewport:{width:1280,height:840}});
  page.setDefaultTimeout(12000);
@@ -23,6 +23,8 @@ async function client(user,mobile){
   return route.fulfill({path:file.pathname,contentType:({js:'text/javascript',css:'text/css',woff2:'font/woff2',svg:'image/svg+xml'})[url.pathname.split('.').pop()]});
  });
  await page.exposeFunction('testRPC',async(name,args)=>{
+  if(name==='vk_community')return {data:await user.rpc(name,args.p_action,args.p_player_id??null,args.p_wanted??null,args.p_offering??null,args.p_accepts??null,args.p_sharing??null)};
+  if(name==='vk_social_report')return {data:await user.rpc(name,args.p_message_id)};
   if(name==='vk_social_room_sync')return {data:await user.rpc(name,args.p_stream,args.p_sequence,args.p_zone,args.p_position,args.p_yaw,args.p_wave)};
   if(name==='vk_pin_trade')return {data:await user.rpc(name,args.p_action,args.p_trade_id,args.p_player_id,args.p_revision,args.p_pins)};
   if(name==='vk_social_chat')return {data:await user.rpc(name,args.p_text)};
@@ -37,6 +39,8 @@ async function client(user,mobile){
   const host=document.querySelector('main'),client={rpc:window.testRPC},world={scene:{}},roof={};
   let profile=(await client.rpc('vk_get_profile')).data;
   const ui=createSocialUI({host,tradeAction:(op,request)=>m.tradeAction(op,request),getPins:()=>profile.pins,
+   community:async(op,args)=>(await client.rpc('vk_community',{p_action:op,...args})).data,
+   getSelfProfile:()=>profile,reportMessage:id=>m.reportMessage(id),
    sendChat:text=>m.sendChat(text),friendAction:(id,op)=>m.friendAction(id,op),
    getPeerProfile:async code=>(await client.rpc('vk_social_peer_profile',{p_player_id:code})).data,viewCharacter:()=>{}});
   const m=createSocialPresence({client,user:{id},roomSync:true,world,onStatus:ui.setConnection,
@@ -80,6 +84,23 @@ try{
  for(const pin of ['castle-pin','arcade-pin','bakery-pin','fireworks-pin','cafe-pin','candy-palace-pin'])await alice.buy(pin);
  for(const pin of ['gifts-pin','disney-co-toy-pin'])await alex.buy(pin);
  const [a,b]=await Promise.all([client(alice,true),client(alex,false)]);
+ await a.waitForFunction(()=>snapshot().state.peers===1);
+ await a.getByRole('button',{name:/^Friends list/}).click();await click(a,'My card');await click(a,'Edit my card');
+ const sharing=a.getByRole('checkbox',{name:'Let friends see and join my room'});
+ assert.equal(await sharing.isChecked(),false);
+ await sharing.check();
+ await a.getByRole('searchbox',{name:'Find a pin'}).fill('Castle Gifts');
+ await click(a,'Select Castle Gifts');await click(a,'For trade');
+ await click(a,'Select Sleeping Beauty Castle');await click(a,'Save card');
+ await a.getByText('Card saved.').waitFor();await click(a,'Wishlist Castle Gifts');
+ await a.locator('.vk-pin-preview').getByText('Castle Gifts · Open Edition').waitFor();
+ await click(a,'Close details');await click(a,'Close social panel');
+ await b.getByRole('button',{name:/^Friends list/}).click();await click(b,'View player Alice');
+ await click(b,'For trade Sleeping Beauty Castle');await b.locator('.vk-pin-preview').waitFor();
+ assert.equal(await b.locator('.vk-card-row > *').count(),15);
+ assert.equal(await b.getByRole('button',{name:'Trade history'}).count(),0);
+ await click(b,'Close social panel');
+ console.log('PASS card edit, opt-in, search, save and nearby public preview on the other device');
  await invite(a,b);
  assert(await button(a,'Lock offer').isDisabled());
  for(const viewport of [{width:320,height:568},{width:780,height:360},{width:390,height:844}]){
@@ -131,6 +152,18 @@ try{
  await b.waitForFunction(()=>snapshot().profile.pins.includes('castle-pin')&&!snapshot().profile.pins.includes('gifts-pin'));
  console.log('PASS mobile and desktop UI, live offers, edit resets both locks, explicit review, two confirmations, both Pinbooks refresh');
  for(const p of [a,b])await click(p,'Done');
+ await a.getByRole('button',{name:/^Friends list/}).click();await click(a,'My card');
+ await button(a,'Trade history').waitFor();
+ assert.equal(await a.locator('.vk-card-row button').count(),0,'traded shelves are cleared');
+ await click(a,'Trade history');await click(a,'You received Castle Gifts');
+ await a.locator('.vk-pin-preview').getByText('Castle Gifts · Open Edition').waitFor();
+ assert.equal(await a.locator('.vk-receipt').count(),1);
+ await click(a,'Close social panel');
+ await b.getByRole('button',{name:/^Friends list/}).click();await click(b,'View player Alice');
+ await click(b,'Report');await click(b,'Trade for my castle pin?');
+ await b.getByText('Message reported.',{exact:true}).waitFor();
+ await click(b,'Close social panel');
+ console.log('PASS post-swap shelf cleanup, personal history, item details and real room message report');
  await db.query('update vk_private.social_players set last_trade_invite=null');
  await invite(a,b);
  await b.evaluate(()=>window.switchRoom('fireworks-rooftop'));
@@ -141,6 +174,39 @@ try{
  await db.query('update vk_private.social_players set last_trade_invite=null');
  await invite(a,b);await layout(a);await click(b,'Cancel trade');
  await a.getByText(/This trade has closed/).waitFor();
+ // Isolate notifications and cancellation races from the timed exchange.
+ const notices=await a.evaluate(async()=>{
+  const {createSocialUI}=await import('/online/social-ui.js');
+  const host=document.createElement('section'),alerts=[],joins=[];
+  document.body.append(host);
+  const guest={id:'a1234567-1234-4567-8877-123456789120',nickname:'June',status:'accepted'};
+  let release;
+  const ui=createSocialUI({host,toast:text=>alerts.push(text),
+   joinFriend:p=>joins.push(p),getSelfProfile:()=>({avatar:{name:'Sam'}}),getPins:()=>[],
+   community:async op=>op==='rooms'?{status:'ok',rooms:[{id:guest.id,room:'emporium',area:'emporium'}]}:
+    op==='join'?new Promise(r=>{release=r;}):null});
+  ui.setEnabled(true);ui.setConnection({state:'online',zone:'emporium'});
+  const packet=(online,transient=false)=>ui.setData({friends:[{...guest,online}],peers:online?[guest]:[],transient,messages:[]});
+  packet(true);packet(false,true);packet(true);
+  if(alerts.length)throw Error('First status or room change produced a spurious notification');
+  packet(false);packet(true);packet(false);packet(true);
+  ui.openFriends();host.querySelectorAll('.vk-social-tab')[1].click();
+  await new Promise(r=>setTimeout(r,0));
+  host.querySelector('.vk-join').click();ui.close();
+  release({status:'ok',rooms:[{id:guest.id,room:'emporium',area:'emporium'}]});
+  await new Promise(r=>setTimeout(r,0));
+  const m={id:'m',senderId:guest.id,nickname:'June',text:'Hi there!'};
+  ui.setData({messages:[m]});
+  if(host.querySelectorAll('.vk-bubble').length!==1)throw Error('Missing speech');
+  ui.setData({friends:[{...guest,status:'blocked'}],peers:[],messages:[m]});
+  if(host.querySelector('.vk-bubble'))throw Error('Speech persisted after blocking');
+  packet(false,true);ui.setData({peers:[guest],friends:[],messages:[m]});
+  if(host.querySelector('.vk-bubble'))throw Error('Replayed chat on room change');
+  ui.destroy();host.remove();
+  return {alerts,joins};
+ });
+ assert.deepEqual(notices,{alerts:['June is online.'],joins:[]});
+ console.log('PASS friend alert deduplication, cancelled join, speech cleanup, no history replay');
  assert.deepEqual(errors,[]);
  console.log('PASS leaving shop cancels invitation/offer, rooftop reunion, explicit cancellation, no browser exceptions');
 }finally{await browser?.close();await close();}

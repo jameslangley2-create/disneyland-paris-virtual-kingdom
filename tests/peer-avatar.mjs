@@ -11,6 +11,7 @@ const base=counts(),look=normalizePeerAppearance({gender:'female',face:'round',s
 assert(!('name'in look)&&!('email'in look)&&!('meshUrl'in look)&&!('coins'in look));
 assert.equal(look.outfit,'#21395c');assert.equal(look.trousers,'#486987');
 assert.equal(normalizePeerAppearance({skin:'url(https://bad.example)',hairStyle:'<script>',outfit:'#b02132'}).outfitStyle,'letter');
+assert.equal(normalizePeerAppearance({outfitStyle:'fantasy sorcerer tunic',outfit:'#b02132'}).outfitStyle,'fantasy sorcerer tunic');
 for(const highDetail of [true,false]){
  const peer=createPeerAvatar(scene,look,()=>{}, {studio,highDetail});
  assert.equal(peer.highDetail,highDetail);let children=peer.root.getChildMeshes();assert(children.length>50);
