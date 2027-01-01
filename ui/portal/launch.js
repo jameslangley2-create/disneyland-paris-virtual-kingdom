@@ -1,7 +1,7 @@
 import {mountPortal} from './portal.js?v=roof-portals1';
 import {createAccountController} from '../../online/account.js?v=lanyard-utility1';
 import {entryGateView,localGuestPreviewAllowed,canEnterPark} from '../../online/entry-gate.js';
-import {parkNews} from '../../models/esplanade/park-news.js?v=park-community-0056';
+import {parkNews} from '../../models/esplanade/park-news.js?v=character-0057';
 import {showEntryLoading,hideEntryLoading,entryStage} from './entry-loading.js?v=entry-click1';
 import {stageEntrySession,clearEntrySession} from './entry-session.js?v=entry-click1';
 
@@ -82,7 +82,7 @@ async function enter(){
   stageEntrySession({account,portal,get owner(){return owner;},get profile(){return profile;},get suspended(){return suspended;},
     adopt(callbacks){runtime=callbacks;settingHandlers.abort();}});
   importAttempted=true;
-  const game=await import('../../game.js?v=twilight1');
+  const game=await import('../../game.js?v=castle0057');
   if(!game.enterFromPortal(intent)){hideEntryLoading();e('splash-note').textContent='Your park account changed. Sign in or retry your profile before entering.';}
  }catch(error){
   console.error('Park initialization failed:',error);clearEntrySession();hideEntryLoading();
