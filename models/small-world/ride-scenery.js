@@ -1,5 +1,7 @@
 // Original low-draw-call geometric show sets for the Small World river.
 import {createHeroFinishAtlas,finishRegion,finishUV} from "./ride-hero-materials.js?v=hero1";
+import {buildHeroTableau} from "./ride-hero-tableaux.js?v=hero1";
+import {buildHeroTheatre} from "./ride-hero-theatre.js?v=hero1";
 const TAU=Math.PI*2,PI=Math.PI;
 const colours={night:"#191732",navy:"#23375a",blue:"#4c9fc1",sky:"#a2dff0",aqua:"#65c5ce",sea:"#398b9f",teal:"#498c87",mint:"#b6dfc1",cream:"#fff0cf",ivory:"#fff7e6",gold:"#dfb35c",ochre:"#ae794b",yellow:"#f6cb65",coral:"#e27778",rose:"#e4a1b7",pink:"#f6b8c8",red:"#c75b67",lilac:"#bdacd9",purple:"#8b6eb3",forest:"#47785a",green:"#80b678",turquoise:"#53b8a7",wood:"#90684f",black:"#282635",silver:"#dce5eb"};
 function pick(a,i){return a[((i%a.length)+a.length)%a.length];}
@@ -25,15 +27,16 @@ export function createSmallWorldMaterials(B,scene,compact=false){
   uniform float time; uniform vec3 wash;
   void main(){
    float z=vPos.z;float x=vPos.x;
-   float wave=sin(17.0*z+1.75*sin(x*7.8+time*.72)+time*1.85);
-   float wave2=sin(28.0*z-1.8*sin(x*11.2-time*.45)-time*1.2);
-   float r=pow(clamp(.5+.30*wave+.20*wave2,0.,1.),7.);
-   float band=.5+.5*sin(x*2.0+sin(z*.6)*.40);
-   float edge=smoothstep(.7,2.9,abs(x));
-   vec3 deep=mix(vec3(.035,.11,.18),vec3(.085,.24,.32),.45+.40*band);
-   vec3 tint=wash*(.30+.23*band);
-   vec3 lit=mix(deep, vCol.rgb*.72, .45);
-   lit+=tint*edge*(.40+.35*band)+r*(vec3(.10,.22,.27)+tint)*(.36+.55*edge);
+   float phase=17.0*z+1.35*sin(x*7.2+time*.65)+.60*sin(z*3.6+x*5.4);
+   float wave=.55*sin(phase+time*1.4)+.25*sin(25.5*z-2.4*sin(x*8.1-time*.41)-time*.97)+.20*sin(13.7*x+z*4.5-time*.47);
+   float glint=pow(clamp(.46+.43*wave,0.,1.),5.);
+   float band=.5+.5*sin(x*1.9+sin(z*.75)*.35);
+   float shore=smoothstep(.6,3.05,abs(x));
+   float shimmer=.55+.45*sin(z*1.36+time*.48+x*2.2);
+   vec3 deep=mix(vec3(.026,.085,.124),vec3(.055,.173,.207),band);
+   vec3 tint=wash*(.17+.16*band);
+   vec3 lit=mix(deep,vCol.rgb*.49,.47);
+   lit+=tint*shore*(.30+.19*shimmer)+glint*(vec3(.13,.21,.24)+tint)*(.52+.40*shore);
    gl_FragColor=vec4(clamp(lit,0.,1.),1.0);
   }
  `},{attributes:["position","color"],uniforms:["worldViewProjection","world","time","wash"]});water.backFaceCulling=false;water.setFloat("time",0);water.setColor3("wash",new B.Color3(.50,.65,1));}
@@ -260,182 +263,16 @@ function wheel(B,scene,parent,batch,x,y,z,r,k="gold"){
 }
 
 function drawTheatre(B,scene,root,batch,theme,compact){
- const g=batch(root,"theatre"),rand=seeded(214+theme.length*47);
- const palette={boarding:["teal","cream","lilac"],europe:["lilac","sky","rose"],asia:["navy","lilac","rose"],africa:["ochre","coral","teal"],"latin-america":["purple","coral","lilac"],"north-america":["blue","mint","navy"],oceania:["sea","aqua","blue"],finale:["lilac","pink","cream"],unloading:["teal","cream","lilac"]}[theme];
- // A true dark-ride theatre; no remote outdoor geometry visible behind sets.
- g.box("#25375b",0,8.3,0,29,.40,44,0,"shell");g.box("night",0,-.39,0,29,.30,44,0,"shell");
- // Paris' interior ceiling is illuminated, not a black void. Deep indigo
- // panels, overhead bronze lighting tracks and suspended pinprick fixtures
- // give the high theatre structure the soft-blue atmosphere of a real ride.
- for(let i=0;i<8;i++)for(let j=0;j<4;j++){
-  const X=(j-1.5)*7.0,Z=-18.5+i*5.3,k=(i+j)%2?"#263e64":"#293957";
-  g.box(k,X,8.055,Z,6.86,.08,5.20,0,"shell");
- }
- for(const x of [-8.4,-2.6,2.6,8.4]){
-  g.box("#19233e",x,7.98,0,.19,.16,42,0,"shell");
-  for(let z=-17.5;z<18;z+=3.8){g.box("#151e34",x,7.83,z,.27,.26,.54,0,"shell");g.ell(pick(["yellow","aqua","rose"],Math.floor(z+20)),x,7.67,z,.092,.07,.12,0,"glow");}
- }
- // Illusion of a finished theatre rather than an exposed featureless ceiling.
- // Delicate gilded trim and country-coloured inset light boxes repeat above
- // the scenery, with no extra point lights or independent materials.
- for(const side of [-1,1]){
-  g.box("#766a67",side*5.74,7.8,0,.075,.085,41,0,"shell");
-  g.box("#53556b",side*7.22,7.79,0,.075,.09,41,0,"shell");
-  for(let j=0;j<7;j++){
-   const Z=-16.5+j*5.5,X=side*6.70;
-   g.box("#26354c",X,7.90,Z,1.12,.105,.82,0,"shell");
-   g.box(shade(palette[j%3],.60),X,7.819,Z,.75,.035,.52,0,"shell");
-   for(const d of [-1,1])g.box("#b8a477",X+d*.45,7.78,Z,.05,.045,.68,0,"shell");
-   if(j%2===1){
-    g.rod("#977c5a",[X,7.75,Z],[X,6.33,Z],.022,5);
-    g.star(palette[(j+1)%3],X,6.24,Z,.39,8,.58,side*PI/2,"solid");
-    g.star("gold",X+side*.04,6.24,Z,.225,8,.60,side*PI/2,"glow");
-   }
-  }
- }
- for(const side of [-1,1])g.box("night",side*14.2,4.15,0,.30,8.6,44,0,"shell");
- for(const z of [-21,21])g.box("night",0,4.0,z,29,8.8,.30,0,"shell");
- // Tall backdrop panels, soft pinprick stars, gold geometric trims.
- for(const side of [-1,1]){
-  for(let i=0;i<5;i++){
-   let Z=-16+i*8;g.box(shade(palette[0],.63),side*13.74,3.76,Z,.25,7.53,7.8);
-   g.box(palette[1],side*13.5,.20,Z,.23,.40,7.6);
-   for(let n=0;n<9;n++)g.ell(n%3===0?"yellow":"cream",side*13.53,3.6+rand()*3.6,Z-3.4+rand()*6.8,.037+rand()*.03,.04,.04,0,n%3?"solid":"glow");
-   g.box("gold",side*13.48,7.40,Z,.08,.075,7.65);
-   // Layered, hand-cut scenic hills/clouds rise behind the dimensional
-   // foreground. They create a theatrical silhouette rather than a flat
-   // repeated tile wall; their palette changes with each chapter.
-   const yaw=-side*PI/2;
-   for(let l=0;l<2;l++){
-    const points=[[-3.98,-2.15],[-3.98,.50+l*.65],[-2.8,1.33+l*.52],[-1.72,1.47+l*.4],[-.48,.69+l*.43],[.63,1.85+l*.26],[1.72,2.10+l*.32],[2.88,1.22+l*.51],[3.98,1.62+l*.31],[3.98,-2.15]];
-    g.relief(shade(palette[l?2:0],l?.69:.77),side*(13.32-l*.15),3.03+(l?.85:0),Z,points,.13,yaw);
-   }
-  }
- }
- // The bright gently moving channel stays wide enough for boat and camera.
- g.box("sea",0,-.10,0,6.2,.17,42,0,"water");
- for(let j=0;j<(compact?45:100);j++){const X=(rand()-.5)*5.75,Z=(rand()-.5)*41,w=.10+rand()*.54;g.box(j%3?"aqua":"blue",X,-.003,Z,w,.008,.027,rand()*.12-.06,"water");}
- // Reflected theatrical colours are deliberately baked as a soft pattern
- // of broken, fading streaks along the banks rather than a costly realtime
- // reflection texture. The middle channel remains deep teal.
- for(const s of [-1,1])for(let j=0;j<(compact?34:65);j++){const t=rand(),X=s*(2.85-t*.95),Z=(rand()-.5)*40;
-  const col=shade(pick([palette[0],palette[1],palette[2],"gold"],j),.45+.19*(1-t));
-  g.box(col,X,-.0015,Z,.15+rand()*.24*(1-t),.006,.018+rand()*.038,rand()*.20-.10,"water");
- }
- for(const side of [-1,1]){
-  g.box(shade(palette[0],.68),side*8.63,.16,0,10.4,.42,42);
-  g.box(shade(palette[0],.70),side*3.22,.31,0,.26,.61,42,0,"pattern");g.box("gold",side*3.04,.57,0,.09,.085,42);g.box(shade(palette[2],.58),side*3.27,.10,0,.10,.14,42);
-  for(let j=0;j<28;j++){const Z=-20.2+j*1.48;g.ell("yellow",side*3.19,.55,Z,.052,.064,.064,0,"glow");g.diamond(palette[2],side*3.065,.29,Z,.32,.24,-side*PI/2);}
-  // Sculpted low dais at every performance bay. Front row dolls are raised
-  // into the passengers' sightline but safely behind the waterline.
-  for(let j=0;j<3;j++){const Z=-10.3+j*10.3;g.cyl("gold",side*4.20,.43,Z,1,.17,1,compact?14:24,0,.93,2.97);g.cyl(palette[2],side*4.18,.53,Z,1,.16,1,compact?14:24,0,.89,2.92,"pattern");g.cyl("cream",side*4.18,.625,Z,1,.035,1,compact?14:24,0,.86,2.87);g.box(shade(palette[2],.86),side*5.47,.59,Z,1.05,.33,5.50,0,"pattern");}
- }
- // Entrance/exit cavern panels actually frame the water; no portal plane
- // is visible. A short dark curtain masks the chapter replacement.
- for(const z of [-18.5,18.5]){
-  for(const s of [-1,1]){
-   g.box(shade(palette[0],.64),s*8.8,3.65,z,10,7.4,.44,0,"shell");
-   const X=s*8.3;g.relief(palette[0],X,2.5,z-.23,[[-4.6,-2.5],[-4.1,.7],[-2.8,1.5],[-1.7,1.1],[-.3,2.6],[1.4,1.42],[2.8,2.2],[4.5,1.6],[4.6,-2.5]],.12,PI);g.relief(shade(palette[1],.72),X+s*.5,4.7,z-.29,[[-2.5,-.24],[-2.2,.44],[-1.1,.66],[-.8,1.18],[.5,1.0],[1,.48],[2.1,.62],[2.5,-.14],[1.2,-.58],[-1.7,-.51]],.09,PI);for(const yy of [1.12,2.22,3.36])flowerSilhouette(g,X+s*.85*Math.sin(yy),yy,z-.37,.52+.15*(yy%1),palette[2]);
-   g.box(palette[0],s*3.55,2.2,z,.75,4.4,.50);
-   g.box("gold",s*3.18,2.1,z+.27,.10,4.18,.11);
-   g.box("cream",s*3.75,4.13,z,.90,.25,.64);
-  }
-  g.ring("gold",0,4.08,z,3.39,2.17,.11,"xy",0,PI,compact?14:23);
-  g.ring(palette[1],0,4.08,z,3.69,2.48,.22,"xy",0,PI,compact?14:23);
-  for(let j=0;j<(compact?10:16);j++){const n=compact?9:15,a=j*PI/n;g.ell("yellow",3.69*Math.cos(a),4.08+2.48*Math.sin(a),z+.24,.065,.065,.06,0,"glow");}
-  g.box(shade(palette[0],.85),0,7.5,z,7.3,1.1,.55,0,"pattern");
-  for(const side of [-1,1]){g.box("gold",side*4.28,2.85,z-.27,.18,5.7,.15);g.relief(palette[2],side*5.22,4.55,z-.29,archPoints(1.12,2.05),.11,PI);g.star("gold",side*5.22,4.67,z-.38,.36,8,.58,PI,"glow");}
-  g.relief("cream",0,6.88,z-.29,[[ -1.25,.04],[0,.36],[1.25,.04],[0,-.36]],.13,PI);g.star("gold",0,6.88,z-.40,.22,8,.52,PI,"glow");
- }
- // Another luminous opening and decorative silhouettes beyond the final
- // arch add depth; the transition feels like sailing into another chamber
- // rather than approaching a blank black rectangle.
- const endZ=20.62;
- g.relief(shade(palette[0],.43),0,3.0,endZ,archPoints(6.4,5.75),.12);
- g.ring(palette[1],0,3.74,endZ-.10,2.84,1.56,.10,"xy",0,PI,compact?14:24,"glow");
- for(const sign of [-1,1]){g.relief(shade(palette[1],.5),sign*2.37,1.62,endZ-.21,[[ -1,-1.6],[.48,-1.6],[.68,.88],[-.18,1.67],[-1,.58]],.14);g.star("gold",sign*1.92,3.1,endZ-.33,.22,7,.55,PI,"glow");}
- for(let j=0;j<7;j++){const x=(j-3)*.75,Y=4.85+.25*Math.cos(j*.9);g.ell("yellow",x,Y,endZ-.24,.054,.054,.04,0,"glow");}
- g.finish();
+ const g=batch(root,"theatre");buildHeroTheatre({g,theme,compact});g.finish();
 }
+
 function stageScene(B,scene,root,batch,side,Z,theme,part,compact,motions){
  const {r,g,finish}=createStage(B,scene,root,batch,side,8.3,Z,theme+"-scenery");
- const base=theme==="finale"?"ivory":theme==="africa"?"ochre":theme==="oceania"?"sea":"rose";
- // Backdrops are broad theatrical layer profiles, not rows of cubes.
- deck(g,0,-.7,8.3,3,base);
- const aspect=side>0?part+1:part;
- if(theme==="boarding"||theme==="unloading"){
-  for(const s of [-1,1]){pillar(g,s*2.8,0,.12,4.6,"cream",.23);g.box("teal",s*2.8,2.30,0,.24,3.9,.14);}
-  trellis(g,0,-.12,4.95,3.50,"aqua");g.relief("rose",0,4.65,-.28,[[0,.78],[2.65,-.12],[0,-.55],[-2.65,-.12]],.19);
-  g.ring("gold",0,3.60,.28,1.05,1.05,.09);g.ell("yellow",0,3.60,.29,.96,.96,.13);for(const t of [-1,1]){g.ell("navy",t*.31,3.65,.44,.095,.15,.035);g.ell("coral",t*.40,3.37,.42,.15,.07,.025);}g.tube("ochre",[[-.32,3.39,.46],[-.18,3.26,.48],[.18,3.26,.48],[.32,3.39,.46]],.043);
-  for(let j=0;j<5;j++)petals(g,pick(["pink","yellow","aqua","ivory"],j),-2.40+j*1.20,1.07,1.2,.35);lanternString(g,-3.5,4.95,.72,3.5,.72,10);
- }else if(theme==="europe"){
-  if(aspect%3===0){
-   mountain(g,-2.9,-1.9,4.7,5.0,"blue");mountain(g,2.8,-1.9,4.9,5.9,"lilac");house(g,-2.2,-.5,2.6,2.7,"rose","navy","gable");house(g,.65,-.40,2.45,3.45,"aqua","rose","stepped");
-   tree(g,3.45,.5,2.6,"mint","pine");flowerBed(g,-.2,1.22,4.5);
-  }else if(aspect%3===1){
-   house(g,-2.45,-.6,2.3,3.45,"lilac","navy","stepped");house(g,2.65,-.7,2.3,3.7,"teal","red","gable");
-   g.cyl("cream",0,2.15,-.30,1.04,3.9,.60,16);g.cyl("red",0,4.50,-.30,.74,.90,0,14);g.box("blue",0,2.1,.62,.56,1.2,.12);
-   const mill=node(B,scene,r,"windmill",0,3.45,.76),w=batch(mill,"windmill-blades");
-   for(let j=0;j<4;j++){const a=j*PI/2+.34,s=Math.sin(a),c=Math.cos(a);w.rod("wood",[0,0,0],[1.74*c,1.74*s,0],.065,7);w.relief("cream",.95*c-.20*s,.95*s+.20*c,.025,[[-.36,-.78],[.36,-.78],[.36,.78],[-.36,.78]].map(([x,y])=>[x*Math.cos(a-PI/2)-y*Math.sin(a-PI/2),x*Math.sin(a-PI/2)+y*Math.cos(a-PI/2)]),.08);};w.ell("gold",0,0,.08,.21,.21,.12);w.finish();motions.push({node:mill,kind:"wheel",speed:.32});
-   flowerBed(g,.10,1.25,6.5);
-  }else{
-   house(g,-2.5,-.4,2.5,3.0,"pink","blue","gable");house(g,2.5,-.6,2.5,3.0,"aqua","rose","stepped");
-   const t=0;g.rod("gold",[t-1.25,0,.2],[t-.27,5.7,.2],.10,8);g.rod("gold",[t+1.25,0,.2],[t+.27,5.7,.2],.10,8);
-   g.rod("gold",[t-.27,5.7,.2],[t,6.35,.2],.06);g.rod("gold",[t+.27,5.7,.2],[t,6.35,.2],.06);
-   for(let j=0;j<8;j++){const y=j*.61+.55,w=1.25-y*.145;g.box("gold",t,y,.2,w*2,.10,.12);if(j<7){g.rod("gold",[t-w,y,.2],[t+w-.08,y+.55,.2],.035,6);g.rod("gold",[t+w,y,.2],[t-w+.08,y+.55,.2],.035,6);}}
-   trellis(g,-.1,1.11,2.65,1.5,"cream");
-  }
- }else if(theme==="asia"){
-  if(aspect%3===0){pagoda(g,-1.2,-.7,3.3,4.5,"coral");pagoda(g,2.6,-1.1,2.6,3.75,"teal");tree(g,-3.25,.3,3.45,"pink");lanternString(g,-3.8,4.16,.8,3.8,.8,11);}
-  else if(aspect%3===1){for(const s of [-1,1]){house(g,s*2.65,-.60,2.15,3.75,"lilac","gold","dome");pillar(g,s*1.75,0,.20,4.45,"cream",.20);}
-   g.relief("cream",0,2.73,.15,archPoints(3.2,4.30),1.1);g.relief("teal",0,2.69,.76,archPoints(2.55,3.69),.15);g.lathe("rose",0,4.55,-.40,[[1.7,0],[1.6,.25],[1.28,.58],[.91,.92],[.33,1.20],[.05,1.48]],1,.6,24);g.ell("gold",0,6.22,-.40,.12,.19,.12);
-   elephant(g,-2.75,1.04,.84);elephant(g,1.75,1.10,.78);
-  }else{
-   g.relief("lilac",0,3.05,-1.2,[[-4,-3.1],[0,3.35],[4,-3.1]],.28);g.relief("pink",0,4.58,-.96,[[-1.4,-.45],[0,1.73],[1.54,-.45]],.11);trellis(g,-1.75,.25,3.45,2.7,"coral");trellis(g,1.95,.10,3.18,2.9,"gold");
-   tree(g,-3.4,.25,3.35,"green");tree(g,3.3,.5,2.8,"rose");for(let i=0;i<7;i++)petals(g,pick(["pink","ivory","rose"],i),-3+i,1.0,1.41,.33);
-  }
- }else if(theme==="africa"){
-  if(aspect%3===0){g.relief("gold",-2.0,2.08,-1.1,[[-2.3,-2.08],[0,2.55],[2.3,-2.08]],.75);g.relief("ochre",1.3,1.60,-1.0,[[-2.0,-1.7],[0,2.43],[2.0,-1.7]],.75);
-   for(const s of [-1,1]){pillar(g,s*2.7,0,.55,3.1,"ochre",.31);pillar(g,s*.9,0,.55,3.1,"cream",.26);}
-   g.box("gold",0,3.26,.5,6.7,.34,1.1);for(let j=0;j<12;j++)g.diamond("turquoise",-3.10+j*.55,3.25,1.10,.28,.32);g.star("yellow",0,4.04,.65,.62,12,.72,0,"glow");
-  }else if(aspect%3===1){for(let j=0;j<3;j++){let X=(j-1)*2.5;g.cyl(pick(["ochre","coral","cream"],j),X,1.2,-1,.87,2.4,1,15);g.cyl("wood",X,2.90,-1,1.23,1.13,0,18);g.relief("navy",X,.88,-.12,archPoints(.6,1.25),.10);for(let n=0;n<4;n++)g.diamond("turquoise",X-.4+n*.26,2.08,-.12,.18,.26);}
-   for(const s of [-1,1])tree(g,s*3.5,.65,3.7,"green");lanternString(g,-3.5,3.68,.85,3.5,.85,8);
-  }else{g.ell("yellow",0,4.67,-.85,1.31,1.31,.10,0,"glow");for(const s of [-1,1]){g.cyl("wood",s*2.6,1.55,-.4,.18,3.1,.72,10);for(let j=0;j<4;j++)g.ell("forest",s*2.6+(j-1.5)*.44,3.19,-.3,.82,.28,.54);}
-   giraffe(g,-1.8,.85,1.13);giraffe(g,1.25,.50,1.4);g.ell("ochre",.3,.55,1.1,.64,.35,.35);g.ell("gold",.8,.83,1.12,.24,.28,.25);g.ell("black",.96,.86,1.33,.04,.044,.035);
-  }
- }else if(theme==="latin-america"){
-  if(aspect%3===0){for(let j=0;j<3;j++)house(g,(j-1)*2.55,-.65,2.35,3.0+j%2*.65,pick(["coral","aqua","yellow"],j),pick(["navy","rose","teal"],j),"gable");
-   for(let i=0;i<11;i++){const X=-3.5+i*.67;g.relief(pick(["pink","blue","mint","coral","gold"],i),X,4.45+.2*Math.cos(i*.7),.95,[[-.26,.24],[.26,.24],[.23,-.23],[0,-.34],[-.23,-.23]],.065);}g.rod("gold",[-3.85,4.75,.95],[3.85,4.75,.95],.032,6);
-  }else if(aspect%3===1){for(let j=0;j<6;j++)g.box(j%2?"ochre":"gold",0,.43+j*.48,-.75,6.8-j*.90,.52,2.35-j*.18);
-   g.box("cream",0,3.44,-.80,2.5,1.2,1.45);g.relief("navy",0,3.36,-.02,archPoints(.8,.90),.15);g.box("gold",0,4.10,-.7,2.9,.20,1.6);
-   for(let i=0;i<7;i++)g.box("cream",0,.36+i*.49,.75-i*.12,1.10,.10,.42);
-   for(const s of [-1,1]){tree(g,s*3.5,.55,3.26,"forest","palm");flowerBed(g,s*2.8,1.2,2.1);}
-  }else{
-   for(const s of [-1,1]){g.relief("lilac",s*2.3,2.30,-1.25,[[ -2.3,-2.3],[0,2.8],[2.3,-2.3]],.28);g.relief("cream",s*2.3,3.7,-1.02,[[-.72,-.38],[0,1.05],[.73,-.38]],.10);tree(g,s*3.1,.46,2.4,"mint");}
-   for(let j=0;j<6;j++)petals(g,pick(["pink","coral","yellow","aqua"],j),-2.75+j*1.10,2.0+Math.sin(j*1.7)*.5,.20,.47);trellis(g,0,.22,3.25,3.23,"teal");
-  }
- }else if(theme==="north-america"){
-  if(aspect%3===0){for(let j=0;j<5;j++)skyline(g,-3.15+j*1.56,-.65,1.31,3.1+(j%3)*1.15,pick(["blue","lilac","teal","navy"],j));
-   const tower=1.53;g.rod("gold",[tower,5.64,-.4],[tower,6.35,-.4],.045,7);g.ell("yellow",tower,6.38,-.4,.09,.10,.09,0,"glow");g.box("red",0,.85,1.1,7.7,.14,1.05);
-   for(const s of [-1,1]){g.box("coral",s*2.5,2.02,.95,.28,2.5,.42);g.box("coral",s*2.5,3.27,.95,.67,.16,.46);}
-   g.tube("cream",[[-2.5,3.26,.99],[-1.6,2.40,.99],[0,1.36,.99],[1.6,2.40,.99],[2.5,3.26,.99]],.048,7);for(let x=-2.30;x<2.4;x+=.42)g.rod("cream",[x,.96,.99],[x,1.36+2*Math.abs(x)/2.5,.99],.025,5);
-  }else if(aspect%3===1){
-   mountain(g,-2.5,-1.5,5.1,5.5,"blue");mountain(g,3.0,-1.9,4.7,6.3,"lilac");
-   house(g,-1.2,-.25,3.1,2.80,"coral","cream","gable");for(const s of [-1,1])tree(g,s*3.15,.75,3.7,"forest","pine");flowerBed(g,0,1.38,3.5);
-  }else{house(g,-2.6,-.7,2.2,3.30,"blue","navy","gable");house(g,.2,-.65,2.8,3.8,"rose","cream","stepped");house(g,2.82,-.72,2.15,2.75,"mint","teal","gable");for(let j=0;j<5;j++)g.star("gold",-2.8+j*1.4,2.1,1.21,.24,5,.4,0,"glow");lanternString(g,-3.6,4.7,.92,3.6,.92,9);}
- }else if(theme==="oceania"){
-  for(const s of [-1,1]){tree(g,s*3.2,-.55,4.65,"mint","palm");g.relief("aqua",s*1.95,1.82,-.85,[[-1.95,-1.8],[0,2.5],[1.95,-1.8]],.36);}
-  for(let j=0;j<5;j++){const X=(j-2)*1.5;g.relief(pick(["teal","blue","aqua"],j),X,.55,.15,[[-.86,-.35],[.86,-.35],[.50,.2],[.06,.42],[-.43,.33],[-.75,.05]],.13);fish(g,X,1.2+j%2*.8,.87,.65,pick(["coral","yellow","pink"],j));}
-  if(aspect%2===0){sail(g,-1.45,.80,1.38,"cream");sail(g,1.25,.50,1.55,"rose");}
-  else{g.ell("coral",0,.43,.7,.88,.32,.50);for(const s of [-1,1])for(let j=0;j<4;j++){const a=(j-1.5)*.33;g.rod("coral",[s*.38,.50,.68],[s*(.58+.27*j),1.24+Math.sin(j)*.35,.71],.093,7);}g.ell("yellow",0,4.7,-.65,1.23,1.23,.09,0,"glow");}
- }else if(theme==="finale"){
-  // The all-white finale echoes the real attraction's celebration of unity.
-  for(const s of [-1,1]){g.lathe("cream",s*2.6,0,-.35,[[1.0,0],[1.08,.18],[.90,.32],[.89,2.2],[1.13,2.36]],1,.8,20);g.lathe("ivory",s*2.6,2.23,-.38,[[1.12,0],[1.05,.16],[.82,.54],[.41,.92],[.06,1.28]],1,.82,22);g.ell("gold",s*2.6,3.62,-.35,.12,.24,.11);for(let j=0;j<5;j++)g.star("gold",s*2.6,1.0+j*.28,.54,.13,6,.47);}
-  if(aspect%2===0){const globe=node(B,scene,r,"friendship-globe",0,3.22,.13),orb=batch(globe,"finale-earth");orb.ell("aqua",0,0,0,1.38,1.38,1.38);for(let j=0;j<7;j++){const a=j*TAU/7;orb.ell("mint",1.08*Math.cos(a),.36*Math.sin(j*1.8),1.09*Math.sin(a),.39,.55,.36,a);};orb.ring("gold",0,0,0,1.45,1.45,.047,"xz");orb.ring("gold",0,0,0,1.45,1.45,.047,"xy");orb.finish();motions.push({node:globe,kind:"globe",speed:.23});}
-  else{for(let j=0;j<5;j++)g.ring(pick(["rose","gold","cream","lilac","aqua"],j),0,2.45,.25,2.24-j*.20,1.96-j*.16,.095,"xy",0,PI,22, j===2?"glow":"solid");}
-  for(let j=0;j<9;j++){const X=(j-4)*.83;g.ell("ivory",X,.95,.95,.36,.12,.34);petals(g,j%3?"ivory":"gold",X,1.1,1.02,.22);}
-  lanternString(g,-3.8,5.23,.52,3.8,.52,12);
- }
+ // New dimensional scene pieces borrow only the existing animal performers
+ // and motion API. All character rigs, chorus and boat route remain intact.
+ buildHeroTableau({r,g,theme,aspect:side>0?part+1:part,compact,motions,batch,
+  node:(parent,name,x,y,z,yaw=0)=>node(B,scene,parent,name,x,y,z,yaw),
+  legacy:{giraffe,elephant,fish}});
  finish();
 }
 
@@ -447,22 +284,24 @@ function flowerSilhouette(g,x,y,z,r,colour){
  g.ell("gold",x,y,z+.16,r*.22,r*.22,.08);
 }
 function scenicFlowers(B,scene,root,batch,theme,compact){
- const picks=theme==="finale"?["ivory","cream","gold","rose"]:theme==="africa"?["yellow","coral","teal","gold"]:theme==="oceania"?["aqua","coral","pink","yellow"]:["pink","coral","lilac","yellow","aqua"];
- // The real attraction's oversized flowers are theatrical cutouts at the
- // waterline. Ours provide foreground parallax between every tableau.
- for(const side of [-1,1]){
-  for(let i=0;i<(compact?3:4);i++){
-   const Z=-14.45+i*9.6+(side>0?.8:0),{g,finish}=createStage(B,scene,root,batch,side,4.08,Z,"giant-flowers"),H=2.15+.52*((i+1)%3);
-   for(const k of [-1,1]){
-    const X=k*.45,Y=H+(k===1?.26:0),C=pick(picks,i+side+k+3);
-    g.rod(theme==="finale"?"gold":"forest",[X*.5,.58,0],[X,Y-.18,0],.058,6);
-    g.relief(theme==="finale"?"cream":"green",X*.62,.94,.02,[[0,-.13],[k*.55,.15],[k*.63,.58],[k*.16,.42]],.08);
-    flowerSilhouette(g,X,Y,.06,k===1?.66:.57,C);
-   }
-   g.box("gold",0,.58,0,1.03,.09,.24);finish();
+ // Regional cut-paper ornaments are drawn as layered, hand-shaped reliefs
+ // slightly behind the first chorus. They create parallax without looming
+ // in the passenger camera or masking the bespoke architectural stages.
+ const palette={boarding:["aqua","rose","gold"],europe:["coral","ivory","yellow"],asia:["rose","lilac","cream"],africa:["ochre","coral","mint"],"latin-america":["pink","coral","yellow"],"north-america":["rose","blue","gold"],oceania:["aqua","coral","mint"],finale:["ivory","gold","silver"],unloading:["aqua","rose","gold"]}[theme];
+ for(const side of [-1,1])for(let i=0;i<(compact?3:4);i++){
+  const Z=-14.45+i*9.6+(side>0?.80:0),{g,finish}=createStage(B,scene,root,batch,side,4.84,Z,"giant-flowers"),H=1.43+.35*((i+1)%3);
+  for(const q of [-1,1]){
+   const X=q*.40,Y=H+(q===1?.25:0),k=pick(palette,i+q+4),R=q===1?.53:.45;
+   g.rod(theme==="finale"?"gold":"forest",[X*.45,.58,0],[X,Y-.16,0],.045,6);
+   g.relief(theme==="finale"?"cream":"mint",X*.68,.90,.03,[[0,-.09],[q*.43,.14],[q*.52,.47],[q*.12,.33]],.07);
+   if(theme==="oceania"){const pts=[[-R*.85,-.12],[-R*.91,.21],[-R*.56,.44],[0,R*.90],[R*.56,.44],[R*.91,.21],[R*.85,-.12],[0,-.23]];g.relief(k,X,Y,.10,pts,.12);for(let j=0;j<3;j++)g.rod("cream",[X,Y-.10,.19],[X+(j-1)*R*.52,Y+.32,.19],.022,5);}
+   else if(theme==="europe"){const pts=[[-R*.72,-R*.21],[-R*.90,R*.30],[-R*.42,R*.70],[0,R*.40],[R*.42,R*.72],[R*.90,R*.30],[R*.72,-R*.21],[0,-R*.46]];g.relief(k,X,Y,.10,pts,.12);g.relief("cream",X,Y+.06,.18,pts.map(([a,b])=>[a*.57,b*.61]),.055);}
+   else{const n=theme==="finale"?8:6,pts=Array.from({length:n*2},(_,j)=>{const a=j*TAU/(n*2),v=R*(j%2?.68:1);return [Math.cos(a)*v,Math.sin(a)*v];});g.relief(k,X,Y,.05,pts,.13);g.star(theme==="finale"?"gold":"cream",X,Y,.14,R*.48,n,.60);g.ell("gold",X,Y,.195,R*.17,R*.17,.052);}
   }
+  g.box("gold",0,.59,0,.99,.10,.24);finish();
  }
 }
+
 function focalPassage(B,scene,root,batch,theme,compact,motions){
  if(theme==="boarding"||theme==="unloading")return;
  const g=batch(root,"middle-passage"),Z=5.8;
@@ -661,9 +500,9 @@ export function buildSmallWorldChapter(B,scene,batch,chapter,compact){
     const count=compact?2:3;
     for(let k=0;k<count;k++){
      const offset=(k-(count-1)/2)*(count===2?1.42:1.22),dress=(k+j+idx)%2===0;
-     const d=makeDoll(B,scene,root,batch,side*(k%2===1?4.46:4.08),z+offset,k%2===1?.73:.68,chapter.id==="finale"?1.06:1.00,-side,dollStyle(chapter.id,idx,dress),idx,compact);dolls.push(d);idx++;
+     const d=makeDoll(B,scene,root,batch,side*(k%2===1?4.46:4.08),z+offset,k%2===1?.73:.68,chapter.id==="finale"?.89:.86,-side,dollStyle(chapter.id,idx,dress),idx,compact);dolls.push(d);idx++;
     }
-    if(!compact&&chapter.id==="finale"&&j===1){const d=makeDoll(B,scene,root,batch,side*5.7,z-1.1,1.06,1.14,-side,dollStyle(chapter.id,idx,true),idx,compact);dolls.push(d);idx++;}
+    if(!compact&&chapter.id==="finale"&&j===1){const d=makeDoll(B,scene,root,batch,side*5.7,z-1.1,1.06,.97,-side,dollStyle(chapter.id,idx,true),idx,compact);dolls.push(d);idx++;}
    }
   }
  }catch(error){mural?.dispose();root.dispose(false,false);throw error;}
