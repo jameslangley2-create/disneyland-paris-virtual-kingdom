@@ -14,7 +14,7 @@ const {chromium}=require('playwright'),fs=require('fs'),path=require('path'),ass
    const ctx=await browser.newContext(opts);contexts.push(ctx);const page=await ctx.newPage();pages.push(page);
    page.on('pageerror',e=>{errors.push(label+': '+e.message);console.error('PAGE',e.message);});page.on('crash',()=>errors.push(label+' page crash'));page.on('requestfailed',r=>{if(!r.url().includes('/race/'))console.log(label,'REQ',r.url().slice(-80));});
    await page.goto(app.url,{waitUntil:'commit'});await page.waitForFunction(()=>__thunderQA?.ready===true,{},{timeout:180000});await page.evaluate(()=>{__thunderQA.pause();__thunderQA.frame(true);});
-   assert(await page.evaluate(()=>!!__thunderQA.studio&&__thunderQA.engine.webGLVersion===2));console.log('READY',label,await page.evaluate(()=>__thunderQA.scene.meshes.length));
+   assert(await page.evaluate(()=>!!__thunderQA.studio&&__thunderQA.engine.webGLVersion===2));if(process.env.EXPECT_AUTHORIZED_AUDIO==='1')assert(await page.evaluate(()=>__thunderQA.music.configured&&__thunderQA.music.paused&&__thunderQA.music.currentTime===0));console.log('READY',label,await page.evaluate(()=>__thunderQA.scene.meshes.length));
    await page.locator('#nickname').fill(label==='desktop'?'Alice':'Bob');await page.locator('#room-code').fill('THUNDER-QA');await page.locator('#join-multi').click();await page.waitForFunction(()=>__thunderQA.state?.phase==='lobby');
   }
   const [desk,mob]=pages,info=page=>page.evaluate(()=>{const q=__thunderQA,s=q.state;return {...s,you:q.you,me:s.racers.find(r=>r.id===q.you)};});
@@ -24,7 +24,7 @@ const {chromium}=require('playwright'),fs=require('fs'),path=require('path'),ass
   await capture(desk,'desktop-lobby-two-real');await capture(mob,'mobile-lobby-two-real');
   await desk.locator('#ready').click();await mob.locator('#ready').click();await desk.waitForFunction(()=>__thunderQA.state.racers.every(r=>r.ready));await desk.locator('#start').click();await Promise.all(pages.map(p=>p.waitForFunction(()=>__thunderQA.state.phase==='countdown'||__thunderQA.state.phase==='racing')));
   await capture(desk,'desktop-start-grid');await capture(mob,'mobile-start-grid');
-  await Promise.all(pages.map(p=>p.waitForFunction(()=>__thunderQA.state.phase==='racing')));
+  await Promise.all(pages.map(p=>p.waitForFunction(()=>__thunderQA.state.phase==='racing')));if(process.env.EXPECT_AUTHORIZED_AUDIO==='1'){await mob.waitForFunction(()=>__thunderQA.music.configured&&!__thunderQA.music.paused&&__thunderQA.music.currentTime>.1,{},{timeout:15000});const audio=await mob.evaluate(()=>__thunderQA.music);assert(audio.duration>166&&audio.duration<168&&audio.readyState>=2&&!audio.muted&&audio.volume>0);console.log('PRIVATE AUTHORIZED AUDIO PLAYING',audio);fs.writeFileSync(path.join(out,'authorized-audio-state.json'),JSON.stringify(audio));}
   const cdp=await contexts[1].newCDPSession(mob),centers={};for(const k of ['go','brake','left','right']){const b=await mob.locator('[data-control='+k+']').boundingBox();centers[k]={x:b.x+b.width/2,y:b.y+b.height/2,id:{go:1,brake:2,left:3,right:4}[k]};}
   let dkey=null,mkey=null,held=false,throttle=true;
   const keySet=async(k)=>{if(k!==dkey){if(dkey)await desk.keyboard.up(dkey);if(k)await desk.keyboard.down(k);dkey=k;}};
@@ -49,7 +49,7 @@ const {chromium}=require('playwright'),fs=require('fs'),path=require('path'),ass
    await wait(120);
   }
   await desk.keyboard.up('ArrowUp');await keySet(null);await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
-  const [a,b]=await Promise.all([info(desk),info(mob)]);assert.equal(a.racers.length,2);assert(a.racers.every(r=>r.finishTime!==null&&r.lap===3&&r.checkpoint===12));assert.deepEqual(a.racers.map(r=>[r.id,r.finishTime,r.place]),b.racers.map(r=>[r.id,r.finishTime,r.place]));assert(offlineObserved&&reconnected);assert(touchLog.includes('left')||touchLog.includes('right'));assert(captured.size>=4);
+  const [a,b]=await Promise.all([info(desk),info(mob)]);assert.equal(a.racers.length,2);assert(a.racers.every(r=>r.finishTime!==null&&r.lap===3&&r.checkpoint===12));assert.deepEqual(a.racers.map(r=>[r.id,r.finishTime,r.place]),b.racers.map(r=>[r.id,r.finishTime,r.place]));assert(offlineObserved&&reconnected);assert(touchLog.includes('left')||touchLog.includes('right'));assert(captured.size>=4);if(process.env.EXPECT_AUTHORIZED_AUDIO==='1')assert(await mob.evaluate(()=>__thunderQA.music.paused&&__thunderQA.music.currentTime===0));
   await capture(desk,'desktop-final-results');await capture(mob,'mobile-final-results');assert.deepEqual(errors,[]);
   const evidence={winner:a.winner,results:a.racers.map(r=>({id:r.id,name:r.name,place:r.place,lap:r.lap,checkpoints:r.checkpoint,time:r.finishTime})),offlineObserved,reconnected,controls:'desktop key + mobile CDP multi-touch',captures:[...captured],elapsed:(Date.now()-start)/1000};fs.writeFileSync(path.join(out,'race-evidence.json'),JSON.stringify(evidence,null,2));console.log('PASS actual two-browser multiplayer race',evidence);
  }finally{await browser?.close();await app.close();}
