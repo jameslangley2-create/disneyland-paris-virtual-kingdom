@@ -24,10 +24,10 @@ def rgba(h):
 def mat(name,h,rough=.55,metal=0,kind=None):
     m=bpy.data.materials.new(name);m['vk_physical_class']=kind or ('metal' if metal>.3 else 'plain');m.diffuse_color=rgba(h);m.use_nodes=True;p=m.node_tree.nodes.get('Principled BSDF');p.inputs['Base Color'].default_value=rgba(h);p.inputs['Roughness'].default_value=rough;p.inputs['Metallic'].default_value=metal
     if kind=='skin':
-        p.inputs['Subsurface Weight'].default_value=.075;p.inputs['Subsurface Radius'].default_value=(1,.44,.22)
-        p.inputs['Specular IOR Level'].default_value=.32
+        p.inputs['Subsurface Weight'].default_value=.065;p.inputs['Subsurface Radius'].default_value=(1,.44,.22)
+        p.inputs['Specular IOR Level'].default_value=.20
     if kind=='hair':
-        p.inputs['Specular IOR Level'].default_value=.31
+        p.inputs['Specular IOR Level'].default_value=.27
         if 'Anisotropic' in p.inputs:p.inputs['Anisotropic'].default_value=.36
     if kind in ('cloth','skin','hair','rubber','leather'):
         n=m.node_tree.nodes;l=m.node_tree.links
@@ -136,7 +136,7 @@ class Author:
                     temple=gauss(abs(x),.10,.027)*gauss(zr,.026,.047)
                     orbit=gauss(abs(x),.043,.026)*gauss(zr,.030,.021)*front
                     upperlid=gauss(abs(x),.043,.023)*gauss(zr,.043,.006)*front
-                    co=1-.19*orbit-.055*temple-.085*upperlid
+                    co=1-.15*orbit-.050*temple-.055*upperlid
                     rs=1+.075*cheek+.040*nose;gs=1-.085*cheek-.060*nose;bs=1-.11*cheek-.085*nose
                 elif slot in ('skin','hands') and 'skin warm clay' in m.name:
                     co=.985+.017*sin(11*z+18*x)
@@ -145,7 +145,7 @@ class Author:
     def optimize(self):
         """Authored source is detailed; deliver separate triangle budgets
         while retaining bone weights and material boundaries."""
-        targets=({'face':3500,'skin':900,'hands':1800,'eyes':1000,'brows':350,'hair':2800,'jacket':2200,'bottoms':2300,'shoes':1700,'top':450,'lanyard':700} if self.lod=='crowd' else
+        targets=({'face':3500,'skin':900,'hands':1800,'eyes':1000,'brows':350,'hair':2800,'jacket':2200,'bottoms':2300,'shoes':1500,'top':450,'lanyard':700} if self.lod=='crowd' else
                  {'face':9000,'skin':1800,'hands':6500,'eyes':2400,'brows':750,'hair':8200,'jacket':6800,'bottoms':6200,'shoes':4700,'top':950,'lanyard':1700} if self.mobile else
                  {'face':15500,'skin':3200,'hands':12000,'eyes':4200,'brows':1300,'hair':18000,'jacket':14000,'bottoms':14000,'shoes':10300,'top':2200,'lanyard':3200})
         sums={}
@@ -155,6 +155,7 @@ class Author:
             data=o.data;data.calc_loop_triangles();count=len(data.loop_triangles)
             if count<140:continue
             slot=o['vk_slot'];ratio=min(.82,targets.get(slot,4500)/max(1,sums[slot]))
+            if slot=='shoes' and 'solid continuous dark tread sole' in o.data.materials[0].name:ratio=max(ratio,.92 if not self.mobile else .90)
             bpy.context.view_layer.objects.active=o;o.select_set(True)
             mod=o.modifiers.new('LOD topology reduction','DECIMATE');mod.decimate_type='COLLAPSE';mod.ratio=ratio;mod.use_collapse_triangulate=True
             bpy.ops.object.modifier_move_up(modifier=mod.name);bpy.ops.object.modifier_apply(modifier=mod.name);o.select_set(False)
@@ -194,7 +195,7 @@ class Author:
             m=o.data;slot=o['vk_slot'];attr=m.color_attributes.get('ParkTone')
             if not attr:continue
             radius=.019 if slot in ('face','eyes','brows','hair') else .038 if slot in ('jacket','bottoms','top','shoes','lanyard') else .026
-            strength=.43 if slot in ('hair','jacket','bottoms','shoes') else .30 if slot in ('face','eyes','brows') else .31
+            strength=.43 if slot in ('hair','jacket','bottoms','shoes') else .22 if slot in ('face','eyes') else .25 if slot=='brows' else .31
             accum=0.;occ_count=0
             for v in m.vertices:
                 p=v.co;n=v.normal.normalized()
@@ -297,7 +298,7 @@ class Author:
                     for li in face.loop_indices:
                         p=mesh.vertices[mesh.loops[li].vertex_index].co;xy=(p.y/scale,p.z/scale) if axis==0 else (p.x/scale,p.z/scale) if axis==1 else (p.x/scale,p.y/scale);uv.data[li].uv=xy
             if m.name in used:continue
-            used.add(m.name);nodes=m.node_tree.nodes;links=m.node_tree.links;tex=nodes.new('ShaderNodeTexImage');tex.image=image;tex.extension='REPEAT';tex.interpolation='Linear';uvnode=nodes.new('ShaderNodeUVMap');uvnode.uv_map='SkinUV';links.new(uvnode.outputs['UV'],tex.inputs['Vector']);nm=nodes.new('ShaderNodeNormalMap');nm.uv_map='SkinUV';nm.inputs['Strength'].default_value=.17;links.new(tex.outputs['Color'],nm.inputs['Color']);links.new(nm.outputs['Normal'],nodes.get('Principled BSDF').inputs['Normal'])
+            used.add(m.name);nodes=m.node_tree.nodes;links=m.node_tree.links;tex=nodes.new('ShaderNodeTexImage');tex.image=image;tex.extension='REPEAT';tex.interpolation='Linear';uvnode=nodes.new('ShaderNodeUVMap');uvnode.uv_map='SkinUV';links.new(uvnode.outputs['UV'],tex.inputs['Vector']);nm=nodes.new('ShaderNodeNormalMap');nm.uv_map='SkinUV';nm.inputs['Strength'].default_value=.085;links.new(tex.outputs['Color'],nm.inputs['Color']);links.new(nm.outputs['Normal'],nodes.get('Principled BSDF').inputs['Normal'])
     def combine(self):
         # One skinned mesh per material/slot rather than hundreds of draw calls.
         batches={}

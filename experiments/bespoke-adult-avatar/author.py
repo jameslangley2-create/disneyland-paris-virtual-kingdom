@@ -33,6 +33,28 @@ def stats(a):
             total=sum(x.weight for x in v.groups)
             if abs(total-1)>0.015:raise ValueError(f'Unbound or unnormalized mesh vertex {o.name} {v.index} {total}')
     return {'gender':a.gender,'lod':a.lod,'vertices':vs,'triangles':tris,'skinnedMeshes':len(a.meshes),'bones':len(rig.data.bones),'slots':slots}
+def validate_protected_soles(a):
+    """Actual post-LOD topology regression: two intact, closed, substantial
+    sole components before physical-material batching; no floating scraps."""
+    obs=[o for o in a.meshes if o['vk_slot']=='shoes' and 'solid continuous dark tread sole' in o.data.materials[0].name]
+    if len(obs)!=1:raise RuntimeError('Expected one protected two-sole batch')
+    m=obs[0].data;edge_counts={};adj=[set() for _ in m.vertices]
+    for poly in m.polygons:
+        ids=list(poly.vertices)
+        for i,x in enumerate(ids):
+            y=ids[(i+1)%len(ids)];key=tuple(sorted((x,y)));edge_counts[key]=edge_counts.get(key,0)+1;adj[x].add(y);adj[y].add(x)
+    if any(v!=2 for v in edge_counts.values()):raise RuntimeError('Protected outsole is not a closed two-manifold')
+    seen=set();components=[]
+    for i in range(len(m.vertices)):
+        if i in seen:continue
+        group=[];todo=[i];seen.add(i)
+        while todo:
+            v=todo.pop();group.append(v)
+            for w in adj[v]:
+                if w not in seen:seen.add(w);todo.append(w)
+        coordinates=[m.vertices[j].co for j in group];z0=min(p.z for p in coordinates);z1=max(p.z for p in coordinates);components.append({'vertices':len(group),'minZ':round(z0,5),'maxZ':round(z1,5),'height':round(z1-z0,5)})
+    if len(components)!=2 or any(c['vertices']<55 or c['height']<.026 or c['minZ']<-.001 for c in components):raise RuntimeError('Collapsed/detached protected outsole component '+str(components))
+    return {'closedManifold':True,'components':components,'edgeCount':len(edge_counts)}
 def select_avatar(a):
     bpy.ops.object.select_all(action='DESELECT')
     a.arm.select_set(True);bpy.context.view_layer.objects.active=a.arm
@@ -70,10 +92,14 @@ def render(a,args,stem):
     for name in args.render.split(','):
         if not name:continue
         angle=views.get(name,math.radians(35))
-        close=name.startswith('head')
+        close=name.startswith('head');hand=name.startswith('hand');shoe=name.startswith('shoe')
         if close:angle=0 if name=='head-front' else math.pi/2 if name=='head-side' else math.radians(35)
         if close:
             target=Vector((0,-.004,1.675*(.963 if a.gender=='female' else 1)+.012));radius=2.3;cam.data.ortho_scale=.46;rise=.025
+        elif hand:
+            rig=next(o for o in bpy.data.objects if o.type=='ARMATURE');pb=rig.pose.bones['hand.L'];direction=(pb.tail-pb.head).normalized();target=rig.matrix_world@(pb.head+direction*.098);angle=0 if name=='hand-front' else math.pi/2;radius=1.8;cam.data.ortho_scale=.25;rise=.008
+        elif shoe:
+            target=Vector((.162,-.025,.075));angle=math.pi/2 if name=='shoe-side' else math.radians(30);radius=1.6;cam.data.ortho_scale=.34;rise=.060
         else:
             target=Vector((0,0,.94));radius=5;cam.data.ortho_scale=2.10;rise=.22
         cam.location=target+Vector((radius*sin(angle),-radius*cos(angle),rise));cam.rotation_euler=(target-cam.location).to_track_quat('-Z','Y').to_euler()
@@ -83,10 +109,11 @@ def make(args,gender,lod):
     reset();start=time.time();a=Author(gender,lod);body=Body(a);body.build();Portrait(a,body.head_z).head()
     print('AUTHORED',gender,lod,len(a.meshes),'components',flush=True);a.combine();raw=stats(a);
     if not args.raw_high:a.optimize()
+    soleProof=validate_protected_soles(a)
     a.palette(body.head_z);a.combine_physical();contact=a.bake_contact_tones();a.runtime_fabric();a.runtime_hair(body.head_z);a.runtime_skin(body.head_z);repaired=[]
     for mesh in a.meshes:
         if mesh.data.validate(verbose=False,clean_customdata=False):repaired.append(mesh.name);mesh.data.update()
-    record=stats(a);record['meshRepairs']=repaired;record['contactToneBake']=contact;record['rawTriangles']=raw['triangles'];record['seconds']=round(time.time()-start,2)
+    record=stats(a);record['meshRepairs']=repaired;record['contactToneBake']=contact;record['solidSoleProof']=soleProof;record['rawTriangles']=raw['triangles'];record['seconds']=round(time.time()-start,2)
     out=Path(args.out);out.mkdir(parents=True,exist_ok=True);stem=out/(gender+'-'+lod)
     export(a,Path(str(stem)+'.glb'));(Path(str(stem)+'-metrics.json')).write_text(json.dumps(record,indent=2))
     if not args.no_blend:bpy.ops.wm.save_as_mainfile(filepath=str(stem)+'.blend',compress=True)

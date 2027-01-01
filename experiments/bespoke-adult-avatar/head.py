@@ -16,7 +16,7 @@ class Portrait:
           (-.004,.100 if self.f else .101,.080,.089,0),(.026,.100 if self.f else .104,.079,.096,0),
           (.055,.098 if self.f else .101,.081,.102,0),(.080,.099,.082,.103,0),
           (.106,.092,.074,.095,0),(.129,.068,.057,.073,0),(.145,.028,.021,.031,.003),(.150,.002,.002,.002,.003)]
-        self.skin=a.material('skin warm clay', '#AC7451' if self.f else '#A56D47',.49,kind='skin')
+        self.skin=a.material('skin warm clay', '#AD7C60' if self.f else '#A87355',.67,kind='skin')
         self.earInner=a.material('ear warm shadow','#BD7B65',.65,kind='skin')
         self.lip=a.material('lip upper','#9B5549' if self.f else '#85503E',.5,kind='skin')
         self.lipLower=a.material('lip lower','#B36D58' if self.f else '#A2664D',.45,kind='skin')
@@ -31,7 +31,7 @@ class Portrait:
         self.lash=a.material('lid lash deep brown','#2A201C' if self.f else '#4A3228',.61)
         self.brows=a.material('brow dark warm','#3E2B20',.67,kind='hair')
         self.browStroke=a.material('brow strand warm','#493322',.69,kind='hair')
-        self.hair=a.material('hair dark chocolate','#30241C',.55,kind='hair')
+        self.hair=a.material('hair dark chocolate','#30241C',.61,kind='hair')
         self.hairMid=a.material('hair chestnut mid','#382B21',.56,kind='hair')
         self.hairLight=a.material('hair warm highlights','#3D2D22',.53,kind='hair')
         self.hairShade=a.material('hair shadow','#241B16',.65,kind='hair')

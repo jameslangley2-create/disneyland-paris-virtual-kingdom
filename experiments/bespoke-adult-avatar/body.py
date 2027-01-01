@@ -7,7 +7,7 @@ class Body:
     def __init__(self,a):
         self.a=a;self.f=a.gender=='female';self.h=.963 if self.f else 1.0;self.handCoeff=.98 if self.f else 1.085;self.head_z=1.675*self.h
         self.shoulder=.169 if self.f else .188;self.elbow=.316 if self.f else .335;self.wrist=.402 if self.f else .421
-        self.skin=a.material('skin warm clay','#AC7451' if self.f else '#A56D47',.49,kind='skin')
+        self.skin=a.material('skin warm clay','#AD7C60' if self.f else '#A87355',.67,kind='skin')
         self.cloth=a.material('jacket olive twill','#464831',.80,kind='cloth')
         self.clothLight=a.material('jacket raised edge','#55543A',.8,kind='cloth')
         self.clothDark=a.material('jacket underside','#363728',.86,kind='cloth')
@@ -24,6 +24,7 @@ class Body:
         self.darkMetal=a.material('zipper gunmetal','#736757',.43,.62)
         self.sole=a.material('weathered sand rubber','#B3A181',.78,kind='rubber')
         self.outsole=a.material('deep brown rubber','#3E382D',.85,kind='rubber')
+        self.outsoleBase=a.material('solid continuous dark tread sole','#383329',.86,kind='rubber')
         self.upper=a.material('trainer taupe mesh','#AA9575',.84,kind='cloth')
         self.upperLight=a.material('trainer cream suede','#BFAE8D',.78,kind='leather')
         self.upperDark=a.material('trainer dark navy panels','#3F4657' if not self.f else '#595343',.84,kind='leather')
@@ -133,7 +134,15 @@ class Body:
             z=v.z/self.h
             if z<=1.48:return self.torso_weight(v)
             q=smooth((z-1.48)/.055);r=smooth((z-1.55)/.047);return {'chest':1-q,'neck':q*(1-r),'head':q*r}
-        a.grid('continuous anatomical torso, shoulders and neck',a.seg(46,30),a.seg(52,34),lambda u,v:T(lerp(.935,1.642,u),TAU*v),self.skin,skinWeight,'skin',loop=True,cap=True)
+        # Keep the full continuous anatomical underskin, but give covered
+        # cloth real clearance. The former unshrunk shoulder surface showed
+        # small orange skin-through gaps under the true mobile WebGL light.
+        def covered_skin(u,v):
+            z=lerp(.935,1.642,u);t=TAU*v
+            if f:hide=max(smooth((1.038-z)/.035),smooth((z-1.112)/.050)*(1-smooth((z-1.490)/.050)))
+            else:hide=1-smooth((z-1.490)/.050)
+            return T(z,t,-.017*hide)
+        a.grid('continuous anatomical torso, shoulders and neck',a.seg(46,30),a.seg(52,34),covered_skin,self.skin,skinWeight,'skin',loop=True,cap=True)
         if f:
             # Deliberately subtle small midriff feature; not a graphic sticker.
             a.seam('navel shadow',[self.P(-.004,-.082,1.058),self.P(0,-.083,1.057),self.P(.004,-.082,1.058)],.00145,a.material('skin ambient warm','#B27B60',.72,kind='skin'),self.torso_weight,'skin')
@@ -426,14 +435,28 @@ class Body:
             bind='foot'+('.L' if s>0 else '.R')
             skinA=self.P(cx,.005,.146);skinB=self.P(cx,.011,self.pantsBottom+.020)
             a.sweep('visible ankle skin',[skinA,skinA.lerp(skinB,.55),skinB],[(.034,.033),(.032,.032),(.035,.034)],self.skin,self.leg_weight,'skin',sides=a.seg(26,17),rows=a.seg(12,8))
-            a.grid('chunky molded rubber outsole',a.seg(9,6),a.seg(56,34),lambda u,v:shoe(lerp(.0015,.035,u),TAU*v,.002),self.outsole,bind,'shoes',loop=True,cap=True)
+            # A deliberately protected, watertight, explicitly triangulated
+            # sole base. Decimating the previous merged sole/tread batch
+            # produced missing dark bottoms and detached tread speckles on
+            # true mobile WebGL. Preserve solid continuous rubber at all LODs.
+            n=42 if not a.mobile else 26 if a.lod=='mobile' else 20;zrows=[.003,.010,.023,.036];verts=[];faces=[]
+            for j,z in enumerate(zrows):
+                for k in range(n):
+                    t=TAU*k/n;delta=.002+(.0014*sin(12*t) if j<2 else .0005*sin(12*t));verts.append(shoe(z,t,delta))
+            for j in range(len(zrows)-1):
+                for k in range(n):
+                    i=j*n+k;q=j*n+(k+1)%n;r=(j+1)*n+(k+1)%n;t0=(j+1)*n+k;faces.extend([(i,q,r),(i,r,t0)])
+            for j in (0,len(zrows)-1):
+                center=sum(verts[j*n:(j+1)*n],Vector((0,0,0)))/n;ci=len(verts);verts.append(center)
+                for k in range(n):faces.append((ci,j*n+k,j*n+(k+1)%n) if j==0 else (ci,j*n+(k+1)%n,j*n+k))
+            a.mesh('solid continuous dark tread sole protected',verts,faces,self.outsoleBase,bind,'shoes')
             a.grid('sand sculpted midsole',a.seg(10,7),a.seg(56,34),lambda u,v:shoe(lerp(.032,.058,u),TAU*v,.0015),self.sole,bind,'shoes',loop=True)
             a.grid('original structured trainer upper mesh',a.seg(27,18),a.seg(56,34),lambda u,v:shoe(lerp(.058,.158,u),TAU*v),self.upper,bind,'shoes',loop=True)
             for zz in (.033,.050,.061):
                 a.seam('layered sole seam',[shoe(zz,TAU*k/32,.0021) for k in range(33)],.0016,self.outsole if zz<.04 else self.upperLight,bind,'shoes')
             # Outsole tread lugs wrapped along sidewalls: chunky but smooth.
-            for k in range(a.seg(15,10)):
-                t=TAU*k/a.seg(15,10)
+            for k in range(15 if not a.mobile else 0):
+                t=TAU*k/15
                 p=shoe(.025,t,.003);e=Vector((sin(t),-cos(t),0))
                 a.ellipsoid('molded outsole tread block',p+e*.002,(.0073,.0085,.0084),self.outsole,bind,'shoes',sides=9,rings=6)
             # Cream toe wrap, heel panel and angular dark textile side overlays.
