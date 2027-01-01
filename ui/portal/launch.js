@@ -1,7 +1,7 @@
 import {mountPortal} from './portal.js?v=roof-portals1';
 import {createAccountController} from '../../online/account.js?v=treasure-hunt1';
 import {entryGateView,localGuestPreviewAllowed,canEnterPark} from '../../online/entry-gate.js';
-import {parkNews} from '../../models/esplanade/park-news.js?v=entry-click1';
+import {parkNews} from '../../models/esplanade/park-news.js?v=roof-portals1';
 import {showEntryLoading,hideEntryLoading,entryStage} from './entry-loading.js?v=entry-click1';
 import {stageEntrySession,clearEntrySession} from './entry-session.js?v=entry-click1';
 
