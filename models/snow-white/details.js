@@ -1,7 +1,7 @@
 // Original dark-ride stage detail. Themed painted backgrounds, volumetric
 // set pieces and deliberately spotlit surfaces; no imported images/audio.
-import {createHeroScenicSurfaces,applyHeroSurface} from './hero-surfaces.js?v=3';
-import {createShowArchitecture} from './show-architecture.js?v=overnight3';
+import {createHeroScenicSurfaces,applyHeroSurface} from './hero-surfaces.js?v=4';
+import {createShowArchitecture} from './show-architecture.js?v=overnight4';
 const TAU=2*Math.PI,PI=Math.PI,clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),mix=(a,b,t)=>a+(b-a)*t;
 export function createSnowWhiteDetails(scene,api){
  const B=BABYLON,V=B.Vector3,C=B.Color3,{mat,M,mesh,box,ell,cylinder,poly,tube,beam,node,rock,rand,pick,textures,effects,lantern,shadowMat}=api,compact=!!globalThis.window?.matchMedia?.('(pointer: coarse)')?.matches,nseg=n=>compact?Math.max(6,Math.round(n*.65)):n;
@@ -442,21 +442,22 @@ export function createSnowWhiteDetails(scene,api){
   for(let s of [-1,1]){
    // Deep lithic backdrop is now the contiguous authored wall.
    for(let z=-L/2+.4;z<L/2;z+=1.08){
+    const safeZ=clamp(z,-L/2+.92,L/2-.92);
     const y=.56+rand()*.25;skipRock(g,pick(ore),s*(3.68+rand()*.52),y,z,1.95+rand()*.47,1.25+rand()*.62,1.75+rand()*.42,rand()*TAU);
     skipRock(g,pick(ore),s*(4.72+rand()*.35),1.63+rand()*.5,z+.31,1.85,2.40+rand()*1.15,1.55,rand()*TAU);
     skipRock(g,pick(ore),s*(4.68+rand()*.25),3.49+rand()*.42,z-.16,2.02,2.17,1.98,rand()*TAU);
-    rockShape(g,pick(ore),s*(2.8+rand()*.35),.16,z+.42,.65,.41,.78,rand()*TAU);
+    rockShape(g,pick(ore),s*(2.8+rand()*.35),.16,clamp(z+.42,-L/2+.67,L/2-.67),.65,.41,.78,rand()*TAU);
     const count=compact?5:9,figureGap=(s===-1&&Math.abs(z-1.48)<1.20)||(s===1&&Math.abs(z-2.35)<1.05);
     if(!figureGap){
      const baseY=.42+rand()*.16;
-     rockShape(g,pick(ore),s*2.94,baseY,z,.88,.83,1.01,rand()*TAU);
-     for(let j=0;j<count;j++){const a=j*2.399,zz=z+Math.sin(a)*(.12+rand()*.25),yy=baseY+.13+Math.cos(a)*.30,x=s*(2.51+rand()*.16),sz=.061+rand()*.083;gem(g,x,yy,zz,sz,.19+rand()*.38,Math.floor(rand()*6),(rand()-.5)*.66,s*(rand()-.55)*.92);}
+     rockShape(g,pick(ore),s*2.94,baseY,safeZ,.88,.83,1.01,rand()*TAU);
+     for(let j=0;j<count;j++){const a=j*2.399,zz=safeZ+Math.sin(a)*(.12+rand()*.25),yy=baseY+.13+Math.cos(a)*.30,x=s*(2.51+rand()*.16),sz=.061+rand()*.083;gem(g,x,yy,zz,sz,.19+rand()*.38,Math.floor(rand()*6),(rand()-.5)*.66,s*(rand()-.55)*.92);}
     }
     if(Math.round(z*2)%2===0)for(let j=0;j<5;j++){
-     let yy=1.02+j*.42+rand()*.16,zz=z+(j-2)*.21+(rand()-.5)*.28;const legacy=rand();
+     let yy=1.02+j*.42+rand()*.16,zz=clamp(z+(j-2)*.21+(rand()-.5)*.28,-L/2+.62,L/2-.62);const legacy=rand();
      gem(g,s*(mineWallX(s,yy,zz)-.13-legacy*.12),yy,zz,.085+rand()*.096,.28+rand()*.55,[0,3,5,1,2][(j+Math.round(z+L/2))%5],(rand()-.5)*.8,-s*.42);
     }
-    if(!figureGap&&Math.floor(z+L/2)%4===0){const xx=s*2.88;rockShape(g,pick(ore),xx,.29,z,.80,.53,.90,rand()*TAU);softGlow(g,s*2.80,.76,z,.88,s===-1?'#76dafa':'#f9bd72',-s*PI/2,.17);for(let j=0;j<6;j++){const a=j*2.399,rr=.13+rand()*.28;gem(g,xx+Math.cos(a)*rr,.41+rand()*.46,z+Math.sin(a)*rr,.075+rand()*.060,.38+rand()*.42,[0,1,4,5][Math.floor(rand()*4)],.17*Math.sin(a),.27*Math.cos(a));}}
+    if(!figureGap&&Math.floor(z+L/2)%4===0){const xx=s*2.88;rockShape(g,pick(ore),xx,.29,safeZ,.80,.53,.90,rand()*TAU);softGlow(g,s*2.80,.76,safeZ,.88,s===-1?'#76dafa':'#f9bd72',-s*PI/2,.17);for(let j=0;j<6;j++){const a=j*2.399,rr=.13+rand()*.28;gem(g,xx+Math.cos(a)*rr,.41+rand()*.46,safeZ+Math.sin(a)*rr,.075+rand()*.060,.38+rand()*.42,[0,1,4,5][Math.floor(rand()*4)],.17*Math.sin(a),.27*Math.cos(a));}}
    }
   }
   for(let z=-L/2+.88;z<L/2;z+=3.0){
@@ -987,8 +988,8 @@ export function createSnowWhiteDetails(scene,api){
  function vulturesSet(g,L,arch){
   nightCanopy(g,L,'vultures');
   for(let s of [-1,1]){paintedWall(g,'vultures-'+s,s,L,'night');hauntedTree(g,s*4.33,-2.9,4.15,-s*PI/2,rand()*TAU);for(let j=0;j<6;j++){const z=-L/2+.5+rand()*L;rockShape(g,pick([stoneC,barkLo,stoneA]),s*(3.50+rand()*1.34),.44+rand()*.7,z,1.35,1.24,1.39,rand()*TAU);woodlandFlat(g,s*4.80,.12,z,1.28,.88,-s*PI/2,j%2===0);}}
-  taper(g,bark,[[-4.85,3.28,-1.80],[-2.15,3.47,-.80],[.8,3.62,-.55],[4.55,3.39,.05]],[.29,.23,.18,.11],18,.17);
-  sculptBird(g,-.72,3.58,-.69,true,PI*.78);sculptBird(g,.77,3.62,-.55,true,-PI*.78);for(let s of [-1,1])taper(g,barkHi,[[s*3.9,3.58,.15],[s*2.6,4.25,.65],[s*1.7,4.51,.98]],[.13,.08,.01],12,.10);
+  taper(g,bark,[[-4.85,3.26,.18],[-2.15,3.16,.67],[.8,3.20,1.00],[4.55,3.38,1.37]],[.29,.23,.18,.11],18,.17);
+  sculptBird(g,.42,3.22,.99,true,PI+.13);sculptBird(g,1.35,3.24,1.05,true,PI+.27);for(let s of [-1,1])taper(g,barkHi,[[s*3.9,3.58,.15],[s*2.6,4.25,.65],[s*1.7,4.51,.98]],[.13,.08,.01],12,.10);
   box(g,woodDark,0,.015,2.50,3.36,.093,4.0);for(let z=.62;z<4.60;z+=.26)box(g,woodLight,0,.060,z,3.34,.018,.038);
   for(let s of [-1,1]){for(let j=0;j<5;j++)ashlar(g,stoneC,s*2.1,.18+j*.64,4.0,.34,.52,.45,.035);tube(g,M.iron,[[s*1.62,.18,.95],[s*1.86,1.4,2.70],[s*2.1,2.8,4.31]],.043,8);}
   arch(g,0,L/2-.65,3.4,4.35,M.stone2);atelier.fortress(g,L,"vultures");
@@ -997,7 +998,7 @@ export function createSnowWhiteDetails(scene,api){
   atelier.grotto(g,L,"boat");
   // Luminous underground water with narrow layered ripples; true hull
   // loft curved along the bow/stern and a visible carved gunwale.
-  const water=mat('boat-cavern-water','#a1c9d7',.26,.24),waterTex=heroSurfaces.water.albedo;
+  const water=mat('boat-cavern-water','#81a7ad',.14,.21),waterTex=heroSurfaces.water.albedo;
   water.diffuseTexture=waterTex;water.emissiveTexture=waterTex;water.specularPower=72;water.backFaceCulling=false;water.twoSidedLighting=true;
   const W=[],WI=[],WU=[],NC=compact?21:34;
   for(let j=0;j<=NC;j++){
@@ -1007,7 +1008,7 @@ export function createSnowWhiteDetails(scene,api){
   }
   const stream=raw(g,water,W,WI,WU);
   effects.push({node:stream,run(t,reduce){waterTex.vOffset=reduce?0:(t*.022)%1;waterTex.uOffset=reduce?0:.016*Math.sin(t*.42);}});
-  const glint=mat('boat-silver-water-ribbon','#6f9fac',.32,.16);glint.alpha=.46;glint.backFaceCulling=false;glint.disableDepthWrite=true;
+  const glint=mat('boat-silver-water-ribbon','#6f9fac',.32,.16);glint.alpha=.36;glint.backFaceCulling=false;glint.disableDepthWrite=true;
   for(let j=0;j<17;j++){
    const p=[],idx=[],uv=[],cx=3.13+rand()*2.10,z=-L/2+.38+rand()*(L-.76),l=.23+rand()*.62;
    for(let k=0;k<7;k++){let t=k/6,x=cx+(t-.5)*l,zz=z+.035*Math.sin(t*TAU+j),w=.015*Math.sin(t*PI)+.005;p.push(x,.084,zz-w,x,.084,zz+w);uv.push(t,0,t,1);if(k){let A=(k-1)*2;idx.push(A,A+2,A+1,A+1,A+2,A+3);}}
@@ -1076,8 +1077,13 @@ export function createSnowWhiteDetails(scene,api){
     }
     for(let s of [-1,1]){
      box(g,pick(ms),s*4.16,2.48,z+end*.12,3.47,4.95,.29);
-     for(let j=0;j<5;j++)rockShape(g,pick(ms),s*(3.62+rand()*.34),.47+j*.83,z,1.95+rand()*.32,1.14+rand()*.28,1.12+rand()*.32,rand()*TAU);
-     for(let j=0;j<3;j++)rockShape(g,pick(ms),s*(1.85+j*.72),4.45+rand()*.12,z,.91,.75,.84,rand()*TAU);
+     // Decorative rocks are deep, rotated 3-D meshes. Keep them entirely
+     // inside their own tableau: the old mine entrance rocks extended
+     // 1.08m across the Queen wall and showed up as black silhouettes.
+     // The fixed narrow stage wing/portal and track clearance do not move.
+     const rockZ=z-end*1.45;
+     for(let j=0;j<5;j++)rockShape(g,pick(ms),s*(3.62+rand()*.34),.47+j*.83,rockZ,1.95+rand()*.32,1.14+rand()*.28,1.12+rand()*.32,rand()*TAU);
+     for(let j=0;j<3;j++)rockShape(g,pick(ms),s*(1.85+j*.72),4.45+rand()*.12,rockZ,.91,.75,.84,rand()*TAU);
     }
    }else if(id==='cottage'||id==='boarding'||id==='unload'){
     for(let s of [-1,1]){box(g,woodDark,s*2.53,2.51,z,.33,4.88,.34);box(g,woodLight,s*2.53,2.01,z-end*.19,.17,3.83,.044);for(let j=0;j<5;j++)box(g,woodDark,s*4.28,.62+j*.90,z-end*.06,3.10,.13,.12);}

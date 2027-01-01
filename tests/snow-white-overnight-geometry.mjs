@@ -27,6 +27,18 @@ for(const m of scene.meshes){
 assert(seen>4000,'expected new stage scenic meshes');
 assert(min>.58,JSON.stringify({min,closest}));
 assert(bodyMin>.10,JSON.stringify({bodyMin,bodyClosest}));
+// The live desktop probe identified neighboring mine mineral geometry
+// leaking through the Queen facade. Check every mineral vertex is now
+// on the correct side of its own exact 11..26m stage bounds.
+const mine=scene.getTransformNodeByName('snow-mine');let oreMin=Infinity,oreMax=-Infinity,oreCount=0;
+for(const m of mine.getChildMeshes().filter(m=>m.material?.name?.startsWith('snow-mineral-host-'))){
+ const p=m.getVerticesData(B.VertexBuffer.PositionKind);m.computeWorldMatrix(true);
+ for(let j=0;j<p.length;j+=3){B.Vector3.TransformCoordinatesFromFloatsToRef(p[j],p[j+1],p[j+2],m.getWorldMatrix(),tmp);oreMin=Math.min(oreMin,tmp.z);oreMax=Math.max(oreMax,tmp.z);oreCount++;}
+}
+assert(oreCount>2000);assert(oreMin>=11-.002&&oreMax<=26+.002,JSON.stringify({oreMin,oreMax,oreCount}));
+const vultures=scene.getTransformNodeByName('snow-vultures').getDescendants().filter(n=>n.name==='snow-sculpted-vulture');
+assert.equal(vultures.length,2);assert(vultures.every(v=>v.position.y>3.10&&v.position.z>.90&&v.position.x>0));
+console.log('PASS mine boundary isolation',oreCount,'vertices',oreMin.toFixed(3),oreMax.toFixed(3),'m; both existing vultures staged above clear route');
 const car=scene.getTransformNodeByName('snow-ride-mine-car');assert(car?.metadata?.snowVehicleAtelier);assert.equal(car.metadata.seatRows,3);
 car.computeWorldMatrix(true);const inv=car.getWorldMatrix().clone().invert();let bounds=[0,0,0],local=new B.Vector3();
 for(const m of car.getChildMeshes()){m.computeWorldMatrix(true);const tr=m.getWorldMatrix().multiply(inv),p=m.getVerticesData(B.VertexBuffer.PositionKind);if(!p)continue;for(let i=0;i<p.length;i+=3){B.Vector3.TransformCoordinatesFromFloatsToRef(p[i],p[i+1],p[i+2],tr,local);bounds=bounds.map((n,j)=>Math.max(n,Math.abs([local.x,local.y,local.z][j])));}}

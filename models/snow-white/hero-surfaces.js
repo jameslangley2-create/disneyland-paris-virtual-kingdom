@@ -58,6 +58,16 @@ function sample(kind,u,v,i,j){
   const wave=Math.sin(TAU*u*7),leaf=Math.exp(-Math.pow((v-.50-.12*wave)/.043,2))*Math.pow(.5+.5*Math.sin(TAU*u*14),3),dot=Math.exp(-Math.pow((v-.52)/.085,2))*Math.pow(.5+.5*Math.sin(TAU*u*7+.9),14),band=Math.max(Math.exp(-Math.pow((v-.18)/.018,2)),Math.exp(-Math.pow((v-.82)/.018,2)),.65*Math.exp(-Math.pow((v-.25)/.011,2)),.65*Math.exp(-Math.pow((v-.75)/.011,2))),p=clamp(Math.max(leaf,dot,band));
   const v0=.93+.035*(grain-.5)+.025*(fine-.5);
   return [mix(v0,.21,p),mix(v0*.94,.42,p),mix(v0*.83,.66,p),.5];
+ }else if(kind==='grotto'){
+  // Natural uncut cave limestone with irregular layered fissures,
+  // mineral dust and speckled chert, not a repeated paving-cell grid.
+  const warp=noise(u,v,6,5,131),long=noise(u+.13*warp,v,17,9,133),fine2=noise(u,v,57,43,135),
+   cleft=Math.abs(Math.sin(TAU*(v*4.7+u*.75+warp*.95+.21*long))),
+   crossFault=Math.abs(Math.sin(TAU*(u*3.2-v*.8+noise(u,v,5,9,137)*.82))),
+   a=Math.pow(Math.max(0,1-cleft/.13),1.5),b=Math.pow(Math.max(0,1-crossFault/.075),2.2),
+   shelf=Math.pow(Math.max(0,1-Math.abs(cleft-.34)/.18),1.2);
+  tone=.78+.18*(n-.5)+.16*(long-.5)+.10*(fine2-.5)+.045*(grain-.5)-.12*a-.065*b+.07*shelf;
+  h=.55+.18*(long-.5)+.11*(fine2-.5)-.15*a-.065*b+.055*shelf;red=.99;green=1.0;blue=1.03;
  }else if(kind==='thatch'){
   // Overlapping straw bundles laid in the curved roof flow.
   const wave=noise(u,v,9,4,83)*.077+.016*Math.sin(v*TAU*3),q=u+wave,
@@ -88,13 +98,13 @@ function sample(kind,u,v,i,j){
 }
 export function createHeroScenicSurfaces(scene,{compact=false,textures=[]}={}){
  const B=BABYLON,maps={};
- for(const kind of ['oak','ashlar','bark','mineral','folkCeramic','linen','thatch','stucco','water']){
+ for(const kind of ['oak','ashlar','bark','mineral','folkCeramic','linen','thatch','stucco','water','grotto']){
   const detailed=['oak','bark','mineral'].includes(kind),N=compact?(detailed?192:128):(detailed?384:256),px=new Uint8Array(N*N*4),heights=new Float32Array(N*N);
   for(let y=0;y<N;y++)for(let x=0;x<N;x++){const q=sample(kind,x/N,y/N,x,y),i=y*N+x;px[4*i]=Math.round(q[0]*255);px[4*i+1]=Math.round(q[1]*255);px[4*i+2]=Math.round(q[2]*255);px[4*i+3]=255;heights[i]=q[3];}
   function upload(data,type){const t=B.RawTexture.CreateRGBATexture(data,N,N,scene,true,false,B.Texture.TRILINEAR_SAMPLINGMODE);t.name='snow-hero-'+kind+'-'+type;t.wrapU=t.wrapV=B.Texture.WRAP_ADDRESSMODE;t.anisotropicFilteringLevel=compact?1:4;t.metadata={snowHeroSurface:true,kind,type,width:N,height:N};textures.push(t);return t;}
   const albedo=upload(px,'albedo'),repeat=kind==='oak'?1.0:kind==='mineral'?1.35:kind==='bark'?1.0:kind==='ashlar'?1.0:kind==='linen'?1.0:1.0;
   albedo.uScale=albedo.vScale=repeat;let normal=null;
-  if((!compact&&['oak','ashlar','bark','mineral','thatch','stucco'].includes(kind))||(compact&&['mineral','ashlar'].includes(kind))){
+  if((!compact&&['oak','ashlar','bark','mineral','thatch','stucco','grotto'].includes(kind))||(compact&&['mineral','ashlar'].includes(kind))){
    const data=new Uint8Array(N*N*4),at=(x,y)=>heights[wrap(y,N)*N+wrap(x,N)],strength=(kind==='mineral'?6.0:kind==='bark'?4.6:3.0);
    for(let y=0;y<N;y++)for(let x=0;x<N;x++){let dx=(at(x+1,y)-at(x-1,y))*strength,dy=(at(x,y+1)-at(x,y-1))*strength,l=Math.hypot(dx,dy,1),i=(y*N+x)*4;data[i]=Math.round(127.5*(1-dx/l));data[i+1]=Math.round(127.5*(1-dy/l));data[i+2]=Math.round(127.5*(1+1/l));data[i+3]=255;}
    normal=upload(data,'normal');normal.uScale=normal.vScale=repeat;normal.level=kind==='mineral'?.62:kind==='bark'?.45:.34;

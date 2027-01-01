@@ -2,7 +2,7 @@
 // Scene geometry is built once; pieces are batched by material per scene,
 // with a handful of moving figures and effects retained as local nodes.
 import {createRideCharacterFactory} from "./characters.js?v=parisactor4";
-import {createSnowWhiteDetails} from "./details.js?v=overnight3";
+import {createSnowWhiteDetails} from "./details.js?v=overnight4";
 import {sections,laneX} from "./layout.js";
 export function buildSnowWhiteScenery(scene,root,{defer=false}={}){
   const B=BABYLON,V=B.Vector3,C=B.Color3,TAU=Math.PI*2,compact=!!globalThis.window?.matchMedia?.('(pointer: coarse)')?.matches;
@@ -227,7 +227,7 @@ export function buildSnowWhiteScenery(scene,root,{defer=false}={}){
     };
     const [key,fill]=photometry[section.id],localLights=[light];
     const id=section.id,right=["queen-window","vultures","boat","cliff"].includes(id)?1:-1;
-    const heroZ=({finale:3.2,cauldron:2.5,cottage:2.5,'queen-window':1.28,vultures:-.60,boat:.65,cliff:2.4})[id]??.8;
+    const heroZ=({finale:3.2,cauldron:2.5,cottage:2.5,'queen-window':1.28,vultures:1.02,boat:.65,cliff:2.4})[id]??.8;
     const heroX=id==='finale'?-.40:id==='vultures'?-.1:id==='boat'?3.74:right*3.58,
       heroY=({finale:4.03,'queen-window':2.85,vultures:3.48,boat:1.30,cliff:2.76,dungeon:1.44})[id]??1.53;
     function point([x,y,z]){return new V(laneX(section.lane)+x*dir,y,mid+z*dir);}
