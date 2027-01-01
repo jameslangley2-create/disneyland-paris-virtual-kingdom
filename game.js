@@ -1105,8 +1105,10 @@ for(const side of [-1,1]){
   }catch(error){parisCastle?.dispose(false,true);castlePlaza?.dispose(false,true);scene.getTransformNodeByName("paris-sleeping-beauty-castle")?.dispose(false,true);scene.getTransformNodeByName("paris-central-plaza")?.dispose(false,true);parisCastle=null;castlePlaza=null;console.warn("Paris castle fallback",error);}
   if(admission)try{frontStatic.add("railway",()=>buildRailwayDetail(scene,shadows,{boarding:!!fantasyland}));}catch(error){console.warn("Railroad detail fallback",error);}
   if(fantasyland)try{boutiqueEntrance=buildBoutiqueEntrance(scene,shadows);}catch(error){scene.getTransformNodeByName("castle-boutique-entrance")?.dispose();console.warn("Castle boutique entrance unavailable",error);}
+  // These two temporary attractions now belong to the upstairs castle,
+  // not to the rear/Fantasyland streaming lifecycle.
+  if(parisCastle&&castlePlaza){pirates={portal:null,inside:false,model:null,cameraBackup:null};jungleDock={portal:null,inside:false,model:null,cameraBackup:null};}
   if(fantasyland){
-    pirates={portal:null,inside:false,model:null,cameraBackup:null};jungleDock={portal:null,inside:false,model:null,cameraBackup:null};
     smallWorldRoom={root:null};
     fantasylandRoom={root:null,preview:null,mainStreetPreview:null,railroadStation:null,buildStages:()=>{
       const lowMemory=safeGraphics()||compact||engine.getCaps().maxTextureSize<2048,zoneShadows=lowMemory?null:shadows,profile={compact:compact||lowMemory,lowMemory};

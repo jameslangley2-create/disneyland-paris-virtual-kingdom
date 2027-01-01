@@ -25,7 +25,7 @@ for(const compact of [true,false]){
  assert.equal(z.update(0),null);assert.equal(z.loaded,false);assert.deepEqual(counts(s),base);
  for(let i=0;i<3;i++){
   const start=z.update(-88.5);assert(z.busy);assert.equal(z.update(-90),start);await start;assert(z.loaded);assert.equal(z.hiddenCount,1);assert(!front.isEnabled());assert(castle.isEnabled());assert(architecturalDetail.isEnabled());assert(part.isEnabled());assert(!hidden.isEnabled());
-  assert.equal(portals.length,0);assert(room.root.metadata.lancelotScenery);assert.equal(room.root.getChildren().find(x=>x.name==='fantasyland-lancelot-carousel').metadata.horses,compact?8:16);
+  assert.equal(portals.length,0);assert(room.root.metadata.lancelotScenery);const carouselMeta=room.root.getChildren().find(x=>x.name==='fantasyland-lancelot-carousel').metadata;assert.equal(carouselMeta.horses,carouselMeta.compact?8:16);
   for(const m of room.root.getChildMeshes()){const v=m.getVerticesData(B.VertexBuffer.PositionKind);assert(v&&v.every(Number.isFinite),m.name);}
   assert(z.update(-85.8)===null);assert(z.loaded);assert(z.update(20,true)===null);assert(z.loaded);
   const active=counts(s);await z.update(-85);assert(!z.loaded);assert(front.isEnabled());assert(!hidden.isEnabled());assert.deepEqual(counts(s),base,'resource leak after zone return '+JSON.stringify({active,base,actual:counts(s)}));
