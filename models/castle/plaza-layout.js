@@ -3,7 +3,7 @@
 import {frontierlandTeaserBlocks} from '../bespoke/frontierland/hoarding.js?v=arrival-hotel-0051';
 import {onDragonWestPath} from './ground-layout.js?v=hall1';
 import {boxBlocks,circleBlocks} from '../../park-collision.js?v=2';
-import {castlePassage,fantasylandBlocks} from '../fantasyland/layout.js?v=wide2';
+import {castlePassage,fantasylandBlocks} from '../fantasyland/layout.js?v=royal-gardens-final';
 export const castleBridge={x:0,z0:-63.6,z1:-69.48,halfW:4.40,moatEdge:-66.15};
 export const castleGate={x:0,z:-69.48,halfW:4.5};
 export const castlePlazaBeds=[

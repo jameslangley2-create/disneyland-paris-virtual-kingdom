@@ -1,8 +1,10 @@
 // Original material-batched, visitor-scale forms for the east Fantasyland.
 // All geometry and hand-painted motifs are local. No external media/audio.
+import {weldUnusedUvs} from '../fantasyland/compact-primitive.js?v=1';
+import {compactBead} from '../fantasyland/carousel-mesh.js?v=royal-gardens-final';
 import {smallWorldBounds as bounds,smallWorldConnection,smallWorldFacade as F,smallWorldBoarding,smallWorldExit,smallWorldGlobe as G,smallWorldWater as W,smallWorldCanopies,smallWorldBeds,smallWorldPosts,smallWorldLamps,smallWorldQueueRails,smallWorldPaths} from './layout.js?v=wide2';
 import {createStorybookPaving} from '../fantasyland/art-surfaces.js?v=vmkland1';
-import {createStorybookGardens} from '../fantasyland/garden-art.js?v=visualrefresh3';
+import {createStorybookGardens} from '../fantasyland/garden-art.js?v=royal-gardens-final';
 import {buildSmallWorldArrivalGlobe} from './arrival-globe.js?v=vmkland1';
 import {fantasylandRenderProfile,virtualTexture,uploadTypedGeometry} from '../fantasyland/render-profile.js?v=vmkland2';
 const PI=Math.PI,TAU=PI*2;
@@ -11,7 +13,7 @@ function createBuilder(scene,root,prefix,profile=fantasylandRenderProfile(scene)
  const palette={cream:'#fae7c8',ivory:'#fff0d3',creamShadow:'#d6bb98',rose:'#cc8e9c',pink:'#e5b0bd',palePink:'#f0cbd3',coral:'#d97381',burgundy:'#986176',blue:'#79b2c5',aqua:'#9bced0',teal:'#518f8a',blueDark:'#476f91',mint:'#b3d7c0',lavender:'#b7a9ca',lilac:'#d5c6e4',gold:'#d4ae55',goldLight:'#f1d087',goldDark:'#a97e3a',shade:'#5d6273',window:'#568a9c',stone:'#cdbba3',stoneDark:'#999a89',dark:'#434d5e',water:'#78aeb1',leaf:'#427448',leaf2:'#65924f',leaf3:'#315944',grass:'#78a35d',soil:'#79614a',flower:'#db7297',yellow:'#eac45c',white:'#f4e6d5',lamp:'#ffe1a0',wood:'#956d49'};
  const makeMaterial=(k,h)=>{const m=new B.StandardMaterial(prefix+k,scene);m.diffuseColor=B.Color3.FromHexString(h);const gloss=['gold','goldLight','goldDark','teal','water','window'].includes(k)?.30:.07;m.specularColor.set(gloss,gloss,gloss);m.specularPower=42;if(k==='lamp')m.emissiveColor=m.diffuseColor.scale(.45);if(k==='water')m.emissiveColor.set(.05,.12,.13);return m;};
  for(const [k,h] of Object.entries(palette)){if(compact){let material;Object.defineProperty(mats,k,{enumerable:true,configurable:true,get:()=>material||(material=makeMaterial(k,h))});}else mats[k]=makeMaterial(k,h);}
- const unit=B.VertexData.CreateBox({size:1}),sph=B.VertexData.CreateSphere({diameter:1,segments:compact?2:6}),tiny=B.VertexData.CreatePolyhedron({type:1,size:.5}),rodCache=new Map(),zero=Q.Identity(),a=new V(),n=new V(),o=new V();
+ const unit=B.VertexData.CreateBox({size:1}),sph=B.VertexData.CreateSphere({diameter:1,segments:compact?2:6}),tiny=B.VertexData.CreatePolyhedron({type:1,size:.5}),bead=compact?compactBead(B):tiny,sphWeld=compact?weldUnusedUvs(sph):sph,rodCache=new Map(),zero=Q.Identity(),a=new V(),n=new V(),o=new V();
  function append(k,src,x,y,z,sx,sy,sz,q=zero){
   if(!groups.has(k))groups.set(k,{p:[],n:[],uv:[],i:[]});const g=groups.get(k),base=g.p.length/3,R=B.Matrix.FromQuaternionToRef(q,new B.Matrix());
   for(let j=0;j<src.positions.length;j+=3){a.set(src.positions[j]*sx,src.positions[j+1]*sy,src.positions[j+2]*sz);V.TransformCoordinatesToRef(a,R,o);g.p.push(x+o.x,y+o.y,z+o.z);n.set(src.normals[j]/sx,src.normals[j+1]/sy,src.normals[j+2]/sz);V.TransformNormalToRef(n,R,o);o.normalize();g.n.push(o.x,o.y,o.z);g.uv.push(src.uvs?.[j/3*2]??0,src.uvs?.[j/3*2+1]??0);}for(const i of src.indices)g.i.push(i+base);
@@ -22,7 +24,7 @@ function createBuilder(scene,root,prefix,profile=fantasylandRenderProfile(scene)
   const q=axis==='z'?Q.RotationAxis(B.Axis.X,PI/2):axis==='x'?Q.RotationAxis(B.Axis.Z,PI/2):Q.RotationAxis(B.Axis.Y,yaw);
   append(k,cache.get(id),x,y,z,r*2*sx,h,r*2*sz,q);
  }
- const ball=(k,x,y,z,rx,ry=rx,rz=rx)=>append(k,Math.max(rx,ry,rz)<.38?tiny:sph,x,y,z,rx*2,ry*2,rz*2);
+ const ball=(k,x,y,z,rx,ry=rx,rz=rx)=>append(k,Math.max(rx,ry,rz)<.38?(compact&&(k==='lamp'||(k==='goldLight'&&Math.max(rx,ry,rz)<.095))?bead:tiny):(compact&&!mats[k].diffuseTexture?sphWeld:sph),x,y,z,rx*2,ry*2,rz*2);
  function rod(k,A,D,r=.035,seg=6){if(compact)seg=Math.max(4,Math.min(seg,5));const p=V.FromArray(A),v=V.FromArray(D).subtract(p),len=v.length();if(len<1e-5)return;if(!rodCache.has(seg)){const positions=[],normals=[],uvs=[],indices=[];for(let j=0;j<seg;j++){const a=j*TAU/seg,x=Math.cos(a),z=Math.sin(a);for(const y of [-.5,.5]){positions.push(x*.5,y,z*.5);normals.push(x,0,z);uvs.push(j/seg,y+.5);}}for(let j=0;j<seg;j++){const a=j*2,b=((j+1)%seg)*2;indices.push(a,b,a+1,b,b+1,a+1);}rodCache.set(seg,{positions,normals,uvs,indices});}const m=p.add(v.scale(.5));append(k,rodCache.get(seg),m.x,m.y,m.z,2*r,len,2*r,Q.FromUnitVectorsToRef(V.Up(),v.normalize(),new Q()));}
  function disk(k,x,y,z,r,depth=.10,n=compact?24:40){cyl(k,x,y,z,r,depth,n,1,'z');}
  function ring(k,x,y,z,rx,ry,r=.045,plane='xy',start=0,span=TAU,count=compact?16:28){

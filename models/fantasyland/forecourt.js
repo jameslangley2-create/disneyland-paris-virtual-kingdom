@@ -3,18 +3,18 @@
 // https://www.dlpguide.com/guidebook/disneyland-park/fantasyland/blanche-neige-et-les-sept-nains/
 // https://www.designingdisney.com/parks/disneyland-paris/disneyland-park/fantasyland/designing-fantasyland-seven-dwarfs-cottage-shop/
 // No reference photographs, illustrations or music are included.
-import {fantasylandBounds,fantasylandCarousel,fantasylandBuildings,fantasylandBeds,fantasylandGardenBeds,fantasylandFixtures,fantasylandBenches,snowWhiteBuilding,snowWhiteQueueRails} from './layout.js?v=royal-gardens1';
+import {fantasylandBounds,fantasylandCarousel,fantasylandBuildings,fantasylandBeds,fantasylandGardenBeds,fantasylandFixtures,fantasylandBenches,snowWhiteBuilding,snowWhiteQueueRails} from './layout.js?v=royal-gardens-final';
 import {smallWorldConnection} from '../small-world/layout.js?v=wide2';
-import {compactRod} from './carousel-mesh.js?v=royal-gardens1';
-import {buildFantasylandCarousel} from './carrousel.js?v=royal-gardens1';
+import {compactRod} from './carousel-mesh.js?v=royal-gardens-final';
+import {buildFantasylandCarousel} from './carrousel.js?v=royal-gardens-final';
 import {createStorybookPaving,drawHoneyGlass} from './art-surfaces.js?v=vmkland1';
-import {createStorybookGardens} from './garden-art.js?v=royal-gardens1';
-import {buildSnowWhiteExterior} from '../snow-white/exterior.js?v=paris-amber1';
+import {createStorybookGardens} from './garden-art.js?v=royal-gardens-final';
+import {buildSnowWhiteExterior} from '../snow-white/exterior.js?v=royal-gardens-final';
 import {fantasylandRenderProfile,virtualTexture,uploadTypedGeometry} from './render-profile.js?v=vmkland2';
 import {buildSevenDwarfsCottage} from './cottage-exterior.js?v=vmkland1';
 import {buildExcalibur,buildStorybookWell,buildCourtBench,installCourtPracticalLights} from './court-landmarks.js?v=vmkland1';
-import {installCourtPromenades} from './court-promenades.js?v=royal-gardens1';
-import {installCourtyardFinish} from './court-polish.js?v=royal-gardens1';
+import {installCourtPromenades} from './court-promenades.js?v=royal-gardens-final';
+import {installCourtyardFinish} from './court-polish.js?v=royal-gardens-final';
 function builder(scene,root,prefix,colors,profile){
  const B=BABYLON,V=B.Vector3,Q=B.Quaternion,materials={},batches=new Map(),cache=new Map();
  const make=(key,value)=>{const [hex,gloss=.10,emissive=0]=Array.isArray(value)?value:[value],m=new B.StandardMaterial(prefix+key,scene);m.diffuseColor=B.Color3.FromHexString(hex);m.specularColor.set(gloss,gloss,gloss);m.specularPower=42;if(emissive)m.emissiveColor=m.diffuseColor.scale(emissive);return m;};

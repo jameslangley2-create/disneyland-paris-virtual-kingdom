@@ -2,7 +2,7 @@ import {compactVertexData} from './memory-tier.js?v=1';
 // Compact jewel/bulb: six welded octahedron vertices, smooth vertex normals.
 // Same radius and silhouettes as former duplicated-flat faces, 75% fewer
 // vertex allocations for several hundred tiny emissive pavilion bulbs.
-function compactBead(B){const positions=[0,.5,0,.5,0,0,0,0,.5,-.5,0,0,0,0,-.5,0,-.5,0],indices=[0,1,2,0,2,3,0,3,4,0,4,1,5,2,1,5,3,2,5,4,3,5,1,4],normals=positions.map(a=>a*2),uvs=[.5,1,1,.5,.75,.5,0,.5,.25,.5,.5,0];return {positions,indices,normals,uvs};}
+export function compactBead(B){const positions=[0,.5,0,.5,0,0,0,0,.5,-.5,0,0,0,0,-.5,0,-.5,0],indices=[0,1,2,0,2,3,0,3,4,0,4,1,5,2,1,5,3,2,5,4,3,5,1,4],normals=positions.map(a=>a*2),uvs=[.5,1,1,.5,.75,.5,0,.5,.25,.5,.5,0];return {positions,indices,normals,uvs};}
 // Slim compact ornament shafts use welded end rings and a closed cap.
 // No duplicated triangle corners; the few tiny end surfaces are softly
 // rounded by shared normals (all full-detail rods keep the original mesh).

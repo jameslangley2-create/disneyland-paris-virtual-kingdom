@@ -1,6 +1,6 @@
 // Distinct, original Small World-inspired clock pavilion; front faces promenade.
 import {importsExterior} from './layout.js';
-import {builder} from './builder.js?v=iosmemory1';
+import {builder} from './builder.js?v=royal-gardens-final';
 import {colors,clock,panel,star,tower,sign} from './motifs.js';
 export function buildImportsExterior(scene,{lowMemory=false}={}){
  const B=BABYLON,r=new B.TransformNode('small-world-imports-exterior',scene);r.position.set(importsExterior.x,0,importsExterior.z);r.rotation.y=Math.PI/2;

@@ -1,4 +1,4 @@
-import {boutiqueBuilder} from './geometry.js?v=boutique-paris-0050';
+import {boutiqueBuilder} from './geometry.js?v=royal-gardens-final';
 import {sculptedBeanstalk,balcony,boutiqueName} from './paris-details.js?v=boutique-paris-0050';
 import {sirMickeysExterior} from './layout.js?v=boutique-paris-0050';
 const TAU=Math.PI*2;

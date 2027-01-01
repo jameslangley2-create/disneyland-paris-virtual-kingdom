@@ -3,6 +3,7 @@
 // and Small World, but all geometry is authored anew and batched by region.
 import {seeded,lampPoolMaterial} from './art-surfaces.js?v=vmkland1';
 import {botanicalTexture,botanicalSurfaceTexture} from './foliage-atlas.js?v=vmkland1';
+import {weldUnusedUvs} from './compact-primitive.js?v=1';
 import {uploadTypedGeometry} from './render-profile.js?v=vmkland2';
 const PI=Math.PI,T=PI*2;
 export function createStorybookGardens(scene,parent,shadows,{compact=false,prefix='story-garden',seed=53193,compactCrowns=false,formalCourt=false}={}){
@@ -33,7 +34,7 @@ export function createStorybookGardens(scene,parent,shadows,{compact=false,prefi
  }
  for(const [key,kind] of [['foliage','foliage'],['blossom','blossom']]){const m=mats[key],t=botanicalSurfaceTexture(scene,prefix+'-solid-'+key,compact,kind,tex=>{m.diffuseTexture=tex;TEX.push(tex);});m.diffuseTexture=t;m.diffuseColor.set(1,1,1);if(compact){t.uScale=2;t.vScale=1.4;}TEX.push(t);}
  mats.soil.backFaceCulling=false;
- const card=B.VertexData.CreatePlane({size:1}),compactCrown=B.VertexData.CreateSphere({diameter:2,segments:2});
+ const card=B.VertexData.CreatePlane({size:1}),compactCrown=B.VertexData.CreateSphere({diameter:2,segments:2}),compactCrownFallback=weldUnusedUvs(compactCrown);
 
  const unitBox=B.VertexData.CreateBox({size:1}),ico=B.VertexData.CreateIcoSphere({radius:1,subdivisions:1,flat:false}),icoDetail=B.VertexData.CreateIcoSphere({radius:1,subdivisions:compact?1:2,flat:false}),tiny=B.VertexData.CreatePolyhedron({type:1,size:1});
  const sphere=B.VertexData.CreateSphere({diameter:1,segments:compact?5:8}),identity=Q.Identity();
@@ -55,7 +56,7 @@ export function createStorybookGardens(scene,parent,shadows,{compact=false,prefi
  const box=(k,x,y,z,sx,sy,sz,hex='#ffffff',yaw=0)=>append(k,unitBox,x,y,z,sx,sy,sz,yaw?Q.RotationAxis(B.Axis.Y,yaw):identity,hex,.025);
  function cyl(k,x,y,z,r,h,top=1,segments=12,hex='#ffffff',sx=1,sz=1){const id=segments+'/'+top;if(!cache.has(id))cache.set(id,B.VertexData.CreateCylinder({height:1,diameterTop:top,diameterBottom:1,tessellation:segments}));append(k,cache.get(id),x,y,z,r*2*sx,h,r*2*sz,identity,hex,.06);}
  function tapered(k,a,b,r0,r1,hex='#ffffff',seg=7){const A=V.FromArray(a),D=V.FromArray(b).subtract(A),L=D.length();if(L<.003||r0<.003)return;const C=A.add(D.scale(.5)),ratio=Math.round(r1/r0*20)/20,id=seg+'/'+ratio;if(!cache.has(id))cache.set(id,B.VertexData.CreateCylinder({height:1,diameterTop:ratio,diameterBottom:1,tessellation:seg}));append(k,cache.get(id),C.x,C.y,C.z,r0*2,L,r0*2,Q.FromUnitVectorsToRef(V.Up(),D.normalize(),new Q()),hex,.09);}
- function lobe(k,x,y,z,rx,ry,rz,hex,detail=false){const tex=k==='foliage'||k==='blossom',rot=Q.RotationYawPitchRoll(R()*T,(R()-.5)*.20,(R()-.5)*.20);if(canInstance&&tex){crownInstance(k,x,y,z,rx,ry,rz,rot);return;}append(k,compact?compactCrown:detail?icoDetail:ico,x,y,z,rx,ry,rz,rot,tex?(compact?'#f8f8f1':'#dce4d3'):hex,tex?.08:.12,compact?(k==='blossom'?.066:.047):.035);}
+ function lobe(k,x,y,z,rx,ry,rz,hex,detail=false){const tex=k==='foliage'||k==='blossom',rot=Q.RotationYawPitchRoll(R()*T,(R()-.5)*.20,(R()-.5)*.20);if(canInstance&&tex){crownInstance(k,x,y,z,rx,ry,rz,rot);return;}append(k,compact&&tex?compactCrownFallback:compact?compactCrown:detail?icoDetail:ico,x,y,z,rx,ry,rz,rot,tex?(compact?'#f8f8f1':'#dce4d3'):hex,tex?.08:.12,compact?(k==='blossom'?.066:.047):.035);}
  function foliageCard(kind,x,y,z,w,h,yaw,pitch=0,roll=0,tint='#ffffff',allowCompact=false){if(compact&&kind!=='pinkCard'&&!allowCompact)return;append(kind,card,x,y,z,w,h,1,Q.RotationYawPitchRoll(yaw,pitch,roll),tint,.02);}
  const ball=(k,x,y,z,rx,ry,rz,hex='#ffffff')=>append(k,sphere,x,y,z,2*rx,2*ry,2*rz,identity,hex,.03);
  // A narrow sculpted petal and pointed leaf, surface normals computed once.

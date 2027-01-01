@@ -1,7 +1,10 @@
+import {weldUnusedUvs} from '../fantasyland/compact-primitive.js?v=1';
+import {compactRod} from '../fantasyland/carousel-mesh.js?v=royal-gardens-final';
 // Material-batched medieval storefront and retail dressing; all geometry authored locally.
 export function boutiqueBuilder(scene,root,prefix,options={}){
  const B=BABYLON,V=B.Vector3,Q=B.Quaternion,compact=!!options.lowMemory||(options.compact??!!globalThis.window?.matchMedia?.('(pointer: coarse)')?.matches),lowMemory=!!options.lowMemory,textureCap=lowMemory?256:compact?384:Infinity;
  const groups=new Map(),materials=new Map(),cache=new Map(),uvbox=B.VertexData.CreateBox({size:1}),ballUnit=B.VertexData.CreateSphere({diameter:1,segments:compact?5:6}),smallBall=B.VertexData.CreateSphere({diameter:1,segments:3}),mediumBall=B.VertexData.CreateSphere({diameter:1,segments:4});
+ const exteriorLOD=compact&&prefix.startsWith('sir-mickeys-ext-'),weldedBalls=new Map();if(exteriorLOD)for(const a of [smallBall,mediumBall,ballUnit])weldedBalls.set(a,weldUnusedUvs(a));
  const zero=Q.Identity(),v=new V(),n=new V(),o=new V();let localRotation=null;
  function withYaw(x,z,angle,fn){const prior=localRotation;localRotation={x,z,c:Math.cos(angle),s:Math.sin(angle)};try{return fn();}finally{localRotation=prior;}}
  function mat(k,h,gloss=.12,em=.02){if(materials.has(k))return materials.get(k);const m=new B.StandardMaterial(prefix+k,scene);m.diffuseColor=B.Color3.FromHexString(h);m.specularColor.set(gloss,gloss,gloss);m.specularPower=42;m.backFaceCulling=false;m.twoSidedLighting=true;m.emissiveColor=m.diffuseColor.scale(em);materials.set(k,m);return m;}
@@ -44,8 +47,8 @@ export function boutiqueBuilder(scene,root,prefix,options={}){
   const q=axis==='x'?Q.RotationAxis(B.Axis.Z,Math.PI/2):axis==='z'?Q.RotationAxis(B.Axis.X,Math.PI/2):zero;append(k,cache.get(id),at,[r*2,height,r*2],q);
  }
  const box=(k,x,y,z,w,h,d,yaw=0)=>append(k,uvbox,[x,y,z],[w,h,d],yaw?Q.RotationAxis(B.Axis.Y,yaw):zero);
- const ball=(k,x,y,z,rx,ry=rx,rz=rx)=>append(k,Math.max(rx,ry,rz)<=.105?smallBall:Math.max(rx,ry,rz)<=.32?mediumBall:ballUnit,[x,y,z],[2*rx,2*ry,2*rz]);
- function rod(k,a,b,r=.035,seg=6){seg=Math.min(seg,6);const A=V.FromArray(a),D=V.FromArray(b).subtract(A),l=D.length();if(l<1e-6)return;const id=seg+'/1';if(!cache.has(id))cache.set(id,B.VertexData.CreateCylinder({height:1,diameter:1,tessellation:seg}));append(k,cache.get(id),A.add(D.scale(.5)).asArray(),[r*2,l,r*2],Q.FromUnitVectorsToRef(V.Up(),D.normalize(),new Q()));}
+ const ball=(k,x,y,z,rx,ry=rx,rz=rx)=>{const src=Math.max(rx,ry,rz)<=.105?smallBall:Math.max(rx,ry,rz)<=.32?mediumBall:ballUnit;append(k,exteriorLOD&&!materials.get(k).diffuseTexture?weldedBalls.get(src):src,[x,y,z],[2*rx,2*ry,2*rz]);};
+ function rod(k,a,b,r=.035,seg=6){seg=Math.min(seg,6);const A=V.FromArray(a),D=V.FromArray(b).subtract(A),l=D.length();if(l<1e-6)return;const weld=exteriorLOD&&r<=.085&&!materials.get(k).diffuseTexture,id=(weld?'rod/':'')+seg+'/1';if(!cache.has(id))cache.set(id,weld?compactRod(seg):B.VertexData.CreateCylinder({height:1,diameter:1,tessellation:seg}));append(k,cache.get(id),A.add(D.scale(.5)).asArray(),[r*2,l,r*2],Q.FromUnitVectorsToRef(V.Up(),D.normalize(),new Q()));}
  function ring(k,centre,r,thick,axis='z',count=compact?16:24,span=Math.PI*2,start=0){
   count=Math.min(count,compact?12:14);const p=t=>axis==='x'?[centre[0],centre[1]+r*Math.cos(t),centre[2]+r*Math.sin(t)]:axis==='y'?[centre[0]+r*Math.cos(t),centre[1],centre[2]+r*Math.sin(t)]:[centre[0]+r*Math.cos(t),centre[1]+r*Math.sin(t),centre[2]];
   for(let j=0;j<count;j++)rod(k,p(start+j*span/count),p(start+(j+1)*span/count),thick);

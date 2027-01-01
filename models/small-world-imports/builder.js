@@ -1,3 +1,4 @@
+import {compactRod} from '../fantasyland/carousel-mesh.js?v=royal-gardens-final';
 import {zonePaintTexture} from '../fantasyland/memory-tier.js?v=1';
 // Batched original geometric models; shared deterministic transform utility.
 export function builder(scene,root,prefix,colors,{lowMemory=false}={}){
@@ -22,7 +23,7 @@ export function builder(scene,root,prefix,colors,{lowMemory=false}={}){
  function box(key,x,y,z,w,h,d,yaw=0){append(key,boxUnit,x,y,z,w,h,d,yaw?Q.RotationAxis(B.Axis.Y,yaw):zero);}
  function cylinder(key,x,y,z,r,h,n=14,top=1){append(key,cylinderSrc(n,top),x,y,z,2*r,h,2*r);}
  function sphere(key,x,y,z,r,sy=1){append(key,sphereUnit,x,y,z,2*r,2*r*sy,2*r);}
- function rod(key,a,b,r,n=6){const A=V.FromArray(a),D=V.FromArray(b).subtract(A),mid=A.add(D.scale(.5));append(key,cylinderSrc(n,1),mid.x,mid.y,mid.z,2*r,D.length(),2*r,Q.FromUnitVectorsToRef(V.Up(),D.normalizeToNew(),new Q()));}
+ function rod(key,a,b,r,n=6){const A=V.FromArray(a),D=V.FromArray(b).subtract(A),mid=A.add(D.scale(.5));const weld=lowMemory&&prefix.startsWith('imports-facade-')&&r<=.16,id='rod/'+n;if(weld&&!cache.has(id))cache.set(id,compactRod(n));append(key,weld?cache.get(id):cylinderSrc(n,1),mid.x,mid.y,mid.z,2*r,D.length(),2*r,Q.FromUnitVectorsToRef(V.Up(),D.normalizeToNew(),new Q()));}
  function arch(key,x,y,z,w,h,r=.07,yaw=0,n=24){
   // Rectangular lower legs plus a softly arched crown; y = shoulder/spring.
   const p=t=>[x+Math.cos(yaw)*w*Math.cos(t),y+h*Math.sin(t),z-Math.sin(yaw)*w*Math.cos(t)];

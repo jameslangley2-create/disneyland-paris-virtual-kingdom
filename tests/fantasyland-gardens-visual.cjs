@@ -39,17 +39,19 @@ const server=http.createServer((req,res)=>{try{const u=new URL(req.url,'http://1
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE||undefined,headless:true,args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--disable-dev-shm-usage']});
 try{
  const page=await browser.newPage(compact?{viewport:{width:390,height:844},deviceScaleFactor:1,hasTouch:true,isMobile:true,userAgent:'Mozilla/5.0 (iPhone; CPU iPhone OS 17_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.6 Mobile/15E148 Safari/604.1'}:{viewport:{width:1280,height:800},deviceScaleFactor:1});
- const errs=[];page.on('pageerror',e=>errs.push(e.message));page.on('crash',()=>errs.push('page crash'));
+ const errs=[];page.on('pageerror',e=>{errs.push(e.message);console.error('PAGEERROR',e.message)});page.on('crash',()=>errs.push('page crash'));
  await page.route('**/*',route=>route.request().url().startsWith(url)?route.continue():route.abort());
  await page.goto(url+'/qa-court'+(compact?'?compact=1':''),{waitUntil:'domcontentloaded',timeout:120000});
  await page.waitForFunction(()=>window.__courtQA?.scene.isReady()&&window.__courtQA.scene.getFrameId()>3,{},{timeout:120000});
  const metrics=await page.evaluate(()=>{const {scene,root,engine}=window.__courtQA,m=scene.getMeshByName('court-phase2-batched-decal'),t=m.material.diffuseTexture,ctx=t.getContext(),s=t.getSize();return {ready:t.isReady(),alpha:ctx.getImageData(0,0,1,1).data[3],gl:engine.webGLVersion,lost:!!engine._contextWasLost,phase2:root.metadata.phase2Finish,meshVertices:m.getTotalVertices(),atlas:s,triangles:root.getChildMeshes().reduce((a,m)=>a+m.getTotalIndices()/3,0)};});
- assert(metrics.gl>0&&metrics.ready&&!metrics.lost&&metrics.alpha===0);assert.equal(metrics.phase2.compact,compact);assert(metrics.meshVertices>0);console.log(JSON.stringify(metrics));
+ assert(metrics.gl>0&&metrics.ready&&!metrics.lost&&metrics.alpha===0);assert.equal(metrics.phase2.compact,compact);assert(metrics.meshVertices>0);console.log(JSON.stringify(metrics));await page.evaluate(()=>window.__courtQA.engine.stopRenderLoop());
  for(const [i,n] of ['arrival','carousel','snow-white','promenade','boutique','royal-gardens','small-world-seam','north-cottage'].entries()){
   if(process.env.QA_VIEW_LIST&&!process.env.QA_VIEW_LIST.split(',').includes(n))continue;
-  const frame=await page.evaluate(i=>{const q=window.__courtQA;q.view(i);return q.scene.getFrameId();},i);
-  await page.waitForFunction(f=>window.__courtQA.scene.getFrameId()>f+2,frame,{timeout:120000});
-  const out=path.join(artifact,'court-gardens-'+(compact?'compact':'desktop')+'-'+n+'.png');await page.screenshot({path:out,timeout:120000});console.log(out);
+  const out=path.join(artifact,'court-gardens-'+(compact?'compact':'desktop')+'-'+n+'.png');
+  // Render exactly one stable real frame after rotating the camera, then
+  // read the preserved WebGL canvas without compositor/continuous-loop
+  // contention. The scene is fully ready before this bounded capture.
+  const png=await page.evaluate(i=>{const q=window.__courtQA;q.view(i);q.scene.render();q.engine.flushFramebuffer?.();return document.querySelector('#c').toDataURL('image/png');},i);fs.writeFileSync(out,Buffer.from(png.split(',')[1],'base64'));console.log(out);
  }
  assert.deepEqual(errs,[]);const more=await page.evaluate(()=>({metadata:__courtQA.root.metadata,loaded:__courtQA.scene.getActiveMeshes().length,meshes:__courtQA.scene.meshes.length}));console.log('scene',JSON.stringify(more));console.log('PASS true WebGL courtyard fixture '+(compact?'iPhone-sized compact':'desktop')+'; actual 3D geometry, atlas and light pools');
  }finally{await browser.close();server.close();}

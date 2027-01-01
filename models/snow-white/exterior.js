@@ -2,14 +2,16 @@
 // based on the two user-supplied reference views. No photo textures, game
 // meshes, ride recordings or other external media. The current blueprint,
 // queue, interaction threshold and collision footprint are unchanged.
-import {snowWhiteBuilding as S,snowWhiteEntrance} from '../fantasyland/layout.js?v=wide2';
+import {weldUnusedUvs} from '../fantasyland/compact-primitive.js?v=1';
+import {compactRod} from '../fantasyland/carousel-mesh.js?v=royal-gardens-final';
+import {snowWhiteBuilding as S,snowWhiteEntrance} from '../fantasyland/layout.js?v=royal-gardens-final';
 const PI=Math.PI,TAU=PI*2;
 
 function meshKit(scene,root,compact,characterOnly=false,lowMemory=compact){
  const B=BABYLON,V=B.Vector3,Q=B.Quaternion,groups=new Map(),cache=new Map(),materials={},zero=Q.Identity();
  const palette={ashlar:'#d3d0c4',ashlarDark:'#b0aaa0',block:'#c8c1b3',trim:'#e9e2cf',ivory:'#f2e9d2',plaster:'#fff1d8',oak:'#c28d56',oakLight:'#d9a66b',oakDark:'#805b38',roof:'#6b9287',roofLight:'#79a697',roofDeep:'#50766b',iron:'#564a41',gold:'#c3a066',lamp:['#ffcf91',.24,.76],blueGlass:['#5ba5ba',.24,.35],entryVault:['#b0a187',.06,.11],entryJamb:['#b49c7f',.06,.075],dark:'#2d2a2b',window:'#474c50',leads:'#8a806f',curtain:'#64404e',stoneShadow:'#9b948a',sign:'#d9c8a8',queenBlack:'#242532',queenPurple:'#58356d',queenWhite:['#f6ecdb',.08,.16],queenSkin:['#e9bfab',.08,.17],queenLip:'#aa3950',queenBrow:'#28232b',queenGold:['#e6ba5a',.16,.23]};
  for(const [key,val] of Object.entries(palette)){if(characterOnly!==key.startsWith('queen'))continue;const [hex,spec=.08,em=0]=Array.isArray(val)?val:[val],m=materials[key]=new B.StandardMaterial('snow-paris-'+key,scene);m.diffuseColor=B.Color3.FromHexString(hex);m.specularColor.set(spec,spec,spec);m.specularPower=48;m.backFaceCulling=false;if(em)m.emissiveColor=m.diffuseColor.scale(em);}
- const unit=B.VertexData.CreateBox({size:1}),orb=B.VertexData.CreateIcoSphere({radius:.5,subdivisions:characterOnly?(lowMemory?1:compact?2:3):compact?1:2,flat:false});
+ const unit=B.VertexData.CreateBox({size:1}),orb=B.VertexData.CreateIcoSphere({radius:.5,subdivisions:characterOnly?(lowMemory?1:compact?2:3):compact?1:2,flat:false}),weldOrb=compact&&!characterOnly?weldUnusedUvs(orb):orb;
  const p=new V(),n=new V(),out=new V(),rot=new B.Matrix();
  let seed=29479;const rnd=()=>((seed=Math.imul(seed,1664525)+1013904223)>>>0)/4294967296;
  const bucket=k=>{if(!groups.has(k))groups.set(k,{p:[],n:[],uv:[],i:[]});return groups.get(k)};
@@ -29,8 +31,8 @@ function meshKit(scene,root,compact,characterOnly=false,lowMemory=compact){
  function box(k,u,y,d,w,h,dep,yaw=0){append(k,unit,u,y,d,w,h,dep,yaw?Q.RotationAxis(B.Axis.Y,yaw):zero);}
  function csrc(seg,top){const key=seg+'/'+top;if(!cache.has(key))cache.set(key,B.VertexData.CreateCylinder({diameterTop:top,diameterBottom:1,height:1,tessellation:seg}));return cache.get(key);}
  function cyl(k,u,y,d,r,h,seg=16,top=1,rz=1,yaw=0){append(k,csrc(seg,top),u,y,d,r*2,h,r*2*rz,yaw?Q.RotationAxis(B.Axis.Y,yaw):zero);}
- function ball(k,u,y,d,rx,ry=rx,rz=rx){append(k,orb,u,y,d,rx*2,ry*2,rz*2);}
- function rod(k,a,b,r=.045,n=6){const A=V.FromArray(xyz(...a)),D=V.FromArray(xyz(...b)).subtract(A),length=D.length();if(length<.0001)return;const mid=A.add(D.scale(.5));append(k,csrc(n,1),mid.x,mid.y,-mid.z,2*r,length,2*r,Q.FromUnitVectorsToRef(V.Up(),D.normalizeToNew(),new Q()));}
+ function ball(k,u,y,d,rx,ry=rx,rz=rx){append(k,compact&&!characterOnly&&( ['ashlar','ashlarDark','block','stoneShadow','entryVault','entryJamb','plaster','oak','oakLight','oakDark'].includes(k)||!materials[k].diffuseTexture )?weldOrb:orb,u,y,d,rx*2,ry*2,rz*2);}
+ function rod(k,a,b,r=.045,n=6){const A=V.FromArray(xyz(...a)),D=V.FromArray(xyz(...b)).subtract(A),length=D.length();if(length<.0001)return;const mid=A.add(D.scale(.5));const id='rod/'+n;const weld=compact&&!characterOnly&&r<=.09;if(weld&&!cache.has(id))cache.set(id,compactRod(n));append(k,weld?cache.get(id):csrc(n,1),mid.x,mid.y,-mid.z,2*r,length,2*r,Q.FromUnitVectorsToRef(V.Up(),D.normalizeToNew(),new Q()));}
  function beam(k,a,b,w,thick=w){const A=V.FromArray(xyz(...a)),D=V.FromArray(xyz(...b)).subtract(A),len=D.length();if(len<.0001)return;const mid=A.add(D.scale(.5));append(k,unit,mid.x,mid.y,-mid.z,w,len,thick,Q.FromUnitVectorsToRef(V.Up(),D.normalizeToNew(),new Q()));}
  function poly(k,pts,uvs=null){const b=bucket(k),i0=b.p.length/3,P=pts.map(v=>xyz(...v)),a=V.FromArray(P[0]),normal=V.Cross(V.FromArray(P[2]).subtract(a),V.FromArray(P[1]).subtract(a)).normalize();
   for(let j=0;j<P.length;j++){const [x,y,z]=P[j];b.p.push(x,y,z);b.n.push(normal.x,normal.y,normal.z);
