@@ -142,7 +142,7 @@ for style in styles:
     sculpt.data.use_remesh_preserve_volume=True
     bpy.ops.object.voxel_remesh()
     clean_components(sculpt)
-    smooth=sculpt.modifiers.new("Sculpt seam polish","SMOOTH");smooth.factor=.46;smooth.iterations=4
+    smooth=sculpt.modifiers.new("Sculpt seam polish","SMOOTH");smooth.factor=.51 if style in ["classic","side-part"] else .46;smooth.iterations=5 if style in ["classic","side-part"] else 4
     bpy.ops.object.modifier_apply(modifier=smooth.name)
     clean(sculpt)
     # Sculpted strand relief. Estimate a coherent local strand direction
@@ -177,7 +177,7 @@ for style in styles:
             groove=.72*broad+.28*groove
         # Do not erode the hairline border or very thin sculpted ends.
         border=.50 if point.y<-.78 else 1.0
-        amplitude=(.0072 if "curl" not in style else .0042)*border
+        amplitude=(.0049 if style in ["classic","side-part"] else .0066 if "curl" not in style else .0047)*border
         result.extend(point+normal*groove*amplitude)
     mesh.vertices.foreach_set("co",result)
     mesh.update()
