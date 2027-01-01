@@ -1,11 +1,8 @@
 import {detectQuality, qualityProfile, BABYLON_VERSION} from "./quality.js";
 import {buildShowpieceWorld} from "./world.js";
-import {convertMaterialsToPBR, upgradeGround, applyEnvironment, applyPost, dressShadows} from "./upgrade.js";
-import {plantDemoTrees, softenExistingCrowns} from "./foliage.js";
+import {applyEnvironment, applyPost, dressShadows} from "./upgrade.js";
 import {placeStreetProps} from "./props.js";
-import {installEmporiumShowpiece, nearEmporiumDemoDoor} from "./emporium.js";
-import {installMainStreetFacades} from "./facades.js";
-import {dressMainStreet} from "./street.js";
+import {nearEmporiumDemoDoor} from "./emporium.js";
 import {buildDemoInterior, createInteriorSession} from "./interior.js";
 import {mainStreetFacadeBlocks} from "../models/main-street/facade-layout.js";
 import {streetGroundBlocks} from "../models/main-street/street-ground.js";
@@ -58,11 +55,11 @@ async function main() {
   scene.skipPointerMovePicking = true;
 
   const hemi = new B.HemisphericLight("gfx-hemi", new B.Vector3(0, 1, 0), scene);
-  hemi.intensity = profile.high ? 0.34 : 0.42;
-  hemi.diffuse = new B.Color3(0.78, 0.86, 1);
-  hemi.groundColor = new B.Color3(0.42, 0.34, 0.26);
-  const sun = new B.DirectionalLight("gfx-sun", new B.Vector3(-0.55, -1, -0.28), scene);
-  sun.position.set(48, 72, 36);
+  hemi.intensity = profile.high ? 0.78 : 0.72;
+  hemi.diffuse = new B.Color3(0.83, 0.91, 1);
+  hemi.groundColor = new B.Color3(0.57, 0.48, 0.41);
+  const sun = new B.DirectionalLight("gfx-sun", new B.Vector3(-0.96, -1, -0.47), scene);
+  sun.position.set(96, 100, 159);
   const shadows = profile.cascaded
     ? new B.CascadedShadowGenerator(profile.shadowSize, sun)
     : new B.ShadowGenerator(profile.shadowSize, sun);
@@ -78,39 +75,28 @@ async function main() {
   }
 
   const t0 = performance.now();
-  await buildShowpieceWorld(scene, shadows, setProgress);
+  const world = await buildShowpieceWorld(scene, shadows, setProgress);
   setProgress("Upgrading materials and lighting…");
-  const converted = convertMaterialsToPBR(scene, profile);
-  const grounds = upgradeGround(scene, profile);
-  const hiddenCrowns = softenExistingCrowns(scene);
+  // Keep every live Main Street, Emporium, tree, lamp and prop mesh.
+  // The demo may add lighting and extra dressing, but it must not hide or
+  // replace a more detailed live asset with a simpler one.
+  const converted = 0;
+  const grounds = 0;
+  const hiddenCrowns = 0;
   await applyEnvironment(scene, sun, profile);
-  const trees = plantDemoTrees(scene, shadows, profile);
-  setProgress("Building the Emporium showpiece…");
-  let emporium = null;
-  try {
-    emporium = await installEmporiumShowpiece(scene, shadows, profile);
-  } catch (error) {
-    console.warn("Emporium showpiece unavailable", error);
-  }
-  setProgress("Dressing Main Street facades…");
-  let facades = null;
-  try {
-    facades = await installMainStreetFacades(scene, shadows, profile);
-  } catch (error) {
-    console.warn("Facade upgrade unavailable", error);
-  }
-  const streetBits = dressMainStreet(scene, profile);
-  setProgress("Placing street furniture…");
+  const trees = 0;
+  setProgress("Keeping the live Emporium and Main Street…");
+  const emporium = {keptLive: true};
+  const facades = {keptLive: true};
+  const streetBits = 0;
+  setProgress("Adding street dressing that does not replace live props…");
   let props = 0;
   try {
-    props = await placeStreetProps(scene, shadows, profile);
+    props = await placeStreetProps(scene, shadows, profile, {additiveOnly: true});
   } catch (error) {
     console.warn("Street props unavailable", error);
   }
-  for (const mesh of scene.meshes) {
-    if (/ms-lamp|lantern/.test(mesh.name || "")) mesh.setEnabled(false);
-  }
-  const interior = buildDemoInterior(scene, profile);
+  const interior = await buildDemoInterior(scene, profile);
   const casters = dressShadows(scene, shadows, profile);
 
   const camera = new B.FreeCamera("gfx-camera", new B.Vector3(0, 1.72, 10.5), scene);
@@ -122,8 +108,8 @@ async function main() {
   camera.inertia = 0;
   camera.angularSensibility = 900;
   scene.activeCamera = camera;
-  applyPost(scene, camera, profile);
-  const visit = createInteriorSession(scene, camera, interior);
+  const post = applyPost(scene, camera, profile);
+  const visit = createInteriorSession(scene, camera, interior, post);
 
   const keys = new Set();
   let yaw = Math.PI;
@@ -188,6 +174,7 @@ async function main() {
       fpsClock = now;
       statsEl.textContent = `${profile.level.toUpperCase()} · ${fps} fps · ${scene.meshes.length} meshes · Babylon ${BABYLON_VERSION}`;
     }
+    for (const actor of world.meetActors || []) actor.updatePose?.(dt, {photo: false, reduceMotion: false});
     if (photo) return;
     const run = keys.has("ShiftLeft") || keys.has("ShiftRight") ? 2.15 : 1;
     const speed = 6.2 * run * dt;
@@ -209,7 +196,7 @@ async function main() {
       }
     }
     camera.position.y = 1.72;
-    visit.update(dt, now / 1000);
+    visit.update(dt);
   });
 
   window.addEventListener("keydown", (event) => {

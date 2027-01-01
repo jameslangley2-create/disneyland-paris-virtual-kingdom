@@ -18,7 +18,7 @@ export function qualityProfile(level) {
     hardwareScaling: high ? 1 : 1.45,
     shadowSize: high ? 1536 : 1024,
     cascaded: high,
-    ssao: high,
+    ssao: false,
     bloom: true,
     fxaa: true,
     samples: high ? 4 : 1,

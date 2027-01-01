@@ -14,9 +14,9 @@ Quality:
 - High (desktop default): `gfx-demo.html?quality=high`
 - Low (phone default): `gfx-demo.html?quality=low`
 
-The demo pins Babylon.js **9.40.0**. It rebuilds the existing Town Square, Main Street, castle plaza and Sleeping Beauty Castle in an isolated scene, then applies HDR image-based lighting, PBR conversion, ACES tone mapping, bloom, FXAA, optional SSAO, cascaded shadows on High, a Paris-reference Emporium showpiece, replacement Main Street facades, street dressing, and a horse-drawn tram.
+The demo pins Babylon.js **9.40.0**. It starts from the live Town Square, Main Street Station, Emporium, castle, trees, lamps, meet-and-greet characters, park guides and props, then adds HDR image-based lighting, ACES tone mapping, bloom, FXAA, optional SSAO, cascaded shadows on High, and a horse-drawn tram. It does not hide or replace a more detailed live model with a simpler one.
 
-Enter the demo Emporium from the corner door or the **Enter Emporium** button. Inside, Margot keeps the live shopkeeper's placement, greeting and Emporium catalogue. Esmeralda keeps her greeting and fortune text. The demo plays the existing `audio/emporium-room-loop.mp3` and does not award coins, pins, or write the live save.
+Enter the demo Emporium from the corner door or the **Enter Emporium** button. Inside, the live Emporium room, Margot and Esmeralda stay in place. The demo may add a hanging ship, cauldron and light beams. Margot keeps the live shopkeeper's placement, greeting and Emporium catalogue. Esmeralda keeps her greeting, fortune text and idle motion. The demo plays the existing `audio/emporium-room-loop.mp3` and does not award coins, pins, or write the live save.
 
 Walk with WASD, look with the mouse, hold Shift to run. Photo view hides the HUD and frames Main Street toward the castle.
 

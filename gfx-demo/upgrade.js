@@ -178,7 +178,7 @@ export async function applyEnvironment(scene, sun, profile) {
   scene.fogDensity = profile.high ? 0.0022 : 0.0034;
   scene.fogColor = new BABYLON.Color3(0.62, 0.76, 0.9);
   sun.diffuse = new BABYLON.Color3(1, 0.9, 0.74);
-  sun.intensity = profile.high ? 2.45 : 2.05;
+  sun.intensity = profile.high ? 1.35 : 1.2;
   return hdr;
 }
 
@@ -194,8 +194,8 @@ export function applyPost(scene, camera, profile) {
   pipeline.imageProcessingEnabled = true;
   pipeline.imageProcessing.toneMappingEnabled = true;
   pipeline.imageProcessing.toneMappingType = BABYLON.ImageProcessingConfiguration.TONEMAPPING_ACES;
-  pipeline.imageProcessing.exposure = profile.high ? 1.18 : 1.1;
-  pipeline.imageProcessing.contrast = 1.16;
+  pipeline.imageProcessing.exposure = profile.high ? 1.22 : 1.14;
+  pipeline.imageProcessing.contrast = 1.06;
   pipeline.imageProcessing.vignetteEnabled = profile.high;
   pipeline.imageProcessing.vignetteWeight = 1.4;
   pipeline.imageProcessing.vignetteColour = new BABYLON.Color4(0.12, 0.1, 0.08, 0);
