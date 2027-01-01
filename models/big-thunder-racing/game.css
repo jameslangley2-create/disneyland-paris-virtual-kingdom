@@ -12,7 +12,10 @@ html, body { margin: 0; height: 100%; background: #1a100c; color: #f6efe4; font-
 #results { pointer-events: auto; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(360px, 86vw); background: #2a1810; border: 3px solid #e0b15a; padding: 18px; text-align: center; }
 #results h2 { margin: 0 0 8px; font-size: 40px; color: #ffe08a; }
 #results .note { font-size: 12px; opacity: 0.8; }
-#results button { pointer-events: auto; margin-top: 8px; padding: 8px 14px; font-weight: 800; }
+#results button, #lobby button { pointer-events: auto; margin-top: 8px; padding: 8px 14px; font-weight: 800; }
+#lobby { pointer-events: auto; position: absolute; left: 50%; top: 18%; transform: translateX(-50%); width: min(340px, 86vw); background: rgba(42,24,16,0.92); border: 3px solid #e0b15a; padding: 14px; text-align: center; }
+#lobby h2 { margin: 0 0 6px; color: #ffe08a; }
+#lobby ul { text-align: left; }
 @media (pointer: coarse), (max-width: 800px) {
   #touch { display: flex; justify-content: space-between; align-items: flex-end; position: absolute; left: 10px; right: 10px; bottom: 10px; pointer-events: none; }
   #stick { pointer-events: auto; width: 120px; height: 120px; border-radius: 50%; background: rgba(255,255,255,0.16); border: 2px solid rgba(255,255,255,0.4); }

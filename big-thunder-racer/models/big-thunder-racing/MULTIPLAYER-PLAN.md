@@ -1,6 +1,6 @@
 # Big Thunder racing multiplayer plan
 
-The single-player demo already keeps race state in a form that can travel over a Supabase Realtime channel. Online play is not required for the demo. This note is the plan for adding it on the existing project `sqbziaeyyuswdrqxfmpd`.
+The demo can open a 2 to 4 player room with `?room=CODE` on the existing project `sqbziaeyyuswdrqxfmpd`. Offline play never opens a channel. This note records the room design.
 
 ## What is already sync-shaped
 

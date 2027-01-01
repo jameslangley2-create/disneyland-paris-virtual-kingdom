@@ -1,17 +1,17 @@
 import {buildTrack} from "./track.js";
-import {buildWorld, buildKartMesh} from "./world.js";
+import {buildWorld, buildKartMesh, buildRivalDriver} from "./world.js";
 import {createKart, stepKart, hitKart, rankKarts, medalFor, snapshot, ITEMS} from "./kart.js";
 import {stepAi, driveAi} from "./ai.js";
 import {loadDriverStudio, readGuestLook, seatGuest, poseDriver} from "./driver.js";
 import {createAudio} from "./audio.js";
-import {openRaceChannel} from "./net.js";
+import {openRaceChannel, makePeerId, cleanRoom} from "./net.js";
 
 const RIVALS = [
-  {name: "Chip", color: "#c4452d"},
-  {name: "Dale", color: "#d4892a"},
-  {name: "Goofy", color: "#2f6f4e"},
-  {name: "Donald", color: "#2c5f9e"},
-  {name: "Daisy", color: "#8d3d78"}
+  {name: "Red", color: "#b4332a", hat: "#3a2418"},
+  {name: "Hank", color: "#c47a28", hat: "#2c241c"},
+  {name: "Nell", color: "#2f6f4e", hat: "#d8c39a"},
+  {name: "Cody", color: "#2c5f9e", hat: "#1c1a18"},
+  {name: "Mae", color: "#8d3d78", hat: "#5a3a22"}
 ];
 
 export async function startRace(root) {
@@ -32,36 +32,45 @@ export async function startRace(root) {
   const audio = createAudio();
   const look = readGuestLook();
   const studioPack = await loadDriverStudio();
+  const roomCode = cleanRoom(params.get("room"));
+  const peerId = makePeerId();
+  const net = roomCode ? await openRaceChannel(roomCode, {id: peerId, name: "Guest", look}) : null;
 
-  const race = {phase: "grid", time: 0, count: 3.2, warpsOpen: false};
+  const race = {phase: net ? "lobby" : "count", time: 0, count: 3.2, warpsOpen: false, online: !!net};
   const karts = [];
   const views = [];
+  const remoteInputs = new Map();
+  const buffers = new Map();
 
-  // Player starts mid-grid so the opening shot shows the pack ahead.
   RIVALS.forEach((rival, i) => {
-    const spawned = spawn("ai" + i, rival.name, "ai", rival.color, i);
+    const spawned = spawn("ai" + i, rival.name, "ai", rival.color, i, rival.hat);
     karts.push(spawned.kart);
     views.push(spawned);
   });
-  const player = spawn("you", "You", "player", "#3d6ea8", 4);
+  const player = spawn(net ? peerId : "you", "You", "player", "#3d6ea8", 4, "#c4a574");
   karts.push(player.kart);
   views.push(player);
 
   const guest = seatGuest(scene, player.mesh.seatNode, look, studioPack);
+  const remoteLooks = new Map();
   const pickups = placePickups(scene, track);
   const shots = [];
   const mines = [];
 
-  const hud = buildHud(root);
+  const hud = buildHud(root, roomCode);
   const input = bindInput(hud);
-  const room = params.get("room");
-  const net = room ? await openRaceChannel(room) : null;
+  if (net) wireLobby(hud, net, race);
 
-  if (params.get("shot") === "race") teleport(player.kart, track, 0.42);
-  if (params.get("shot") === "cave") teleport(player.kart, track, 0.68);
-  if (params.get("shot") === "race" || params.get("shot") === "cave" || params.get("shot") === "bridge") {
+  if (params.get("shot") === "race") teleport(player.kart, track, 0.46);
+  if (params.get("shot") === "cave") teleport(player.kart, track, 0.74);
+  if (params.get("shot") === "canyon") {
+    const canyon = track.samples.find(s => s.tag === "items") || track.samples.find(s => s.tag === "canyon");
+    teleport(player.kart, track, canyon.s / track.length);
+  }
+  if (params.get("shot") === "race" || params.get("shot") === "cave" || params.get("shot") === "bridge" || params.get("shot") === "canyon") {
     race.phase = "race";
     race.count = 0;
+    audio.start();
   }
   if (params.get("shot") === "bridge") {
     const bridge = track.samples.find(s => s.tag === "bridge");
@@ -69,18 +78,18 @@ export async function startRace(root) {
   }
   if (params.get("shot") === "results") {
     race.phase = "results";
-    race.time = 96;
+    race.time = 214;
     karts.forEach((k, i) => {
       k.finished = true;
-      k.finishTime = k.kind === "player" ? 96 : 100 + i * 2;
+      k.finishTime = k.kind === "player" ? 214 : 220 + i * 3;
       k.lap = 3;
       k.checkpoint = 24;
     });
-  } else {
-    race.phase = "count";
   }
 
   let last = performance.now();
+  let sendClock = 0;
+  let snapClock = 0;
   engine.runRenderLoop(() => {
     const now = performance.now();
     const dt = Math.min(0.05, (now - last) / 1000);
@@ -90,11 +99,20 @@ export async function startRace(root) {
   });
   addEventListener("resize", () => engine.resize());
   window.raceReady = true;
-  window.raceShot = () => ({phase: race.phase, place: player.kart.place, lap: player.kart.lap, tag: track.nearest(player.kart.x, player.kart.z, player.kart.hint).sample.tag});
+  window.raceShot = () => ({
+    phase: race.phase,
+    place: player.kart.place,
+    lap: player.kart.lap,
+    tag: track.nearest(player.kart.x, player.kart.z, player.kart.hint).sample.tag,
+    peers: net ? net.peers().length : 0,
+    host: net ? net.isHost() : false,
+    remotes: views.filter(v => v.kart.kind === "remote").length,
+    music: audio.status()
+  });
 
-  function spawn(id, name, kind, color, slot) {
-    const start = track.at(track.length - 6 - slot * 3.4);
-    const lane = (slot % 2 ? 1 : -1) * 1.7;
+  function spawn(id, name, kind, color, slot, hat) {
+    const start = track.at(track.length - 8 - slot * 4.2);
+    const lane = (slot % 2 ? 1 : -1) * 1.8;
     const kart = createKart({
       id, name, kind, color,
       x: start.x + start.nx * lane,
@@ -105,12 +123,24 @@ export async function startRace(root) {
     });
     kart.progress = start.s;
     const mesh = buildKartMesh(scene, color);
-    return {kart, mesh, rig: null};
+    let rider = null;
+    if (kind !== "player") {
+      rider = buildRivalDriver(scene, color, hat || "#3a2418");
+      rider.parent = mesh.seatNode;
+      rider.position.y = -0.15;
+      rider.scaling.setAll(0.85);
+    }
+    return {kart, mesh, rider, rig: null};
   }
 
   function tick(dt) {
+    if (net) syncLobby();
     if (race.phase === "count") {
+      const before = race.count;
       race.count -= dt;
+      if (before > 2.2 && race.count <= 2.2) audio.blip("count");
+      if (before > 1.2 && race.count <= 1.2) audio.blip("count");
+      if (before > 0.2 && race.count <= 0.2) audio.blip("go");
       if (race.count <= 0) {
         race.phase = "race";
         audio.start();
@@ -118,35 +148,180 @@ export async function startRace(root) {
     }
     if (race.phase === "race") race.time += dt;
 
-    let playerInput = readPlayerInput(input, params);
-    if (params.get("shot") === "race" || params.get("shot") === "cave") {
-      playerInput = driveAi(player.kart, track, karts, dt, race);
+    const playerInput = readPlayerInput(input, params);
+    const host = !net || net.isHost();
+    if (net) {
+      sendClock += dt;
+      if (sendClock > 0.05) {
+        sendClock = 0;
+        net.sendInput(playerInput);
+      }
+      for (const packet of net.drainInputs()) remoteInputs.set(packet.id, packet);
+      for (const snap of net.drainSnaps()) pushSnap(snap);
     }
-    if (race.phase === "race") stepKart(player.kart, playerInput, dt, track, race);
-    for (const kart of karts) {
-      if (kart.kind === "ai") stepAi(kart, track, karts, dt, race);
+
+    if (race.phase === "race" && host) {
+      stepKart(player.kart, playerInput, dt, track, race);
+      for (const view of views) {
+        if (view.kart.kind === "remote") {
+          const packet = remoteInputs.get(view.kart.id) || {throttle: 1, brake: 0, steer: 0, hop: false, fire: false};
+          stepKart(view.kart, packet, dt, track, race);
+        } else if (view.kart.kind === "ai") {
+          stepAi(view.kart, track, karts, dt, race);
+        }
+      }
+    } else if (race.phase === "race" && net && !host) {
+      stepKart(player.kart, playerInput, dt, track, race);
+      applyInterpolation();
+      reconcile(player.kart);
     }
-    if (race.phase === "race") {
+
+    if (race.phase === "race" && host) {
       collect(player.kart);
-      for (const kart of karts) if (kart.kind === "ai") collect(kart);
+      for (const kart of karts) if (kart.kind !== "player") collect(kart);
       fireWeapons(dt);
       bumpKarts();
-      if (player.kart.warps >= 3 && !race.warpsOpen) {
-        race.warpsOpen = true;
-        world.rubble.pile.setEnabled(false);
-        world.rubble.ramp.setEnabled(true);
-      }
+      if (player.kart.warps >= 3 && !race.warpsOpen) openWarps();
     }
     rankKarts(karts, track);
     for (const view of views) syncView(view, dt);
     poseDriver(guest, dt, player.kart);
+    for (const rig of remoteLooks.values()) poseDriver(rig.rig, dt, rig.kart);
     followCamera(dt);
-    drawHud(hud, race, player.kart, karts, track, pickups);
-    if (net && race.phase === "race") {
-      net.send({t: race.time, karts: karts.filter(k => k.kind === "player").map(snapshot)});
+    const near = track.nearest(player.kart.x, player.kart.z, player.kart.hint);
+    world.setCave(!!near.sample.cave);
+    world.dust.emitter = new B.Vector3(player.kart.x, player.kart.y + 0.25, player.kart.z);
+    world.dust.emitRate = race.phase === "race" && player.kart.speed > 6 ? (compact ? 16 : 28) : 0;
+    audio.drive(player.kart.speed, player.kart.drift > 0, playerInput.throttle);
+    drawHud(hud, race, player.kart, karts, track, net);
+    if (net && host && race.phase === "race") {
+      snapClock += dt;
+      if (snapClock > 0.066) {
+        snapClock = 0;
+        net.sendSnap({
+          t: race.time,
+          phase: race.phase,
+          warpsOpen: race.warpsOpen,
+          karts: karts.map(snapshot)
+        });
+      }
     }
     if (race.phase === "race" && player.kart.finished) race.phase = "results";
     if (params.get("shot") === "results") race.phase = "results";
+  }
+
+  function syncLobby() {
+    const start = net.takeStart();
+    if (start && race.phase === "lobby") beginOnline(start);
+    const lobby = hud.querySelector("#lobby");
+    if (!lobby) return;
+    if (race.phase !== "lobby") {
+      lobby.hidden = true;
+      return;
+    }
+    lobby.hidden = false;
+    const peers = net.peers();
+    lobby.querySelector("#peers").innerHTML = peers.map(p => `<li>${p.id === net.id ? "You" : "Racer"} · ${p.id.slice(0, 4)}</li>`).join("") || "<li>Connecting…</li>";
+    const startBtn = lobby.querySelector("#start-room");
+    startBtn.hidden = !net.isHost();
+    startBtn.disabled = peers.length < 2;
+    lobby.querySelector("#lobby-note").textContent = net.isHost()
+      ? (peers.length < 2 ? "Waiting for another racer. Share this room code." : "You are the host. Start when everyone is here.")
+      : "Waiting for the host to start.";
+  }
+
+  function beginOnline(start) {
+    const humans = (start.peers || []).slice(0, 4);
+    humans.forEach((peer, index) => {
+      if (peer.id === net.id) return;
+      const rival = views.find(v => v.kart.kind === "ai");
+      if (!rival) return;
+      rival.kart.kind = "remote";
+      rival.kart.id = peer.id;
+      rival.kart.name = "Racer " + (index + 1);
+      if (peer.look && studioPack) {
+        try {
+          rival.rig = seatGuest(scene, rival.mesh.seatNode, peer.look, studioPack);
+          if (rival.rider) rival.rider.setEnabled(false);
+          remoteLooks.set(peer.id, {rig: rival.rig, kart: rival.kart});
+        } catch (error) {
+          console.warn("Remote guest skipped", error);
+        }
+      }
+    });
+    race.phase = "count";
+    race.count = 3.2;
+    race.time = 0;
+  }
+
+  function pushSnap(snap) {
+    if (!snap?.karts) return;
+    const now = performance.now();
+    for (const row of snap.karts) {
+      const list = buffers.get(row.id) || [];
+      list.push({at: now, row});
+      while (list.length > 8) list.shift();
+      buffers.set(row.id, list);
+    }
+    if (snap.warpsOpen) openWarps();
+    if (snap.phase === "race" && race.phase === "count") {
+      race.phase = "race";
+      audio.start();
+    }
+    race.time = snap.t ?? race.time;
+  }
+
+  function applyInterpolation() {
+    const renderAt = performance.now() - 100;
+    for (const view of views) {
+      if (view.kart.kind === "player") continue;
+      const list = buffers.get(view.kart.id);
+      if (!list || list.length < 2) continue;
+      let a = list[0], b = list[list.length - 1];
+      for (let i = 0; i < list.length - 1; i++) {
+        if (list[i].at <= renderAt && list[i + 1].at >= renderAt) {
+          a = list[i];
+          b = list[i + 1];
+          break;
+        }
+      }
+      const span = Math.max(1, b.at - a.at);
+      const t = Math.max(0, Math.min(1, (renderAt - a.at) / span));
+      const kart = view.kart;
+      kart.x = a.row.x + (b.row.x - a.row.x) * t;
+      kart.y = a.row.y + (b.row.y - a.row.y) * t;
+      kart.z = a.row.z + (b.row.z - a.row.z) * t;
+      kart.yaw = lerpAngle(a.row.yaw, b.row.yaw, t);
+      kart.speed = b.row.speed;
+      kart.lap = b.row.lap;
+      kart.coins = b.row.coins;
+      kart.item = b.row.item;
+      kart.finished = b.row.finished;
+      kart.finishTime = b.row.finishTime;
+      kart.progress = b.row.progress;
+    }
+  }
+
+  function reconcile(kart) {
+    const list = buffers.get(kart.id) || buffers.get("you");
+    const latest = list?.[list.length - 1]?.row;
+    if (!latest) return;
+    kart.lap = latest.lap;
+    kart.coins = latest.coins;
+    kart.finished = latest.finished;
+    kart.finishTime = latest.finishTime;
+    const err = Math.hypot(kart.x - latest.x, kart.z - latest.z);
+    if (err > 1.6) {
+      kart.x += (latest.x - kart.x) * 0.35;
+      kart.z += (latest.z - kart.z) * 0.35;
+      kart.yaw = lerpAngle(kart.yaw, latest.yaw, 0.35);
+    }
+  }
+
+  function openWarps() {
+    race.warpsOpen = true;
+    world.rubble.pile.setEnabled(false);
+    world.rubble.ramp.setEnabled(true);
   }
 
   function collect(kart) {
@@ -176,6 +351,7 @@ export async function startRace(root) {
         warp.takenBy.add(kart.id);
         kart.warps++;
         kart.boost = Math.max(kart.boost, 0.4);
+        if (kart.kind === "player") audio.blip("boost");
       }
     }
   }
@@ -201,7 +377,7 @@ export async function startRace(root) {
           owner: kart.id, homing: item === "homing" || item === "rocket"
         });
       }
-      if (kart.kind === "player") audio.blip("item");
+      if (kart.kind === "player") audio.blip(item === "turbo" ? "boost" : "item");
     }
     for (const shot of shots) {
       shot.life -= dt;
@@ -216,7 +392,7 @@ export async function startRace(root) {
         if (Math.hypot(kart.x - shot.x, kart.z - shot.z) < 1.8) {
           hitKart(kart);
           shot.life = 0;
-          if (kart.kind === "player" || kart.kind === "ai") audio.blip("hit");
+          audio.blip("hit");
         }
       }
     }
@@ -228,6 +404,7 @@ export async function startRace(root) {
         if (Math.hypot(kart.x - mine.x, kart.z - mine.z) < 1.8) {
           hitKart(kart, 1.1);
           mine.life = 0;
+          audio.blip("hit");
         }
       }
     }
@@ -251,29 +428,42 @@ export async function startRace(root) {
     }
   }
 
-  function syncView(view, dt) {
+  function syncView(view) {
     const k = view.kart;
     view.mesh.root.position.set(k.x, k.y, k.z);
     view.mesh.root.rotation.y = k.yaw;
     view.mesh.root.rotation.z = k.drift > 0 ? -k.driftDir * 0.12 : 0;
-    if (k.frog > 0) view.mesh.root.scaling.setAll(0.7);
-    else view.mesh.root.scaling.setAll(1);
+    view.mesh.root.scaling.setAll(k.frog > 0 ? 0.7 : 1);
   }
 
   function followCamera(dt) {
     const k = player.kart;
-    const back = 7.6, height = 3.3;
+    const back = 8.2, height = 3.5;
     const tx = k.x - Math.sin(k.yaw) * back;
     const tz = k.z - Math.cos(k.yaw) * back;
     const ty = k.y + height;
     camera.position.x += (tx - camera.position.x) * Math.min(1, dt * 6);
     camera.position.y += (ty - camera.position.y) * Math.min(1, dt * 6);
     camera.position.z += (tz - camera.position.z) * Math.min(1, dt * 6);
-    camera.setTarget(new B.Vector3(k.x + Math.sin(k.yaw) * 6, k.y + 1.4, k.z + Math.cos(k.yaw) * 6));
+    camera.setTarget(new B.Vector3(k.x + Math.sin(k.yaw) * 7, k.y + 1.5, k.z + Math.cos(k.yaw) * 7));
     camera.fov = k.boost > 0 ? 1.02 : 0.9;
-    const inCave = track.nearest(k.x, k.z, k.hint).sample.cave;
-    scene.fogDensity = inCave ? 0.02 : (compact ? 0.0045 : 0.0032);
   }
+}
+
+function wireLobby(hud, net, race) {
+  const button = hud.querySelector("#start-room");
+  button.onclick = () => {
+    if (!net.isHost() || net.peers().length < 2) return;
+    net.sendStart({peers: net.peers(), at: Date.now()});
+    race.phase = "lobby";
+  };
+}
+
+function lerpAngle(a, b, t) {
+  let d = b - a;
+  while (d > Math.PI) d -= Math.PI * 2;
+  while (d < -Math.PI) d += Math.PI * 2;
+  return a + d * t;
 }
 
 function teleport(kart, track, t) {
@@ -292,8 +482,8 @@ function placePickups(scene, track) {
   const coinMat = new B.StandardMaterial("coin", scene);
   coinMat.diffuseColor = B.Color3.FromHexString("#e2b33a");
   coinMat.emissiveColor = B.Color3.FromHexString("#6a4a10");
-  for (let i = 0; i < 28; i++) {
-    const p = track.at((i + 0.5) / 28 * track.length);
+  for (let i = 0; i < 36; i++) {
+    const p = track.at((i + 0.5) / 36 * track.length);
     const mesh = B.MeshBuilder.CreateCylinder("coin", {height: 0.12, diameter: 0.7, tessellation: 10}, scene);
     mesh.material = coinMat;
     mesh.rotation.x = Math.PI / 2;
@@ -304,18 +494,18 @@ function placePickups(scene, track) {
   [0.34, 0.62, 0.86].forEach((t, group) => {
     balloonColors.forEach((color, i) => {
       const p = track.at(track.length * t);
-      const mesh = B.MeshBuilder.CreateSphere("balloon", {diameter: 1.3, segments: 8}, scene);
+      const mesh = B.MeshBuilder.CreateSphere("balloon", {diameter: 1.35, segments: 8}, scene);
       const m = new B.StandardMaterial("balloon", scene);
       m.diffuseColor = B.Color3.FromHexString(color);
       mesh.material = m;
       const lat = (i - 1) * 2.2;
-      mesh.position.set(p.x + p.nx * lat, p.y + 2.2, p.z + p.nz * lat);
+      mesh.position.set(p.x + p.nx * lat, p.y + 2.3, p.z + p.nz * lat);
       items.push({x: mesh.position.x, z: mesh.position.z, mesh, cool: 0, group});
     });
   });
   ["warp1", "mine", "crystal"].forEach(tag => {
     const p = track.samples.find(s => s.tag === tag);
-    const ring = B.MeshBuilder.CreateTorus("warp", {diameter: 5, thickness: 0.28, tessellation: 16}, scene);
+    const ring = B.MeshBuilder.CreateTorus("warp", {diameter: 5.2, thickness: 0.28, tessellation: 18}, scene);
     const m = new B.StandardMaterial("warp", scene);
     m.diffuseColor = B.Color3.FromHexString("#3aa0ff");
     m.emissiveColor = B.Color3.FromHexString("#1a4f9a");
@@ -327,7 +517,7 @@ function placePickups(scene, track) {
   return {coins, items, warps};
 }
 
-function buildHud(root) {
+function buildHud(root, roomCode) {
   const hud = document.createElement("div");
   hud.id = "hud";
   hud.innerHTML = `
@@ -348,8 +538,14 @@ function buildHud(root) {
         <button type="button" data-act="gas">GO</button>
       </div>
     </div>
+    <div id="lobby" ${roomCode ? "" : "hidden"}>
+      <h2>Room ${roomCode || ""}</h2>
+      <p id="lobby-note">Connecting…</p>
+      <ul id="peers"></ul>
+      <button type="button" id="start-room">Start race</button>
+    </div>
     <div id="results" hidden></div>
-    <p id="help">Arrows or WASD drive. Space hops and drifts. E fires. Phone: stick and buttons.</p>`;
+    <p id="help">Arrows or WASD drive. Space hops and drifts. E fires. Phone: stick and buttons. Add ?room=CODE for 2 to 4 players.</p>`;
   root.appendChild(hud);
   return hud;
 }
@@ -401,13 +597,11 @@ function readPlayerInput(input, params) {
   if (Math.abs(input.touch.steer) > 0.08) steer = input.touch.steer;
   if (input.touch.hop) hop = true;
   if (input.touch.fire) fire = true;
-  if (params.get("shot") === "race" || params.get("shot") === "cave") {
-    throttle = 1;
-  }
+  if (["race", "cave", "canyon"].includes(params.get("shot"))) throttle = 1;
   return {throttle, brake, steer, hop, fire, seq: (readPlayerInput.seq = (readPlayerInput.seq || 0) + 1)};
 }
 
-function drawHud(hud, race, player, karts, track, pickups) {
+function drawHud(hud, race, player, karts, track, net) {
   const place = ["", "1ST", "2ND", "3RD", "4TH", "5TH", "6TH"][player.place] || player.place;
   hud.querySelector("#place").textContent = place;
   hud.querySelector("#lap").textContent = "LAP " + Math.min(3, player.lap) + "/3";
@@ -427,7 +621,7 @@ function drawHud(hud, race, player, karts, track, pickups) {
     results.innerHTML = `<h2>${medal.label}</h2><p>${place} · ${formatTime(player.finishTime || race.time)}</p><p>${medal.coins} coins</p><p class="note">Shown only. This demo does not change the park wallet.</p><ol>${order.map(k => `<li>${k.name} · ${k.finished ? formatTime(k.finishTime) : "racing"}</li>`).join("")}</ol><button type="button" id="again">Race again</button>`;
     results.querySelector("#again").onclick = () => location.reload();
   } else results.hidden = true;
-  void pickups;
+  void net;
 }
 
 function drawMap(canvas, track, karts, player) {

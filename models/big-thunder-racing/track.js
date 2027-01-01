@@ -38,7 +38,8 @@ function catmull(p0, p1, p2, p3, t) {
 }
 
 export function buildTrack(samplesPerSpan = 10) {
-  const pts = RAW.map(([x, z, y, w, tag]) => ({x, z, y, w, tag}));
+  // 1.22 stretches the lap toward the original minute-and-a-half pace without folding the circuit.
+  const pts = RAW.map(([x, z, y, w, tag]) => ({x: x * 1.22, z: z * 1.22, y, w, tag}));
   const samples = [];
   const n = pts.length;
   for (let i = 0; i < n; i++) {

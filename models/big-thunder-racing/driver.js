@@ -39,11 +39,11 @@ export function seatGuest(scene, seatNode, look, studioPack) {
       console.warn("Concept explorer overlay skipped", error);
     }
   }
-  seatNode.scaling.setAll(0.78);
+  seatNode.scaling.setAll(0.7);
   return rig;
 }
 
 export function poseDriver(rig, dt, kart) {
   if (!rig?.updatePose) return;
-  rig.updatePose(dt, Math.abs(kart.speed), false, kart.y > 0.4, kart.steer || 0, 0.42);
+  rig.updatePose(dt, 0, false, false, kart.steer || 0, 0.4);
 }
