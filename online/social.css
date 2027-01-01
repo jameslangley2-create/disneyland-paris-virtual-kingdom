@@ -305,3 +305,10 @@
 /* Park-wide connection status belongs in Friends, not the world HUD. */
 .vk-social-friend-summary{flex-wrap:wrap;gap:6px;}
 .vk-social-friend-summary .vk-social-directory-offline{color:#e8c77b;}
+
+.vk-social-rail .vk-social-launch .vk-social-badge,
+.toolbar .vk-social-dock .vk-social-launch .vk-social-badge {
+  background:#de1033;color:white;border:1.5px solid white;box-shadow:0 1px 4px #00132c99;
+}
+.toolbar .vk-social-dock .vk-social-launch .vk-social-badge{right:max(1px,calc(50% - 32px))}
+.vk-social-mode-tab .vk-social-badge{position:static}

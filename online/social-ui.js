@@ -41,13 +41,14 @@ export function createSocialUI({host,tradeAction,getPins,getOwnedPins=getPins,se
   submit.type="submit";submit.disabled=true;submit.setAttribute("aria-label","Send park chat message");previewStatus.setAttribute("aria-live","polite");
   const inlineFeedback=el("div","vk-social-inline-feedback");inlineFeedback.setAttribute("role","status");inlineFeedback.setAttribute("aria-live","polite");inlineFeedback.id="vk-social-inline-feedback";search.setAttribute("aria-describedby",inlineFeedback.id);
   preview.append(previewMark,search,previewStatus,submit,inlineFeedback);
-  const chatBtn=button("", "vk-social-launch",()=>mode==="chat"?close():openChat(),"Park chat");
-  const friendsBtn=button("", "vk-social-launch",()=>mode==="friends"?close():openFriends(),"Friends list");
+  const social=button("", "vk-social-launch",()=>mode?close():openChat(),"Social");
   const chatBadge=el("span","vk-social-badge"),friendBadge=el("span","vk-social-badge");
-  for(const [target,kind,label,badge] of [[chatBtn,"chat","Chat",chatBadge],[friendsBtn,"friends","Friends",friendBadge]]){
-    target.append(svg(kind),el("span","vk-social-launch-label",label),badge);badge.hidden=true;target.setAttribute("aria-expanded","false");target.setAttribute("aria-controls","vk-social-panel");
-  }
-  rail.append(chatBtn,friendsBtn);
+  chatBadge.hidden=friendBadge.hidden=true;
+  social.append(svg("friends"),el("span","vk-social-launch-label","Social"),chatBadge);
+  social.setAttribute("aria-expanded","false");
+  social.setAttribute("aria-controls","vk-social-panel");
+  rail.append(social);
+
   const panel=el("section","vk-social-panel");panel.id="vk-social-panel";panel.hidden=true;panel.setAttribute("role","dialog");panel.setAttribute("aria-label","Park social");panel.tabIndex=-1;
   const header=el("header","vk-social-header"),titleBlock=el("div","vk-social-heading");
   const kicker=el("span","vk-social-kicker","VIRTUAL KINGDOM  ·  SOCIAL"),title=el("h2","","Park Chat");
@@ -59,7 +60,7 @@ export function createSocialUI({host,tradeAction,getPins,getOwnedPins=getPins,se
   context.append(el("span","vk-social-dot"),el("span","","Park chat"),nearbyCount);
   const panelTabs=el("nav","vk-social-mode-tabs");panelTabs.setAttribute("aria-label","Social sections");
   const panelChat=button("Chat","vk-social-mode-tab",()=>openChat()),panelFriends=button("Friends","vk-social-mode-tab",()=>openFriends());
-  panelChat.prepend(svg("chat"));panelFriends.prepend(svg("friends"));panelTabs.append(panelChat,panelFriends);
+  panelChat.prepend(svg("chat"));panelFriends.prepend(svg("friends"));panelFriends.append(friendBadge);panelTabs.append(panelChat,panelFriends);
   if(community&&getSelfProfile){
     panelTabs.append(button("My card","vk-social-mode-tab",()=>open("card")));
     panelTabs.classList.add("with-card");
@@ -116,9 +117,8 @@ export function createSocialUI({host,tradeAction,getPins,getOwnedPins=getPins,se
     const incoming=friends.filter(f=>f.status==="incoming").length,accepted=friends.filter(f=>f.status==="accepted"),connected=accepted.filter(f=>f.online).length,blocked=new Set(friends.filter(f=>f.status==="blocked").map(f=>f.id));
     const nearby=peers.filter(p=>validCode(p.id)&&p.id!==self?.id&&!blocked.has(p.id)).length;
     setBadge(chatBadge,unread);setBadge(friendBadge,incoming);
-    chatBtn.title=unread?unread+" unread messages":"Open park chat";friendsBtn.title=incoming?incoming+" pending friend requests":connected+" online friends";
-    chatBtn.setAttribute("aria-label",unread?"Park chat, "+unread+" unread":"Park chat");
-    friendsBtn.setAttribute("aria-label",incoming?"Friends list, "+incoming+" requests":"Friends list");
+    social.title="Social"+(unread?", "+unread+" unread messages":"")+(incoming?", "+incoming+" pending friend requests":"");
+    social.setAttribute("aria-label",social.title);
     nearbyCount.textContent=nearby+" nearby";
     const directoryCount=directory.filter(p=>validCode(p.id)&&p.id!==self?.id&&!blocked.has(p.id)).length;
     const connectedToPark=["online","indoors"].includes(chatConnection.state);
@@ -403,7 +403,7 @@ export function createSocialUI({host,tradeAction,getPins,getOwnedPins=getPins,se
     wrapper.classList.toggle("vk-show-card",next==="card"||next==="friends"&&!!selectedPeer);
     myCard.view.hidden=next!=="card";
     mode=next;wrapper.dataset.mode=next;wrapper.classList.add("is-open");panel.hidden=false;chatView.hidden=next!=="chat";friendsView.hidden=next!=="friends";
-    chatBtn.setAttribute("aria-expanded",String(next==="chat"));friendsBtn.setAttribute("aria-expanded",String(next==="friends"));
+    social.setAttribute("aria-expanded","true");
     trading.view.hidden=next!=="trade";panelTabs.hidden=next==="trade";
     title.textContent=next==="trade"?"Trading":next==="chat"?"Park Chat":"Park Friends";panelChat.setAttribute("aria-current",next==="chat"?"page":"false");panelFriends.setAttribute("aria-current",next==="friends"?"page":"false");say("");
     // Keep one park composer so filtering, rate limits and drafts work identically.
@@ -423,7 +423,7 @@ export function createSocialUI({host,tradeAction,getPins,getOwnedPins=getPins,se
     if(!mode)return;
     if(preview.parentNode!==wrapper)wrapper.insertBefore(preview,panel);
     search.placeholder="Message the whole park";
-    clearPeerFavorites();clearPlaces();myCard.reset();wrapper.classList.remove("vk-show-card");mode=null;trading.draw();delete wrapper.dataset.mode;panel.hidden=true;wrapper.classList.remove("is-open");chatBtn.setAttribute("aria-expanded","false");friendsBtn.setAttribute("aria-expanded","false");onClose();
+    clearPeerFavorites();clearPlaces();myCard.reset();wrapper.classList.remove("vk-show-card");mode=null;trading.draw();delete wrapper.dataset.mode;panel.hidden=true;wrapper.classList.remove("is-open");social.setAttribute("aria-expanded","false");onClose();
     if(lastFocus?.isConnected&&(wrapper.contains(lastFocus)||rail.contains(lastFocus)))lastFocus.focus({preventScroll:true});
     lastFocus=null;
   }
