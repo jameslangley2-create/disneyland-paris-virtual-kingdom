@@ -1,7 +1,7 @@
 import {VINTAGE_TEE_STYLE,buildVintageTeePrint} from "./models/guest/vintage-mickey-tee.js?v=1";
 import {FANTASY_TOPS,FANTASY_BOTTOMS,isFantasyHat,isFantasyHardHat} from "./models/sir-mickeys/catalogue.js?v=outfit-knight-0049";
 import {createFantasyCollection} from "./models/guest/fantasyland-collection.js?v=outfit-knight-0049";
-import {PORTRAIT_HAIR_STYLES,CHAMPION_HAIR_STYLES,buildPortraitHair} from "./models/guest/portrait-hair.js?v=arrival-hotel-0051";
+import {PORTRAIT_HAIR_STYLES,CHAMPION_HAIR_STYLES,buildPortraitHair,attachHairMotion} from "./models/guest/portrait-hair.js?v=premium-avatar-0053";
 import {MOTORS_TOPS,MOTORS_BOTTOMS,isMotorsHat,createMainStreetCollection} from "./models/guest/main-street-collection.js?v=1";
 import {SORCERER_FLEECE_STYLE,buildSorcererFleece} from "./models/guest/sorcerer-fleece.js?v=1";
 import {PIRATE_TREASURE_HAT_STYLE,buildPirateTreasureHat} from "./models/guest/pirate-treasure-hat.js?v=1";
@@ -192,10 +192,10 @@ export function createExplorer(scene, player, appearance, simple = false, studio
       const grain=(hash%251)/250-.5,u=x/n,v=y/n;
       const warp=Math.sin(x*Math.PI/2),weft=Math.sin(y*Math.PI/2);
       const thread=kind==="denim"?Math.sin((x+y)*Math.PI/2)*.72+.28*warp:
-        kind==="rib"?Math.cos(x*Math.PI/3)*.86+.14*weft:(warp*weft*.66+.34*Math.sin((x-y)*Math.PI/2));
+        kind==="rib"?Math.cos(x*Math.PI/3)*.79+.21*weft:(warp*weft*.50+.23*Math.sin((x-y)*Math.PI/2)+.17*Math.sin(x*1.31+y*.82));
       const fleck=1.8*Math.sin(2*Math.PI*(u*3+v*2))*Math.sin(2*Math.PI*(v*4-u));
-      const level=Math.max(0,Math.min(255,239+thread*8+grain*7+fleck+(kind==="denim"?2:0)));
-      rgba.set([level,level,level,255],4*i);height[i]=thread*.027+grain*.006;
+      const level=Math.max(0,Math.min(255,242+thread*(kind==="rib"?7:5)+grain*5.5+fleck+(kind==="denim"?2:0)));
+      rgba.set([level,level,level,255],4*i);height[i]=thread*.021+grain*.005;
     }
     for(let y=0;y<n;y++)for(let x=0;x<n;x++){
       const dx=height[y*n+(x+1)%n]-height[y*n+(x+n-1)%n],dy=height[((y+1)%n)*n+x]-height[((y+n-1)%n)*n+x],len=Math.sqrt(1+dx*dx+dy*dy);
@@ -252,7 +252,11 @@ export function createExplorer(scene, player, appearance, simple = false, studio
     [2.365,.124,.118,0,-.009],[2.42,.129,.118,0,-.008],[2.46,.142,.123,0,-.004],
     [2.50,.120,.110,0,.001],[2.555,.071,.068,0,.001]
   ]:[[2.19,.125,.108,0,.006],[2.27,.15,.124,0,.006],[2.43,.131,.12,0,.006],[2.50,.105,.099,0,.006],[2.555,.062,.061,0,.006]],skin,torsoRig,
-    studio?(x,y,z,a)=>[x,y,z+.004*Math.cos(a*2)*Math.exp(-(((y-2.36)/.072)**2))]:null,32,20);
+    studio?(x,y,z,a)=>{
+    const front=Math.max(0,Math.sin(a)),u=Math.abs(x),stern=.0048*Math.exp(-(((u-.073)/.031)**2+((y-2.367)/.075)**2))*front;
+    const throat=.0028*Math.exp(-((x/.045)**2+((y-2.393)/.052)**2))*front;
+    return[x,y,z+stern+throat-.0022*Math.cos(a*2)*Math.exp(-(((y-2.36)/.075)**2))];
+  }:null,32,20);
   function frontSampler(mesh,sign=1){
     const triangles=mesh.getIndices(),positions=mesh.getVerticesData(B.VertexBuffer.PositionKind);
     const faceCell=.04,faceBuckets=new Map();
@@ -285,7 +289,7 @@ export function createExplorer(scene, player, appearance, simple = false, studio
   const complexion=m("complexion",appearance.skin,.044,39);
   const lids=[];
   const face=studio?studio.createFace({
-    B,scene,skinHead,material:m,add,ball,sweep,skin,hair,
+    B,scene,skinHead,material:m,add,ball,sweep,skin,hair,simple,
     complexion,frontSampler,head:add(new B.Mesh("avatar-head",scene),complexion,skinHead)
   }):originalFace();
   function originalFace(){
@@ -717,18 +721,21 @@ export function createExplorer(scene, player, appearance, simple = false, studio
     // Thumb leads the hand, with the palm facing in toward the thigh.
     const wrist=node("wrist",e,side*.035,-.41,.014);
     wrists.push(wrist);
-    loft("palm",[[-.162,.022,.054,0,0],[-.144,.039,.082,0,0],[-.101,.048,.086,0,.003],[-.068,.046,.076,0,.002],[-.022,.044,.059,0,0],[.018,.05,.056,0,0]],skin,wrist,null,24,18);
-    ball("thenar",-side*.023,-.079,.044,.069,.115,.089,skin,wrist,12);
+    loft("palm",studio?[[-.162,.026,.057,0,0],[-.144,.042,.082,0,0],[-.104,.049,.084,0,.003],[-.068,.046,.073,0,.002],[-.022,.043,.059,0,0],[.018,.05,.056,0,0]]:[[-.162,.022,.054,0,0],[-.144,.039,.082,0,0],[-.101,.048,.086,0,.003],[-.068,.046,.076,0,.002],[-.022,.044,.059,0,0],[.018,.05,.056,0,0]],skin,wrist,studio?(x,y,z,angle)=>{
+      const fullness=.0035*Math.sin(angle*2)*Math.exp(-(((y+.089)/.054)**2));
+      return[x+Math.cos(angle)*fullness,y,z+Math.sin(angle)*fullness];
+    }:null,24,18);
+    ball("thenar",-side*.022,-.080,.042,.064,.112,.084,skin,wrist,12);
     sweep("thumb",[[-side*.014,-.047,.046,.027],[-side*.038,-.076,.082,.031],[-side*.049,-.106,.101,.024],[-side*.056,-.138,.105,.022],[-side*.063,-.152,.098,.016],[-side*.065,-.16,.096,.003]],skin,wrist,12);
     const grip=node("grip",wrist,0,-.136,0);
     grips.push(grip);
     for(let f=0;f<4;f++){
-      const z=.06-f*.04,r=.021-f*.001,length=[.135,.147,.138,.108][f];
+      const z=.060-f*.04,r=(studio?.0223:.0215)-f*.00115,length=(studio?[.128,.139,.130,.104]:[.135,.147,.138,.108])[f];
       const bend=.041+f*.012;
       const finger=(u,c,w)=>[-side*bend*c,-length*u,z+(1.6-f)*.004*u,r*w];
-      sweep("finger",[finger(-.19,0,.91),finger(.09,0,1.03),finger(.34,.09,.96),
-        finger(.46,.17,1),finger(.68,.46,.85),finger(.76,.58,.88),finger(.95,.93,.77),finger(1,1,.17)],skin,grip,12);
-      ball("knuckle",side*.026,-.129,z,.036,.047,2*r,skin,wrist,10);
+      sweep("finger",[finger(-.19,0,.94),finger(.09,0,1.01),finger(.34,.09,.91),
+        finger(.46,.17,.98),finger(.68,.46,.80),finger(.76,.58,.85),finger(.95,.93,.70),finger(1,1,.17)],skin,grip,12);
+      ball("knuckle",side*.022,-.130,z,.035,.044,1.94*r,skin,wrist,10);
       const nail=ball("nail",side*(r*.69-bend*.79),-.866*length,z,.008,.031,.024,nails,grip,10);
       nail.rotation.z=-side*Math.atan2(1.52*bend,length);
     }
@@ -1029,8 +1036,17 @@ export function createExplorer(scene, player, appearance, simple = false, studio
     }
     for(const s of sides){
       const points=[[.145,1.49],[.205,1.55],[.255,1.62]];
-      cord("trim",points.map(([x,y])=>[s*x,y,frontAt(x,y,.009)]),.008,coatEdge,torsoRig);
-      cord("trim-stitch",points.map(([x,y])=>[s*x,y+.009,frontAt(s*x,y+.009,.009)]),.0028,shirt,torsoRig);
+      if(studio){
+        // Proper welt pocket surface and edge piping that follow the
+        // actual fitted jacket. The gold castle and current navy/cream
+        // Varsity identity, snap placement and wardrobe ID are retained.
+        const pocketPoint=(t,v,offset)=>{const x=s*(.142+.118*t+.008*Math.sin(Math.PI*t)),y=1.484+.137*t,dx=s*(v-.5)*.029,dy=-(v-.5)*.020;return[x+dx,y+dy,frontAt(x+dx,y+dy,offset)];};
+        surface("varsity-welt-pocket",12,4,(u,v)=>pocketPoint(u,v,.0085),coatEdge,torsoRig,false,true);
+        for(const side of [0,1])cord("varsity-pocket-piping",Array.from({length:13},(_,i)=>pocketPoint(i/12,side,.0105)),side?.0035:.0028,side?shirt:coatEdge,torsoRig);
+      }else{
+        cord("trim",points.map(([x,y])=>[s*x,y,frontAt(x,y,.009)]),.008,coatEdge,torsoRig);
+        cord("trim-stitch",points.map(([x,y])=>[s*x,y+.009,frontAt(s*x,y+.009,.009)]),.0028,shirt,torsoRig);
+      }
     }
   });
   variant("outfitStyle",["breton"],()=>{
@@ -1067,6 +1083,7 @@ export function createExplorer(scene, player, appearance, simple = false, studio
   // hairstyles. A fitting-room user can cycle all styles without retaining
   // every GPU vertex buffer; the shared packed CPU asset remains reusable.
   const compactPortraitCache=!!globalThis.window?.matchMedia?.("(pointer:coarse)")?.matches;
+  const lowerHairMotion=new Map();
   function ensurePortraitHair(style){
     if(!studio||!PORTRAIT_HAIR_STYLES.includes(style))return;
     if(builtPortraitHair.has(style)){
@@ -1078,14 +1095,14 @@ export function createExplorer(scene, player, appearance, simple = false, studio
         if(mesh.metadata?.portraitHair!==oldest)continue;
         // The action manager is shared with all parts of a remote player.
         // Disposing a cached hair part must not dispose that shared picker.
-        mesh.actionManager=null;const i=meshes.indexOf(mesh);if(i>=0)meshes.splice(i,1);mesh.dispose(false,false);
+        mesh.actionManager=null;lowerHairMotion.delete(mesh);const i=meshes.indexOf(mesh);if(i>=0)meshes.splice(i,1);mesh.dispose(false,false);
       }
       groups[oldest]=[];builtPortraitHair.delete(oldest);
     }
     builtPortraitHair.add(style);
     const peerAction=root.getChildMeshes().find(m=>m.isPickable&&m.actionManager)?.actionManager;
     const parts=buildPortraitHair({B,scene,skinHead,hair,add,simple:simple||!!globalThis.window?.matchMedia?.("(pointer:coarse)")?.matches,style});
-    for(const mesh of parts){if(peerAction){mesh.isPickable=true;mesh.actionManager=peerAction;}}
+    for(const mesh of parts){if(peerAction){mesh.isPickable=true;mesh.actionManager=peerAction;}if(!simple){const motion=attachHairMotion(B,scene,mesh,style);if(motion)lowerHairMotion.set(mesh,motion);}}
     // Reuse the short temples with classic only. Other styles already
     // carry their own continuous crown and lower fall.
     for(const mesh of groups[style]||[])mesh.setEnabled(false);
@@ -1231,6 +1248,7 @@ export function createExplorer(scene, player, appearance, simple = false, studio
     if(studio){
       face.pose(clock,walk,flight,breath);
       puff.pose(clock,twist,walk,sprint,flight);
+      for(const motion of lowerHairMotion.values())motion.pose(clock,walk,sprint,flight,lean,twist);
       const shift=(1-travel)*(1-flight)*Math.sin(clock*1.19);
       spine.rotation.z+=.031*shift-.056*lean;
       spine.rotation.x+=.129*settle;
@@ -1341,7 +1359,7 @@ export function createExplorer(scene, player, appearance, simple = false, studio
     }
     syncPoseJoints();
   }
-  const result={wave,syncPoseJoints,ensurePortraitHair,canSit:true,simple,neck,ankles,wrists,grips,dress,root,updatePose,head:skinHead,torsoRig,torso,hips,armPivots,legPivots,elbowPivots,kneePivots,meshes,groups,outfits,materials:{nails,skin,complexion,inner,hair,brow,coat,coatEdge,pants,pantsEdge,lip,mouth},fill};
+  const result={wave,syncPoseJoints,ensurePortraitHair,canSit:true,simple,neck,ankles,wrists,grips,dress,root,updatePose,head:skinHead,torsoRig,torso,hips,armPivots,legPivots,elbowPivots,kneePivots,meshes,groups,outfits,materials:{nails,skin,complexion,inner,hair,brow,coat,coatEdge,pants,pantsEdge,lip,mouth,shirt},fill};
   if(lanyardRoot)result.setLanyard=visible=>lanyardRoot.setEnabled(!!visible);
   result.apply=avatar=>{
     applyExplorerAppearance(result,avatar);

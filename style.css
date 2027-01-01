@@ -374,6 +374,7 @@
 .fitting-tabs button[aria-pressed=true]{background:#305170;color:#fff3d5;box-shadow:inset 0 -2px #efc877}
 [data-guest-model] .fitting .creator-grid{gap:16px 14px}
 .guest-colours{grid-column:1/-1;display:grid;gap:8px}
+.fitting .creator-grid .guest-hairstyle{grid-column:1/-1}
 .fitting .creator-grid .guest-colours label{display:flex;flex-direction:row;justify-content:space-between;align-items:center;gap:10px}
 .fitting .guest-colours select{background:transparent;cursor:pointer;min-height:30px;max-width:152px;text-align:right;padding:0;border:0;font-size:14px;color:#deedfa}
 .fitting .guest-colours option{background:#10223b}
@@ -394,7 +395,7 @@
   [data-guest-model] .fitting #creator-preview-canvas{height:calc(100% - 42px)}
   [data-guest-model] .fitting .creator-grid{gap:9px 12px}
   .fitting-tabs{margin-bottom:8px}
-  .fitting-tabs button{min-height:32px;font-size:13px}
+  .fitting-tabs button{min-height:44px;font-size:13px}
   .guest-colours{gap:4px}
   .guest-swatches{gap:1.95%}
   .guest-swatches button{width:min(38px,10.72%)}

@@ -1,7 +1,7 @@
 // The safari uses the actual park explorer rig, not a pre-rendered NPC or
 // bespoke generic skipper. On the isolated playtest all outfit choices are
 // local only: no account reads or writes, and no wardrobe ownership changes.
-import {createExplorer,prepareClassic} from "../../avatar.js?v=arrival-hotel-0051";
+import {createExplorer,prepareClassic} from "../../avatar.js?v=premium-avatar-0053";
 import {clothing,kits} from "../../wardrobe.js?v=outfit-knight-0049";
 
 const BASE=Object.freeze({gender:"male",face:"oval",skin:"#f1c7a5",hair:"#503a32",hairStyle:"classic",eyes:"hazel",beard:"none",build:"athletic",eyeShape:"almond",eyeSize:"medium",brows:"natural",nose:"classic",earrings:"none",freckles:"none",outfitStyle:"field",outfit:"#63633d",bottoms:"cargo trousers",trousers:"#ac956a",shoes:"boots",hat:"safari",glasses:"none",lanyardVisible:true});
@@ -17,7 +17,7 @@ const hex=x=>typeof x==="string"&&/^#[a-fA-F0-9]{6}$/.test(x);
 let studioPromise;
 export async function prepareSafariAvatar(studioOverride){
  if(studioOverride!==undefined)return studioOverride;
- if(!studioPromise)studioPromise=import("../guest/stylised.js?v=arrival-hotel-0051").catch(async()=>{await prepareClassic();return null;});
+ if(!studioPromise)studioPromise=import("../guest/stylised.js?v=premium-avatar-0053").catch(async()=>{await prepareClassic();return null;});
  return studioPromise;
 }
 export function appearanceSchema(studio){

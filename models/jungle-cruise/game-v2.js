@@ -1,6 +1,6 @@
 import {createRun,advanceRun,applyAction,snapshot,previewPhoto,replay,SCENE_LAYOUTS,MAX_DURATION_MS,VIEWFINDER_WIDTH,VIEWFINDER_HEIGHT} from "./rules-v2.js";
-import {prepareSafariAvatar,readSafariLook,safariPreset,appearanceSchema,changeLook,writeSafariLook} from "./avatar-v2.js?v=arrival-hotel-0051";
-import {createSafariWorld,clientToCanonical,canonicalToViewport} from "./world-v2.js?v=arrival-hotel-0051";
+import {prepareSafariAvatar,readSafariLook,safariPreset,appearanceSchema,changeLook,writeSafariLook} from "./avatar-v2.js?v=premium-avatar-0053";
+import {createSafariWorld,clientToCanonical,canonicalToViewport} from "./world-v2.js?v=premium-avatar-0053";
 const N=n=>n.toLocaleString("en-GB"),timer=ms=>Math.floor(ms/60000)+":"+String(Math.floor(ms/1000)%60).padStart(2,"0");
 const randomSeed=()=>1+crypto.getRandomValues(new Uint32Array(1))[0]%2147483646;
 const title=s=>s?String(s).replace(/^\w/,c=>c.toUpperCase()):"";

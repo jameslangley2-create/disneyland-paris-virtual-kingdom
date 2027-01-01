@@ -7,7 +7,7 @@ Usage: python models/guest/pack-portrait-bake.py source_folder out_folder [style
 """
 import base64,gzip,json,sys,pathlib
 source=pathlib.Path(sys.argv[1]);out=pathlib.Path(sys.argv[2]);out.mkdir(parents=True,exist_ok=True)
-styles=sys.argv[3:] or ['classic','curly','side-part','long','layered-waves','long-curls','bob','curly-bob','ponytail']
+styles=sys.argv[3:] or ['classic','curly','side-part','long','layered-waves','long-curls','bob','curly-bob','ponytail','taper-fade','textured-crop','slick-back']
 def varint(buf,n):
     while n>=128:
         buf.append((n&127)|128);n>>=7

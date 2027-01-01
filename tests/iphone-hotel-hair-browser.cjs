@@ -23,7 +23,7 @@ const stats=()=>{const q=window.__hotelQA,s=q.world.scene,h=q.world.lobby,p=q.wo
  const shot=async name=>{const p=path.join(artifact,label+'-'+mode+'-'+name+'.png');await page.screenshot({path:p,timeout:120000});console.log(p);};
  const idle=()=>page.waitForFunction(()=>window.__hotelQA.worldControlsAvailable());
  const result={};try{
-  await page.goto(base+'/?guestLab=1',{waitUntil:'domcontentloaded'});await page.waitForFunction(()=>!!window.__hotelQA);await page.locator('#portal-play').click();await idle();
+  await page.goto(base+'/?guestLab=1',{waitUntil:'domcontentloaded'});await page.locator('#portal-play').click();await page.waitForFunction(()=>!!window.__hotelQA);await idle();
   await page.evaluate(()=>{const q=window.__hotelQA;q.releaseAllControls();q.state.gateOpened=false;q.world.player.position.set(q.lobbyReturn.x,0,q.lobbyReturn.z);q.world.camera.target.set(q.lobbyReturn.x,1.5,q.lobbyReturn.z);q.world.camera.alpha=Math.PI/2;q.world.camera.beta=1.35;q.world.camera.radius=7;});
   await page.locator('#hotel-lobby-action').waitFor({state:'visible'});const origin=await page.evaluate(stats);assert.equal(origin.hair,'long');assert.equal(origin.hat,'fireworks champion hat');assert.equal(origin.hatMeshes,8);assert.equal(origin.coins,205);assert(!origin.gate);
   await page.locator('#hotel-lobby-action').click();await page.waitForFunction(()=>window.__hotelQA.world.lobby.inside);await waitFrame();result.entry=await page.evaluate(stats);assert(result.entry.inside&&result.entry.root&&result.entry.roomMeshes>0&&result.entry.avatarMeshes>0);assert(result.entry.crossing>0,'actual landscape vertices intrude into hotel bounds');

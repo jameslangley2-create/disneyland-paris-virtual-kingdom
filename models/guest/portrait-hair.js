@@ -1,9 +1,9 @@
-import {hasBakedPortrait,makeBakedPortrait} from "./portrait-baked.js?v=art2";
+import {hasBakedPortrait,makeBakedPortrait} from "./portrait-baked.js?v=premium-avatar-0053";
 // Purpose-built cartoon hair volumes. A continuous, rounded silhouette and
 // overlapping broad ribbons replace the old vertical tube curtain. Every
 // style is built lazily and shares the existing head rig and hair tint.
 const TAU=Math.PI*2,PI=Math.PI,clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),mix=(a,b,t)=>a+(b-a)*t;
-export const PORTRAIT_HAIR_STYLES=Object.freeze(['classic','curly','side part','long','layered waves','long curls','bob','curly bob','ponytail']);
+export const PORTRAIT_HAIR_STYLES=Object.freeze(['classic','curly','side part','long','layered waves','long curls','bob','curly bob','ponytail','taper fade','textured crop','slick back']);
 export const CHAMPION_HAIR_STYLES=Object.freeze(['long','layered waves','long curls','bob','curly bob','ponytail']);
 export function buildPortraitHair({B,scene,skinHead,hair,add,simple,style,bakeSource=false}){
  const V=B.Vector3,parts=[],buckets=new Map(),usingBake=!bakeSource&&hasBakedPortrait(style,simple);
@@ -55,11 +55,11 @@ export function buildPortraitHair({B,scene,skinHead,hair,add,simple,style,bakeSo
   for(let i=1;i<cols-1;i++){ix.push(0,i+1,i);const k=rows*cols;ix.push(k,k+i,k+i+1);}
   append(key,p,ix,uv,c);
  }
- const isClassic=style==='classic'||style==='side part',shortCurly=style==='curly',pony=style==='ponytail',bob=style==='bob'||style==='curly bob',curly=style==='long curls'||style==='curly bob',waves=style==='layered waves'||curly;
+ const isClassic=style==='classic'||style==='side part',shortCurly=style==='curly',pony=style==='ponytail',bob=style==='bob'||style==='curly bob',curly=style==='long curls'||style==='curly bob',waves=style==='layered waves'||curly,shortGroom=['taper fade','textured crop','slick back'].includes(style),fade=style==='taper fade',crop=style==='textured crop',slick=style==='slick back';
  // Full continuous fitted crown with a shaped, asymmetrical hairline.
  // Surface flow is sculpted into broad overlapping masses, not a scalp
  // plastered with uniform vertical cylindrical strands.
- const part=style==='classic'?.105:style==='side part'?.154:style==='layered waves'?-.096:style==='long'?.018:shortCurly?.06:-.023;
+ const part=style==='classic'?.14:style==='side part'?.20:slick?.16:fade?.11:crop?.025:style==='layered waves'?-.096:style==='long'?.018:shortCurly?.06:-.023;
  const prof=[[-.23,.301,.279,0,.012],[-.12,.369,.330,0,-.004],[.015,.404,.366,0,-.010],[.16,.390,.370,0,-.014],[.28,.35,.335,0,-.018],[.37,.29,.284,0,-.023],[.43,.19,.195,0,-.023],[.465,.07,.077,0,-.025],[.475,.002,.002,0,-.025]];
  function ringProfile(y){
   let i=0;while(i<prof.length-2&&y>prof[i+1][0])i++;const A=prof[i],C=prof[i+1],t=clamp((y-A[0])/(C[0]-A[0]));
@@ -67,22 +67,24 @@ export function buildPortraitHair({B,scene,skinHead,hair,add,simple,style,bakeSo
  }
  function crownPoint(u,v){
   const a=TAU*v,fr=Math.max(0,Math.cos(a)),side=Math.sin(a),rear=Math.max(0,-Math.cos(a)),nearPart=Math.exp(-(((side-part)/.15)**2))*fr;
-  const hairline=isClassic?-.048+.249*fr**.67-.15*rear+.048*side*fr+.029*nearPart
+  const hairline=shortGroom?(fade?.012+.224*fr**.75-.095*rear+.021*nearPart+.034*Math.sin(a)**2*(1-fr):crop?-.030+.224*fr**.72-.122*rear+.011*Math.sin(a*13)*fr:slick?-.026+.288*fr**.72-.136*rear+.031*nearPart:0)
+    :isClassic?(style==='classic'?-.014+.271*fr**.72-.134*rear+.044*side*fr+.044*nearPart:-.032+.267*fr**.72-.145*rear+.041*side*fr+.037*nearPart)
     :shortCurly?-.038+.285*fr**.75-.134*rear:pony?-.052+.30*fr**.74-.16*rear
     :-.061+.28*fr**.78-.13*rear+.032*nearPart+.038*side*fr;
   const y=mix(hairline,.474,u),[rx,rz,,cz]=ringProfile(y);
   const embedded=.91+.092*smooth(0,.145,u),flow=Math.sin(PI*u)**.65;
   const skew=(isClassic?1.24:pony?.62:.63)*u+.30*Math.sin(a)*u;
-  const ridge=(.014+.012*fr+(curly||shortCurly?.010:0))*Math.cos(a*(isClassic?7:curly?9:11)+skew*(curly?7:5))*flow;
+  const ridge=(shortGroom?.004+.006*fr:isClassic?.009+.009*fr:.014+.012*fr+(curly||shortCurly?.010:0))*Math.cos(a*(shortGroom?(slick?14:17):isClassic?10:curly?9:11)+skew*(curly?7:5))*flow;
   const waveFront=Math.exp(-(((Math.sin(a)+.36)/.66)**2))*fr*flow;
-  const bulk=(isClassic?.045:shortCurly?.053:.028)*flow*(.45+.55*fr)+(isClassic?.035:0)*waveFront-(isClassic?.018:0)*nearPart*flow;
-  const Y=y+(isClassic?(style==='side part'?.054:.080):shortCurly?.037:.035)*fr*flow*(.75+.40*Math.sin(a+.9))+(isClassic?.036*waveFront:0)+(shortCurly?.045*u**1.3:0);
-  const shift=isClassic?-.046*fr*flow:part*.08*fr*flow;
-  return [(rx*embedded+ridge+bulk)*Math.sin(a)+shift,Y,cz+(rz*embedded+ridge+bulk)*Math.cos(a)];
+  const bulk=(shortGroom?(fade?(.004+.011*fr+.010*smooth(.30,.78,u)):crop?.019:.025):isClassic?(style==='side part'?.021:.022):shortCurly?.045:.028)*flow*(.45+.55*fr)+(isClassic?.043:slick?.021:0)*waveFront-(isClassic?.029:slick?.016:0)*nearPart*flow;
+  const Y=y+(shortGroom?(fade?.019:crop?.023:.052):isClassic?(style==='side part'?.035:.068):shortCurly?.037:.035)*fr*flow*(.75+.40*Math.sin(a+.9))+(isClassic?.029*waveFront:slick?.014*waveFront:0)+(shortCurly?.045*u**1.3:0);
+  const shift=isClassic?-.031*fr*flow:slick?-.020*fr*flow:part*.08*fr*flow;
+  const closeFit=shortGroom?(fade?.942+.048*smooth(.12,.64,u)+.015*fr*(1-u):.982+.012*smooth(.24,.76,u)):isClassic?(style==='classic'?.955+.038*fr*flow:.975+.02*fr*flow):1;
+  return [(rx*embedded*closeFit+ridge+bulk)*Math.sin(a)+shift,Y,cz+(rz*embedded*closeFit+ridge+bulk)*Math.cos(a)];
  }
  function smooth(a,b,x){let t=clamp((x-a)/(b-a));return t*t*(3-2*t);}
  const crownRows=simple?25:38,crownCols=simple?44:72;
- patch('crown',crownRows,crownCols,crownPoint,{flip:true,shade:(u,v)=>.91+.060*Math.cos(v*TAU*9+2.1*u)*Math.sin(PI*u)});
+ patch('crown',crownRows,crownCols,crownPoint,{flip:true,shade:(u,v)=>shortGroom?(fade?.63+.35*smooth(.05,.62,u)+.09*Math.max(0,Math.cos(v*TAU))*(1-u):.92)+.038*Math.cos(v*TAU*(slick?14:18)+2.1*u)*Math.sin(PI*u):.91+.060*Math.cos(v*TAU*9+2.1*u)*Math.sin(PI*u)});
  // The tall fireworks hat covers only the fitted upper crown. Keeping a
  // separate low, continuous hairline preserves the original long style's
  // temple silhouette without intersecting the brim or exposing the generic
@@ -107,21 +109,71 @@ export function buildPortraitHair({B,scene,skinHead,hair,add,simple,style,bakeSo
   for(const edge of [0,1])patch('crown',1,crownCols,(t,v)=>{const p=crownPoint(edge,v),q=inner(edge,v);return p.map((x,k)=>mix(x,q[k],t));},{flip:edge===0});
  }
  if(isClassic){
-  // Six shallow sculpted brush-sweeps follow the curvature of the
-  // continuous crown precisely. The root and temple ends disappear into
-  // the scalp; no floating tuft caps or separately coloured blocks.
+  // Separate, ordered side-swept sculpt ribbons emerging at the part.
+  // Their shallow overlap follows the actual scalp; taper each root and
+  // tip, creating a defined, natural hairline and a groomed silhouette
+  // rather than inflated round tufts. Side Part is a lower, tidier style.
   function onCrown(u,v,w,d,inset=0){const [x,y,z]=crownPoint(u,v);const radial=new V(x,Math.max(.025,y+.02)*.68,z).normalize();return [x-radial.x*inset,y-radial.y*inset,z-radial.z*inset,w,d];}
-  for(let i=0;i<6;i++){
-   const t=i/5,v=.038+.025*t,w=.050+.012*Math.sin(t*PI);
-   ribbon('crown',[onCrown(.06+.035*t,v,.005,.004,.020),
-    onCrown(.24+.07*t,v-.028,w*.75,.026,-.006),
-    onCrown(.43+.09*t,v-.078,w,.032,-.015),
-    onCrown(.50+.07*t,v-.148,w*.94,.026,-.012),
-    onCrown(.34+.055*t,v-.229,w*.70,.017,-.003),
-    onCrown(.12+.025*t,v-.275,.004,.003,.020)],i);
+  const comb=style==='side part'?.77:1;
+  for(let i=0;i<9;i++){
+    const t=i/8,v=.042+.031*t,w=(.036+.012*Math.sin(t*PI))*comb;
+    ribbon('crown',[onCrown(.08+.05*t,v,.004,.003,.018),
+      onCrown(.23+.082*t,v-.027,w*.76,.017*comb,-.003),
+      onCrown(.42+.08*t,v-.077,w,.025*comb,-.011),
+      onCrown(.51+.065*t,v-.148,w*.92,.021*comb,-.009),
+      onCrown(.38+.04*t,v-.218,w*.67,.014*comb,-.002),
+      onCrown(.15+.027*t,v-.267,.004,.003,.016)],i);
   }
-  for(let i=0;i<3;i++){const t=i/2,v=.04+.024*t;ribbon('crown',[onCrown(.08,v,.005,.004,.020),onCrown(.30,v+.039,.044,.022,-.004),onCrown(.27,v+.10,.046,.020,-.004),onCrown(.075,v+.19,.005,.004,.02)],20+i);}
-  ribbon('crown',[[.115,.312,.247,.006,.004],[.018,.370,.321,.043,.025],[-.099,.391,.347,.063,.036],[-.212,.327,.322,.062,.033],[-.303,.207,.241,.043,.024],[-.331,.156,.168,.007,.005]],42);
+  for(let i=0;i<5;i++){
+    const t=i/4,v=.046+.022*t;
+    ribbon('crown',[onCrown(.09,v,.004,.003,.017),onCrown(.29+.055*t,v+.032,.032*comb,.018*comb,-.003),
+      onCrown(.28+.035*t,v+.10,.034*comb,.016*comb,-.004),onCrown(.085,v+.188,.004,.003,.017)],20+i);
+  }
+  // Subtle front sweep across the brow with a tapered temple tip; never
+  // crosses the eye or disconnects from the scalp.
+  ribbon('crown',[[.122,.313,.248,.005,.003],[.024,.358,.323,.039,.020],[-.091,.373,.350,.048,.025],
+    [-.207,.315,.324,.046,.023],[-.293,.219,.244,.027,.014],[-.322,.169,.171,.004,.003]],42);
+  if(style==='classic')for(let i=0;i<4;i++){
+    const t=i/3,v=.025+.017*t;
+    // Short tapered contour locks carve a believable asymmetrical front
+    // hairline. The root stays in the main swept crown; tips curve along
+    // the forehead without becoming dangling noodle shapes.
+    ribbon('crown',[onCrown(.30+.031*t,v,.004,.003,.012),onCrown(.25+.027*t,v-.035,.024,.013,-.005),
+      onCrown(.16+.04*t,v-.075,.022,.012,-.004),onCrown(.085+.03*t,v-.13,.015,.008,-.001),onCrown(.07+.02*t,v-.17,.003,.002,.009)],56+i);
+  }
+ }else if(shortGroom){
+  // Three stand-alone original short-hair sculpts, not the legacy tube
+  // grooms. Rounded, tightly fitted side/nape volume, deliberately groomed
+  // hairlines and closed overlapping strands on the crown. All their
+  // underside geometry remains within existing headwear clearance.
+  function combOn(u,v,w,d,inset=0){const [x,y,z]=crownPoint(u,v);const radial=new V(x,Math.max(.025,y+.02)*.70,z).normalize();return[x-radial.x*inset,y-radial.y*inset,z-radial.z*inset,w,d];}
+  if(fade){
+    // Faded sides keep the low silhouette while the top is swept across
+    // one deliberate part. Ends are irregular, close to the scalp.
+    for(let i=0;i<14;i++){
+      const t=i/13,v=.012+.136*t,w=.020+.012*Math.sin(t*PI),j=Math.sin(i*4.2);
+      ribbon('crown',[combOn(.20+.055*t,v,.003,.002,.014),combOn(.39+.055*t,v-.024,w*.80,.012,-.003),combOn(.57+.045*t,v-.075,w,.020,-.008),
+        combOn(.64+.038*t,v-.145,w*.88,.016,-.006),combOn(.47+.04*t,v-.205,w*.60,.010,.000),combOn(.23+.028*j,v-.267,.003,.002,.015)],i+180);
+    }
+    for(let i=0;i<6;i++){const v=.055+i*.027; ribbon('crown',[combOn(.26,v,.003,.003,.013),combOn(.44,v+.035,.022,.013,-.002),combOn(.38,v+.082,.025,.012,-.003),combOn(.21,v+.14,.003,.002,.012)],i+210);}
+  }else if(crop){
+    // Short irregular textured locks sweep up and subtly forward, not
+    // upright pegs. Small variations across three fitted rows create
+    // a natural cropped edge and sculpts readable at park distance.
+    const rings=[{n:16,u:.22},{n:21,u:.44},{n:17,u:.67}];let id=0;
+    for(const f of rings)for(let i=0;i<f.n;i++){
+      const v=(i+.21*f.u)/f.n,j=Math.sin(i*3.7+f.u*8),u=f.u+.025*j,w=.019+.010*(.5+.5*Math.cos(i*2.91));
+      ribbon('crown',[combOn(u-.09,v,.003,.002,.014),combOn(u+.015,v+.011*j,w*.78,.014,-.003),combOn(u+.13,v+.020+.01*j,w,.018,-.006),combOn(u+.22,v+.043,w*.65,.010,-.001),combOn(u+.26,v+.049,.003,.002,.013)],id++);
+    }
+    for(let i=0;i<6;i++){const v=.015+.032*i,j=Math.sin(i*3.4);ribbon('crown',[combOn(.28,v,.003,.002,.010),combOn(.16+.02*j,v+.012,.025,.014,-.004),combOn(.09+.014*j,v+.020,.018,.011,-.001),combOn(.066,v+.031,.003,.002,.013)],i+267);}
+  }else{
+    // Slick back has uninterrupted combed ridges from the raised
+    // forehead over the crown into a fitted nape, with a clean side part.
+    for(let i=0;i<13;i++){
+      const t=i/12,v=-.11+.22*t,w=.019+.009*Math.sin(PI*t),curve=.020*(t-.5);
+      ribbon('crown',[combOn(.12,v,.003,.003,.016),combOn(.34,v+curve,w*.9,.014,-.004),combOn(.61,v+curve*1.4,w,.018,-.006),combOn(.84,v+.018,w*.77,.013,-.004),combOn(.95,v+.028,w*.49,.007,-.001),combOn(.87,.49-v,w*.54,.009,-.002),combOn(.49,.50-v,w*.76,.009,-.001),combOn(.15,.50-v,.003,.002,.013)],i+285);
+    }
+  }
  }else if(shortCurly){
   // Curled quiff sculpt: coils lie against a full crown, like individual
   // overlapping comma-shaped locks. Radial roots are embedded into the
@@ -198,8 +250,8 @@ export function buildPortraitHair({B,scene,skinHead,hair,add,simple,style,bakeSo
   // than hanging like unrelated noodles.
   for(const s of [-1,1])for(let i=0;i<3;i++){
    const t=i/2,rootZ=.273-.13*t,w=.055+.023*Math.sin(t*PI),asym=s*part,frontLength=length*((bob?.83+.15*t:.65+.41*t)+(waves?.045*s:0));
-   const wave=waves?(curly?.110:.095):.020;
-   const path=[[part+s*.042,.294+.034*t,rootZ-.123,.004,.003],
+   const wave=waves?(curly?.121:.105):.025;
+   const path=[[part+s*.042,.300+.041*t,rootZ-.123,.004,.003],
     [part+s*(.105+.026*t),.321+.04*t,rootZ-.006,w*.78,.020],
     [s*(.212+.027*t)+asym*.36,.256+.05*t,rootZ+.080,w*1.09,.039],
     [s*(.320+.014*t),.137+.06*t,rootZ+.018,w*.97,.032],
@@ -227,17 +279,30 @@ export function buildPortraitHair({B,scene,skinHead,hair,add,simple,style,bakeSo
    // Clearly recognisable styled ringlets: variable spring radius,
    // alternating handedness, broad sculpted curls and tapered ends. The
    // underlying mass closes gaps between curls without a flat curtain.
+   // Sculpted face-framing C/S curls start below the ear/hat plane and
+   // weave into the side mass. These make ringlets recognizable from the
+   // actual front portrait, not just from the rear. Keep below-brim locks
+   // independent of the crown for all existing hats.
+   for(const side of [-1,1])for(let j=0;j<2;j++){
+    const len=length*(.69+.24*j),parts=[],phase=j*1.48+side*.28;
+    for(let i=0;i<=15;i++){
+      const u=i/15,amp=.046*Math.sin(PI*u)**.58,w=(.031+.014*Math.sin(PI*u))*(1-.34*u),angle=phase+(bob?1.06:1.66)*TAU*u;
+      const x=side*(.373+.040*j+.042*u+amp*Math.sin(angle)),y=-.054-len*u,z=.137-.087*j-.145*u+amp*.92*Math.cos(angle);
+      parts.push([x,y,z,i===0?.003:i===15?.001:w,i===0?.003:i===15?.002:w*.72]);
+    }
+    ribbon('fall',parts,122+j+side*4);
+   }
    const count=bob?(simple?8:10):(simple?10:13);
    for(let i=0;i<count;i++){
     const t=(i+.4)/count,a=.16+(-PI-.32)*t,s=Math.cos(a),back=Math.sin(a),turns=(bob?1.25:2.05)+.34*Math.sin(i*2.7),hand=i%3===0?-1:1,phase=i*1.91;
     const l=length*(.88+.17*Math.sin(i*2.1+.6))+.052*Math.sin(i),path=[],sections=bob?13:16;
     for(let j=0;j<=sections;j++){
-     const u=j/sections,arc=phase+hand*TAU*turns*u,reach=(.022+.066*Math.sin(PI*u)**.67)*smooth(0,.16,u);
+     const u=j/sections,arc=phase+hand*TAU*turns*u,reach=(.017+.047*Math.sin(PI*u)**.67)*smooth(0,.16,u);
      const R=.356+.075*Math.sin(PI*u)+.055*u+.024*Math.sin(u*8.3+i)-.064*(1-smooth(0,.21,u));
-     const tang=reach*Math.sin(arc),radial=reach*Math.cos(arc);
+     const tang=reach*.90*Math.sin(arc),radial=reach*.70*Math.cos(arc);
      const X=(R+radial)*s-tang*back,Z=(R+.081*u+radial)*back+tang*s-.085*u;
      const Y=.135-(l+.11)*u+.024*Math.sin(arc+1)*Math.sin(PI*u);
-     const w=(.034+.013*Math.sin(PI*u))*(1-.30*u);
+     const w=(.037+.012*Math.sin(PI*u))*(1-.29*u);
      path.push([X,Y,Z,j===0?.004:j===sections?.002:w,j===0?.004:j===sections?.003:w*.79]);
     }
     ribbon('fall',path,80+i);
@@ -273,4 +338,36 @@ export function buildPortraitHair({B,scene,skinHead,hair,add,simple,style,bakeSo
   add(mesh,hair,skinHead);parts.push(mesh);
  }
  return parts;
+}
+
+// Optional secondary hair movement on an authored closed mesh. The upper
+// hairline, skull, hat anchor and ears are mathematically fixed: only the
+// strands below the nape bend. Two tiny GPU morphs retain skin/cloth contact
+// far more safely than rotating the entire hairstyle or uploading a mesh
+// every frame. Distant/simple guests skip these optional buffers entirely.
+export function attachHairMotion(B,scene,mesh,style){
+ if(!['long','layered waves','long curls','bob','curly bob','ponytail','high curls'].includes(style))return null;
+ const P=B.VertexBuffer.PositionKind,N=B.VertexBuffer.NormalKind,base=mesh.getVerticesData(P),indices=mesh.getIndices();
+ if(!base?.length||!indices?.length||mesh.morphTargetManager)return null;
+ let lowest=Infinity;for(let i=1;i<base.length;i+=3)lowest=Math.min(lowest,base[i]);if(lowest>-.35)return null;
+ const manager=new B.MorphTargetManager(scene);manager.useTextureToStoreTargets=false;
+ const targets=[];const length=Math.max(.42,-lowest-.13),strength=style.endsWith('bob')?.026:.047;
+ for(const sign of [-1,1]){
+  const positions=Float32Array.from(base),normals=new Float32Array(base.length);
+  for(let i=0;i<positions.length;i+=3){const y=base[i+1];if(y>=-.13)continue;const u=clamp((-y-.13)/length,0,1),w=u*u*(3-2*u);
+   positions[i]+=sign*strength*w;
+   positions[i+2]-=.010*w*Math.sin(Math.PI*u*.5);
+  }
+  B.VertexData.ComputeNormals(positions,indices,normals);
+  // Keep both GPU morph attributes live from the first frame, even at
+  // neutral, avoiding shader/VAO changes as sway crosses zero.
+  const morph=new B.MorphTarget('portrait-hair-lower-'+(sign<0?'left':'right'),.008,scene);morph.setPositions(positions);morph.setNormals(normals);manager.addTarget(morph);targets.push(morph);
+ }
+ mesh.morphTargetManager=manager;mesh.metadata={...(mesh.metadata||{}),lowerHairMotion:true,upperBindY:-.13};
+ mesh.onDisposeObservable.addOnce(()=>manager.dispose());
+ return {pose(time,walk,sprint,flight,lean,twist){
+  if(!mesh.isEnabled())return;
+  const flow=clamp(.075*Math.sin(time*1.1)+walk*(.46+.25*sprint)*Math.sin(time*5.1+twist*.8)+.25*lean+.16*flight*Math.cos(time*4.4),-.88,.88);
+  targets[0].influence=.008+Math.max(0,-flow);targets[1].influence=.008+Math.max(0,flow);
+ }};
 }

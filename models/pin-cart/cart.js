@@ -1,6 +1,6 @@
 // Photo-inspired, original Main Street merchandise cart. The optional geometry
 // never blocks scene creation. Coordinates and collision footprint are shared.
-import {loadExplorer} from '../../avatar.js?v=arrival-hotel-0051';
+import {loadExplorer} from '../../avatar.js?v=premium-avatar-0053';
 export const cart={x:27,z:91,scale:.84,halfX:1.94,halfZ:3.28};
 const geometry=loadExplorer(new URL('./pin-cart.glb',import.meta.url),15000).catch(err=>{console.warn('Pin cart geometry unavailable; using compact fallback',err);return null});
 const palette={cream:['#f4dfb4',.12],red:['#9e3829',.36],gold:['#b8914a',.62],wood:['#79513b',.18],canvas:['#086a56',.07],canvasDark:['#07574b',.04],navy:['#263546',.04],rubber:['#292724',.03],iron:['#3b3e3b',.32],lanyard:['#9f3a30',.04]};

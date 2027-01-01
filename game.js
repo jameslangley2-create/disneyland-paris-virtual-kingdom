@@ -42,7 +42,7 @@ import {buildCastleBoutique} from "./models/castle-boutique/room.js?v=1";
 import {buildBoutiqueEntrance} from "./models/castle-boutique/entrance.js?v=shopfront1";
 import {boutiqueRoom,boutiqueSpawn,boutiqueReturn,nearBoutiqueEntry,nearBoutiqueExit,boutiqueKeeper,boutiqueBlocks,drawBoutiqueMap,nearFireworksStair,atFireworksDoor,fireworksGalleryReturn,nearCastleUpstairs,castleUpstairsReturn} from "./models/castle-boutique/layout.js?v=hall1";
 import {replayScore,FIREWORKS_DURATION} from "./models/fireworks/rules.js?v=legacy";
-import {createCastleFireworksV4} from "./models/fireworks/fireworks-v7.js?v=arrival-hotel-0051";
+import {createCastleFireworksV4} from "./models/fireworks/fireworks-v7.js?v=premium-avatar-0053";
 import {SHOW_WALL_DURATION} from "./models/fireworks/timeline-v4.js?v=vmk6slim";
 import {normalizeProgress,completeProgress} from "./models/fireworks/progression.js?v=piratestreasure1";
 import {castleGalleryRoom,castleGallerySpawn,nearCastleGalleryRearExit,dragonCavernRoom,dragonCavernSpawn,castleGalleryBlocks,castleGalleryFloorY,dragonCavernBlocks,castleGalleryCameraRadius,dragonCavernCameraRadius,drawCastleGalleryMap,drawDragonCavernMap} from "./models/castle/interior-layout.js?v=hall1";
@@ -65,7 +65,7 @@ import {castleApproachBlocks,castlePlazaBeds,castlePlazaBenches,castleBridge} fr
 import {buildLandscapeGround,buildLandscapeBelts,landscapeCameraRadius} from "./models/park-landscape/landscape.js?v=visualrefresh2";
 import {buildPerimeter,atBoundary} from "./perimeter.js?v=arrival-hotel-0051";
 import {villageStreet,villageBuildings,villageBenches,villageBlocks,villageCameraRadius} from "./models/disney-village/layout.js?v=2";
-import { resortBackdrop } from "./resort.js?v=arrival-hotel-0051";
+import { resortBackdrop } from "./resort.js?v=premium-avatar-0053";
 import { lanterns } from "./daylight.js?v=2";
 import { daylightSky } from "./park-sky.js?v=1";
 import { buildGardens } from "./gardens.js?v=park04";
@@ -93,18 +93,18 @@ import {fortunePin,claimGuestFortune,fortuneCopy} from "./models/emporium/fortun
 
 const nearStoryEntry=(x,z)=>Math.abs(x-storybookStore.entry.x)<1.7&&Math.abs(z-storybookStore.entry.z)<1.9;
 import {townSquare,bandstand,flagGarden,cityHall,hallApproach,townSquareBlocks} from "./models/town-square/layout.js?v=arrival2";
-import {buildHotel,prepareHotel} from "./models/fantasia-hotel/hotel.js?v=arrival-hotel-0051";
+import {buildHotel,prepareHotel} from "./models/fantasia-hotel/hotel.js?v=premium-avatar-0053";
 import {buildHotelLobby,buildLobbyEntrance} from "./models/hotel-lobby/lobby.js?v=staged2";
 import {room as lobbyRoom,roomSpawn,lobbyReturn,lobbyEntry,lobbyBlocks,lobbyEntryBlocks,nearLobbyEntry,nearLobbyExit,indoorCameraRadius,drawLobbyMap} from "./models/hotel-lobby/layout.js?v=map2";
 import { finishEsplanade } from "./esplanade-materials.js?v=iosfront1";
 import {getLanyardVisible,setLanyardVisible} from "./models/guest/rigged/actor.js?v=1";
-import {createExplorer,prepareClassic} from "./avatar.js?v=arrival-hotel-0051";
-import {parkNews,recentParkNews,phoebeReleaseDialogue} from "./models/esplanade/park-news.js?v=entry-click1";
-import {pavilionClock,newsPoster,standards} from "./models/esplanade/details.js?v=entry-click1";
+import {createExplorer,prepareClassic} from "./avatar.js?v=premium-avatar-0053";
+import {parkNews,recentParkNews,phoebeReleaseDialogue} from "./models/esplanade/park-news.js?v=premium-avatar-0053";
+import {pavilionClock,newsPoster,standards} from "./models/esplanade/details.js?v=premium-avatar-0053";
 import {amongFlowers} from "./models/esplanade/court.js";
 import {buildAdvertisingBoards,advertisingBlocks,advertisingCameraRadius} from "./models/esplanade/advertising.js?v=remixed-0036";
-import {buildFountain,fountainRadius} from "./models/esplanade/fontaine.js?v=arrival-hotel-0051";
-import {buildPinCart,cart} from "./models/pin-cart/cart.js?v=arrival-hotel-0051";
+import {buildFountain,fountainRadius} from "./models/esplanade/fontaine.js?v=premium-avatar-0053";
+import {buildPinCart,cart} from "./models/pin-cart/cart.js?v=premium-avatar-0053";
 import {buildParkGuides,updateParkGuides} from "./models/park-guides/guides.js?v=railroad1";
 import {phoebeCartoonLook,applyCartoonPhoebe} from "./models/park-guides/cartoon-wardrobe.js?v=vintage1";
 import {createPhoebeWand} from "./models/park-guides/phoebe-wand.js?v=2";
@@ -126,18 +126,18 @@ import {onlineConfig} from "./online/config.js?v=social-profile1";
 import {createAccountController} from "./online/account.js?v=treasure-hunt1";
 import {settleRideReceipt} from "./online/ride-reward-client.js?v=1";
 import {localGuestPreviewAllowed,canEnterPark,entryGateView} from "./online/entry-gate.js?v=1";
-import {createSocialPresence,socialZone} from "./online/social-presence.js?v=arrival-hotel-0051";
+import {createSocialPresence,socialZone} from "./online/social-presence.js?v=premium-avatar-0053";
 import {buildHiddenMickeyMarkers} from "./models/hidden-mickey/markers.js?v=1";
 import {createHiddenMickeyPractice} from "./models/hidden-mickey/protocol.js?v=1";
 import {createHiddenMickeyCamera} from "./ui/hidden-mickey-camera.js?v=1";
 import {roomForWorld,socialGroundY} from "./online/social-rooms.js?v=boutique-paris-0050";
-import {createPeerAvatar,normalizePeerAppearance} from "./online/peer-avatar.js?v=arrival-hotel-0051";
+import {createPeerAvatar,normalizePeerAppearance} from "./online/peer-avatar.js?v=premium-avatar-0053";
 import {createFireworksPortraitCache} from "./models/fireworks/portrait-cache-v6.js?v=remixed-0036";
 import {createSocialUI} from "./online/social-ui.js?v=outfit-knight-0049";
-import {fetchPublicCharacter} from "./online/public-profile.js?v=arrival-hotel-0051";
-import {createCharacterProfile} from "./ui/character-profile.js?v=outfit-knight-0049";
-import {FACE_PRESET_IDS,FACE_PRESET_LABELS,normalizeFacePreset} from "./models/guest/face-presets.js?v=1";
-import {createFacePresetPicker} from "./ui/face-preset-picker.js?v=1";
+import {fetchPublicCharacter} from "./online/public-profile.js?v=premium-avatar-0053";
+import {createCharacterProfile} from "./ui/character-profile.js?v=premium-avatar-0053";
+import {FACE_PRESET_IDS,FACE_PRESET_LABELS,normalizeFacePreset,FACE_DETAIL_FIELDS,chooseCompleteFace} from "./models/guest/face-presets.js?v=premium-avatar-0053";
+import {createFacePresetPicker} from "./ui/face-preset-picker.js?v=premium-avatar-0053";
 import {renderShopCatalogue} from "./ui/emporium-shop.js?v=outfit-knight-0049";
 import {catalogueFor,shopForGuide,outdoorShopPoints,defaultShopTab} from "./ui/shop-catalogue.js?v=outfit-knight-0049";
 import {activePinIds,isRetiredPin} from "./models/pins/buyable-collection.js?v=pin-retirement1";
@@ -174,7 +174,7 @@ if(useGuest||avatarLab==="1"){
   let timer;
   try{
     const mod=await Promise.race([
-      useGuest?import("./models/guest/stylised.js?v=arrival-hotel-0051")
+      useGuest?import("./models/guest/stylised.js?v=premium-avatar-0053")
               :import("./experiments/anatomical-avatar/anatomical.js"),
       new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error("Avatar loading timed out")),6000);})
     ]);
@@ -319,11 +319,11 @@ function focusPreview(close){
   if(studio){
     if(close&&previewMotion)previewMotion.value="Idle";
     const aspect=previewEngine.getAspectRatio(camera);
-    camera.setTarget(new BABYLON.Vector3(0,close?(tallHat?2.78:longHair?2.50:2.674):previewMotion?.value==="Jump"?1.89:tallHat?1.68:1.56,0));
+    camera.setTarget(new BABYLON.Vector3(0,close?(tallHat?2.78:longHair?2.60:2.674):previewMotion?.value==="Jump"?1.89:tallHat?1.68:1.56,0));
     const hair=state.avatar.hairStyle==="high curls";
-    const closeRadius=tallHat?2.32:longHair?2.16:hair?1.91:1.69;
+    const closeRadius=tallHat?2.32:longHair?1.78:hair?1.83:1.47;
     const jump=previewMotion?.value==="Jump";
-    camera.radius=close?Math.max(closeRadius,1.48/aspect):Math.max(jump?6.64:tallHat?6.12:hair?5.77:5.56,2.7/aspect);
+    camera.radius=close?Math.max(closeRadius,1.48/aspect):Math.max(jump?6.64:tallHat?6.12:hair?5.65:5.28,2.7/aspect);
     camera.beta=close?1.536:1.438;
     return;
   }
@@ -446,6 +446,7 @@ function setupCharacterCreator(){
   if(studio){
     const grid=el("looks").querySelector(".creator-grid");
     for(const [key,name] of Object.entries(studio.labels)){
+      if(FACE_DETAIL_FIELDS.includes(key))continue;
       const label=document.createElement("label"),select=document.createElement("select");
       select.id="creator-"+key;
       label.append(name,select);
@@ -478,10 +479,17 @@ function setupCharacterCreator(){
   const touched=new Set();
   for(const [key,values] of Object.entries(appearance)){
     const select=el("creator-"+(key==="hairStyle"?"hair-style":key));
+    if(!select)continue; // retained legacy appearance fields have no public selector
     select.innerHTML=values.map((v,i)=>'<option value="'+v+'">'+(key==="face"?FACE_PRESET_LABELS[v]:shadeNames[key]?.[i]||v[0].toUpperCase()+v.slice(1))+'</option>').join("");
     select.value=state.avatar[key];
     select.onchange=()=>{
-      state.avatar[key]=select.value;
+      if(key==="face"){
+        // Explicit user choice only. Leave all old modifiers untouched on
+        // opening or saving an existing character without a Face selection.
+        Object.assign(state.avatar,chooseCompleteFace(state.avatar,select.value));
+        // A simpler graphics fallback may later merge the preserved details.
+        for(const field of FACE_DETAIL_FIELDS)if(Object.hasOwn(originalDetails,field))originalDetails[field]=state.avatar[field];
+      }else state.avatar[key]=select.value;
       touched.add(key);
       if(studio&&key==="gender"&&!editing&&!touched.has("hairStyle")&&["curly","high curls"].includes(state.avatar.hairStyle)){
         state.avatar.hairStyle=select.value==="female"?"high curls":"curly";
@@ -1371,7 +1379,11 @@ function initAvatarPreview(profileCanvas=null,remoteLook=null){
   if(!canvas||previewEngine||!BABYLON.Engine.isSupported())return;
   try{
     previewEngine=new BABYLON.Engine(canvas,true,{preserveDrawingBuffer:false,stencil:true});
-    previewEngine.setHardwareScalingLevel(1/(profileMode?Math.max(.85,renderScale()):renderScale()));
+    // The isolated portrait stage is small and the park render loop is
+    // paused while it is open. Keep automatic previews crisp without
+    // overriding the visitor's explicit performance-resolution choice.
+    const selectedScale=renderScale(),previewScale=prefs.resolution==="auto"?Math.max(mobileGraphics?.88:.94,selectedScale):selectedScale;
+    previewEngine.setHardwareScalingLevel(1/(profileMode?Math.max(.85,selectedScale):previewScale));
     previewScene=new BABYLON.Scene(previewEngine);previewScene.shadowsEnabled=prefs.shadows&&!safeGraphics();
     previewScene.clearColor=(studio||profileMode)?new BABYLON.Color4(0,0,0,0):new BABYLON.Color4(.13,.19,.27,1);
     const hemi=new BABYLON.HemisphericLight("preview-hemi",new BABYLON.Vector3(0,1,0),previewScene);hemi.intensity=.61;hemi.groundColor=new BABYLON.Color3(.30,.27,.25);
@@ -1922,7 +1934,7 @@ async function openJungle(){
   const onOpen=()=>{releaseAllControls();jumpQueued=false;heading=null;verticalVelocity=0;multiplayer?.update({visible:false});el("game-shell").classList.add("jungle-open");};
   const onClose=()=>{el("game-shell").classList.remove("jungle-open");releaseAllControls();canvas.focus({preventScroll:true});};
   if(mode?.enabled){
-   const {createJungleCruiseV2}=await import("./models/jungle-cruise/live-v2.js?v=arrival-hotel-0051");
+   const {createJungleCruiseV2}=await import("./models/jungle-cruise/live-v2.js?v=premium-avatar-0053");
    if(!canPlayJungle())return;
    if(!jungleV2UI)jungleV2UI=createJungleCruiseV2({host:el("game-shell"),ranked:()=>onlineMode,
     appearance:()=>({...state.avatar,lanyardVisible:getLanyardVisible()}),studio:()=>studio,quality:()=>(safeGraphics()||window.matchMedia?.("(pointer:coarse)")?.matches)?0.65:1,

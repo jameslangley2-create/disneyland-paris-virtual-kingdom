@@ -13,7 +13,7 @@ args=sys.argv[sys.argv.index("--")+1:] if "--" in sys.argv else []
 if len(args)<2:
     raise SystemExit("source and output directory required")
 source,out=Path(args[0]),Path(args[1]);out.mkdir(parents=True,exist_ok=True)
-styles=args[2:] or ["classic","curly","side-part","long","layered-waves","long-curls","bob","curly-bob","ponytail"]
+styles=args[2:] or ["classic","curly","side-part","long","layered-waves","long-curls","bob","curly-bob","ponytail","taper-fade","textured-crop","slick-back"]
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.context.scene.unit_settings.system='METRIC'
 # Geometry remains in the existing head-local coordinate system. Axis
@@ -138,11 +138,12 @@ for style in styles:
     # Fine voxel fusion integrates overlapping clumps and rounds the
     # formerly sharp root/hem seams. Smaller voxels preserve the intentional
     # locks; the smooth pass is modest and doesn't erase their silhouettes.
-    sculpt.data.remesh_voxel_size=.0092 if style=="layered-waves" else .0095 if style in ["long-curls","curly-bob"] else .0102 if style in ["long","bob"] else .0065 if style in ["classic","curly","side-part"] else .008
+    short_groom=style in ["taper-fade","textured-crop","slick-back"]
+    sculpt.data.remesh_voxel_size=.0060 if short_groom else .0092 if style=="layered-waves" else .0095 if style in ["long-curls","curly-bob"] else .0102 if style in ["long","bob"] else .0065 if style in ["classic","curly","side-part"] else .008
     sculpt.data.use_remesh_preserve_volume=True
     bpy.ops.object.voxel_remesh()
     clean_components(sculpt)
-    smooth=sculpt.modifiers.new("Sculpt seam polish","SMOOTH");smooth.factor=.46;smooth.iterations=4
+    smooth=sculpt.modifiers.new("Sculpt seam polish","SMOOTH");smooth.factor=.51 if style in ["classic","side-part"] else .46;smooth.iterations=5 if style in ["classic","side-part"] else 4
     bpy.ops.object.modifier_apply(modifier=smooth.name)
     clean(sculpt)
     # Sculpted strand relief. Estimate a coherent local strand direction
@@ -168,7 +169,7 @@ for style in styles:
         groove=weighted/(norm or 1)
         az=math.atan2(point.x,point.z)
         height=max(0,min(1,(.37-point.y)/1.7))
-        if style in ["classic","side-part"]:
+        if style in ["classic","side-part","taper-fade","textured-crop","slick-back"]:
             broad=math.cos((az+.72*point.y+.14*math.sin(az*2))*13)*.80+math.cos((az+.72*point.y)*25+.6)*.20
             groove=.73*broad+.27*groove
         elif style in ["long","layered-waves","bob","ponytail"]:
@@ -177,13 +178,14 @@ for style in styles:
             groove=.72*broad+.28*groove
         # Do not erode the hairline border or very thin sculpted ends.
         border=.50 if point.y<-.78 else 1.0
-        amplitude=(.0072 if "curl" not in style else .0042)*border
+        fade_relief=(.44+.66*max(0,min(1,(point.y+.06)/.36))) if style=="taper-fade" else 1.0
+        amplitude=(.0038 if short_groom else .0049 if style in ["classic","side-part"] else .0066 if "curl" not in style else .0047)*border*fade_relief
         result.extend(point+normal*groove*amplitude)
     mesh.vertices.foreach_set("co",result)
     mesh.update()
     # Retain the detailed editable sculpt in source file, but produce
     # dedicated desktop and mobile geometry, not the high-res remesh.
-    for mode,target in [("desktop",18500 if "curl" in style else 14500),("compact",11000 if "curl" in style else 8700)]:
+    for mode,target in [("desktop",10000 if short_groom else 18500 if "curl" in style else 14500),("compact",6500 if short_groom else 11000 if "curl" in style else 8700)]:
         lod=sculpt.copy();lod.data=sculpt.data.copy();lod.name=style+" · "+mode+" baked";bpy.context.collection.objects.link(lod)
         export_mesh(lod,kd,uvs,colors,style+"-"+mode,target)
         lod.hide_set(mode!="desktop");lod.hide_render=mode!="desktop"

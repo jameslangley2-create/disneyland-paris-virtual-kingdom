@@ -1,4 +1,4 @@
-import {buildLandmarks,prepareLandmarks} from "./models/resort-landmarks/landmarks.js?v=arrival-hotel-0051";
+import {buildLandmarks,prepareLandmarks} from "./models/resort-landmarks/landmarks.js?v=premium-avatar-0053";
 import {disneyVillageOpen} from "./models/disney-village/closure.js?v=arrival-hotel-0051";
 import {villageRock,villageGate} from "./models/disney-village/layout.js?v=1";
 // Start only the DAW mesh download while Village is closed.
@@ -138,7 +138,7 @@ export function resortBackdrop(scene,villageOpen=false,villageClosed=false){
   line(ink,[bx,14,bz],[bx,0,bz],.075);
   flush("balloon");
   // Closed future restaurant on the eastern resort skyline; no shop/portal.
-  if(!villageClosed)import("./models/rock-cafe/cafe.js?v=arrival-hotel-0051").then(({buildRockCafe,scenicPlacement})=>{if(!scene.isDisposed)buildRockCafe(scene,null,villageOpen?villageRock:scenicPlacement);}).catch(error=>console.warn("Scenic café unavailable",error));
+  if(!villageClosed)import("./models/rock-cafe/cafe.js?v=premium-avatar-0053").then(({buildRockCafe,scenicPlacement})=>{if(!scene.isDisposed)buildRockCafe(scene,null,villageOpen?villageRock:scenicPlacement);}).catch(error=>console.warn("Scenic café unavailable",error));
   buildLandmarks(scene,undefined,{includeVillage:!villageOpen&&!villageClosed}).then(root=>{
     if(!root||scene.isDisposed)return;
     for(const mesh of fallback)mesh.dispose(false,false);

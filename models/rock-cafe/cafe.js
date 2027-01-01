@@ -1,6 +1,6 @@
 // Future Virtual Kingdom venue teaser. This is not a real-world opening announcement.
 // Front faces local -Z. This placement is a closed scenic teaser outside the courtyard.
-import {loadExplorer} from '../../avatar.js?v=arrival-hotel-0051';
+import {loadExplorer} from '../../avatar.js?v=premium-avatar-0053';
 export const scenicPlacement={x:55,z:104,yaw:Math.PI/2};
 export const footprint={halfW:7.7,halfD:4.9,frontHoarding:{halfW:7.1,halfD:.50,z:-6.12}};
 const palette={

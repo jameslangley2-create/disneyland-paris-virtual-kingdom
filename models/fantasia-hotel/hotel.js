@@ -1,5 +1,5 @@
 // Original Victorian-style exterior, a through entrance rather than playable hotel rooms.
-import {loadExplorer} from '../../avatar.js?v=arrival-hotel-0051';
+import {loadExplorer} from '../../avatar.js?v=premium-avatar-0053';
 import {hotel} from '../fantasia-gardens/layout.js?v=3';
 import {isLowMemoryScene,virtualPaint} from '../graphics/low-memory-textures.js?v=1';
 const palette={stone:['#d3bda0',.11],pink:['#e1a09d',.08],cream:['#f7e6c9',.13],rose:['#a97574',.09],glass:['#647e87',.38],teal:['#20746b',.33],roof:['#8f343b',.17],roofdark:['#713039',.13],gold:['#d9b96f',.52],brick:['#ac604d',.07],amber:['#ffe1a8',.19],canopyGlass:['#7dada2',.15]};

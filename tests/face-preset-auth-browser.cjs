@@ -26,7 +26,8 @@ const server=http.createServer(async(req,res)=>{
  for(const f of fs.readdirSync(path.join(root,'supabase/migrations')).filter(n=>n.endsWith('.sql')).sort())await db.exec(fs.readFileSync(path.join(root,'supabase/migrations',f),'utf8'));
  await db.exec('update vk_private.online_settings set social_enabled=true,fireworks_enabled=true');
  await db.exec('set role authenticated');await db.query("select set_config('request.jwt.claim.sub',$1,false)",[A]);
- const old=await rpc('vk_save_profile',[{starter:'park',name:'Local Avatar QA',face:'angular',gender:'female',hairStyle:'taper fade',skin:'#f1c7a5',eyes:'green',earrings:'none'},[],null]);
+ const legacy={nose:'broad',eyeShape:'lifted',eyeSize:'large',brows:'bold',freckles:'light',earrings:'hoops'};
+ const old=await rpc('vk_save_profile',[{starter:'park',name:'Local Avatar QA',face:'angular',gender:'female',hairStyle:'taper fade',skin:'#f1c7a5',eyes:'green',...legacy},[],null]);for(const [k,v] of Object.entries(legacy))assert.equal(old.avatar[k],v,k+' old DB value');
  await db.exec('reset role');await db.query('update vk_private.profiles set coins=1500 where user_id=$1',[A]);await db.exec('set role authenticated');
  const items=process.env.MOTORS_ONLY==='1'?['motors-victorian-top','motors-victorian-skirt','motors-victorian-boater']:['sir-mickeys-sorcerer-tunic','sir-mickeys-sorcerer-trousers','sir-mickeys-sorcerer-hat','sir-mickeys-rose-tiara'];
  const wear=process.env.MOTORS_ONLY==='1'?{outfitStyle:'victorian promenade',bottoms:'victorian teal skirt',hat:'victorian boater'}:{outfitStyle:'fantasy sorcerer tunic',bottoms:'fantasy indigo trousers',hat:'fantasy pointed hat'};
@@ -40,14 +41,21 @@ const server=http.createServer(async(req,res)=>{
  await context.route('**/*',route=>{const u=route.request().url();if(u.startsWith('http://127.0.0.1'))return route.continue();if(u==='https://cdn.babylonjs.com/babylon.js')return route.fulfill({body:fs.readFileSync(B),contentType:'text/javascript'});if(u.includes('@supabase/supabase-js'))return route.fulfill({contentType:'text/javascript',body:sdk});if(u.includes('vk_active_player_count'))return route.fulfill({contentType:'application/json',body:'0'});return route.abort();});
  const page=await context.newPage(),errors=[];page.setDefaultTimeout(90000);page.on('console',m=>{if(m.type()==='error'||m.type()==='warning')console.log(m.type(),m.text().slice(0,150));});page.on('pageerror',e=>{console.error(e);errors.push(e.message)});
  await page.goto(url,{waitUntil:'domcontentloaded',timeout:120000});
- await page.waitForFunction(()=>window.__qaFace?.onlineProfile?.avatar?.face==='angular',{},{timeout:180000});
- await page.locator('#portal-play').click();await page.waitForFunction(()=>window.__qaFace?.worldEntered&&window.__qaFace.onlineMode,{},{timeout:90000});
+ await page.waitForFunction(()=>document.querySelector('#click-to-play')?.textContent==='Enter Online Park'&&!document.querySelector('#click-to-play').disabled,{},{timeout:180000});await page.locator('#portal-play').click();await page.waitForFunction(()=>window.__qaFace?.onlineProfile?.avatar?.face==='angular',{},{timeout:180000});await page.waitForFunction(()=>window.__qaFace?.worldEntered&&window.__qaFace.onlineMode,{},{timeout:90000});
  await page.locator('#avatar-button').click({timeout:90000});await page.getByRole('button',{name:/^Face preset: Heroic/}).waitFor({timeout:90000});
  assert.equal(await page.evaluate(()=>window.__qaFace.state.avatar.hat),wear.hat);
  await page.getByRole('button',{name:/^Face preset: Heroic/}).click();await page.locator('#character-creator:not(.hidden)').waitFor({timeout:90000});
  assert.equal(await page.locator('[data-face-name]').textContent(),'Heroic');assert.equal(await page.locator('#creator-hair-style').inputValue(),'taper fade');await page.waitForFunction(()=>window.__qaFace.previewScene?.getFrameId()>3,{},{timeout:90000});console.log('Authenticated old profile and wardrobe loaded into creator');
+ const fields=Object.keys(legacy);for(const k of fields){assert.equal(await page.locator('#creator-'+k).count(),0,k+' removed selector');assert.equal(await page.evaluate(k=>__qaFace.state.avatar[k],k),legacy[k],k+' legacy appearance');}
+ // Merely viewing the new simplified editor and saving cannot wipe old
+ // cosmetic choices, wallet, wardrobe or inventory. Only deliberate Face
+ // selection may replace the hidden face modifiers.
+ await page.screenshot({path:path.join(artifacts,'auth-legacy-retained.png'),timeout:120000});
+ await page.locator('#create-character').click();await page.getByRole('button',{name:/^Face preset: Heroic/}).waitFor({timeout:90000});
+ const unchanged=await serial.then(()=>rpc('vk_get_profile'));for(const [k,v] of Object.entries(legacy))assert.equal(unchanged.avatar[k],v,k+' retained after save');assert.equal(unchanged.coins,profile.coins);assert.deepEqual(unchanged.ownedItems,profile.ownedItems);
+ await page.getByRole('button',{name:/^Face preset: Heroic/}).click();await page.locator('#character-creator:not(.hidden)').waitFor({timeout:90000});await page.waitForFunction(()=>__qaFace.previewScene?.getFrameId()>3,{},{timeout:120000});
  for(let i=0;i<3;i++)await page.getByRole('button',{name:'Next face preset'}).click({timeout:90000});
- assert.equal(await page.locator('[data-face-name]').textContent(),'Charming');await page.locator('#creator-hair-style').selectOption('long curls');
+ assert.equal(await page.locator('[data-face-name]').textContent(),'Charming');const canonical={nose:'classic',eyeShape:'almond',eyeSize:'medium',brows:'natural',freckles:'none',earrings:'none'};for(const [k,v] of Object.entries(canonical))assert.equal(await page.evaluate(k=>__qaFace.state.avatar[k],k),v,k+' atomic new preset');await page.locator('#creator-hair-style').selectOption('long curls');
  await page.waitForFunction(()=>window.__qaFace.previewScene?.getFrameId()>3,{},{timeout:90000});
  await page.locator('#zoom-body').click();await page.waitForTimeout(1500);
  const screenshot=async(angle,name)=>{await page.evaluate(a=>{const c=window.__qaFace.previewScene.activeCamera;c.alpha=a;c.inertialAlphaOffset=0;c.inertialBetaOffset=0;},angle);await page.waitForTimeout(1500);await page.screenshot({path:path.join(artifacts,name),timeout:90000});};
@@ -56,10 +64,9 @@ const server=http.createServer(async(req,res)=>{
  await page.waitForFunction(()=>window.__qaFace.previewScene?.getFrameId()>3,{},{timeout:120000});
  if(process.env.MOTORS_ONLY!=='1'){for(const id of items.slice(0,3)){const img=page.locator('.vkcp img[src*="'+id+'.webp"]');assert(await img.count()>0,id+' profile thumbnail');await img.first().waitFor({state:'attached'});assert(await img.first().evaluate(x=>x.complete&&x.naturalWidth>0),id+' profile thumbnail loaded');}}
  await page.screenshot({path:path.join(artifacts,'auth-character-profile.png'),timeout:120000});
- const got=await serial.then(()=>rpc('vk_get_profile'));assert.equal(got.avatar.face,'charming');assert.equal(got.avatar.hairStyle,'long curls');for(const [k,v] of Object.entries(wear))assert.equal(got.avatar[k],v);assert.equal(got.coins,profile.coins);assert.deepEqual(got.ownedItems,profile.ownedItems);assert.equal(await page.evaluate(()=>window.__qaFace.state.avatar.face),'charming');
- await page.reload({waitUntil:'domcontentloaded',timeout:120000});await page.waitForFunction(()=>window.__qaFace?.onlineProfile?.avatar?.face==='charming',{},{timeout:180000});
- await page.locator('#portal-play').click();await page.waitForFunction(()=>window.__qaFace?.worldEntered&&window.__qaFace.onlineMode,{},{timeout:90000});await page.locator('#avatar-button').click({timeout:90000});
- await page.getByRole('button',{name:/^Face preset: Charming/}).waitFor({timeout:90000});assert.equal(await page.evaluate(()=>window.__qaFace.state.avatar.hat),wear.hat);
+ const got=await serial.then(()=>rpc('vk_get_profile'));assert.equal(got.avatar.face,'charming');assert.equal(got.avatar.hairStyle,'long curls');for(const [k,v] of Object.entries(canonical))assert.equal(got.avatar[k],v,k+' canonical persisted');for(const [k,v] of Object.entries(wear))assert.equal(got.avatar[k],v);assert.equal(got.coins,profile.coins);assert.deepEqual(got.ownedItems,profile.ownedItems);assert.equal(await page.evaluate(()=>window.__qaFace.state.avatar.face),'charming');
+ await page.reload({waitUntil:'domcontentloaded',timeout:120000});await page.waitForFunction(()=>document.querySelector('#click-to-play')?.textContent==='Enter Online Park'&&!document.querySelector('#click-to-play').disabled,{},{timeout:180000});await page.locator('#portal-play').click();await page.waitForFunction(()=>window.__qaFace?.onlineProfile?.avatar?.face==='charming',{},{timeout:180000});await page.waitForFunction(()=>window.__qaFace?.worldEntered&&window.__qaFace.onlineMode,{},{timeout:90000});await page.locator('#avatar-button').click({timeout:90000});
+ await page.getByRole('button',{name:/^Face preset: Charming/}).waitFor({timeout:90000});assert.equal(await page.evaluate(()=>window.__qaFace.state.avatar.hat),wear.hat);for(const [k,v] of Object.entries(canonical))assert.equal(await page.evaluate(k=>__qaFace.state.avatar[k],k),v,k+' canonical reload');
  if(process.env.MOTORS_ONLY!=='1'){
    await page.getByRole('button',{name:'Wardrobe',exact:true}).click();await page.locator('#character-creator:not(.hidden)').waitFor();
    await page.locator('#wear-hat').selectOption('fantasy rose tiara');await page.waitForFunction(()=>window.__qaFace.previewScene?.getFrameId()>3,{},{timeout:120000});
@@ -69,6 +76,6 @@ const server=http.createServer(async(req,res)=>{
    await page.locator('#create-character').click();await page.getByRole('button',{name:/^Face preset: Charming/}).waitFor({timeout:90000});
    const after=await serial.then(()=>rpc('vk_get_profile'));assert.equal(after.avatar.hat,'fantasy rose tiara');assert.equal(after.avatar.hairStyle,'long curls');assert.equal(after.avatar.face,'charming');assert.equal(after.coins,profile.coins);assert.deepEqual(after.ownedItems,profile.ownedItems);
  }
- assert.deepEqual(errors,[]);console.log('PASS actual authenticated browser creator + premium outfit + long hair, real local SQL wallet and ownership, profile save/reload, front/back screenshots');
+ assert.deepEqual(errors,[]);console.log('PASS actual authenticated browser creator + premium outfit + long hair, real local SQL legacy override retention, atomic complete Face save/reload, wallet and ownership, front/back screenshots');
  }finally{await browser?.close();server.close();await db.close();}
 })().catch(e=>{console.error(e);process.exit(1);});

@@ -6,9 +6,9 @@ Run the game from the repository root in a browser with WebGL enabled.
 python3 -m http.server 8000 --bind 127.0.0.1
 ```
 
-[Enter the park](http://127.0.0.1:8000/) to create a character or continue an existing visit. Use **Character** in the bottom menu to change a saved look. **Appearance** includes the body, build, skin, hair and earrings. **Features** contains face and eye options, nose shapes, facial hair and freckles. **Wardrobe** appears after the starter kit is chosen. Clothes follow normal unlock and ownership rules.
+[Enter the park](http://127.0.0.1:8000/) to create a character or continue an existing visit. Use **Character** in the bottom menu to change a saved look. **Appearance** now has a single creation flow: body, build, one complete Select Face preset, skin, hairstyle and hair colour, eye colour and facial hair. **Wardrobe** remains available to returning characters. The separate nose, eye shape/size, brow, freckles and earrings controls are retired; their legacy stored values stay intact until a new complete Face is deliberately chosen. Clothes follow normal unlock and ownership rules.
 
-Drag to turn the character, pinch or scroll to zoom, or choose **Turn**. Check layers while walking, running, jumping and waving. In the park, tap your character or press **G** to wave. Phoebe uses the same rig and greets you at the Guest Services window unless you turn on **Reduce motion**. Switching between bodies during first-time creation changes the suggested curls until you make your own choice. New characters start with Ivory skin and no earrings; both choices remain fully customisable. Returning players retain their selections. The second detail pass uses a more adult head-to-body ratio, subtler eyelids and smile, separate skin pore and freckle maps, and matte hair highlights. Earrings are independently selectable; hoops no longer force a second stud.
+Drag to turn the character, pinch or scroll to zoom, or choose **Turn**. Check layers while walking, running, jumping and waving. In the park, tap your character or press **G** to wave. Phoebe uses the same rig and greets you at the Guest Services window unless you turn on **Reduce motion**. Switching between bodies during first-time creation changes the suggested curls until you make your own choice. New characters start with Ivory skin and no earrings. Returning players retain their exact old choices until a new Face choice. The refreshed portrait uses authored six-face sculpt shapes, layered eye pigments, subtle eyelids, textured brow fibres, skin shading calibrated to both deep and light tones, seven revised original Blender hairstyles with compact LODs, lower-hair motion with fixed skull/hat anchors, tailored cloth and hands.
 
 ## Compatibility
 
@@ -29,7 +29,7 @@ The five meshes in `stylised.glb` use the same joint origins as the previous cha
 blender -b -t 2 --python-exit-code 1 -P models/guest/sculpt.py
 ```
 
-The loader expects tightly packed float positions and 16-bit unsigned indices. The game builds skin weights, facial targets, eyes, hair, clothing and movement at runtime. Both bodies share a skeleton and mesh layout. The second head shape uses the same vertex order, which allows the eyelids and smile to fit both. The clothing fit applies to the torso and its seams, embroidery and fasteners together. Test fit from the back as well as the front.
+The loader expects tightly packed float positions and 16-bit unsigned indices. The game builds skin weights, facial targets, eyes, hair, clothing and movement at runtime. Both bodies share a skeleton and mesh layout. Six independent head shapes use compatible vertex order, allowing fitted eyelids and smile motion across them. The clothing fit applies to the torso and its seams, embroidery and fasteners together. Test fit from the back as well as the front.
 
 ## Regression tests
 

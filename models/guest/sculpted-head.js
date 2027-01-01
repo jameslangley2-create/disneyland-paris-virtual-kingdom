@@ -1,6 +1,6 @@
-import {facePreset} from './face-presets.js?v=2';
+import {facePreset} from './face-presets.js?v=premium-avatar-0053';
 const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),g=(x,y,w,h)=>Math.exp(-((x/w)**2+(y/h)**2)),mix=(a,b,t)=>a+(b-a)*t;
-const baseSkull=[[-.352,.008,.155,-.123],[-.341,.092,.234,-.077],[-.308,.171,.274,.036],[-.252,.237,.284,.143],[-.200,.273,.289,.212],[-.133,.293,.294,.281],[-.067,.321,.303,.322],[-.005,.341,.312,.344],[.070,.340,.326,.350],[.172,.34,.330,.346],[.258,.322,.306,.321],[.341,.261,.250,.276],[.404,.163,.145,.189],[.431,.072,.051,.103],[.436,.006,-.016,.035]];
+const baseSkull=[[-.352,.008,.155,-.123],[-.341,.092,.234,-.077],[-.308,.171,.274,.036],[-.252,.237,.285,.151],[-.200,.273,.295,.220],[-.133,.293,.302,.283],[-.067,.321,.303,.322],[-.005,.341,.312,.344],[.070,.340,.326,.350],[.172,.34,.330,.346],[.258,.322,.306,.321],[.341,.261,.250,.276],[.404,.163,.145,.189],[.431,.072,.051,.103],[.436,.006,-.016,.035]];
 const jawY=[-.341,-.308,-.252,-.20,-.133,-.067,-.005];
 function sample(profile,t){
  let i=0;while(i<profile.length-2&&t>profile[i+1][0])i++;
@@ -25,26 +25,30 @@ function point(a,y,p,look,dimensions){
  let Y=y+p.chin*chinMask;
  if(c<=0)return [x,Y,Z];
  const u=Math.abs(x),mask=clamp(c/.65)**1.8;
- const orbit=g(u-p.eyeCentre,y-p.eyeY,.102,.074),brow=g(u-.132,y-p.browY,.121,.052);
- const cheek=g(u-.201,y+.055+p.cheekLift,.102,.091),temple=g(u-.25,y-.073,.12,.214);
- const hollow=g(u-.225,y+.177,.107,.076),chin=g(x,y+.294,.123,.082),jawPlane=g(u-.195,y+.235,.126,.109),malar=g(u-.215,y+.040+p.cheekLift,.095,.059);
+ // Actual sculpted orbital rim, glabella and tear trough. Keep the
+ // eyeball and eye-space UV independent, but inset the socket and roll
+ // the lower rim into the cheek rather than a flat doll-face aperture.
+ const orbit=g(u-p.eyeCentre,y-p.eyeY,.107,.079),brow=g(u-.133,y-p.browY,.117,.048);
+ const lowerRim=g(u-p.eyeCentre,y-p.eyeY+.058,.096,.026),tear=g(u-p.eyeCentre*.82,y-p.eyeY+.037,.083,.016),glabella=g(x,y-.117,.063,.075);
+ const cheek=g(u-.199,y+.039+p.cheekLift*.78,.107,.077),temple=g(u-.25,y-.073,.118,.205);
+ const hollow=g(u-.223,y+.155,.089,.070),chin=g(x,y+.290,.124,.083),jawPlane=g(u-.195,y+.230,.126,.109),malar=g(u-.209,y+.022+p.cheekLift*.75,.093,.063);
  const mY=sculptMouthLine(p,x),mouthDist=y-mY,mt=clamp(u/p.mouthWidth),lipMask=(1-mt*mt)**.78;
  const lip=p.lip*(female?1.10:1),noseWidth=p.noseWidth*(look.nose==='broad'?1.15:look.nose==='button'?.90:1),tipY=-.055+p.noseLength+(look.nose==='button'?.009:0);
  // Broad orbit transitions, smooth diamond cheek plane, attenuated
  // nasolabial fold. Lips form the model, not floating primitives.
- Z+=mask*((.019+p.temple)*temple-.022*orbit+.013*brow+p.cheek*cheek+p.cheekPlane*malar-.007*hollow+(p.chinFront+.006)*chin+p.jawDepth*jawPlane
+ Z+=mask*((.017+p.temple)*temple-.034*orbit+.016*brow+.007*lowerRim-.006*tear+.008*glabella+(p.cheek+.004)*cheek+p.cheekPlane*malar-.011*hollow+(p.chinFront+.003)*chin+p.jawDepth*jawPlane
    +.010*g(x,y-p.mouthY-.015,.151,.082)-.007*g(x,y-p.mouthY-.064,.022,.027)
-   +lipMask*(lip*p.upperLip*(.68+.18*Math.exp(-(((mt-.22)/.18)**2)))*g(0,mouthDist-.012,1,.014)+lip*p.lowerLip*.84*g(0,mouthDist+.014,1,.018)-.0039*g(0,mouthDist,1,.0039))
-   -.0048*g(u-p.mouthWidth,mouthDist,.022,.017));
+   +lipMask*(lip*p.upperLip*(.78+.15*Math.exp(-(((mt-.22)/.18)**2)))*g(0,mouthDist-.010,1,.017)+lip*p.lowerLip*.89*g(0,mouthDist+.013,1,.020)-.0025*g(0,mouthDist,1,.0048))
+   -.0028*g(u-p.mouthWidth,mouthDist,.021,.018));
  // Continuous sculpted nasal pyramid: narrower bridge, well-defined but
  // soft tip, alae and shallow undercut as a natural silhouette.
- const curvedBridge=p.noseShape==='aquiline'?.015*g(x,y-.000,noseWidth*.74,.065):p.noseShape==='broad'?.008*g(x,y-.013,noseWidth*.92,.080):0;
+ const curvedBridge=p.noseShape==='aquiline'?.010*g(x,y-.006,noseWidth*.76,.075):p.noseShape==='broad'?.008*g(x,y-.013,noseWidth*.94,.083):0;
  const tipWidth=noseWidth*(p.noseShape==='button'?1.15:p.noseShape==='upturned'?.88:p.noseShape==='aquiline'?.90:1);
- const bridgeX=Math.exp(-((x/(noseWidth*.77))**4)),bridgeY=Math.exp(-(((y-.028)/.105)**2));
- const shapedTip=p.noseTip*(look.nose==='button'?.84:1)*g(x,y-tipY,tipWidth,.039);
+ const bridgeWidth=noseWidth*(.67+.18*clamp((.08-y)/.16)),bridgeX=Math.exp(-((x/bridgeWidth)**2)),bridgeY=Math.exp(-(((y-.025)/.118)**2));
+ const shapedTip=p.noseTip*.88*(look.nose==='button'?.84:1)*g(x,y-tipY,tipWidth*.98,.046);
  Z+=mask*(p.noseBridge*bridgeX*bridgeY+curvedBridge+shapedTip
-   +p.ala*g(u-noseWidth*.82,y-tipY+.020,noseWidth*.50,.023)
-   -.008*g(u-noseWidth*.73,y-tipY+.038,.013,.010)
+   +p.ala*g(u-noseWidth*.82,y-tipY+.016,noseWidth*.54,.028)
+   -.006*g(u-noseWidth*.73,y-tipY+.039,.014,.012)
    +.008*g(x,y-tipY+.037,.019,.016)-.0045*g(u-noseWidth*1.33,y-tipY+.032,.016,.024));
  // Shape cheek and nostril planes continuously, with modest under-eye
  // and smile crease accents rather than a diffuse nose blob.

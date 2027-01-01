@@ -284,7 +284,7 @@ export function createCastleFireworksV4({
         const ready=built.ready?await built.ready:true;
         if(serial!==lobbySerial||!opened||menu.hidden)return;
         if(!ready){built.dispose?.();lobbyScene=null;drawLobbyFallback();return;}
-        const {createRooftopWalker}=await import("./lobby-walk.js?v=arrival-hotel-0051");
+        const {createRooftopWalker}=await import("./lobby-walk.js?v=premium-avatar-0053");
         if(serial!==lobbySerial||!opened||menu.hidden)return;
         lobbyWalker=createRooftopWalker({scene:built.scene,engine:built.engine,camera:built.camera||built.scene.activeCamera,canvas:lobbyCanvas,avatarFactory,
           appearance:typeof avatarAppearance==="function"?avatarAppearance():avatarAppearance,start:lobbyPosition,

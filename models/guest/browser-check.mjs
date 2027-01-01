@@ -69,20 +69,19 @@ try{
   if(!classic&&!fallback){
     if(!returning){
       assert.equal(await page.inputValue("#creator-skin"),"#f1c7a5");
-      assert.equal(await page.inputValue("#creator-earrings"),"none");
+      assert.equal(await page.locator("#creator-earrings").count(),0);
       if(mobile){
         await select("creator-gender","female");
-        assert.equal(await page.inputValue("#creator-hair-style"),"taper fade");
-        assert.equal(await page.inputValue("#creator-earrings"),"none");
+        assert.equal(await page.inputValue("#creator-hair-style"),"classic");
+        assert.equal(await page.locator("#creator-earrings").count(),0);
       }
       await click('[aria-label="Skin tone Chestnut"]');
       assert.equal(await page.inputValue("#creator-skin"),"#865238");
       await select("creator-build",mobile?"slim":"athletic");
     }
-    await click(".fitting-tabs button:nth-child(2)");
+    assert.equal(await page.getByRole("button",{name:"Features",exact:true}).count(),0);
     await select("creator-eyes","green");
-    await select("creator-nose","button");
-    await select("creator-brows","arched");
+    for(const k of ["nose","eyeShape","eyeSize","brows","freckles","earrings"])assert.equal(await page.locator("#creator-"+k).count(),0);
     await shot("features");
     await select("studio-motion","Wave");
     await page.waitForFunction(()=>BABYLON.EngineStore.Instances.some(e=>e.scenes.some(s=>
@@ -96,7 +95,7 @@ try{
     assert.equal(await page.getAttribute("#turn-preview","aria-pressed"),"true");
     await click("#turn-preview");
     if(returning){
-      await click(".fitting-tabs button:nth-child(3)");
+      await page.getByRole("button",{name:"Wardrobe",exact:true}).click();
       await select("wear-glasses","round");
       await select("wear-hat","navy cap");
       await shot("wardrobe");

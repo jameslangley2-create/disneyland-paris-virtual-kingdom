@@ -4,13 +4,16 @@
 // The native gzip path is optional and bounded, so an older browser or
 // slow connection uses the closed authored procedural fallback.
 const loaders=Object.freeze({
- classic:{desktop:()=>import('./portrait-baked-assets/classic-desktop.js?v=1'),compact:()=>import('./portrait-baked-assets/classic-compact.js?v=1')},
- curly:{desktop:()=>import('./portrait-baked-assets/curly-desktop.js?v=1'),compact:()=>import('./portrait-baked-assets/curly-compact.js?v=1')},
- long:{desktop:()=>import('./portrait-baked-assets/long-desktop.js?v=1'),compact:()=>import('./portrait-baked-assets/long-compact.js?v=1')},
- 'layered waves':{desktop:()=>import('./portrait-baked-assets/layered-waves-desktop.js?v=1'),compact:()=>import('./portrait-baked-assets/layered-waves-compact.js?v=1')},
- 'long curls':{desktop:()=>import('./portrait-baked-assets/long-curls-desktop.js?v=1'),compact:()=>import('./portrait-baked-assets/long-curls-compact.js?v=1')},
- bob:{desktop:()=>import('./portrait-baked-assets/bob-desktop.js?v=1'),compact:()=>import('./portrait-baked-assets/bob-compact.js?v=1')},
- 'curly bob':{desktop:()=>import('./portrait-baked-assets/curly-bob-desktop.js?v=1'),compact:()=>import('./portrait-baked-assets/curly-bob-compact.js?v=1')}
+ classic:{desktop:()=>import('./portrait-baked-assets/classic-desktop.js?v=premium-avatar-0053'),compact:()=>import('./portrait-baked-assets/classic-compact.js?v=premium-avatar-0053')},
+ curly:{desktop:()=>import('./portrait-baked-assets/curly-desktop.js?v=premium-avatar-0053'),compact:()=>import('./portrait-baked-assets/curly-compact.js?v=premium-avatar-0053')},
+ long:{desktop:()=>import('./portrait-baked-assets/long-desktop.js?v=premium-avatar-0053'),compact:()=>import('./portrait-baked-assets/long-compact.js?v=premium-avatar-0053')},
+ 'layered waves':{desktop:()=>import('./portrait-baked-assets/layered-waves-desktop.js?v=premium-avatar-0053'),compact:()=>import('./portrait-baked-assets/layered-waves-compact.js?v=premium-avatar-0053')},
+ 'long curls':{desktop:()=>import('./portrait-baked-assets/long-curls-desktop.js?v=premium-avatar-0053'),compact:()=>import('./portrait-baked-assets/long-curls-compact.js?v=premium-avatar-0053')},
+ bob:{desktop:()=>import('./portrait-baked-assets/bob-desktop.js?v=premium-avatar-0053'),compact:()=>import('./portrait-baked-assets/bob-compact.js?v=premium-avatar-0053')},
+ 'curly bob':{desktop:()=>import('./portrait-baked-assets/curly-bob-desktop.js?v=premium-avatar-0053'),compact:()=>import('./portrait-baked-assets/curly-bob-compact.js?v=premium-avatar-0053')},
+ 'taper fade':{desktop:()=>import('./portrait-baked-assets/taper-fade-desktop.js?v=premium-avatar-0053'),compact:()=>import('./portrait-baked-assets/taper-fade-compact.js?v=premium-avatar-0053')},
+ 'textured crop':{desktop:()=>import('./portrait-baked-assets/textured-crop-desktop.js?v=premium-avatar-0053'),compact:()=>import('./portrait-baked-assets/textured-crop-compact.js?v=premium-avatar-0053')},
+ 'slick back':{desktop:()=>import('./portrait-baked-assets/slick-back-desktop.js?v=premium-avatar-0053'),compact:()=>import('./portrait-baked-assets/slick-back-compact.js?v=premium-avatar-0053')}
 });
 const cache=new Map(),rawAssets=new Map(),pending=new Map();
 async function prime(style,mode,load){
