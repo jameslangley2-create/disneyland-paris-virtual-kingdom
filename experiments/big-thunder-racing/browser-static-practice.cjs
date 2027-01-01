@@ -1,11 +1,11 @@
 // Static Pages-like server: no /race endpoints. The exact distributable
 // private page uses the shared local simulation. No production traffic.
 const fs=require('fs'),path=require('path'),http=require('http'),assert=require('node:assert/strict');const {chromium}=require('playwright');
-const root=path.resolve(__dirname,'../..'),prefix='/experiments/big-thunder-racing/',out=path.resolve(process.env.QA_ARTIFACT_DIR||'qa-thunder-static');
+const root=path.resolve(process.env.QA_ROOT_DIR||path.resolve(__dirname,'../..')),prefix='/experiments/big-thunder-racing/',out=path.resolve(process.env.QA_ARTIFACT_DIR||'qa-thunder-static');
 fs.mkdirSync(out,{recursive:true});const assets=fs.readFileSync(process.env.BABYLON_JS);
 const types={'.js':'text/javascript','.mjs':'text/javascript','.html':'text/html','.css':'text/css','.glb':'model/gltf-binary','.json':'application/json','.png':'image/png','.webp':'image/webp','.svg':'image/svg+xml'};
 const apiCalls=[];const server=http.createServer((req,res)=>{const u=new URL(req.url,'http://localhost');if(u.pathname.startsWith('/race/')){apiCalls.push(u.pathname);return res.writeHead(404).end();}let file=path.resolve(root,'.'+u.pathname);if(u.pathname.endsWith('/'))file=path.join(file,'index.html');if(!file.startsWith(root+path.sep)||!fs.existsSync(file))return res.writeHead(404).end();res.writeHead(200,{'Content-Type':types[path.extname(file)]||'application/octet-stream'});fs.createReadStream(file).pipe(res);});
-(async()=>{let browser;try{
+(async()=>{let browser;try{console.log('Static preview root',root);
  await new Promise(r=>server.listen(0,'127.0.0.1',r));const url='http://127.0.0.1:'+server.address().port;
  browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE,headless:true,args:['--no-sandbox','--disable-dev-shm-usage','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
  const ctx=await browser.newContext({viewport:{width:390,height:844},deviceScaleFactor:1,isMobile:true,hasTouch:true}),page=await ctx.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('crash',()=>errors.push('page crash'));
