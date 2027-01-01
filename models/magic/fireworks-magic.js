@@ -29,10 +29,18 @@ export function buildFireworksMagicEffect(B,scene,{seed='preview',compact=false,
  const sparkleMats=colours.map((c,i)=>mat('spark-'+i,c)),gold=mat('mickey-gold','#ffdc7c'),halo=mat('mickey-halo','#ffc969',.27),outline=mat('mickey-star-outline','#fff3c7');
  const rng=random(hash(seed)),particleCount=reduced?10:compact?22:38,ringDetail=reduced?0:compact?12:22,stars=[];
  for(let i=0;i<particleCount;i++){const m=createStar(B,scene,'fireworks-magic-star-'+i);m.parent=root;m.material=sparkleMats[i%sparkleMats.length];m.isPickable=false;m.billboardMode=B.Mesh.BILLBOARDMODE_ALL;stars.push({m,phase:rng(),spin:rng()*TAU,angle:rng()*TAU,speed:.6+rng()*.7,rad:.3+rng()*.85,side:i%2?1:-1,size:.045+rng()*.09});}
- const crowns=[{x:0,y:4.13,r:.66},{x:-.57,y:4.72,r:.38},{x:.57,y:4.72,r:.38}],discs=[];
+ const crowns=[{x:0,y:4.13,r:.66},{x:-.64,y:4.84,r:.38},{x:.64,y:4.84,r:.38}],discs=[];
  for(const [i,c] of crowns.entries()){
   for(const [type,r,material,z] of [['halo',c.r*1.16,halo,-.022],['face',c.r,gold,0]]){const m=B.MeshBuilder.CreateDisc('fireworks-magic-mickey-'+type+'-'+i,{radius:r,tessellation:compact?20:36,sideOrientation:B.Mesh.DOUBLESIDE},scene);m.parent=root;m.position.set(c.x,c.y,z);m.material=material;m.isPickable=false;discs.push({m,c});}
  }
+ // Dense glitter rims are one dynamic mesh, not hundreds of separate
+ // particles or a flat solid badge. This echoes the game's original
+ // Castle Fireworks Mickey finale while remaining transparent in daylight.
+ const rimCounts=reduced?[22,13,13]:compact?[48,27,27]:[72,41,41],rimPoints=[];
+ for(const [i,c] of crowns.entries())for(let n=0;n<rimCounts[i];n++)rimPoints.push({c,a:TAU*n/rimCounts[i]+(rng()-.5)*.035,jitter:(rng()-.5)*.048,phase:rng()*TAU,size:.018+rng()*.025,reach:reduced?0:(n%6===0?.08+rng()*.19:0)});
+ const rimPositions=new Float32Array(rimPoints.length*12),rimNormals=[],rimIndices=[];
+ for(let i=0;i<rimPoints.length;i++){for(let j=0;j<4;j++)rimNormals.push(0,0,1);const k=i*4;rimIndices.push(k,k+1,k+2,k,k+2,k+3);}
+ const rimMesh=new B.Mesh('fireworks-magic-mickey-glitter-rims',scene),rimData=new B.VertexData();Object.assign(rimData,{positions:rimPositions,normals:rimNormals,indices:rimIndices});rimData.applyToMesh(rimMesh,true);rimMesh.parent=root;rimMesh.material=outline;rimMesh.isPickable=false;rimMesh.alwaysSelectAsActiveMesh=true;rimMesh.setEnabled(false);
  const ring=[];for(let i=0;i<ringDetail;i++){const c=crowns[i%3],j=Math.floor(i/3),n=Math.ceil(ringDetail/3),theta=TAU*j/n+i%3*.28;const m=createStar(B,scene,'fireworks-magic-mickey-outline-star');m.parent=root;m.material=outline;m.isPickable=false;m.billboardMode=B.Mesh.BILLBOARDMODE_ALL;ring.push({m,c,theta});}
  // Avoid material/light allocations per frame. No mesh has any physical or
  // selection role, and the compact profile caps the number of spark meshes.
@@ -42,13 +50,19 @@ export function buildFireworksMagicEffect(B,scene,{seed='preview',compact=false,
    const x=s.side*.45*(1-path)+Math.cos(a)*s.rad*(arc*.90+burst*.78*f.burst),z=Math.sin(a)*s.rad*(arc*.56+burst*.63*f.burst),y=2.62+1.48*path+.68*arc+.28*Math.cos(a)*burst;
    s.m.position.set(x,y,z);s.m.rotation.z=s.spin+t*.56;s.m.scaling.setAll(s.size*(.7+.55*Math.sin(q*Math.PI)));s.m.visibility=clamp(fade);s.m.setEnabled(fade>.002);
   }
-  const grow=.55+.45*ease((t-2.25)/.82);gold.alpha=.92*f.mickey;halo.alpha=.22*f.mickey;outline.alpha=.95*f.mickey;
+  const grow=.55+.45*ease((t-2.25)/.82);gold.alpha=.085*f.mickey;halo.alpha=.075*f.mickey;outline.alpha=.98*f.mickey;
   for(const d of discs){d.m.position.x=d.c.x*grow;d.m.position.y=4.13+(d.c.y-4.13)*grow;d.m.scaling.setAll(grow);d.m.setEnabled(f.mickey>.003);}
+  const rimVisible=f.mickey>.003;rimMesh.setEnabled(rimVisible);
+  if(rimVisible){const age=Math.max(0,t-2.25),drift=reduced?0:ease(age/.85),fall=reduced?0:Math.max(0,age-.75)*.045;
+   for(let i=0;i<rimPoints.length;i++){const p=rimPoints[i],r=p.c.r*grow+p.jitter+p.reach*drift,x=p.c.x*grow+Math.cos(p.a)*r,y=4.13+(p.c.y-4.13)*grow+Math.sin(p.a)*r-fall,twinkle=reduced?.88:.58+.42*Math.sin(p.phase+t*16)**2,q=p.size*twinkle*grow,k=i*12,z=.027;
+    rimPositions[k]=x-q;rimPositions[k+1]=y;rimPositions[k+2]=z;rimPositions[k+3]=x;rimPositions[k+4]=y+q;rimPositions[k+5]=z;rimPositions[k+6]=x+q;rimPositions[k+7]=y;rimPositions[k+8]=z;rimPositions[k+9]=x;rimPositions[k+10]=y-q;rimPositions[k+11]=z;}
+   rimMesh.updateVerticesData(B.VertexBuffer.PositionKind,rimPositions,false);
+  }
   for(const s of ring){const a=s.theta+(reduced?0:t*.045),r=s.c.r*grow;const x=(s.c.x+Math.cos(a)*s.c.r)*grow,y=4.13+(s.c.y-4.13+Math.sin(a)*s.c.r)*grow;s.m.position.set(x,y,.012);s.m.scaling.setAll(.036+.012*Math.cos(a));s.m.rotation.z=a;s.m.setEnabled(f.mickey>.008);}
   root.setEnabled(!f.done);
  }
  function dispose(){if(disposed)return;disposed=true;root.dispose(false,false);for(const m of mats)m.dispose(false,false);}
- root.setEnabled(false);return {root,update,dispose,counts:{particles:stars.length,discs:discs.length,outline:ring.length,materials:mats.length}};
+ root.setEnabled(false);return {root,update,dispose,counts:{particles:stars.length,discs:discs.length,outline:ring.length,rimPoints:rimPoints.length,materials:mats.length}};
 }
 // Nearby event director: immutable server timestamps anchor elapsed time;
 // repeated polling never replays an event. A disappearing peer cannot leave
