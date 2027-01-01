@@ -431,9 +431,12 @@ class Body:
                 w,front,back,cy=interpolate(rows,z);co=cos(t);si=sin(t);w*=footScale;fr=(front if co>=0 else back)*footScale
                 # broad toe-box rather than ellipsoid shoe.
                 lx=(w+offset)*(1 if si>=0 else -1)*abs(si)**.85*(.90+.13*max(0,co)-.17*max(0,-co));ly=cy-(fr+offset)*co;angle=s*.105;x=cx+lx*cos(angle)-ly*sin(angle);y=lx*sin(angle)+ly*cos(angle)
-                return self.P(x,y,z)
+                # Low-top trail trainer: preserve the thick sole but expose
+                # a natural ankle instead of a high-top boot silhouette.
+                zz=z if z<=.075 else .075+(z-.075)*.82
+                return self.P(x,y,zz)
             bind='foot'+('.L' if s>0 else '.R')
-            skinA=self.P(cx,.005,.146);skinB=self.P(cx,.011,self.pantsBottom+.020)
+            skinA=self.P(cx,.005,.129);skinB=self.P(cx,.011,self.pantsBottom+.020)
             a.sweep('visible ankle skin',[skinA,skinA.lerp(skinB,.55),skinB],[(.034,.033),(.032,.032),(.035,.034)],self.skin,self.leg_weight,'skin',sides=a.seg(26,17),rows=a.seg(12,8))
             # A deliberately protected, watertight, explicitly triangulated
             # sole base. Decimating the previous merged sole/tread batch
@@ -452,7 +455,7 @@ class Body:
             a.mesh('solid continuous dark tread sole protected',verts,faces,self.outsoleBase,bind,'shoes')
             a.grid('sand sculpted midsole',a.seg(10,7),a.seg(56,34),lambda u,v:shoe(lerp(.032,.058,u),TAU*v,.0015),self.sole,bind,'shoes',loop=True)
             a.grid('original structured trainer upper mesh',a.seg(27,18),a.seg(56,34),lambda u,v:shoe(lerp(.058,.158,u),TAU*v),self.upper,bind,'shoes',loop=True)
-            for zz in (.033,.050,.061):
+            for zz in ((.033,.050,.061) if not a.mobile else (.050,)):
                 a.seam('layered sole seam',[shoe(zz,TAU*k/32,.0021) for k in range(33)],.0016,self.outsole if zz<.04 else self.upperLight,bind,'shoes')
             # Outsole tread lugs wrapped along sidewalls: chunky but smooth.
             for k in range(15 if not a.mobile else 0):
@@ -465,11 +468,19 @@ class Body:
             a.grid('cream toe guard panel',a.seg(10,7),a.seg(25,16),toe,self.upperLight,bind,'shoes')
             a.seam('stitched toe guard edge',[toe(.98,j/18) for j in range(19)],.0011,self.upperDark,bind,'shoes')
             for side in (-1,1):
-                poly=[shoe(.063,side*1.05,.003),shoe(.096,side*.99,.003),shoe(.114,side*1.35,.003),shoe(.105,side*1.80,.003),shoe(.084,side*2.40,.003),shoe(.060,side*2.26,.003),shoe(.073,side*1.75,.003)]
-                a.panel('stitch-bound angular side suede panel',poly,self.upperDark,bind,'shoes',.0018)
-                a.seam('small side panel outline',poly+[poly[0]],.00105,self.upperLight,bind,'shoes')
-                poly=[shoe(.061,side*1.16,.004),shoe(.077,side*1.32,.004),shoe(.105,side*1.58,.004),shoe(.099,side*1.78,.004),shoe(.076,side*1.68,.004)]
-                a.panel('contrasting side support overlay',poly,self.upperLight,bind,'shoes',.0015)
+                # Actual curved parametric suede patches hug the shoe upper.
+                # The previous flat nonplanar n-gons became jagged and lifted
+                # triangular plates after compact LOD reduction.
+                def sidepanel(u,v):
+                    theta=side*lerp(1.00,2.45,v);lo=.061+.010*sin(pi*v)+.003*cos(pi*v);hi=.087+.027*gauss(v,.34,.30)-.007*v
+                    return shoe(lerp(lo,hi,u),theta,.0022)
+                pp=a.grid('curved stitch-bound side suede panel',a.seg(12,8),a.seg(26,16),sidepanel,self.upperDark,bind,'shoes');a.solid(pp,.0012)
+                for u in (.02,.98):a.seam('fine curved side panel seam',[sidepanel(u,i/22) for i in range(23)],.00085,self.upperLight,bind,'shoes',rows=a.seg(38,25))
+                for v in (.01,.99):a.seam('side panel turned seam',[sidepanel(i/8,v) for i in range(9)],.0007,self.upperLight,bind,'shoes')
+                def support(u,v):
+                    theta=side*lerp(1.16,1.91,v);lo=.064+.009*sin(pi*v);hi=.081+.026*gauss(v,.64,.29);return shoe(lerp(lo,hi,u),theta,.0035)
+                sp=a.grid('curved diagonal contrasting support overlay',a.seg(10,7),a.seg(19,12),support,self.upperLight,bind,'shoes');a.solid(sp,.0010)
+                a.seam('support panel fine upper stitch',[support(.95,i/14) for i in range(15)],.00065,self.upperDark,bind,'shoes')
             def heel(u,v):
                 return shoe(lerp(.066,.134,u),lerp(2.25,4.03,v),.0035)
             a.grid('stitched rear heel counter',a.seg(15,10),a.seg(26,17),heel,self.upperDark,bind,'shoes')
