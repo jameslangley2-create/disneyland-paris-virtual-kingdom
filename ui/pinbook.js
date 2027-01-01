@@ -132,7 +132,7 @@ export function createPinbook({host,getState,getFavorites=()=>[],onToggleFavorit
    const items=node('main','pb-items');items.append(node('h2','pb-category-heading','Items'),node('p','pb-subtle','Your non-pin souvenirs are kept separately from the collection.'));
    const value=getKeyCount(),known=Number.isFinite(value)?Math.max(0,Math.floor(value)):keys;
    const key=node('article','pb-item-card'),keyIcon=icon('M36 45a22 22 0 1 1 0-44 22 22 0 0 1 0 44Zm16-6 37 37-11 11-11-11-8 8-12-12 8-8-14-14');key.append(keyIcon);
-   const kt=node('div','');kt.append(node('h3','','Castle Keys'),node('strong','',Number.isFinite(known)?String(known):keyLoading?'Checking…':'Not available'),node('p','','Earn one key each day from ranked Castle Fireworks, Photo Safari, Snow White and Small World. Save extra keys for future daily openings at the Pirates Treasure Room.'));
+   const kt=node('div','');kt.append(node('h3','','Castle Keys'),node('strong','',Number.isFinite(known)?String(known):keyLoading?'Checking…':'Not available'),node('p','','Earn one key each day from ranked Castle Fireworks, Photo Safari, Snow White and Small World. Open up to two different chests per UK day, one key each, at the Pirates Treasure Room; save spare keys for future visits.'));
    key.append(kt);items.append(key);
    const other=Array.isArray(state.inventoryItems)?state.inventoryItems:[];for(const it of other){const label=typeof it==='string'?it:typeof it?.name==='string'?it.name:typeof it?.id==='string'?it.id:null;if(!label)continue;const row=node('article','pb-item-card');row.append(node('span','pb-item-mark','✧'),node('div','',label.replace(/-/g,' ')));items.append(row);}
    root.append(items);host.replaceChildren(root);return;

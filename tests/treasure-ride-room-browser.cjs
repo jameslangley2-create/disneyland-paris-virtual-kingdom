@@ -8,7 +8,7 @@ const A='b8c20000-0000-4000-8000-000000000044',B1='b8c20000-0000-4000-8000-00000
 let db,serial=Promise.resolve(),saves=0,ageRide=null;
 const session={user:{id:A,email:'synthetic-local-only@example.test'},access_token:'local-test-session'};
 const sdk=`export function createClient(){return {auth:{getSession:async()=>({data:{session:${JSON.stringify(session)}}}),onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}})},rpc:async(name,args={})=>{const r=await fetch('/qa-rpc',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,args})});return r.json();}}}`;
-const whitelist={vk_ride_start:['p_ride_id'],vk_ride_complete:['p_ride_id','p_token'],vk_ride_abort:['p_ride_id','p_token'],vk_pirates_treasure_progress_v2:[],vk_pirates_treasure_open_v2:['p_chest'],vk_hidden_mickey_progress:[],vk_hidden_mickey_record:['p_target_id'],vk_pin_trade:['p_action','p_trade_id','p_player_id','p_revision','p_pins'],vk_social_chat:['p_text'],vk_fireworks_v7_progress:[],vk_get_profile:[],vk_save_profile:['p_avatar','p_displayed_pins','p_active_pin'],vk_social_room_sync:['p_stream','p_sequence','p_zone','p_position','p_yaw','p_wave'],vk_social_sync:['p_zone','p_position','p_yaw','p_wave'],vk_social_leave:[],vk_fireworks_progress:[],vk_social_friend:['p_player_id','p_action'],vk_social_peer_profile:['p_player_id'],vk_economy_action:['p_kind','p_id']};
+const whitelist={vk_ride_start:['p_ride_id'],vk_ride_complete:['p_ride_id','p_token'],vk_ride_abort:['p_ride_id','p_token'],vk_pirates_treasure_progress_v2:[],vk_pirates_treasure_open_v2:['p_chest'],vk_pirates_treasure_progress_v3:[],vk_pirates_treasure_open_v3:['p_chest','p_day'],vk_hidden_mickey_progress:[],vk_hidden_mickey_record:['p_target_id'],vk_pin_trade:['p_action','p_trade_id','p_player_id','p_revision','p_pins'],vk_social_chat:['p_text'],vk_fireworks_v7_progress:[],vk_get_profile:[],vk_save_profile:['p_avatar','p_displayed_pins','p_active_pin'],vk_social_room_sync:['p_stream','p_sequence','p_zone','p_position','p_yaw','p_wave'],vk_social_sync:['p_zone','p_position','p_yaw','p_wave'],vk_social_leave:[],vk_fireworks_progress:[],vk_social_friend:['p_player_id','p_action'],vk_social_peer_profile:['p_player_id'],vk_economy_action:['p_kind','p_id']};
 function flatten(v){return v&&typeof v==='object'&&!Array.isArray(v)?JSON.stringify(v):v;}
 const first=async (sql,args=[]) =>(await db.query(sql,args)).rows[0];
 async function rpc(fn,args=[]){return (await first('select public.'+fn+'('+args.map((_,i)=>'$'+(i+1)).join(',')+') as value',args.map(flatten))).value;}
@@ -63,7 +63,7 @@ const server=http.createServer(async(req,res)=>{
  // occurs upon the client requesting completion after the real ride engine.
  const place=async(x,z,alpha=Math.PI/2)=>page.evaluate(({x,z,alpha})=>{const q=__qaFace;q.releaseAllControls();q.state.gateOpened=true;q.world.player.position.set(x,0,z);q.world.camera.target.set(x,1.5,z);q.world.camera.alpha=alpha;q.world.camera.beta=1.36;q.world.camera.radius=8;},{x,z,alpha});
  const runFixture=fn=>{const work=serial.then(fn);serial=work.catch(()=>{});return work;};
- const read=()=>runFixture(()=>rpc('vk_pirates_treasure_progress_v2'));
+ const read=()=>runFixture(()=>rpc('vk_pirates_treasure_progress_v3'));
  const wallet=()=>runFixture(()=>rpc('vk_get_profile'));
  const before=await wallet();assert.equal((await read()).keys,0);
  if(process.env.QA_SMALL_WORLD_ONLY!=='1'){
@@ -172,11 +172,15 @@ const server=http.createServer(async(req,res)=>{
  const cameraAfter=await page.evaluate(()=>({alpha:__qaFace.world.camera.alpha,beta:__qaFace.world.camera.beta,reveal:__qaFace.world.pirates.revealCamera}));
  assert.equal(cameraAfter.reveal,null);assert(Math.abs(cameraAfter.alpha-cameraBefore.alpha)<.02);assert(Math.abs(cameraAfter.beta-cameraBefore.beta)<.02);
  console.log('PASS confirmed opening enters cinematic and restores prior camera after canonical receipt');
- const treasure=await read();assert.equal(treasure.keys,1);assert(treasure.openedToday);assert(treasure.opening);assert.equal(treasure.available,false);
+ const treasure=await read();assert.equal(treasure.keys,1);assert(treasure.openedToday);assert(treasure.opening);assert.equal(treasure.available,true);assert.equal(treasure.dailyOpeningsUsed,1);assert.equal(treasure.availableOpenings,1);
  await page.screenshot({path:path.join(artifacts,'treasure-chest-reveal-mobile.png'),timeout:120000});
- const reuse=await runFixture(()=>rpc('vk_pirates_treasure_open_v2',[1]));assert.equal(reuse.status,'already_opened');assert.deepEqual(reuse.reward,treasure.opening);assert.equal((await read()).keys,1);
+ const reuse=await runFixture(()=>rpc('vk_pirates_treasure_open_v3',[treasure.opening.chestNumber,treasure.day]));assert.equal(reuse.status,'already_opened');assert.deepEqual(reuse.reward,treasure.opening);assert.equal((await read()).keys,1);
+ await page.locator('.pirates-secondary').click();await place(665.6,-4.15);await page.locator('#pirates-action').waitFor({state:'visible'});await page.locator('#pirates-action').click();await page.locator('.pirates-primary').click();
+ await page.waitForFunction(()=>__qaFace.piratesUI?.progress?.dailyOpeningsUsed===2&&!__qaFace.piratesUI?.isBusy);
+ const twice=await read();assert.equal(twice.keys,0);assert.equal(twice.available,false);assert.equal(twice.openings.length,2);assert.notEqual(twice.openings[0].chestNumber,twice.openings[1].chestNumber);
+ assert.equal((await runFixture(()=>rpc('vk_pirates_treasure_open_v3',[5,twice.day]))).status,'daily_limit');
  await page.locator('.pirates-secondary').click();await place(660,12.45);await page.locator('#pirates-action').waitFor({state:'visible'});await page.locator('#pirates-action').click();await page.waitForFunction(()=>!__qaFace.world.pirates.inside);
- assert.equal(await page.evaluate(()=>__qaFace.world.pirates.model),null);assert.deepEqual(errors,[]);console.log('PASS actual chest offer and reveal, daily idempotency, spare key banked, compact room disposed');
+ assert.equal(await page.evaluate(()=>__qaFace.world.pirates.model),null);assert.deepEqual(errors,[]);console.log('PASS actual chest offer and reveal, daily idempotency, two distinct openings, compact room disposed');
  await context.close();
  }finally{await browser?.close();server.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;server.close();});

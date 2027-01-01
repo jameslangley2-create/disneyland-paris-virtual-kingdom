@@ -25,7 +25,7 @@ assert.equal(await disabled.login('nobody@example.invalid','12345678'),null);
 assert.equal(await disabled.signOut(),false);
 const makeSession=id=>({user:{id},access_token:'mock session'});
 const empty=()=>({avatar:null,coins:250,pins:[],displayedPins:[],activePin:null,ownedItems:[],discoveries:[],meetGreetings:[],version:1});
-let session=null,callback=null,actions=[],rpcCalls=[],profile=empty(),defer=null,signInFailure=false,fireProgress={best:36000,hasPlayed:true,shows:8,goldShows:6,keys:1,chestsOpened:1,pins:[],perfectStreak:4,championHatOwned:false,keyEarnedToday:false,nextKeyAt:'2026-12-31T00:00:00Z'},fireResult=null,pirateProgress={day:'2026-12-30',nextAt:'2026-12-31T00:00:00Z',keys:1,openedToday:false,available:true,opening:null},pirateResult=null;
+let session=null,callback=null,actions=[],rpcCalls=[],profile=empty(),defer=null,signInFailure=false,fireProgress={best:36000,hasPlayed:true,shows:8,goldShows:6,keys:1,chestsOpened:1,pins:[],perfectStreak:4,championHatOwned:false,keyEarnedToday:false,nextKeyAt:'2026-12-31T00:00:00Z'},fireResult=null,pirateProgress={day:'2026-12-30',nextAt:'2026-12-31T00:00:00Z',keys:2,openedToday:false,available:true,opening:null,openings:[],dailyOpenLimit:2,dailyOpeningsUsed:0,dailyOpeningsRemaining:2,availableOpenings:2},pirateResult=null;
 let rideStartResult=null,rideCompleteResult=null,rideAbortResult=null;
 const client={
  auth:{
@@ -43,8 +43,8 @@ const client={
    if(name==='vk_ride_start')return {data:rideStartResult};
    if(name==='vk_ride_complete')return {data:rideCompleteResult};
    if(name==='vk_ride_abort')return {data:rideAbortResult};
-   if(name==='vk_pirates_treasure_progress_v2')return {data:pirateProgress};
-   if(name==='vk_pirates_treasure_open_v2')return {data:pirateResult};
+   if(name==='vk_pirates_treasure_progress_v3')return {data:pirateProgress};
+   if(name==='vk_pirates_treasure_open_v3')return {data:pirateResult};
    if(name==='vk_fireworks_progress')return {data:fireProgress};
    if(name==='vk_fireworks_complete')return {data:fireResult};
    if(name==='vk_get_profile')return {data:{...profile,unexpected_secret:'never forward'}};
@@ -77,17 +77,27 @@ profile={...profile,ownedItems:['wear:fireworks-champion-hat'],version:profile.v
 fireResult={...fireResult,profile,score:36000,tier:'gold',coinsAwarded:100,keyAwarded:true,championHatAwarded:true,progress:{...fireProgress,perfectStreak:5,championHatOwned:true}};
 const champion=await controller.fireworksComplete(token,[]);assert(champion.championHatAwarded);assert.equal(champion.progress.perfectStreak,5);assert(champion.progress.championHatOwned);assert(champion.profile.ownedItems.includes('wear:fireworks-champion-hat'));
 fireProgress={...fireProgress,perfectStreak:6};await assert.rejects(controller.fireworksProgress(),/online_request_failed/);
-assert.equal((await controller.piratesTreasureProgress()).keys,1);
-await assert.rejects(controller.piratesTreasureOpen(6),/invalid_pirate_chest/);
+assert.equal((await controller.piratesTreasureProgress()).availableOpenings,2);
+const treasureDay=pirateProgress.day;
+await assert.rejects(controller.piratesTreasureOpen(6,treasureDay),/invalid_pirate_chest/);
+await assert.rejects(controller.piratesTreasureOpen(3,'wrong'),/invalid_pirate_chest/);
 const treasureReward={chestNumber:3,kind:'rare',coins:250,pinId:'castle-pin',wearId:null};
-pirateProgress={...pirateProgress,keys:0,openedToday:true,available:false,opening:treasureReward};
+pirateProgress={...pirateProgress,keys:1,openedToday:true,available:true,opening:treasureReward,openings:[treasureReward],dailyOpeningsUsed:1,dailyOpeningsRemaining:1,availableOpenings:1};
 profile={...profile,coins:profile.coins+250,pins:['castle-pin'],version:profile.version+1};
-pirateResult={status:'opened',profile,progress:pirateProgress,reward:treasureReward};
-assert.equal((await controller.piratesTreasureOpen(3)).reward.pinId,'castle-pin');
-assert.deepEqual(rpcCalls.at(-1),{name:'vk_pirates_treasure_open_v2',args:{p_chest:3}});
-pirateResult={...pirateResult,status:'already_opened'};assert.equal((await controller.piratesTreasureOpen(4)).reward.chestNumber,3);
+pirateResult={status:'opened',profile,progress:pirateProgress,reward:treasureReward,receiptDay:treasureDay};
+assert.equal((await controller.piratesTreasureOpen(3,treasureDay)).reward.pinId,'castle-pin');
+assert.deepEqual(rpcCalls.at(-1),{name:'vk_pirates_treasure_open_v3',args:{p_chest:3,p_day:treasureDay}});
+const secondReward={chestNumber:4,kind:'normal',coins:100,pinId:null,wearId:null};
+pirateProgress={...pirateProgress,keys:0,available:false,opening:secondReward,openings:[treasureReward,secondReward],dailyOpeningsUsed:2,dailyOpeningsRemaining:0,availableOpenings:0};
+pirateResult={...pirateResult,status:'already_opened',progress:pirateProgress};
+assert.equal((await controller.piratesTreasureOpen(3,treasureDay)).reward.chestNumber,3);
+await assert.rejects(controller.piratesTreasureOpen(4,treasureDay),/online_request_failed/);
+pirateResult={...pirateResult,status:'daily_limit',receiptDay:null,reward:null};assert.equal((await controller.piratesTreasureOpen(5,treasureDay)).status,'daily_limit');
+pirateProgress={...pirateProgress,day:'2026-12-31',nextAt:'2027-01-01T00:00:00Z',keys:2,openedToday:false,opening:null,available:true,openings:[],dailyOpeningsUsed:0,dailyOpeningsRemaining:2,availableOpenings:2};
+pirateResult={...pirateResult,progress:pirateProgress,status:'already_opened',reward:treasureReward,receiptDay:treasureDay};
+assert.equal((await controller.piratesTreasureOpen(3,treasureDay)).receiptDay,treasureDay);
 pirateResult={...pirateResult,reward:{...treasureReward,pinId:'alpha-tester-pin'}};
-await assert.rejects(controller.piratesTreasureOpen(4),/online_request_failed/);
+await assert.rejects(controller.piratesTreasureOpen(3,treasureDay),/online_request_failed/);
 const fav=await controller.saveFavoritePins(['castle-pin']);assert.equal(fav.status,'saved');assert.deepEqual(fav.profile.favoritePins,['castle-pin']);assert.deepEqual(rpcCalls.at(-1),{name:'vk_set_favorite_pins',args:{p_pin_ids:['castle-pin']}});assert(!('unexpected_private'in fav));assert.equal((await controller.saveFavoritePins(['unowned'])).status,'unowned');await assert.rejects(controller.saveFavoritePins(['castle-pin','castle-pin']),/invalid_favorite_pins/);await assert.rejects(controller.saveFavoritePins(['a','b','c','d','e','f']),/invalid_favorite_pins/);assert.deepEqual((await controller.saveFavoritePins([])).profile.favoritePins,[]);assert.deepEqual((await controller.loadProfile()).favoritePins,[]);
 // Distinct explicit offer list: no old display fallback, strict server
 // result validation and the same serialized account RPC path.

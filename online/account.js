@@ -2,7 +2,7 @@ import {createFireworksMagicTransport} from "./fireworks-magic-transport.js?v=ma
 import {normalizeHiddenMickeyReply,validHiddenMickeyId} from '../models/hidden-mickey/protocol.js?v=1';
 import {createFireworksV7Transport} from "./fireworks-v7-transport.js?v=magic1";
 import {createFireworksV6Transport} from "./fireworks-v6-transport.js?v=remixed-0036";
-import {normalizePiratesTreasureProgress,normalizePiratesTreasureOpening,validPiratesChest} from "../models/pirates-treasure/protocol.js?v=treasure-hunt1";
+import {normalizePiratesTreasureProgress,normalizePiratesTreasureOpening,validPiratesChest} from "../models/pirates-treasure/protocol.js?v=two-chests1";
 // Account UI and authenticated API adapter. This module never reads or writes
 // the guest profile, invents currency, or imports local guest progress.
 import {onlineConfig,validateOnlineConfig} from './config.js?v=social-profile1';
@@ -379,18 +379,21 @@ export function createAccountController({
  }
  function piratesTreasureProgress(){
   if(!profile)return Promise.reject(Error("profile_required"));
-  return rpc("vk_pirates_treasure_progress_v2",{},data=>normalizePiratesTreasureProgress(unwrapRide(data)));
+  return rpc("vk_pirates_treasure_progress_v3",{},data=>{const progress=normalizePiratesTreasureProgress(unwrapRide(data));if(progress.dailyOpenLimit!==2)throw Error("invalid_pirate_progress");return progress;});
  }
- function piratesTreasureOpen(chest){
-  if(!profile||!validPiratesChest(chest))return Promise.reject(Error("invalid_pirate_chest"));
-  return rpc("vk_pirates_treasure_open_v2",{p_chest:chest},data=>{
+ function piratesTreasureOpen(chest,day){
+  if(!profile||!validPiratesChest(chest)||typeof day!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(day))return Promise.reject(Error("invalid_pirate_chest"));
+  return rpc("vk_pirates_treasure_open_v3",{p_chest:chest,p_day:day},data=>{
    const a=unwrapRide(data);
-   if(!a||!["opened","already_opened","no_key","invalid"].includes(a.status))throw Error("invalid_pirate_open");
+   if(!a||!["opened","already_opened","no_key","daily_limit","day_changed","invalid"].includes(a.status))throw Error("invalid_pirate_open");
    const progress=normalizePiratesTreasureProgress(a.progress),reward=normalizePiratesTreasureOpening(a.reward);
+   if(progress.dailyOpenLimit!==2)throw Error("invalid_pirate_progress");
    if(["opened","already_opened"].includes(a.status)){
-    if(!reward||JSON.stringify(reward)!==JSON.stringify(progress.opening)||!progress.openedToday||a.status==="opened"&&reward.chestNumber!==chest)throw Error("invalid_pirate_receipt");
-   }else if(reward!==null)throw Error("invalid_pirate_receipt");
-   return {status:a.status,reward,progress,profile:checkedProfile(a.profile)};
+    if(!reward||reward.chestNumber!==chest||a.receiptDay!==day||day>progress.day||
+     (a.status==="opened"&&day!==progress.day)||
+     (day===progress.day&&!progress.openings.some(r=>JSON.stringify(r)===JSON.stringify(reward))))throw Error("invalid_pirate_receipt");
+   }else if(reward!==null||a.receiptDay!==null)throw Error("invalid_pirate_receipt");
+   return {status:a.status,reward,receiptDay:a.receiptDay,progress,profile:checkedProfile(a.profile)};
   });
  }
  function jungleStart(){

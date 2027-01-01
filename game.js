@@ -62,7 +62,7 @@ import {buildParisCastle} from "./models/castle/castle.js?v=dragon-grotto1";
 import {buildFantasylandForecourt} from "./models/fantasyland/forecourt.js?v=garden-rail-combined1";
 import {buildPiratesTreasureRoom,buildPiratesPortal} from "./models/pirates-treasure/room.js?v=roof-portals1";
 import {piratesRoom,piratesSpawn,piratesExit,piratesReturn,piratesChests,nearPiratesPortal,nearPiratesExit,piratesRoomBlocks,nearestPiratesChest,piratesCameraRadius,drawPiratesMap} from "./models/pirates-treasure/layout.js?v=roof-portals1";
-import {createPiratesTreasureUI} from "./ui/pirates-treasure.js?v=chest-reveal1";
+import {createPiratesTreasureUI} from "./ui/pirates-treasure.js?v=two-chests1";
 import {pirateHatThumb} from "./models/guest/pirate-treasure-hat-art.js?v=1";
 import {fantasylandBounds,snowWhiteBuilding,snowWhiteEntrance,snowWhiteReturn,nearSnowWhiteEntrance,fantasylandBlocks,fantasylandCameraRadius,castlePassageCameraRadius,fantasylandBuildings,fantasylandBeds,fantasylandGardenBeds,fantasylandBenches,fantasylandCarousel} from "./models/fantasyland/layout.js?v=garden-rail-combined1";
 import {createSnowWhiteRideAsync} from "./models/snow-white/ride.js?v=overnight5";
@@ -109,8 +109,8 @@ import {room as lobbyRoom,roomSpawn,lobbyReturn,lobbyEntry,lobbyBlocks,lobbyEntr
 import { finishEsplanade } from "./esplanade-materials.js?v=iosfront1";
 import {getLanyardVisible,setLanyardVisible} from "./models/guest/rigged/actor.js?v=1";
 import {createExplorer,prepareClassic} from "./avatar.js?v=magic-authentic1";
-import {parkNews,recentParkNews,phoebeReleaseDialogue} from "./models/esplanade/park-news.js?v=pins0062";
-import {pavilionClock,newsPoster,standards} from "./models/esplanade/details.js?v=pins0062";
+import {parkNews,recentParkNews,phoebeReleaseDialogue} from "./models/esplanade/park-news.js?v=chests0063";
+import {pavilionClock,newsPoster,standards} from "./models/esplanade/details.js?v=chests0063";
 import {amongFlowers} from "./models/esplanade/court.js";
 import {buildAdvertisingBoards,advertisingBlocks,advertisingCameraRadius} from "./models/esplanade/advertising.js?v=roof-portals1";
 import {buildFountain,fountainRadius} from "./models/esplanade/fontaine.js?v=arrival-hotel-0051";
@@ -133,7 +133,7 @@ import {renderCaseysMenu,purchaseGuestHotDog,createCaseysEating} from "./models/
 import {caseysPin,caseysAttendant,purchaseCaseysPin} from "./models/caseys/attendant.js?v=caseysfood1";
 import {createWorldMusic,inMusicArea} from "./audio/room-music.js?v=station-immersion1";
 import {onlineConfig} from "./online/config.js?v=social-profile1";
-import {createAccountController} from "./online/account.js?v=magic-authentic1";
+import {createAccountController} from "./online/account.js?v=two-chests1";
 import {settleRideReceipt} from "./online/ride-reward-client.js?v=1";
 import {localGuestPreviewAllowed,canEnterPark,entryGateView} from "./online/entry-gate.js?v=1";
 import {createSocialPresence,socialZone} from "./online/social-presence.js?v=magic-authentic1";
@@ -156,7 +156,7 @@ import {activePinIds,isRetiredPin} from "./models/pins/buyable-collection.js?v=p
 import {pinById,pinArtwork} from "./models/pins/catalogue.js?v=magic-authentic1";
 import {createLanyardEditor} from "./ui/lanyard-editor.js?v=magic-authentic1";
 import {normalizeLanyard,tradeOfferPin} from "./models/pins/lanyard-selection.js?v=magic-authentic1";
-import {createPinbook} from "./ui/pinbook.js?v=magic-authentic1";
+import {createPinbook} from "./ui/pinbook.js?v=two-chests1";
 import {normalizeProfile,applyAccountEconomy,createOperationQueue} from "./online/progress.js?v=magic-authentic1";
 import {createMeetGreets,greetingIds} from "./models/meet-greets/meet-greets.js?v=neckseams1";
 import {meetHandlers,meetQueues} from "./models/meet-greets/queues.js?v=parismeets1";
@@ -2050,8 +2050,8 @@ function ensurePiratesUI(){
  if(piratesUI)return piratesUI;
  piratesUI=createPiratesTreasureUI({host:el("game-shell"),
    onRead:()=>onlineMode?onlineCall(()=>account.piratesTreasureProgress()):Promise.resolve({keys:0,openedToday:false,available:false,opening:null,nextAt:null}),
-   onOpen:async id=>{
-     const r=await onlineCall(()=>account.piratesTreasureOpen(id));
+   onOpen:async (id,day)=>{
+     const r=await onlineCall(()=>account.piratesTreasureOpen(id,day));
      if(!r?.profile)throw Error("Treasure service unavailable");
      if(!acceptProfile(r.profile)){const latest=await onlineCall(()=>account.loadProfile());if(!acceptProfile(latest))throw Error("Profile sync unavailable");}
      accountFireworksProgress=null;return r;
@@ -2113,7 +2113,7 @@ function togglePiratesRoom(){
    fantasylandTwilight?.set(false);suspendGalleryPortal(room);room.inside=true;room.model.enable(true);world.scene.fogMode=BABYLON.Scene.FOGMODE_NONE;multiplayer?.update({visible:false});
    p.set(piratesSpawn.x,0,piratesSpawn.z);world.player.rotation.y=Math.PI;
    c.alpha=Math.PI/2;c.beta=1.35;c.lowerRadiusLimit=1.2;c.upperRadiusLimit=10;c.lowerBetaLimit=.85;c.upperBetaLimit=1.50;room.desiredRadius=7.8;c.radius=piratesCameraRadius(p.x,p.z,c.alpha,c.beta,7.8);room.lastCameraRadius=c.radius;
-   ensurePiratesUI().enter();showToast("Choose one of five chests. One opening each day; spare keys are banked.");
+   ensurePiratesUI().enter();showToast("Choose up to two different chests each UK day. One key each; spare keys are banked.");
  }else{
    if(!atRoomExit("pirates-treasure-room")||piratesUI?.isBusy||!piratesUI?.exit())return;
    room.inside=false;room.model.enable(false);
@@ -3099,7 +3099,7 @@ const phoebeDialogue=Object.freeze({
   treasureLabel:"How do I find pirate treasure?",
   prizesLabel:"What can I win?",
   treasure:"Ooh, treasure! You can earn up to four Castle Keys each UK day: score 4,660 in ranked Fireworks, finish a ranked Photo Safari, and ride Snow White and Small World all the way through. Your keys go in Pinbook · Items. The pirate doorway is now upstairs in the castle gallery, beside the Fireworks stairs. Jungle Cruise is on the other side!",
-  prizes:"Pick any of the five chests! You can open one each UK day, and your spare keys stay yours. Normal: 100 coins. Rare: 250 coins and an unowned pin if available, including five exclusive classic short-film designs. Ultra rare: the Pirate Treasure Hat! Already got it? You get the rare prize instead. Good luck!",
+  prizes:"Pick any two different chests each UK day! Use one key for each chest, and your spare keys stay yours. Normal: 100 coins. Rare: 250 coins and an unowned pin if available, including five exclusive classic short-film designs. Ultra rare: the Pirate Treasure Hat! Already got it? You get the rare prize instead. Good luck!",
   hunt:"Fancy a little challenge? There are twenty Hidden Mickeys tucked away around the park. Open your camera, spot a Mickey and line it up in the viewfinder before pressing the shutter! Photograph ten different Mickeys to unlock Barnyard Concert, and find all twenty for Steamboat Willie. Your photo journal will keep track of them.",
   park:"You’re in the Esplanade! There’s a lovely little pin stall by the fountain. Follow the promenade to the park gates, then Main Street takes you right up to the castle."
 });

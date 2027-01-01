@@ -59,3 +59,10 @@ whose coordinates are client reported and bounds validated. This is not
 server-authoritative movement or cryptographic proof of taking a photograph.
 The actual mobile client camera/hit-testing and real production rollout
 remain separate release validation.
+
+## Two daily chest openings (V3, migration 20270101230249)
+A registered guest can open up to two **different** physical chests per UK calendar day, spending exactly one banked key each. The four daily key sources, existing bank balances, historical payouts and normal/rare/ultra odds (80/18/2) are unchanged. The old ledger row becomes slot 1, and a smallint slot constraint (1–2) plus unique (user_id, opening_day, chest_number) independently limits spend. The authenticated opening function first locks the canonical profile, then checks the receipt and allowance, then updates the appropriate locked key counter, profile and receipt in a single transaction.
+
+Use vk_pirates_treasure_progress_v3() for UI, and vk_pirates_treasure_open_v3(p_chest, p_day) with the London day returned by progress. Keep the same chest and day on an uncertain response; a committed receipt replays without spending again, including after midnight. A stale day without a stored receipt returns day_changed (no debit). The progress payload contains the two ordered receipts, daily slots used/remaining, and the currently affordable count (availableOpenings). V1/V2 endpoints and historical ride/Safari payloads remain one-opening compatible; those clients cannot accidentally spend a second key. The live UI freshly queries V3 on room entry and Pinbook load. No direct private-table access is granted.
+
+Deploy the migration before its compatible new frontend. Do not drop slot 2 receipts if rolling back the UI: older clients still work against the additive database change. No production test writes are needed: the local SQL fixture applies all migrations, including the current Fireworks Magic migration, and verifies both key banks, two receipts, concurrency, UK DST, stale-day and retry behavior, old-client handling, and grants.
