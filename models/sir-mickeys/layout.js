@@ -8,9 +8,9 @@ export const sirMickeysRoom=Object.freeze({x:920,z:0,halfW:13,halfD:12.5,height:
 export const sirMickeysSpawn=Object.freeze({x:920,z:6.8});
 export const sirMickeysAttendant=Object.freeze({id:'sir-mickeys-clerk',name:'Léon',role:"Sir Mickey’s Boutique · Royal Tailor",x:920,z:-8.65,yaw:0,r:.42,range:5.0,inside:true,sirMickeys:true,shopkeeper:true,
  look:{gender:'male',skin:'#bc8662',hair:'#493026',hairStyle:'side part',eyes:'brown',outfitStyle:'fantasy tailor doublet',outfit:'#426747',bottoms:'fantasy russet trousers',trousers:'#885945',shoes:'boots',hat:'fantasy feather cap'},
- greeting:'Welcome to Sir Mickey’s Boutique! Here you’ll find clothing worthy of the most wonderful storybooks in Fantasyland.',
- directions:'Explore our royal, knightly, magical and fairy-tale collections. Each garment can be bought and worn separately.',
- moreLabel:'Browse Shop',more:'Discover our finest embroidered costumes and accessories.'});
+ greeting:'Welcome to Sir Mickey’s Boutique! Here you’ll find clothing worthy of the most wonderful storybooks in Fantasyland, and our Medieval Magic Mickey Knight pin.',
+ directions:'Explore our royal, knightly, magical and fairy-tale collections. Each garment can be bought and worn separately. Browse our Pins tab for Mickey Knight, 200 Park Coins.',
+ moreLabel:'Browse Shop',more:'Discover our finest embroidered costumes, accessories and collectible enamel pin.'});
 export const sirMickeysFixtures=Object.freeze([
  {id:'counter',x:0,z:-7.1,halfW:4.25,halfD:.78},
  {id:'royal-display',x:-8.0,z:-5.4,halfW:2.0,halfD:1.1},
