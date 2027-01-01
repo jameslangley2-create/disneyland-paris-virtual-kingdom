@@ -11,7 +11,7 @@ const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=
 const bad=(code,msg)=>Object.assign(Error(msg),{code});
 const codeOf=s=>String(s??'').trim().toUpperCase().replace(/[^A-Z0-9-]/g,'').slice(0,16);
 const text=s=>String(s??'').replace(/[\x00-\x1f\x7f<>]/g,'').trim().slice(0,18);
-const castNames=['Prospector Joe','Casey','Arthur','Léon','Phoebe','Conductor','Esmeralda'];
+const castNames=['Casey','Arthur','Léon','Phoebe','Conductor','Esmeralda'];
 const colours=['#7f573b','#e4b994','#c89f7e','#9a654e','#f1c7a5'];
 function appearance(a,index){
  const out={gender:'male',face:'oval',skin:colours[index%colours.length],hair:'#503a32',hairStyle:'classic',eyes:'hazel',outfit:'#385b78',outfitStyle:'varsity',trousers:'#303b4a',hat:'none',glasses:'none',beard:'none',bottoms:'jeans',shoes:'trainers'};
@@ -70,7 +70,7 @@ export async function createThunderServer({babylonFile=process.env.BABYLON_JS,po
      const id='r-'+randomBytes(6).toString('hex'),key=token();
      if(!addRacer(r.race,{id,name,appearance:appearance(a.appearance,r.race.racers.length)}))throw bad(409,'Room is full');
      const s={id,seen:Date.now(),rate:[]};r.players.set(key,s);if(!r.host)r.host=id;
-     if(mode==='practice')for(let j=0;j<3;j++)addRacer(r.race,{id:'cast-'+j,name:castNames[j],cast:true,appearance:appearance({outfit:['#9b4738','#527158','#ad8042'][j]},j+1)});
+     if(mode==='practice')for(let j=0;j<3;j++)addRacer(r.race,{id:'cast-'+j,name:castNames[j],cast:true,appearance:appearance({skin:['#d5a17d','#a87551','#f1c7a5'][j],hair:['#322721','#686260','#b78145'][j],outfit:['#9b4738','#527158','#ad8042'][j]},j+1)});
      reply(res,200,{key,you:id,...lobbyState(r)});return;
     }
     const r=roomOf(a.room),s=auth(req,r);

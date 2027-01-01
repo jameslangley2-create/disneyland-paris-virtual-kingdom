@@ -56,7 +56,7 @@ function results(){
 function localSnapshot(){return {...snapshot(localRace),room:'PRACTICE',host:you};}
 function makeLocalPractice(){
  localRace=newRace('practice');you='local-guest';room='PRACTICE';key=null;localSeq=0;addRacer(localRace,{id:you,name:$('nickname').value.trim().slice(0,18)||'Park Guest',appearance:{...savedLook,skin:$('look-skin').value,outfit:$('look-colour').value}});
- for(let i=0;i<3;i++)addRacer(localRace,{id:'cast-'+i,name:['Prospector Joe','Casey','Arthur'][i],appearance:{...defaultLook,outfit:['#9d4738','#527158','#ad8042'][i]},cast:true});
+ for(let i=0;i<3;i++)addRacer(localRace,{id:'cast-'+i,name:['Casey','Arthur','Léon'][i],appearance:{...defaultLook,skin:['#d5a17d','#a87551','#f1c7a5'][i],hair:['#322721','#686260','#b78145'][i],outfit:['#9d4738','#527158','#ad8042'][i]},cast:true});
  localLast=performance.now();localAcc=0;accept(localSnapshot());msg('');
 }
 function accept(data){
@@ -67,7 +67,7 @@ function accept(data){
  }else{
   show('lobby',false);show('race-hud',true);raceActive=state.phase==='countdown'||state.phase==='racing';show('countdown',state.phase==='countdown');if(state.phase==='countdown')$('countdown').textContent=String(Math.max(1,Math.ceil(state.countdown)));
   const pos=me?.place||1;$('position').innerHTML=pos+'<sup>'+placeText(pos).replace(String(pos),'')+'</sup>';$('race-count').textContent='/ '+state.racers.length;
-  $('lap').textContent=Math.min(LAPS,(me?.lap||0)+1)+' / '+LAPS;$('section').textContent=sectionAt(me?.distance||0).name;$('speed').querySelector('strong').textContent=Math.round((me?.speed||0)*3.6);show('boost',(me?.boost||0)>0);
+  $('lap').textContent=Math.min(LAPS,(me?.lap||0)+1)+' / '+LAPS;$('section').textContent=sectionAt(Math.max(0,me?.distance||0)).name;$('speed').querySelector('strong').textContent=Math.round((me?.speed||0)*3.6);show('boost',(me?.boost||0)>0);
   if(me?.finishTime!==null&&me?.finishTime!==undefined||state.phase==='finished'){release();raceActive=false;results();}
  }
  updateSession();
@@ -98,24 +98,25 @@ function cameraFollow(t,dt,immediate=false){
  if(!Number.isFinite(cam.position.x))cam.position.set(q.x,q.y+5,q.z-7);
 }
 function cartFor(r,index){
- let v=cars.get(r.id);if(!v){const cart=buildMineCart(scene,index,r.appearance,studio,compact||r.id!==you);v={cart,distance:r.distance,lane:r.lane,lastDistance:r.distance};cars.set(r.id,v);}return v;
+ let v=cars.get(r.id);if(!v){const cart=buildMineCart(scene,index,r.appearance,studio,compact||r.id!==you,r.cast);v={cart,distance:r.distance,lane:r.lane,lastDistance:r.distance};cars.set(r.id,v);}return v;
 }
 let elapsed=0,prevPhase='';
-function frame(){
+function frame(snap=false){
  const dt=Math.min(.05,engine.getDeltaTime()/1000)||.016;elapsed+=dt;scenery.update(dt);
  const phase=state?.phase||'join';
  if(phase==='join'||phase==='lobby'){
-  hero.root.setEnabled(true);const t=trackAt(-7.5,0);hero.update(t,0,0,dt);
-  const a=trackAt(-15.5,-4.8),b=trackAt(12,1.5);const k=1-Math.exp(-dt*4);cam.position=B.Vector3.Lerp(cam.position,new B.Vector3(a.x,a.y+4.8,a.z),k);cam.setTarget(B.Vector3.Lerp(cam.getTarget(),new B.Vector3(b.x,b.y+1.8,b.z),k));
+  if(!hero)hero=buildMineCart(scene,0,savedLook,studio,compact);hero.root.setEnabled(true);const t=trackAt(-7.5,0);hero.update(t,0,0,dt);
+  const a=trackAt(-15.5,-4.8),b=trackAt(12,1.5);const k=snap?1:1-Math.exp(-dt*4);cam.position=B.Vector3.Lerp(cam.position,new B.Vector3(a.x,a.y+4.8,a.z),k);cam.setTarget(B.Vector3.Lerp(cam.getTarget(),new B.Vector3(b.x,b.y+1.8,b.z),k));
   for(const v of cars.values())v.cart.root.setEnabled(false);
  }else{
-  hero.root.setEnabled(false);const me=state.racers.find(r=>r.id===you);const now=performance.now(),lat=Math.max(0,Math.min(.12,(now-lastSeen)/1000));
+  if(hero){hero.dispose();hero=null;}const me=state.racers.find(r=>r.id===you);const now=performance.now(),lat=Math.max(0,Math.min(.12,(now-lastSeen)/1000));
   for(let i=0;i<state.racers.length;i++){
-   const r=state.racers[i],v=cartFor(r,i),goal=r.distance+(phase==='racing'&&r.finishTime===null?r.speed*lat:0),blend=1-Math.exp(-dt*17);
-   if(Math.abs(goal-v.distance)>18||prevPhase==='lobby'||prevPhase==='join'){v.distance=goal;v.lane=r.lane;}else{v.distance+=(goal-v.distance)*blend;v.lane+=(r.lane-v.lane)*blend;}
+   const r=state.racers[i],point=trackAt(r.distance,r.lane),mp=me?trackAt(me.distance,me.lane):point,near=r.id===you||Math.hypot(point.x-mp.x,point.y-mp.y,point.z-mp.z)<(compact?95:150);
+   if(!near&&!cars.has(r.id))continue;const v=cartFor(r,i),goal=r.distance+(phase==='racing'&&r.finishTime===null?r.speed*lat:0),blend=1-Math.exp(-dt*17);
+   if(snap||Math.abs(goal-v.distance)>18||prevPhase==='lobby'||prevPhase==='join'){v.distance=goal;v.lane=r.lane;}else{v.distance+=(goal-v.distance)*blend;v.lane+=(r.lane-v.lane)*blend;}
    const local=me?.id===r.id,t=trackAt(v.distance,v.lane),m=me?trackAt(me.distance,me.lane):t,visible=local||Math.hypot(t.x-m.x,t.y-m.y,t.z-m.z)<(compact?90:145);
    v.cart.root.setEnabled(visible);if(visible)v.cart.update(t,r.speed,local?input().steer:(r.lane-v.lane)*1.4,dt);
-   if(local)cameraFollow(v,dt,prevPhase==='lobby'||prevPhase==='join'||!lastPos),lastPos=v.distance;
+   if(local)cameraFollow(v,dt,snap||prevPhase==='lobby'||prevPhase==='join'||lastPos===null),lastPos=v.distance;
   }
  }
  prevPhase=phase;scene.render();

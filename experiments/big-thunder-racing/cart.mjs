@@ -3,7 +3,7 @@
 import {createExplorer} from '../../avatar.js?v=vintage1';
 export const cartColours=['#385d79','#9d4738','#527158','#ad8042','#815b7e','#717e8e','#b3673e','#547675'];
 export const defaultLook={name:'Park Guest',face:'oval',eyes:'hazel',gender:'male',skin:'#f1c7a5',hair:'#503a32',outfit:'#385b78',trousers:'#303b4a',hairStyle:'classic',outfitStyle:'varsity',hat:'none',glasses:'none',beard:'none',bottoms:'jeans',shoes:'trainers'};
-export function buildMineCart(scene,index,appearance,studio,compact=false){
+export function buildMineCart(scene,index,appearance,studio,compact=false,cast=false){
  const B=BABYLON,root=new B.TransformNode('bespoke mine cart '+index,scene),V=B.Vector3,created=[];
  const mat=(n,hex,shine=.08,emissive=0)=>{const m=new B.StandardMaterial('cart-'+index+'-'+n,scene);m.diffuseColor=B.Color3.FromHexString(hex);m.specularColor.set(shine,shine,shine);m.specularPower=46;if(emissive)m.emissiveColor=m.diffuseColor.scale(emissive);created.push(m);return m;};
  const paint=mat('enamel',cartColours[index%cartColours.length],.31),wood=mat('oak','#91623d',.12),woodDark=mat('grained-oak','#624128',.10),iron=mat('cast-iron','#2c3133',.30),steel=mat('wheel-rim','#666970',.40),brass=mat('aged-brass','#c8a266',.37),seat=mat('leather-seat','#5b3428',.10),cream=mat('nameplate','#efe0b3',.1),lamp=mat('warm-lamp','#ffe7aa',.12,.68);
@@ -55,9 +55,20 @@ export function buildMineCart(scene,index,appearance,studio,compact=false){
  // creating the actual avatar; animated wheels/steering remain independent.
  const byMat=new Map();for(const mesh of staticMeshes){const key=mesh.material.name+'|'+mesh.getVerticesDataKinds().sort().join(',');if(!byMat.has(key))byMat.set(key,[]);byMat.get(key).push(mesh);}
  for(const meshes of byMat.values()){const material=meshes[0].material;if(meshes.length>1){const merged=B.Mesh.MergeMeshes(meshes,true,true,undefined,false,true);if(merged){merged.material=material;merged.parent=root;merged.isPickable=false;}}}
+ // Soft contact patch belongs to the vehicle, not a runtime shadow map.
+ try{const tex=new B.DynamicTexture('cart contact shadow '+index,{width:64,height:64},scene,false),c=tex.getContext(),g=c.createRadialGradient(32,32,5,32,32,31);g.addColorStop(0,'rgba(31,22,16,.52)');g.addColorStop(.6,'rgba(31,22,16,.32)');g.addColorStop(1,'rgba(31,22,16,0)');c.fillStyle=g;c.fillRect(0,0,64,64);tex.hasAlpha=true;tex.update();const shadow=mat('contact-shadow','#ffffff',0);shadow.diffuseTexture=tex;shadow.useAlphaFromDiffuseTexture=true;shadow.disableLighting=true;shadow.zOffset=-1;const q=attach(B.MeshBuilder.CreateGround('cart contact patch',{width:2.25,height:3.1},scene),shadow,0,-.055,0,root,true);q.alphaIndex=1;}catch{}
  const avatar=new B.TransformNode('seated individual VK racer',scene);avatar.parent=root;avatar.position.set(0,0,-.46);const scale=.72;avatar.scaling.setAll(scale);
  const look={...defaultLook,...appearance};let rig=null;
- try{rig=createExplorer(scene,avatar,look,compact,studio,{lanyard:false});}catch(error){for(const n of avatar.getChildren())n.dispose(false,true);console.warn('Private cart fallback avatar',error);rig=createExplorer(scene,avatar,look,true,null,{lanyard:false});}
+ if(cast){
+  // Cast-only lightweight stylised drivers. Human entrants always use the
+  // full current VK rig, preserving their individual avatar and clothing.
+  const skin=mat('cast-skin',look.skin,.08),hair=mat('cast-hair',look.hair,.04),jacket=mat('cast-jacket',look.outfit,.08),linen=mat('cast-shirt','#e9debf',.06),dark=mat('cast-boots','#3a342e',.08),eye=mat('cast-eye','#282321',.1);
+  const bust=(n,k,x,y,z,w,h,d)=>{const m=attach(B.MeshBuilder.CreateSphere(n,{diameter:1,segments:9},scene),k,x,y,z,avatar,true);m.scaling.set(w,h,d);return m;};
+  bust('cast torso',jacket,0,1.66,.03,.84,1.03,.47);bust('cast head',skin,0,2.35,.06,.65,.77,.57);bust('cast hair cap',hair,0,2.61,-.055,.67,.40,.61);
+  for(const side of [-1,1]){bust('cast ear',skin,side*.31,2.37,.045,.15,.20,.13);bust('cast eye',eye,side*.145,2.42,.32,.07,.075,.038);bust('cast sleeve',linen,side*.44,1.73,.14,.27,.55,.28);bust('cast arm',skin,side*.39,1.61,.48,.22,.25,.62);}
+  bust('cast nose',skin,0,2.31,.37,.16,.17,.18);bust('cast lap',dark,0,1.19,.23,.70,.42,.7);
+  rig={updatePose(){},syncPoseJoints(){}};
+ }else{try{rig=createExplorer(scene,avatar,look,compact,studio,{lanyard:false});}catch(error){for(const n of avatar.getChildren())n.dispose(false,true);console.warn('Private cart fallback avatar',error);rig=createExplorer(scene,avatar,look,true,null,{lanyard:false});}}
  const seatHeight=.91/scale;let poseTimer=1,spin=0;
  const update=(t,speed,steer,dt)=>{
   root.position.set(t.x,t.y+.11,t.z);root.rotation.set(t.pitch,t.yaw,t.bank+.035*steer);
