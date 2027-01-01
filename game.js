@@ -1,13 +1,13 @@
 import {beginVirtualTexture,compactPosterURL,isLowMemoryScene} from "./models/graphics/low-memory-textures.js?v=1";
 import {buildSmallWorldDistrict} from "./models/small-world/builder.js?v=visualrefresh3";
-import {createSmallWorldRide,SMALL_WORLD_DURATION} from "./models/small-world/ride.js?v=sw6";
+import {createSmallWorldRide,SMALL_WORLD_DURATION} from "./models/small-world/ride.js?v=sw7hero";
 import {nearSmallWorldBoarding} from "./models/small-world/layout.js?v=wide2";
 import {createFantasylandTwilight} from "./models/fantasyland/twilight.js?v=storybook-safe2";
 import {smallWorldBounds,smallWorldConnection,smallWorldFacade,smallWorldWater,smallWorldGlobe,smallWorldBeds,smallWorldBoarding,smallWorldExit} from "./models/small-world/layout.js?v=wide2";
 import {buildImportsExterior} from "./models/small-world-imports/exterior.js?v=iosmemory1";
 import {buildImportsRoom} from "./models/small-world-imports/room.js?v=1";
 import {importsRoom,importsSpawn,importsReturn,nearImportsEntry,nearImportsExit,importsAttendant,importsBlocks,drawImportsMap,importsExterior} from "./models/small-world-imports/layout.js?v=1";
-import {captureFrontScenery,createFantasylandStreaming} from "./models/fantasyland/zone-runtime.js?v=staged2";
+import {captureFrontScenery,createFantasylandStreaming} from "./models/fantasyland/zone-runtime.js?v=railroad1";
 import {buildFantasylandPortalPreview,buildMainStreetPortalPreview} from "./models/fantasyland/portal-preview.js?v=castleviews1";
 import {loadShopRoom,unloadShopRoom,isolateShopMeshes,shopRenderScale} from "./models/shops/room-runtime.js?v=staged2";
 import {createCaseysChallenge} from "./models/caseys/challenge.js?v=1";
@@ -56,7 +56,7 @@ import {piratesRoom,piratesSpawn,piratesReturn,piratesPortal,piratesChests,nearP
 import {createPiratesTreasureUI} from "./ui/pirates-treasure.js?v=chest-reveal1";
 import {pirateHatThumb} from "./models/guest/pirate-treasure-hat-art.js?v=1";
 import {fantasylandBounds,snowWhiteBuilding,snowWhiteEntrance,snowWhiteReturn,nearSnowWhiteEntrance,fantasylandBlocks,fantasylandCameraRadius,castlePassageCameraRadius,fantasylandBuildings,fantasylandBeds,fantasylandGardenBeds,fantasylandBenches,fantasylandCarousel} from "./models/fantasyland/layout.js?v=storybook-safe2";
-import {createSnowWhiteRideAsync} from "./models/snow-white/ride.js?v=heroscenes2";
+import {createSnowWhiteRideAsync} from "./models/snow-white/ride.js?v=overnight3";
 import {buildCastlePlaza} from "./models/castle/plaza.js?v=dragon-grotto1";
 import {castleApproachBlocks,castlePlazaBeds,castlePlazaBenches,castleBridge} from "./models/castle/plaza-layout.js?v=teaser-reference2-wide2";
 import {buildLandscapeGround,buildLandscapeBelts,landscapeCameraRadius} from "./models/park-landscape/landscape.js?v=visualrefresh2";
@@ -73,9 +73,15 @@ import {buildFantasiaGardens} from "./models/fantasia-gardens/gardens.js?v=stage
 import {pond,floral,hotelApron,gardenApproachPaths,sideGalleryPaths,sideBeds,parterres,streamGardens,viewGazebos,hotel,admissionPosts,admissionLanes,gateLeafBlocks,station,stationBlocks,stationPlaza,stationPlazaEdge,stationPlazaPlanters,stationPlazaBlocks,gardenBlocks,admissionBlocks,atAdmission,gardenCameraRadius} from "./models/fantasia-gardens/layout.js?v=arrival2";
 import {buildAdmission} from "./models/admission/admission.js?v=arrival2";
 import {planAdmissionApproach,createPassScan,scanDuration,accessibleScanDuration} from "./models/admission/pass-scan.js?v=1";
-import {buildRailwayDetail} from "./models/admission/railway-detail.js?v=arrival2";
+import {buildRailwayDetail} from "./models/admission/railway-detail.js?v=railroad1";
+import {activeRailroadStation,nearRailroadStation,railroadPavilionBlocks,railroadCameraRadius} from "./models/railroad/routes.js?v=1";
+import {createRailroadJourney} from "./models/railroad/journey.js?v=1";
+import {createRailroadRide} from "./models/railroad/ride-scene.js?v=1";
+import {buildFantasylandRailroadStation} from "./models/railroad/stations.js?v=1";
+import {createRailroadUI} from "./ui/railroad.js?v=1";
+import {createFrontStaticLifecycle} from "./models/railroad/front-static-runtime.js?v=1";
 import {buildTownSquare} from "./models/town-square/town-square.js?v=arrival2";
-import {buildTownSquareStreetscape,townSquareStreetscapeBlocks,storybookStore,transportationCompany} from "./models/town-square/streetscape.js?v=staged2";
+import {buildTownSquareStreetscape,prepareTownSquareStreetscapeShared,townSquareStreetscapeBlocks,storybookStore,transportationCompany} from "./models/town-square/streetscape.js?v=railroad-shared1";
 import {buildStorybookRoom} from "./models/storybook/room.js?v=2";
 import {storyRoom,storySpawn,storyBookseller,storyBlocks,storyCameraRadius,drawStoryMap} from "./models/storybook/layout.js?v=price50";
 import {storybookPin,purchaseStorybookPin} from "./models/storybook/attendant.js?v=price50";
@@ -245,7 +251,7 @@ function fillSettings(values){
   const shadows=document.getElementById("pref-shadows");if(shadows){shadows.disabled=safeGraphics();if(safeGraphics())shadows.checked=false;}
   const note=document.getElementById("graphics-compatibility-note");if(note)note.classList.toggle("hidden",!safeGraphics());
 }
-function openGameSettings(){if(caseysChallengeActive())return;if(admissionScan)return;fillSettings(prefs);settings.showModal();}
+function openGameSettings(){if(railroadUI?.isOpen||railroadJourney?.active)return;if(caseysChallengeActive())return;if(admissionScan)return;fillSettings(prefs);settings.showModal();}
 document.getElementById("open-settings").addEventListener("click",openGameSettings);
 document.getElementById("close-settings").addEventListener("click",()=>settings.close());
 document.getElementById("reset-settings").addEventListener("click",()=>fillSettings(defaults));
@@ -294,7 +300,7 @@ let framingFace=false,turning=false;
 const originalDetails={};
 const newAccountAvatar={...state.avatar};
 let accountSuspended=false,account=null,onlineMode=false,onlineProfile=null,onlineUserId=null,worldEntered=false,multiplayer=null,socialUI=null,characterProfile=null,publicCharacterProfile=null;
-let hiddenMickey=null;
+let hiddenMickey=null,railroadJourney=null,railroadUI=null;
 let activePanelType=null,accountStatus="guest",candidateUserId=null,profileLoading=false,profileLoadPromise=null;
 const accountQueue=createOperationQueue(),pendingClaims=new Set(),claimRetry=new Map();
 
@@ -650,6 +656,7 @@ function compassMosaic(scene){
 function makeScene() {
   const benches=[];let hasGardens=false,hasFantasia=false,hasHotel=false,advertising=null,village=null,parisCastle=null,castlePlaza=null,fantasyland=null,boutiqueEntrance=null,castleGroundFloor=null,pirates=null,jungleDock=null,fantasylandRoom=null,smallWorldRoom=null;
   const scene = new BABYLON.Scene(engine);
+  const frontStatic=createFrontStaticLifecycle(scene);
   scene.metadata={...(scene.metadata||{}),vkLowMemory:safeGraphics()};
   scene.clearColor = new BABYLON.Color4(0.67,0.79,0.87,1);
   scene.fogMode = BABYLON.Scene.FOGMODE_EXP2;
@@ -995,7 +1002,7 @@ for(const side of [-1,1]){
   // actual admission now operates five individual physical swing gates.
   let admission=null;
   try{admission=buildAdmission(scene,shadows);}catch(error){console.warn("Admission detail fallback",error);}
-  if(admission)try{buildStationPlaza(scene,shadows);buildRailwayDetail(scene,shadows);}catch(error){console.warn("Railroad detail fallback",error);}
+  if(admission)try{buildStationPlaza(scene,shadows);}catch(error){console.warn("Railroad detail fallback",error);}
   if(!admission){
     const gateMetal=mat(scene,"entrance-metal","#205047");
     leftGatePivot.position.set(-8.8,0,hotel.admissionZ);rightGatePivot.position.set(8.8,0,hotel.admissionZ);
@@ -1007,7 +1014,7 @@ for(const side of [-1,1]){
   let town=null;
   try{town=buildTownSquare(scene,shadows);}catch(error){console.warn("Town Square detail fallback",error);}
   let streetscape=null;
-  if(town)try{streetscape=buildTownSquareStreetscape(scene,shadows);}catch(error){console.warn("Town Square streetscape fallback",error);}
+  if(town)try{prepareTownSquareStreetscapeShared(scene);streetscape=frontStatic.add("streetscape",()=>buildTownSquareStreetscape(scene,shadows));}catch(error){console.warn("Town Square streetscape fallback",error);}
    // Main Street buildings
   function building(x,z,w,d,baseColor,accentColor,sign) {
     const root = new BABYLON.TransformNode("street-building",scene); root.position.set(x,0,z);
@@ -1064,11 +1071,11 @@ for(const side of [-1,1]){
   try{
     mainStreet=buildMainStreetFacades(scene,shadows,{enhancedArchitecture:true,richMaterials:true,architecturalLighting:true});
     buildMainStreetGround(scene,paving,shadows,()=>prefs.motion||!!window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches,{detailedCrowns:true});
-    arcades=buildMainStreetArcades(scene,shadows);
+    arcades=frontStatic.add("arcades",()=>buildMainStreetArcades(scene,shadows));
     for(const mesh of scene.meshes.filter(m=>m.name==="main-street-kerb"&&m.position.z<20))mesh.dispose();
   }catch(error){
     console.warn("Paris Main Street detail fallback",error);
-    mainStreet?.dispose();arcades?.dispose();scene.getTransformNodeByName("paris-main-street-ground")?.dispose();
+    mainStreet?.dispose();frontStatic.remove("arcades");scene.getTransformNodeByName("paris-main-street-ground")?.dispose();
     mainStreet=null;arcades=null;
     building(-17,22,12,13,"#d7b99a","#f0d7b7","CAFÉ");
     building(17,22,12,13,"#c18c70","#e9c8a5","ARCADE");
@@ -1087,11 +1094,12 @@ for(const side of [-1,1]){
     try{castleGroundFloor=buildCastleGroundFloor(scene,shadows);if(!castleGroundFloor)throw Error("Castle ground floor unavailable");fantasyland=true;benches.push(...fantasylandBenches);}
     catch(error){fantasyland=null;castleGroundFloor?.dispose(false,true);scene.getTransformNodeByName("castle-ground-floor")?.dispose(false,true);castleGroundFloor=null;parisCastle.dispose(false,true);parisCastle=buildParisCastle(scene,shadows,{tourReady:true});console.warn("Fantasyland temporarily closed",error);}
   }catch(error){parisCastle?.dispose(false,true);castlePlaza?.dispose(false,true);scene.getTransformNodeByName("paris-sleeping-beauty-castle")?.dispose(false,true);scene.getTransformNodeByName("paris-central-plaza")?.dispose(false,true);parisCastle=null;castlePlaza=null;console.warn("Paris castle fallback",error);}
+  if(admission)try{frontStatic.add("railway",()=>buildRailwayDetail(scene,shadows,{boarding:!!fantasyland}));}catch(error){console.warn("Railroad detail fallback",error);}
   if(fantasyland)try{boutiqueEntrance=buildBoutiqueEntrance(scene,shadows);}catch(error){scene.getTransformNodeByName("castle-boutique-entrance")?.dispose();console.warn("Castle boutique entrance unavailable",error);}
   if(fantasyland){
     pirates={portal:null,inside:false,model:null,cameraBackup:null};jungleDock={portal:null,inside:false,model:null,cameraBackup:null};
     smallWorldRoom={root:null};
-    fantasylandRoom={root:null,preview:null,mainStreetPreview:null,buildStages:()=>{
+    fantasylandRoom={root:null,preview:null,mainStreetPreview:null,railroadStation:null,buildStages:()=>{
       const lowMemory=safeGraphics()||compact||engine.getCaps().maxTextureSize<2048,zoneShadows=lowMemory?null:shadows,profile={compact:compact||lowMemory,lowMemory};
       const reduced=()=>prefs.motion||!!window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
       let district=null;
@@ -1105,6 +1113,7 @@ for(const side of [-1,1]){
         {label:"the Small World promenade",build:rear=>{district=buildSmallWorldDistrict(scene,zoneShadows,{reducedMotion:reduced,...profile});if(!district)throw Error("Small World scenery unavailable");district.parent=rear;smallWorldRoom.root=district;}},
         {label:"Small World Imports",build:()=>{const ext=buildImportsExterior(scene,{lowMemory});ext.parent=district;}},
         {label:"Sir Mickey’s Boutique",build:rear=>{buildSirMickeysExterior(scene,rear,profile);}},
+        {label:"Fantasyland Railroad station",build:rear=>{fantasylandRoom.railroadStation=buildFantasylandRailroadStation(scene,rear,{compact:profile.compact});}},
         {label:"courtyard details",build:rear=>{buildHiddenMickeyMarkers(scene,"rear",{parent:rear,player});}}
       ];
     }};
@@ -1274,7 +1283,7 @@ for(const side of [-1,1]){
   }
   let hiddenMickeyFront=null;
   if(hasGardens&&mainStreet&&fantasyland)try{hiddenMickeyFront=buildHiddenMickeyMarkers(scene,"front",{player});}catch(error){console.warn("Hidden Mickey details unavailable",error);}
-  return {scene,player,camera,castleMarker,shopMarker,leftGatePivot,rightGatePivot,avatarParts,benches,hiddenMickeyFront,hasGardens,hasFantasia,hasHotel,advertising,village,parisCastle,castlePlaza,fantasyland,fantasylandRoom,smallWorldRoom,pirates,jungleDock,castleGroundFloor,admission,town,streetscape,lobby,caseys,storybook,emporium,boutique,disneyCo,candy,motors,imports,sirMickeys,castleTour,parkGuides,pendingParkGuides,mainStreet,arcades,caseysTerrace};
+  return {scene,frontStatic,player,camera,castleMarker,shopMarker,leftGatePivot,rightGatePivot,avatarParts,benches,hiddenMickeyFront,hasGardens,hasFantasia,hasHotel,advertising,village,parisCastle,castlePlaza,fantasyland,fantasylandRoom,smallWorldRoom,pirates,jungleDock,castleGroundFloor,admission,town,streetscape,lobby,caseys,storybook,emporium,boutique,disneyCo,candy,motors,imports,sirMickeys,castleTour,parkGuides,pendingParkGuides,mainStreet,arcades,caseysTerrace};
 }
 
 function createFallbackAvatar(scene,player){
@@ -1481,6 +1490,7 @@ function startGameMode(wantsOnline){
   displayAccountStatus();
 }
 function stopOnlineWorld(){
+  railroadJourney?.cancel();railroadUI?.close();
   hiddenMickey?.close({restoreFocus:false});
   const current=multiplayer;multiplayer=null;current?.destroy({leave:account?.session?.user?.id===onlineUserId});socialUI?.setEnabled(false);
 }
@@ -1499,7 +1509,7 @@ function startOnlineWorld(){
       toast:showToast,
       onTyping:()=>{releaseAllControls();jumpQueued=false;},
       onLeaveComposer:()=>{releaseAllControls();jumpQueued=false;if(fireworksUI?.isSocialLobby())fireworksUI.focusLobby();else if(worldControlsAvailable())canvas.focus({preventScroll:true});},
-      onOpen:()=>{if(fantasylandStreaming?.busy||jungleUI?.isOpen()||caseysChallengeActive()||admissionScan||settings.open||piratesUI?.isOpen||snowWhiteSession||smallWorldSession||(fireworksUI?.isOpen()&&!fireworksUI.isSocialLobby())||characterProfile?.isOpen()||!creator.classList.contains("hidden")||interaction||meetGreets?.active){return false;}hidePanel();releaseAllControls();jumpQueued=false;el("game-shell").classList.add("social-open");},
+      onOpen:()=>{if(railroadUI?.isOpen||railroadJourney?.active||fantasylandStreaming?.busy||jungleUI?.isOpen()||caseysChallengeActive()||admissionScan||settings.open||piratesUI?.isOpen||snowWhiteSession||smallWorldSession||(fireworksUI?.isOpen()&&!fireworksUI.isSocialLobby())||characterProfile?.isOpen()||!creator.classList.contains("hidden")||interaction||meetGreets?.active){return false;}hidePanel();releaseAllControls();jumpQueued=false;el("game-shell").classList.add("social-open");},
       onClose:()=>{publicCharacterProfile?.close();el("game-shell").classList.remove("social-open");releaseAllControls();jumpQueued=false;if(fireworksUI?.isSocialLobby())fireworksUI.focusLobby();else if(!characterProfile?.isOpen()&&creator.classList.contains("hidden"))canvas.focus({preventScroll:true});}
     });
     socialUI.setEnabled(true);socialUI.setConnection({state:"connecting",zone:null});
@@ -2044,6 +2054,7 @@ function talkToParkGuide(guide=nearbyParkGuide()){
   beginInteraction("guide",guide);
 }
 function insideHubObstacle(x,z){
+  if(world.fantasylandRoom?.railroadStation&&railroadPavilionBlocks(x,z))return true;
   if(world.pirates&&piratesPortalBlocks(x,z))return true;
   if(world.jungleDock&&dockBlocks(x,z))return true;
   if(world.advertising&&advertisingBlocks(x,z))return true;
@@ -2785,7 +2796,7 @@ async function buyShopItem(item){
   if(activePanelType==="shop"&&!ui.panel.classList.contains("hidden")&&state.activeShop===id)showShopCatalogue();
  }
 }
-function openPanel(type){if(type==="hidden-mickey"){openHiddenMickeyCamera();return;}if(type==="quest"||caseysChallengeActive()||hiddenMickey?.isOpen)return;
+function openPanel(type){if(railroadUI?.isOpen||railroadJourney?.active)return;if(type==="hidden-mickey"){openHiddenMickeyCamera();return;}if(type==="quest"||caseysChallengeActive()||hiddenMickey?.isOpen)return;
   if(admissionScan||jungleUI?.isOpen()||piratesUI?.isOpen||snowWhiteSession||fireworksUI?.isOpen())return;
   socialUI?.close();characterProfile?.close();
   activePanelType=type;
@@ -3243,16 +3254,22 @@ const zonePaint=()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimat
 let fantasylandStreaming=null,fantasylandTwilight=null,transitionGraphicsEpoch=0;
 if(world.fantasylandRoom){
  fantasylandTwilight=createFantasylandTwilight(world.scene,{compact:safeGraphics()||!!window.matchMedia?.("(pointer: coarse)")?.matches||engine.getCaps().maxTextureSize<2048});
- const front=captureFrontScenery(world.scene,world.player,[world.parisCastle,world.castleGroundFloor,world.fantasylandRoom.preview,world.fantasylandRoom.mainStreetPreview]);
+ const captured=captureFrontScenery(world.scene,world.player,[world.parisCastle,world.castleGroundFloor,world.fantasylandRoom.preview,world.fantasylandRoom.mainStreetPreview]),owned=world.frontStatic;
+ const front={
+  suspend:()=>captured.suspend(),get hiddenCount(){return captured.hiddenCount;},
+  releaseOwned:()=>owned?.releaseOwned(),needsRestore:()=>owned?.needsRestore(),
+  prepareResume:args=>owned?.prepareResume(args),rollbackPrepared:()=>owned?.rollbackPrepared(),
+  resume(){captured.resume();owned?.resume((id,root)=>{if(id==="arcades"||id==="streetscape")world[id]=root;});}
+ };
  const syncPortalVistas=rear=>{world.fantasylandRoom.preview?.setEnabled(!rear);world.fantasylandRoom.mainStreetPreview?.setEnabled(rear);};
  fantasylandStreaming=createFantasylandStreaming(world.scene,world.fantasylandRoom,front,{
-  before:rear=>{
+  before:(rear,context)=>{
     hiddenMickey?.close({restoreFocus:false});
     transitionGraphicsEpoch=graphicsContextLossEpoch;if(rear)try{sessionStorage.setItem("vk-zone-transition-inflight","1");}catch(_){}
     releaseAllControls();jumpQueued=false;heading=null;verticalVelocity=0;
     world.player.position.y=0;
-    castleLoading.dataset.zone=rear?"fantasyland":"main-street";castleLoading.style.setProperty("--zone-progress","12%");
-    castleLoading.querySelector(".castle-loading-caption strong").textContent=rear?"Entering Fantasyland":"Returning to Main Street";
+    castleLoading.dataset.railroad=context?.via==="railroad"?"true":"false";castleLoading.dataset.zone=rear?"fantasyland":"main-street";castleLoading.style.setProperty("--zone-progress","12%");
+    castleLoading.querySelector(".castle-loading-caption strong").textContent=context?.via==="railroad"?(rear?"Fantasyland Station":"Main Street Station"):(rear?"Entering Fantasyland":"Returning to Main Street");
     castleLoading.querySelector(".castle-loading-caption > small").textContent="Loading area…";
     castleLoading.classList.remove("hidden");el("game-shell").classList.add("zone-loading");
     multiplayer?.update({visible:false});
@@ -3261,24 +3278,26 @@ if(world.fantasylandRoom){
   validate:()=>{if(graphicsContextLost||engine._contextWasLost||transitionGraphicsEpoch!==graphicsContextLossEpoch||world.scene.isDisposed===true)throw Error("Graphics interrupted during Fantasyland preparation");},
   onSuspended:()=>{if(compactWorldGraphics())releaseZoneTrackedGuides(world.scene,world.parkGuides,world.pendingParkGuides);},
   onProgress:({label,completed,total})=>{castleLoading.style.setProperty("--zone-progress",Math.round(12+completed/total*80)+"%");castleLoading.querySelector(".castle-loading-caption > small").textContent="Preparing "+label+"…";},
-  onLoaded:()=>{
+  onLoaded:(_root,context)=>{
     fantasylandTwilight?.set(!graphicsRecovered);syncPortalVistas(true);
     castleLoading.querySelector(".castle-loading-caption > small").textContent="Preparing Fantasyland…";
     // Warm the newly assembled scene while the loading artwork still covers it.
-    try{if(!document.hidden&&!safeGraphics()&&!world.fantasylandRoom.root?.metadata?.lowMemory&&engine.getCaps().maxTextureSize>=2048)world.scene.render();}catch(error){console.warn("Fantasyland render warmup deferred",error);}
+    try{if(context?.via!=="railroad"&&!document.hidden&&!safeGraphics()&&!world.fantasylandRoom.root?.metadata?.lowMemory&&engine.getCaps().maxTextureSize>=2048)world.scene.render();}catch(error){console.warn("Fantasyland render warmup deferred",error);}
     castleLoading.style.setProperty("--zone-progress","100%");
     castleLoading.querySelector(".castle-loading-caption > small").textContent="Ready";
   },
-  onUnloaded:()=>{fantasylandTwilight?.dispose();syncPortalVistas(false);world.pirates.portal=null;world.jungleDock.portal=null;if(world.smallWorldRoom)world.smallWorldRoom.root=null;releaseTrackedSirMickeysGuide(world.scene,world.parkGuides,world.pendingParkGuides);if(compactWorldGraphics())releaseZoneTrackedGuides(world.scene,world.parkGuides,world.pendingParkGuides);castleLoading.style.setProperty("--zone-progress","100%");},
-  failed:(error,rear)=>{
+  onUnloaded:()=>{fantasylandTwilight?.dispose();syncPortalVistas(false);world.pirates.portal=null;world.jungleDock.portal=null;world.fantasylandRoom.railroadStation=null;if(world.smallWorldRoom)world.smallWorldRoom.root=null;releaseTrackedSirMickeysGuide(world.scene,world.parkGuides,world.pendingParkGuides);if(compactWorldGraphics())releaseZoneTrackedGuides(world.scene,world.parkGuides,world.pendingParkGuides);castleLoading.style.setProperty("--zone-progress","100%");},
+  failed:(error,rear,context)=>{
     console.warn("Castle zone transition unavailable",error);
+    if(context?.via==="railroad")return;
     if(rear){world.player.position.set(0,0,-84.4);world.camera.target.set(0,1.5,-84.4);}
+    else if(fantasylandStreaming?.loaded){world.player.position.set(0,0,-89.8);world.camera.target.set(0,1.5,-89.8);}
     showToast(graphicsContextLost||transitionGraphicsEpoch!==graphicsContextLossEpoch?"Graphics were interrupted. Return through the castle to try again.":"The courtyard is temporarily unavailable. Please try again.");
   },
-  after:(_wanted,loaded)=>{
+  after:(_wanted,loaded,context)=>{
     try{sessionStorage.removeItem("vk-zone-transition-inflight");}catch(_){}
     fantasylandTwilight?.set(loaded&&!graphicsRecovered);syncPortalVistas(loaded);
-    castleLoading.classList.add("hidden");el("game-shell").classList.remove("zone-loading");releaseAllControls();canvas.focus({preventScroll:true});
+    castleLoading.classList.add("hidden");delete castleLoading.dataset.railroad;el("game-shell").classList.remove("zone-loading");releaseAllControls();if(context?.via!=="railroad")canvas.focus({preventScroll:true});
   }
  });
 }
@@ -3296,9 +3315,70 @@ function syncDistrictTransition(){
  }
  return false;
 }
-const worldControlsAvailable=()=>!hiddenMickey?.isOpen&&!fantasylandStreaming?.busy&&!caseysChallengeActive()&&!caseysEatQueued&&!caseysEating&&!caseysFoodPending&&!admissionScan&&!jungleUI?.isOpen()&&!piratesUI?.isOpen&&!fireworksUI?.isOpen()&&!snowWhiteSession&&!smallWorldSession&&!interaction&&!meetGreets?.active&&!previewEngine&&!settings.open&&!socialUI?.isOpen()&&!socialUI?.isTyping()&&!characterProfile?.isOpen()&&
+const worldControlsAvailable=(ignoreRailroad=false)=>(ignoreRailroad||(!railroadJourney?.active&&!railroadUI?.isOpen))&&!hiddenMickey?.isOpen&&!fantasylandStreaming?.busy&&!caseysChallengeActive()&&!caseysEatQueued&&!caseysEating&&!caseysFoodPending&&!admissionScan&&!jungleUI?.isOpen()&&!piratesUI?.isOpen&&!fireworksUI?.isOpen()&&!snowWhiteSession&&!smallWorldSession&&!interaction&&!meetGreets?.active&&!previewEngine&&!settings.open&&!socialUI?.isOpen()&&!socialUI?.isTyping()&&!characterProfile?.isOpen()&&
   el("splash-screen").classList.contains("splash-dismissed")&&
   creator.classList.contains("hidden")&&ui.panel.classList.contains("hidden");
+// Railroad transport is a scene-owning journey, not a new multiplayer room.
+// Normal outdoor presence resumes at the verified arrival after streaming.
+const railroadButton=el("railroad-action");
+const railroadZone=()=>fantasylandStreaming?.loaded?"fantasyland":"main-street";
+function railroadStationNear(ignoreRailroad=false){
+ if(!fantasylandStreaming||!world.admission||!worldEntered||studioRequested||accountSuspended||graphicsContextLost||!state.gateOpened||indoorRoom()||seated||!worldControlsAvailable(ignoreRailroad))return null;
+ if(fantasylandStreaming.loaded&&!world.fantasylandRoom?.railroadStation)return null;
+ return nearRailroadStation(world.player.position,railroadZone(),state.gateOpened);
+}
+function railroadPaint(){return Promise.race([zonePaint(),new Promise(resolve=>setTimeout(resolve,140))]);}
+function openRailroad(){const station=railroadStationNear();if(!station)return false;releaseAllControls();jumpQueued=false;return railroadUI?.open(station.id)||false;}
+function railArrivalPoint(station){
+ if(!station)return null;
+ const point=station.arrival,offsets=[[0,0],[.75,0],[-.75,0],[0,-.85],[0,.85],[1.35,-.35],[-1.35,-.35]];
+ for(const [dx,dz] of offsets){
+  const candidate={...point,x:point.x+dx,z:point.z+dz};
+  const peers=multiplayer?.getState()?.data?.peers||[];
+  if(!blocksWalking(candidate.x,candidate.z)&&socialZone(candidate,state.gateOpened,true,null)==="park"&&!peers.some(p=>Math.hypot(p.position.x-candidate.x,p.position.z-candidate.z)<.8))return candidate;
+ }
+ return null;
+}
+function railSnapshot(){
+ const c=world.camera;
+ return {position:world.player.position.clone(),yaw:world.player.rotation.y,alpha:c.alpha,beta:c.beta,radius:c.radius,lower:c.lowerRadiusLimit,upper:c.upperRadiusLimit,lowerBeta:c.lowerBetaLimit,upperBeta:c.upperBetaLimit,target:c.target.clone(),covered:coveredCamera,landscape:landscapeBoom,desired:coveredCamera?.radius??landscapeBoom?.desired??c.radius};
+}
+function resetRailPose(point,origin,restoreCamera=false){
+ const p=world.player,c=world.camera;
+ p.position.set(point.x,point.y??0,point.z);p.rotation.y=point.yaw??Math.PI;
+ c.lowerRadiusLimit=restoreCamera?origin.lower:7;c.upperRadiusLimit=restoreCamera?origin.upper:20;c.lowerBetaLimit=restoreCamera?origin.lowerBeta:.55;c.upperBetaLimit=restoreCamera?origin.upperBeta:1.48;
+ c.alpha=restoreCamera?origin.alpha:1.5*Math.PI-(point.yaw??Math.PI);c.beta=restoreCamera?origin.beta:1.358;c.radius=restoreCamera?origin.radius:Math.max(7,Math.min(20,origin.desired||Number(prefs.distance)||13));
+ if(restoreCamera)c.target.copyFrom(origin.target);else c.target.set(point.x,1.5,point.z);
+ c.inertialAlphaOffset=c.inertialBetaOffset=c.inertialRadiusOffset=0;c.getViewMatrix(true);
+ coveredCamera=restoreCamera?origin.covered:null;landscapeBoom=restoreCamera?origin.landscape:null;castleVistaActive=false;castleVistaLift=0;
+ releaseAllControls();jumpQueued=false;heading=null;verticalVelocity=0;
+}
+if(fantasylandStreaming&&world.admission&&railroadButton){
+ railroadUI=createRailroadUI({host:el("game-shell"),onBoard:(from,to)=>{void railroadJourney.start(from,to);},onCancel:()=>railroadJourney?.cancel(),onClose:()=>{releaseAllControls();jumpQueued=false;canvas.focus({preventScroll:true});}});
+ railroadJourney=createRailroadJourney({
+  getZone:railroadZone,canDepart:station=>railroadStationNear(true)?.id===station.id,
+  snapshotOrigin:railSnapshot,paint:railroadPaint,
+  reduceMotion:()=>!!prefs.motion||!!window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches,
+  prepareRide:(route,options)=>{
+   if(graphicsContextLost||engine._contextWasLost)throw Error("Railroad graphics unavailable");
+   const compact=compactWorldGraphics();
+   return createRailroadRide(engine,{route,compact,reducedMotion:options.reducedMotion,makeAvatar:(scene,node)=>createExplorer(scene,node,{...state.avatar},compact,studio,{lanyard:true,lanyardVisible:getLanyardVisible()})});
+  },
+  activateZone:(zone,context)=>fantasylandStreaming.transitionTo(zone==="fantasyland",{...context,via:"railroad",paint:railroadPaint}),
+  validateArrival:station=>!graphicsContextLost&&!engine._contextWasLost&&state.gateOpened&&(station.zone!=="fantasyland"||!!world.fantasylandRoom.railroadStation)&&!!railArrivalPoint(station),
+  placeArrival:(station,origin)=>{const point=railArrivalPoint(station);if(!point)throw Error("Railroad arrival occupied");resetRailPose(point,origin);},
+  restoreOrigin:(origin,zone,station)=>{
+   if(zone===station.zone&&!blocksWalking(origin.position.x,origin.position.z)){resetRailPose({x:origin.position.x,y:origin.position.y,z:origin.position.z,yaw:origin.yaw},origin,true);return;}
+   const safe=railArrivalPoint(activeRailroadStation(zone));if(safe){resetRailPose(safe,origin);return;}
+   const fallback=zone==="fantasyland"?{x:0,y:0,z:-89.8,yaw:Math.PI}:{x:0,y:0,z:-84.4,yaw:0};
+   resetRailPose(fallback,origin);
+  },
+  onState:s=>{railroadUI.update(s);if(s.active){releaseAllControls();jumpQueued=false;heading=null;verticalVelocity=0;railroadButton.classList.add("hidden");multiplayer?.update({visible:false});}},
+  onFinish:r=>{releaseAllControls();jumpQueued=false;canvas.focus({preventScroll:true});showToast(r.status==="arrived"?"Welcome to "+r.station.land+"!":r.status==="cancelled"?"Back at the station.":"The Railroad is temporarily unavailable. You are back in the park.");},
+  onError:error=>console.warn("Railroad journey interrupted",error)
+ });
+ railroadButton.addEventListener("click",openRailroad);
+}
 // The first-person photo quest is a separate camera, not a forced zoom of
 // the ordinary follow camera. Presence keeps its normal authenticated
 // heartbeat while photographing; the server owns all progress and rewards.
@@ -3325,6 +3405,7 @@ window.addEventListener("keydown",e=>{
    if(caseysAutoWalk&&e.key==="Escape"){e.preventDefault();abortCaseysAutoWalk("Walk cancelled.");}
    return;
  }
+  if(railroadUI?.isOpen||railroadJourney?.active)return;
   if(jungleUI?.isOpen()||fireworksUI?.isOpen())return;
   if(smallWorldSession){if(e.key==="Escape"){e.preventDefault();leaveSmallWorld();}else if(e.key==="ArrowLeft"){e.preventDefault();smallWorldSession.ride?.lookBy(-.3);}else if(e.key==="ArrowRight"){e.preventDefault();smallWorldSession.ride?.lookBy(.3);}return;}
   if(snowWhiteSession){if(e.key==="Escape"&&snowWhiteSession.phase==="riding"){e.preventDefault();abortSnowWhite();}else if(e.key==="Escape"&&snowWhiteSession.prepareAbort){e.preventDefault();snowWhiteSession.prepareAbort.abort();}return;}
@@ -3344,6 +3425,7 @@ window.addEventListener("keydown",e=>{
   if(key==="c"&&!e.repeat){e.preventDefault();openHiddenMickeyCamera();return;}
   if(key==="g"&&!e.repeat){waveToPark();return;}
   if(key==="e"&&!e.repeat){
+    if(railroadStationNear()){e.preventDefault();openRailroad();return;}
     if(piratesAvailable()){e.preventDefault();piratesInteract();return;}
     if(canUseJungleDock()){e.preventDefault();jungleDockInteract();return;}
     if(world.jungleDock?.inside)return;
@@ -3438,7 +3520,7 @@ if(world.mainStreet&&world.town){
 function entranceMusicState(){
   const p=world.player.position,fw=fireworksUI?.getPhase();
   const fireworksRoom=fireworksUI?.isOpen()?(fw==="menu"?"fireworks-lobby":"fireworks-game"):null;
-  return {entered:worldEntered&&!studioRequested,creating:!creator.classList.contains("hidden"),indoors:!!smallWorldSession||!!jungleUI?.isOpen()||!!fireworksRoom||!!indoorRoom()||snowWhiteSession?.phase==="riding",hidden:document.hidden,room:smallWorldSession?"small-world-ride":fireworksRoom||(world.emporium?.inside?"emporium":world.castleTour?.active==="gallery"?"castle-gallery":world.castleTour?.active==="cavern"?"castle-cavern":world.boutique?.inside?"boutique":world.caseys?.inside?"caseys":world.storybook?.inside?"storybook":world.disneyCo?.inside?"disneyCo":world.candy?.inside?"candy":world.motors?.inside?"motors":world.imports?.inside?"small-world-imports":world.sirMickeys?.inside?"sir-mickeys":null),x:p.x,z:p.z,village:!!world.village,cutoffZ:world.admission?station.z-station.halfD+.75:47.5};
+  return {entered:worldEntered&&!studioRequested,creating:!creator.classList.contains("hidden"),indoors:!!railroadJourney?.active||!!smallWorldSession||!!jungleUI?.isOpen()||!!fireworksRoom||!!indoorRoom()||snowWhiteSession?.phase==="riding",hidden:document.hidden,room:railroadJourney?.active?"railroad-transit":smallWorldSession?"small-world-ride":fireworksRoom||(world.emporium?.inside?"emporium":world.castleTour?.active==="gallery"?"castle-gallery":world.castleTour?.active==="cavern"?"castle-cavern":world.boutique?.inside?"boutique":world.caseys?.inside?"caseys":world.storybook?.inside?"storybook":world.disneyCo?.inside?"disneyCo":world.candy?.inside?"candy":world.motors?.inside?"motors":world.imports?.inside?"small-world-imports":world.sirMickeys?.inside?"sir-mickeys":null),x:p.x,z:p.z,village:!!world.village,cutoffZ:world.admission?station.z-station.halfD+.75:47.5};
 }
 function updateEntranceMusic(dt){areaMusic.update(entranceMusicState(),dt);}
 function resumeMusicOnGesture(){if(worldEntered&&!studioRequested&&inMusicArea(entranceMusicState())&&prefs.musicVolume!=="0")areaMusic.unlock(entranceMusicState());}
@@ -3448,7 +3530,7 @@ document.addEventListener("visibilitychange",()=>{if(document.hidden)areaMusic.s
 
 function syncWorldSocial(dt,renderLobby=true){
  if(!multiplayer)return;
- if(jungleUI?.isOpen()||smallWorldSession){multiplayer.update({visible:false});return;}
+ if(railroadJourney?.active||jungleUI?.isOpen()||smallWorldSession){multiplayer.update({visible:false});return;}
  if(fireworksUI?.isOpen()){
   const lobby=fireworksUI.getLobbySocialFrame();
   multiplayer.update(lobby?{...lobby,room:"fireworks-rooftop",gateOpened:state.gateOpened,dt,visible:onlineMode&&worldEntered&&!document.hidden}:{visible:false});
@@ -3469,6 +3551,7 @@ engine.runRenderLoop(()=>{
   const audioDt=Math.min(engine.getDeltaTime()/1000,.25);
   if(previewEngine||!el("splash-screen").classList.contains("splash-dismissed")){if(publicCharacterProfile?.isOpen())syncWorldSocial(Math.min(audioDt,.05),false);else if(worldEntered&&previewEngine)multiplayer?.update({visible:false});updateEntranceMusic(audioDt);return;}
   const dt=Math.min(engine.getDeltaTime()/1000,.05);
+  if(railroadJourney?.active){multiplayer?.update({visible:false});if(!document.hidden&&!graphicsContextLost&&railroadJourney.state.phase==="riding"){const f=railroadJourney.tick(Math.min(engine.getDeltaTime()/1000,.12));if(f)railroadUI?.frame(f);}updateEntranceMusic(audioDt);return;}
   if(fireworksUI?.isOpen()){
     socialUI?.setRooftopHost?.(fireworksUI.isSocialLobby()?fireworksUI.getSocialHost():null);
     syncWorldSocial(dt);
@@ -3663,7 +3746,7 @@ engine.runRenderLoop(()=>{
       }else if(forecourtCamera){
         if(coveredCamera.forecourtDesired===undefined)coveredCamera.forecourtDesired=Math.min(10,coveredCamera.radius);
         else if(coveredCamera.forecourtLast!==undefined&&Math.abs(c.radius-coveredCamera.forecourtLast)>.08)coveredCamera.forecourtDesired=Math.max(.9,Math.min(10,c.radius));
-        const upper=fantasylandCameraRadius(p.x,p.z,c.alpha,c.beta,10);
+        const upper=Math.min(fantasylandCameraRadius(p.x,p.z,c.alpha,c.beta,10),world.fantasylandRoom?.railroadStation?railroadCameraRadius(p.x,p.z,c.alpha,c.beta,10):10);
         c.lowerRadiusLimit=Math.min(1.1,upper);c.upperRadiusLimit=upper;c.lowerBetaLimit=.85;c.radius=Math.min(coveredCamera.forecourtDesired,upper);coveredCamera.forecourtLast=c.radius;
       }else if(villageCamera){
         if(coveredCamera.villageDesired===undefined)coveredCamera.villageDesired=Math.min(9,coveredCamera.radius);
@@ -3737,6 +3820,7 @@ engine.runRenderLoop(()=>{
   }
   const fountainJet=world.scene.getMeshByName("fountain-jet");if(fountainJet)fountainJet.position.y=3.65+Math.sin(performance.now()*.003)*.16;
   const fountainTop=world.scene.getMeshByName("fountain-top");if(fountainTop)fountainTop.position.y=4.45+Math.sin(performance.now()*.003)*.08;
+  const railStation=canMove?railroadStationNear():null;railroadButton?.classList.toggle("hidden",!railStation);
   const seat=canMove&&(seated||nearbySeat());
   benchButton.classList.toggle("hidden",!seat);
   const terraceAction=el("caseys-terrace-challenge");
@@ -3798,7 +3882,7 @@ engine.runRenderLoop(()=>{
   const coveredRidePreparation=!!snowWhiteSession?.prepareAbort&&snowWhiteSession.phase==="starting"&&!castleLoading.classList.contains("hidden")&&el("game-shell").classList.contains("zone-loading")&&(safeGraphics()||!!window.matchMedia?.("(pointer: coarse)")?.matches||engine.getCaps().maxTextureSize<2048);
   if(!coveredRidePreparation)world.scene.render();
 });
-engine.onContextLostObservable?.add(()=>{hiddenMickey?.close({restoreFocus:false});graphicsRecovered=true;graphicsContextLost=true;graphicsContextLossEpoch++;try{sessionStorage.setItem("vk-webgl-recovered","1");}catch(_){}releaseAllControls();});
+engine.onContextLostObservable?.add(()=>{railroadJourney?.cancel();hiddenMickey?.close({restoreFocus:false});graphicsRecovered=true;graphicsContextLost=true;graphicsContextLossEpoch++;try{sessionStorage.setItem("vk-webgl-recovered","1");}catch(_){}releaseAllControls();});
 engine.onContextRestoredObservable?.add(()=>{graphicsRecovered=true;graphicsContextLost=false;world.scene.metadata={...(world.scene.metadata||{}),vkLowMemory:true};if(BABYLON.MaterialFlags)BABYLON.MaterialFlags.BumpTextureEnabled=false;setResolution();world.scene.shadowsEnabled=false;world.scene.markAllMaterialsAsDirty?.(BABYLON.Material.AllDirtyFlag);showToast("Graphics recovered in compatibility mode.");});
 window.addEventListener("resize",()=>{setResolution();engine.resize();previewEngine?.resize();});
 setTimeout(()=>document.getElementById("loading")?.classList.add("done"),850);

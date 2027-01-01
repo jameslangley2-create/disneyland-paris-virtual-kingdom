@@ -7,7 +7,7 @@ export const railwayDetailLayout=Object.freeze({
   z:station.z-3.35, minX:-15.5, maxX:15.5, deckY:4.68,
   trackY:5.08, gauge:1.12, clearanceY:3.50, operational:false
 });
-export function buildRailwayDetail(scene,shadows){
+export function buildRailwayDetail(scene,shadows,{boarding=false}={}){
  const B=BABYLON,V=B.Vector3,Q=B.Quaternion,M=B.MeshBuilder,root=new B.TransformNode('main-street-railway-detail',scene),R=railwayDetailLayout,groups=new Map(),mats={};
  const tones={iron:'#244b46',darkIron:'#283439',gunmetal:'#52616a',rail:'#8b9494',wood:'#79523a',woodDark:'#513928',stone:'#c4b398',cream:'#eedac0',gold:'#c9a361',brass:'#b79550',coal:'#383a39',ruby:'#7d383e',tender:'#592f30',green:'#234c43',black:'#202a2f',glass:'#7b9a9f',lamp:'#f4d394',poster:'#e9d9b7'};
  for(const [key,hex] of Object.entries(tones)){const m=new B.StandardMaterial('railway-detail-'+key,scene);m.diffuseColor=B.Color3.FromHexString(hex);m.specularColor.set(.075,.075,.075);if(['rail','gunmetal','brass','gold'].includes(key)){m.specularColor.set(.29,.29,.25);m.specularPower=44;}if(key==='lamp')m.emissiveColor.set(.43,.27,.11);mats[key]=m;}
@@ -134,18 +134,22 @@ export function buildRailwayDetail(scene,shadows){
  for(const side of [-1,1])box('gold',tx,by+1.05,cz+side*.688,1.55,.06,.025);
  // Original type-only signage fixed against existing masonry pier faces:
  // a safe hint for the undeveloped stairs/platform, not a false controller.
- const tex=new B.DynamicTexture('railway-future-attraction-sign',{width:512,height:256},scene,true),c=tex.getContext();
- c.fillStyle='#244b46';c.fillRect(0,0,512,256);c.strokeStyle='#d9ba7d';c.lineWidth=6;c.strokeRect(8,8,496,240);c.lineWidth=2;c.strokeRect(17,17,478,222);
- c.textAlign='center';c.textBaseline='middle';c.fillStyle='#f5e3ba';c.font='bold 45px Georgia';c.fillText('RAILROAD',256,61,450);c.font='bold 29px Georgia';c.fillText('PLATFORM CLOSED',256,125,450);c.font='23px Georgia';c.fillText('FUTURE ATTRACTION',256,181,450);tex.update();
- const signMat=new B.StandardMaterial('railway-future-sign-material',scene);signMat.emissiveTexture=tex;signMat.disableLighting=true;signMat.backFaceCulling=false;
+ function plaque(name,line1,line2){
+  const tex=new B.DynamicTexture(name,{width:512,height:256},scene,true),c=tex.getContext();
+  c.fillStyle='#244b46';c.fillRect(0,0,512,256);c.strokeStyle='#d9ba7d';c.lineWidth=6;c.strokeRect(8,8,496,240);c.lineWidth=2;c.strokeRect(17,17,478,222);
+  c.textAlign='center';c.textBaseline='middle';c.fillStyle='#f5e3ba';c.font='bold 45px Georgia';c.fillText('RAILROAD',256,61,450);c.font='bold 29px Georgia';c.fillText(line1,256,125,450);c.font='23px Georgia';c.fillText(line2,256,181,450);tex.update();
+  const material=new B.StandardMaterial(name+'-material',scene);material.emissiveTexture=tex;material.disableLighting=true;material.backFaceCulling=false;return material;
+ }
+ const signMat=plaque('railway-direction-sign',boarding?'WEST PIER':'PLATFORM CLOSED',boarding?'FANTASYLAND SERVICE':'FUTURE ATTRACTION');
+ const boardMat=boarding?plaque('railway-board-here-sign','BOARD HERE','FANTASYLAND SERVICE'):signMat;
  for(const [x,side] of [[-10.2,-1],[10.2,-1],[-3.5,1],[3.5,1]]){
   // Town Square end piers plus the central approach piers seen straight
   // after admission, so arriving visitors can identify the future railroad.
   const p=stationPiers.find(p=>p.x===x&&Math.sign(p.z-station.z)===side),face=p.z+side*.48;
   box('brass',x,2.32,face,.99,.54,.05);
-  const sign=M.CreatePlane('railroad-future-sign',{width:.95,height:.48},scene);sign.position.set(x,2.32,face+side*.034);if(side>0)sign.rotation.y=Math.PI;sign.parent=root;sign.material=signMat;sign.isPickable=false;
+  const sign=M.CreatePlane('railroad-future-sign',{width:.95,height:.48},scene);sign.position.set(x,2.32,face+side*.034);if(side>0)sign.rotation.y=Math.PI;sign.parent=root;sign.material=x===-10.2&&side===-1?boardMat:signMat;sign.isPickable=false;
  }
  let triangles=0,vertices=0;
  for(const [key,parts] of groups){const o=B.Mesh.MergeMeshes(parts,true,true);if(!o)continue;o.name='railway-detail-'+key+'-batch';o.parent=root;o.isPickable=false;o.receiveShadows=true;vertices+=o.getTotalVertices();triangles+=o.getTotalIndices()/3;if(shadows&&['green','ruby','black','iron'].includes(key))shadows.addShadowCaster(o);}
- root.metadata={authored:true,detailPass:1,operational:false,stationZ:station.z,highTrack:true,staticTrain:true,locomotive:'4-4-0-inspired',trackGauge:R.gauge,clearanceY:R.clearanceY,vertices,triangles,batches:groups.size};return root;
+ root.metadata={authored:true,detailPass:1,operational:false,boardAccess:boarding,stationZ:station.z,highTrack:true,staticTrain:true,locomotive:'4-4-0-inspired',trackGauge:R.gauge,clearanceY:R.clearanceY,vertices,triangles,batches:groups.size};return root;
 }

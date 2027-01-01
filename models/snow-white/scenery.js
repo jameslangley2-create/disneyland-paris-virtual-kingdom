@@ -2,7 +2,7 @@
 // Scene geometry is built once; pieces are batched by material per scene,
 // with a handful of moving figures and effects retained as local nodes.
 import {createRideCharacterFactory} from "./characters.js?v=parisactor4";
-import {createSnowWhiteDetails} from "./details.js?v=heroscenes2";
+import {createSnowWhiteDetails} from "./details.js?v=overnight3";
 import {sections,laneX} from "./layout.js";
 export function buildSnowWhiteScenery(scene,root,{defer=false}={}){
   const B=BABYLON,V=B.Vector3,C=B.Color3,TAU=Math.PI*2,compact=!!globalThis.window?.matchMedia?.('(pointer: coarse)')?.matches;
@@ -95,9 +95,7 @@ export function buildSnowWhiteScenery(scene,root,{defer=false}={}){
     }
   }
   function arch(g,x,z,w=3.4,h=3.65,m=M.stone2){
-    const r=w/2,th=.4,y=h-r;
-    for(const s of [-1,1])for(let i=0;i<Math.ceil(y/.48);i++)box(g,i%3===0?M.stone:m,x+s*(r+.22),(i+.5)*y/Math.ceil(y/.48),z,.46,y/Math.ceil(y/.48)-.014,.65);
-    for(let i=0;i<14;i++){const a=i*Math.PI/13;box(g,i%4===0?M.stone:m,x+(r+.22)*Math.cos(a),y+(r+.22)*Math.sin(a),z,.48,.39,.65,0,a-Math.PI/2);}
+    detail.portalArch(g,x,z,w,h,m);
   }
   function wall(g,x,z,w,h,d,m=M.stone,rows=6){
     box(g,M.mortar,x,h/2,z,w,h,d);
@@ -108,8 +106,21 @@ export function buildSnowWhiteScenery(scene,root,{defer=false}={}){
     }
   }
   function lantern(g,x,y,z,c=M.warm){
-    box(g,M.iron,x,y,z,.28,.43,.27);box(g,c,x,y,z+.145,.19,.30,.02);box(g,c,x+.145,y,z,.02,.30,.19);
-    cylinder(g,M.iron,x,y+.26,z,.08,.22,.14,0,0,8);cylinder(g,M.iron,x,y-.26,z,.19,.08,.12,0,0,8);
+    const n=node('show-forged-lantern',g,x,y,z);
+    box(n,c,0,0,0,.185,.305,.185);
+    box(n,M.iron,0,.172,0,.281,.043,.281);box(n,M.iron,0,-.170,0,.275,.047,.275);
+    for(const sx of [-1,1])for(const sz of [-1,1]){
+      box(n,M.iron,sx*.119,0,sz*.119,.037,.333,.037);
+      if(!compact)box(n,M.brass,sx*.119,-.153,sz*.119,.043,.038,.043);
+    }
+    cylinder(n,M.iron,0,.223,0,.072,.214,.102,0,0,8);
+    cylinder(n,M.iron,0,-.220,0,.197,.081,.105,0,0,8);
+    cylinder(n,M.brass,0,.300,0,.038,.070,.054,0,0,compact?6:9);
+    if(!compact)ell(n,M.brass,0,.342,0,.065,.075,.065,0,7);
+    for(const s of [-1,1]){
+      if(!compact)box(n,M.iron,s*.134,.034,0,.021,.028,.247);
+      box(n,M.iron,0,.034,s*.134,.247,.028,.021);
+    }
   }
   function glowGems(g,x,z,count=10,mixColor=[M.blueGlow,M.greenGlow,M.roseGlow,M.violetGlow]){
     for(let i=0;i<count;i++){const y=.24+rand()*.9;poly(g,pick(mixColor),x+(rand()-.5)*1.5,y,z+(rand()-.5)*1.6,.15+rand()*.24,.3+rand()*.55,.18+rand()*.27,rand()*TAU);}
@@ -207,7 +218,7 @@ export function buildSnowWhiteScenery(scene,root,{defer=false}={}){
     for(const z of [-L/2+.14,L/2-.14])for(const s of [-1,1])box(g,stageWing(back,section.id),s*4.02,2.48,z,4.58,4.96,.25);
     const light=new B.PointLight("snow-scene-light-"+section.id,new V(laneX(section.lane),3.4,(section.to+section.from)/2),scene);
     const mid=(section.to+section.from)/2,dir=section.direction===1?1:-1;
-    light.diffuse=C.FromHexString(tint);light.intensity=['boarding','unload'].includes(section.id)?.30:['cottage','finale'].includes(section.id)?.16:.12;light.range=10;light.position.y=3.10;lights.push(light);
+    light.diffuse=C.FromHexString(tint);const generalFill={boarding:.64,unload:.59,cottage:.24,'queen-window':.34,mine:.21,vultures:.39,mirror:.28,dungeon:.42,cauldron:.32,boat:.41,forest:.26,apple:.31,cliff:.39,finale:.33};light.intensity=generalFill[section.id];light.range=11.2;light.position.y=3.10;lights.push(light);
     const photometry={
       boarding:["#ffdfab","#b8b9e9"],unload:["#ffdfab","#b8b9e9"],cottage:["#ffc875","#9774da"],"queen-window":["#edc5d7","#4b82d9"],
       mine:["#5496ff","#39c695"],vultures:["#92b4d7","#784aca"],mirror:["#f2d0bc","#8669db"],dungeon:["#697bc8","#7e5bbc"],
@@ -216,15 +227,16 @@ export function buildSnowWhiteScenery(scene,root,{defer=false}={}){
     };
     const [key,fill]=photometry[section.id],localLights=[light];
     const id=section.id,right=["queen-window","vultures","boat","cliff"].includes(id)?1:-1;
-    const heroZ=id==="finale"?3.2:id==="cauldron"?2.5:id==="cottage"?2.5:id==="queen-window"?1.28:.8;
-    const heroX=id==="finale"?-.40:right*3.55,heroY=id==="finale"?4.03:id==="queen-window"?2.85:1.53;
+    const heroZ=({finale:3.2,cauldron:2.5,cottage:2.5,'queen-window':1.28,vultures:-.60,boat:.65,cliff:2.4})[id]??.8;
+    const heroX=id==='finale'?-.40:id==='vultures'?-.1:id==='boat'?3.74:right*3.58,
+      heroY=({finale:4.03,'queen-window':2.85,vultures:3.48,boat:1.30,cliff:2.76,dungeon:1.44})[id]??1.53;
     function point([x,y,z]){return new V(laneX(section.lane)+x*dir,y,mid+z*dir);}
     function spot(name,p,target,colour,intensity,angle=.52,range=9){
       const source=point(p),targetV=point(target),l=new B.SpotLight("snow-"+name+"-"+id,source,targetV.subtract(source).normalize(),Math.PI*angle,4,scene);
       l.diffuse=C.FromHexString(colour);l.intensity=intensity;l.range=range;localLights.push(l);lights.push(l);return l;
     }
-    const keyLight=spot("key",[-right*.35,id==="finale"?4.95:3.70,heroZ-(id==="finale"?5.5:4.2)],[heroX,heroY,heroZ],key,id==="finale"?2.2:id==="cottage"?1.78:id==="mirror"?1.72:1.60,id==="finale"?.40:id==="cottage"?.58:.65,12.2);
-    const flood=new B.PointLight("snow-fill-"+id,point([-right*2.1,2.65,heroZ+2.1]),scene);flood.diffuse=C.FromHexString(fill);flood.intensity=id==="cottage"?.52:id==="finale"?.89:.51;flood.range=10.4;localLights.push(flood);lights.push(flood);
+    const keyLight=spot("key",[-right*.35,id==="finale"?4.95:3.70,heroZ-(id==="finale"?5.5:4.2)],[heroX,heroY,heroZ],key,({finale:2.45,cottage:1.86,mirror:2.04,'queen-window':2.18,vultures:2.25,cliff:2.35,dungeon:2.05,boat:2.18,forest:2.02,apple:2.15,boarding:2.04,unload:2.04})[id]??1.76,id==='finale'?.43:id==='cottage'?.58:.70,12.4);
+    const flood=new B.PointLight("snow-fill-"+id,point([-right*2.1,id==='finale'?3.70:2.65,heroZ+2.1]),scene);flood.diffuse=C.FromHexString(fill);flood.intensity=({cottage:.56,finale:1.05,boarding:.76,unload:.71,'queen-window':.67,vultures:.73,mirror:.68,dungeon:.73,cauldron:.68,boat:.81,forest:.67,apple:.64,cliff:.76})[id]??.55;flood.range=11.0;localLights.push(flood);lights.push(flood);
     // Focus the cottage's elevated heroine separately from the musicians.
     // The amber light grazes the plaster and illuminates her face; a cobalt
     // rim preserves contrast with the blue woodland window behind her.
@@ -251,15 +263,15 @@ export function buildSnowWhiteScenery(scene,root,{defer=false}={}){
       // A smooth change from violet to green complements the existing
       // Queen-to-hag reveal. All cues are local and never flash/strobe.
       const before=C.FromHexString("#f2d0bc"),after=C.FromHexString("#a8e8b7"),a=C.FromHexString("#8669db"),b=C.FromHexString("#77bc9e");
-      cue=(local,reduce)=>{const x=Math.max(0,Math.min(1,(local-.32)/.32)),f=x*x*(3-2*x);keyLight.diffuse.copyFromFloats(before.r+(after.r-before.r)*f,before.g+(after.g-before.g)*f,before.b+(after.b-before.b)*f);flood.diffuse.copyFromFloats(a.r+(b.r-a.r)*f,a.g+(b.g-a.g)*f,a.b+(b.b-a.b)*f);};
+      cue=(local,reduce)=>{const x=Math.max(0,Math.min(1,(local-.225)/.255)),f=x*x*(3-2*x);keyLight.diffuse.copyFromFloats(before.r+(after.r-before.r)*f,before.g+(after.g-before.g)*f,before.b+(after.b-before.b)*f);flood.diffuse.copyFromFloats(a.r+(b.r-a.r)*f,a.g+(b.g-a.g)*f,a.b+(b.b-a.b)*f);};
     }
-    if(id==="forest")spot("forest-bark-graze",[-.55,4.40,-4.50],[-3.65,2.20,-2.55],"#7997cc",1.06,.61,9.0);
+    if(id==="forest")spot("forest-bark-graze",[-.55,4.40,-4.50],[-3.65,2.20,-2.55],"#7997cc",1.48,.65,10.2);
     if(["forest","mine"].includes(section.id)){const color=section.id==="mine"?"#32f1b5":"#986bdc";const glow=new B.PointLight("snow-blacklight-"+section.id,new V(laneX(section.lane)+right*1.7*dir,1.7,mid+2.7*dir),scene);glow.diffuse=C.FromHexString(color);glow.intensity=section.id==="mine"?.94:.60;glow.range=8.6;localLights.push(glow);lights.push(glow);}
     // Small selective pools of coloured reflected light on the authentic
     // story beats; they only illuminate this stage, never the park.
     if(section.id==="cottage"||section.id==="cauldron"){
       const cottage=section.id==="cottage",colour=cottage?"#477fff":"#a6f991",xx=cottage?-4.65:-3.35,yy=cottage?2.67:1.42,zz=cottage?1.4:2.25;
-      const l=new B.PointLight("snow-reflected-glow-"+section.id,new V(laneX(section.lane)+xx*dir,yy,mid+zz*dir),scene);l.diffuse=C.FromHexString(colour);l.intensity=cottage?.52:.61;l.range=cottage?4.1:3.6;localLights.push(l);lights.push(l);
+      const l=new B.PointLight("snow-reflected-glow-"+section.id,new V(laneX(section.lane)+xx*dir,yy,mid+zz*dir),scene);l.diffuse=C.FromHexString(colour);l.intensity=cottage?.55:.82;l.range=cottage?4.1:3.6;localLights.push(l);lights.push(l);
     }
 
     const stage={...section,g,light,lights:localLights,L,effects:[],staticMeshes:[],cue};stages.push(stage);
@@ -318,16 +330,7 @@ export function buildSnowWhiteScenery(scene,root,{defer=false}={}){
       case "boarding":
       case "unload":{
         const unload=section.id==="unload";
-        for(const s of [-1,1]){
-          for(let z=-L/2+1;z<L/2;z+=2.1){
-            box(g,M.darkWood,s*2.8,.43,z,.15,.84,.15);box(g,M.brass,s*2.8,.86,z,.21,.10,.21);
-            box(g,M.cream,s*5.65,1.4,z,1.1,2.65,1.9);
-            box(g,M.darkWood,s*5.61,2.79,z,.20,.18,1.9);
-            lantern(g,s*5.40,2.48,z);
-          }
-          box(g,M.wood,s*2.8,.85,0,.13,.12,L-.5);box(g,M.wood,s*2.8,.36,0,.12,.08,L-.5);
-        }
-        for(let z=-L/2+1;z<L/2;z+=3.7)box(g,M.darkWood,0,4.87,z,12,.25,.24);
+        detail.stationArchitecture(g,L,unload);
         detail.stationMural(g,L);
         const title=node("station-facing-sign",g,0,3.75,L/2-.75);title.rotation.y=Math.PI;const label=sign(title,unload?"SORTIE\nFantasyland":"BLANCHE-NEIGE\nET LES SEPT NAINS",0,0,0,2.60,.68);if(label)label.rotation.y=Math.PI;
         break;
@@ -391,5 +394,5 @@ export function buildSnowWhiteScenery(scene,root,{defer=false}={}){
     const section=sections[built];buildStage(section);built++;return section;
   }
   if(!defer)while(buildNext()){}
-  return {stages,effects,materials:createdMaterials,textures:createdTextures,lights,extraLights:[],get built(){return built;},buildNext,mat,M,box,ell,cylinder,poly,tube,beam,node,sign};
+  return {vehicleSurface:detail.vehicleSurface,stages,effects,materials:createdMaterials,textures:createdTextures,lights,extraLights:[],get built(){return built;},buildNext,mat,M,box,ell,cylinder,poly,tube,beam,node,sign};
 }

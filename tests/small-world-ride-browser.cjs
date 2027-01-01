@@ -47,12 +47,15 @@ const server=http.createServer((req,res)=>{
    const chapters=await p.evaluate(()=>window.qa.chapters);
    let start=0;
    for(let i=0;i<chapters.length;i++){
-    const ch=chapters[i];const fraction=[.26,.26,.36,.48,.34,.38,.42,.48,.34][i];
-    const v=await p.evaluate(({t,look})=>window.qa.advanceTo(t,look),{t:start+ch.duration*fraction,look:i===7?.95:i%2?-.22:.22});
-    assert.equal(v.index,i);assert.equal(v.oneRoom,1);assert(v.webgl>=1);assert(v.textures<=2&&v.textureMiB<2.1,'unexpected texture residency '+JSON.stringify(v));assert(v.metrics.vertices<(mode.compact?130000:280000));
-    console.log(mode.id,ch.id,v.metrics, v.position);
-    if(mode.id!=='landscape'||['europe','finale'].includes(ch.id))await p.screenshot({path:path.join(artifact,'small-world-'+mode.id+'-'+ch.id+'.png'),timeout:120000});
-    if(process.env.QA_EXTENDED==='1'&&['europe','asia','africa','finale'].includes(ch.id)){await p.evaluate(({t,look})=>window.qa.advanceTo(t,look),{t:start+ch.duration*.64,look:i%2?1.05:-1.05});await p.screenshot({path:path.join(artifact,'small-world-'+mode.id+'-'+ch.id+'-alternate.png'),timeout:120000});}
+    const ch=chapters[i],fraction=[.26,.26,.36,.48,.34,.38,.42,.48,.34][i];
+    const views=process.env.QA_SWEEP==='1'?[.18,.49,.82].flatMap((f,j)=>[-1,1].map(side=>({fraction:f,look:side*1.1,label:'-bay'+(j+1)+'-'+(side<0?'left':'right')}))):[{fraction,look:i===7?.95:i%2?-.22:.22,label:''}];
+    for(const view of views){
+     const v=await p.evaluate(({t,look})=>window.qa.advanceTo(t,look),{t:start+ch.duration*view.fraction,look:view.look});
+     assert.equal(v.index,i);assert.equal(v.oneRoom,1);assert(v.webgl>=1);assert(v.textures<=2&&v.textureMiB<(mode.compact?2.60:4.35),'unexpected texture residency '+JSON.stringify(v));assert(v.metrics.vertices<(mode.compact?130000:280000));assert(v.metrics.heroTableaux.length===6);
+     console.log(mode.id,ch.id,view.label,v.metrics,v.position,'textureMiB',v.textureMiB.toFixed(3));
+     if(mode.id!=='landscape'||['europe','finale'].includes(ch.id))await p.screenshot({path:path.join(artifact,'small-world-'+mode.id+'-'+ch.id+view.label+'.png'),timeout:120000});
+    }
+    if(process.env.QA_SWEEP!=='1'&&process.env.QA_EXTENDED==='1'&&['europe','asia','africa','finale'].includes(ch.id)){await p.evaluate(({t,look})=>window.qa.advanceTo(t,look),{t:start+ch.duration*.64,look:i%2?1.05:-1.05});await p.screenshot({path:path.join(artifact,'small-world-'+mode.id+'-'+ch.id+'-alternate.png'),timeout:120000});}
     start+=ch.duration;
    }
    assert.equal(await p.evaluate(()=>{window.qa.ride.dispose();return window.qa.engine.scenes.length}),1);assert.deepEqual(errors,[]);

@@ -1,7 +1,7 @@
 // Original, reference-led painted surfaces for the Snow White show sets.
 // All maps are locally authored, deterministic and tileable, with dimensional
 // height detail (no photo/source downloads and no dependency on Canvas/Image).
-// Only the mine receives a normal map on compact devices; others retain the
+// Only two small stone/mineral maps receive normals on compact devices; others retain the
 // sculpted pigment/geometry with dramatically lower texture and shader cost.
 const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),mix=(a,b,t)=>a+(b-a)*t,TAU=Math.PI*2;
 const fract=x=>x-Math.floor(x),wrap=(x,n)=>((x%n)+n)%n;
@@ -31,8 +31,11 @@ function sample(kind,u,v,i,j){
   // natural pore shadows read in close-up from the mine car.
   const nn=noise(u,v,13,13,42),[d,edge,block]=cellular(u+.037*(n-.5),v+.045*(f-.5),8,7,52),cleft=Math.max(0,1-edge/.070),ridge=Math.max(0,1-Math.abs(edge-.115)/.065);
   const pore=Math.pow(Math.max(0,1-d/.18),2.5),lichen=Math.pow(Math.max(0,(n-.56)*2.25),1.4);
-  tone=.84+.19*(n-.5)+.11*(nn-.5)+.07*(fine-.5)+.065*(grain-.5)-.13*cleft+.045*ridge-.15*pore;
-  h=.52+.19*(nn-.5)+.15*(fine-.5)+.08*(grain-.5)-.14*cleft+.065*ridge-.23*pore;
+  const wisps=.5+.5*Math.sin(TAU*(u*2.1+v*.85+noise(u,v,7,5,54)*.65)),chisel=noise(u+.011*Math.sin(v*TAU*2),v,54,83,56);
+  // Mineral pores and worn limestone pigment, not oversized cracks
+  // repeating on every dressed stone.
+  tone=.87+.17*(n-.5)+.12*(nn-.5)+.095*(fine-.5)+.055*(grain-.5)-.043*cleft+.018*ridge-.11*pore+.045*(wisps-.5)+.045*(chisel-.5);
+  h=.53+.17*(nn-.5)+.14*(fine-.5)+.08*(grain-.5)-.040*cleft+.025*ridge-.18*pore+.078*(chisel-.5);
   red=1.025+.022*block;green=.985+.07*lichen;blue=.99-.03*lichen;
  }else if(kind==='bark'){
   // Dark woodland's bark has deep vertical meandering furrows and
@@ -55,6 +58,28 @@ function sample(kind,u,v,i,j){
   const wave=Math.sin(TAU*u*7),leaf=Math.exp(-Math.pow((v-.50-.12*wave)/.043,2))*Math.pow(.5+.5*Math.sin(TAU*u*14),3),dot=Math.exp(-Math.pow((v-.52)/.085,2))*Math.pow(.5+.5*Math.sin(TAU*u*7+.9),14),band=Math.max(Math.exp(-Math.pow((v-.18)/.018,2)),Math.exp(-Math.pow((v-.82)/.018,2)),.65*Math.exp(-Math.pow((v-.25)/.011,2)),.65*Math.exp(-Math.pow((v-.75)/.011,2))),p=clamp(Math.max(leaf,dot,band));
   const v0=.93+.035*(grain-.5)+.025*(fine-.5);
   return [mix(v0,.21,p),mix(v0*.94,.42,p),mix(v0*.83,.66,p),.5];
+ }else if(kind==='thatch'){
+  // Overlapping straw bundles laid in the curved roof flow.
+  const wave=noise(u,v,9,4,83)*.077+.016*Math.sin(v*TAU*3),q=u+wave,
+   strand=Math.pow(.5+.5*Math.cos(TAU*(q*77+noise(u,v,14,5,84)*.7)),9),
+   finer=Math.pow(.5+.5*Math.sin(TAU*(q*112+.25*f)),10),
+   lay=fract(v*9+noise(u,v,10,5,85)*.34),joint=Math.pow(Math.max(0,1-Math.abs(lay-.09)/.09),1.5);
+  tone=.84+.16*(n-.5)+.12*(f-.5)-.18*strand-.08*finer-.17*joint+.055*(grain-.5);
+  h=.55+.16*(f-.5)-.13*strand-.09*joint;red=1.06;green=.96;blue=.83+.08*n;
+ }else if(kind==='stucco'){
+  // Age-softened lime plaster, hand-trowel mottling and tiny pores.
+  const a=noise(u,v,29,29,101),b=noise(u,v,61,57,103),[d,edge]=cellular(u+.012*n,v+.015*f,16,13,105),
+   pore=Math.pow(Math.max(0,1-d/.20),2),crease=Math.max(0,1-edge/.055)*(n>.52?.45:.08);
+  tone=.91+.10*(n-.5)+.09*(f-.5)+.07*(a-.5)+.045*(b-.5)-.10*pore-.046*crease+.025*(grain-.5);
+  h=.52+.10*(a-.5)+.08*(b-.5)-.15*pore-.03*crease;red=1.04;green=.99;blue=.94+.04*n;
+ }else if(kind==='water'){
+  // Original dark pool ripple pigments, no reflection render target.
+  const flow=noise(u,v,6,9,121),f2=noise(u,v,14,19,123),
+   a=Math.abs(Math.sin(TAU*(v*9+u*1.1+flow*.7))),
+   b=Math.abs(Math.sin(TAU*(v*13-u*.9+f2*.45))),
+   ribbon=Math.pow(Math.max(0,1-a/.26),4),secondary=Math.pow(Math.max(0,1-b/.21),5);
+  const q=.32+.30*flow+.16*f2+.18*ribbon+.07*secondary;
+  return [clamp(q*.49),clamp(q*.78),clamp(q*1.01),.5];
  }else if(kind==='linen'){
   const a=Math.pow(.5+.5*Math.cos(TAU*u*64),6),b=Math.pow(.5+.5*Math.cos(TAU*v*64),6),thread=((Math.floor(u*64)+Math.floor(v*64))%2===0?a:b);
   tone=.83+.12*n+.095*thread-.10*Math.max(a,b)+.035*(grain-.5);h=.52+.095*thread;red=1.035;green=.99;blue=.96;
@@ -63,13 +88,13 @@ function sample(kind,u,v,i,j){
 }
 export function createHeroScenicSurfaces(scene,{compact=false,textures=[]}={}){
  const B=BABYLON,maps={};
- for(const kind of ['oak','ashlar','bark','mineral','folkCeramic','linen']){
+ for(const kind of ['oak','ashlar','bark','mineral','folkCeramic','linen','thatch','stucco','water']){
   const detailed=['oak','bark','mineral'].includes(kind),N=compact?(detailed?192:128):(detailed?384:256),px=new Uint8Array(N*N*4),heights=new Float32Array(N*N);
   for(let y=0;y<N;y++)for(let x=0;x<N;x++){const q=sample(kind,x/N,y/N,x,y),i=y*N+x;px[4*i]=Math.round(q[0]*255);px[4*i+1]=Math.round(q[1]*255);px[4*i+2]=Math.round(q[2]*255);px[4*i+3]=255;heights[i]=q[3];}
   function upload(data,type){const t=B.RawTexture.CreateRGBATexture(data,N,N,scene,true,false,B.Texture.TRILINEAR_SAMPLINGMODE);t.name='snow-hero-'+kind+'-'+type;t.wrapU=t.wrapV=B.Texture.WRAP_ADDRESSMODE;t.anisotropicFilteringLevel=compact?1:4;t.metadata={snowHeroSurface:true,kind,type,width:N,height:N};textures.push(t);return t;}
   const albedo=upload(px,'albedo'),repeat=kind==='oak'?1.0:kind==='mineral'?1.35:kind==='bark'?1.0:kind==='ashlar'?1.0:kind==='linen'?1.0:1.0;
   albedo.uScale=albedo.vScale=repeat;let normal=null;
-  if((!compact&&['oak','ashlar','bark','mineral'].includes(kind))||(compact&&kind==='mineral')){
+  if((!compact&&['oak','ashlar','bark','mineral','thatch','stucco'].includes(kind))||(compact&&['mineral','ashlar'].includes(kind))){
    const data=new Uint8Array(N*N*4),at=(x,y)=>heights[wrap(y,N)*N+wrap(x,N)],strength=(kind==='mineral'?6.0:kind==='bark'?4.6:3.0);
    for(let y=0;y<N;y++)for(let x=0;x<N;x++){let dx=(at(x+1,y)-at(x-1,y))*strength,dy=(at(x,y+1)-at(x,y-1))*strength,l=Math.hypot(dx,dy,1),i=(y*N+x)*4;data[i]=Math.round(127.5*(1-dx/l));data[i+1]=Math.round(127.5*(1-dy/l));data[i+2]=Math.round(127.5*(1+1/l));data[i+3]=255;}
    normal=upload(data,'normal');normal.uScale=normal.vScale=repeat;normal.level=kind==='mineral'?.62:kind==='bark'?.45:.34;

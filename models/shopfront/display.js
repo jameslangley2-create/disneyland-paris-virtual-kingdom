@@ -20,11 +20,14 @@ const styles={
 };
 const signCache=new WeakMap();
 function signMaterials(scene){
- if(signCache.has(scene))return signCache.get(scene);
+ const cached=signCache.get(scene);if(cached&&scene.materials.includes(cached))return cached;if(cached)signCache.delete(scene);
  const B=BABYLON,tex=new B.DynamicTexture("shopfront-open-plaque-art",{width:512,height:128},scene,true),c=tex.getContext();
  c.fillStyle="#214e42";c.fillRect(0,0,512,128);c.strokeStyle="#e4c485";c.lineWidth=5;c.strokeRect(5,5,502,118);c.lineWidth=1.7;c.strokeRect(13,13,486,102);c.fillStyle="#fff0c7";c.textAlign="center";c.textBaseline="middle";c.font="bold 49px Georgia";c.fillText("OUVERT · ENTER",256,57,472);c.font="bold 17px Georgia";c.fillText("✦  WELCOME INSIDE  ✦",256,101,440);tex.update();
  const m=new B.StandardMaterial("shopfront-open-plaque",scene);m.diffuseTexture=tex;m.emissiveColor.set(.28,.25,.17);m.specularColor.set(.04,.04,.04);m.backFaceCulling=false;signCache.set(scene,m);return m;
 }
+// The plaque is a deliberately scene-wide cached texture/material. A
+// streamable facade must warm it outside its exclusive ownership snapshot.
+export function prepareOpenShopfrontShared(scene){return signMaterials(scene);}
 export function buildOpenShopfront(scene,parent,{id,x,z,yaw,width,doorW=Math.min(1.9,width*.30),depth=.72,doorDepth=depth,front=.18,yMap=streetFacadeY,doorTop=2.70,windowBottom=.64,windowTop=2.59,plateY=2.86,windowOnly=false,showPlaque=true}){
  const B=BABYLON,V=B.Vector3,Q=B.Quaternion,S=styles[id];if(!S)throw Error("Unknown shopfront "+id);
  const root=new B.TransformNode("open-shopfront-"+id,scene);root.parent=parent;

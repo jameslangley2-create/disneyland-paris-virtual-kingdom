@@ -1,4 +1,5 @@
-import {buildOpenShopfront,streetFacadeY,scaleStreetFacadeVertices} from "../shopfront/display.js?v=1";
+import {buildOpenShopfront,streetFacadeY,scaleStreetFacadeVertices,prepareOpenShopfrontShared} from "../shopfront/display.js?v=railroad-shared1";
+export const prepareTownSquareStreetscapeShared=scene=>prepareOpenShopfrontShared(scene);
 // Reference-led Victorian Town Square streetscape. Original meshes and canvas
 // art; no photograph, copied logo artwork or downloadable texture required.
 // These two footprints are deliberately solid (entrance teleports via game).
