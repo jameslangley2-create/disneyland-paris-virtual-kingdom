@@ -35,7 +35,7 @@ function findPhoto(id){
  }throw Error('No arcade photo sightline '+id);
 }
 const photos=['hm14','hm15'].map(findPhoto);
-const captured=captureFrontScenery(scene,player,[shared]),front={suspend:()=>captured.suspend(),get hiddenCount(){return captured.hiddenCount;},releaseOwned:()=>owned.releaseOwned(),needsRestore:()=>owned.needsRestore(),prepareResume:a=>owned.prepareResume(a),rollbackPrepared:()=>owned.rollbackPrepared(),resume(){captured.resume();owned.resume((id,root)=>roots[id]=root);}};
+const captured=captureFrontScenery(scene,player,[shared]),front={suspend:()=>{owned.suspend();return captured.suspend();},get hiddenCount(){return captured.hiddenCount;},releaseOwned:()=>{owned.releaseOwned();captured.pruneDisposed();},needsRestore:()=>owned.needsRestore(),prepareResume:a=>owned.prepareResume(a),rollbackPrepared:()=>owned.rollbackPrepared(),resume(){captured.resume();owned.resume((id,root)=>roots[id]=root);}};
 const rear={root:null,buildStages:()=>[{label:'rear',build:()=>new B.TransformNode('rear-root',scene)},{label:'station',build:r=>buildFantasylandRailroadStation(scene,r,{compact:true})}]};
 const stream=createFantasylandStreaming(scene,rear,front,{paint:()=>Promise.resolve(),minimumMs:0});
 const originalRoots={...roots};assert.equal(await stream.transitionTo(true,{via:'railroad'}),true);assert(stream.loaded&&owned.needsRestore());assert(Object.values(originalRoots).every(r=>r.isDisposed()));assert(Object.values(owned.metrics).every(m=>!m.loaded));const back=count();assert(back.meshes<full.meshes&&back.materials<full.materials&&back.textures<full.textures);

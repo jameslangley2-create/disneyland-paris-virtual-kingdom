@@ -25,6 +25,7 @@ export function captureFrontScenery(scene,player,sharedRoots=[]){
  return {
   suspend(){for(const m of scene.meshes)if(eligible(m)){m.setEnabled(false);hidden.add(m);}return hidden.size;},
   resume(){for(const m of hidden)if(alive(m))m.setEnabled(true);hidden.clear();},
+  pruneDisposed(){for(const m of hidden)if(!alive(m))hidden.delete(m);for(const r of roots)if(!alive(r))roots.delete(r);},
   get hiddenCount(){return [...hidden].filter(alive).length;}
  };
 }

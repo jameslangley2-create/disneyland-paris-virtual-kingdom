@@ -104,7 +104,7 @@ import {amongFlowers} from "./models/esplanade/court.js";
 import {buildAdvertisingBoards,advertisingBlocks,advertisingCameraRadius} from "./models/esplanade/advertising.js?v=remixed-0036";
 import {buildFountain,fountainRadius} from "./models/esplanade/fontaine.js?v=qol-0041";
 import {buildPinCart,cart} from "./models/pin-cart/cart.js?v=qol-0041";
-import {buildParkGuides,updateParkGuides} from "./models/park-guides/guides.js?v=arrival2";
+import {buildParkGuides,updateParkGuides} from "./models/park-guides/guides.js?v=railroad1";
 import {phoebeCartoonLook,applyCartoonPhoebe} from "./models/park-guides/cartoon-wardrobe.js?v=vintage1";
 import {createPhoebeWand} from "./models/park-guides/phoebe-wand.js?v=2";
 import {makeDetailTextures} from "./models/main-street/surface-detail.js?v=1";
@@ -146,7 +146,7 @@ import {normalizeProfile,applyAccountEconomy,createOperationQueue} from "./onlin
 import {createMeetGreets,greetingIds} from "./models/meet-greets/meet-greets.js?v=neckseams1";
 import {meetHandlers,meetQueues} from "./models/meet-greets/queues.js?v=parismeets1";
 import {gazebo as meetGazebo} from "./models/meet-greets/encounter-layout.js?v=parismeets1";
-import {guideLayout,guideBlocks,nearestGuide,guideDirections,guideInRange} from "./models/park-guides/layout.js?v=arrival2";
+import {guideLayout,guideBlocks,nearestGuide,guideDirections,guideInRange} from "./models/park-guides/layout.js?v=railroad1";
 
 const newShopDefinitions={
   disneyCo:{name:"Disney & Co.",nearEntry:nearDisneyCoEntry,nearExit:nearDisneyCoExit,spawn:disneyCoSpawn,returnPoint:disneyCoReturn,blocks:disneyCoBlocks,map:drawDisneyCoMap,rootName:"disney-co-room",build:buildDisneyCoRoom},
@@ -3256,8 +3256,8 @@ if(world.fantasylandRoom){
  fantasylandTwilight=createFantasylandTwilight(world.scene,{compact:safeGraphics()||!!window.matchMedia?.("(pointer: coarse)")?.matches||engine.getCaps().maxTextureSize<2048});
  const captured=captureFrontScenery(world.scene,world.player,[world.parisCastle,world.castleGroundFloor,world.fantasylandRoom.preview,world.fantasylandRoom.mainStreetPreview]),owned=world.frontStatic;
  const front={
-  suspend:()=>captured.suspend(),get hiddenCount(){return captured.hiddenCount;},
-  releaseOwned:()=>owned?.releaseOwned(),needsRestore:()=>owned?.needsRestore(),
+  suspend:()=>{owned?.suspend();return captured.suspend();},get hiddenCount(){return captured.hiddenCount;},
+  releaseOwned:()=>{owned?.releaseOwned();captured.pruneDisposed();},needsRestore:()=>owned?.needsRestore(),
   prepareResume:args=>owned?.prepareResume(args),rollbackPrepared:()=>owned?.rollbackPrepared(),
   resume(){captured.resume();owned?.resume((id,root)=>{if(id==="arcades"||id==="streetscape")world[id]=root;});}
  };

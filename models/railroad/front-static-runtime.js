@@ -10,6 +10,7 @@ export function createFrontStaticLifecycle(scene){
  function add(id,build){if(entries.has(id))throw Error('Duplicate owned front scope '+id);const room={root:null,build};const root=loadShopRoom(scene,room);entries.set(id,{id,room,metrics:resourceMetrics(room)});return root;}
  function remove(id){const e=entries.get(id);if(!e)return;unloadShopRoom(scene,e.room);entries.delete(id);}
  function needsRestore(){return [...entries.values()].some(e=>!e.room.root);}
+ function suspend(){for(const e of entries.values())e.room.root?.setEnabled(false);}
  function releaseOwned(){
   // Called ONLY once the rear scene passed all build and graphics checks.
   // A failed rear transition never deletes the originating scenery.
@@ -25,5 +26,5 @@ export function createFrontStaticLifecycle(scene){
  function resume(onRestored=()=>{}){
   for(const e of entries.values())if(e.room.root){e.room.root.setEnabled(true);onRestored(e.id,e.room.root);}prepared=[];
  }
- return {add,remove,releaseOwned,needsRestore,prepareResume,rollbackPrepared,resume,get metrics(){return Object.fromEntries([...entries].map(([id,e])=>[id,{...e.metrics,loaded:!!e.room.root}]));}};
+ return {add,remove,suspend,releaseOwned,needsRestore,prepareResume,rollbackPrepared,resume,get metrics(){return Object.fromEntries([...entries].map(([id,e])=>[id,{...e.metrics,loaded:!!e.room.root}]));}};
 }
