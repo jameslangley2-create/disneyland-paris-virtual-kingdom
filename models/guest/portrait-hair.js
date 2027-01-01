@@ -1,4 +1,4 @@
-import {hasBakedPortrait,makeBakedPortrait} from "./portrait-baked.js?v=portrait-quality-0051";
+import {hasBakedPortrait,makeBakedPortrait} from "./portrait-baked.js?v=premium-avatar-0051";
 // Purpose-built cartoon hair volumes. A continuous, rounded silhouette and
 // overlapping broad ribbons replace the old vertical tube curtain. Every
 // style is built lazily and shares the existing head rig and hair tint.
@@ -66,7 +66,7 @@ export function buildPortraitHair({B,scene,skinHead,hair,add,simple,style,bakeSo
  }
  function crownPoint(u,v){
   const a=TAU*v,fr=Math.max(0,Math.cos(a)),side=Math.sin(a),rear=Math.max(0,-Math.cos(a)),nearPart=Math.exp(-(((side-part)/.15)**2))*fr;
-  const hairline=shortGroom?(fade?-.016+.252*fr**.75-.115*rear+.021*nearPart:crop?-.030+.224*fr**.72-.122*rear+.011*Math.sin(a*13)*fr:slick?-.026+.288*fr**.72-.136*rear+.031*nearPart:0)
+  const hairline=shortGroom?(fade?.012+.224*fr**.75-.095*rear+.021*nearPart+.034*Math.sin(a)**2*(1-fr):crop?-.030+.224*fr**.72-.122*rear+.011*Math.sin(a*13)*fr:slick?-.026+.288*fr**.72-.136*rear+.031*nearPart:0)
     :isClassic?(style==='classic'?-.014+.271*fr**.72-.134*rear+.044*side*fr+.044*nearPart:-.032+.267*fr**.72-.145*rear+.041*side*fr+.037*nearPart)
     :shortCurly?-.038+.285*fr**.75-.134*rear:pony?-.052+.30*fr**.74-.16*rear
     :-.061+.28*fr**.78-.13*rear+.032*nearPart+.038*side*fr;
@@ -75,15 +75,15 @@ export function buildPortraitHair({B,scene,skinHead,hair,add,simple,style,bakeSo
   const skew=(isClassic?1.24:pony?.62:.63)*u+.30*Math.sin(a)*u;
   const ridge=(shortGroom?.004+.006*fr:isClassic?.009+.009*fr:.014+.012*fr+(curly||shortCurly?.010:0))*Math.cos(a*(shortGroom?(slick?14:17):isClassic?10:curly?9:11)+skew*(curly?7:5))*flow;
   const waveFront=Math.exp(-(((Math.sin(a)+.36)/.66)**2))*fr*flow;
-  const bulk=(shortGroom?(fade?.013:crop?.019:.025):isClassic?(style==='side part'?.021:.022):shortCurly?.045:.028)*flow*(.45+.55*fr)+(isClassic?.043:slick?.021:0)*waveFront-(isClassic?.029:slick?.016:0)*nearPart*flow;
+  const bulk=(shortGroom?(fade?(.004+.011*fr+.010*smooth(.30,.78,u)):crop?.019:.025):isClassic?(style==='side part'?.021:.022):shortCurly?.045:.028)*flow*(.45+.55*fr)+(isClassic?.043:slick?.021:0)*waveFront-(isClassic?.029:slick?.016:0)*nearPart*flow;
   const Y=y+(shortGroom?(fade?.019:crop?.023:.052):isClassic?(style==='side part'?.035:.068):shortCurly?.037:.035)*fr*flow*(.75+.40*Math.sin(a+.9))+(isClassic?.029*waveFront:slick?.014*waveFront:0)+(shortCurly?.045*u**1.3:0);
   const shift=isClassic?-.031*fr*flow:slick?-.020*fr*flow:part*.08*fr*flow;
-  const closeFit=shortGroom?(fade?.965+.025*smooth(.20,.72,u):.982+.012*smooth(.24,.76,u)):isClassic?(style==='classic'?.955+.038*fr*flow:.975+.02*fr*flow):1;
+  const closeFit=shortGroom?(fade?.942+.048*smooth(.12,.64,u)+.015*fr*(1-u):.982+.012*smooth(.24,.76,u)):isClassic?(style==='classic'?.955+.038*fr*flow:.975+.02*fr*flow):1;
   return [(rx*embedded*closeFit+ridge+bulk)*Math.sin(a)+shift,Y,cz+(rz*embedded*closeFit+ridge+bulk)*Math.cos(a)];
  }
  function smooth(a,b,x){let t=clamp((x-a)/(b-a));return t*t*(3-2*t);}
  const crownRows=simple?25:38,crownCols=simple?44:72;
- patch('crown',crownRows,crownCols,crownPoint,{flip:true,shade:(u,v)=>shortGroom?(fade?.84+.12*smooth(.12,.62,u):.92)+.038*Math.cos(v*TAU*(slick?14:18)+2.1*u)*Math.sin(PI*u):.91+.060*Math.cos(v*TAU*9+2.1*u)*Math.sin(PI*u)});
+ patch('crown',crownRows,crownCols,crownPoint,{flip:true,shade:(u,v)=>shortGroom?(fade?.63+.35*smooth(.05,.62,u)+.09*Math.max(0,Math.cos(v*TAU))*(1-u):.92)+.038*Math.cos(v*TAU*(slick?14:18)+2.1*u)*Math.sin(PI*u):.91+.060*Math.cos(v*TAU*9+2.1*u)*Math.sin(PI*u)});
  // A closed interior volume for Blender's sculpt union, kept inside the
  // skull envelope. Runtime fallback need not render interior triangles.
  if(bakeSource){

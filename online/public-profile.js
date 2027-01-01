@@ -2,7 +2,7 @@
 // strips every field not part of that allowlist, even if an RPC response changes.
 import {isRetiredPin} from "../models/pins/buyable-collection.js?v=pin-retirement1";
 import {publicNickname} from "./multiplayer.js?v=character-master1";
-import {normalizePeerAppearance} from "./peer-avatar.js?v=portrait-quality-0051";
+import {normalizePeerAppearance} from "./peer-avatar.js?v=premium-avatar-0051";
 const idOK=value=>typeof value==="string"&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
 const pinOK=id=>!isRetiredPin(id)&&typeof id==="string"&&/^[a-z0-9][a-z0-9-]{0,63}$/.test(id);
 export function normalizePublicCharacter(input,expectedId){

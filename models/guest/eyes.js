@@ -1,4 +1,4 @@
-import {facePreset} from "./face-presets.js?v=premium-sculpt-1";
+import {facePreset} from "./face-presets.js?v=premium-avatar-0051";
 import {skinSurface} from "./portrait-materials.js?v=portrait-quality-2";
 // A curved window over one painted iris per eye. The lids move over a fixed
 // eye-space UV field so neither the pupil nor the catchlights squash in a blink.

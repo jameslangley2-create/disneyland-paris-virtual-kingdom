@@ -2,7 +2,7 @@
 import { clothing } from "../wardrobe.js?v=outfit-knight-0049";
 import {PIRATE_HAT_ART} from "../models/guest/pirate-treasure-hat-art.js?v=1";
 import {CHAMPION_HAT_ART} from "../models/guest/fireworks-champion-hat-art.js?v=1";
-import {FACE_PRESET_LABELS,normalizeFacePreset} from "../models/guest/face-presets.js?v=1";
+import {FACE_PRESET_LABELS,normalizeFacePreset} from "../models/guest/face-presets.js?v=premium-avatar-0051";
 const NS="http://www.w3.org/2000/svg";
 const make=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e;};
 const button=(cls,label,action)=>{const e=make("button",cls,label);e.type="button";e.addEventListener("click",action);return e;};

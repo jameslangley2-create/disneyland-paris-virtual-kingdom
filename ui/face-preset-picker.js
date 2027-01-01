@@ -1,4 +1,4 @@
-import {FACE_PRESET_IDS,FACE_PRESET_LABELS,normalizeFacePreset} from '../models/guest/face-presets.js?v=1';
+import {FACE_PRESET_IDS,FACE_PRESET_LABELS,normalizeFacePreset} from '../models/guest/face-presets.js?v=premium-avatar-0051';
 // A real select retains the existing creator/save flow. The visible control
 // cycles through complete, labelled authored faces; only deliberate user changes reset hidden cosmetic modifiers.
 export function createFacePresetPicker(select){

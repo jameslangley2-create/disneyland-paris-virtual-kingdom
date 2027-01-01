@@ -178,7 +178,8 @@ for style in styles:
             groove=.72*broad+.28*groove
         # Do not erode the hairline border or very thin sculpted ends.
         border=.50 if point.y<-.78 else 1.0
-        amplitude=(.0038 if short_groom else .0049 if style in ["classic","side-part"] else .0066 if "curl" not in style else .0047)*border
+        fade_relief=(.44+.66*max(0,min(1,(point.y+.06)/.36))) if style=="taper-fade" else 1.0
+        amplitude=(.0038 if short_groom else .0049 if style in ["classic","side-part"] else .0066 if "curl" not in style else .0047)*border*fade_relief
         result.extend(point+normal*groove*amplitude)
     mesh.vertices.foreach_set("co",result)
     mesh.update()

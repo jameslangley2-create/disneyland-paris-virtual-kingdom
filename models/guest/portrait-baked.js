@@ -4,16 +4,16 @@
 // The native gzip path is optional and bounded, so an older browser or
 // slow connection uses the closed authored procedural fallback.
 const loaders=Object.freeze({
- classic:{desktop:()=>import('./portrait-baked-assets/classic-desktop.js?v=portrait-quality-0051'),compact:()=>import('./portrait-baked-assets/classic-compact.js?v=portrait-quality-0051')},
- curly:{desktop:()=>import('./portrait-baked-assets/curly-desktop.js?v=portrait-quality-0051'),compact:()=>import('./portrait-baked-assets/curly-compact.js?v=portrait-quality-0051')},
- long:{desktop:()=>import('./portrait-baked-assets/long-desktop.js?v=portrait-quality-0051'),compact:()=>import('./portrait-baked-assets/long-compact.js?v=portrait-quality-0051')},
- 'layered waves':{desktop:()=>import('./portrait-baked-assets/layered-waves-desktop.js?v=portrait-quality-0051'),compact:()=>import('./portrait-baked-assets/layered-waves-compact.js?v=portrait-quality-0051')},
- 'long curls':{desktop:()=>import('./portrait-baked-assets/long-curls-desktop.js?v=portrait-quality-0051'),compact:()=>import('./portrait-baked-assets/long-curls-compact.js?v=portrait-quality-0051')},
- bob:{desktop:()=>import('./portrait-baked-assets/bob-desktop.js?v=portrait-quality-0051'),compact:()=>import('./portrait-baked-assets/bob-compact.js?v=portrait-quality-0051')},
- 'curly bob':{desktop:()=>import('./portrait-baked-assets/curly-bob-desktop.js?v=portrait-quality-0051'),compact:()=>import('./portrait-baked-assets/curly-bob-compact.js?v=portrait-quality-0051')},
- 'taper fade':{desktop:()=>import('./portrait-baked-assets/taper-fade-desktop.js?v=premium-sculpt-1'),compact:()=>import('./portrait-baked-assets/taper-fade-compact.js?v=premium-sculpt-1')},
- 'textured crop':{desktop:()=>import('./portrait-baked-assets/textured-crop-desktop.js?v=premium-sculpt-1'),compact:()=>import('./portrait-baked-assets/textured-crop-compact.js?v=premium-sculpt-1')},
- 'slick back':{desktop:()=>import('./portrait-baked-assets/slick-back-desktop.js?v=premium-sculpt-1'),compact:()=>import('./portrait-baked-assets/slick-back-compact.js?v=premium-sculpt-1')}
+ classic:{desktop:()=>import('./portrait-baked-assets/classic-desktop.js?v=premium-avatar-0051'),compact:()=>import('./portrait-baked-assets/classic-compact.js?v=premium-avatar-0051')},
+ curly:{desktop:()=>import('./portrait-baked-assets/curly-desktop.js?v=premium-avatar-0051'),compact:()=>import('./portrait-baked-assets/curly-compact.js?v=premium-avatar-0051')},
+ long:{desktop:()=>import('./portrait-baked-assets/long-desktop.js?v=premium-avatar-0051'),compact:()=>import('./portrait-baked-assets/long-compact.js?v=premium-avatar-0051')},
+ 'layered waves':{desktop:()=>import('./portrait-baked-assets/layered-waves-desktop.js?v=premium-avatar-0051'),compact:()=>import('./portrait-baked-assets/layered-waves-compact.js?v=premium-avatar-0051')},
+ 'long curls':{desktop:()=>import('./portrait-baked-assets/long-curls-desktop.js?v=premium-avatar-0051'),compact:()=>import('./portrait-baked-assets/long-curls-compact.js?v=premium-avatar-0051')},
+ bob:{desktop:()=>import('./portrait-baked-assets/bob-desktop.js?v=premium-avatar-0051'),compact:()=>import('./portrait-baked-assets/bob-compact.js?v=premium-avatar-0051')},
+ 'curly bob':{desktop:()=>import('./portrait-baked-assets/curly-bob-desktop.js?v=premium-avatar-0051'),compact:()=>import('./portrait-baked-assets/curly-bob-compact.js?v=premium-avatar-0051')},
+ 'taper fade':{desktop:()=>import('./portrait-baked-assets/taper-fade-desktop.js?v=premium-avatar-0051'),compact:()=>import('./portrait-baked-assets/taper-fade-compact.js?v=premium-avatar-0051')},
+ 'textured crop':{desktop:()=>import('./portrait-baked-assets/textured-crop-desktop.js?v=premium-avatar-0051'),compact:()=>import('./portrait-baked-assets/textured-crop-compact.js?v=premium-avatar-0051')},
+ 'slick back':{desktop:()=>import('./portrait-baked-assets/slick-back-desktop.js?v=premium-avatar-0051'),compact:()=>import('./portrait-baked-assets/slick-back-compact.js?v=premium-avatar-0051')}
 });
 const cache=new Map(),rawAssets=new Map(),pending=new Map();
 async function prime(style,mode,load){
