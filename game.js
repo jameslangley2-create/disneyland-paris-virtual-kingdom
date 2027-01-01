@@ -138,7 +138,7 @@ import {createFireworksPortraitCache} from "./models/fireworks/portrait-cache-v6
 import {roomLabel,travelRule,freeMeetingPoint} from "./online/friend-travel.js?v=1";
 import {createSocialUI} from "./online/social-ui.js?v=park-community3";
 import {fetchPublicCharacter} from "./online/public-profile.js?v=lanyard-utility1";
-import {createCharacterProfile} from "./ui/character-profile.js?v=lanyard-utility1";
+import {createCharacterProfile} from "./ui/character-profile.js?v=twilight1";
 import {FACE_PRESET_IDS,FACE_PRESET_LABELS,normalizeFacePreset} from "./models/guest/face-presets.js?v=1";
 import {createFacePresetPicker} from "./ui/face-preset-picker.js?v=1";
 import {renderShopCatalogue} from "./ui/emporium-shop.js?v=outfit-knight-0049";
@@ -2817,7 +2817,7 @@ function openCharacterProfile(){if(caseysChallengeActive())return;
   if(!characterProfile)characterProfile=createCharacterProfile({
     host:el("game-shell"),onPreview:canvas=>initAvatarPreview(canvas),
     onClose:()=>{disposeAvatarPreview();releaseAllControls();jumpQueued=false;el("game-shell").classList.remove("profile-open");el("touch-controls").classList.remove("hidden");canvas.focus({preventScroll:true});},
-    onEdit:()=>openCreator("appearance"),onWardrobe:()=>openCreator("wardrobe"),onSettings:openGameSettings,onLanyardToggle:world.avatarParts?.setLanyard?()=>{setLanyardVisible(!getLanyardVisible());world.avatarParts.setLanyard?.(getLanyardVisible());previewParts?.setLanyard?.(getLanyardVisible());characterProfile.update(characterProfileData());}:null,
+    onEdit:()=>openCreator("appearance"),onWardrobe:slot=>{openCreator("wardrobe");if(slot)el("wear-"+slot)?.focus();},onSettings:openGameSettings,onLanyardToggle:world.avatarParts?.setLanyard?()=>{setLanyardVisible(!getLanyardVisible());world.avatarParts.setLanyard?.(getLanyardVisible());previewParts?.setLanyard?.(getLanyardVisible());characterProfile.update(characterProfileData());}:null,
     onNavigate:type=>openPanel(type==="quests"?"quest":type==="character"?"avatar":type),
     renderPin:id=>pinById(id)?pinArtwork(pinById(id),"small"):""
   });
