@@ -10,7 +10,7 @@ This branch starts from Build 0045. It keeps the existing account system, social
 4. Both players choose **Lock offer**, review the two lists, tick the checkbox and confirm separately. Editing or unlocking clears both locks and both confirmations. The × minimises the window. Use **Stop trading** to cancel the swap.
 5. Each received pin goes into the Pinbook. A departed pin leaves the sender's lanyard, active slot and favourites. Unrelated items and balances stay unchanged.
 
-Room chat is public to the current room, including players outside the trade. It uses the existing filtered composer and block list. Use **Open chat** to report or block someone. Return via the trade notification. Players can also send or accept a friend request while choosing pins.
+Park chat is public across all connected zones, including players outside the trade. It uses the existing filtered composer and block list. Use **Open chat** to report or block someone. Return via the trade notification. Players can also send or accept a friend request while choosing pins.
 
 The open exchange lasts five minutes. Worn pins can be traded. Credits, clothing, retired pins and bound rewards are excluded. A room change, explicit departure, expired presence, block, suspension or disabled pilot prevents completion. An interrupted connection can recover within the existing 18-second presence window. If the final response is lost, the next successful heartbeat checks the profile version and reloads the collection. A completed trade cannot execute twice.
 

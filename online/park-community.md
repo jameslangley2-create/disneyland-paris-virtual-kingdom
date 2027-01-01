@@ -8,7 +8,7 @@ Open **Friends → Online → View** or tap a nearby avatar. The card shows five
 
 On **Friends → Friends**, **Join friend** appears for a mutual friend who is online and sharing a supported room. The server rechecks consent when the button is pressed. A room change uses a public entrance. In the same room, the game looks for a free spot beside the visible avatar. A guest must already have park admission for gated destinations. Finish active trades, rides and other activities before travelling. Leave the separate rooftop lobby using its own exit.
 
-The bottom composer and trading window send to the same filtered room chat. Chat history is limited to the current room and the existing server retention window. The first snapshot on entry populates the log without replaying bubbles. **Report** selects an actual recent message for moderation. **Ignore** uses the existing block list. Undo it under **Blocked**.
+The bottom composer and trading window send to the same filtered park-wide chat. All connected social rooms share the latest 30 visible messages from the past five minutes. Speech bubbles require a nearby avatar. Older clients still send only to their room. Apply the park_chat migration before publishing the new client. The first snapshot on entry populates the log without replaying bubbles. **Report** selects an actual recent message for moderation. **Ignore** uses the existing block list. Undo it under **Blocked**.
 
 ## Integration
 
