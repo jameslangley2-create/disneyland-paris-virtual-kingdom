@@ -56,6 +56,12 @@ PLAYWRIGHT=/tmp/vk-guest-deps/node_modules/playwright \
 node experiments/bespoke-adult-avatar/webgl-test.cjs /tmp/vk-guests /tmp/vk-guests/browser both
 ```
 
+## Explicit legacy park material preview (private, tested)
+
+The original GLBs preserve physically correct linear material colors. The existing Build0054 park uses older StandardMaterial-era daylight and no global PBR diffuse environment; a first actual synthetic park comparison exposed excessive darkness. The prototype adapter now exposes `enableLegacyParkLighting()` as an **opt-in private preview**. It applies one shared authored 4×4 cubemap and low-frequency diffuse irradiance ONLY to prototype PBR materials. Original GLBs and default standalone viewer are unchanged; no global scene light or environment is modified. On disposal, original material properties are restored before templates are disposed and the single shared probe released.
+
+`runtime-lighting-test.cjs` verifies material-only ownership/restoration with real Babylon CPU materials (the test substitutes only texture allocation because NullEngine cannot allocate a raw cube texture). `park-context-test.cjs` uses a real local WebGL game scene, a synthetic account and an independent exact approved park checkout. Its matched old/current and new raw/corrected model screenshots verified actual brightness, same global lights/environment, one additional 4×4 texture, movement/wave, exact profile and coin preservation, original avatar restoration and zero remaining guest/probe roots. Set `VK_PARK_ROOT` to the exact local Build0054 source checkout and provide the local V31 assets directory; the fixture blocks external production requests and only exports temporary QA handles from the served response, never edits the game source. This remains model context proof, not actual production wardrobe integration or a physical Safari test.
+
 ## Integration after design approval — not yet done
 
 1. Confirm both actual renders and style with James; keep current 0053 identity/wardrobe models available. Do not publish this prototype as a substitute default.
