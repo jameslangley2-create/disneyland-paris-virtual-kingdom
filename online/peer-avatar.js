@@ -1,3 +1,4 @@
+import {applyFireworksMagicPose} from "../models/magic/fireworks-magic.js?v=magic1";
 // Only cosmetic, allowlisted fields leave the authenticated profile.
 // No private identifiers, external assets, mesh URLs, or account data enter a rig.
 import {createExplorer} from "../avatar.js?v=arrival-hotel-0051";
@@ -67,5 +68,5 @@ export function createPeerAvatar(scene,appearance,onPick,{studio=null,highDetail
   parts.updatePose(dt,seatHeight==null?speed:0,seatHeight==null&&speed>7.25,p.y-groundAt(p.x,p.z)>.05,0,seatHeight);
  }
  function dispose(){if(disposed)return;disposed=true;clear();root.dispose(false,false);}
- return {root,applyLook,step,dispose,highDetail};
+ return {root,applyLook,step,magicPose:(elapsed,reduced)=>{if(!disposed&&parts)applyFireworksMagicPose(parts,elapsed,reduced);},dispose,highDetail};
 }

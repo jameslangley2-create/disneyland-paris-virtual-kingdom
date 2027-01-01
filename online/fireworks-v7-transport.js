@@ -9,7 +9,7 @@ const PHASES=new Set(['waiting','scheduled','playing','break','finished','solo_f
 const MEMBER=new Set(['joined','finished','left','expired','solo_fallback']);
 const CHECKPOINT=new Set(['accepted','already_submitted','invalid','too_early','closed']);
 const TIERS=new Set(['complete','bronze','silver','gold']);
-const PINS=new Set(['fireworks-bronze-medal','fireworks-silver-medal','fireworks-gold-medal','fireworks-champion-pin','fireworks-treasure-pin']);
+const PINS=new Set(['fireworks-bronze-medal','fireworks-silver-medal','fireworks-gold-medal','fireworks-champion-pin','fireworks-treasure-pin','fireworks-magic-pin']);
 const LOOK_KEYS=new Set(['gender','face','skin','eyes','hair','hairStyle','beard','build','eyeShape','eyeSize','brows','nose','earrings','freckles','hat','glasses','outfitStyle','bottoms','shoes','outfit','trousers']);
 const int=(v,min,max)=>Number.isSafeInteger(v)&&v>=min&&v<=max;
 const uuid=v=>typeof v==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
@@ -30,12 +30,12 @@ export function checkedFireworksV7Events(events){
   return fail('invalid_v7_action');
  });
 }
-function checkedPins(v){if(!Array.isArray(v)||v.length>5||new Set(v).size!==v.length||!v.every(x=>PINS.has(x)))fail('invalid_v7_pins');return v.slice();}
+function checkedPins(v){if(!Array.isArray(v)||v.length>6||new Set(v).size!==v.length||!v.every(x=>PINS.has(x)))fail('invalid_v7_pins');return v.slice();}
 export function checkedFireworksV7Progress(value){const a=one(value);
  if(!object(a)||a.protocolVersion!==7||!score(a.best)||!int(a.legacyBest,0,36000)||typeof a.hasPlayed!=='boolean'||
   ![a.shows,a.goldShows,a.keys,a.chestsOpened].every(v=>int(v,0,Number.MAX_SAFE_INTEGER))||a.goldShows>a.shows||a.keys+a.chestsOpened>a.goldShows||
-  !int(a.perfectStreak,0,5)||!int(a.hatQualifyingShows,0,5)||!int(a.gamesPlayed,0,Number.MAX_SAFE_INTEGER)||typeof a.championHatOwned!=='boolean'||typeof a.keyEarnedToday!=='boolean'||!date(a.nextKeyAt))fail('invalid_v7_progress');
- return {protocolVersion:7,best:a.best,legacyBest:a.legacyBest,hasPlayed:a.hasPlayed,shows:a.shows,goldShows:a.goldShows,keys:a.keys,chestsOpened:a.chestsOpened,pins:checkedPins(a.pins),perfectStreak:a.perfectStreak,hatQualifyingShows:a.hatQualifyingShows,gamesPlayed:a.gamesPlayed,championHatOwned:a.championHatOwned,keyEarnedToday:a.keyEarnedToday,nextKeyAt:a.nextKeyAt};
+  !int(a.perfectStreak,0,5)||!int(a.hatQualifyingShows,0,5)||!int(a.gamesPlayed,0,Number.MAX_SAFE_INTEGER)||typeof a.championHatOwned!=='boolean'||typeof a.keyEarnedToday!=='boolean'||!date(a.nextKeyAt)||a.magicGoldStreak!==undefined&&!int(a.magicGoldStreak,0,5)||a.fireworksMagicOwned!==undefined&&typeof a.fireworksMagicOwned!=='boolean'||a.magicEnabled!==undefined&&typeof a.magicEnabled!=='boolean')fail('invalid_v7_progress');
+ return {protocolVersion:7,...(a.magicGoldStreak!==undefined?{magicGoldStreak:a.magicGoldStreak,fireworksMagicOwned:a.fireworksMagicOwned??false,magicEnabled:a.magicEnabled??false}:{}),best:a.best,legacyBest:a.legacyBest,hasPlayed:a.hasPlayed,shows:a.shows,goldShows:a.goldShows,keys:a.keys,chestsOpened:a.chestsOpened,pins:checkedPins(a.pins),perfectStreak:a.perfectStreak,hatQualifyingShows:a.hatQualifyingShows,gamesPlayed:a.gamesPlayed,championHatOwned:a.championHatOwned,keyEarnedToday:a.keyEarnedToday,nextKeyAt:a.nextKeyAt};
 }
 export function checkedFireworksV7Leaderboard(rows){
  if(!Array.isArray(rows)||rows.length>20)fail('invalid_v7_rankings');const seen=new Set();let prior=FIREWORKS_MAX_SCORE;

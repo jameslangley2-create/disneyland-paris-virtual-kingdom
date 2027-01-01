@@ -1,3 +1,4 @@
+import {FIREWORKS_MAGIC_PIN_ID} from "../pins/fireworks-magic.js?v=magic1";
 import {isMickeyFinale,makeMickeyFinale,drawMickeyFinale,MICKEY_FINALE_LIFE} from "./mickey-finale.js?v=1";
 import {createFireworksSounds,soundForAction} from "./sound-effects-v7.js?v=1";
 import {championHatThumb} from "../guest/fireworks-champion-hat-art.js?v=1";
@@ -217,7 +218,7 @@ export function createCastleFireworksV4({
   let mickeyFinale=null;
   let w=0,h=0,dpr=1,backdrop=null,backdropStage=-1,reduced=typeof reducedMotion==="function"?!!reducedMotion():!!reducedMotion;
   function isRanked(){return typeof ranked==="function"?!!ranked():!!ranked;}
-  function setProgress(p){progress={...normalizeProgress(p),hasPlayed:p?.hasPlayed===true,best:Math.min(FIREWORKS_MAX_SCORE,Math.max(0,p?.best||0)),legacyBest:p?.legacyBest||0,gamesPlayed:p?.gamesPlayed||0,hatQualifyingShows:Math.min(HAT_SHOWS,Math.max(0,p?.hatQualifyingShows||0))};renderProgress();}
+  function setProgress(p){progress={...normalizeProgress(p),hasPlayed:p?.hasPlayed===true,best:Math.min(FIREWORKS_MAX_SCORE,Math.max(0,p?.best||0)),legacyBest:p?.legacyBest||0,gamesPlayed:p?.gamesPlayed||0,hatQualifyingShows:Math.min(HAT_SHOWS,Math.max(0,p?.hatQualifyingShows||0)),magicEnabled:p?.magicEnabled===true,magicGoldStreak:Math.max(0,Math.min(5,p?.magicGoldStreak||0)),fireworksMagicOwned:p?.fireworksMagicOwned===true};renderProgress();}
   function renderProgress(){
     rewardButton.textContent=progress?"✦ REWARDS · "+progress.keys+" KEY"+(progress.keys===1?"":"S"):"✦ REWARDS & KEYS";rewardButton.title=progress?"Personal best: "+fmt(progress.best):"View medal and key rewards";
     progressSummary.replaceChildren();medalList.replaceChildren();
@@ -231,6 +232,7 @@ export function createCastleFireworksV4({
       icon.style.setProperty("--medal-color",reward.color);copy.append(node("strong","",reward.label),node("small","",reward.score?fmt(reward.score)+" score":reward.golds?(p?Math.min(p.goldShows,reward.golds):0)+" / "+reward.golds+" gold shows":"Legacy Castle Treasure pin · Retired"));
       tile.append(icon,copy,node("span","fw-medal-status",earned?"Owned":"Locked"));medalList.append(tile);
     }
+    if(isRanked()&&p?.magicEnabled){const earned=p.fireworksMagicOwned,tile=node("div","fw-medal-tile"+(earned?" earned":"")),icon=node("span","fw-medal-icon","✦"),copy=node("div","");icon.style.setProperty("--medal-color","#d8a8ff");copy.append(node("strong","","Fireworks Magic"),node("small","",earned?"Equip in your Lanyard":p.magicGoldStreak+" / 5 consecutive Gold shows ("+fmt(GOLD_SCORE)+"+)"));tile.append(icon,copy,node("span","fw-medal-status",earned?"Owned":"Locked"));medalList.append(tile);}
     const hatWon=isRanked()&&p?.championHatOwned===true,hatCount=previewOnly?(practiceStats.self?.hatShows||0):(p?.hatQualifyingShows??0);
     hatCard.classList.toggle("earned",hatWon);
     hatStatus.textContent=hatWon?"Unlocked permanently · Find it in Character → Wardrobe":isRanked()?hatCount+" / "+HAT_SHOWS+" qualifying ranked shows":"Ranked exclusive · Practice does not count";
@@ -686,7 +688,7 @@ export function createCastleFireworksV4({
         retryButton.hidden=data?.status==="expired";againButton.hidden=data?.status!=="expired";lobbyButton.hidden=data?.status!=="expired";if(data?.status==="expired"){token=null;cooldown(0);refreshProgress();}return;
       }
       resultSummary(data);if(activeMatch){if(data.match)applyMatchState(data.match);matchResults.hidden=false;paintStandings(matchResults,data.standings||data.match?.players||activeMatch.players||[],{final:true});refreshFinalStandings();}else if(soloCastSelf){matchResults.hidden=false;paintStandings(matchResults,[{...soloCastSelf,score:data.score,status:"finished"}],{final:true});}const earnedCoins=data.reward??data.coinsAwarded??0;resultReward.textContent=earnedCoins===0?"0 Park Coins earned · Burst at least one firework to earn credits.":fmt(earnedCoins)+" Park Coins earned";
-      const earned=[...((data.firstPin??data.firstPinAwarded)?["Castle Fireworks pin"]:[]),...(data.newPins||[]).map(id=>FIREWORK_REWARDS.find(x=>x.id===id)?.label).filter(Boolean),...(data.championHatAwarded?["Fireworks Champion Hat · Equip in Character Wardrobe"]:[])];
+      const earned=[...((data.firstPin??data.firstPinAwarded)?["Castle Fireworks pin"]:[]),...(data.newPins||[]).map(id=>id===FIREWORKS_MAGIC_PIN_ID?"Fireworks Magic · Equip in Lanyard":FIREWORK_REWARDS.find(x=>x.id===id)?.label).filter(Boolean),...(data.championHatAwarded?["Fireworks Champion Hat · Equip in Character Wardrobe"]:[])];
       if(previewOnly){resultReward.textContent="Local test match · no ranked reward, pin or credits";resultPin.hidden=true;}else if(earned.length){resultPin.hidden=false;resultPin.textContent="✦ New: "+earned.join(" · ");}
       if(data.progress){
         progressRevision++;setProgress(data.progress);resultProgress.hidden=false;resultProgress.replaceChildren();

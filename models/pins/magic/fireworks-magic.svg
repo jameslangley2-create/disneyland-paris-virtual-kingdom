@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-label="Fireworks Magic enamel pin">
+<defs>
+ <linearGradient id="rim" x1=".12" y1="0" x2=".86" y2="1"><stop stop-color="#fff1a5"/><stop offset=".18" stop-color="#c78b2b"/><stop offset=".34" stop-color="#fff4bc"/><stop offset=".58" stop-color="#ab651d"/><stop offset=".75" stop-color="#ffd76f"/><stop offset="1" stop-color="#85501e"/></linearGradient>
+ <linearGradient id="face" x1="0" y1="0" x2=".8" y2="1"><stop stop-color="#2f275f"/><stop offset=".48" stop-color="#151d49"/><stop offset="1" stop-color="#0a203d"/></linearGradient>
+ <linearGradient id="burst" x1=".15" y1=".12" x2=".86" y2=".88"><stop stop-color="#fff6c5"/><stop offset=".22" stop-color="#ffcf65"/><stop offset=".62" stop-color="#f1a746"/><stop offset="1" stop-color="#8b4e2d"/></linearGradient>
+ <linearGradient id="pink" x1="0" y1="0" x2=".85" y2="1"><stop stop-color="#ffd4e6"/><stop offset=".35" stop-color="#df6db2"/><stop offset="1" stop-color="#7f2b80"/></linearGradient>
+ <linearGradient id="cyan" x1="0" y1="0" x2=".85" y2="1"><stop stop-color="#ecfff6"/><stop offset=".35" stop-color="#68d5db"/><stop offset="1" stop-color="#2461ac"/></linearGradient>
+ <linearGradient id="violet" x1="0" y1="0" x2=".85" y2="1"><stop stop-color="#f9dfff"/><stop offset=".35" stop-color="#b890ed"/><stop offset="1" stop-color="#6637a9"/></linearGradient>
+ <radialGradient id="sheen" cx=".34" cy=".14" r=".9"><stop stop-color="#bfb7ff" stop-opacity=".43"/><stop offset=".75" stop-color="#c5b8ff" stop-opacity="0"/></radialGradient>
+ <path id="silhouette" d="M256 16 Q274 14 292 39 L353 107 Q390 94 417 113 L463 158 Q486 182 472 216 L453 256 474 305 Q486 334 458 360 L400 411 Q376 431 345 420 L293 475 Q273 497 256 496 Q238 495 219 475 L166 420 Q136 431 112 411 L54 361 Q26 335 38 305 L59 256 40 216 Q26 182 49 158 L95 113 Q122 94 159 107 L220 39 Q238 14 256 16Z"/>
+ <path id="spark" d="M0 -22 5 -5 22 0 5 5 0 22 -5 5 -22 0 -5 -5Z"/>
+ <g id="rays" stroke-width="6" stroke-linecap="round"><path d="M0 -9V-42M0 9V42M-9 0H-42M9 0H42M-7 -7L-30 -30M7 -7L30 -30M-7 7L-30 30M7 7L30 30"/></g>
+</defs>
+<use href="#silhouette" transform="translate(0 5)" fill="#4a2d15" opacity=".9" stroke="#352414" stroke-width="4"/>
+<use href="#silhouette" fill="url(#rim)" stroke="#6d461c" stroke-width="4"/>
+<use href="#silhouette" transform="translate(256 256) scale(.938) translate(-256 -256)" fill="url(#face)" stroke="#442921" stroke-width="2.5"/>
+<use href="#silhouette" transform="translate(256 256) scale(.91) translate(-256 -256)" fill="none" stroke="#c49c4f" stroke-width="2"/>
+<use href="#silhouette" transform="translate(256 256) scale(.925) translate(-256 -256)" fill="url(#sheen)"/>
+<!-- Scattered jewel enamel fireworks, gold dividers and bright tips -->
+<g stroke="#e5b759" stroke-width="3" stroke-linejoin="round">
+ <use href="#spark" transform="translate(256 71) scale(1.35)" fill="url(#burst)"/>
+ <use href="#spark" transform="translate(101 180) scale(1.22)" fill="url(#cyan)"/>
+ <use href="#spark" transform="translate(411 180) scale(1.22)" fill="url(#pink)"/>
+ <use href="#spark" transform="translate(97 300) scale(.74)" fill="url(#violet)"/>
+ <use href="#spark" transform="translate(416 300) scale(.74)" fill="url(#cyan)"/>
+ <use href="#spark" transform="translate(256 429) scale(.73)" fill="url(#burst)"/>
+</g>
+<g fill="none" stroke-linecap="round">
+ <use href="#rays" transform="translate(157 145) scale(.84)" stroke="#70d8ea"/>
+ <use href="#rays" transform="translate(355 145) scale(.84)" stroke="#ef84cb"/>
+ <use href="#rays" transform="translate(154 339) scale(.66)" stroke="#c5a4ff"/>
+ <use href="#rays" transform="translate(358 339) scale(.66)" stroke="#73d9d6"/>
+</g>
+<!-- Three intersecting golden fireworks crowns form the Mickey silhouette. -->
+<path d="M256 202 C217 202 187 233 187 271 A69 69 0 1 0 325 271 C325 233 295 202 256 202 Z M181 163 A43 43 0 1 0 181 249 A43 43 0 1 0 181 163 Z M331 163 A43 43 0 1 0 331 249 A43 43 0 1 0 331 163Z" fill="#0d192f" stroke="#503421" stroke-width="14" stroke-linejoin="round"/>
+<g fill="url(#burst)" stroke="#fbe5a0" stroke-width="3.5"><circle cx="181" cy="206" r="43"/><circle cx="331" cy="206" r="43"/><circle cx="256" cy="271" r="69"/></g>
+<g stroke="#fff0a3" stroke-width="2.5" fill="none" opacity=".85"><circle cx="256" cy="271" r="55" stroke-dasharray="4 9"/><circle cx="181" cy="206" r="30" stroke-dasharray="3 6"/><circle cx="331" cy="206" r="30" stroke-dasharray="3 6"/></g>
+<g fill="#fff7cf"><use href="#spark" transform="translate(256 271) scale(1.28)"/><use href="#spark" transform="translate(181 206) scale(.65)"/><use href="#spark" transform="translate(331 206) scale(.65)"/></g>
+<path d="M125 368Q256 391 387 368" stroke="#e7b858" stroke-width="2" fill="none"/>
+<text x="256" y="399" fill="#f3d78a" font-family="DejaVu Serif, Georgia, serif" font-size="19" font-weight="700" letter-spacing="1.7" text-anchor="middle">FIREWORKS MAGIC</text>
+<g fill="#fff1b3"><circle cx="128" cy="238" r="4"/><circle cx="384" cy="238" r="4"/><circle cx="228" cy="127" r="4"/><circle cx="284" cy="127" r="4"/><circle cx="73" cy="257" r="3"/><circle cx="439" cy="257" r="3"/></g>
+</svg>
