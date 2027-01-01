@@ -1,0 +1,9 @@
+"""Summarize exact authored assets and actual rig tests; no live claims."""
+import json,hashlib,struct,sys
+from pathlib import Path
+root=Path(sys.argv[1]);out=Path(sys.argv[2]);rows=[]
+for gender in ['male','female']:
+    for lod in ['desktop','mobile','crowd']:
+        stem=root/f'{gender}-{lod}';metrics=json.loads(Path(str(stem)+'-metrics.json').read_text());animated=Path(str(stem)+'-animated.glb');rig=json.loads(Path(str(stem)+'-animated-rig-test.json').read_text());raw=animated.read_bytes();n,t=struct.unpack_from('<II',raw,12);glb=json.loads(raw[20:20+n]);row={'gender':gender,'lod':lod,'sourceTriangles':metrics['triangles'],'vertices':metrics['vertices'],'skinnedMeshBatches':metrics['skinnedMeshes'],'bones':metrics['bones'],'animatedGlbBytes':len(raw),'animatedGlbSHA256':hashlib.sha256(raw).hexdigest(),'textureImages':len(glb.get('images',[])),'normalMappedMaterials':sum('normalTexture' in m for m in glb.get('materials',[])),'clips':[a['name'] for a in glb.get('animations',[])],'meshRepairsBeforeExport':metrics.get('meshRepairs',[]),'worstDeformedEdgeRatio':max(x['edgeRatioMax'] for clip in rig['clips'].values() for x in clip['deformation'].values()),'worstP99EdgeRatio':max(x['edgeRatioP99'] for clip in rig['clips'].values() for x in clip['deformation'].values())};assert len(row['clips'])==3 and row['bones']==40;rows.append(row)
+report={'scope':'Private separate original prototype, not published and not live wardrobe integration','sourceCommit':sys.argv[3],'models':rows,'limitations':['Actual isolated GLB/Blender/Babylon tests are not physical iPhone Safari tests.','Existing wardrobe, uniforms, interaction animations, online replication and all production economy paths are untouched and require integration QA before release.','The references are a design target, not a claim of exact equivalence.']}
+out.write_text(json.dumps(report,indent=2));print(json.dumps(report,indent=2))
