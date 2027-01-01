@@ -31,7 +31,7 @@ export function islandY(x,z){
   const d=Math.hypot(x-p.x,z-p.z);
   if(d>19)continue;
   if(bridgeAt(p.s)&&d<8)y=Math.min(y,-2.55+(d/8)**3*3.0);
-  else y=Math.min(y,p.y-.62+Math.max(0,d-HALF_WIDTH-1)*.67);
+  else y=Math.min(y,p.y-1.05+Math.max(0,d-HALF_WIDTH-1)*.67);
  }
  return Math.max(-2.8,y);
 }
@@ -80,8 +80,8 @@ function makeTerrain(B,scene,root,mat,compact){
  return geometry(B,scene,mat,root,'Thunder island continuous terrain',p,i,uv,colors);
 }
 function rockStack(B,scene,root,mat,specs,compact){
- const p=[],i=[],col=[],rand=rng(9137),n=compact?8:11;
- const shades=['#a55b3e','#c37a50','#ce8a5b','#b76b49','#d59a6b','#b46d4b','#cd8b5a','#a85f40'];
+ const p=[],i=[],col=[],uv=[],rand=rng(9137),n=compact?8:11;
+ const shades=['#ae6446','#c37a50','#ce875a','#bd7350','#d09569','#b87552','#c68556','#aa6545'];
  for(const [x,z,y,rx,rz,height,seed] of specs){
   const rings=compact?8:10,phase=seed*.78,rows=[];
   const distort=Array.from({length:n},()=>.86+rand()*.23),driftX=Math.sin(seed*1.23)*rx*.20,driftZ=Math.cos(seed*.82)*rz*.17;
@@ -89,11 +89,11 @@ function rockStack(B,scene,root,mat,specs,compact){
    const t=k/rings,shape=(1-.46*t-.12*t**5)*(1+.075*Math.sin(k*2.7+seed)),yy=y+t*height,row=[];
    for(let j=0;j<n;j++){const a=TAU*j/n+phase,w=distort[j]*shape*(.94+.08*Math.sin(k*1.7+j*2.3));row.push([x+Math.cos(a)*rx*w+driftX*t,yy+Math.sin(a*3+k*1.7)*.19,z+Math.sin(a)*rz*w+driftZ*t]);}rows.push(row);
   }
-  const face=(points,shade,f)=>{const base=p.length/3,c=B.Color3.FromHexString(shades[shade%shades.length]);for(const a of points){p.push(...a);col.push(c.r*f,c.g*f,c.b*f,1);}if(points.length===4)i.push(base,base+1,base+2,base+1,base+3,base+2);else i.push(base,base+1,base+2);};
+  const face=(points,shade,f)=>{const base=p.length/3,c=B.Color3.FromHexString(shades[shade%shades.length]);for(let j=0;j<points.length;j++){const a=points[j];p.push(...a);col.push(c.r*f,c.g*f,c.b*f,1);uv.push(j%2,a[1]/3.4);}if(points.length===4)i.push(base,base+1,base+2,base+1,base+3,base+2);else i.push(base,base+1,base+2);};
   for(let k=0;k<rings;k++)for(let j=0;j<n;j++){const f=.91+.11*Math.sin(j*1.27+seed)+.045*rand();face([rows[k][j],rows[k][(j+1)%n],rows[k+1][j],rows[k+1][(j+1)%n]],k+seed,f);}
   const top=rows[rings];for(let j=1;j<n-1;j++)face([top[0],top[j],top[j+1]],rings+seed,.99);
  }
- return geometry(B,scene,mat,root,'Bespoke stratified red sandstone mesas and spires',p,i,null,col);
+ return geometry(B,scene,mat,root,'Bespoke stratified red sandstone mesas and spires',p,i,uv,col);
 }
 function tunnelGeometry(B,scene,root,mat,b,start,end,compact){
  const p=[],i=[],col=[],r=compact?12:18,n=Math.ceil((end-start)/2),shades=['#77503b','#634332','#8b5d42','#573a2c'];
@@ -136,7 +136,7 @@ function house(b,x,z,y,w,d,h,yaw,body,signIndex,signs){
  const t=p(w*.58,.42,front+.65);b.pole('woodlight',t[0],t[1],t[2],.34,.84,10,.96);for(const h of [-.27,.27])b.pole('iron',t[0],t[1]+h,t[2],.349,.085,10);
 }
 function signAtlas(B,scene,root,signs,compact){
- const names=['THUNDER MESA','MINING SUPPLY','ASSAY OFFICE','THE GOLDEN NUGGET','RACE DEPOT','LOST MINE','LIGHTNING RIDGE','PROSPECTOR’S RUN'];
+ const names=['THUNDER MESA','MINING SUPPLY','ASSAY OFFICE','THE GOLDEN NUGGET','BIG THUNDER MOUNTAIN','LOST MINE','LIGHTNING RIDGE','PROSPECTOR’S RUN'];
  const m=makeMat(B,scene,'town signs','#f6dba4',.02,.15),tex=texture(B,scene,'town-lettering',compact?512:1024,compact?256:512,(c,w,h)=>{
   const tw=w/2,th=h/4;
   names.forEach((name,k)=>{let x=(k%2)*tw,y=(k>>1)*th;c.fillStyle='#573a28';c.fillRect(x,y,tw,th);c.strokeStyle='#c59d62';c.lineWidth=th*.055;c.strokeRect(x+th*.08,y+th*.08,tw-th*.16,th*.84);c.fillStyle='#ffe2a8';c.font='bold '+Math.floor(th*.28)+'px Georgia';c.textAlign='center';c.textBaseline='middle';c.fillText(name,x+tw/2,y+th/2,tw-th*.22);});
@@ -150,6 +150,7 @@ export function buildThunderScenery(scene,{compact=false}={}){
  const terrainMat=makeMat(B,scene,'terrain','#ffffff',.02),rockMat=makeMat(B,scene,'sandstone','#ffffff',.025),tunnelMat=makeMat(B,scene,'mineshaft','#ffffff',.03,.11);
  // Authored micro-detail maps rather than featureless coloured surfaces.
  const dirt=texture(B,scene,'island-gravel-strata',compact?256:512,compact?256:512,(c,w,h)=>{const r=rng(945);c.fillStyle='#ddd2bd';c.fillRect(0,0,w,h);for(let j=0;j<w*h/7;j++){let x=r()*w,y=r()*h,k=.4+r()*3.6;c.fillStyle=r()<.46?'rgba(87,68,41,.20)':'rgba(255,244,214,.25)';c.fillRect(x,y,k,k*.64);}for(let j=0;j<35;j++){let x=r()*w,y=r()*h;c.fillStyle='rgba(120,91,61,.10)';c.beginPath();c.ellipse(x,y,10+r()*22,3+r()*8,r()*TAU,0,TAU);c.fill();}});if(dirt)terrainMat.diffuseTexture=dirt;
+ const sandstone=texture(B,scene,'sandstone-sediment-grain',compact?128:256,compact?128:256,(c,w,h)=>{const r=rng(917);c.fillStyle='#e9d3b8';c.fillRect(0,0,w,h);for(let j=0;j<w*h/10;j++){c.fillStyle=r()<.5?'rgba(114,75,50,.18)':'rgba(255,241,213,.20)';c.fillRect(r()*w,r()*h,1+r()*2,1+r()*1.3);}for(let j=0;j<h;j+=5+r()*4){c.fillStyle='rgba(126,90,62,.12)';c.fillRect(0,j,w,.6+r()*1.5);}});if(sandstone)rockMat.diffuseTexture=sandstone;
  for(const key of ['wood','woodlight','wooddark','roof','ochre','teal','red']){const tex=texture(B,scene,key+'-wood-grain',128,128,(c,w,h)=>{const r=rng(62);c.fillStyle='#e0d5bd';c.fillRect(0,0,w,h);for(let j=0;j<85;j++){c.strokeStyle=r()<.5?'rgba(77,48,35,.17)':'rgba(253,235,194,.19)';c.lineWidth=.35+r()*1.1;const y=r()*h;c.beginPath();c.moveTo(0,y);c.bezierCurveTo(w*.3,y+(r()-.5)*7,w*.7,y+(r()-.5)*7,w,y);c.stroke();}});if(tex)materials[key].diffuseTexture=tex;}
  makeTerrain(B,scene,root,terrainMat,compact);
  const water=B.MeshBuilder.CreateGround('Rivers of the Far West lake',{width:295,height:345,subdivisions:1},scene);water.position.set(0,-2.10,-15);water.material=materials.water;water.parent=root;water.isPickable=false;
@@ -158,6 +159,10 @@ export function buildThunderScenery(scene,{compact=false}={}){
  if(roadTex)roadMat.diffuseTexture=roadTex;
  trackRibbon(B,scene,root,materials.gravel,'Sculpted track shoulder',-5.10,5.10,-.065,compact?3:2);
  trackRibbon(B,scene,root,roadMat,'Winding 710 metre racing surface',-HALF_WIDTH,HALF_WIDTH,.035,compact?2.65:1.75);
+ // Sloped embankment joins the edge shoulder to the excavated island; the
+ // bridge/elevated crossovers retain only a short deck side, not a solid wall.
+ for(const side of [-1,1]){const p=[],i=[],uv=[],n=Math.ceil(TRACK_LENGTH/(compact?3:2));for(let k=0;k<=n;k++){const s=TRACK_LENGTH*k/n,t=trackAt(s,side*5.08),g=islandY(t.x,t.z),bottom=Math.max(g-.16,t.y-(bridgeAt(s)||t.y-g>2.6?.46:1.48));p.push(t.x,t.y-.04,t.z,t.x+Math.cos(t.yaw)*side*.19,bottom,t.z-Math.sin(t.yaw)*side*.19);uv.push(s/5,1,s/5,0);if(k){const a=(k-1)*2;side>0?i.push(a,a+1,a+2,a+1,a+3,a+2):i.push(a,a+2,a+1,a+1,a+2,a+3);}}geometry(B,scene,materials.gravel,root,'Track embankment '+side,p,i,uv);}
+
  const b=batcher(B,scene,root,materials),signs=[],rand=rng(6723);
  // Steel rails and sleepers are physical scenery, with unobstructed lanes.
  for(const off of [-3.98,3.98,-.62,.62])trackRibbon(B,scene,root,materials.rail,'Continuous worn mine rail '+off,off-.045,off+.045,.095,compact?3:1.9);
