@@ -1,5 +1,5 @@
 import {SNOW_WHITE_DURATION,SNOW_WHITE_ORIGIN,trackLength,sections,sampleSnowWhite,railSamples} from "./layout.js";
-import {buildSnowWhiteScenery} from "./scenery.js?v=overnight4";
+import {buildSnowWhiteScenery} from "./scenery.js?v=overnight5";
 import {buildSnowTransitions} from "./transitions.js?v=1";
 import {buildSnowWhiteShowVehicle} from "./show-vehicle.js?v=overnight3";
 export {SNOW_WHITE_DURATION,SNOW_WHITE_ORIGIN,sections,sampleSnowWhite,trackLength};

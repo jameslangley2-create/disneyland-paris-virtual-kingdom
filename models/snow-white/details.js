@@ -974,8 +974,14 @@ export function createSnowWhiteDetails(scene,api){
  function detailRock(g,x,y,z){rockShape(g,pick([stoneA,stoneC,moss]),x,y,z,.75,.54,.78,rand()*TAU);}
  function sculptBird(g,x,y,z,vulture=true,yaw=0){
   const n=node(vulture?'sculpted-vulture':'sculpted-bird',g,x,y,z);n.rotation.y=yaw;
-  const feather=mat(vulture?'vulture-black-feather':'cottage-songbird-feather',vulture?'#292638':'#dfaa4a',.17,.12),fHi=mat(vulture?'vulture-feather-rim':'cottage-songbird-wing',vulture?'#4b435e':'#f3cc70',.20,.10),bare=mat(vulture?'vulture-bare-skin':'cottage-songbird-head',vulture?'#aa887e':'#f5c45e',.23,.10),beak=mat(vulture?'vulture-horn-beak':'cottage-songbird-beak',vulture?'#c9a16f':'#b87742',.24,.13),white=M.chalk;
+  const feather=mat(vulture?'vulture-black-feather':'cottage-songbird-feather',vulture?'#292638':'#dfaa4a',.17,vulture?.055:.12),fHi=mat(vulture?'vulture-feather-rim':'cottage-songbird-wing',vulture?'#4b435e':'#f3cc70',.20,.10),bare=mat(vulture?'vulture-bare-skin':'cottage-songbird-head',vulture?'#aa887e':'#f5c45e',.23,.10),beak=mat(vulture?'vulture-horn-beak':'cottage-songbird-beak',vulture?'#c9a16f':'#b87742',.24,.13),white=M.chalk;
   ell(n,feather,0,.19,0,.42,.54,.51,0,16);ell(n,fHi,0,.34,.025,.44,.22,.44,0,13);
+  if(vulture)for(let row=0;row<3;row++)for(let i=0;i<5;i++){
+   const x=(i-2)*.053,y=.32-row*.092,z=.250-.014*Math.abs(i-2)-.010*row,w=.039,h=.115;
+   const p=[x,y+.03,z,x+w,y-.015,z,x,y-h,z-.015,x-w,y-.015,z,x,y-.026,z+.018];
+   raw(n,(i+row)%3===0?fHi:feather,p,[0,1,4,1,2,4,2,3,4,3,0,4],[.5,1,1,.5,.5,0,0,.5,.5,.5]);
+  }
+
   taper(n,bare,[[0,.32,.06],[0,.45,.12],[0,.56,.12]],[.068,.060,.087],13,.02);ell(n,bare,0,.60,.14,.185,.235,.20,0,14);ell(n,beak,0,.568,.248,.142,.108,.168,0,12);taper(n,beak,[[0,.57,.260],[0,.535,.328],[0,.478,.322]],[.075,.044,.006],10,.02);
   for(let s of [-1,1]){
    ell(n,white,s*.066,.643,.216,.062,.073,.036,0,10);ell(n,M.eye,s*.068,.641,.239,.032,.043,.012,0,8);ell(n,feather,s*.063,.687,.213,.092,.027,.052,s*.25,10);
@@ -987,9 +993,13 @@ export function createSnowWhiteDetails(scene,api){
  }
  function vulturesSet(g,L,arch){
   nightCanopy(g,L,'vultures');
-  for(let s of [-1,1]){paintedWall(g,'vultures-'+s,s,L,'night');hauntedTree(g,s*4.33,-2.9,4.15,-s*PI/2,rand()*TAU);for(let j=0;j<6;j++){const z=-L/2+.5+rand()*L;rockShape(g,pick([stoneC,barkLo,stoneA]),s*(3.50+rand()*1.34),.44+rand()*.7,z,1.35,1.24,1.39,rand()*TAU);woodlandFlat(g,s*4.80,.12,z,1.28,.88,-s*PI/2,j%2===0);}}
+  for(let s of [-1,1]){paintedWall(g,'vultures-'+s,s,L,'night');hauntedTree(g,s*4.33,-2.9,4.15,-s*PI/2,rand()*TAU);
+   // The old random elevation left certain scenic boulders visibly
+   // floating. Sink varied stones into their real scenic floor and keep
+   // their volume entirely inside this tableau.
+   for(let j=0;j<6;j++){const z=clamp(-L/2+.5+rand()*L,-L/2+.98,L/2-.98);rockShape(g,pick([stoneC,barkLo,stoneA]),s*(3.50+rand()*1.34),.42+rand()*.055,z,1.35,1.24,1.39,rand()*TAU);woodlandFlat(g,s*4.80,.12,z,1.28,.88,-s*PI/2,j%2===0);}}
   taper(g,bark,[[-4.85,3.26,.18],[-2.15,3.16,.67],[.8,3.20,1.00],[4.55,3.38,1.37]],[.29,.23,.18,.11],18,.17);
-  sculptBird(g,.42,3.22,.99,true,PI+.13);sculptBird(g,1.35,3.24,1.05,true,PI+.27);for(let s of [-1,1])taper(g,barkHi,[[s*3.9,3.58,.15],[s*2.6,4.25,.65],[s*1.7,4.51,.98]],[.13,.08,.01],12,.10);
+  sculptBird(g,.42,3.22,.99,true,PI+.13);sculptBird(g,1.35,3.24,1.05,true,PI+.27);for(let s of [-1,1])taper(g,barkHi,[[s*3.9,s>0?3.35:3.23,s>0?1.28:.35],[s*2.85,3.92,s>0?1.39:.63],[s*1.87,4.19,s>0?1.46:.89]],[.15,.078,.008],12,.10);
   box(g,woodDark,0,.015,2.50,3.36,.093,4.0);for(let z=.62;z<4.60;z+=.26)box(g,woodLight,0,.060,z,3.34,.018,.038);
   for(let s of [-1,1]){for(let j=0;j<5;j++)ashlar(g,stoneC,s*2.1,.18+j*.64,4.0,.34,.52,.45,.035);tube(g,M.iron,[[s*1.62,.18,.95],[s*1.86,1.4,2.70],[s*2.1,2.8,4.31]],.043,8);}
   arch(g,0,L/2-.65,3.4,4.35,M.stone2);atelier.fortress(g,L,"vultures");
