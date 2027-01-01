@@ -10,7 +10,10 @@ const loaders=Object.freeze({
  'layered waves':{desktop:()=>import('./portrait-baked-assets/layered-waves-desktop.js?v=portrait-quality-0051'),compact:()=>import('./portrait-baked-assets/layered-waves-compact.js?v=portrait-quality-0051')},
  'long curls':{desktop:()=>import('./portrait-baked-assets/long-curls-desktop.js?v=portrait-quality-0051'),compact:()=>import('./portrait-baked-assets/long-curls-compact.js?v=portrait-quality-0051')},
  bob:{desktop:()=>import('./portrait-baked-assets/bob-desktop.js?v=portrait-quality-0051'),compact:()=>import('./portrait-baked-assets/bob-compact.js?v=portrait-quality-0051')},
- 'curly bob':{desktop:()=>import('./portrait-baked-assets/curly-bob-desktop.js?v=portrait-quality-0051'),compact:()=>import('./portrait-baked-assets/curly-bob-compact.js?v=portrait-quality-0051')}
+ 'curly bob':{desktop:()=>import('./portrait-baked-assets/curly-bob-desktop.js?v=portrait-quality-0051'),compact:()=>import('./portrait-baked-assets/curly-bob-compact.js?v=portrait-quality-0051')},
+ 'taper fade':{desktop:()=>import('./portrait-baked-assets/taper-fade-desktop.js?v=premium-sculpt-1'),compact:()=>import('./portrait-baked-assets/taper-fade-compact.js?v=premium-sculpt-1')},
+ 'textured crop':{desktop:()=>import('./portrait-baked-assets/textured-crop-desktop.js?v=premium-sculpt-1'),compact:()=>import('./portrait-baked-assets/textured-crop-compact.js?v=premium-sculpt-1')},
+ 'slick back':{desktop:()=>import('./portrait-baked-assets/slick-back-desktop.js?v=premium-sculpt-1'),compact:()=>import('./portrait-baked-assets/slick-back-compact.js?v=premium-sculpt-1')}
 });
 const cache=new Map(),rawAssets=new Map(),pending=new Map();
 async function prime(style,mode,load){

@@ -33,7 +33,7 @@ function spanAt(mesh,p){
 }
 function localPoint(from,to,p){return B.Vector3.TransformCoordinates(B.Vector3.TransformCoordinates(p,from.computeWorldMatrix(true)),to.computeWorldMatrix(true).clone().invert());}
 const counters={looks:0,hats:0,poses:0,baked:0};
-const bakedStyles=['classic','curly','long','layered waves','long curls','bob','curly bob'];
+const bakedStyles=['classic','curly','long','layered waves','long curls','bob','curly bob','taper fade','textured crop','slick back'];
 for(const compact of [false,true]){
  globalThis.window={matchMedia:()=>({matches:compact}),addEventListener(){},removeEventListener(){},devicePixelRatio:1};
  const engine=new B.NullEngine();engine.createCanvas=(w,h)=>new OffscreenCanvas(w,h);const scene=new B.Scene(engine);
