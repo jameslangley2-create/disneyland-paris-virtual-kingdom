@@ -3722,7 +3722,7 @@ function syncWorldSocial(dt,renderLobby=true){
  if(seated?.bench.terrace&&terraceSeatLoser(multiplayer.getState().data?.peers,seated.bench,multiplayer.getState().data?.self?.id)){if(standUp())showToast("This chair is taken. Try another seat.");}
 }
 const gravity=-24,jumpImpulse=9;
-let lastMapPaint=-Infinity,nextSocialRenderAt=0;
+let lastMapPaint=-Infinity,nextWorldRenderAt=0;
 engine.runRenderLoop(()=>{
   // The illustrated title and account form fully cover the 3D scene. Do not
   // burn mobile GPU time rendering the hidden park while signing in.
@@ -4086,17 +4086,17 @@ engine.runRenderLoop(()=>{
   // Keep all DOM, multiplayer, controls and audio updates running, but avoid
   // rasterising the full outdoor scene behind the covered preparatory phase.
   const coveredRidePreparation=!!snowWhiteSession?.prepareAbort&&snowWhiteSession.phase==="starting"&&!castleLoading.classList.contains("hidden")&&el("game-shell").classList.contains("zone-loading")&&(safeGraphics()||!!window.matchMedia?.("(pointer: coarse)")?.matches||engine.getCaps().maxTextureSize<2048);
-  // The park stays visible behind social panels, but allow the browser
-  // enough time between expensive 3D draws to process RPCs and DOM input.
-  // Normal walking, rides and graphics preferences are unchanged.
-  const socialOpen=!!socialUI?.isOpen();
-  if(!coveredRidePreparation&&(!socialOpen||performance.now()>=nextSocialRenderAt)){
-    const renderStart=performance.now();
+  // Leave time for the browser to deliver network responses and input
+  // between expensive draws, even before a social panel has opened. Only
+  // rendering is paced: movement, room sync and audio continue above.
+  const socialOpen=!!socialUI?.isOpen(),renderStart=performance.now();
+  if(!coveredRidePreparation&&!document.hidden&&!graphicsContextLost&&renderStart>=nextWorldRenderAt){
     world.scene.render();
-    if(socialOpen){
-      const finished=performance.now();
-      nextSocialRenderAt=finished+Math.max(65,Math.min(1200,finished-renderStart));
-    }else nextSocialRenderAt=0;
+    const finished=performance.now(),cost=finished-renderStart;
+    // Normal GPU-rendered gameplay retains its usual cadence. Under
+    // software rendering or heavy load, yield a bounded duty-cycle gap.
+    const gap=socialOpen?Math.max(65,Math.min(1200,cost)):cost>80?Math.min(1000,cost*.75):0;
+    nextWorldRenderAt=finished+gap;
   }
 });
 engine.onContextLostObservable?.add(()=>{railroadJourney?.cancel();hiddenMickey?.close({restoreFocus:false});graphicsRecovered=true;graphicsContextLost=true;if(el("loading")?.dataset.phase==="entry")hideEntryLoading();graphicsContextLossEpoch++;try{sessionStorage.setItem("vk-webgl-recovered","1");}catch(_){}releaseAllControls();});

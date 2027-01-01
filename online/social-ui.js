@@ -125,6 +125,11 @@ export function createSocialUI({host,tradeAction,getPins,getOwnedPins=getPins,se
     const stateLabel=connectedToPark?"Online":chatConnection.state==="connecting"?"Connecting…":chatConnection.state==="reconnecting"?"Reconnecting…":"Offline";
     const indicator=el("strong",connectedToPark?"vk-social-directory-online":"vk-social-directory-offline",stateLabel);
     friendSummary.replaceChildren(indicator,el("span","",connectedToPark?directoryCount+(directoryCount===1?" other player online":" other players online"):"Player status updating"),el("span","",connectedToPark?connected+(connected===1?" friend online":" friends online"):""));
+    for(const row of friendList.querySelectorAll(".vk-social-player")){
+      const line=row.querySelector(".vk-social-player-state"),dot=line?.firstElementChild,label=line?.lastElementChild;
+      if(dot?.classList.contains("online")&&label?.textContent==="Online"&&!connectedToPark)label.textContent="Last seen online";
+      else if(connectedToPark&&label?.textContent==="Last seen online")label.textContent="Online";
+    }
     previewStatus.textContent=chatConnection.state!=="online"?chatConnection.state==="connecting"?"Connecting…":chatConnection.state==="reconnecting"?"Reconnecting…":"Chat offline":unread?unread+" new":"Zone chat";
     preview.title="Send filtered zone chat";
   }
@@ -207,7 +212,7 @@ export function createSocialUI({host,tradeAction,getPins,getOwnedPins=getPins,se
     for(const id of notified.keys())if(!next.has(id))notified.delete(id);
   }
   async function refreshPlaces(){
-    if(!community||mode!=="friends"||selectedPeer||activeTab!=="friends"||!friends.some(f=>f.online&&f.status==="accepted")||loadingPlaces||Date.now()<roomsAt)return;
+    if(!community||!["online","indoors"].includes(chatConnection.state)||mode!=="friends"||selectedPeer||activeTab!=="friends"||!friends.some(f=>f.online&&f.status==="accepted")||loadingPlaces||Date.now()<roomsAt)return;
     const epoch=roomEpoch;loadingPlaces=true;
     const data=await request("rooms");
     if(epoch!==roomEpoch)return;
@@ -216,7 +221,7 @@ export function createSocialUI({host,tradeAction,getPins,getOwnedPins=getPins,se
     if(mode==="friends"&&activeTab==="friends")renderFriends();
   }
   async function visit(id){
-    if(!joinFriend||pending.has("join"))return;
+    if(!joinFriend||pending.has("join")||!["online","indoors"].includes(chatConnection.state))return;
     if(trading.menuState()[3])return say("Finish your current trade before travelling.");
     pending.add("join");renderFriends(true);
     const epoch=roomEpoch,token=revision;
@@ -261,7 +266,7 @@ export function createSocialUI({host,tradeAction,getPins,getOwnedPins=getPins,se
     const detail=el("div","vk-social-player-info"),name=el("strong","",cleanName(friend.nickname));name.title=cleanName(friend.nickname);
     const line=el("small","vk-social-player-state");
     const status=friend.status,online=status==="accepted"?!!friend.online:nearby;
-    const stateLabel=status==="blocked"?"Blocked":status==="incoming"?"Friend request received":status==="outgoing"?"Request pending":online?"Online":"Offline";
+    const stateLabel=status==="blocked"?"Blocked":status==="incoming"?"Friend request received":status==="outgoing"?"Request pending":online?(["online","indoors"].includes(chatConnection.state)?"Online":"Last seen online"):"Offline";
     const place=online&&status==="accepted"&&activeTab==="friends"?places.find(r=>r.id===friend.id):null;
     line.append(el("span","vk-social-presence"+(online?" online":"")),el("span","",roomLabel(place)||stateLabel));detail.append(name,line);
     const controls=el("div","vk-social-row-actions");
@@ -437,6 +442,7 @@ export function createSocialUI({host,tradeAction,getPins,getOwnedPins=getPins,se
     if(changedRoom){clearPlaces();speech.clear();started=false;latest.clear();chatRevision++;pending.delete("chat");if(chatConnection.zone&&search.value){search.value="";chatNotice("You changed chat rooms. Type a new message for this zone.");}else if(!search.value)chatNotice("");}
     if(!changedRoom&&chatConnection.state==="online"&&next.state!=="online")chatNotice("Chat is disconnected or connecting. Your draft is kept.");
     if(!changedRoom&&chatConnection.state!=="online"&&next.state==="online"&&inlineFeedback.textContent.includes("disconnected"))chatNotice(search.value?"Connected. You can send your draft now.":"");
+    if(!changedRoom&&!["online","indoors"].includes(next.state))clearPlaces();
     chatConnection=next;trading.setOnline(next.state==="online");
     if(mode==="friends")renderFriends();refreshBadges();refreshChatInputs();
   }
