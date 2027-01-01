@@ -1,6 +1,6 @@
 // Original dark-ride stage detail. Themed painted backgrounds, volumetric
 // set pieces and deliberately spotlit surfaces; no imported images/audio.
-import {createHeroScenicSurfaces,applyHeroSurface} from './hero-surfaces.js?v=2';
+import {createHeroScenicSurfaces,applyHeroSurface} from './hero-surfaces.js?v=3';
 import {createShowArchitecture} from './show-architecture.js?v=overnight2';
 const TAU=2*Math.PI,PI=Math.PI,clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),mix=(a,b,t)=>a+(b-a)*t;
 export function createSnowWhiteDetails(scene,api){
@@ -214,14 +214,7 @@ export function createSnowWhiteDetails(scene,api){
  // Rounded/beveled stones have their own normal vectors; joints are not
  // a flat repeating box seam pattern. Compact mode avoids excessive mesh detail.
  function ashlar(g,m,x,y,z,w,h,d,r=.042,ry=0){
-  if(compact)return bridgeAshlar(g,m,x,y,z,w,h,d,r,ry);
-  const P=[],I=[],U=[],N=[],dims=[w/2,h/2,d/2],core=dims.map(v=>Math.max(.005,v-r));
-  for(let axis=0;axis<3;axis++)for(let s of [-1,1]){
-   const a=(axis+1)%3,b=(axis+2)%3,o=P.length/3,rows=[-dims[a],-core[a],core[a],dims[a]],cols=[-dims[b],-core[b],core[b],dims[b]];
-   for(let j=0;j<4;j++)for(let i=0;i<4;i++){const q=[0,0,0];q[axis]=s*dims[axis];q[a]=rows[j];q[b]=cols[i];const c=q.map((v,k)=>clamp(v,-core[k],core[k])),n=q.map((v,k)=>v-c[k]),len=Math.hypot(...n)||1;P.push(...c.map((v,k)=>v+n[k]/len*r));N.push(...n.map(v=>v/len));U.push(i/3,j/3);}
-   for(let j=0;j<3;j++)for(let i=0;i<3;i++){let A=o+j*4+i,b=A+1,c=A+4,d=c+1;I.push(...(s===1?[A,b,c,b,d,c]:[A,c,b,b,c,d]));}
-  }
-  const o=new B.Mesh('carved-ashlar',scene),vd=new B.VertexData();vd.positions=P;vd.normals=N;vd.indices=I;vd.uvs=U;vd.applyToMesh(o,false);o.parent=g;o.material=m;o.position.set(x,y,z);o.rotation.y=ry;o.rotation.z=(rand()-.5)*.016;o.isPickable=false;return o;
+  return bridgeAshlar(g,m,x,y,z,w,h,d,r,ry);
  }
  function forestPaint(ctx,W,H,mode='night'){
   const grad=ctx.createLinearGradient(0,0,0,H),t=mode==='finale'?['#153a83','#366ca8','#427772']:mode==='cottage'?['#374a7a','#6595bd','#315c55']:['#151f48','#283e77','#1a2d49'];grad.addColorStop(0,t[0]);grad.addColorStop(.62,t[1]);grad.addColorStop(1,t[2]);ctx.fillStyle=grad;ctx.fillRect(0,0,W,H);
@@ -261,7 +254,7 @@ export function createSnowWhiteDetails(scene,api){
   const o=mesh(g,haloMaterials.get(col),x,y,z,B.MeshBuilder.CreatePlane('subtle-local-light-halo',{width:size,height:size,sideOrientation:B.Mesh.DOUBLESIDE},scene));o.rotation.y=yaw;o.visibility=opacity/.23;return o;
  }
  function cottageSet(g,L,figure){
-  const wall=node('cottage-timber-wall',g,-5.63,.36,0);wall.rotation.y=PI/2;const plaster=mat('cottage-aged-plaster','#c7af90',.11,.035);plaster.diffuseTexture=M.cream.diffuseTexture;
+  const wall=node('cottage-timber-wall',g,-5.63,.36,0);wall.rotation.y=PI/2;const plaster=mat('cottage-aged-plaster','#c7af90',.11,.035);applyHeroSurface(plaster,heroSurfaces.stucco,{specular:.025,power:22});
   for(let z=-L/2+.42;z<L/2;z+=.43){box(g,woodLight,-4.34,.353,z,3.08,.045,.41);box(g,woodDark,4.34,.352,z,3.08,.044,.41);}
   box(wall,woodDark,0,2.17,-.08,L-.24,4.36,.16);
   for(let x=-L/2+.8;x<L/2-.28;x+=2.25){box(wall,plaster,x,2.17,.006,2.055,4.31,.14);box(wall,woodDark,x-.98,2.2,.17,.18,4.4,.21);box(wall,woodLight,x,1.07,.14,2.1,.15,.13);beam(wall,woodDark,[x-.94,3.3,.16],[x+.89,4.29,.16],.15,.12);for(let a of [-1,1])ell(wall,woodEdge,x-.98,2.2+a*.90,.28,.055,.055,.025,0,7);}
@@ -631,8 +624,18 @@ export function createSnowWhiteDetails(scene,api){
   for(let j=1;j<5;j++){let r=j*s/5,points=[];for(let i=0;i<N;i++){let a=i*PI/(N-1);points.push([r*Math.cos(a),-r*Math.sin(a),.018]);}tube(n,M.chalk,points,.005,5);}
  }
  function stoneSide(g,L,s,mats=[stoneA,stoneB,stoneC],offset=5.67){
-  for(let j=0;j<10;j++)for(let z=-L/2+.45+(j%2)*.34;z<L/2;z+=.84){ashlar(g,pick(mats),s*offset,.25+j*.50,z,.823,.485,.28,.039,-s*PI/2);}
-  for(let z=-L/2+.65;z<L/2;z+=3.35){box(g,stoneC,s*(offset-.19),2.40,z,.49,4.7,.59);box(g,stoneA,s*(offset-.24),.26,z,.65,.30,.80);box(g,stoneB,s*(offset-.22),4.64,z,.67,.19,.80);}
+  for(let row=0;row<10;row++){
+   let z=-L/2+.12-(row%2)*.28,j=0;
+   while(z<L/2-.12){
+    const w=.66+.37*(.5+.5*Math.sin(row*2.31+j*4.4+s)),len=Math.min(w,L/2-.12-z);
+    if(len>.085)bridgeAshlar(g,mats[(row*11+j*7+Math.floor((Math.sin(j*4+row)+1)*3))%mats.length],s*offset,.25+row*.50,z+len*.5,len-.018,.475,.28,.021,-s*PI/2,compact);
+    z+=w;j++;
+   }
+  }
+  for(let z=-L/2+.65;z<L/2;z+=3.35){
+   for(let row=0;row<8;row++)ashlar(g,row%3?stoneC:stoneA,s*(offset-.20),.28+row*.56,z,.56,.54,.43,.035,-s*PI/2);
+   box(g,stoneA,s*(offset-.24),.26,z,.65,.30,.80);box(g,stoneB,s*(offset-.22),4.64,z,.67,.19,.80);
+  }
  }
  function mirrorSet(g,L,figure){
   for(let s of [-1,1])stoneSide(g,L,s,[stoneC,stoneA,stoneC]);
@@ -734,7 +737,7 @@ export function createSnowWhiteDetails(scene,api){
  // Near-camera bridge stone profiles have chamfered edges, chipped
  // corner outlines and subtle per-block pigments. The same affordable
  // profile is used at both LODs (old desktop ashlar was much heavier).
- function bridgeAshlar(g,m,x,y,z,w,h,d,r=.025,ry=0){
+ function bridgeAshlar(g,m,x,y,z,w,h,d,r=.025,ry=0,simple=false){
   const W=w*.5,H=h*.5,D=d*.5,b=Math.min(r,W*.20,H*.20,D*.67),P=[],I=[],U=[],co=[];
   const outline=[[W-b,H],[W,H-b],[W,-H+b],[W-b,-H],[-W+b,-H],[-W,-H+b],[-W,H-b],[-W+b,H]],rings=[];
   const jitter=i=>.021*Math.sin(x*7.73+y*13.15+z*2.95+i*4.07);
@@ -742,12 +745,13 @@ export function createSnowWhiteDetails(scene,api){
   // Side winding is outward in Babylon's left-handed mesh convention:
   // cap-to-wall smoothing must never turn the stone into a hollow pillow.
   function vert(p,t){P.push(...p);U.push(.5+p[0]/(w*1.02),.5+p[1]/(h*1.02));co.push(t,t,t,1);}
-  for(let j=0;j<4;j++){
-   const outer=j===1||j===2,Z=[-D,-D+b,D-b,D][j],f=outer?1:.97-(b/Math.max(W,H))*.35,ring=[];
+  const levels=simple?[-D,D]:[-D,-D+b,D-b,D];
+  for(let j=0;j<levels.length;j++){
+   const outer=simple||j===1||j===2,Z=levels[j],f=simple?1:outer?1:.97-(b/Math.max(W,H))*.35,ring=[];
    for(let i=0;i<8;i++){const [u,v]=outline[i],q=1+jitter(i),p=[u*f*q,v*f*q,Z];ring.push(p);const t=clamp((outer?.86:.94)+.020*Math.sin(i*2.7+x*2.1+y),.82,.99);vert(p,t);if(j){const A=(j-1)*8+i,B=(j-1)*8+(i+1)%8;I.push(A,B,A+8,B,B+8,A+8);}}
    rings.push(ring);
   }
-  for(const j of [0,3]){
+  for(const j of [0,levels.length-1]){
    const a=P.length/3,shade=.96+.02*Math.sin(x*4.2+y*6.1);
    vert([0,0,j===0?-D:D],shade);
    for(let i=0;i<8;i++)vert(rings[j][i],shade+.012*Math.sin(i*1.9+x*2.2));
@@ -877,7 +881,7 @@ export function createSnowWhiteDetails(scene,api){
  // same authored set techniques as the principal scenes.
  function cottageExterior(g,x,z,yaw,figure,doorHag=true){
   const n=node('storybook-cottage-exterior',g,x,0,z);n.rotation.y=yaw;
-  const plaster=mat('exterior-stucco','#baa88a',.17,.07),thatch=mat('aged-thatched-roof','#705347',.19,.07),thatchHi=mat('aged-roof-ridge','#a2825b',.18,.08),door=mat('aged-door-oak','#896243',.17,.1);for(let m of [thatch,thatchHi,door])m.diffuseTexture=M.wood.diffuseTexture;plaster.diffuseTexture=M.cream.diffuseTexture;plaster.backFaceCulling=false;plaster.twoSidedLighting=true;
+  const plaster=mat('exterior-stucco','#baa88a',.17,.07),thatch=mat('aged-thatched-roof','#705347',.19,.07),thatchHi=mat('aged-roof-ridge','#a2825b',.18,.08),door=mat('aged-door-oak','#896243',.17,.1);for(let m of [thatch,thatchHi])applyHeroSurface(m,heroSurfaces.thatch,{specular:.027,power:22});applyHeroSurface(door,heroSurfaces.oak,{specular:.05,power:32});applyHeroSurface(plaster,heroSurfaces.stucco,{specular:.022,power:20});plaster.backFaceCulling=false;plaster.twoSidedLighting=true;
   // A thick, gently crooked timber-and-plaster cottage facade.
   box(n,plaster,0,1.45,-.08,4.12,2.90,3.12);box(n,woodDark,0,.13,1.52,4.24,.27,.18);
   for(let s of [-1,1])for(let j=0;j<5;j++)ashlar(n,pick([stoneA,stoneB,stoneC]),s*(.58+j*.31),.26,1.58,.30,.30,.30,.035);
@@ -894,15 +898,22 @@ export function createSnowWhiteDetails(scene,api){
    for(let a of [-1,1])beam(n,woodDark,[a*2.11,2.82,s*1.59],[-.12,4.05,s*1.59],.18,.19);
    beam(n,woodDark,[-.12,2.85,s*1.60],[-.12,3.97,s*1.60],.14,.16);
   }
-  for(let s of [-1,1]){
-   const angle=Math.atan2(1.22,2.31),len=Math.hypot(1.22,2.31);const roof=box(n,thatch,s*1.13,3.45,-.06,len,.18,3.64,0,-s*angle);
-   for(let j=0;j<8;j++){
-    const u=(j+.5)/8,xx=s*u*2.26-.07,y=4.05-u*1.20;
-    for(let k=0;k<10;k++){
-     const z=-1.7+(k+.5)*.346+.029*(j%2);const tile=box(n,(k+j)%4===0?thatchHi:thatch,xx,y+.07,z,.40,.080,.37,0,-s*angle);tile.rotation.x=(rand()-.5)*.035;
-    }
+  for(let side of [-1,1]){
+   const nu=compact?13:22,nz=compact?24:37,P=[],I=[],U=[],C=[];
+   const at=(u,v)=>{const z=-1.85+3.67*v,curve=.06*Math.sin(v*TAU*1.4)+.035*Math.sin(v*TAU*3.1),
+    x=-.08+side*(2.29*u+.045*Math.sin(v*TAU*2)*(u*u)),
+    y=4.105-1.245*u-.075*u*u+curve*(.35+.65*u)+.025*Math.sin(u*TAU*5+v*TAU*6)*u;return[x,y,z];};
+   for(let j=0;j<=nz;j++)for(let i=0;i<=nu;i++){
+    const u=i/nu,v=j/nz;P.push(...at(u,v));U.push(v*3.2,u*2.3);
+    const tone=.72+.21*(.5+.5*Math.sin(v*TAU*4+u*.44))+.085*Math.sin(u*TAU*6+v*TAU*3);C.push(tone,tone,tone,1);
+    if(j&&i){const k=(j-1)*(nu+1)+i-1;I.push(...(side>0?[k,k+1,k+nu+1,k+1,k+nu+2,k+nu+1]:[k,k+nu+1,k+1,k+1,k+nu+1,k+nu+2]));}
    }
-   for(let j=0;j<10;j++)taper(n,thatchHi,[[s*2.24,2.82,-1.75+j*.36],[s*2.30,2.77,-1.75+j*.36],[s*2.25,2.69,-1.75+j*.36]],[.11,.10,.017],8,.08);
+   thatch.backFaceCulling=false;thatch.twoSidedLighting=true;raw(n,thatch,P,I,U,C);
+   tube(n,thatchHi,Array.from({length:19},(_,j)=>at(1,j/18)),.095,compact?7:10);
+   for(let j=0;j<(compact?15:23);j++){
+    const v=(j+.5)/(compact?15:23),p=at(.985,v);
+    taper(n,thatchHi,[[p[0],p[1]+.06,p[2]],[p[0]+side*.085,p[1]-.03,p[2]+.012],[p[0]+side*.070,p[1]-.15,p[2]+.028]],[.09,.07,.012],7,.12);
+   }
   }
   tube(n,thatchHi,[[-.06,4.08,-1.89],[-.13,4.12,-.50],[-.07,4.07,.65],[-.10,4.03,1.83]],.12,12);
   for(let y=3;y<4.63;y+=.23)for(let s of [-1,1])for(let t of [-1,1])ashlar(n,pick([stoneA,stoneB,stoneC]),1.24+s*.15,y,-.43+t*.15,.32,.242,.32,.033);
@@ -1027,7 +1038,14 @@ export function createSnowWhiteDetails(scene,api){
     taper(g,barkLo,[[-3.5,3.56,z],[-1.76,3.80,z],[0,4.22,z],[1.70,3.98,z],[3.5,3.57,z]],[.28,.21,.17,.23,.32],16,.15);
    }else if(['mine','boat','cliff','dungeon','mirror','cauldron','queen-window'].includes(id)){
     const ms=id==='mine'?ore:[stoneA,stoneB,stoneC];
-    if(['mirror','dungeon','cauldron','queen-window'].includes(id)){for(let s of [-1,1])for(let j=0;j<10;j++)for(let k=0;k<4;k++)ashlar(g,pick(ms),s*(2.78+k*.86),.25+j*.49,z,.82,.47,.44,.045);continue;}
+    if(['mirror','dungeon','cauldron','queen-window'].includes(id)){
+     for(const side of [-1,1])for(let row=0;row<10;row++){
+      let x=2.20,k=0;while(x<5.91){const w=.67+.34*(.5+.5*Math.sin(row*2.87+k*4.4+side)),span=Math.min(w,5.91-x);
+        if(span>.07)bridgeAshlar(g,ms[(row*3+k*7)%ms.length],side*(x+span*.5),.25+row*.49,z,span-.014,.471,.41,.025,0,compact);
+        x+=w;k++;
+      }
+     }continue;
+    }
     for(let s of [-1,1]){
      box(g,pick(ms),s*4.16,2.48,z+end*.12,3.47,4.95,.29);
      for(let j=0;j<5;j++)rockShape(g,pick(ms),s*(3.62+rand()*.34),.47+j*.83,z,1.95+rand()*.32,1.14+rand()*.28,1.12+rand()*.32,rand()*TAU);
