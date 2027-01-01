@@ -20,4 +20,4 @@ for gender in ['male','female']:
     items=[(root/f'{gender}-desktop-{v}.png',l) for v,l in [('front','FRONT'),('side','SIDE'),('rear','BACK'),('threequarter','THREE-QUARTER')]]
     sheet(items,f'VK-Bespoke-{gender.title()}-Turnaround.png',f'{gender.title()} guest • original rigged 3D sculpt','Actual Blender geometry and materials · private design review · not live')
 items=[(root/f'{g}-desktop-{v}.png',f'{g.upper()} · {l}') for g in ['male','female'] for v,l in [('head-front','FRONT'),('head-side','PROFILE')]]
-sheet(items,'VK-Bespoke-Portraits.png','Sculpted portraits • actual close-up views','Actual Blender model renders · no concept-image substitution · private development prototype',w=540,h=637)
+if all(p.exists() for p,_ in items):sheet(items,'VK-Bespoke-Portraits.png','Sculpted portraits • actual close-up views','Actual Blender model renders · no concept-image substitution · private development prototype',w=540,h=637)

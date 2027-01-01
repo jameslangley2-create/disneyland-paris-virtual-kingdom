@@ -269,7 +269,7 @@ class Author:
                 for li,u,v in vals:
                     if wrap and u<.5:u+=1
                     uv.data[li].uv=(u*2+.58*v+.13*sin(pi*v),v*1.1)
-            nodes=m.node_tree.nodes;links=m.node_tree.links;tex=nodes.new('ShaderNodeTexImage');tex.image=image;tex.extension='REPEAT';tex.interpolation='Linear';uvnode=nodes.new('ShaderNodeUVMap');uvnode.uv_map='BrushUV';links.new(uvnode.outputs['UV'],tex.inputs['Vector']);nm=nodes.new('ShaderNodeNormalMap');nm.uv_map='BrushUV';nm.inputs['Strength'].default_value=.50 if o['vk_slot']=='hair' else .28;links.new(tex.outputs['Color'],nm.inputs['Color']);links.new(nm.outputs['Normal'],nodes.get('Principled BSDF').inputs['Normal'])
+            nodes=m.node_tree.nodes;links=m.node_tree.links;tex=nodes.new('ShaderNodeTexImage');tex.image=image;tex.extension='REPEAT';tex.interpolation='Linear';uvnode=nodes.new('ShaderNodeUVMap');uvnode.uv_map='BrushUV';links.new(uvnode.outputs['UV'],tex.inputs['Vector']);nm=nodes.new('ShaderNodeNormalMap');nm.uv_map='BrushUV';nm.inputs['Strength'].default_value=.68 if o['vk_slot']=='hair' else .22;links.new(tex.outputs['Color'],nm.inputs['Color']);links.new(nm.outputs['Normal'],nodes.get('Principled BSDF').inputs['Normal'])
     def runtime_skin(self,head_z):
         """Subtle original skin microstructure. A packed small normal tile
         enhances portrait close-ups without texture-heavy photographic faces."""

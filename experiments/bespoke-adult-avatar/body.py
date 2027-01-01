@@ -5,28 +5,28 @@ from mathutils import Vector, Matrix
 
 class Body:
     def __init__(self,a):
-        self.a=a;self.f=a.gender=='female';self.h=.963 if self.f else 1.0;self.head_z=1.675*self.h
+        self.a=a;self.f=a.gender=='female';self.h=.963 if self.f else 1.0;self.handCoeff=.98 if self.f else 1.085;self.head_z=1.675*self.h
         self.shoulder=.169 if self.f else .188;self.elbow=.316 if self.f else .335;self.wrist=.402 if self.f else .421
         self.skin=a.material('skin warm clay','#AC7451' if self.f else '#A56D47',.49,kind='skin')
-        self.cloth=a.material('jacket olive twill','#4C4D35',.80,kind='cloth')
-        self.clothLight=a.material('jacket raised edge','#5B593E',.8,kind='cloth')
+        self.cloth=a.material('jacket olive twill','#464831',.80,kind='cloth')
+        self.clothLight=a.material('jacket raised edge','#55543A',.8,kind='cloth')
         self.clothDark=a.material('jacket underside','#363728',.86,kind='cloth')
         self.seamMat=a.material('olive topstitch','#827456',.88,kind='cloth')
         self.seamDark=a.material('dark thread seam','#443E2D',.86,kind='cloth')
-        self.pants=a.material('cargo olive canvas','#55523A',.82,kind='cloth')
-        self.pantsLight=a.material('cargo reinforced panel','#5A563C',.83,kind='cloth')
+        self.pants=a.material('cargo olive canvas','#4E4B34',.82,kind='cloth')
+        self.pantsLight=a.material('cargo reinforced panel','#55513A',.83,kind='cloth')
         self.pantsDark=a.material('cargo fold shadow','#45422E',.84,kind='cloth')
-        self.shirt=a.material('charcoal crop knit' if self.f else 'navy crew knit','#34383B' if self.f else '#263D59',.84,kind='cloth')
+        self.shirt=a.material('charcoal crop knit' if self.f else 'navy crew knit','#34383B' if self.f else '#20344E',.84,kind='cloth')
         self.shirtTrim=a.material('inner knit bound edge','#2B2E33' if self.f else '#263448',.84,kind='cloth')
         self.belt=a.material('dark worn belt','#413B2F',.68,kind='leather')
         self.beltEdge=a.material('worn belt edge','#6B5940',.75,kind='leather')
         self.metal=a.material('antique bronze hardware','#AE9271',.34,.54)
         self.darkMetal=a.material('zipper gunmetal','#736757',.43,.62)
-        self.sole=a.material('weathered sand rubber','#B9AA89',.78,kind='rubber')
-        self.outsole=a.material('deep brown rubber','#4B4437',.85,kind='rubber')
+        self.sole=a.material('weathered sand rubber','#B3A181',.78,kind='rubber')
+        self.outsole=a.material('deep brown rubber','#3E382D',.85,kind='rubber')
         self.upper=a.material('trainer taupe mesh','#AA9575',.84,kind='cloth')
-        self.upperLight=a.material('trainer cream suede','#C6B694',.78,kind='leather')
-        self.upperDark=a.material('trainer dark navy panels','#4E5260' if not self.f else '#65604D',.84,kind='leather')
+        self.upperLight=a.material('trainer cream suede','#BFAE8D',.78,kind='leather')
+        self.upperDark=a.material('trainer dark navy panels','#3F4657' if not self.f else '#595343',.84,kind='leather')
         self.rust=a.material('trainer orange accents','#A96B3C',.76,kind='leather')
         self.laces=a.material('flat woven laces','#3B4050' if not self.f else '#554A37',.85,kind='cloth')
         self.lanyard=a.material('woven navy ribbon','#314666',.62,kind='cloth')
@@ -58,12 +58,14 @@ class Body:
         for s,suf in ((1,'.L'),(-1,'.R')):
             shoulder,elbow,wrist=self.armpts(s);a.bone('clavicle'+suf,self.P(s*.035,0,1.47),shoulder,'chest')
             a.bone('upper_arm'+suf,shoulder,elbow,'clavicle'+suf);a.bone('forearm'+suf,elbow,wrist,'upper_arm'+suf)
-            a.bone('hand'+suf,wrist,self.hand_point(s,.082),'forearm'+suf)
-            lengths=[.073,.083,.077,.061];roots=[-.024,-.007,.010,.026]
+            coeff=self.handCoeff
+            def hp(d,x=0,y=0):return self.hand_point(s,d*coeff,x*coeff,y*coeff)
+            a.bone('hand'+suf,wrist,hp(.082),'forearm'+suf)
+            lengths=[.073,.083,.077,.061];roots=[-.027,-.009,.010,.029]
             for j,(side,l) in enumerate(zip(roots,lengths)):
-                name=['index','middle','ring','little'][j]+suf;root=self.hand_point(s,.068,side,.001);joint=self.hand_point(s,.068+l*.57,side+(j-1.5)*.0006,.012);end=self.hand_point(s,.068+l*.94,side+(j-1.5)*.0014,.036)
+                name=['index','middle','ring','little'][j]+suf;root=hp(.068,side,.001);joint=hp(.068+l*.57,side+(j-1.5)*.0006,.017);end=hp(.068+l*.90,side+(j-1.5)*.0014,.048)
                 a.bone(name+'.01',root,joint,'hand'+suf);a.bone(name+'.02',joint,end,name+'.01')
-            a.bone('thumb'+suf+'.01',self.hand_point(s,.027,-.031,0),self.hand_point(s,.057,-.047,.014),'hand'+suf);a.bone('thumb'+suf+'.02',self.hand_point(s,.057,-.047,.014),self.hand_point(s,.085,-.049,.030),'thumb'+suf+'.01')
+            a.bone('thumb'+suf+'.01',hp(.027,-.031,0),hp(.057,-.049,.016),'hand'+suf);a.bone('thumb'+suf+'.02',hp(.057,-.049,.016),hp(.085,-.052,.034),'thumb'+suf+'.01')
             hip=self.P(s*(.093 if self.f else .091),0,.89);knee=self.P(s*.126,-.011,.505);ankle=self.P(s*.162,.010,.158);a.bone('thigh'+suf,hip,knee,'pelvis');a.bone('shin'+suf,knee,ankle,'thigh'+suf);a.bone('foot'+suf,ankle,self.P(s*.177,-.137,.069),'shin'+suf)
         a.armature()
     def torso_weight(self,v):
@@ -241,26 +243,26 @@ class Body:
     def hands(self,s):
         a=self.a;su='.L' if s>0 else '.R';w,d,x,y=self.hand_basis(s);bw=self.hand_weight(s)
         # Palm continuously swells from wrist toward knuckles then tapers.
-        coeff=.92 if self.f else 1
+        coeff=self.handCoeff
         pts=[self.hand_point(s,t*coeff) for t in (-.018,.009,.039,.060,.078,.086)]
-        r=[(.024,.029),(.024,.027),(.017,.034),(.015,.036),(.013,.030),(.007,.026)]
+        r=[(.024,.029),(.025,.029),(.018,.036),(.016,.039),(.014,.033),(.008,.028)]
         a.sweep('sculpted palm and knuckles'+su,pts,[(a0*coeff,b0*coeff) for a0,b0 in r],self.skin,bw,'skin',sides=a.seg(30,20),rows=a.seg(28,18),axis_hint=y,ripple=.012)
-        names=['index','middle','ring','little'];lengths=[.073,.083,.077,.061];roots=[-.024,-.007,.010,.026]
+        names=['index','middle','ring','little'];lengths=[.073,.083,.077,.061];roots=[-.027,-.009,.010,.029]
         for j,(name,side,length) in enumerate(zip(names,roots,lengths)):
-            side*=coeff;length*=coeff;root=.068*coeff;radius=(.0079-j*.00085)*coeff
-            pts=[self.hand_point(s,root+length*t*(1-.06*t),side+(j-1.5)*.0011*t*t, .001+.039*t*t) for t in (0,.17,.43,.66,.87,1)]
-            radii=[(radius*.92,radius),(radius,radius*.92),(radius*.88,radius*.88),(radius*.82,radius*.80),(radius*.69,radius*.73),(radius*.32,radius*.50)]
+            side*=coeff;length*=coeff;root=.068*coeff;radius=(.0090-j*.00092)*coeff
+            pts=[self.hand_point(s,root+length*t*(1-.10*t),side+(j-1.5)*.0011*t*t*coeff, (.001+.051*t*t)*coeff) for t in (0,.17,.43,.66,.87,1)]
+            radii=[(radius*.92,radius),(radius,radius*.92),(radius*.88,radius*.88),(radius*.82,radius*.80),(radius*.69,radius*.73),(radius*.36,radius*.56)]
             def weight(v,root=root,length=length,n=name):
                 along=(v-w).dot(d);t=smooth((along-root-length*.37)/(length*.31));q=smooth((along-root)/.017);return {'hand'+su:1-q,n+su+'.01':q*(1-t),n+su+'.02':q*t}
             a.sweep('individually sculpted finger '+name+su,pts,radii,self.skin,weight,'skin',sides=a.seg(14,10),rows=a.seg(22,15),axis_hint=y)
             # Natural nail on the back of distal phalanx.
-            nailp=self.hand_point(s,root+length*.85*(1-.06*.85),side+(j-1.5)*.0011*.85**2,.001+.039*.85**2)-y*radius*.64
+            nailp=self.hand_point(s,root+length*.85*(1-.10*.85),side+(j-1.5)*.0011*.85**2*coeff,(.001+.051*.85**2)*coeff)-y*radius*.64
             poly=[nailp-d*length*.08-x*radius*.54,nailp-d*length*.08+x*radius*.54,nailp+d*length*.075+x*radius*.45,nailp+d*length*.12,nailp+d*length*.075-x*radius*.45]
             a.panel('natural fingernail',poly,self.nail,weight,'skin',.00055)
-        thumbPts=[self.hand_point(s,.026,-.025,.001),self.hand_point(s,.040,-.039,.005),self.hand_point(s,.057,-.047,.014),self.hand_point(s,.077,-.050,.027),self.hand_point(s,.085,-.049,.032)]
+        thumbPts=[self.hand_point(s,d*coeff,x*coeff,y*coeff) for d,x,y in [(.026,-.025,.001),(.040,-.041,.007),(.057,-.049,.016),(.077,-.053,.030),(.085,-.052,.036)]]
         def thumbWeight(v):
-            t=(v-w).dot(d);q=smooth((t-.030)/.023);r=smooth((t-.057)/.025);return {'hand'+su:1-q,'thumb'+su+'.01':q*(1-r),'thumb'+su+'.02':q*r}
-        a.sweep('sculpted offset thumb'+su,thumbPts,[(.011,.013),(.011,.010),(.010,.009),(.0078,.0088),(.0032,.005)],self.skin,thumbWeight,'skin',sides=a.seg(17,11),rows=a.seg(22,15),axis_hint=y)
+            t=(v-w).dot(d);q=smooth((t-.030*coeff)/(.023*coeff));r=smooth((t-.057*coeff)/(.025*coeff));return {'hand'+su:1-q,'thumb'+su+'.01':q*(1-r),'thumb'+su+'.02':q*r}
+        a.sweep('sculpted offset thumb'+su,thumbPts,[(x*coeff,y*coeff) for x,y in [(.012,.014),(.012,.011),(.0108,.010),(.0084,.0094),(.004,.0055)]],self.skin,thumbWeight,'skin',sides=a.seg(17,11),rows=a.seg(22,15),axis_hint=y)
     def weld_hand(self,s):
         a=self.a;su='.L' if s>0 else '.R'
         parts=[o for o in a.meshes if o.name.endswith(su) and (o.name.startswith('continuous forearm skin') or o.name.startswith('sculpted palm') or o.name.startswith('individually sculpted finger') or o.name.startswith('sculpted offset thumb'))]
@@ -276,8 +278,8 @@ class Body:
         smoothmod=obj.modifiers.new('Subtle anatomical skin smooth','SMOOTH');smoothmod.factor=.33;smoothmod.iterations=2;bpy.ops.object.modifier_apply(modifier=smoothmod.name)
         # Weight groups are rebuilt anatomically after joining skin surfaces,
         # including smoothly blended knuckles and finger joints.
-        groups={};w,d,x,y=self.hand_basis(s);coeff=.92 if self.f else 1
-        roots=[-.024,-.007,.010,.026];lens=[.073,.083,.077,.061];names=['index','middle','ring','little']
+        groups={};w,d,x,y=self.hand_basis(s);coeff=self.handCoeff
+        roots=[-.027,-.009,.010,.029];lens=[.073,.083,.077,.061];names=['index','middle','ring','little']
         for v in obj.data.vertices:
             delta=v.co-w;along=delta.dot(d);side=delta.dot(x)
             if along<.018:
@@ -306,7 +308,7 @@ class Body:
             # Seat fullness emphasized in rear half and front fly.
             y+=.005*max(0,-cos(t))*gauss(z,.915,.036)
             return self.P(x,y,z)
-        legRows=[(.175,.162,.050,.054,.010),(.213,.159,.056,.060,.014),(.258,.154,.064,.070,.015),(.34,.144,.071,.075,.017),(.44,.134,.067,.076,.010),(.505,.126,.072,.077,-.008),(.58,.118,.081,.090,-.004),(.68,.111,.093 if f else .090,.096,.006),(.78,.101,.096 if f else .092,.098,.009),(.836,.093,.089 if f else .084,.096,.011)]
+        legRows=[(.175,.162,.050,.054,.010),(.213,.159,.056,.060,.014),(.258,.154,.068,.073,.015),(.34,.144,.076,.079,.017),(.44,.134,.067,.076,.010),(.505,.126,.072,.077,-.008),(.58,.118,.081,.090,-.004),(.68,.111,.093 if f else .090,.096,.006),(.78,.101,.096 if f else .092,.098,.009),(.836,.093,.089 if f else .084,.096,.011)]
         if f:legRows[0]=(.198,.162,.048,.052,.010);legRows[1]=(.234,.159,.056,.060,.014)
         bottom=legRows[0][0];self.pantsBottom=bottom
         def L(s,z,t,delta=0):
@@ -380,7 +382,7 @@ class Body:
                 a.seam('cargo topstitch line',pts,.0009,self.seamMat,self.leg_weight,'bottoms',rows=a.seg(64,44))
             # Large expandable side pocket in folded cloth, with actual depth.
             def cargo(u,v):
-                z=lerp(.617,.793,u);angle=lerp(.99,2.14,v);bulge=.009+.011*(sin(pi*u)*sin(pi*v))**.6
+                z=lerp(.617,.793,u);angle=lerp(.76,2.10,v);bulge=.009+.011*(sin(pi*u)*sin(pi*v))**.6
                 return L(s,z,angle,bulge)
             pocket=a.grid('real expanded utility pocket',a.seg(18,12),a.seg(18,12),cargo,self.pantsLight,self.leg_weight,'bottoms');a.solid(pocket,.003)
             for u in (.024,.94):
@@ -388,7 +390,7 @@ class Body:
             for v in (.05,.95,.29,.70):
                 a.seam('pocket fold and stitch',[cargo(j/15,v) for j in range(16)],.0012,self.seamDark if v<.1 or v>.9 else self.pantsDark,self.leg_weight,'bottoms')
             def flap(u,v):
-                angle=lerp(.93,2.20,v);z=lerp(.741-.008*sin(pi*v),.811,u);return L(s,z,angle,.0175+.004*sin(pi*v)*sin(pi*u))
+                angle=lerp(.71,2.16,v);z=lerp(.741-.008*sin(pi*v),.811,u);return L(s,z,angle,.0175+.004*sin(pi*v)*sin(pi*u))
             ff=a.grid('heavy cargo pocket flap',a.seg(8,6),a.seg(20,14),flap,self.pantsDark,self.leg_weight,'bottoms');a.solid(ff,.004)
             a.seam('cargo flap edging',[flap(.08,j/18) for j in range(19)],.0019,self.pantsLight,self.leg_weight,'bottoms')
             a.ellipsoid('cargo pocket antique stud',flap(.36,.52)+Vector((s*.003,0,0)),(.0032,.0035,.0034),self.darkMetal,self.leg_weight,'bottoms',sides=10,rings=6)
@@ -400,9 +402,9 @@ class Body:
             def knee(u,v):
                 z=.500+.078*(2*u-1)
                 width=.72*(.54+.46*sin(pi*u)**.50);theta=width*(2*v-1)
-                return L(s,z,theta,.0025)
-            k=a.grid('curved reinforced knee shield',a.seg(16,10),a.seg(17,11),knee,self.pantsLight if not f else self.pantsDark,self.leg_weight,'bottoms')
-            a.seam('knee patch border',[knee(0,j/10) for j in range(11)]+[knee(j/10,1) for j in range(1,11)]+[knee(1,1-j/10) for j in range(1,11)]+[knee(1-j/10,0) for j in range(1,11)],.0010,self.seamDark,self.leg_weight,'bottoms',rows=a.seg(64,40))
+                return L(s,z,theta,.0015)
+            k=a.grid('curved reinforced knee shield',a.seg(16,10),a.seg(17,11),knee,self.pants if not f else self.pantsDark,self.leg_weight,'bottoms')
+            a.seam('knee patch border',[knee(0,j/10) for j in range(11)]+[knee(j/10,1) for j in range(1,11)]+[knee(1,1-j/10) for j in range(1,11)]+[knee(1-j/10,0) for j in range(1,11)],.0008,self.seamDark,self.leg_weight,'bottoms',rows=a.seg(64,40))
             # Gathered cropped cuffs have separate top/low ribs and real seams.
             def cuff(u,v):
                 z=lerp(bottom-.015,bottom+.036,u);t=TAU*v;p=L(s,max(bottom,z),t,.0055+.0016*sin(18*t));p.z=z*self.h

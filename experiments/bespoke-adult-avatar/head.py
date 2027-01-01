@@ -23,15 +23,15 @@ class Portrait:
         self.mouth=a.material('mouth crease','#754339',.66)
         self.nostril=a.material('nostril ambient','#805042',.68)
         self.tearDuct=a.material('warm inner eye corner','#A66D5B',.51,kind='skin')
-        self.eyeWhite=a.material('eye ivory','#E8DDD0',.36)
+        self.eyeWhite=a.material('eye ivory','#DCD0C1',.43)
         self.iris=a.material('iris hazel outer','#29251E',.37)
         self.irisInner=a.material('iris golden fibres','#493321',.38)
         self.irisDeep=a.material('iris dark fibres','#39291E',.35)
         self.pupil=a.material('pupil','#171917',.24)
         self.lash=a.material('lid lash deep brown','#2A201C' if self.f else '#4A3228',.61)
         self.brows=a.material('brow dark warm','#3E2B20',.67,kind='hair')
-        self.browStroke=a.material('brow strand warm','#61462E',.69,kind='hair')
-        self.hair=a.material('hair dark chocolate','#2E241D',.62,kind='hair')
+        self.browStroke=a.material('brow strand warm','#493322',.69,kind='hair')
+        self.hair=a.material('hair dark chocolate','#30241C',.55,kind='hair')
         self.hairMid=a.material('hair chestnut mid','#382B21',.56,kind='hair')
         self.hairLight=a.material('hair warm highlights','#3D2D22',.53,kind='hair')
         self.hairShade=a.material('hair shadow','#241B16',.65,kind='hair')
@@ -40,24 +40,24 @@ class Portrait:
     def relief(self,x,z):
         # Positive displacement goes toward the viewer (negative Y).
         xx=abs(x)
-        brow=(.009 if self.f else .014)*gauss(xx,.045,.028)*gauss(z,.053,.012)
+        brow=(.011 if self.f else .017)*gauss(xx,.045,.026)*gauss(z,.053,.012)
         # Temple and eye socket have recessed form, cheekbone rises below.
-        socket=-.010*gauss(xx,.046,.025)*gauss(z,.027,.016)
-        cheek=(.015 if self.f else .017)*gauss(xx,.061,.025)*gauss(z,-.010,.022)*(1+.045*(1 if x>0 else -1))
+        socket=(-.0135 if self.f else -.016)*gauss(xx,.046,.024)*gauss(z,.027,.016)
+        cheek=(.017 if self.f else .019)*gauss(xx,.061,.025)*gauss(z,-.010,.022)*(1+.045*(1 if x>0 else -1))
         buccal=(-.0055 if self.f else -.0085)*gauss(xx,.073,.020)*gauss(z,-.052,.022)
         # Articulated upper eyelid fold, part of the continuous head surface.
         ex=(xx-.043)/(.027 if self.f else .025);top=.028+(.0042 if self.f else .0028)*ex+(.0122 if self.f else .0102)*max(0,1-ex*ex)**.75
         lidFold=(-.0028*gauss(z,top+.007,.0030)+.0013*gauss(z,top+.003,.0027))*gauss(ex,0,.74)
         noseDepth,noseWidth=interpolate([(-.033,0,.017),(-.027,.004,.017),(-.022,.012,.020),(-.016,.023,.020),(-.010,.029 if self.f else .032,.018),(-.004,.031 if self.f else .033,.018),(.005,.027 if self.f else .029,.015),(.021,.022,.013),(.040,.014,.012),(.058,.005,.014),(.075,0,.016)],z)
         bridge=max(0,noseDepth)*gauss(x,0,noseWidth)
-        nasalTip=.0016*gauss(x,0,.013)*gauss(z,-.010,.009)
+        nasalTip=.0024*gauss(x,0,.014)*gauss(z,-.010,.009)
         alae=.0090*gauss(xx,.018,.0075)*gauss(z,-.018,.0075)
         septum=.006*gauss(x,0,.009)*gauss(z,-.025,.007)
         philtrum=-.002*gauss(x,0,.009)*gauss(z,-.035,.006)
         muzzle=.006*gauss(x,0,.037)*gauss(z,-.048,.018)
         lipBreak=-.0028*gauss(x,0,.026)*gauss(z,-.048,.003)
         chin=(.0050 if self.f else .0080)*gauss(x,0,.033)*gauss(z,-.088,.015)
-        smileCrease=-.0020*gauss(xx,.032,.005)*gauss(z,-.049,.010)
+        smileCrease=-.0020*gauss(xx,.032,.005)*gauss(z,-.049,.010)-.0016*gauss(xx,.027+.005*smooth((-z-.024)/.030),.0045)*gauss(z,-.040,.014)
         return brow+socket+cheek+buccal+lidFold+bridge+nasalTip+alae+septum+philtrum+muzzle+lipBreak+chin+smileCrease
     def at(self,x,z):
         w,d,b,c=self.depths(z);a=clamp(x/max(.0001,w),-.998,.998);return c-d*max(.0001,1-a*a)**.38-self.relief(x,z)*(max(0,1-a*a)**.45)
@@ -186,16 +186,16 @@ class Portrait:
             # Broad hand-authored expressive brow with a tapered tail and undercut.
             pts=[];r=[]
             for i in range(10):
-                u=i/9;xx=s*lerp(.018,.075,u);zz=.059+(.0095 if self.f else .007)*sin(pi*u*.95)+.003*(1-u)-.008*u*u
-                pts.append(self.xyz(xx,zz,.0022));thick=(.0048 if self.f else .0063)*(sin(pi*(.10+.86*u))**.65);r.append((.0016,thick))
+                u=i/9;xx=s*lerp(.018,.075,u);zz=(.059+.0095*sin(pi*u*.95)+.003*(1-u)-.008*u*u) if self.f else (.0585+.0040*sin(pi*u*.80)+.005*(1-u)-.006*u*u+.0011*s*u)
+                pts.append(self.xyz(xx,zz,.0022));thick=(.0048 if self.f else .0066*(.93+.07*cos(pi*u)))*(sin(pi*(.10+.86*u))**.57);r.append((.0016,thick))
             a.sweep('sculpted taper brow '+str(s),pts,r,self.brows,'head','brows',sides=a.seg(14,8),rows=a.seg(32,20))
             if not a.mobile:
                 for i in range(9):
-                    u=(i+.5)/10;xx=s*lerp(.019,.072,u);zz=.059+(.0095 if self.f else .007)*sin(pi*u*.95)+.003*(1-u)-.008*u*u
-                    a.seam('brow strand',[self.xyz(xx-s*.0018,zz-.0015,.0038),self.xyz(xx,zz+.0018,.0040),self.xyz(xx+s*.003,zz+.0028,.0025)],.00030,self.browStroke,'head','brows',rows=5)
+                    u=(i+.5)/10;xx=s*lerp(.019,.072,u);zz=(.059+.0095*sin(pi*u*.95)+.003*(1-u)-.008*u*u) if self.f else (.0585+.0040*sin(pi*u*.80)+.005*(1-u)-.006*u*u+.0011*s*u)
+                    a.seam('brow strand',[self.xyz(xx-s*.0018,zz-.0015,.0038),self.xyz(xx,zz+.0018,.0040),self.xyz(xx+s*.003,zz+.0028,.0025)],.00019,self.browStroke,'head','brows',rows=5)
     def mouth_shape(self):
         a=self.a;w=.029 if not self.f else .0265;z0=-.052 if not self.f else -.051
-        def center(t):return z0+.0060*t*t+.0010*t
+        def center(t):return z0+.0060*t*t+.0015*t
         def shape(u,v,upper):
             t=2*u-1;x=w*t;wide=max(0,1-t*t)**.7
             cupid=1-.23*gauss(t,0,.14)+.17*(gauss(t,.28,.19)+gauss(t,-.28,.19))
@@ -217,7 +217,7 @@ class Portrait:
             a.sweep('nostril underside',pts,[.00055,.00122,.00035],self.nostril,'head','face',sides=8,rows=9)
     def hairline(self,theta):
         front=cos(theta);side=abs(sin(theta))
-        if front>=0:return (.080+.023*front-.014*side-.010*sin(theta*2+1.1) if self.f else .074+.027*front-.014*side+.009*sin(theta*2-.8))-.0025*sin(theta*17+1.2)
+        if front>=0:return (.080+.023*front-.014*side-.010*sin(theta*2+1.1) if self.f else .074+.027*front-.014*side+.009*sin(theta*2-.8))-.00125*sin(theta*17+1.2)
         return -.039+.075*(1+front)**.7
     def hair_model(self):
         a=self.a
@@ -276,8 +276,8 @@ class Portrait:
         a=self.a
         # A connected under-sculpt gives the lifted quiff a solid organic core.
         # The previous detached arch silhouette was visible only from the side.
-        a.ellipsoid('solid internal asymmetrical quiff core',(-.020,-.026,self.z+.133),(.091,.082,.049),self.hair,'head','hair',sides=a.seg(42,27),rings=a.seg(28,18))
-        a.ellipsoid('front quiff root blend',(-.020,-.057,self.z+.127),(.087,.061,.036),self.hair,'head','hair',sides=a.seg(36,23),rings=a.seg(24,15))
+        a.ellipsoid('solid internal asymmetrical quiff core',(-.020,-.023,self.z+.131),(.089,.074,.043),self.hair,'head','hair',sides=a.seg(42,27),rings=a.seg(28,18))
+        a.ellipsoid('front quiff root blend',(-.020,-.047,self.z+.125),(.082,.050,.034),self.hair,'head','hair',sides=a.seg(36,23),rings=a.seg(24,15))
         # Swept sideburn temples cling to the skull, preserving the brow and
         # exposing both eyes. The main quiff sweeps laterally with varying peaks.
         for s in (-1,1):
@@ -351,7 +351,7 @@ class Portrait:
             phase=theta*25+u*18+2.2*sin(u*pi);g=.965+.042*cos(phase)+.018*sin(theta*43-u*21)+.013*cos(theta*61+12*u);attr.data[v.index].value=g
             # Actual connected hair-surface micro grooves: shallow directional
             # displacement, no pieces or z-fighting. Fade near spherical pole.
-            strength=smooth(radius/.028)*(.0012 if not a.mobile else .00085)
+            strength=smooth(radius/.028)*(.00058 if not a.mobile else .00042)
             groove=(sin(phase)**3+.38*sin(theta*42-u*13))*strength
             v.co+=normal*groove
         target.data.update()
@@ -360,8 +360,8 @@ class Portrait:
         # Connected under-sculpt for the raised asymmetrical sweep. From the
         # true side view an earlier fringe was an unrealistic open arch, so
         # this core softly fills the roots whilst preserving the side-part.
-        a.ellipsoid('solid side-part fringe root',(-.018,-.040,self.z+.124),(.085,.071,.044),self.hair,'head','hair',sides=a.seg(38,24),rings=a.seg(24,16))
-        a.ellipsoid('subtle raised temple sweep base',(-.032,-.067,self.z+.113),(.071,.046,.032),self.hair,'head','hair',sides=a.seg(34,22),rings=a.seg(22,14))
+        a.ellipsoid('solid side-part fringe root',(-.018,-.036,self.z+.124),(.079,.064,.039),self.hair,'head','hair',sides=a.seg(38,24),rings=a.seg(24,16))
+        a.ellipsoid('subtle raised temple sweep base',(-.032,-.062,self.z+.113),(.064,.043,.029),self.hair,'head','hair',sides=a.seg(34,22),rings=a.seg(22,14))
         # Bowed side-part with broad, flattish locks swept into the bun.
         for s in (-1,1):
             count=9
@@ -378,7 +378,7 @@ class Portrait:
             ([(.043,-.078,.115),(.062,-.092,.106),(.081,-.070,.081),(.097,-.043,.039),(.101,-.031,-.005)],.017,.010,self.hair),
         ]
         for j,(pts,w,d,m) in enumerate(sweeping):
-            pts=[(x,y,(.137+(z-.137)*.77 if z>.137 else z)+.012*gauss(x,0,.068)) for x,y,z in pts];self.lock('asymmetric front sweep %02d'%j,pts,w*.92,d*.80,self.hair,streak=False);self.brushPaths.append((pts,w))
+            pts=[(x,y+.0035*gauss(x,0,.08),(.137+(z-.137)*.72 if z>.137 else z)+.010*gauss(x,0,.068)) for x,y,z in pts];self.lock('asymmetric front sweep %02d'%j,pts,w*.88,d*.72,self.hair,streak=False);self.brushPaths.append((pts,w))
         # Sculpted compact bun mass centered up/back; intertwined broad bands.
         ctr=Vector((.011,.106,.171));rx,ry,rz=.052,.047,.041
         def bun(u,v):
