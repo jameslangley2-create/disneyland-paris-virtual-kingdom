@@ -52,6 +52,14 @@ function finishPlayerClothing(p,a){
   m.coatEdge.diffuseColor=m.coat.diffuseColor.multiply(new C(.82,.86,.88));
   m.pants.diffuseColor=fabric(a.trousers,.075);
   m.pantsEdge.diffuseColor=m.pants.diffuseColor.multiply(new C(.78,.82,.84));
+  if(m.shirt){m.shirt.diffuseColor=C.FromHexString(a.outfitStyle==='varsity'?'#eee8dd':'#f3e7d6');m.shirt.specularColor.set(.016,.016,.015);m.shirt.specularPower=25;}
+  // Denim pigment follows the real knee/ankle compression and outer seam,
+  // and is explicitly cleared when shorts/skirt expose the skin mesh.
+  if(!p.denimTones)p.denimTones=new Map();
+  for(const mesh of p.meshes)if(mesh.name==='avatar-thigh'){
+    if(!p.denimTones.has(mesh)){const v=mesh.getVerticesData(B.VertexBuffer.PositionKind),tone=new Float32Array(v.length/3*4),plain=new Float32Array(v.length/3*4).fill(1);for(let i=0;i<v.length;i+=3){const x=v[i],y=v[i+1],z=v[i+2],front=clamp(z/.145),side=clamp(Math.abs(x)/.16);const fold=.021*Math.sin(33*y+4*x)*Math.exp(-(((y+.56)/.085)**2));const shade=1-.047*g(x,y+.57,.17,.075)*(.45+.55*front)-.035*g(x,y+.97,.17,.055)-.034*side**8*Math.exp(-((z/.075)**2))+fold;tone.set([shade,shade*.998,shade*.995,1],i/3*4);}p.denimTones.set(mesh,{tone,plain});}
+    const paint=p.denimTones.get(mesh);mesh.setVerticesData(B.VertexBuffer.ColorKind,mesh.material===m.pants?paint.tone:paint.plain);
+  }
   // Subtle sewn seam/occlusion pigment on the existing authored cloth
   // geometry. It follows the jacket and sleeves without additional meshes,
   // materials, or expensive fragment effects.
@@ -96,7 +104,7 @@ export function fitBody(p,a){
   p.torsoRig.scaling.set(width,1,(.97+(chest-1)*.64)*(real?.965:1));
   p.hips.scaling.set(hips*(female?1.036:.971)*(real?.948:1),1,(female?1.046:.97)*(real?.976:1));
   p.hips.position.y=.019;
-  p.neck.scaling.set((female?(real?.695:.693):(real?.756:.767))/width,female?1.048:1.026,female?(real?.688:.706):(real?.753:.790));
+  p.neck.scaling.set((female?(real?.712:.693):(real?.778:.767))/width,female?1.048:1.026,female?(real?.706:.706):(real?.771:.790));
   p.neck.position.y=-.028;
   p.head.scaling.set(female?(real?.641:.652):(real?.652:.667),
     female?(real?.633:.626):(real?.641:.630),real?.626:.642);
@@ -128,18 +136,18 @@ export function fitBody(p,a){
   const outdoors=p.root.getScene().imageProcessingConfiguration.toneMappingEnabled;
   const nailTone=skinSurface(BABYLON,BABYLON.Color3.FromHexString(a.skin),outdoors,true);
   p.materials.nails.diffuseColor=nailTone.diffuse.scale(1.055);p.materials.nails.emissiveColor=nailTone.emissive;
-  p.fill.intensity=outdoors?(real?.65:.82):(real?.39:.31);
-  if(!outdoors)p.fill.direction.set(.06,.13,1);
+  p.fill.intensity=outdoors?(real?.53:.82):(real?.34:.31);
+  if(!outdoors)p.fill.direction.set(.13,.25,.95);
   if(outdoors){
-    p.fill.groundColor.set(.56,.53,.55);
-    p.fill.direction.set(-.12,.16,1);
+    p.fill.groundColor.set(.48,.46,.45);
+    p.fill.direction.set(-.24,.38,.89);
     const {coat,coatEdge,pants,pantsEdge,hair,skin,complexion,nails}=p.materials;
     const swatch=BABYLON.Color3.FromHexString(a.skin),skinTone=skinSurface(BABYLON,swatch,true,true);
     nails.diffuseColor=skinTone.diffuse.scale(1.035);nails.emissiveColor=skinTone.emissive;
     for(const m of [coat,coatEdge,pants,pantsEdge,hair]){
       const c=m.diffuseColor;
       const cap=real?.112:.175;
-      const gain=real?(.04+.31*Math.max(0,1-Math.max(c.r,c.g,c.b)))
+      const gain=real?(.035+(m===hair?.31:.255)*Math.max(0,1-Math.max(c.r,c.g,c.b)))
         :.065+.66*Math.max(0,1-Math.max(c.r,c.g,c.b));
       m.emissiveColor.set(Math.min(cap,c.r*gain),Math.min(cap,c.g*gain),Math.min(cap,c.b*gain));
     }
@@ -434,7 +442,7 @@ export function varsityDetail({loft,ball,surface,torsoRig,elbowPivots,frontAt,sh
   loft("collar-lining",[[2.304,.155,.135,0,0],[2.33,.149,.129,0,0],[2.338,.098,.082,0,0]],
     coatEdge,torsoRig,null,32,8);
   for(const h of [1.254,1.291]){
-    loft("waist-trim",[[h,.369,.235,0,0],[h+.012,.369,.235,0,0]],shirt,torsoRig,null,30,2);
+    loft("waist-trim",[[h,.356,.223,0,0],[h+.012,.356,.223,0,0]],shirt,torsoRig,null,30,2);
   }
   for(const [i,elbow] of elbowPivots.entries()){
     const side=i?1:-1;

@@ -122,13 +122,35 @@ def tailor(name, sections, segments=18):
             a = 2*pi*i/segments
             x, z = w*cos(a), d*sin(a)
             if name == "torso":
-                f = (.013*bell(y-1.48, .14)*sin(52*y+12*x+2*sin(3*a))
-                     + .009*bell(abs(x)-.31, .12)*sin(36*y-14*abs(x))*bell(y-1.78, .19))
+                # Broad draped compression at the rib hem, a gently
+                # curved chest and two asymmetric side folds, instead of
+                # evenly spaced rubber-like corrugations.
+                front=max(0,sin(a))
+                waist=.012*bell(y-(1.446+.025*sin(3*a)),.058)-.006*bell(y-(1.503+.018*cos(2*a)),.037)
+                side=.011*bell(abs(x)-.295,.098)*bell(y-1.72,.18)*sin(22*y-6.2*abs(x)+1.6*sin(a))
+                chest=.009*bell(y-1.946,.155)*bell(abs(x)-.125,.152)*front
+                shoulder=.005*bell(y-2.10,.11)*cos(4*a+.7)
+                f=waist*(.35+.65*max(.25,abs(cos(a))))+side+chest+shoulder
             elif name == "sleeve":
-                f = (.021*bell(y+.53, .13)*sin(47*y+2*cos(3*a))
-                     + .013*bell(y+.75, .084)*sin(59*y+3*sin(2*a)))
+                # The cloth gathers at actual elbow/cuff positions; broad
+                # bent folds are stronger on the inner arm and taper into
+                # the soft sleeve volume. Joint-local anchors remain fixed.
+                inside=.42+.58*max(0,-sin(a))
+                elbow=.016*bell(y+.487+.013*cos(3*a),.050)-.007*bell(y+.553+.015*cos(2*a),.035)
+                recovery=.009*bell(y+.595+.021*sin(a),.058)*cos(3*a+.65)
+                cuff=.009*bell(y+.763+.014*cos(2*a),.034)-.0045*bell(y+.817+.010*sin(a),.025)
+                f=inside*elbow+recovery+cuff*(.55+.45*cos(a)**2)
+            elif name == "leg":
+                # Denim naturally folds at the knee and just above the
+                # shoe, with a slight outer seam plane. No ankle shift.
+                front=max(0,sin(a));seam=abs(cos(a))**12
+                f=(.008*bell(y+.555+.018*cos(2*a),.052)*(.35+.65*front)
+                   -.004*bell(y+.625+.011*sin(a),.040)*front
+                   +.006*bell(y+.962+.013*cos(a),.037)*cos(2*a+.42)
+                   +.0028*seam*bell(y+.35,.45))
             else:
-                f = .005*sin(48*y+2*sin(2*a))*bell(y+.54, .081)
+                # Smooth bare forearm; no fabric wrinkle noise on skin.
+                f=.003*bell(y+.30,.12)*max(0,cos(a))+.002*bell(y+.56,.10)*max(0,-sin(a))
             ring.append((dx+x+f*cos(a), y, dz+z+f*sin(a)))
         rings.append(ring)
     surface(name, rings, True)
@@ -136,15 +158,15 @@ def tailor(name, sections, segments=18):
 
 # The centre of each elbow, wrist, knee and ankle is in the existing bind space.
 tailor("torso", [
-    (1.24,.238,.143,0,-.012),(1.29,.348,.209,0,-.012),(1.39,.338,.21,0,-.01),
+    (1.24,.238,.143,0,-.012),(1.29,.343,.207,0,-.012),(1.39,.333,.208,0,-.01),
     (1.46,.312,.203,0,-.003),(1.52,.301,.20,0,0),(1.59,.307,.207,0,0),
-    (1.72,.333,.221,0,0),(1.86,.384,.245,0,.003),(1.99,.431,.255,0,.004),
-    (2.095,.456,.231,0,0),(2.163,.441,.212,0,0),(2.215,.389,.201,0,0),
+    (1.72,.333,.221,0,0),(1.86,.384,.245,0,.003),(1.99,.428,.254,0,.004),
+    (2.095,.446,.229,0,0),(2.163,.428,.212,0,0),(2.215,.374,.197,0,0),
     (2.265,.254,.166,0,0),(2.304,.153,.143,0,0),(2.318,.066,.10,0,0)
 ], 24)
 tailor("sleeve", [
     (-.878,.074,.068,.13,.012),(-.809,.095,.096,.125,.01),(-.777,.119,.118,.121,.009),
-    (-.73,.127,.123,.118,.011),(-.635,.133,.129,.112,.008),(-.55,.129,.127,.103,0),
+    (-.73,.120,.119,.118,.011),(-.635,.129,.126,.112,.008),(-.55,.129,.127,.103,0),
     (-.5,.128,.126,.098,0),(-.456,.132,.13,.095,0),(-.39,.137,.131,.084,0),
     (-.265,.146,.142,.063,0),(-.137,.156,.154,.034,0),(-.048,.168,.166,.008,0),
     (.038,.164,.158,-.018,0),(.117,.126,.123,-.055,0),(.151,.032,.042,-.114,0)

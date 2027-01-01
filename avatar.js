@@ -192,10 +192,10 @@ export function createExplorer(scene, player, appearance, simple = false, studio
       const grain=(hash%251)/250-.5,u=x/n,v=y/n;
       const warp=Math.sin(x*Math.PI/2),weft=Math.sin(y*Math.PI/2);
       const thread=kind==="denim"?Math.sin((x+y)*Math.PI/2)*.72+.28*warp:
-        kind==="rib"?Math.cos(x*Math.PI/3)*.86+.14*weft:(warp*weft*.66+.34*Math.sin((x-y)*Math.PI/2));
+        kind==="rib"?Math.cos(x*Math.PI/3)*.79+.21*weft:(warp*weft*.50+.23*Math.sin((x-y)*Math.PI/2)+.17*Math.sin(x*1.31+y*.82));
       const fleck=1.8*Math.sin(2*Math.PI*(u*3+v*2))*Math.sin(2*Math.PI*(v*4-u));
-      const level=Math.max(0,Math.min(255,239+thread*8+grain*7+fleck+(kind==="denim"?2:0)));
-      rgba.set([level,level,level,255],4*i);height[i]=thread*.027+grain*.006;
+      const level=Math.max(0,Math.min(255,242+thread*(kind==="rib"?7:5)+grain*5.5+fleck+(kind==="denim"?2:0)));
+      rgba.set([level,level,level,255],4*i);height[i]=thread*.021+grain*.005;
     }
     for(let y=0;y<n;y++)for(let x=0;x<n;x++){
       const dx=height[y*n+(x+1)%n]-height[y*n+(x+n-1)%n],dy=height[((y+1)%n)*n+x]-height[((y+n-1)%n)*n+x],len=Math.sqrt(1+dx*dx+dy*dy);
@@ -252,7 +252,11 @@ export function createExplorer(scene, player, appearance, simple = false, studio
     [2.365,.124,.118,0,-.009],[2.42,.129,.118,0,-.008],[2.46,.142,.123,0,-.004],
     [2.50,.120,.110,0,.001],[2.555,.071,.068,0,.001]
   ]:[[2.19,.125,.108,0,.006],[2.27,.15,.124,0,.006],[2.43,.131,.12,0,.006],[2.50,.105,.099,0,.006],[2.555,.062,.061,0,.006]],skin,torsoRig,
-    studio?(x,y,z,a)=>[x,y,z+.004*Math.cos(a*2)*Math.exp(-(((y-2.36)/.072)**2))]:null,32,20);
+    studio?(x,y,z,a)=>{
+    const front=Math.max(0,Math.sin(a)),u=Math.abs(x),stern=.0048*Math.exp(-(((u-.073)/.031)**2+((y-2.367)/.075)**2))*front;
+    const throat=.0028*Math.exp(-((x/.045)**2+((y-2.393)/.052)**2))*front;
+    return[x,y,z+stern+throat-.0022*Math.cos(a*2)*Math.exp(-(((y-2.36)/.075)**2))];
+  }:null,32,20);
   function frontSampler(mesh,sign=1){
     const triangles=mesh.getIndices(),positions=mesh.getVerticesData(B.VertexBuffer.PositionKind);
     const faceCell=.04,faceBuckets=new Map();
@@ -726,12 +730,12 @@ export function createExplorer(scene, player, appearance, simple = false, studio
     const grip=node("grip",wrist,0,-.136,0);
     grips.push(grip);
     for(let f=0;f<4;f++){
-      const z=.060-f*.04,r=.0215-f*.0011,length=[.135,.147,.138,.108][f];
+      const z=.060-f*.04,r=(studio?.0223:.0215)-f*.00115,length=(studio?[.128,.139,.130,.104]:[.135,.147,.138,.108])[f];
       const bend=.041+f*.012;
       const finger=(u,c,w)=>[-side*bend*c,-length*u,z+(1.6-f)*.004*u,r*w];
       sweep("finger",[finger(-.19,0,.94),finger(.09,0,1.01),finger(.34,.09,.91),
         finger(.46,.17,.98),finger(.68,.46,.80),finger(.76,.58,.85),finger(.95,.93,.70),finger(1,1,.17)],skin,grip,12);
-      ball("knuckle",side*.024,-.130,z,.032,.042,1.89*r,skin,wrist,10);
+      ball("knuckle",side*.022,-.130,z,.035,.044,1.94*r,skin,wrist,10);
       const nail=ball("nail",side*(r*.69-bend*.79),-.866*length,z,.008,.031,.024,nails,grip,10);
       nail.rotation.z=-side*Math.atan2(1.52*bend,length);
     }
@@ -1032,8 +1036,17 @@ export function createExplorer(scene, player, appearance, simple = false, studio
     }
     for(const s of sides){
       const points=[[.145,1.49],[.205,1.55],[.255,1.62]];
-      cord("trim",points.map(([x,y])=>[s*x,y,frontAt(x,y,.009)]),.008,coatEdge,torsoRig);
-      cord("trim-stitch",points.map(([x,y])=>[s*x,y+.009,frontAt(s*x,y+.009,.009)]),.0028,shirt,torsoRig);
+      if(studio){
+        // Proper welt pocket surface and edge piping that follow the
+        // actual fitted jacket. The gold castle and current navy/cream
+        // Varsity identity, snap placement and wardrobe ID are retained.
+        const pocketPoint=(t,v,offset)=>{const x=s*(.142+.118*t+.008*Math.sin(Math.PI*t)),y=1.484+.137*t,dx=s*(v-.5)*.029,dy=-(v-.5)*.020;return[x+dx,y+dy,frontAt(x+dx,y+dy,offset)];};
+        surface("varsity-welt-pocket",12,4,(u,v)=>pocketPoint(u,v,.0085),coatEdge,torsoRig,false,true);
+        for(const side of [0,1])cord("varsity-pocket-piping",Array.from({length:13},(_,i)=>pocketPoint(i/12,side,.0105)),side?.0035:.0028,side?shirt:coatEdge,torsoRig);
+      }else{
+        cord("trim",points.map(([x,y])=>[s*x,y,frontAt(x,y,.009)]),.008,coatEdge,torsoRig);
+        cord("trim-stitch",points.map(([x,y])=>[s*x,y+.009,frontAt(s*x,y+.009,.009)]),.0028,shirt,torsoRig);
+      }
     }
   });
   variant("outfitStyle",["breton"],()=>{
@@ -1345,7 +1358,7 @@ export function createExplorer(scene, player, appearance, simple = false, studio
     }
     syncPoseJoints();
   }
-  const result={wave,syncPoseJoints,ensurePortraitHair,canSit:true,simple,neck,ankles,wrists,grips,dress,root,updatePose,head:skinHead,torsoRig,torso,hips,armPivots,legPivots,elbowPivots,kneePivots,meshes,groups,outfits,materials:{nails,skin,complexion,inner,hair,brow,coat,coatEdge,pants,pantsEdge,lip,mouth},fill};
+  const result={wave,syncPoseJoints,ensurePortraitHair,canSit:true,simple,neck,ankles,wrists,grips,dress,root,updatePose,head:skinHead,torsoRig,torso,hips,armPivots,legPivots,elbowPivots,kneePivots,meshes,groups,outfits,materials:{nails,skin,complexion,inner,hair,brow,coat,coatEdge,pants,pantsEdge,lip,mouth,shirt},fill};
   if(lanyardRoot)result.setLanyard=visible=>lanyardRoot.setEnabled(!!visible);
   result.apply=avatar=>{
     applyExplorerAppearance(result,avatar);
