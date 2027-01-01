@@ -144,7 +144,9 @@ export function installCourtyardFinish(scene,root,d,profile,data){
  // Paint compact contact shadows first. Full-detail gardens already
  // provide their own; no duplicate dark overlays on desktop.
  if(compact)for(const a of cart.shadow)quad('shadow',a.x,a.z,a.w,a.d,.150);
- for(const s of cart.strips){
+ // The royal promenade mesh already includes its own real soldier courses.
+ // Avoid stacked duplicate borders when the new path art is installed.
+ for(const s of (data.formalGardens?[]:cart.strips)){
   const dx=s.b[0]-s.a[0],dz=s.b[1]-s.a[1],L=Math.hypot(dx,dz),yaw=Math.atan2(dz,dx),N=Math.max(1,Math.ceil(L/1.05));
   for(let j=0;j<N;j++){const t=(j+.5)/N;quad('stone',s.a[0]+dx*t,s.a[1]+dz*t,L/N+.012,s.width,.140,yaw);}
  }

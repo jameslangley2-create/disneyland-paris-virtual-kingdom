@@ -8,6 +8,7 @@ const PI=Math.PI,T=PI*2;
 export function createStorybookGardens(scene,parent,shadows,{compact=false,prefix='story-garden',seed=53193,compactCrowns=false,formalCourt=false}={}){
  const B=BABYLON,V=B.Vector3,Q=B.Quaternion,R=seeded(seed),root=new B.TransformNode(prefix,scene);root.parent=parent;
  const colors={foliage:'#ffffff',blossom:'#ffffff',leafCard:'#ffffff',pinkCard:'#ffffff',flower:'#ffffff',bark:'#ffffff',stone:'#ffffff',soil:'#60503c',iron:'#263e32',gold:'#b98b4c',glass:'#f9cd73',bulb:'#ffe9ba'};
+ if(formalCourt)colors.roseCard='#ffffff';
  const mats={},groups=new Map(),counts={trees:0,flowers:0,curbs:0,lamps:0},cache=new Map(),TEX=[];
  const foliage=['#244a31','#315f35','#456e38','#56814a','#719a52','#8aaa5e'];
  const blossom=['#9b547b','#bf7f9b','#d58cae','#e4aac8','#ebc4dd','#f6d3e7','#fff0e8'];
@@ -20,6 +21,16 @@ export function createStorybookGardens(scene,parent,shadows,{compact=false,prefi
   if(k==='glass')m.emissiveColor.set(.81,.47,.14);if(k==='bulb'){m.emissiveColor.set(1,.76,.35);m.disableLighting=true;}
  }
  for(const [key,kind,offset] of (compact&&!compactCrowns?[['pinkCard','blossom',731]]:[['leafCard','foliage',219],['pinkCard','blossom',731]])){const m=mats[key],t=botanicalTexture(scene,prefix+'-'+key+'-botanical',compact,kind,seed+offset,tex=>{m.diffuseTexture=tex;TEX.push(tex);});m.diffuseTexture=t;m.useAlphaFromDiffuseTexture=true;m.transparencyMode=B.Material.MATERIAL_ALPHATEST;m.alphaCutOff=.24;m.backFaceCulling=false;m.twoSidedLighting=true;TEX.push(t);}
+ // Original compact garden bloom atlas: low dark leaves, crimson and
+ // blush roses, creamy highlights. This is distinct from flowering tree
+ // branch art, so beds read as dense real plants instead of floating petals.
+ if(formalCourt){const size=compact?128:256,t=new B.DynamicTexture(prefix+'-royal-rose-clusters',{width:size,height:size},scene,!compact),c=t.getContext(),A=seeded(seed+62178);c.clearRect(0,0,size,size);
+  for(let i=0;i<100;i++){const a=i*2.39996,b=Math.sqrt(A())*.39*size,x=size*.50+Math.cos(a)*b,y=size*.53+Math.sin(a)*b*.82,r=size*(.034+A()*.035);c.save();c.translate(x,y);c.rotate(A()*PI*2);c.fillStyle=['#25432b','#385c36','#496b38','#668047'][i%4];c.beginPath();c.ellipse(0,0,r*1.8,r*.67,0,0,T);c.fill();c.strokeStyle='#8e9c63a0';c.lineWidth=Math.max(.5,size*.003);c.beginPath();c.moveTo(-r*1.4,0);c.lineTo(r*1.4,0);c.stroke();c.restore();}
+  const palettes=[['#922f5d','#c54c7a','#e17b9c','#ffd7e2'],['#ab3961','#da7393','#ed9fb2','#ffe6e8'],['#b66f92','#ecafca','#f5c5d9','#fff0e7'],['#a89974','#e4d1ab','#f9e7c8','#fff5db']];
+  for(let j=0;j<28;j++){const a=j*2.39996,b=Math.sqrt((j+.35)/28)*size*.37,x=size*.5+b*Math.cos(a),y=size*.46+b*Math.sin(a)*.82,r=size*(.047+A()*.018),pal=palettes[j%9===0?3:j%3];c.save();c.translate(x,y);c.rotate(A()*T);
+   c.fillStyle=pal[0];c.beginPath();c.arc(0,0,r*1.12,0,T);c.fill();for(let k=0;k<6;k++){let aa=k*T/6;c.fillStyle=pal[1];c.beginPath();c.ellipse(r*.55*Math.cos(aa),r*.55*Math.sin(aa),r*.66,r*.40,aa,0,T);c.fill();}for(let k=0;k<5;k++){const aa=.45+k*T/5;c.fillStyle=pal[2];c.beginPath();c.ellipse(r*.31*Math.cos(aa),r*.31*Math.sin(aa),r*.48,r*.25,aa+.5,0,T);c.fill();}c.fillStyle=pal[3];c.beginPath();c.arc(0,0,r*.175,0,T);c.fill();c.restore();}
+  t.update();t.hasAlpha=true;t.wrapU=t.wrapV=B.Texture.CLAMP_ADDRESSMODE;const m=mats.roseCard;m.diffuseTexture=t;m.useAlphaFromDiffuseTexture=true;m.transparencyMode=B.Material.MATERIAL_ALPHATEST;m.alphaCutOff=.22;m.backFaceCulling=false;m.twoSidedLighting=true;m.emissiveColor.set(.08,.035,.051);TEX.push(t);
+ }
  for(const [key,kind] of [['foliage','foliage'],['blossom','blossom']]){const m=mats[key],t=botanicalSurfaceTexture(scene,prefix+'-solid-'+key,compact,kind,tex=>{m.diffuseTexture=tex;TEX.push(tex);});m.diffuseTexture=t;m.diffuseColor.set(1,1,1);if(compact){t.uScale=2;t.vScale=1.4;}TEX.push(t);}
  mats.soil.backFaceCulling=false;
  const card=B.VertexData.CreatePlane({size:1}),compactCrown=B.VertexData.CreateSphere({diameter:2,segments:2});
@@ -140,7 +151,7 @@ export function createStorybookGardens(scene,parent,shadows,{compact=false,prefi
   for(let i=0;i<N;i++){const a=i*T/N,b=(i+1)*T/N,rX=rx-.095,rZ=rz-.095,P=[x+rX*Math.cos(a),z+rZ*Math.sin(a)],Q=[x+rX*Math.cos(b),z+rZ*Math.sin(b)],dx=Q[0]-P[0],dz=Q[1]-P[1],L=Math.hypot(dx,dz);curbStone((P[0]+Q[0])*.5,(P[1]+Q[1])*.5,.233,dx/L,dz/L,L+.016,.19,i);}
   }
   if(flowerRing){const M=Math.max(24,Math.ceil(T*Math.max(rx,rz)/(formalCourt?(compact?.32:.16):compact?.68:.15)));
-   for(let i=0;i<M;i++){const a=i*T/M,xx=x+(rx-.30)*Math.cos(a),zz=z+(rz-.30)*Math.sin(a);if(i%3===0)tuft(xx,.43,zz,.20,.14,.20);if(formalCourt){const r=.16+R()*.035;foliageCard('pinkCard',xx,.68,zz,r*3.4,r*3.0,-a,-.30,.08,'#ffe7ee',true);foliageCard('pinkCard',xx,.72,zz,r*3.1,r*2.7,-a+PI/2,-.42,0,'#fff0ee',true);counts.flowers+=2;if(i%4===0)flower(xx,.66,zz,.14,2+i%5);}else flower(xx,.61+R()*.065,zz,.083+R()*.047,2+(i+Math.floor(R()*2))%5);if(!compact&&i%2===0){const x2=x+(rx-.46)*Math.cos(a+.028),z2=z+(rz-.46)*Math.sin(a+.028);flower(x2,.65+R()*.06,z2,.067+R()*.037,1+i%5);}}}
+   for(let i=0;i<M;i++){const a=i*T/M,xx=x+(rx-.30)*Math.cos(a),zz=z+(rz-.30)*Math.sin(a);if(i%3===0)tuft(xx,.43,zz,.20,.14,.20);if(formalCourt){const r=.16+R()*.035;foliageCard('roseCard',xx,.68,zz,r*3.4,r*3.0,-a,-.30,.08,'#ffe7ee',true);foliageCard('roseCard',xx,.72,zz,r*3.1,r*2.7,-a+PI/2,-.42,0,'#fff0ee',true);counts.flowers+=2;if(i%4===0)flower(xx,.66,zz,.14,2+i%5);}else flower(xx,.61+R()*.065,zz,.083+R()*.047,2+(i+Math.floor(R()*2))%5);if(!compact&&i%2===0){const x2=x+(rx-.46)*Math.cos(a+.028),z2=z+(rz-.46)*Math.sin(a+.028);flower(x2,.65+R()*.06,z2,.067+R()*.037,1+i%5);}}}
   if(treeKind==='pink')tree(x,z,.38,Math.min(4.35,2.35+Math.min(rx,rz)*.58),{pink:true,width:Math.min(rx,rz)*.88});
   else if(treeKind==='green')tree(x,z,.38,Math.min(5,2.8+Math.min(rx,rz)*.57),{width:Math.min(rx,rz)*.85});
   else if(treeKind==='topiary')topiary(x,z,.35,Math.min(2.9,2.18+Math.min(rx,rz)*.31),Math.min(rx,rz)*.60);
@@ -150,7 +161,7 @@ export function createStorybookGardens(scene,parent,shadows,{compact=false,prefi
  // a lone small blossom every half metre. Existing botanical card atlas
  // provides lace-like silhouette; actual sculpted flower accents punctuate
  // the border. Designed for close walking cameras and compact WebGL.
- function roseRibbon(A,C,index){const L=Math.hypot(C[0]-A[0],C[1]-A[1]),N=Math.max(1,Math.ceil(L/(compact?.34:.23)));for(let i=0;i<N;i++){const t=(i+.5)/N,X=A[0]+(C[0]-A[0])*t,Z=A[1]+(C[1]-A[1])*t,r=.16+R()*.035,h=.56+R()*.08;const yaw=Math.atan2(C[1]-A[1],-(C[0]-A[0]));foliageCard('pinkCard',X,h+.08,Z,r*3.4,r*3.0,yaw+(R()-.5)*.4,-.33,(R()-.5)*.20,'#ffe5eb',true);foliageCard('pinkCard',X,h+.10,Z,r*3.1,r*2.6,yaw+PI/2,-.51,.1,'#ffeff2',true);counts.flowers+=2;if(i%4===0)flower(X,h+.08,Z,.13+R()*.035,2+(i+index)%5);}}
+ function roseRibbon(A,C,index){const L=Math.hypot(C[0]-A[0],C[1]-A[1]),N=Math.max(1,Math.ceil(L/(compact?.34:.23)));for(let i=0;i<N;i++){const t=(i+.5)/N,X=A[0]+(C[0]-A[0])*t,Z=A[1]+(C[1]-A[1])*t,r=.16+R()*.035,h=.56+R()*.08;const yaw=Math.atan2(C[1]-A[1],-(C[0]-A[0]));foliageCard('roseCard',X,h+.08,Z,r*3.4,r*3.0,yaw+(R()-.5)*.4,-.33,(R()-.5)*.20,'#ffe5eb',true);foliageCard('roseCard',X,h+.10,Z,r*3.1,r*2.6,yaw+PI/2,-.51,.1,'#ffeff2',true);counts.flowers+=2;if(i%4===0)flower(X,h+.08,Z,.13+R()*.035,2+(i+index)%5);}}
  function islandBed(q){
   const {x,z,halfW:w,halfD:d}=q;shade(x,z,w*2+.75,d*2+.85);const radius=Math.min(.58,d*.59,w*.59),corners=[[w-radius,d-radius],[-w+radius,d-radius],[-w+radius,-d+radius],[w-radius,-d+radius]],P=[];
   // Rounded rectangle outline is contained in the conservative collision box.
@@ -199,7 +210,7 @@ export function createStorybookGardens(scene,parent,shadows,{compact=false,prefi
  }
  // Compact rose/cream geranium clusters for sculpted stone garden urns.
  function urnFlowers(x,z,y,r=.45){
-  for(let i=0;i<8;i++){const a=i*T/8,rr=r*(.62+R()*.11),X=x+rr*Math.cos(a),Z=z+rr*Math.sin(a);foliageCard('pinkCard',X,y+.08+R()*.07,Z,.50,.45,a,-.40,.09,'#ffdee8',true);foliageCard('pinkCard',X,y+.16,Z,.44,.43,a+PI/2,-.25,-.12,'#fff1ec',true);counts.flowers+=2;}
+  for(let i=0;i<8;i++){const a=i*T/8,rr=r*(.62+R()*.11),X=x+rr*Math.cos(a),Z=z+rr*Math.sin(a);foliageCard('roseCard',X,y+.08+R()*.07,Z,.50,.45,a,-.40,.09,'#ffdee8',true);foliageCard('roseCard',X,y+.16,Z,.44,.43,a+PI/2,-.25,-.12,'#fff1ec',true);counts.flowers+=2;}
   for(let i=0;i<5;i++){const a=i*T/5,r1=r*.42;flower(x+r1*Math.cos(a),y+.25,z+r1*Math.sin(a),.15,2+i%5);}
  }
  function finish(){

@@ -21,7 +21,7 @@ const K={court:0,herringbone:1,edge:2,rose:3};
 // tiles remain crisp instead of stretching a giant photograph over 71m.
 export function drawCourtPromenadeAtlas(c,w,h){
  const S=w/2,R=seeded(72643),tile=(i,draw)=>{c.save();c.translate(i%2*S,Math.floor(i/2)*S);c.beginPath();c.rect(0,0,S,S);c.clip();draw(S,S);c.restore();};
- function block(x,y,a,b,col){const val=parseInt(col.slice(1),16),shade='#'+[val>>16&255,val>>8&255,val&255].map(v=>Math.max(0,v-19).toString(16).padStart(2,'0')).join('');const g=c.createLinearGradient(x,y,x+a*.25,y+b);g.addColorStop(0,col);g.addColorStop(1,shade);c.fillStyle=g;c.beginPath();c.roundRect(x+.9,y+.8,a-1.8,b-1.7,Math.min(2,a*.18,b*.18));c.fill();c.strokeStyle='#77615c99';c.lineWidth=.55;c.stroke();c.save();c.clip();c.strokeStyle='#f6e4ca80';c.lineWidth=.65;c.beginPath();c.moveTo(x+3,y+1.6);c.lineTo(x+a-3,y+1.6);c.stroke();for(let j=0;j<22;j++){c.fillStyle=j%3?'#5a4d481a':'#fff7dd4c';c.fillRect(x+R()*a,y+R()*b,.45+R()*1.1,.4+R()*1.2);}c.restore();}
+ function block(x,y,a,b,col){const val=parseInt(col.slice(1),16),shade='#'+[val>>16&255,val>>8&255,val&255].map(v=>Math.max(0,v-19).toString(16).padStart(2,'0')).join('');const g=c.createLinearGradient(x,y,x+a*.25,y+b);g.addColorStop(0,col);g.addColorStop(1,shade);c.fillStyle=g;c.beginPath();const X=x+.9,Y=y+.8,W=a-1.8,H=b-1.7,r=Math.min(2,W*.18,H*.18);c.moveTo(X+r,Y);c.lineTo(X+W-r,Y);c.quadraticCurveTo(X+W,Y,X+W,Y+r);c.lineTo(X+W,Y+H-r);c.quadraticCurveTo(X+W,Y+H,X+W-r,Y+H);c.lineTo(X+r,Y+H);c.quadraticCurveTo(X,Y+H,X,Y+H-r);c.lineTo(X,Y+r);c.quadraticCurveTo(X,Y,X+r,Y);c.closePath();c.fill();c.strokeStyle='#77615c99';c.lineWidth=.55;c.stroke();c.save();c.clip();c.strokeStyle='#f6e4ca80';c.lineWidth=.65;c.beginPath();c.moveTo(x+3,y+1.6);c.lineTo(x+a-3,y+1.6);c.stroke();for(let j=0;j<22;j++){c.fillStyle=j%3?'#5a4d481a':'#fff7dd4c';c.fillRect(x+R()*a,y+R()*b,.45+R()*1.1,.4+R()*1.2);}c.restore();}
  // Actual Paris Fantasyland paving has cool slate passage fields with broad
  // rose-sandstone geometric bands. Retain warm secondary shop courts.
  const p=['#c7b1a1','#bca69a','#d1bcaa','#c2ae9f','#c6a795','#b7a093','#c7b4ad'],slate=['#a7a8ad','#9a9fa4','#a3a5a9','#90999c','#a2a5a1','#a5a0a3','#b2b5b3'];
@@ -49,7 +49,7 @@ export function installCourtPromenades(scene,root,profile){
    for(let j=0;j<N;j++){const a=j/N,b=(j+1)/N;for(let l=0;l<cols;l++){const s=w=>-(w-.31)+2*(w-.31)*l/cols,t=w=>-(w-.31)+2*(w-.31)*(l+1)/cols;quad(style,q(a,s),q(a,t),q(b,s),q(b,t),y);}for(const k of [-1,1]){const M=3;for(let v=0;v<M;v++){const aa=a+(b-a)*v/M,bb=a+(b-a)*(v+1)/M;quad('edge',q(aa,w=>k*(w-.31)),q(aa,w=>k*w),q(bb,w=>k*(w-.31)),q(bb,w=>k*w),y+.001);}}}
   }
  }
- for(const [i,path] of courtPromenades.entries())ribbon(path.points,path.style,.130+i*.00025);
+ for(const [i,path] of courtPromenades.entries())ribbon(path.points,path.style,.132+i*.0002);
  // Elliptical, segmented ring around the carousel. Two soldier courses and
  // broad pale setts; all within the former flat circulation loop footprint.
  const center=[0,-116.5],radii=[4.83,5.14,7.90,8.21],steps=40,point=(a,r)=>[center[0]+r*Math.cos(a),center[1]+r*Math.sin(a)];

@@ -24,7 +24,7 @@ const sky=new B.HemisphericLight('sky-light',new B.Vector3(.1,1,0),scene);sky.in
 const sun=new B.DirectionalLight('sun',new B.Vector3(-.35,-.85,.45),scene);sun.intensity=.85;
 daylightSky(scene,sun,compact);createFantasylandTwilight(scene,{compact}).set(true);
 const camera=new B.FreeCamera('review',new B.Vector3(0,4.0,-91.8),scene);
-camera.setTarget(new B.Vector3(0,2.30,-113));camera.fov=.93;camera.minZ=.08;scene.activeCamera=camera;
+camera.setTarget(new B.Vector3(0,2.30,-113));camera.fov=1.04;camera.minZ=.08;scene.activeCamera=camera;
 const root=buildFantasylandForecourt(scene,null,()=>true,{compact,lowMemory:compact});
 const district=buildSmallWorldDistrict(scene,null,{compact,lowMemory:compact,reducedMotion:()=>true});district.parent=root;const boutique=buildSirMickeysExterior(scene,root,{compact,lowMemory:compact});const imports=buildImportsExterior(scene,{lowMemory:compact});imports.parent=district;for(const q of [buildPiratesPortal(scene,()=>{},{lowMemory:compact}),buildJunglePortal(scene,()=>{},{lowMemory:compact})])q.parent=root;
 const views=[[[0,3.8,-91.8],[0,1.8,-111]],[[3.2,4.1,-100.1],[-1.4,2.2,-116.7]],[[5.0,3.7,-104.5],[18.1,2.8,-108]], [[-8.0,3.1,-102.0],[-28,1.9,-106]], [[-7.7,3.3,-113.8],[-18.4,2.6,-123.9]], [[6.5,3.8,-121.1],[23.7,2.3,-125.2]], [[-24.7,3.6,-106.1],[-48.1,2.6,-113.0]]];
@@ -48,6 +48,7 @@ try{
  const metrics=await page.evaluate(()=>{const {scene,root,engine}=window.__courtQA,m=scene.getMeshByName('court-phase2-batched-decal'),t=m.material.diffuseTexture,ctx=t.getContext(),s=t.getSize();return {ready:t.isReady(),alpha:ctx.getImageData(0,0,1,1).data[3],gl:engine.webGLVersion,lost:!!engine._contextWasLost,phase2:root.metadata.phase2Finish,meshVertices:m.getTotalVertices(),atlas:s,triangles:root.getChildMeshes().reduce((a,m)=>a+m.getTotalIndices()/3,0)};});
  assert(metrics.gl>0&&metrics.ready&&!metrics.lost&&metrics.alpha===0);assert.equal(metrics.phase2.compact,compact);assert(metrics.meshVertices>0);console.log(JSON.stringify(metrics));
  for(const [i,n] of ['arrival','carousel','snow-white','promenade','boutique','royal-gardens','small-world-seam'].entries()){
+  if(process.env.QA_VIEW_LIST&&!process.env.QA_VIEW_LIST.split(',').includes(n))continue;
   const frame=await page.evaluate(i=>{const q=window.__courtQA;q.view(i);return q.scene.getFrameId();},i);
   await page.waitForFunction(f=>window.__courtQA.scene.getFrameId()>f+2,frame,{timeout:120000});
   const out=path.join(artifact,'court-gardens-'+(compact?'compact':'desktop')+'-'+n+'.png');await page.screenshot({path:out,timeout:120000});console.log(out);
