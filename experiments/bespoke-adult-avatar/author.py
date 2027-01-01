@@ -12,7 +12,7 @@ from head import Portrait
 def parse():
     p=argparse.ArgumentParser()
     p.add_argument('--out',required=True);p.add_argument('--gender',choices=['male','female','both'],default='both')
-    p.add_argument('--lod',choices=['desktop','mobile','both'],default='desktop')
+    p.add_argument('--lod',choices=['desktop','mobile','crowd','both','all'],default='desktop')
     p.add_argument('--render',default='front,threequarter');p.add_argument('--samples',type=int,default=28)
     p.add_argument('--resolution',type=int,default=760);p.add_argument('--threads',type=int,default=4)
     p.add_argument('--engine',choices=['cycles','eevee'],default='cycles');p.add_argument('--no-blend',action='store_true');p.add_argument('--raw-high',action='store_true')
@@ -83,7 +83,7 @@ def make(args,gender,lod):
     reset();start=time.time();a=Author(gender,lod);body=Body(a);body.build();Portrait(a,body.head_z).head()
     print('AUTHORED',gender,lod,len(a.meshes),'components',flush=True);a.combine();raw=stats(a);
     if not args.raw_high:a.optimize()
-    a.palette(body.head_z);a.combine_physical();contact=a.bake_contact_tones();a.runtime_fabric();repaired=[]
+    a.palette(body.head_z);a.combine_physical();contact=a.bake_contact_tones();a.runtime_fabric();a.runtime_hair(body.head_z);repaired=[]
     for mesh in a.meshes:
         if mesh.data.validate(verbose=False,clean_customdata=False):repaired.append(mesh.name);mesh.data.update()
     record=stats(a);record['meshRepairs']=repaired;record['contactToneBake']=contact;record['rawTriangles']=raw['triangles'];record['seconds']=round(time.time()-start,2)
@@ -95,5 +95,5 @@ def make(args,gender,lod):
 def main():
     args=parse()
     for gender in (['male','female'] if args.gender=='both' else [args.gender]):
-        for lod in (['desktop','mobile'] if args.lod=='both' else [args.lod]):make(args,gender,lod)
+        for lod in (['desktop','mobile','crowd'] if args.lod=='all' else ['desktop','mobile'] if args.lod=='both' else [args.lod]):make(args,gender,lod)
 if __name__=='__main__':main()

@@ -10,13 +10,13 @@ class Portrait:
         # Original anatomical profiles (radii and forehead/jaw depth in metres).
         # z relative to centre, width, front depth, rear depth, y centre.
         self.profile=[
-          (-.125,.006,.009,.009,-.022),(-.116,.026,.044,.021,-.019),
-          (-.103,.042 if self.f else .047,.066,.027,-.010),(-.082,.061 if self.f else .075,.078,.040,-.005),
+          (-.108,.006,.009,.009,-.020),(-.102,.026,.043,.021,-.017),
+          (-.091,.046 if self.f else .050,.065,.030,-.009),(-.075,.067 if self.f else .078,.078,.044,-.004),
           (-.058,.078 if self.f else .087,.080,.058,0),(-.031,.091 if self.f else .095,.081,.080,0),
           (-.004,.100 if self.f else .101,.080,.089,0),(.026,.100 if self.f else .104,.079,.096,0),
           (.055,.098 if self.f else .101,.081,.102,0),(.080,.099,.082,.103,0),
           (.106,.092,.074,.095,0),(.129,.068,.057,.073,0),(.145,.028,.021,.031,.003),(.150,.002,.002,.002,.003)]
-        self.skin=a.material('skin warm clay', '#B98567' if self.f else '#B17B53',.49,kind='skin')
+        self.skin=a.material('skin warm clay', '#AC7451' if self.f else '#A56D47',.49,kind='skin')
         self.earInner=a.material('ear warm shadow','#BD7B65',.65,kind='skin')
         self.lip=a.material('lip upper','#A76152' if self.f else '#A77160',.5,kind='skin')
         self.lipLower=a.material('lip lower','#C27C68' if self.f else '#B9846E',.45,kind='skin')
@@ -50,10 +50,10 @@ class Portrait:
         alae=.0075*gauss(xx,.019,.007)*gauss(z,-.019,.008)
         septum=.006*gauss(x,0,.009)*gauss(z,-.025,.007)
         philtrum=-.002*gauss(x,0,.009)*gauss(z,-.035,.006)
-        muzzle=.006*gauss(x,0,.037)*gauss(z,-.053,.020)
-        lipBreak=-.0028*gauss(x,0,.026)*gauss(z,-.051,.003)
-        chin=(.0050 if self.f else .0080)*gauss(x,0,.033)*gauss(z,-.100,.017)
-        smileCrease=-.0020*gauss(xx,.032,.005)*gauss(z,-.053,.010)
+        muzzle=.006*gauss(x,0,.037)*gauss(z,-.048,.018)
+        lipBreak=-.0028*gauss(x,0,.026)*gauss(z,-.048,.003)
+        chin=(.0050 if self.f else .0080)*gauss(x,0,.033)*gauss(z,-.088,.015)
+        smileCrease=-.0020*gauss(xx,.032,.005)*gauss(z,-.049,.010)
         return brow+socket+cheek+buccal+bridge+nasalTip+alae+septum+philtrum+muzzle+lipBreak+chin+smileCrease
     def at(self,x,z):
         w,d,b,c=self.depths(z);a=clamp(x/max(.0001,w),-.998,.998);return c-d*max(.0001,1-a*a)**.38-self.relief(x,z)*(max(0,1-a*a)**.45)
@@ -61,7 +61,7 @@ class Portrait:
         w,d,b,c=self.depths(z);x=max(.0008,w)*sin(theta);front=cos(theta);y=c-max(.0008,d if front>=0 else b)*(front**.76 if front>=0 else front)
         if front>0:y-=self.relief(x,z)*front**.9
         # Lift rear underside of jaw rather than leaving a spherical chin/jowl.
-        lift=.032*smooth((-z-.065)/.065)*smooth((.30-front)/.90)
+        lift=.027*smooth((-z-.058)/.050)*smooth((.30-front)/.90)
         return Vector((x,y,self.z+z+lift))
     def xyz(self,x,z,offset=0):return (x,self.at(x,z)-offset,self.z+z)
     def head(self):
@@ -69,9 +69,9 @@ class Portrait:
         # sockets. Outer ring vertices are shared with the head, unlike the
         # earlier overlay patches that produced a visible eye-mask ridge.
         a=self.a;rows=a.seg(84,54);cols=a.seg(104,66)
-        zAt=lambda i:lerp(-.125,.150,i/rows)
+        lowerZ=-.108;span=.150-lowerZ;zAt=lambda i:lerp(lowerZ,.150,i/rows)
         verts=[self.pos(zAt(i),TAU*j/cols) for i in range(rows+1) for j in range(cols)]
-        r0=round((.001+.125)/.275*rows);r1=round((.063+.125)/.275*rows)
+        r0=round((.001-lowerZ)/span*rows);r1=round((.063-lowerZ)/span*rows)
         c0=max(1,round(.13/TAU*cols));c1=round(.85/TAU*cols)
         regions=[(1,r0,r1,c0,c1),(-1,r0,r1,cols-c1,cols-c0)]
         faces=[]
@@ -129,7 +129,7 @@ class Portrait:
         # Almond tilt: outer corner slightly higher, female more pronounced.
         w=.027 if self.f else .0250
         x=s*(.043+w*u)
-        center=.028 + (.0034 if self.f else .0024)*u
+        center=.028 + (.0042 if self.f else .0028)*u
         amplitude=(.0122 if self.f else .0102) if upper else (.0087 if self.f else .0072)
         z=center+(1 if upper else -1)*amplitude*max(0,1-u*u)**.75
         return x,z
@@ -188,8 +188,8 @@ class Portrait:
                     u=(i+.5)/10;xx=s*lerp(.019,.072,u);zz=.059+(.0095 if self.f else .007)*sin(pi*u*.95)+.003*(1-u)-.008*u*u
                     a.seam('brow strand',[self.xyz(xx-s*.0018,zz-.0015,.0038),self.xyz(xx,zz+.0018,.0040),self.xyz(xx+s*.003,zz+.0028,.0025)],.00030,self.browStroke,'head','brows',rows=5)
     def mouth_shape(self):
-        a=self.a;w=.029 if not self.f else .0265;z0=-.058 if not self.f else -.057
-        def center(t):return z0+.0050*t*t+.00065*t
+        a=self.a;w=.029 if not self.f else .0265;z0=-.052 if not self.f else -.051
+        def center(t):return z0+.0060*t*t+.0010*t
         def shape(u,v,upper):
             t=2*u-1;x=w*t;wide=max(0,1-t*t)**.7
             cupid=1-.23*gauss(t,0,.14)+.17*(gauss(t,.28,.19)+gauss(t,-.28,.19))
@@ -322,21 +322,13 @@ class Portrait:
         a.meshes.append(target);target.select_set(False)
         self.brush_sculpt(target)
     def brush_sculpt(self,target):
-        # Project small sculpted hair grain ribbons onto the actual unioned
-        # shell. Each ribbon follows a hand-shaped lock, never floats above it.
-        a=self.a;tree=BVHTree.FromObject(target,bpy.context.evaluated_depsgraph_get());base=Vector((0,0,self.z+.040));verts=[];faces=[]
-        for idx,(points,width) in enumerate(self.brushPaths):
-            points=[Vector((x,y,self.z+z)) for x,y,z in points]
-            for side in ((-.55,0,.55) if a.mobile else (-.67,-.32,.03,.38,.67)):
-                prev=None
-                for k in range(21):
-                    t=lerp(.14,.91,k/20);q=t*(len(points)-1);i=min(len(points)-2,int(q));v=q-i;p=Vector(catmull(points[max(0,i-1)][j],points[i][j],points[i+1][j],points[min(len(points)-1,i+2)][j],v) for j in range(3));rad=(p-base).normalized();direction=(points[i+1]-points[i]).normalized();lateral=rad.cross(direction).normalized();p+=lateral*width*side;ray=(p-base).normalized();hit,normal,face,distance=tree.ray_cast(base+ray*.48,-ray,.53)
-                    if hit is None:prev=None;continue
-                    # A three-point shallow raised ridge with narrower ends.
-                    tangent=direction-normal*direction.dot(normal);lat=normal.cross(tangent).normalized();w=.00115*sin(pi*(.10+.8*k/20));i0=len(verts);verts.extend([hit-lat*w+normal*.00016,hit+normal*.00064,hit+lat*w+normal*.00016])
-                    if prev is not None:faces.extend([(prev,prev+1,i0+1,i0),(prev+1,prev+2,i0+2,i0+1)])
-                    prev=i0
-        if verts:a.mesh('flowing sculpted fine hair grain',verts,faces,self.hairMid,'head','hair')
+        # Fine continuous grain is baked into the connected sculpt, rather
+        # than floating micro ribbons which produced jagged overlapping cuts
+        # after the first LOD reduction. The larger sweeping locks remain
+        # genuine mesh geometry and the portable hair normal tile adds fibres.
+        attr=target.data.attributes.get('HairFlow') or target.data.attributes.new('HairFlow','FLOAT','POINT')
+        for v in target.data.vertices:
+            x,y,z=v.co;theta=math.atan2(x,-y);u=clamp((z-self.z+.055)/.26);g=.965+.038*cos(theta*27+u*17+2.2*sin(u*pi))+.018*sin(theta*43-u*21)+.013*cos(theta*61+12*u);attr.data[v.index].value=g
     def female_hair(self):
         a=self.a
         # Bowed side-part with broad, flattish locks swept into the bun.

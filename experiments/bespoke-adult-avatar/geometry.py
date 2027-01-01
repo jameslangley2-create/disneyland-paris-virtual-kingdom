@@ -36,7 +36,7 @@ def mat(name,h,rough=.55,metal=0,kind=None):
     return m
 class Author:
     def __init__(self,gender,lod):
-        self.gender=gender;self.mobile=lod=='mobile';self.lod=lod;self.bones={};self.meshes=[];self.arm=None;self.materials={}
+        self.gender=gender;self.mobile=lod!='desktop';self.lod=lod;self.bones={};self.meshes=[];self.arm=None;self.materials={}
         self.collection=bpy.data.collections.new('VK '+gender+' '+lod);bpy.context.scene.collection.children.link(self.collection)
     def material(self,name,h,rough=.55,metal=0,kind=None):
         if name not in self.materials:self.materials[name]=mat(self.gender+' '+name,h,rough,metal,kind)
@@ -135,7 +135,8 @@ class Author:
                     nose=gauss(x,0,.031)*gauss(zr,-.012,.024)*front
                     temple=gauss(abs(x),.10,.027)*gauss(zr,.026,.047)
                     orbit=gauss(abs(x),.043,.026)*gauss(zr,.030,.021)*front
-                    co=1-.19*orbit-.055*temple
+                    upperlid=gauss(abs(x),.043,.023)*gauss(zr,.043,.006)*front
+                    co=1-.19*orbit-.055*temple-.085*upperlid
                     rs=1+.075*cheek+.040*nose;gs=1-.085*cheek-.060*nose;bs=1-.11*cheek-.085*nose
                 elif slot in ('skin','hands') and 'skin warm clay' in m.name:
                     co=.985+.017*sin(11*z+18*x)
@@ -144,7 +145,8 @@ class Author:
     def optimize(self):
         """Authored source is detailed; deliver separate triangle budgets
         while retaining bone weights and material boundaries."""
-        targets=({'face':9000,'skin':1800,'hands':6500,'eyes':2400,'brows':750,'hair':8200,'jacket':6800,'bottoms':6200,'shoes':4700,'top':950,'lanyard':1700} if self.mobile else
+        targets=({'face':3500,'skin':900,'hands':1800,'eyes':1000,'brows':350,'hair':2800,'jacket':2200,'bottoms':2300,'shoes':1700,'top':450,'lanyard':700} if self.lod=='crowd' else
+                 {'face':9000,'skin':1800,'hands':6500,'eyes':2400,'brows':750,'hair':8200,'jacket':6800,'bottoms':6200,'shoes':4700,'top':950,'lanyard':1700} if self.mobile else
                  {'face':15500,'skin':3200,'hands':12000,'eyes':4200,'brows':1300,'hair':18000,'jacket':14000,'bottoms':14000,'shoes':10300,'top':2200,'lanyard':3200})
         sums={}
         for o in self.meshes:
@@ -245,6 +247,28 @@ class Author:
                 tex=nodes.new('ShaderNodeTexImage');tex.image=image;tex.extension='REPEAT';tex.interpolation='Linear'
                 uvnode=nodes.new('ShaderNodeUVMap');uvnode.uv_map='WovenUV';links.new(uvnode.outputs['UV'],tex.inputs['Vector'])
                 nm=nodes.new('ShaderNodeNormalMap');nm.uv_map='WovenUV';nm.inputs['Strength'].default_value=.35 if kind in ('cloth','plain') else .19;links.new(tex.outputs['Color'],nm.inputs['Color']);links.new(nm.outputs['Normal'],nodes.get('Principled BSDF').inputs['Normal']);used[m.name]=True
+    def runtime_hair(self,head_z):
+        """Original sculpt-aligned silky fibre normal tile baked into GLB."""
+        n=256;image=bpy.data.images.new(self.gender+' brushed hair fibre normal tile',width=n,height=n,alpha=False);image.colorspace_settings.name='Non-Color'
+        def h(u,v):return .125*sin(TAU*38*u+1.7*sin(TAU*v)+.7*sin(TAU*3*v))+.063*sin(TAU*71*u+2.1*sin(TAU*2*v))+.027*cos(TAU*97*u-TAU*3*v)
+        data=[];d=1/n
+        for iy in range(n):
+            v=iy/n
+            for ix in range(n):
+                u=ix/n;dx=(h(u+d,v)-h(u-d,v))*.24;dy=(h(u,v+d)-h(u,v-d))*.24;normal=Vector((-dx,-dy,1)).normalized();data.extend((.5+.5*normal.x,.5+.5*normal.y,.5+.5*normal.z,1))
+        image.pixels.foreach_set(data);image.pack()
+        for o in self.meshes:
+            if o['vk_slot'] not in ('hair','brows'):continue
+            mesh=o.data;m=mesh.materials[0];uv=mesh.uv_layers.new(name='BrushUV')
+            for face in mesh.polygons:
+                vals=[]
+                for li in face.loop_indices:
+                    x,y,z=mesh.vertices[mesh.loops[li].vertex_index].co;theta=math.atan2(x,-y)/TAU;u=(theta+.5);v=(z-head_z+.06)/.24;vals.append((li,u,v))
+                wrap=max(u for _,u,_ in vals)-min(u for _,u,_ in vals)>.5
+                for li,u,v in vals:
+                    if wrap and u<.5:u+=1
+                    uv.data[li].uv=(u*2+.58*v+.13*sin(pi*v),v*1.1)
+            nodes=m.node_tree.nodes;links=m.node_tree.links;tex=nodes.new('ShaderNodeTexImage');tex.image=image;tex.extension='REPEAT';tex.interpolation='Linear';uvnode=nodes.new('ShaderNodeUVMap');uvnode.uv_map='BrushUV';links.new(uvnode.outputs['UV'],tex.inputs['Vector']);nm=nodes.new('ShaderNodeNormalMap');nm.uv_map='BrushUV';nm.inputs['Strength'].default_value=.50 if o['vk_slot']=='hair' else .28;links.new(tex.outputs['Color'],nm.inputs['Color']);links.new(nm.outputs['Normal'],nodes.get('Principled BSDF').inputs['Normal'])
     def combine(self):
         # One skinned mesh per material/slot rather than hundreds of draw calls.
         batches={}

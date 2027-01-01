@@ -7,7 +7,7 @@ class Body:
     def __init__(self,a):
         self.a=a;self.f=a.gender=='female';self.h=.963 if self.f else 1.0;self.head_z=1.675*self.h
         self.shoulder=.169 if self.f else .188;self.elbow=.316 if self.f else .335;self.wrist=.402 if self.f else .421
-        self.skin=a.material('skin warm clay','#B98567' if self.f else '#B17B53',.49,kind='skin')
+        self.skin=a.material('skin warm clay','#AC7451' if self.f else '#A56D47',.49,kind='skin')
         self.cloth=a.material('jacket olive twill','#4C4D35',.80,kind='cloth')
         self.clothLight=a.material('jacket raised edge','#5B593E',.8,kind='cloth')
         self.clothDark=a.material('jacket underside','#363728',.86,kind='cloth')
@@ -116,7 +116,7 @@ class Body:
           (1.37,.160 if f else .185,.101 if f else .099,.004),
           (1.445,self.shoulder,.072,.007),
           (1.49,.135 if f else .150,.058,.009),
-          (1.525,.054 if f else .067,.049,.007),(1.551,.046 if f else .056,.049 if f else .054,.008),(1.581,.047 if f else .053,.051,.003),(1.600,.049 if f else .054,.054,-.004),
+          (1.525,.054 if f else .067,.049,.007),(1.551,.046 if f else .056,.049 if f else .054,.008),(1.581,.047 if f else .053,.051,.003),(1.600,.049 if f else .054,.054,-.004),(1.618,.042 if f else .047,.043,-.006),(1.642,.036 if f else .039,.036,-.006),
         ]
         def T(z,theta,delta=0,ripple=0):
             rx,ry,yc=interpolate(rows,z);x=sin(theta)*(rx+delta);y=yc-cos(theta)*(ry+delta)
@@ -131,7 +131,7 @@ class Body:
             z=v.z/self.h
             if z<=1.48:return self.torso_weight(v)
             q=smooth((z-1.48)/.055);r=smooth((z-1.55)/.047);return {'chest':1-q,'neck':q*(1-r),'head':q*r}
-        a.grid('continuous anatomical torso, shoulders and neck',a.seg(46,30),a.seg(52,34),lambda u,v:T(lerp(.935,1.600,u),TAU*v),self.skin,skinWeight,'skin',loop=True,cap=True)
+        a.grid('continuous anatomical torso, shoulders and neck',a.seg(46,30),a.seg(52,34),lambda u,v:T(lerp(.935,1.642,u),TAU*v),self.skin,skinWeight,'skin',loop=True,cap=True)
         if f:
             # Deliberately subtle small midriff feature; not a graphic sticker.
             a.seam('navel shadow',[self.P(-.004,-.082,1.058),self.P(0,-.083,1.057),self.P(.004,-.082,1.058)],.00145,a.material('skin ambient warm','#B27B60',.72,kind='skin'),self.torso_weight,'skin')
