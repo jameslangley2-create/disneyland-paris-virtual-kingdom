@@ -31,7 +31,7 @@ show('music-settings',raceMusic.configured);$('music-mute').checked=musicPrefs.m
 const saveMusic=()=>localStorage.setItem('vk-thunder-music',JSON.stringify(musicPrefs));
 $('music-mute').addEventListener('change',()=>{musicPrefs.muted=$('music-mute').checked;raceMusic.setMuted(musicPrefs.muted);saveMusic();});
 $('music-volume').addEventListener('input',()=>{musicPrefs.volume=+$('music-volume').value/100;raceMusic.setVolume(musicPrefs.volume);saveMusic();});$('music-enable').addEventListener('click',()=>raceMusic.tryPlay());
-document.addEventListener('visibilitychange',()=>raceMusic.setVisible(!document.hidden));
+document.addEventListener('visibilitychange',()=>raceMusic.setVisible(!document.hidden));raceMusic.setVisible(!document.hidden);
 const active={left:false,right:false,go:false,brake:false};
 function input(){return {steer:+active.right-+active.left,throttle:+active.go,brake:+active.brake};}
 function release(){for(const k of Object.keys(active))active[k]=false;document.querySelectorAll('[data-control]').forEach(b=>b.classList.remove('held'));}

@@ -13,7 +13,7 @@ const {chromium}=require('playwright'),fs=require('fs'),path=require('path'),ass
   for(const [label,opts] of modes){
    const ctx=await browser.newContext(opts);contexts.push(ctx);const page=await ctx.newPage();pages.push(page);
    page.on('pageerror',e=>{errors.push(label+': '+e.message);console.error('PAGE',e.message);});page.on('crash',()=>errors.push(label+' page crash'));page.on('requestfailed',r=>{if(!r.url().includes('/race/'))console.log(label,'REQ',r.url().slice(-80));});
-   await page.goto(app.url,{waitUntil:'commit'});await page.waitForFunction(()=>__thunderQA?.ready===true,{},{timeout:180000});await page.evaluate(()=>{__thunderQA.pause();__thunderQA.frame(true);});
+   await page.goto(app.url,{waitUntil:'commit'});await page.waitForFunction(()=>window.__thunderQA?.ready===true,{},{timeout:180000});await page.evaluate(()=>{__thunderQA.pause();__thunderQA.frame(true);});
    assert(await page.evaluate(()=>!!__thunderQA.studio&&__thunderQA.engine.webGLVersion===2));if(process.env.EXPECT_AUTHORIZED_AUDIO==='1')assert(await page.evaluate(()=>__thunderQA.music.configured&&__thunderQA.music.paused&&__thunderQA.music.currentTime===0));console.log('READY',label,await page.evaluate(()=>__thunderQA.scene.meshes.length));
    await page.locator('#nickname').fill(label==='desktop'?'Alice':'Bob');await page.locator('#room-code').fill('THUNDER-QA');await page.locator('#join-multi').click();await page.waitForFunction(()=>__thunderQA.state?.phase==='lobby');
   }
