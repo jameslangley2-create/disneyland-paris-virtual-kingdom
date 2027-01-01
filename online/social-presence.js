@@ -49,7 +49,7 @@ export function normalizeSocialData(input,zone){
  const friends=[];
  for(const f of Array.isArray(input.friends)?input.friends.slice(0,128):[]){const p=profile(f);if(!p||p.id===self.id||!['accepted','incoming','outgoing','blocked'].includes(f.status))continue;friends.push({...p,status:f.status,online:f.status==='accepted'&&f.online===true});}
  // Directory identities are public player codes only. Deliberately never
- // use this list to create remote avatars or widen zone-chat scope.
+ // use this list to create remote avatars or determine message visibility.
  const directory=[],directorySeen=new Set(),blocked=new Set(friends.filter(f=>f.status==='blocked').map(f=>f.id));
  for(const raw of Array.isArray(input.directory)?input.directory:[]){const p=profile(raw);if(!p||p.id===self.id||blocked.has(p.id)||directorySeen.has(p.id))continue;directorySeen.add(p.id);directory.push(p);}
  const trading=!!zone&&input.trading===true;
@@ -246,7 +246,7 @@ export function createSocialPresence({client,user,world,roomSync=false,timeoutMs
   if(destroyed||!initialized)return {status:'unavailable'};
   try{const r=await rpc(name,args);if(destroyed||r?.error)return {status:'unavailable'};nextAt=-Infinity;armHeartbeat();return r?.data&&typeof r.data.status==='string'?{status:r.data.status}:{status:'unavailable'};}catch(_){return {status:'unavailable'};}
  }
- function sendChat(text){if(typeof text!=='string'||!text.trim()||text.length>64)return Promise.resolve({status:'invalid'});if(!desired||lastSent?.zone!==desired||now()-lastSuccess>=TTL||JSON.parse(lastStatus||'{}').state!=='online')return Promise.resolve({status:'unavailable'});return action('vk_social_chat',{p_text:text.trim()});}
+ function sendChat(text){if(typeof text!=='string'||!text.trim()||text.length>64)return Promise.resolve({status:'invalid'});if(!desired||lastSent?.zone!==desired||now()-lastSuccess>=TTL||JSON.parse(lastStatus||'{}').state!=='online')return Promise.resolve({status:'unavailable'});return action('vk_park_chat',{p_text:text.trim()});}
  function friendAction(id,op){if(!idOK(id)||!['request','accept','decline','remove','block','unblock'].includes(op))return Promise.resolve({status:'invalid'});return action('vk_social_friend',{p_player_id:id,p_action:op});}
  function reportMessage(id){if(!idOK(id))return Promise.resolve({status:'not_found'});return action('vk_social_report',{p_message_id:id});}
  function destroy({leave=false}={}){if(destroyed)return;destroyed=true;generation++;clearTimeout(heartbeatTimer);heartbeatTimer=null;retirePoll();clearPeers();lastData=null;if(leave&&client.auth?.getSession)client.auth.getSession().then(r=>{if(r?.data?.session?.user?.id===user.id)return client.rpc('vk_social_leave',{});}).catch(()=>{});emit('offline');}

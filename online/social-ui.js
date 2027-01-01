@@ -1,4 +1,4 @@
-import {createPinTrading} from "./pin-trading.js?v=park-community2";
+import {createPinTrading} from "./pin-trading.js?v=parkchat1";
 import {guestCard,createMyCard} from "./community.js?v=2";
 import {createSpeech} from "./speech.js?v=1";
 import {roomLabel} from "./friend-travel.js?v=1";
@@ -35,10 +35,10 @@ export function createSocialUI({host,tradeAction,getPins,getOwnedPins=getPins,se
   const dock=host.querySelector(".toolbar");
   if(dock){rail.classList.add("vk-social-dock");dock.append(rail);}
   // One persistent inline composer; the Chat panel is history only.
-  const preview=el("form","vk-social-preview vk-social-inline");preview.setAttribute("aria-label","Send a zone chat message");
-  const previewMark=el("span","vk-inline-label","Chat"),search=el("input","vk-social-inline-input"),submit=el("button","vk-social-inline-send","Send"),previewStatus=el("small","vk-social-preview-status","Connecting…");
-  search.type="text";search.maxLength=CHAT_MAX_LENGTH;search.placeholder="Say hello to the park";search.setAttribute("aria-label","Zone chat message");search.autocomplete="off";search.autocapitalize="sentences";search.enterKeyHint="send";search.spellcheck=true;search.id="vk-social-inline-message";
-  submit.type="submit";submit.disabled=true;submit.setAttribute("aria-label","Send zone chat message");previewStatus.setAttribute("aria-live","polite");
+  const preview=el("form","vk-social-preview vk-social-inline");preview.setAttribute("aria-label","Send a park chat message");
+  const previewMark=el("span","vk-inline-label","Park"),search=el("input","vk-social-inline-input"),submit=el("button","vk-social-inline-send","Send"),previewStatus=el("small","vk-social-preview-status","Connecting…");
+  search.type="text";search.maxLength=CHAT_MAX_LENGTH;search.placeholder="Message the whole park";search.setAttribute("aria-label","Park chat message");search.autocomplete="off";search.autocapitalize="sentences";search.enterKeyHint="send";search.spellcheck=true;search.id="vk-social-inline-message";
+  submit.type="submit";submit.disabled=true;submit.setAttribute("aria-label","Send park chat message");previewStatus.setAttribute("aria-live","polite");
   const inlineFeedback=el("div","vk-social-inline-feedback");inlineFeedback.setAttribute("role","status");inlineFeedback.setAttribute("aria-live","polite");inlineFeedback.id="vk-social-inline-feedback";search.setAttribute("aria-describedby",inlineFeedback.id);
   preview.append(previewMark,search,previewStatus,submit,inlineFeedback);
   const chatBtn=button("", "vk-social-launch",()=>mode==="chat"?close():openChat(),"Park chat");
@@ -56,7 +56,7 @@ export function createSocialUI({host,tradeAction,getPins,getOwnedPins=getPins,se
   header.append(titleBlock,closeBtn);
   const chatView=el("section","vk-social-chat"),friendsView=el("section","vk-social-friends");
   const context=el("div","vk-social-context"),nearbyCount=el("small","","0 nearby");
-  context.append(el("span","vk-social-dot"),el("span","","Zone chat"),nearbyCount);
+  context.append(el("span","vk-social-dot"),el("span","","Park chat"),nearbyCount);
   const panelTabs=el("nav","vk-social-mode-tabs");panelTabs.setAttribute("aria-label","Social sections");
   const panelChat=button("Chat","vk-social-mode-tab",()=>openChat()),panelFriends=button("Friends","vk-social-mode-tab",()=>openFriends());
   panelChat.prepend(svg("chat"));panelFriends.prepend(svg("friends"));panelTabs.append(panelChat,panelFriends);
@@ -64,8 +64,8 @@ export function createSocialUI({host,tradeAction,getPins,getOwnedPins=getPins,se
     panelTabs.append(button("My card","vk-social-mode-tab",()=>open("card")));
     panelTabs.classList.add("with-card");
   }
-  const log=el("div","vk-social-log");log.setAttribute("role","log");log.setAttribute("aria-label","Recent zone messages");
-  const chatHelp=el("small","vk-social-help vk-social-chat-policy","Zone chat is filtered. Be kind. Never share personal information, contact details or links. Use Report or Block if needed.");
+  const log=el("div","vk-social-log");log.setAttribute("role","log");log.setAttribute("aria-label","Recent park messages");
+  const chatHelp=el("small","vk-social-help vk-social-chat-policy","Everyone in the park can read this chat. Be kind. Never share personal information, contact details or links. Use Report or Block if needed.");
   const friendSummary=el("div","vk-social-friend-summary");
   const feedback=el("div","vk-social-feedback");feedback.setAttribute("role","status");feedback.setAttribute("aria-live","polite");
   chatView.append(context,log,chatHelp);
@@ -130,8 +130,8 @@ export function createSocialUI({host,tradeAction,getPins,getOwnedPins=getPins,se
       if(dot?.classList.contains("online")&&label?.textContent==="Online"&&!connectedToPark)label.textContent="Last seen online";
       else if(connectedToPark&&label?.textContent==="Last seen online")label.textContent="Online";
     }
-    previewStatus.textContent=chatConnection.state!=="online"?chatConnection.state==="connecting"?"Connecting…":chatConnection.state==="reconnecting"?"Reconnecting…":"Chat offline":unread?unread+" new":"Zone chat";
-    preview.title="Send filtered zone chat";
+    previewStatus.textContent=chatConnection.state!=="online"?chatConnection.state==="connecting"?"Connecting…":chatConnection.state==="reconnecting"?"Reconnecting…":"Chat offline":unread?unread+" new":"Park chat";
+    preview.title="Send filtered park chat";
   }
   const viewport=globalThis.window?.visualViewport;
   function updateKeyboardInset(){const focused=document.activeElement===search;const inset=focused&&viewport?Math.max(0,Math.round(window.innerHeight-viewport.height-viewport.offsetTop)):0;wrapper.style.setProperty("--vk-chat-keyboard-inset",inset+"px");}
@@ -152,15 +152,15 @@ export function createSocialUI({host,tradeAction,getPins,getOwnedPins=getPins,se
     event.preventDefault();if(event.isComposing)return;
     const text=chatText(search.value);if(!text||pending.has("chat"))return;
     if(chatConnection.state!=="online"||!chatConnection.zone){chatNotice("Chat is disconnected or connecting. Your draft is kept.");return;}
-    const token=revision,roomToken=chatRevision,draft=search.value,wasFocused=document.activeElement===search||document.activeElement===submit;
+    const token=revision,sessionToken=chatRevision,draft=search.value,wasFocused=document.activeElement===search||document.activeElement===submit;
     pending.add("chat");refreshChatInputs();chatNotice("Sending…");
     try{
-      const result=await sendChat(text);if(token!==revision||roomToken!==chatRevision)return;
+      const result=await sendChat(text);if(token!==revision||sessionToken!==chatRevision)return;
       const success=["sent","ok","created"].includes(result?.status);
       if(success){if(search.value===draft)search.value="";chatNotice("Message sent.");if(wasFocused&&!search.value&&(document.activeElement===search||document.activeElement===submit)){search.blur();submit.blur();if(!mode)onLeaveComposer();}}
       else chatNotice(result?.status==="invalid"?"Message was not accepted. Try a short, friendly message.":resultMessage(result,"Your message wasn't sent. Please try again."));
-    }catch{if(token===revision&&roomToken===chatRevision)chatNotice("Chat is unavailable. Your draft is kept.");}
-    finally{if(token===revision&&roomToken===chatRevision){pending.delete("chat");refreshChatInputs();}}
+    }catch{if(token===revision&&sessionToken===chatRevision)chatNotice("Chat is unavailable. Your draft is kept.");}
+    finally{if(token===revision&&sessionToken===chatRevision){pending.delete("chat");refreshChatInputs();}}
   });
   addInput.addEventListener("input",()=>{addButton.disabled=!validCode(addInput.value.trim())||pending.has("code");});
   addForm.addEventListener("submit",async event=>{
@@ -319,7 +319,7 @@ export function createSocialUI({host,tradeAction,getPins,getOwnedPins=getPins,se
       const label={accepted:"Friends",incoming:"Accept friend request",outgoing:"Request sent",blocked:"Blocked"}[peer.status]||"Ask to be a friend";
       const report=()=>{
         const rows=visibleMessages().filter(m=>m.senderId===peer.id);
-        const content=[el("strong","","Report a message"),el("p","",rows.length?"Choose the room message to send to moderation.":"No recent room messages from this player.")];
+        const content=[el("strong","","Report a message"),el("p","",rows.length?"Choose the park message to send to moderation.":"No recent park messages from this player.")];
         for(const m of rows.reverse()){
           const b=button(reports.has(m.id)?"Reported":m.text,"vk-card-report",async()=>{
             b.disabled=true;await runReport(m);b.disabled=reports.has(m.id);if(b.disabled)b.textContent="Reported";
@@ -377,7 +377,7 @@ export function createSocialUI({host,tradeAction,getPins,getOwnedPins=getPins,se
     if(!force&&sig===chatSignature)return;chatSignature=sig;
     const scroll=log.scrollTop,bottom=log.scrollHeight-log.clientHeight-scroll<45;
     log.replaceChildren();
-    if(!rows.length)log.append(empty("Say hello to the park","Messages from signed-in players in your zone will appear here."));
+    if(!rows.length)log.append(empty("Message the whole park","Messages from signed-in players across the park will appear here."));
     rows.forEach(m=>{
       const row=el("article","vk-social-message"+(m.senderId===self?.id?" self":""));
       const meta=el("div","vk-social-message-meta"),sender=el("strong","",m.senderId===self?.id?"You":cleanName(m.nickname));
@@ -406,8 +406,8 @@ export function createSocialUI({host,tradeAction,getPins,getOwnedPins=getPins,se
     chatBtn.setAttribute("aria-expanded",String(next==="chat"));friendsBtn.setAttribute("aria-expanded",String(next==="friends"));
     trading.view.hidden=next!=="trade";panelTabs.hidden=next==="trade";
     title.textContent=next==="trade"?"Trading":next==="chat"?"Park Chat":"Park Friends";panelChat.setAttribute("aria-current",next==="chat"?"page":"false");panelFriends.setAttribute("aria-current",next==="friends"?"page":"false");say("");
-    // Keep one room composer so filtering, rate limits and drafts work identically.
-    search.placeholder=next==="trade"?"Message the room":"Say hello to the park";
+    // Keep one park composer so filtering, rate limits and drafts work identically.
+    search.placeholder="Message the whole park";
     if(next==="trade")trading.chat.append(preview);
     else if(preview.parentNode!==wrapper)wrapper.insertBefore(preview,panel);
     trading.draw(true);
@@ -422,7 +422,7 @@ export function createSocialUI({host,tradeAction,getPins,getOwnedPins=getPins,se
   function close(){
     if(!mode)return;
     if(preview.parentNode!==wrapper)wrapper.insertBefore(preview,panel);
-    search.placeholder="Say hello to the park";
+    search.placeholder="Message the whole park";
     clearPeerFavorites();clearPlaces();myCard.reset();wrapper.classList.remove("vk-show-card");mode=null;trading.draw();delete wrapper.dataset.mode;panel.hidden=true;wrapper.classList.remove("is-open");chatBtn.setAttribute("aria-expanded","false");friendsBtn.setAttribute("aria-expanded","false");onClose();
     if(lastFocus?.isConnected&&(wrapper.contains(lastFocus)||rail.contains(lastFocus)))lastFocus.focus({preventScroll:true});
     lastFocus=null;
@@ -433,13 +433,13 @@ export function createSocialUI({host,tradeAction,getPins,getOwnedPins=getPins,se
     if(next&&!rooftopHost)priorRooftopInert=wrapper.inert;
     rooftopHost=next;
     wrapper.classList.toggle("vk-social-rooftop",!!next);
-    if(next){wrapper.inert=false;rail.classList.remove("vk-social-dock");wrapper.prepend(rail);next.append(wrapper);context.children[1].textContent="Rooftop chat";}
-    else{wrapper.inert=priorRooftopInert;if(dock){rail.classList.add("vk-social-dock");dock.append(rail);}host.append(wrapper);context.children[1].textContent="Zone chat";}
+    if(next){wrapper.inert=false;rail.classList.remove("vk-social-dock");wrapper.prepend(rail);next.append(wrapper);context.children[1].textContent="Park chat";}
+    else{wrapper.inert=priorRooftopInert;if(dock){rail.classList.add("vk-social-dock");dock.append(rail);}host.append(wrapper);context.children[1].textContent="Park chat";}
   }
   function setConnection(status={}){
     const next={state:typeof status.state==="string"?status.state:"offline",zone:typeof status.zone==="string"?status.zone:null};
     const changedRoom=chatConnection.zone!==next.zone;
-    if(changedRoom){clearPlaces();speech.clear();started=false;latest.clear();chatRevision++;pending.delete("chat");if(chatConnection.zone&&search.value){search.value="";chatNotice("You changed chat rooms. Type a new message for this zone.");}else if(!search.value)chatNotice("");}
+    if(changedRoom){clearPlaces();speech.clear();started=false;latest.clear();}
     if(!changedRoom&&chatConnection.state==="online"&&next.state!=="online")chatNotice("Chat is disconnected or connecting. Your draft is kept.");
     if(!changedRoom&&chatConnection.state!=="online"&&next.state==="online"&&inlineFeedback.textContent.includes("disconnected"))chatNotice(search.value?"Connected. You can send your draft now.":"");
     if(!changedRoom&&!["online","indoors"].includes(next.state))clearPlaces();

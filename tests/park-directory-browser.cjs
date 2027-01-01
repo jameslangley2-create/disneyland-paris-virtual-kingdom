@@ -7,7 +7,7 @@ const A='b8c20000-0000-4000-8000-000000000044',B1='b8c20000-0000-4000-8000-00000
 let db,serial=Promise.resolve(),saves=0;
 const session={user:{id:A,email:'synthetic-local-only@example.test'},access_token:'local-test-session'};
 const sdk=`export function createClient(){return {auth:{getSession:async()=>({data:{session:${JSON.stringify(session)}}}),onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}})},rpc:async(name,args={})=>{const r=await fetch('/qa-rpc',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,args})});return r.json();}}}`;
-const whitelist={vk_community:['p_action','p_player_id','p_wanted','p_offering','p_accepts','p_sharing'],vk_set_trade_offer_pins:['p_pin_ids'],vk_set_favorite_pins:['p_pin_ids'],vk_pin_trade:['p_action','p_trade_id','p_player_id','p_revision','p_pins'],vk_social_chat:['p_text'],vk_fireworks_v7_progress:[],vk_get_profile:[],vk_save_profile:['p_avatar','p_displayed_pins','p_active_pin'],vk_social_room_sync:['p_stream','p_sequence','p_zone','p_position','p_yaw','p_wave'],vk_social_sync:['p_zone','p_position','p_yaw','p_wave'],vk_social_leave:[],vk_fireworks_progress:[],vk_social_friend:['p_player_id','p_action'],vk_social_peer_profile:['p_player_id'],vk_economy_action:['p_kind','p_id']};
+const whitelist={vk_community:['p_action','p_player_id','p_wanted','p_offering','p_accepts','p_sharing'],vk_set_trade_offer_pins:['p_pin_ids'],vk_set_favorite_pins:['p_pin_ids'],vk_pin_trade:['p_action','p_trade_id','p_player_id','p_revision','p_pins'],vk_park_chat:['p_text'],vk_fireworks_v7_progress:[],vk_get_profile:[],vk_save_profile:['p_avatar','p_displayed_pins','p_active_pin'],vk_social_room_sync:['p_stream','p_sequence','p_zone','p_position','p_yaw','p_wave'],vk_social_sync:['p_zone','p_position','p_yaw','p_wave'],vk_social_leave:[],vk_fireworks_progress:[],vk_social_friend:['p_player_id','p_action'],vk_social_peer_profile:['p_player_id'],vk_economy_action:['p_kind','p_id']};
 function flatten(v){return v&&typeof v==='object'&&!Array.isArray(v)?JSON.stringify(v):v;}
 const first=async (sql,args=[]) =>(await db.query(sql,args)).rows[0];
 async function rpc(fn,args=[]){return (await first('select public.'+fn+'('+args.map((_,i)=>'$'+(i+1)).join(',')+') as value',args.map(flatten))).value;}
@@ -89,8 +89,8 @@ const server=http.createServer(async(req,res)=>{
  await page.getByRole('button',{name:'Add friend Motors Guest'}).click();await page.getByText('Friend request sent.',{exact:true}).waitFor({timeout:120000});
  await page.getByRole('button',{name:/^Requests/}).click();await page.getByText('Motors Guest',{exact:true}).waitFor();assert(await page.getByText('Request pending',{exact:true}).isVisible());
  await page.getByRole('button',{name:'Blocked',exact:true}).click();assert(await page.getByText('Blocked Guest',{exact:true}).isVisible());
- await page.getByRole('button',{name:'Close social panel'}).click();await page.getByRole('button',{name:/^Park chat/}).click();assert(await page.locator('.vk-social-context').getByText('Zone chat',{exact:true}).isVisible());assert(await page.locator('.vk-social-context small').textContent()==='1 nearby');
- assert.deepEqual(errors,[]);console.log('PASS '+device+' actual cross-zone friend request, requests/blocked tabs, same-room chat status preserved, zero page errors');
+ await page.getByRole('button',{name:'Close social panel'}).click();await page.getByRole('button',{name:/^Park chat/}).click();assert(await page.locator('.vk-social-context').getByText('Park chat',{exact:true}).isVisible());assert(await page.locator('.vk-social-context small').textContent()==='1 nearby');
+ assert.deepEqual(errors,[]);console.log('PASS '+device+' actual cross-zone friend request, requests/blocked tabs, park chat status preserved, zero page errors');
  if(process.env.TRADE_QA==='1'){
   const asPartner=async action=>{
    const work=serial.then(async()=>{
@@ -127,7 +127,7 @@ const server=http.createServer(async(req,res)=>{
   const me=await page.evaluate(()=>__qaFace.multiplayer.getState().data.self.id);
   await asPartner(async()=>assert.equal((await rpc('vk_social_friend',[me,'accept'])).status,'accepted'));
   await click('Close social panel');
-  await asPartner(async()=>assert.equal((await rpc('vk_social_chat',['Meet me in the Emporium!'])).status,'sent'));
+  await asPartner(async()=>assert.equal((await rpc('vk_park_chat',['Meet me in the Emporium!'])).status,'sent'));
   await page.locator('.vk-bubble').first().waitFor({timeout:20000});await shot('speech');
   await page.getByRole('button',{name:/^Park chat/}).click();await shot('chat');await click('Close social panel');
   partnerRoom=['emporium',{x:440,y:0,z:5.8}];
@@ -148,7 +148,7 @@ const server=http.createServer(async(req,res)=>{
   await page.getByText('Invitation sent',{exact:true}).waitFor();
   await asPartner(async act=>{
    assert.equal(await act('accept'),'accepted');assert.equal(await act('offer',['gifts-pin','disney-co-toy-pin']),'updated');
-   assert.equal((await rpc('vk_social_chat',['Could I trade for your castle pin?'])).status,'sent');
+   assert.equal((await rpc('vk_park_chat',['Could I trade for your castle pin?'])).status,'sent');
   });
   await page.getByRole('button',{name:'Offer Sleeping Beauty Castle'}).click();
   await page.getByRole('button',{name:'Offer Market Street Bakery'}).click();
@@ -156,8 +156,8 @@ const server=http.createServer(async(req,res)=>{
   await asPartner(async act=>assert.equal(await act('lock'),'locked'));
   await page.getByText('Offer locked',{exact:true}).waitFor();
   await page.locator('.vk-trade-log').getByText(/Could I trade for your castle pin/).waitFor();
-  await page.getByRole('textbox',{name:'Zone chat message'}).fill('Yes! I like your balloon pin too.');
-  await page.getByRole('button',{name:'Send zone chat message'}).click();
+  await page.getByRole('textbox',{name:'Park chat message'}).fill('Yes! I like your balloon pin too.');
+  await page.getByRole('button',{name:'Send park chat message'}).click();
   await page.locator('.vk-trade-log').getByText(/I like your balloon pin too/).waitFor();
   await page.locator('.vk-social-inline-feedback').waitFor({state:'hidden'});
   assert.equal(await page.locator('.toolbar').isVisible(),false);

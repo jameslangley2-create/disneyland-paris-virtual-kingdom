@@ -71,18 +71,18 @@ export function createPinTrading({el,button,tradeAction,getPins,open,close,isOpe
   new ResizeObserver(sync).observe(content);
   return {box,sync};
  }
- const log=el('div','vk-trade-log'),messagesTray=tray('room messages',log);
+ const log=el('div','vk-trade-log'),messagesTray=tray('park messages',log);
  log.setAttribute('role','log');
  const chatHead=el('div','vk-trade-chat-head');
- chatHead.append(el('strong','','Room chat'),el('span','','Everyone here can see this'),
-  button('Open chat','vk-trade-history',openChat,'Open room chat to report or block'));
+ chatHead.append(el('strong','','Park chat'),el('span','','Visible across the park'),
+  button('Open chat','vk-trade-history',openChat,'Open park chat to report or block'));
  chat.append(chatHead,messagesTray.box);
  function setMessages(rows){
   const key=JSON.stringify(rows);
   if(chatKey===key)return;
   const end=!chatKey||log.scrollHeight-log.scrollTop-log.clientHeight<8,top=log.scrollTop;
   chatKey=key;log.replaceChildren();
-  if(!rows.length)log.append(el('p','vk-trade-quiet','No messages in this room yet.'));
+  if(!rows.length)log.append(el('p','vk-trade-quiet','No park messages yet.'));
   for(const row of rows){
    const line=el('p');
    line.append(el('strong','',row.name+': '),document.createTextNode(row.text));

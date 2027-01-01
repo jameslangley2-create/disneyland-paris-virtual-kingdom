@@ -84,7 +84,7 @@ async function enter(){
   stageEntrySession({account,portal,get owner(){return owner;},get profile(){return profile;},get suspended(){return suspended;},
     adopt(callbacks){runtime=callbacks;settingHandlers.abort();}});
   importAttempted=true;
-  const game=await import('../../game.js?v=looks59');
+  const game=await import('../../game.js?v=parkchat1');
   if(!game.enterFromPortal(intent)){hideEntryLoading();e('splash-note').textContent='Your park account changed. Sign in or retry your profile before entering.';}
  }catch(error){
   console.error('Park initialization failed:',error);clearEntrySession();hideEntryLoading();
