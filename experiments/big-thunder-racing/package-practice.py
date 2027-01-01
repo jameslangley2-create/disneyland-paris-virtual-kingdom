@@ -15,7 +15,7 @@ files=[ROOT/'avatar.js',ROOT/'models/explorer.glb',ROOT/'models/sir-mickeys/cata
 extensions={'.js','.mjs','.json','.glb','.webp','.png','.jpg','.jpeg','.svg','.woff2'}
 for f in (ROOT/'models/guest').rglob('*'):
  if f.is_file() and f.suffix in extensions and 'rigged' not in f.relative_to(ROOT/'models/guest').parts:files.append(f)
-for name in ['index.html','race.css','bootstrap.mjs','client.mjs','track.mjs','race-core.mjs','scenery.mjs','cart.mjs','avatar-bridge.mjs','race-music.mjs','race-audio-config.mjs','server.mjs','serve-practice.mjs','README.md','babylon-runtime.js','BABYLON-LICENSE.md','BABYLON-NOTICE.md']:
+for name in ['index.html','race.css','bootstrap.mjs','client.mjs','track.mjs','race-core.mjs','scenery.mjs','cart.mjs','avatar-bridge.mjs','imported-course.mjs','race-music.mjs','race-audio-config.mjs','server.mjs','serve-practice.mjs','README.md','babylon-runtime.js','BABYLON-LICENSE.md','BABYLON-NOTICE.md']:
  files.append(HERE/name)
 if a.include_private_audio:files.append(HERE/'authorized-race-music.mp3')
 assert all(f.is_file() for f in files),'A required private runtime asset is missing'
