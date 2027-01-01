@@ -3,6 +3,10 @@ import {buildShowpieceWorld} from "./world.js";
 import {convertMaterialsToPBR, upgradeGround, applyEnvironment, applyPost, dressShadows} from "./upgrade.js";
 import {plantDemoTrees, softenExistingCrowns} from "./foliage.js";
 import {placeStreetProps} from "./props.js";
+import {installEmporiumShowpiece, nearEmporiumDemoDoor} from "./emporium.js";
+import {installMainStreetFacades} from "./facades.js";
+import {dressMainStreet} from "./street.js";
+import {buildDemoInterior, createInteriorSession} from "./interior.js";
 import {mainStreetFacadeBlocks} from "../models/main-street/facade-layout.js";
 import {streetGroundBlocks} from "../models/main-street/street-ground.js";
 import {townSquareBlocks} from "../models/town-square/layout.js";
@@ -14,6 +18,10 @@ export const SHOTS = {
   "castle-approach": {pos: [7.6, 2.35, -36.5], target: [0, 11.5, -77], fov: 0.88},
   "town-square": {pos: [6.8, 2.35, 28.4], target: [-1.5, 4.2, 18.5], fov: 0.95},
   "reference-main-street": {pos: [0.35, 1.82, 3.6], target: [0, 6.4, -70], fov: 1.02},
+  "emporium-corner": {pos: [4.8, 2.35, 17.6], target: [14.6, 6.8, 10.2], fov: 0.88},
+  "emporium-interior": {pos: [440.2, 2.05, 6.4], target: [440.0, 1.8, -0.6], fov: 0.95},
+  "esmeralda": {pos: [440.15, 1.85, 1.55], target: [440.0, 1.9, -0.7], fov: 0.8},
+  "margot": {pos: [435.2, 1.85, -1.55], target: [435.1, 1.45, -5.05], fov: 0.82},
 };
 
 const loading = document.getElementById("gfx-loading");
@@ -77,6 +85,21 @@ async function main() {
   const hiddenCrowns = softenExistingCrowns(scene);
   await applyEnvironment(scene, sun, profile);
   const trees = plantDemoTrees(scene, shadows, profile);
+  setProgress("Building the Emporium showpiece…");
+  let emporium = null;
+  try {
+    emporium = await installEmporiumShowpiece(scene, shadows, profile);
+  } catch (error) {
+    console.warn("Emporium showpiece unavailable", error);
+  }
+  setProgress("Dressing Main Street facades…");
+  let facades = null;
+  try {
+    facades = await installMainStreetFacades(scene, shadows, profile);
+  } catch (error) {
+    console.warn("Facade upgrade unavailable", error);
+  }
+  const streetBits = dressMainStreet(scene, profile);
   setProgress("Placing street furniture…");
   let props = 0;
   try {
@@ -84,6 +107,10 @@ async function main() {
   } catch (error) {
     console.warn("Street props unavailable", error);
   }
+  for (const mesh of scene.meshes) {
+    if (/ms-lamp|lantern/.test(mesh.name || "")) mesh.setEnabled(false);
+  }
+  const interior = buildDemoInterior(scene, profile);
   const casters = dressShadows(scene, shadows, profile);
 
   const camera = new B.FreeCamera("gfx-camera", new B.Vector3(0, 1.72, 10.5), scene);
@@ -96,6 +123,7 @@ async function main() {
   camera.angularSensibility = 900;
   scene.activeCamera = camera;
   applyPost(scene, camera, profile);
+  const visit = createInteriorSession(scene, camera, interior);
 
   const keys = new Set();
   let yaw = Math.PI;
@@ -172,10 +200,29 @@ async function main() {
       const len = Math.hypot(dx, dz) || 1;
       const nx = camera.position.x + (dx / len) * speed;
       const nz = camera.position.z + (dz / len) * speed;
-      if (!blocked(nx, camera.position.z)) camera.position.x = nx;
-      if (!blocked(camera.position.x, nz)) camera.position.z = nz;
+      if (visit.inside) {
+        if (!visit.blocked(nx, camera.position.z)) camera.position.x = nx;
+        if (!visit.blocked(camera.position.x, nz)) camera.position.z = nz;
+      } else {
+        if (!blocked(nx, camera.position.z)) camera.position.x = nx;
+        if (!blocked(camera.position.x, nz)) camera.position.z = nz;
+      }
     }
     camera.position.y = 1.72;
+    visit.update(dt, now / 1000);
+  });
+
+  window.addEventListener("keydown", (event) => {
+    if (event.code !== "KeyE") return;
+    if (visit.inside) {
+      if (!visit.tryTalk(camera.position.x, camera.position.z)) visit.exit();
+    } else if (nearEmporiumDemoDoor(camera.position.x, camera.position.z)) {
+      visit.enter();
+    }
+  });
+  document.getElementById("gfx-enter")?.addEventListener("click", () => {
+    if (visit.inside) visit.exit();
+    else visit.enter();
   });
 
   engine.runRenderLoop(() => scene.render());
@@ -200,9 +247,16 @@ async function main() {
         trees,
         props,
         casters,
+        emporium,
+        facades,
+        streetBits,
+        inside: visit.inside,
         babylon: BABYLON_VERSION,
+        loadBytes: performance.getEntriesByType("resource").reduce((sum, entry) => sum + (entry.transferSize || entry.encodedBodySize || 0), 0),
       };
     },
+    enterEmporium() { visit.enter(); },
+    exitEmporium() { visit.exit(); },
   };
 }
 

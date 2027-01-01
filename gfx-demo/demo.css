@@ -73,6 +73,29 @@ html, body {
 }
 #gfx-loading.hidden { display: none; }
 body.photo #gfx-hud { display: none; }
+.hidden { display: none !important; }
+.gfx-talk {
+  position: absolute;
+  left: 50%;
+  bottom: 28px;
+  transform: translateX(-50%);
+  width: min(520px, calc(100% - 24px));
+  background: rgba(18, 28, 36, 0.88);
+  border: 1px solid rgba(228, 196, 131, 0.45);
+  border-radius: 12px;
+  padding: 12px 14px;
+  display: grid;
+  gap: 6px;
+  pointer-events: auto;
+}
+.gfx-talk button { justify-self: start; }
+#gfx-shop {
+  position: absolute;
+  inset: 8% 8%;
+  overflow: auto;
+  pointer-events: auto;
+  z-index: 5;
+}
 @media (max-width: 720px) {
   .gfx-help { display: none; }
   .gfx-banner span { display: none; }

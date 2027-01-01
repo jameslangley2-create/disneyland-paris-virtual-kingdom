@@ -27,5 +27,7 @@ export function qualityProfile(level) {
     extraProps: high,
     foliageDensity: high ? 1 : 0.55,
     anisotropy: high ? 8 : 2,
+    facadeLod: high ? "high" : "low",
+    textureSize: high ? 1024 : 512,
   });
 }

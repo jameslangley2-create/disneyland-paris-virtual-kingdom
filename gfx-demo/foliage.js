@@ -40,9 +40,9 @@ function makeCardTree(scene, material, x, z, scale, seed) {
   trunk.isPickable = false;
 
   const cards = [];
-  const count = 14;
+  const count = 22;
   for (let i = 0; i < count; i++) {
-    const card = BABYLON.MeshBuilder.CreatePlane("gfx-leaf-card", {width: 2.15 * scale, height: 1.9 * scale}, scene);
+    const card = BABYLON.MeshBuilder.CreatePlane("gfx-leaf-card", {width: 2.35 * scale, height: 2.05 * scale}, scene);
     const a = (i / count) * Math.PI * 2 + seed;
     const r = 0.42 * scale + (i % 3) * 0.16;
     card.position.set(Math.cos(a) * r, (3.15 + (i % 4) * 0.22) * scale, Math.sin(a) * r);

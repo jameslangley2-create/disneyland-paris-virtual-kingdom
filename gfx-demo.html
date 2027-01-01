@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Graphics Demo · Main Street & Castle</title>
   <link rel="stylesheet" href="./gfx-demo/demo.css">
+  <link rel="stylesheet" href="./ui/emporium-shop.css">
   <script src="https://cdn.babylonjs.com/v9.40.0/babylon.js"></script>
   <script src="https://cdn.babylonjs.com/v9.40.0/loaders/babylonjs.loaders.min.js"></script>
 </head>
@@ -23,11 +24,20 @@
         </select>
       </label>
       <button type="button" id="gfx-shot">Photo view</button>
+      <button type="button" id="gfx-enter">Enter Emporium</button>
       <a href="./">Live game</a>
     </div>
     <div id="gfx-stats" class="gfx-stats">Loading…</div>
-    <div class="gfx-help">WASD walk · mouse look · Shift run · Esc release mouse</div>
+    <div class="gfx-help">WASD walk · mouse look · Shift run · E talk or leave · Esc release mouse</div>
   </div>
+  <div id="gfx-talk" class="gfx-talk hidden">
+    <strong id="gfx-talk-name">Margot</strong>
+    <small id="gfx-talk-role">Emporium · Shopkeeper</small>
+    <p id="gfx-talk-line"></p>
+    <button type="button" id="gfx-talk-more">Browse Shop</button>
+    <button type="button" id="gfx-talk-close">Goodbye</button>
+  </div>
+  <div id="gfx-shop" class="hidden"></div>
   <div id="gfx-loading">
     <p>Preparing the Main Street graphics demo…</p>
     <small id="gfx-loading-detail">Starting Babylon.js 9.40.0</small>

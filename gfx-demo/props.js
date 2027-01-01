@@ -33,7 +33,8 @@ export async function placeStreetProps(scene, shadows, profile) {
     bench: await loadTemplate(scene, "bench.glb"),
     bin: await loadTemplate(scene, "bin.glb"),
     fence: await loadTemplate(scene, "fence.glb"),
-    tram: await loadTemplate(scene, "horse-tram.glb"),
+    tram: await loadTemplate(scene, profile.high ? "horse-tram.glb" : "horse-tram-low.glb"),
+    basket: await loadTemplate(scene, "hanging-basket.glb"),
   };
   const placed = [];
   const add = (kind, x, z, yaw = 0, scale = 1) => {
@@ -45,8 +46,10 @@ export async function placeStreetProps(scene, shadows, profile) {
   const lampZ = profile.high ? [10, 2, -6, -14, -22, -30, -38, -46] : [10, -6, -22, -38];
   for (const side of [-1, 1]) {
     for (const z of lampZ) add("lamp", side * 9.55, z, 0, 1);
+    if (profile.high) for (const z of [4, -12, -28, -44]) add("basket", side * 12.55, z, 0, 1);
     for (const z of profile.high ? [6, -10, -26, -42] : [6, -26]) add("planter", side * 8.55, z, 0, 1);
     for (const z of profile.high ? [-1, -18, -34] : [-18]) add("bin", side * 8.7, z, 0, 1);
+    for (const z of profile.high ? [-8, -24, -40] : [-24]) add("bench", side * 12.15, z, side > 0 ? -Math.PI / 2 : Math.PI / 2, 1);
     add("bench", side * 12.4, -52.5, side > 0 ? Math.PI : 0, 1);
   }
   if (profile.extraProps) {
@@ -54,6 +57,6 @@ export async function placeStreetProps(scene, shadows, profile) {
       for (const z of [-50, -54, -58]) add("fence", side * 14.8, z, Math.PI / 2, 1);
     }
   }
-  add("tram", 0.15, -14.2, 0, 1.85);
+  add("tram", 2.90, -16.4, Math.PI, 1);
   return placed.length;
 }
