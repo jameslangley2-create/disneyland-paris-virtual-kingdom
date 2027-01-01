@@ -127,3 +127,59 @@ Actual compact WebGL review confirmed more continuous fractured mine scenery and
 ## Blue-hour exterior readability pass
 
 The authentic curved Blanche-Neige attraction title keeps its original stone shape and French lettering. Arc-length atlas coordinates sharpen the gilded words, and a separate small letter-only emissive mask makes the entrance readable without lighting the whole plaque. The actual recessed arch and original walk-up ride trigger stay unchanged; a matte amber vault/backdrop and lantern materials suggest the practical interior light. The leaded Queen window has a restrained baked chamber glow, while the existing Queen cameo timing, reduced motion and visibility conditions remain unchanged. No dynamic lights or extra shadows were added. All new textures remain 256 px or less on compact devices.
+
+## Overnight atelier graphics iteration (separate review candidate)
+
+The original fourteen tableaux, rail path, 150-second timeline, camera
+position/targets, three-row cart size, and authenticated Snow White award
+(50 existing Park Coins and first daily Castle Key) remain intact. This
+pass changes the scenery, lights, and visual staging only. The existing
+Queen-to-witch change takes place slightly earlier *within the same
+mirror tableau*, so both figures are visible in the same unaltered
+seated camera. The existing two vultures and dungeon figures were
+composed within their original scenes; no story beat or room was added.
+
+- New purpose-built `show-architecture.js`: carved oak station frame,
+  actual sloped boarded ceiling, terracotta side platforms, custom
+  Gothic/radial-voussoir arch geometry, recessed iron-barred cell frames,
+  rib-vault chambers, staggered stone courses, and continuous irregular
+  cavern/cliff rock surfaces. No exterior or ride trajectory changes.
+- Original directional pigment/relief maps in `hero-surfaces.js`: natural
+  weathered limestone, straw, stucco, oak, bark, mineral surfaces, and
+  painted cavern ripples. Compact keeps two small stone/mineral normal
+  maps and shares the original scenic textures. The dark woodland
+  overhead painting is shared between five tableaux.
+- Original sculpted `show-vehicle.js` creates the weathered wooden
+  three-row mine car with properly curved profiles, timber joint lines,
+  leather/iron material finish, rounded edges, and namesake plaque
+  inside the prior physical envelope. All new assets dispose with the
+  ride; no global shadows, post-process effects, remote art, downloaded
+  music, or additional render targets.
+- Stage-local existing light groups have purpose-selected hero spots,
+  practical forged lanterns, floor pigment and soft local color cues.
+  Compact geometry remains under the established 1.1 million vertex
+  guard, with distant walls using a lighter 34-vertex dressed stone
+  profile and full 50-vertex bridge hero bevels kept.
+
+QA entry points:
+- `node tests/snow-white-ride.mjs` desktop; `VK_COMPACT=1` for compact,
+  with `BABYLONJS_PATH` set to local Babylon.js if needed.
+- `node tests/snow-white-hero-stone.mjs` and
+  `node tests/snow-white-transitions.mjs` for face winding and all
+  three continuously covered inter-room curves.
+- `node tests/snow-white-overnight-geometry.mjs` for the actual
+  oriented swept-body clearance and original local cart dimensions.
+- `node tests/snow-white-overnight-visual.cjs` with local Babylon.js,
+  Chromium, and exact `QA_BASELINE_DIR`. The 20 matched actual seated
+  views span all 14 tableaux and several key reveals; comparative
+  route/camera poses and exactly-once lifecycle are checked.
+- `node tests/overnight-snow-white-browser.cjs mobile` (or desktop)
+  uses the actual game entry and a local isolated PGlite fixture,
+  never a hosted player account. Verifies cancellation, abort,
+  completion, existing verified wallet and daily-key receipt.
+- `node tests/treasure-keys-hidden-mickey-db.mjs` retains broader reward
+  regression. No production migration or economy logic is changed.
+
+Emulated compact WebGL and CPU geometry are not physical iPhone
+benchmark results. The route is an original approximation, not a
+surveyed one-to-one replica of the real Paris attraction.
