@@ -1,4 +1,4 @@
-# Jungle Cruise Skipper Demo
+# Jungle Cruise Photo Safari Demo
 
 Playable comparison mode built **alongside** the existing Jungle Cruise Photo Safari. The current ride, dock, gallery portal and `models/jungle-cruise/` files are unchanged.
 
@@ -10,27 +10,30 @@ Serve the repository over HTTP, then open:
 http://localhost:8000/jungle-skipper-demo.html
 ```
 
-Optional query flags for review:
+The published preview keeps the same page and root redirect.
 
-- `?debug=1` scene jump buttons
-- `?jump=0.46` start a later stretch after pressing Start
-- `?autostart=1&rehearse=1` skip the menu
+Optional query flags:
+
+- `?debug=1` finish shortcut
+- `?fast=1` quicker river for review
+- `?autostart=1` skip the menu
 
 ## What this demo is
 
-You skipper a launch along a spline river. The boat advances on its own; you steer left and right inside the channel. The trip is about four minutes and passes temple ruins, a hippo pool, an elephant bathing spot, a gorilla-raided camp, a waterfall, and a lagoon behind the falls.
+A modern remake of the Virtual Magic Kingdom Jungle Cruise photo safari. The boat drifts forward. Steer left and right, accelerate (burns fuel), or reverse to hang back for a photograph. Fuel cans and film rolls float in the channel. Rocks sit in rotating patterns and cost fuel on impact.
 
-- Joke stops show three pun cards. The laugh meter sets a tip.
-- Hippos surface and must be scared off with the horn.
-- Rare wildlife can be photographed into a five-page journal.
-- Reward numbers live only in `rewards.js`. The end screen shows a demo payout and does not write the live Park Coin wallet.
+Animals appear in fixed spots: toucan, monkey, hippo, elephant, hyena, flamingo, crocodile, lion, rhino and snake. Tap or click to shoot. Timing and centering set Oops / OK / Good / Great / Awesome. Round 2 is faster with new placements.
+
+## Controls
+
+- Desktop: arrow keys or WASD to steer, reverse and accelerate. Mouse aims the viewfinder. Click or Space shoots.
+- Phone: hold the on-screen buttons or drag the river to steer. Tap an animal to shoot.
 
 ## Stubbed
 
-- Skipper Hat unlock is local to this demo save (`vk-jungle-skipper-demo`). It is not added to the wardrobe. The owner note is that the hat is meant to be bought with coins.
-- No hook into guest or account currency, because another pass is rebalancing the economy.
-- Night cruise and daily featured animal are not in this demo.
-- The park avatar is not reused; a simple skipper figure stands at the helm while avatar work is in flight.
+- Coin rewards are shown only (50 / 100 / 150 / 200). The live Park Coin wallet is not written.
+- Co-op is a local stub: one player steers, the other photographs. Online rooms are not connected.
+- The park avatar is not reused.
 
 ## Unchanged
 

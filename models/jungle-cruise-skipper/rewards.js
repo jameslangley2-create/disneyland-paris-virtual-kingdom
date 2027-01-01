@@ -1,30 +1,39 @@
-// All Skipper Demo payout numbers live here so the economy pass can rebalance
-// without hunting through gameplay code. This demo does not write Park Coins.
+// All Photo Safari payout numbers live here. Coin awards are multiples of 50.
+// This demo shows the payout and does not write the live Park Coin wallet.
 export const REWARD_CONFIG=Object.freeze({
  currencyName:"Park Coins",
- baseFinish:40,
- cleanSteeringBonus:20,
- cleanSteeringMaxHits:2,
- photoBonusPerAnimal:5,
- photoJournalCompleteBonus:15,
- tipPoor:4,
- tipFair:10,
- tipGood:16,
- tipGreat:22,
- firstCruiseOfDayBonus:25,
- skipperHat:{
-  id:"skipper-hat-demo",
-  name:"Skipper Hat",
-  unlock:"journal-complete",
-  purchaseNote:"Meant to be bought with coins once the wardrobe hook exists.",
-  stub:true
+ startFuel:90,
+ startFilm:10,
+ fuelPickup:22,
+ filmPickup:5,
+ driftDrain:0.34,
+ reverseDrain:0.48,
+ accelDrain:1.22,
+ rockHitFuel:8,
+ medals:{
+  finish:{id:"finish",name:"Finish",minScore:0,coins:50},
+  bronze:{id:"bronze",name:"Bronze",minScore:4200,coins:100},
+  silver:{id:"silver",name:"Silver",minScore:8200,coins:150},
+  gold:{id:"gold",name:"Gold",minScore:12800,coins:200}
  }
 });
 
-export const STORAGE_KEY="vk-jungle-skipper-demo";
+export const STORAGE_KEY="vk-jungle-photo-safari-demo";
 
-export function todayStamp(now=new Date()){
- return now.toISOString().slice(0,10);
+export function medalForScore(score,config=REWARD_CONFIG){
+ const medals=config.medals;
+ if(score>=medals.gold.minScore)return medals.gold;
+ if(score>=medals.silver.minScore)return medals.silver;
+ if(score>=medals.bronze.minScore)return medals.bronze;
+ return medals.finish;
+}
+
+export function scoreShot({species,phase,center,value}){
+ const timing=Math.max(0,Math.min(1,phase));
+ const aim=Math.max(0,Math.min(1,center));
+ const quality=timing*.64+aim*.36;
+ const points=Math.round(value*(.22+.78*quality));
+ return {quality,points,timing,center:aim};
 }
 
 export function readDemoSave(storage=globalThis.localStorage){
@@ -32,43 +41,14 @@ export function readDemoSave(storage=globalThis.localStorage){
   const raw=storage?.getItem(STORAGE_KEY);
   const data=raw?JSON.parse(raw):{};
   return {
-   lastCruiseDate:typeof data.lastCruiseDate==="string"?data.lastCruiseDate:"",
-   journal:Array.isArray(data.journal)?data.journal.filter(id=>typeof id==="string"):[],
-   hatUnlocked:data.hatUnlocked===true,
+   best:Number.isFinite(data.best)?Math.max(0,data.best|0):0,
    cruises:Number.isFinite(data.cruises)?Math.max(0,data.cruises|0):0
   };
  }catch{
-  return {lastCruiseDate:"",journal:[],hatUnlocked:false,cruises:0};
+  return {best:0,cruises:0};
  }
 }
 
 export function writeDemoSave(save,storage=globalThis.localStorage){
  try{storage?.setItem(STORAGE_KEY,JSON.stringify(save));return true;}catch{return false;}
-}
-
-export function tipForLaugh(laugh,config=REWARD_CONFIG){
- if(laugh>=0.86)return config.tipGreat;
- if(laugh>=0.64)return config.tipGood;
- if(laugh>=0.38)return config.tipFair;
- return config.tipPoor;
-}
-
-export function laughLabel(laugh){
- if(laugh>=0.86)return "Howling";
- if(laugh>=0.64)return "Big laugh";
- if(laugh>=0.38)return "Chuckle";
- return "Polite smile";
-}
-
-export function scoreCruise({finished,hits,photos,journalComplete,tips,firstOfDay,config=REWARD_CONFIG}){
- const lines=[];
- let total=0;
- const add=(label,amount)=>{if(!amount)return;lines.push({label,amount});total+=amount;};
- if(finished)add("Finished the cruise",config.baseFinish);
- if(finished&&hits<=config.cleanSteeringMaxHits)add("Clean steering",config.cleanSteeringBonus);
- add("Wildlife photos",photos*config.photoBonusPerAnimal);
- if(journalComplete)add("Expedition journal complete",config.photoJournalCompleteBonus);
- add("Passenger tips",tips);
- if(finished&&firstOfDay)add("First cruise of the day",config.firstCruiseOfDayBonus);
- return {total,lines,currencyName:config.currencyName};
 }
