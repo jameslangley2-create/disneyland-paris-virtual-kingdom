@@ -27,6 +27,9 @@ export function createSocialUI({host,tradeAction,getPins,getOwnedPins=getPins,se
   let enabled=false,mode=null,activeTab="online",selectedPeer=null,lastFocus=null,unread=0,revision=0,rooftopHost=null,priorRooftopInert=false;
   let selectedProfile=null,peerLoading=false,peerUnavailable=false,peerEpoch=0;
   let self=null,peers=[],directory=[],messages=[],friends=[],latest=new Set(),started=false,chatSignature="",friendsSignature="";
+  // Keep the last real snapshot during an outage. The reconnect can count
+  // missed messages without replaying old speech above avatars.
+  let recovering=false,resumeZone=null;
   const pending=new Set(),reports=new Set();
   let chatConnection={state:"connecting",zone:null},chatRevision=0;
   const wrapper=el("section","vk-social");wrapper.hidden=true;wrapper.setAttribute("aria-label","Park social");
@@ -439,7 +442,19 @@ export function createSocialUI({host,tradeAction,getPins,getOwnedPins=getPins,se
   function setConnection(status={}){
     const next={state:typeof status.state==="string"?status.state:"offline",zone:typeof status.zone==="string"?status.zone:null};
     const changedRoom=chatConnection.zone!==next.zone;
-    if(changedRoom){clearPlaces();speech.clear();started=false;latest.clear();}
+    if(changedRoom){
+      clearPlaces();speech.clear();
+      // A hidden tab temporarily has no room. Keep the last IDs only for
+      // a return to that same room, never across a different room or user.
+      if(!next.zone){
+        resumeZone=chatConnection.zone;
+        recovering ||= started;
+      }else{
+        if(next.zone!==resumeZone){recovering=false;latest.clear();}
+        resumeZone=null;
+      }
+      started=false;
+    }
     if(!changedRoom&&chatConnection.state==="online"&&next.state!=="online")chatNotice("Chat is disconnected or connecting. Your draft is kept.");
     if(!changedRoom&&chatConnection.state!=="online"&&next.state==="online"&&inlineFeedback.textContent.includes("disconnected"))chatNotice(search.value?"Connected. You can send your draft now.":"");
     if(!changedRoom&&!["online","indoors"].includes(next.state))clearPlaces();
@@ -448,7 +463,7 @@ export function createSocialUI({host,tradeAction,getPins,getOwnedPins=getPins,se
   }
   function setEnabled(value){
     const next=!!value;if(next===enabled)return;
-    if(!next){friendRows.clear();friendList.replaceChildren();previousOnline.clear();notified.clear();speech.clear();clearPlaces();revision++;close();trading.reset();self=null;peers=[];directory=[];messages=[];friends=[];latest.clear();started=false;unread=0;reports.clear();pending.clear();chatSignature=friendsSignature="";refreshBadges();search.value="";search.blur();chatRevision++;chatConnection={state:"connecting",zone:null};chatNotice("");addInput.value="";codeDisplay.value="";codeArea.open=false;selectedPeer=null;activeTab="online";refreshChatInputs();addButton.disabled=true;say("");}
+    if(!next){friendRows.clear();friendList.replaceChildren();previousOnline.clear();notified.clear();speech.clear();clearPlaces();revision++;close();trading.reset();self=null;peers=[];directory=[];messages=[];friends=[];latest.clear();started=false;recovering=false;resumeZone=null;unread=0;reports.clear();pending.clear();chatSignature=friendsSignature="";refreshBadges();search.value="";search.blur();chatRevision++;chatConnection={state:"connecting",zone:null};chatNotice("");addInput.value="";codeDisplay.value="";codeArea.open=false;selectedPeer=null;activeTab="online";refreshChatInputs();addButton.disabled=true;say("");}
     enabled=next;wrapper.hidden=!enabled;rail.hidden=!enabled;if(dock)dock.classList.toggle("vk-social-enabled",enabled);refreshChatInputs();
   }
   function setData(update={}){
@@ -463,11 +478,11 @@ export function createSocialUI({host,tradeAction,getPins,getOwnedPins=getPins,se
       if(!update.transient)trackFriends(friends);
       places=places.filter(r=>friends.some(f=>f.id===r.id&&f.status==="accepted"&&f.online));
     }
-    if(update.transient){speech.clear();started=false;latest.clear();clearPlaces();}
+    if(update.transient){speech.clear();recovering ||= started;started=false;clearPlaces();}
     if(selectedPeer&&(!peers.some(p=>p.id===selectedPeer.id)||friends.some(f=>f.id===selectedPeer.id&&f.status==="blocked"))){clearPeerFavorites();peerUnavailable=true;}
     if(Array.isArray(update.messages)){
       messages=update.messages.slice(-80);const next=new Set(messages.map(m=>m.id));
-      if(started&&mode!=="chat"&&(mode!=="trade"||trading.chat.hidden)){
+      if(!update.transient&&(started||recovering)&&mode!=="chat"&&(mode!=="trade"||trading.chat.hidden)){
         const blocked=new Set(friends.filter(f=>f.status==="blocked").map(f=>f.id));
         unread=Math.min(99,unread+messages.filter(m=>!latest.has(m.id)&&m.senderId!==self?.id&&!blocked.has(m.senderId)).length);
       }
@@ -475,7 +490,7 @@ export function createSocialUI({host,tradeAction,getPins,getOwnedPins=getPins,se
       for(const f of friends)if(f.status==="blocked")visible.delete(f.id);
       const fresh=started?messages.filter(m=>!latest.has(m.id)).map(m=>({...m,self:m.senderId===self?.id})):[];
       speech.sync(fresh,visible);
-      latest=next;started=!update.transient;
+      if(!update.transient&&!resumeZone){latest=next;started=true;recovering=false;}
     }
     trading.setData(update);
     renderTradingChat();
