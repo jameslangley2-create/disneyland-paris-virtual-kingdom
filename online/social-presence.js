@@ -4,7 +4,7 @@
 import {normalizePublicCharacter} from "./public-profile.js?v=lanyard-utility1";
 import {normalizeTrade,tradeArguments} from './trade-protocol.js?v=1';
 import {publicNickname} from './multiplayer.js?v=character-master1';
-import {normalizePeerAppearance,createPeerAvatar} from "./peer-avatar.js?v=lanyard-utility1";
+import {normalizePeerAppearance,createPeerAvatar} from "./peer-avatar.js?v=park-community2";
 import {terraceSeatAt} from "../models/caseys/terrace-layout.js?v=caseystatue1";
 import {knownRoom,inSocialRoom,maxSocialY,socialGroundY,socialAvatarScale,peerBlocksStep,freeArrival} from "./social-rooms.js?v=station-immersion1";
 import {railroadSocialHeight,railroadWorldHeight} from '../models/railroad/station-layout.js?v=station-immersion1';
@@ -57,7 +57,7 @@ export function normalizeSocialData(input,zone){
  return {self,peers,messages,friends,directory,trading,trade:trade&&!blocked.has(trade.peer.id)?trade:null,
   profileVersion:Number.isSafeInteger(input.profileVersion)&&input.profileVersion>=0?input.profileVersion:null};
 }
-export function createSocialPresence({client,user,world,roomSync=false,timeoutMs=6500,onStatus=()=>{},onPeer=()=>{},onData=()=>{},now=()=>performance.now(),rigFactory=createPeerAvatar,peerFavorites=false,compact=!!globalThis.window?.matchMedia?.('(pointer: coarse)')?.matches}={}){
+export function createSocialPresence({client,user,world,roomSync=false,timeoutMs=6500,onStatus=()=>{},onSpeech=null,onPeer=()=>{},onData=()=>{},now=()=>performance.now(),rigFactory=createPeerAvatar,peerFavorites=false,compact=!!globalThis.window?.matchMedia?.('(pointer: coarse)')?.matches}={}){
  const authorized=!!(client?.rpc&&user?.id);
  const stream=globalThis.crypto?.randomUUID?.();
  let enhanced=!!(roomSync&&stream),sequence=0,flight=null,arrival=null,tradeBusy=false,connected=false;
@@ -67,7 +67,7 @@ export function createSocialPresence({client,user,world,roomSync=false,timeoutMs
  function deliver(data){lastData=data;try{onData(data);}catch(_){}}
  function disposePeer(p){try{p.rig?.dispose();}catch(_){}p.rig=null;}
  function clearPeers(){favoriteFlight?.abort();favoriteFlight=null;nextFavoriteAt=-Infinity;for(const p of peers.values())disposePeer(p);peers.clear();}
- function clearVisible(){clearPeers();if(lastData)deliver({...lastData,trade:null,trading:false,peers:[],messages:[],directory:[],friends:lastData.friends.map(f=>({...f,online:false}))});}
+ function clearVisible(){clearPeers();if(lastData)deliver({...lastData,transient:true,trade:null,trading:false,peers:[],messages:[],directory:[],friends:lastData.friends.map(f=>({...f,online:false}))});}
  function receive(data,t){
   const seen=new Set();
   for(const raw of data.peers){seen.add(raw.id);let p=peers.get(raw.id);if(!p){p={id:raw.id,nickname:raw.nickname,look:raw.look,position:{...raw.position},target:raw.position,yaw:raw.yaw,targetYaw:raw.yaw,rig:null,lastSeen:t,waveUntil:raw.wave?t+1650:0};peers.set(p.id,p);}else{
@@ -131,6 +131,7 @@ export function createSocialPresence({client,user,world,roomSync=false,timeoutMs
    // Read back the server's complete current terms before re-enabling buttons.
    // An older heartbeat may have started before the transaction committed.
    retirePoll();nextAt=-Infinity;await schedulePoll();
+   if(r?.error?.code==='PT409'&&!destroyed&&token===generation)return {status:'paused'};
    return !destroyed&&token===generation&&!r?.error&&typeof r?.data?.status==='string'?
     {status:r.data.status}:{status:'unavailable'};
   }catch{
@@ -210,6 +211,9 @@ export function createSocialPresence({client,user,world,roomSync=false,timeoutMs
   // A failed poll must respect backoff even if the player keeps walking.
   if(connected&&moving&&t-lastSuccess>=TICK&&nextAt>t)nextAt=t;
   schedulePoll();animate(frame,t);
+  if(activeScene&&desired&&onSpeech){
+   onSpeech(activeScene,id=>id===lastData?.self?.id?frame.position:peers.get(id)?.rig?.root?.position,socialAvatarScale(desired));
+  }
  }
  // Use the locally rendered poses and the current room identity, not stale
  // server targets or guests elsewhere. The optional scene is required for the

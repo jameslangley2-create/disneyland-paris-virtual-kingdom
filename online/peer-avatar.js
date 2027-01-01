@@ -14,7 +14,11 @@ const options={
 const catalog=Object.values(clothing),styles=slot=>catalog.filter(c=>c[0]===slot);
 function choose(value,choices,fallback=choices[0]){return typeof value==="string"&&choices.includes(value)?value:fallback;}
 function garment(slot,requested,color,fallback){
- const rows=styles(slot);return rows.find(c=>c[1]===requested)||rows.find(c=>c[4]&&c[4]===color)||rows.find(c=>c[1]===fallback);
+ // A legacy red starter has a colour only. Newer costumes can share its
+ // colour, so check the explicit style first and retain the old fallback.
+ const rows=styles(slot);
+ const legacy=slot==="outfitStyle"&&color===clothing.letter[4]?clothing.letter:null;
+ return rows.find(c=>c[1]===requested)||legacy||rows.find(c=>c[4]&&c[4]===color)||rows.find(c=>c[1]===fallback);
 }
 export function normalizePeerAppearance(a={}){
  const result={};

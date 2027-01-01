@@ -20,7 +20,10 @@ const save=look=>rpc('vk_save_profile',[JSON.stringify(look),[],null]);
 const ids=['vmk-blank-pin','vmk-ring-box-blue-pin','vmk-ring-box-red-pin'];
 const catalog=()=>db.query('select id,price,sale_ends_at::text from vk_private.pin_catalog order by id').then(x=>x.rows);
 try{
- for(const f of files.filter(f=>f!==newFile))await db.exec(await readFile(new URL(f,dir),'utf8'));
+ // Recreate the actual pre-retirement database. Later migrations also
+ // replace the treasure pool and must run after the before/after checks.
+ assert(newFile);
+ for(const f of files.filter(f=>f<newFile))await db.exec(await readFile(new URL(f,dir),'utf8'));
  await impersonate(A);await save({starter:'park',name:'Legacy Collector'});await impersonate(B);await save({starter:'park',name:'New Guest'});
  await db.exec('reset role');await db.query('update vk_private.profiles set coins=1000 where user_id in ($1,$2)',[A,B]);
  await impersonate(A);for(const id of ids){const r=await rpc('vk_economy_action',['buy_pin',id]);assert.equal(r.status,'purchased');}
@@ -38,5 +41,11 @@ try{
  await impersonate(A);assert.deepEqual(await rpc('vk_get_profile'),purchased);for(const id of ids)assert.equal((await rpc('vk_economy_action',['buy_pin',id])).status,'owned');assert.deepEqual(await rpc('vk_get_profile'),purchased);
  await impersonate(B);const b=await rpc('vk_get_profile');for(const id of ids){const denied=await rpc('vk_economy_action',['buy_pin',id]);assert.equal(denied.status,'expired');assert.equal(denied.profile.coins,b.coins);assert(!denied.profile.pins.includes(id));}assert.deepEqual(await rpc('vk_get_profile'),b);const unrelated=await rpc('vk_economy_action',['buy_pin','vmk-aladdin-pin']);assert.equal(unrelated.status,'purchased');assert.equal(unrelated.profile.coins,b.coins-50);assert(unrelated.profile.pins.includes('vmk-aladdin-pin'));
  await db.exec('reset role');assert.equal((await one("select has_function_privilege('authenticated','vk_private.pirates_pin_pool(vk_private.profiles)','execute') as allowed")).allowed,false);
+ for(const f of files.filter(f=>f>newFile))await db.exec(await readFile(new URL(f,dir),'utf8'));
+ const current=(await one('select vk_private.pirates_pin_pool(p) as pins from vk_private.profiles p where user_id=$1',[B])).pins;
+ for(const id of ids){
+  assert(!current.includes(id));
+  assert.equal((await one('select vk_private.tradeable_pin($1) allowed',[id])).allowed,false);
+ }
  console.log('PASS exact 3 expirations (all rows retained), all existing profile/equipment and treasure-ledger data unchanged, no new purchases/debits, old ownership retained, exactly Blank removed from future loot, other classic purchasable, private pool ACL intact');
 }finally{await db.close();}

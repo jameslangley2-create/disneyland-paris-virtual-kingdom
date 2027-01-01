@@ -19,7 +19,7 @@ import {anniversaryDialogue} from "./models/pins/anniversary.js?v=1";
 import {mountPortal} from "./ui/portal/portal.js?v=entry-click1";
 import {createJungleCruise} from "./models/jungle-cruise/game.js?v=treasure-hunt1";
 import {buildJunglePortal,buildJungleDockRoom} from "./models/jungle-cruise/dock.js?v=roof-portals1";
-import {nearDock,dockReturn,jungleDockRoom,jungleDockSpawn,jungleRoomBlocks,jungleDockCameraRadius,nearJungleDockExit,nearJungleBoarding,drawJungleDockMap} from "./models/jungle-cruise/dock-layout.js?v=roof-portals1";
+import {nearDock,dockReturn,jungleDockRoom,jungleDockSpawn,jungleDockExit,jungleRoomBlocks,jungleDockCameraRadius,nearJungleDockExit,nearJungleBoarding,drawJungleDockMap} from "./models/jungle-cruise/dock-layout.js?v=roof-portals1";
 import {buildStationPlaza} from "./models/admission/station-plaza.js?v=arrival2";
 import {arrivalCameraZone,arrivalCameraRadius,arrivalCameraProfile,arrivalCameraFramingLimit,easeArrivalBoom} from "./models/admission/arrival-camera.js?v=station-immersion2";
 import {prepareBespokeAssets} from "./models/bespoke/assets.js?v=station3";
@@ -55,7 +55,7 @@ import {parkBoundaryBlocks,buildParkBoundaryFences} from "./models/main-street/p
 import {buildParisCastle} from "./models/castle/castle.js?v=dragon-grotto1";
 import {buildFantasylandForecourt} from "./models/fantasyland/forecourt.js?v=garden-rail-combined1";
 import {buildPiratesTreasureRoom,buildPiratesPortal} from "./models/pirates-treasure/room.js?v=roof-portals1";
-import {piratesRoom,piratesSpawn,piratesReturn,piratesChests,nearPiratesPortal,nearPiratesExit,piratesRoomBlocks,nearestPiratesChest,piratesCameraRadius,drawPiratesMap} from "./models/pirates-treasure/layout.js?v=roof-portals1";
+import {piratesRoom,piratesSpawn,piratesExit,piratesReturn,piratesChests,nearPiratesPortal,nearPiratesExit,piratesRoomBlocks,nearestPiratesChest,piratesCameraRadius,drawPiratesMap} from "./models/pirates-treasure/layout.js?v=roof-portals1";
 import {createPiratesTreasureUI} from "./ui/pirates-treasure.js?v=chest-reveal1";
 import {pirateHatThumb} from "./models/guest/pirate-treasure-hat-art.js?v=1";
 import {fantasylandBounds,snowWhiteBuilding,snowWhiteEntrance,snowWhiteReturn,nearSnowWhiteEntrance,fantasylandBlocks,fantasylandCameraRadius,castlePassageCameraRadius,fantasylandBuildings,fantasylandBeds,fantasylandGardenBeds,fantasylandBenches,fantasylandCarousel} from "./models/fantasyland/layout.js?v=garden-rail-combined1";
@@ -101,8 +101,8 @@ import {room as lobbyRoom,roomSpawn,lobbyReturn,lobbyEntry,lobbyBlocks,lobbyEntr
 import { finishEsplanade } from "./esplanade-materials.js?v=iosfront1";
 import {getLanyardVisible,setLanyardVisible} from "./models/guest/rigged/actor.js?v=1";
 import {createExplorer,prepareClassic} from "./avatar.js?v=lanyard-utility1";
-import {parkNews,recentParkNews,phoebeReleaseDialogue} from "./models/esplanade/park-news.js?v=approved-0055";
-import {pavilionClock,newsPoster,standards} from "./models/esplanade/details.js?v=approved-0055";
+import {parkNews,recentParkNews,phoebeReleaseDialogue} from "./models/esplanade/park-news.js?v=park-community2";
+import {pavilionClock,newsPoster,standards} from "./models/esplanade/details.js?v=park-community2";
 import {amongFlowers} from "./models/esplanade/court.js";
 import {buildAdvertisingBoards,advertisingBlocks,advertisingCameraRadius} from "./models/esplanade/advertising.js?v=roof-portals1";
 import {buildFountain,fountainRadius} from "./models/esplanade/fontaine.js?v=arrival-hotel-0051";
@@ -128,14 +128,15 @@ import {onlineConfig} from "./online/config.js?v=social-profile1";
 import {createAccountController} from "./online/account.js?v=lanyard-utility1";
 import {settleRideReceipt} from "./online/ride-reward-client.js?v=1";
 import {localGuestPreviewAllowed,canEnterPark,entryGateView} from "./online/entry-gate.js?v=1";
-import {createSocialPresence,socialZone} from "./online/social-presence.js?v=approved-0055";
+import {createSocialPresence,socialZone} from "./online/social-presence.js?v=park-community2";
 import {buildHiddenMickeyMarkers} from "./models/hidden-mickey/markers.js?v=1";
 import {createHiddenMickeyPractice} from "./models/hidden-mickey/protocol.js?v=1";
 import {createHiddenMickeyCamera} from "./ui/hidden-mickey-camera.js?v=1";
 import {roomForWorld,socialGroundY} from "./online/social-rooms.js?v=station-immersion1";
-import {createPeerAvatar,normalizePeerAppearance} from "./online/peer-avatar.js?v=lanyard-utility1";
+import {createPeerAvatar,normalizePeerAppearance} from "./online/peer-avatar.js?v=park-community2";
 import {createFireworksPortraitCache} from "./models/fireworks/portrait-cache-v6.js?v=remixed-0036";
-import {createSocialUI} from "./online/social-ui.js?v=lanyard-utility1";
+import {roomLabel,travelRule,freeMeetingPoint} from "./online/friend-travel.js?v=1";
+import {createSocialUI} from "./online/social-ui.js?v=park-community2";
 import {fetchPublicCharacter} from "./online/public-profile.js?v=lanyard-utility1";
 import {createCharacterProfile} from "./ui/character-profile.js?v=lanyard-utility1";
 import {FACE_PRESET_IDS,FACE_PRESET_LABELS,normalizeFacePreset} from "./models/guest/face-presets.js?v=1";
@@ -1531,13 +1532,17 @@ function startOnlineWorld(){
   try{
     if(!socialUI)socialUI=createSocialUI({host:el("game-shell"),
       tradeAction:(op,request)=>multiplayer?.tradeAction(op,request)??Promise.resolve({status:"unavailable"}),
-      getPins:()=>getTradeOffers(),
+      getPins:()=>getTradeOffers(),getOwnedPins:()=>state.pins,getSelfProfile:characterProfileData,joinFriend:joinParkFriend,
+      community:async(op,args)=>{
+        if(!onlineMode||!account?.client||account.session?.user?.id!==onlineUserId)return null;
+        const {data,error}=await account.client.rpc("vk_community",{p_action:op,...args});
+        return error?null:data;
+      },
       sendChat:text=>multiplayer?.sendChat(text)??Promise.resolve({status:"unavailable"}),
       friendAction:(id,action)=>multiplayer?.friendAction(id,action)??Promise.resolve({status:"unavailable"}),
       reportMessage:id=>multiplayer?.reportMessage(id)??Promise.resolve({status:"unavailable"}),
       getPeerProfile:id=>onlineMode&&account?.session?.user?.id===onlineUserId?fetchPublicCharacter(account.client,id):Promise.resolve(null),
       viewCharacter:openPublicCharacterProfile,
-      renderPin:id=>pinById(id)?pinArtwork(pinById(id),"small"):"",pinName:id=>pinById(id)?.name||id,
       toast:showToast,
       onTyping:()=>{releaseAllControls();jumpQueued=false;},
       onLeaveComposer:()=>{releaseAllControls();jumpQueued=false;if(fireworksUI?.isSocialLobby())fireworksUI.focusLobby();else if(worldControlsAvailable())canvas.focus({preventScroll:true});},
@@ -1563,6 +1568,7 @@ function startOnlineWorld(){
           }).catch(()=>{}).finally(()=>{profileRefresh=false;});
         }
       },
+      onSpeech:(...args)=>socialUI?.projectSpeech(...args),
       onPeer:peer=>{if(worldControlsAvailable()||fireworksUI?.isSocialLobby())socialUI?.showPeer(peer);}
     });
     displayAccountStatus();
@@ -3438,6 +3444,92 @@ function resetRailPose(point,origin,restoreCamera=false){
  c.inertialAlphaOffset=c.inertialBetaOffset=c.inertialRadiusOffset=0;c.getViewMatrix(true);
  coveredCamera=restoreCamera?origin.covered:null;landscapeBoom=restoreCamera?origin.landscape:null;castleVistaActive=false;castleVistaLift=0;
  releaseAllControls();jumpQueued=false;heading=null;verticalVelocity=0;
+}
+// Run the room's own exit so camera, lights, shop state and the active
+// presence scene are restored together. A busy room can refuse the exit.
+function leaveForFriend(room){
+ const exits={
+  emporium:[toggleEmporium],boutique:[toggleBoutique],storybook:[toggleStorybook],
+  "hotel-lobby":[toggleHotelLobby],"candy-palace":[toggleNewShop],"disney-co":[toggleNewShop],
+  caseys:[toggleCaseys,caseysExitGoals[0]],
+  motors:[toggleNewShop,{x:motorsRoom.x,z:10}],
+  "sir-mickeys":[toggleNewShop,{x:sirMickeysRoom.x,z:10}],
+  "small-world-imports":[toggleNewShop,{x:importsRoom.x,z:9}],
+  "castle-gallery":[()=>visitCastleRoom("outdoor"),{x:castleGalleryRoom.x,z:15.5}],
+  "castle-cavern":[()=>visitCastleRoom("outdoor"),{x:dragonCavernRoom.x,z:13}],
+  "jungle-cruise-dock":[toggleJungleDock,jungleDockExit],
+  "pirates-treasure-room":[togglePiratesRoom,piratesExit]
+ };
+ const [exit,point]=exits[room]||[];
+ if(!exit)return false;
+ const actor=world.player,previous=actor.position.clone(),yaw=actor.rotation.y;
+ if(point){actor.position.set(point.x,0,point.z);actor.rotation.y=0;}
+ exit();
+ if((room==='jungle-cruise-dock'||room==='pirates-treasure-room')&&world.castleTour?.active==='gallery'&&!world.jungleDock?.inside&&!world.pirates?.inside){
+  return visitCastleRoom('outdoor');
+ }
+ if(!indoorRoom())return true;
+ actor.position.copyFrom(previous);actor.rotation.y=yaw;return false;
+}
+// The server authorises room sharing at click time. Use the normal public
+// doors and collision checks, never the position of a remote account.
+async function joinParkFriend(place){
+ const source=multiplayer,label=roomLabel(place),rule=travelRule(place,state.gateOpened);
+ if(!label||!source||!onlineMode||!worldEntered||accountSuspended||graphicsContextLost)return;
+ if(!rule)return showToast("Enter the park through the gates before joining here.");
+ if(!worldControlsAvailable()||seated)return showToast("Stand up or finish your activity before travelling.");
+ const here=roomForWorld(world),current=source.getState(),others=current.data?.peers||[];
+ const target=others.find(p=>p.id===place.id);
+ if(current.zone===place.room&&rule.rear===!!fantasylandStreaming?.loaded){
+  if(!target)return showToast("You’re both in "+label+". Your friend may be moving.");
+  const point=freeMeetingPoint(target.position,others,({x,z})=>
+   socialZone({x,y:socialGroundY(here,x,z),z},state.gateOpened,true,here)===place.room&&
+   (here||((z < -87)===rule.rear))&&!blocksWalking(x,z));
+  if(!point)return showToast("You’re in the same room. There’s no free spot beside your friend.");
+  if(here){
+   world.player.position.set(point.x,socialGroundY(here,point.x,point.z),point.z);
+   world.player.rotation.y=point.yaw;releaseAllControls();heading=null;verticalVelocity=0;jumpQueued=false;
+  }else resetRailPose(point,railSnapshot());
+  return showToast("Joined your friend in "+label+".");
+ }
+ if(place.room==="village"&&!world.village)return showToast("The village isn’t available right now.");
+ if(here&&!leaveForFriend(here))return showToast("Finish your activity before leaving this room.");
+ const origin=railSnapshot(),wasRear=!!fantasylandStreaming?.loaded;
+ if(wasRear!==rule.rear){
+  const loaded=await fantasylandStreaming?.transitionTo(rule.rear,{via:"friend",paint:railroadPaint});
+  if(!loaded||multiplayer!==source||!onlineMode||accountSuspended||graphicsContextLost)return;
+ }
+ const outside={park:{x:0,z:10},fantasyland:{x:0,z:-92},esplanade:{x:0,z:123},village:{x:46,z:121}}[place.area];
+ if(outside){
+  const valid=({x,z})=>!blocksWalking(x,z)&&socialZone({x,y:0,z},state.gateOpened)===place.room;
+  const point=valid(outside)?outside:freeMeetingPoint(outside,[],valid);
+  if(point){resetRailPose(point,origin);return showToast("You’re in "+label+".");}
+ }else{
+  const doors={
+   "hotel-lobby":[lobbyReturn,toggleHotelLobby],emporium:[emporiumEntry,toggleEmporium],
+   caseys:[caseysReturn,toggleCaseys],storybook:[storybookStore.entry,toggleStorybook],boutique:[boutiqueReturn,toggleBoutique],
+   "pirates-treasure-room":[castleUpstairsReturn,()=>{if(visitCastleRoom('gallery')){world.player.position.set(piratesReturn.x,castleGalleryFloorY(piratesReturn.x,piratesReturn.z),piratesReturn.z);togglePiratesRoom();}}],
+   "jungle-cruise-dock":[castleUpstairsReturn,()=>{if(visitCastleRoom('gallery')){world.player.position.set(dockReturn.x,castleGalleryFloorY(dockReturn.x,dockReturn.z),dockReturn.z);toggleJungleDock();}}],
+   "castle-gallery":[castleUpstairsReturn,()=>visitCastleRoom("gallery")],
+   "castle-cavern":[dragonWestEntry,()=>visitCastleRoom("cavern")],
+   "fireworks-rooftop":[castleUpstairsReturn,()=>{
+    if(visitCastleRoom("gallery")){
+     world.player.position.set(fireworksGalleryReturn.x,0,fireworksGalleryReturn.z);openFireworks();
+    }
+   }]
+  };
+  const shops={motors:"motors","candy-palace":"candy","disney-co":"disneyCo","small-world-imports":"imports","sir-mickeys":"sirMickeys"};
+  const def=newShopDefinitions[shops[place.room]];
+  const [entry,enter]=def?[def.returnPoint,toggleNewShop]:(doors[place.room]||[]);
+  if(entry&&enter){
+   resetRailPose(entry,origin);enter();
+   if(roomForWorld(world)===place.room||fireworksUI?.isOpen())return;
+   if(indoorRoom())return showToast("Use the stairs to reach the rooftop.");
+  }
+ }
+ if(wasRear===rule.rear)resetRailPose({x:origin.position.x,y:origin.position.y,z:origin.position.z,yaw:origin.yaw},origin,true);
+ else resetRailPose({x:0,z:rule.rear?-89.8:-84.4},origin);
+ showToast("That room is unavailable. Try again later.");
 }
 if(fantasylandStreaming&&world.admission&&railroadButton){
  railroadUI=createRailroadUI({host:el("game-shell"),onBoard:(from,to)=>{void railroadJourney.start(from,to);},onCancel:()=>railroadJourney?.cancel(),onClose:()=>{releaseAllControls();jumpQueued=false;canvas.focus({preventScroll:true});}});
