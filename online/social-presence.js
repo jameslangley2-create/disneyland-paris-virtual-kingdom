@@ -57,11 +57,11 @@ export function normalizeSocialData(input,zone){
  return {self,peers,messages,friends,directory,trading,trade:trade&&!blocked.has(trade.peer.id)?trade:null,
   profileVersion:Number.isSafeInteger(input.profileVersion)&&input.profileVersion>=0?input.profileVersion:null};
 }
-export function createSocialPresence({client,user,world,roomSync=false,timeoutMs=6500,onStatus=()=>{},onSpeech=null,onPeer=()=>{},onData=()=>{},now=()=>performance.now(),rigFactory=createPeerAvatar,peerFavorites=false,compact=!!globalThis.window?.matchMedia?.('(pointer: coarse)')?.matches}={}){
+export function createSocialPresence({client,user,world,roomSync=false,timeoutMs=6500,onStatus=()=>{},onSpeech=null,onPeer=()=>{},onData=()=>{},now=()=>performance.now(),autoHeartbeat=typeof window!=="undefined",rigFactory=createPeerAvatar,peerFavorites=false,compact=!!globalThis.window?.matchMedia?.('(pointer: coarse)')?.matches}={}){
  const authorized=!!(client?.rpc&&user?.id);
  const stream=globalThis.crypto?.randomUUID?.();
  let enhanced=!!(roomSync&&stream),sequence=0,flight=null,arrival=null,tradeBusy=false,connected=false;
- let favoriteFlight=null,nextFavoriteAt=-Infinity;
+ let favoriteFlight=null,nextFavoriteAt=-Infinity,heartbeatTimer=null,lastFrameAt=-Infinity;
  const peers=new Map();let latest=null,desired=null,activeScene=null,generation=0,destroyed=false,nextAt=-Infinity,lastStatus='',lastData=null,lastSent=null,pendingWave=false,lastWave=-Infinity,lastSuccess=-Infinity,initialized=false;
  function emit(state){connected=state==='online';const status={state,zone:desired,peers:peers.size};const s=JSON.stringify(status);if(s!==lastStatus){lastStatus=s;try{onStatus(status);}catch(_){}}}
  function deliver(data){lastData=data;try{onData(data);}catch(_){}}
@@ -93,8 +93,25 @@ export function createSocialPresence({client,user,world,roomSync=false,timeoutMs
  function retirePoll(){
   const prior=flight;flight=null;prior?.abort();
  }
+ // A foreground heartbeat must not depend on the GPU delivering another
+ // animation frame. Never renew a visible room from an abandoned frame.
+ function armHeartbeat(){
+  if(!autoHeartbeat||destroyed||!authorized||!latest)return;
+  clearTimeout(heartbeatTimer);heartbeatTimer=null;
+  if(flight)return;
+  const t=now(),freshUntil=lastFrameAt+TTL;
+  if(t>=freshUntil){if(lastSent?.zone){lastSent=null;clearVisible();emit("reconnecting");}return;}
+  heartbeatTimer=setTimeout(()=>{
+   heartbeatTimer=null;
+   if(destroyed)return;
+   if(now()-lastFrameAt>=TTL){if(lastSent?.zone){lastSent=null;clearVisible();emit("reconnecting");}return;}
+   if(now()<nextAt){armHeartbeat();return;}
+   void schedulePoll();
+  },Math.max(1,Math.ceil(Math.min(nextAt,freshUntil)-t)));
+ }
  async function schedulePoll(){
   if(destroyed||!authorized||flight||!latest||now()<nextAt)return;
+  clearTimeout(heartbeatTimer);heartbeatTimer=null;
   const request=flight=new AbortController(),sent=latest,z=sent.zone;
   const args={p_zone:z,p_position:sent.position,p_yaw:sent.yaw,p_wave:pendingWave&&!!z};
   pendingWave=false;
@@ -118,7 +135,7 @@ export function createSocialPresence({client,user,world,roomSync=false,timeoutMs
    const denied=['42501','22023'].includes(err?.code);
    if(denied||now()-lastSuccess>=TTL)clearVisible();
    emit(denied?'unavailable':'reconnecting');nextAt=now()+RETRY;
-  }finally{if(flight===request)flight=null;}
+  }finally{if(flight===request){flight=null;armHeartbeat();}}
  }
  async function tradeAction(op,request){
   if(destroyed||!connected||tradeBusy||!lastData?.trading||now()-lastSuccess>=TTL)return {status:'unavailable'};
@@ -177,7 +194,7 @@ export function createSocialPresence({client,user,world,roomSync=false,timeoutMs
  }
  function update(frame={}){
   if(destroyed||!authorized)return;
-  const t=now(),zone=socialZone(frame.position,frame.gateOpened,frame.visible!==false,frame.room),position=zone?shortPosition(frame.position,zone):null;
+  const t=now();lastFrameAt=t;const zone=socialZone(frame.position,frame.gateOpened,frame.visible!==false,frame.room),position=zone?shortPosition(frame.position,zone):null;
   const z=position&&packetPosition(position,zone)?zone:null,scene=z?(frame.scene||world.scene):null;
   const moving=!!(z&&z===lastSent?.zone&&lastSent.position&&(
    Math.hypot(position.x-lastSent.position.x,position.y-lastSent.position.y,position.z-lastSent.position.z)>.1||
@@ -210,7 +227,7 @@ export function createSocialPresence({client,user,world,roomSync=false,timeoutMs
   }
   // A failed poll must respect backoff even if the player keeps walking.
   if(connected&&moving&&t-lastSuccess>=TICK&&nextAt>t)nextAt=t;
-  schedulePoll();animate(frame,t);
+  schedulePoll();if(!flight&&heartbeatTimer===null)armHeartbeat();animate(frame,t);
   if(activeScene&&desired&&onSpeech){
    onSpeech(activeScene,id=>id===lastData?.self?.id?frame.position:peers.get(id)?.rig?.root?.position,socialAvatarScale(desired));
   }
@@ -224,14 +241,14 @@ export function createSocialPresence({client,user,world,roomSync=false,timeoutMs
   for(const p of peers.values())if(p.rig&&t-p.lastSeen<=TTL&&peerBlocksStep(from,to,p.position,radius))return true;
   return false;
  }
- function wave(){const t=now();if(!desired||t-lastWave<2000)return false;lastWave=t;pendingWave=true;nextAt=Math.min(nextAt,t);return true;}
+ function wave(){const t=now();if(!desired||t-lastWave<2000)return false;lastWave=t;pendingWave=true;nextAt=Math.min(nextAt,t);armHeartbeat();return true;}
  async function action(name,args){
   if(destroyed||!initialized)return {status:'unavailable'};
-  try{const r=await rpc(name,args);if(destroyed||r?.error)return {status:'unavailable'};nextAt=-Infinity;return r?.data&&typeof r.data.status==='string'?{status:r.data.status}:{status:'unavailable'};}catch(_){return {status:'unavailable'};}
+  try{const r=await rpc(name,args);if(destroyed||r?.error)return {status:'unavailable'};nextAt=-Infinity;armHeartbeat();return r?.data&&typeof r.data.status==='string'?{status:r.data.status}:{status:'unavailable'};}catch(_){return {status:'unavailable'};}
  }
  function sendChat(text){if(typeof text!=='string'||!text.trim()||text.length>64)return Promise.resolve({status:'invalid'});if(!desired||lastSent?.zone!==desired||now()-lastSuccess>=TTL||JSON.parse(lastStatus||'{}').state!=='online')return Promise.resolve({status:'unavailable'});return action('vk_social_chat',{p_text:text.trim()});}
  function friendAction(id,op){if(!idOK(id)||!['request','accept','decline','remove','block','unblock'].includes(op))return Promise.resolve({status:'invalid'});return action('vk_social_friend',{p_player_id:id,p_action:op});}
  function reportMessage(id){if(!idOK(id))return Promise.resolve({status:'not_found'});return action('vk_social_report',{p_message_id:id});}
- function destroy({leave=false}={}){if(destroyed)return;destroyed=true;generation++;retirePoll();clearPeers();lastData=null;if(leave&&client.auth?.getSession)client.auth.getSession().then(r=>{if(r?.data?.session?.user?.id===user.id)return client.rpc('vk_social_leave',{});}).catch(()=>{});emit('offline');}
+ function destroy({leave=false}={}){if(destroyed)return;destroyed=true;generation++;clearTimeout(heartbeatTimer);heartbeatTimer=null;retirePoll();clearPeers();lastData=null;if(leave&&client.auth?.getSession)client.auth.getSession().then(r=>{if(r?.data?.session?.user?.id===user.id)return client.rpc('vk_social_leave',{});}).catch(()=>{});emit('offline');}
  return {update,blocksMove,wave,destroy,tradeAction,sendChat,friendAction,reportMessage,getState:()=>({zone:desired,peers:peers.size,data:lastData,ready:initialized})};
 }

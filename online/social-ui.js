@@ -124,7 +124,7 @@ export function createSocialUI({host,tradeAction,getPins,getOwnedPins=getPins,se
     const connectedToPark=["online","indoors"].includes(chatConnection.state);
     const stateLabel=connectedToPark?"Online":chatConnection.state==="connecting"?"Connecting…":chatConnection.state==="reconnecting"?"Reconnecting…":"Offline";
     const indicator=el("strong",connectedToPark?"vk-social-directory-online":"vk-social-directory-offline",stateLabel);
-    friendSummary.replaceChildren(indicator,el("span","",directoryCount+(directoryCount===1?" other player online":" other players online")),el("span","",connected+(connected===1?" friend online":" friends online")));
+    friendSummary.replaceChildren(indicator,el("span","",connectedToPark?directoryCount+(directoryCount===1?" other player online":" other players online"):"Player status updating"),el("span","",connectedToPark?connected+(connected===1?" friend online":" friends online"):""));
     previewStatus.textContent=chatConnection.state!=="online"?chatConnection.state==="connecting"?"Connecting…":chatConnection.state==="reconnecting"?"Reconnecting…":"Chat offline":unread?unread+" new":"Zone chat";
     preview.title="Send filtered zone chat";
   }
@@ -231,6 +231,30 @@ export function createSocialUI({host,tradeAction,getPins,getOwnedPins=getPins,se
     close();
     try{await joinFriend(place);}catch{if(token===revision)toast("Unable to travel to that room.");}
   }
+  const friendRows=new Map();
+  function stableFriendRow(friend,nearby=false,viewPeer=null){
+    const key=activeTab+":"+friend.id;
+    const place=nearby||friend.online?places.find(r=>r.id===friend.id):null;
+    const signature=JSON.stringify([friend.id,friend.nickname,friend.status,!!friend.online,nearby,place,!!viewPeer,pending.has("join"),pending.has("friend:"+friend.id)]);
+    const cached=friendRows.get(key);
+    if(cached?.signature===signature)return cached.row;
+    const row=rowFor(friend,nearby);
+    if(viewPeer)row.querySelector(".vk-social-row-actions")?.prepend(button("View","vk-social-secondary",()=>showPeer(viewPeer),"View player "+cleanName(viewPeer.nickname)));
+    friendRows.set(key,{signature,row});
+    return row;
+  }
+  function reconcileFriends(next){
+    const wanted=new Set(next);
+    for(const node of [...friendList.children])if(!wanted.has(node))node.remove();
+    let cursor=friendList.firstChild;
+    for(const node of next){
+      if(node===cursor)cursor=cursor.nextSibling;
+      else friendList.insertBefore(node,cursor);
+    }
+    // Keep only rows still present; a block, expiry or room change must
+    // remove confidential or stale UI immediately.
+    for(const [key,value] of friendRows)if(!wanted.has(value.row))friendRows.delete(key);
+  }
   function rowFor(friend,nearby=false){
     const row=el("div","vk-social-player");
     const avatar=el("div","vk-social-player-icon",cleanName(friend.nickname).trim().slice(0,1).toUpperCase()||"?");
@@ -279,7 +303,7 @@ export function createSocialUI({host,tradeAction,getPins,getOwnedPins=getPins,se
     const sig=JSON.stringify([places,self?.id,activeTab,selectedPeer,selectedProfile?.favoritePins,selectedProfile?.tradeOfferPins,selectedProfile?.board,peerLoading,peerUnavailable,peers.map(p=>p.id),directory,friends,trading.menuState(),[...pending]]);
     if(!force&&sig===friendsSignature)return;friendsSignature=sig;
     wrapper.classList.toggle("vk-show-card",mode==="card"||mode==="friends"&&!!selectedPeer);
-    const scroll=friendList.scrollTop;friendList.replaceChildren();
+    const scroll=friendList.scrollTop,next=[];
     const incoming=friends.filter(f=>f.status==="incoming"),known=new Map(friends.map(f=>[f.id,f]));
     for(const [key,b] of Object.entries(tabButtons)){b.setAttribute("aria-pressed",String(key===activeTab));b.textContent=key==="requests"&&incoming.length?"Requests ("+incoming.length+")":key[0].toUpperCase()+key.slice(1);}
     if(selectedPeer){
@@ -299,7 +323,7 @@ export function createSocialUI({host,tradeAction,getPins,getOwnedPins=getPins,se
         }
         return content;
       };
-      friendList.append(guestCard({
+      next.push(guestCard({
         name:cleanName(visibleProfile?.avatar?.name||peer.nickname),profile:visibleProfile,loading:nearby&&peerLoading,
         unavailable:!nearby||blocked||peerUnavailable,report,exit:close,
         back:openFriends,trade:nearby&&!blocked?trading.inviteButton(peer):null,
@@ -309,28 +333,28 @@ export function createSocialUI({host,tradeAction,getPins,getOwnedPins=getPins,se
       }));
     }else if(activeTab==="friends"){
       const list=friends.filter(f=>f.status==="accepted").sort((a,b)=>Number(!!b.online)-Number(!!a.online)||cleanName(a.nickname).localeCompare(cleanName(b.nickname)));
-      if(!list.length)friendList.append(empty("Your park friends","Add an online player or share your player code."));
-      else list.forEach(f=>friendList.append(rowFor(f)));
-      if(community)friendList.append(el("p","vk-social-help","Go to My card to let friends see and join your room."));
+      if(!list.length)next.push(empty("Your park friends","Add an online player or share your player code."));
+      else list.forEach(f=>next.push(stableFriendRow(f)));
+      if(community)next.push(el("p","vk-social-help","Go to My card to let friends see and join your room."));
     }else if(activeTab==="requests"){
       const outgoing=friends.filter(f=>f.status==="outgoing");
-      friendList.append(el("div","vk-social-section-label","Incoming requests"));
-      if(incoming.length)incoming.forEach(f=>friendList.append(rowFor(f)));else friendList.append(empty("No new requests","Requests from other guests will appear here."));
-      friendList.append(el("div","vk-social-section-label","Sent requests"));
-      if(outgoing.length)outgoing.forEach(f=>friendList.append(rowFor(f)));else friendList.append(empty("No pending requests","You can add any online guest."));
+      next.push(el("div","vk-social-section-label","Incoming requests"));
+      if(incoming.length)incoming.forEach(f=>next.push(stableFriendRow(f)));else next.push(empty("No new requests","Requests from other guests will appear here."));
+      next.push(el("div","vk-social-section-label","Sent requests"));
+      if(outgoing.length)outgoing.forEach(f=>next.push(stableFriendRow(f)));else next.push(empty("No pending requests","You can add any online guest."));
     }else if(activeTab==="online"){
       const list=directory.filter(p=>validCode(p.id)&&p.id!==self?.id&&known.get(p.id)?.status!=="blocked").sort((a,b)=>cleanName(a.nickname).localeCompare(cleanName(b.nickname))||a.id.localeCompare(b.id));
-      if(!list.length)friendList.append(empty("No other players online","Signed-in guests from across the park will appear here."));
+      if(!list.length)next.push(empty("No other players online","Signed-in guests from across the park will appear here."));
       else list.forEach(p=>{
-        const row=rowFor(known.get(p.id)||p,true);
-        if(getPeerProfile&&viewCharacter&&peers.some(q=>q.id===p.id)){const open=button("View","vk-social-secondary",()=>showPeer(p),"View player "+cleanName(p.nickname));row.querySelector(".vk-social-row-actions")?.prepend(open);}
-        friendList.append(row);
+        const nearbyPeer=getPeerProfile&&viewCharacter&&peers.some(q=>q.id===p.id)?p:null;
+        next.push(stableFriendRow(known.get(p.id)||p,true,nearbyPeer));
       });
     }else{
       const list=friends.filter(f=>f.status==="blocked");
-      if(!list.length)friendList.append(empty("No blocked players","Blocked players won't appear in your online list or chat."));
-      else list.forEach(f=>friendList.append(rowFor(f)));
+      if(!list.length)next.push(empty("No blocked players","Blocked players won't appear in your online list or chat."));
+      else list.forEach(f=>next.push(stableFriendRow(f)));
     }
+    reconcileFriends(next);
     codeDisplay.value=validCode(self?.id)?self.id:"Unavailable";copyBtn.disabled=!validCode(self?.id);
     friendList.scrollTop=scroll;
   }
@@ -418,7 +442,7 @@ export function createSocialUI({host,tradeAction,getPins,getOwnedPins=getPins,se
   }
   function setEnabled(value){
     const next=!!value;if(next===enabled)return;
-    if(!next){previousOnline.clear();notified.clear();speech.clear();clearPlaces();revision++;close();trading.reset();self=null;peers=[];directory=[];messages=[];friends=[];latest.clear();started=false;unread=0;reports.clear();pending.clear();chatSignature=friendsSignature="";refreshBadges();search.value="";search.blur();chatRevision++;chatConnection={state:"connecting",zone:null};chatNotice("");addInput.value="";codeDisplay.value="";codeArea.open=false;selectedPeer=null;activeTab="online";refreshChatInputs();addButton.disabled=true;say("");}
+    if(!next){friendRows.clear();friendList.replaceChildren();previousOnline.clear();notified.clear();speech.clear();clearPlaces();revision++;close();trading.reset();self=null;peers=[];directory=[];messages=[];friends=[];latest.clear();started=false;unread=0;reports.clear();pending.clear();chatSignature=friendsSignature="";refreshBadges();search.value="";search.blur();chatRevision++;chatConnection={state:"connecting",zone:null};chatNotice("");addInput.value="";codeDisplay.value="";codeArea.open=false;selectedPeer=null;activeTab="online";refreshChatInputs();addButton.disabled=true;say("");}
     enabled=next;wrapper.hidden=!enabled;rail.hidden=!enabled;if(dock)dock.classList.toggle("vk-social-enabled",enabled);refreshChatInputs();
   }
   function setData(update={}){

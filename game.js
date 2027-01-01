@@ -128,7 +128,7 @@ import {onlineConfig} from "./online/config.js?v=social-profile1";
 import {createAccountController} from "./online/account.js?v=lanyard-utility1";
 import {settleRideReceipt} from "./online/ride-reward-client.js?v=1";
 import {localGuestPreviewAllowed,canEnterPark,entryGateView} from "./online/entry-gate.js?v=1";
-import {createSocialPresence,socialZone} from "./online/social-presence.js?v=park-community2";
+import {createSocialPresence,socialZone} from "./online/social-presence.js?v=park-community3";
 import {buildHiddenMickeyMarkers} from "./models/hidden-mickey/markers.js?v=1";
 import {createHiddenMickeyPractice} from "./models/hidden-mickey/protocol.js?v=1";
 import {createHiddenMickeyCamera} from "./ui/hidden-mickey-camera.js?v=1";
@@ -136,7 +136,7 @@ import {roomForWorld,socialGroundY} from "./online/social-rooms.js?v=station-imm
 import {createPeerAvatar,normalizePeerAppearance} from "./online/peer-avatar.js?v=park-community2";
 import {createFireworksPortraitCache} from "./models/fireworks/portrait-cache-v6.js?v=remixed-0036";
 import {roomLabel,travelRule,freeMeetingPoint} from "./online/friend-travel.js?v=1";
-import {createSocialUI} from "./online/social-ui.js?v=park-community2";
+import {createSocialUI} from "./online/social-ui.js?v=park-community3";
 import {fetchPublicCharacter} from "./online/public-profile.js?v=lanyard-utility1";
 import {createCharacterProfile} from "./ui/character-profile.js?v=lanyard-utility1";
 import {FACE_PRESET_IDS,FACE_PRESET_LABELS,normalizeFacePreset} from "./models/guest/face-presets.js?v=1";
@@ -3722,7 +3722,7 @@ function syncWorldSocial(dt,renderLobby=true){
  if(seated?.bench.terrace&&terraceSeatLoser(multiplayer.getState().data?.peers,seated.bench,multiplayer.getState().data?.self?.id)){if(standUp())showToast("This chair is taken. Try another seat.");}
 }
 const gravity=-24,jumpImpulse=9;
-let lastMapPaint=-Infinity;
+let lastMapPaint=-Infinity,nextSocialRenderAt=0;
 engine.runRenderLoop(()=>{
   // The illustrated title and account form fully cover the 3D scene. Do not
   // burn mobile GPU time rendering the hidden park while signing in.
@@ -4086,7 +4086,18 @@ engine.runRenderLoop(()=>{
   // Keep all DOM, multiplayer, controls and audio updates running, but avoid
   // rasterising the full outdoor scene behind the covered preparatory phase.
   const coveredRidePreparation=!!snowWhiteSession?.prepareAbort&&snowWhiteSession.phase==="starting"&&!castleLoading.classList.contains("hidden")&&el("game-shell").classList.contains("zone-loading")&&(safeGraphics()||!!window.matchMedia?.("(pointer: coarse)")?.matches||engine.getCaps().maxTextureSize<2048);
-  if(!coveredRidePreparation)world.scene.render();
+  // The park stays visible behind social panels, but allow the browser
+  // enough time between expensive 3D draws to process RPCs and DOM input.
+  // Normal walking, rides and graphics preferences are unchanged.
+  const socialOpen=!!socialUI?.isOpen();
+  if(!coveredRidePreparation&&(!socialOpen||performance.now()>=nextSocialRenderAt)){
+    const renderStart=performance.now();
+    world.scene.render();
+    if(socialOpen){
+      const finished=performance.now();
+      nextSocialRenderAt=finished+Math.max(65,Math.min(1200,finished-renderStart));
+    }else nextSocialRenderAt=0;
+  }
 });
 engine.onContextLostObservable?.add(()=>{railroadJourney?.cancel();hiddenMickey?.close({restoreFocus:false});graphicsRecovered=true;graphicsContextLost=true;if(el("loading")?.dataset.phase==="entry")hideEntryLoading();graphicsContextLossEpoch++;try{sessionStorage.setItem("vk-webgl-recovered","1");}catch(_){}releaseAllControls();});
 engine.onContextRestoredObservable?.add(()=>{graphicsRecovered=true;graphicsContextLost=false;world.scene.metadata={...(world.scene.metadata||{}),vkLowMemory:true};if(BABYLON.MaterialFlags)BABYLON.MaterialFlags.BumpTextureEnabled=false;setResolution();world.scene.shadowsEnabled=false;world.scene.markAllMaterialsAsDirty?.(BABYLON.Material.AllDirtyFlag);showToast("Graphics recovered in compatibility mode.");});
