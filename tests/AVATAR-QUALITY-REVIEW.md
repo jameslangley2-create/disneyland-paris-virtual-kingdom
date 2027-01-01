@@ -1,0 +1,20 @@
+# Character quality review — private checkpoint
+
+Base: exact approved Build 0050 `b02fa010b76ed64df19188a8004a1a4b74a786d1`. This is review/staging only. No production account, database, Pages deployment, or migration has been touched.
+
+The user-approved creator changes are complete: one Appearance flow for creation, Select Face with six complete authored presets, eye colour and facial hair retained, and Appearance/Wardrobe tabs when editing. Six deprecated independent selectors are absent. Stable IDs and all stored legacy cosmetics survive a no-op edit/save; only an explicit different Face selection applies that complete preset. Wallets, wardrobe ownership, profile IDs, lanyards and colours remain unchanged.
+
+Original revised head, iris/eyelid/brow, hair, body, cloth, hand and lighting materials are implemented in the real Babylon rig; seven hairstyle sculpts re-baked in Blender at compact and desktop LODs. Mobile pigment maps are quarter-size; optional lower-hair GPU bend fixes the upper bind and all hat anchors, and mesh disposal releases both hair and smile morph managers. Actual close render diagnosed a byte-channel pigment overflow and corrected it before final captures (zero cyan anomaly pixels across six same-neutral face regions).
+
+## Verified private QA
+
+- `tests/avatar-portrait.mjs`: 96 body/face/skin looks, 210 hat/long-hair fits, 1,416 actual movement/head-neck poses, 14 baked LODs, deterministic sculpts, fixed hairline, bounded morphs and pigment saturation. Maximum ordinary active triangles 93,468 compact / 100,668 desktop.
+- `tests/portrait-baked-assets.mjs`: all 14 original assets, compact-only load, bounded triangle counts, finite mesh data and old-browser fallback. `tests/portrait-legacy-hair.mjs`, `tests/portrait-phoebe.mjs`, `tests/cartoon-avatar.mjs` passed.
+- `tests/meet-neck-seams.mjs`: 4,032 actual neck/collar mesh overlaps. Champion/Pirate hats, original Sorcerer fleece and 160 premium wardrobe pose combinations passed; old prices and owned-only rules preserved.
+- `models/guest/verify.mjs`: 576 real look, rig, kit, movement and resource cases. `tests/peer-avatar.mjs`: actual detailed/simple peers, wardrobe changes, appearance allowlist, scene resource counts including morph managers. The outdated fixture expecting `letter` for a colour used by the already-approved Sorcerer tunic failed identically on live0050; corrected test expectation, not runtime catalogue.
+- Real local SQL `tests/avatar-face-presets-db.mjs`: six canonical IDs, legacy and ownership retention, safe public appearance. No new schema change.
+- Actual local game creator browser: all six distinct diverse looks, six identical-neutral face variants on mobile; full body, profile and retained options. Exact matching old/new viewport and camera screenshots, 390×844 mobile and 1280×860 desktop Chromium. Synthetic local guest only, no external service writes.
+- Actual real park entry and default/Sorcerer outfit, front/side/rear/wave/walk/run inspections in exact live and isolated candidate: both passed with real scene, unchanged wallet and accepted premium geometry.
+- Actual local authenticated browser `tests/face-preset-auth-browser.cjs`: old nondefault legacy details retained after no-op edit/save, complete new Face applied atomically, actual SQL save/reload, coins and ownership unchanged, long curls and existing approved Sorcerer hat/open tiara fit, all requested viewport screenshots. Two transient software-WebGL insufficient-buffer warnings occurred when switching hairstyles; no page errors or missing visible outfit/face geometry. Deeper premium sculpt follow-up investigates/stabilizes hair morph attributes; this candidate remains preserved as a fallback.
+
+Actual mobile Chromium emulates an iPhone viewport/UA, not physical Safari. Screenshot evidence is real game pixels, not an illustration or generated model mockup. Brandon Cullum's publicly shown Walkable Worlds experience is a desktop-first person park; it does not offer a like-for-like guest creator or adjustable avatar benchmark. This remains the Virtual Kingdom's stylized cartoon rig, not a claim of photoreal or equivalent avatar quality.
