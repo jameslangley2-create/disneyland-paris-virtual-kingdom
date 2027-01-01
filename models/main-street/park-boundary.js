@@ -4,9 +4,8 @@
 // Keep the arrival/hotel forecourt untouched and allow isolated rooms to
 // use their own layout colliders (the caller checks indoor state first).
 import {street} from './street-ground.js?v=2';
-import {arcadeLimits} from './arcade-layout.js?v=1';
+import {arcadeLimits,arcadeClosure,arcadePublicHalfWidth} from './arcade-layout.js?v=arcade-edge-0054';
 import {station,hotel,stationPlazaEdge,stationPlazaHalfWidth} from '../fantasia-gardens/layout.js?v=arrival2';
-import {cityHall} from '../town-square/layout.js?v=1';
 import {onDragonWestPath} from '../castle/ground-layout.js?v=hall1';
 import {castlePassage,fantasylandBlocks} from '../fantasyland/layout.js?v=wide2';
 const BODY=.34;
@@ -18,10 +17,10 @@ export function parkBoundaryBlocks(x,z,pad=BODY,fantasylandOpen=false){
  // width. The corridor on the park side narrows to the station portal.
  if(z>=hotel.backZ-pad)return false;
  if(z>station.z+station.halfD)return u>stationPlazaHalfWidth(z)-pad;
- // Allow town square side entrances, City Hall and the arcade approaches.
- if(z>=arcadeLimits.zStart)return u>Math.max(cityHall.x+cityHall.halfW,arcadeLimits.outer)-pad;
- // The two covered arcades are the outermost traversable Main Street route.
- if(z>=arcadeLimits.zEnd)return u>arcadeLimits.outer-pad;
+ // A continuous public edge follows both arcade walls, their tiled aprons
+ // and the Town Square approaches, rather than opening a rear service strip.
+ const arcadeWidth=arcadePublicHalfWidth(z);
+ if(arcadeWidth!==null)return u>arcadeWidth-pad;
  // Open Central Plaza extends slightly farther than the arcades.
  if(z>=street.plazaZ-street.plazaHalfD+pad)return u>street.plazaHalfW-pad;
  // Only the paved castle approach extends beyond the plaza. The castle's
@@ -37,8 +36,8 @@ export function parkBoundaryBlocks(x,z,pad=BODY,fantasylandOpen=false){
 // visible rails. No additional obstacles beyond the shared boundary above.
 export function buildParkBoundaryFences(scene,shadows,castlePlaza=false){
  const B=BABYLON,M=B.MeshBuilder,V=B.Vector3,root=new B.TransformNode('park-development-perimeter',scene);
- const mats={},parts={};for(const [key,hex] of Object.entries({iron:'#285149',stone:'#d3c0a4',gold:'#bfa66d'})){
-  const m=mats[key]=new B.StandardMaterial('park-perimeter-'+key,scene);m.diffuseColor=B.Color3.FromHexString(hex);m.specularColor.set(.14,.14,.14);parts[key]=[];
+ const mats={},parts={};for(const [key,hex] of Object.entries({iron:'#285149',stone:'#d3c0a4',gold:'#bfa66d',hedge:'#355b3c',hedgeLight:'#477344'})){
+  const m=mats[key]=new B.StandardMaterial('park-perimeter-'+key,scene);m.diffuseColor=B.Color3.FromHexString(hex);m.specularColor.setAll(key.startsWith("hedge")?.035:.14);parts[key]=[];
  }
  function put(m,key,x,y,z){m.position.set(x,y,z);m.material=mats[key];m.parent=root;m.isPickable=false;parts[key].push(m);return m;}
  function box(n,key,x,y,z,w,h,d,yaw=0){const m=put(M.CreateBox(n,{width:w,height:h,depth:d},scene),key,x,y,z);m.rotation.y=yaw;return m;}
@@ -46,7 +45,22 @@ export function buildParkBoundaryFences(scene,shadows,castlePlaza=false){
  const end=castlePlaza?-66.15:street.plazaZ-street.plazaHalfD;
  const lines=[];for(const side of [-1,1]){
   for(let i=1;i<stationPlazaEdge.length;i++){const a=stationPlazaEdge[i-1],b=stationPlazaEdge[i];lines.push([[side*a.w,a.z+.02],[side*b.w,b.z-.02]]);}
-  lines.push([[side*street.plazaHalfW,street.plazaZ+street.plazaHalfD-.15],[side*street.plazaHalfW,end]]);
+  // Join the existing arcade outer wall to the solid adjacent Town Square
+  // building, leaving the center of both real portal mouths unobstructed.
+  const northEnd=arcadeClosure.northRailEnd[String(side)];
+  lines.push([[side*arcadeLimits.outer,arcadeLimits.zStart-.05],[side*arcadeLimits.outer,northEnd+.05]]);
+  lines.push([[side*arcadeLimits.outer,arcadeLimits.zEnd+.025],[side*street.plazaHalfW,arcadeClosure.southApronZ]]);
+  lines.push([[side*street.plazaHalfW,arcadeClosure.southApronZ],[side*street.plazaHalfW,end]]);
+  // Low clipped garden hedge behind the rail screens the undeveloped strip
+  // without placing foliage inside the portal, footpath or its camera.
+  const length=northEnd-arcadeLimits.zStart, hx=side*(arcadeLimits.outer+.64);
+  box('arcade-heritage-hedge-base','hedge',hx,.89,(northEnd+arcadeLimits.zStart)*.5,1.02,1.68,length);
+  const hedgeCount=Math.ceil(length/.68),hedgeStep=length/hedgeCount;
+  for(let j=0;j<hedgeCount;j++){
+   const along=(j+.5)*hedgeStep,z=arcadeLimits.zStart+along;
+   const m=put(M.CreateSphere('arcade-clipped-hedge-crown',{diameter:1,segments:6},scene),j%3===0?'hedgeLight':'hedge',hx,1.73,z);
+   m.scaling.set(1.10,.52+(j%2)*.08,Math.min(.86,hedgeStep*.98));
+  }
   if(!castlePlaza)lines.push([[side*10,end],[side*street.plazaHalfW,end]]);
  }
  for(const [a,b] of lines){const dx=b[0]-a[0],dz=b[1]-a[1],len=Math.hypot(dx,dz),yaw=Math.atan2(dx,dz),n=Math.ceil(len/2.1);
@@ -56,5 +70,5 @@ export function buildParkBoundaryFences(scene,shadows,castlePlaza=false){
   for(let i=1;i<Math.ceil(len/.28);i++){const f=i/Math.ceil(len/.28),x=a[0]+dx*f,z=a[1]+dz*f;rod('boundary-picket','iron',[x,.38,z],[x,1.07,z],.016);}
  }
  for(const [key,meshes] of Object.entries(parts)){const m=B.Mesh.MergeMeshes(meshes,true,true);if(!m)continue;m.name='park-perimeter-'+key+'-batch';m.parent=root;m.isPickable=false;m.receiveShadows=true;}
- root.metadata={authored:true,temporaryParkEdges:lines.length};return root;
+ root.metadata={authored:true,temporaryParkEdges:lines.length,arcadeApproachClosure:true};return root;
 }

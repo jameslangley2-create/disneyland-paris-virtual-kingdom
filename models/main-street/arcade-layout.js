@@ -1,8 +1,90 @@
 // Paris covered passages run behind Main Street's shop rows. Visitors
 // approach the castle facing -z: their left (+x) is west / Liberty.
 import {boxBlocks,circleBlocks} from '../../park-collision.js?v=2';
+import {station} from '../fantasia-gardens/layout.js?v=arrival2';
+import {cityHall} from '../town-square/layout.js?v=1';
+import {storybookStore,transportationCompany} from '../town-square/streetscape.js?v=arcade-boundary-0051a';
 export const arcadeLimits={x:27.5,halfW:4.3,inner:23.2,outer:31.8,zStart:12,zEnd:-49,crossMin:-20,crossMax:-14};
 const A=arcadeLimits;
+const northCameraFacades=Object.freeze([storybookStore,transportationCompany,cityHall]);
+// The arcade walls stop at their portal planes, but the public edge must not
+// suddenly widen into the unmodelled service strip behind them. The north
+// rail runs to the existing solid Town Square facades. At the south the
+// 2.7m tiled apron blends into the existing 32m Central Plaza perimeter.
+export const arcadeClosure=Object.freeze({
+ northZ:station.z+station.halfD,
+ northRailEnd:Object.freeze({'1':storybookStore.z-storybookStore.halfD,'-1':transportationCompany.z-transportationCompany.halfD}),
+ southApronZ:A.zEnd-2.7, southPlazaZ:-66.15, plazaOuter:32
+});
+export function arcadePublicHalfWidth(z){
+ if(!Number.isFinite(z)||z>arcadeClosure.northZ||z<arcadeClosure.southPlazaZ)return null;
+ if(z>=A.zEnd)return A.outer;
+ if(z>=arcadeClosure.southApronZ)return A.outer+(arcadeClosure.plazaOuter-A.outer)*(A.zEnd-z)/(A.zEnd-arcadeClosure.southApronZ);
+ return arcadeClosure.plazaOuter;
+}
+export function arcadeBackstage(x,z,pad=.34){
+ const w=arcadePublicHalfWidth(z);
+ return Number.isFinite(x)&&w!==null&&Math.abs(x)>w-pad+1e-6;
+}
+// Return only a confirmed, public collision-free point. The center of the
+// arcade is open, but its north approaches meet occupied Town Square shops
+// and the south approach meets Casey's furniture, so check actual colliders
+// with several nearby candidates before using the central street.
+export function arcadeSafeReturn(x,z,blocked){
+ if(!arcadeBackstage(x,z)||typeof blocked!=='function')return null;
+ const side=x<0?-1:1, clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+ const candidates=[
+  {x:side*A.x,z:clamp(z,A.zEnd+.8,A.zStart-.8)},
+  {x:side*A.x,z:A.zStart+1.35},{x:side*A.x,z:A.zEnd-.9},
+  {x:side*22,z:clamp(z,13.2,31.5)},
+  {x:side*21,z:A.zEnd-1.3},{x:side*19,z:-17},
+  {x:side*8,z:clamp(z,A.zEnd-1,A.zStart+6)},
+  {x:0,z:-17}
+ ];
+ candidates.sort((a,b)=>Math.hypot(a.x-x,a.z-z)-Math.hypot(b.x-x,b.z-z));
+ return candidates.find(p=>!arcadeBackstage(p.x,p.z)&&!blocked(p.x,p.z))??null;
+}
+// Bound the actual orbit-camera eye, not just the avatar's center. The
+// radius is measured on the camera boom; beta determines horizontal travel.
+// Sample the shared, piecewise-straight public edge to handle diagonal rays
+// entering through either end of an arcade, or from an adjacent public area.
+function edgeRayRadius(x,z,alpha,beta,desired){
+ const dx=Math.cos(alpha)*Math.sin(beta),dz=Math.sin(alpha)*Math.sin(beta);
+ // North arcade aprons adjoin two tall solid facades. A legal camera must
+ // not pass through those backs when a guest stands at the end portal.
+ const nearNorth=Math.abs(x)>=A.inner-.8&&z>=A.zStart-2.7&&z<=arcadeClosure.northZ;
+ // Skip promptly for the vast majority of the park, keeping the per-frame
+ // work limited to a camera which can actually cross the arcade perimeter.
+ if(z+Math.abs(dz)*desired<arcadeClosure.southPlazaZ||z-Math.abs(dz)*desired>arcadeClosure.northZ||
+    (!nearNorth&&Math.abs(x)+Math.abs(dx)*desired<=A.outer-.16))return desired;
+ const forbidden=t=>{
+  const xx=x+dx*t,zz=z+dz*t,w=arcadePublicHalfWidth(zz);
+  return (w!==null&&Math.abs(xx)>w-.16)||
+   (nearNorth&&(northCameraFacades.some(b=>boxBlocks(b,xx,zz,.12))||arcadeWalls.some(b=>boxBlocks(b,xx,zz,.08))));
+ };
+ if(forbidden(0))return Math.min(desired,.12);
+ // This is a camera-only test: no allocation, no scene picks, and at most
+ // 101 sample points for the normal 20m boom.
+ let prior=0;
+ for(let t=Math.min(.20,desired);t<=desired+1e-7; t=Math.min(desired,t+.20)){
+  if(forbidden(t)){let lo=prior,hi=t;for(let i=0;i<7;i++){const m=(lo+hi)*.5;if(forbidden(m))hi=m;else lo=m;}return Math.max(.12,Math.min(desired,lo-.07));}
+  if(t>=desired-1e-7)break;
+  prior=t;
+ }
+ return desired;
+}
+export function arcadeEdgeCameraRadius(x,z,alpha,beta,desired=20,alphaMotion=0,betaMotion=0){
+ if(![x,z,alpha,beta,desired].every(Number.isFinite)||desired<=0)return desired;
+ let r=edgeRayRadius(x,z,alpha,beta,desired);
+ // Babylon applies its inertial drag on the subsequent render. Test the
+ // next angle as well (both directions support inverted/handed controls).
+ if(Math.abs(alphaMotion)+Math.abs(betaMotion)>1e-5)for(const sign of [-1,1]){
+  const b=Math.max(.1,Math.min(Math.PI-.1,beta+sign*betaMotion));
+  r=Math.min(r,edgeRayRadius(x,z,alpha+sign*alphaMotion,b,r));
+ }
+ return r;
+}
+
 export const arcadeMap=[
  {id:'liberty-arcade',name:'Liberty Arcade',theme:'France & America',x:A.x,z:(A.zStart+A.zEnd)/2,zStart:A.zStart,zEnd:A.zEnd,halfW:A.halfW,halfD:(A.zStart-A.zEnd)/2,cross:{zMin:A.crossMin,zMax:A.crossMax}},
  {id:'discovery-arcade',name:'Discovery Arcade',theme:'The Golden Age of Invention',x:-A.x,z:(A.zStart+A.zEnd)/2,zStart:A.zStart,zEnd:A.zEnd,halfW:A.halfW,halfD:(A.zStart-A.zEnd)/2,cross:{zMin:A.crossMin,zMax:A.crossMax}}

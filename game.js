@@ -51,7 +51,7 @@ import {castleExteriorReturn,castleTourAction} from "./models/castle/tour-naviga
 import {parkMapBounds,parkMapProjection,mapZoneName,mapHeadingVector} from "./models/park-map.js?v=arrival2";
 import {grantCharacterMaster,characterMasterJournal} from "./models/character-master/quest.js?v=1";
 import {clothing,kits,owned,equip,buyClothing,slots} from "./wardrobe.js?v=outfit-knight-0049";
-import {parkBoundaryBlocks,buildParkBoundaryFences} from "./models/main-street/park-boundary.js?v=arrival2";
+import {parkBoundaryBlocks,buildParkBoundaryFences} from "./models/main-street/park-boundary.js?v=arcade-edge-0054";
 import {buildParisCastle} from "./models/castle/castle.js?v=dragon-grotto1";
 import {buildFantasylandForecourt} from "./models/fantasyland/forecourt.js?v=paris-amber1";
 import {buildPiratesTreasureRoom,buildPiratesPortal} from "./models/pirates-treasure/room.js?v=roof-portals1";
@@ -99,8 +99,8 @@ import {room as lobbyRoom,roomSpawn,lobbyReturn,lobbyEntry,lobbyBlocks,lobbyEntr
 import { finishEsplanade } from "./esplanade-materials.js?v=iosfront1";
 import {getLanyardVisible,setLanyardVisible} from "./models/guest/rigged/actor.js?v=1";
 import {createExplorer,prepareClassic} from "./avatar.js?v=arrival-hotel-0051";
-import {parkNews,recentParkNews,phoebeReleaseDialogue} from "./models/esplanade/park-news.js?v=roof-portals1";
-import {pavilionClock,newsPoster,standards} from "./models/esplanade/details.js?v=roof-portals1";
+import {parkNews,recentParkNews,phoebeReleaseDialogue} from "./models/esplanade/park-news.js?v=arcade-edge-0054";
+import {pavilionClock,newsPoster,standards} from "./models/esplanade/details.js?v=arcade-edge-0054";
 import {amongFlowers} from "./models/esplanade/court.js";
 import {buildAdvertisingBoards,advertisingBlocks,advertisingCameraRadius} from "./models/esplanade/advertising.js?v=roof-portals1";
 import {buildFountain,fountainRadius} from "./models/esplanade/fontaine.js?v=arrival-hotel-0051";
@@ -113,7 +113,7 @@ import {street,buildMainStreetGround,streetGroundBlocks} from "./models/main-str
 import {mainStreetBuildings,mainStreetFacadeBlocks} from "./models/main-street/facade-layout.js?v=1";
 import {buildMainStreetFacades} from "./models/main-street/facades.js?v=caseyssign2";
 import {buildMainStreetArcades} from "./models/main-street/arcades.js?v=discovery-marquees1";
-import {arcadeBlocks,arcadeAt,arcadeMap,arcadeCameraRadius} from "./models/main-street/arcade-layout.js?v=2";
+import {arcadeBlocks,arcadeAt,arcadeMap,arcadeCameraRadius,arcadeBackstage,arcadeSafeReturn,arcadeEdgeCameraRadius} from "./models/main-street/arcade-layout.js?v=arcade-edge-0054";
 import {hotelPin,hotelReceptionist,purchaseHotelPin} from "./models/hotel-lobby/reception.js?v=1";
 import {buildCaseysRoom} from "./models/caseys/room.js?v=photoref1";
 import {buildCaseysTerrace} from "./models/caseys/terrace.js?v=caseyshero1";
@@ -3621,7 +3621,19 @@ engine.runRenderLoop(()=>{
   const forwardInput=(keys.has("w")?1:0)-(keys.has("s")?1:0)+state.moveZ;
   const sideInput=(keys.has("d")?1:0)-(keys.has("a")?1:0)+state.moveX;
   const inputLength=Math.hypot(forwardInput,sideInput);
-  const canMove=worldControlsAvailable();
+  let canMove=worldControlsAvailable();
+  // A pre-fix position or an invalid outdoor arrival must not strand a guest
+  // behind a facade. Restore only a collision-checked public point within
+  // the same arcade district; never alter account or room state.
+  if(canMove&&world.arcades&&state.gateOpened&&!indoorRoom()&&arcadeBackstage(world.player.position.x,world.player.position.z)){
+    const pos=arcadeSafeReturn(world.player.position.x,world.player.position.z,blocksWalking);
+    if(pos){
+      releaseAllControls();jumpQueued=false;heading=null;verticalVelocity=0;seated=null;canMove=false;
+      world.player.position.set(pos.x,0,pos.z);world.camera.target.set(pos.x,1.5,pos.z);
+      world.camera.inertialAlphaOffset=world.camera.inertialBetaOffset=world.camera.inertialRadiusOffset=0;
+      showToast("Returned to the public arcade walkway.");
+    }
+  }
   if(canMove&&seated&&(inputLength>.04||jumpQueued))standUp();
   const startX=world.player.position.x,startZ=world.player.position.z;
   const oldFloor=galleryPortalReady()?castleGalleryFloorY(startX,startZ):0;
@@ -3755,7 +3767,7 @@ engine.runRenderLoop(()=>{
     // the avatar footprint alone; restore the preferred outdoor zoom when
     // the player leaves specialized camera bounds.
     const c=world.camera,westernCamera=world.castleGroundFloor&&!indoorRoom()&&onDragonWestPath(p.x,p.z),passageCamera=world.fantasyland&&!indoorRoom()&&!westernCamera&&Math.abs(p.x)<6.25&&p.z<=-68.45&&p.z>=-92,forecourtCamera=world.fantasyland&&!indoorRoom()&&p.z< -91,arcade=world.arcades&&!indoorRoom()?arcadeAt(p.x,p.z):null,gardenCamera=world.hasFantasia&&!indoorRoom()&&p.z>56.6&&p.z<85,villageCamera=world.village&&!indoorRoom()&&p.x>39.45,arrivalCamera=!!world.admission&&!indoorRoom()&&arrivalCameraZone(p.x,p.z),advertisingCamera=!!world.advertising&&!indoorRoom()&&p.z>119&&advertisingCameraRadius(p.x,p.z,c.alpha,c.beta,20)<20,terraceCamera=!indoorRoom()&&((!!world.caseysTerrace&&Math.abs(p.x-terraceBounds.x)<terraceBounds.halfW+.5&&Math.abs(p.z-terraceBounds.z)<terraceBounds.halfD+.5)||(!!meetGreets&&Math.abs(p.x-meetGazebo.x)<meetGazebo.halfW+.5&&Math.abs(p.z-meetGazebo.z)<meetGazebo.halfD+.5)),covered=!indoorRoom()&&(terraceCamera||westernCamera||passageCamera||forecourtCamera||villageCamera||gardenCamera||arcade||arrivalCamera||advertisingCamera);
-    if(landscapeBoom&&(covered||indoorRoom())){c.lowerRadiusLimit=landscapeBoom.lower;c.radius=landscapeBoom.desired;landscapeBoom=null;}
+    if(landscapeBoom&&(covered||indoorRoom())){c.lowerRadiusLimit=landscapeBoom.lower;if(landscapeBoom.upper!==undefined)c.upperRadiusLimit=landscapeBoom.upper;c.radius=landscapeBoom.desired;landscapeBoom=null;}
     if(world.jungleDock?.inside){
       const room=world.jungleDock;
       if(Math.abs(c.radius-room.lastCameraRadius)>.08)room.desiredRadius=Math.max(.8,Math.min(12,c.radius));
@@ -3786,7 +3798,7 @@ engine.runRenderLoop(()=>{
       }else if(terraceCamera){
         if(coveredCamera.terraceDesired===undefined)coveredCamera.terraceDesired=Math.min(4.65,coveredCamera.radius);
         else if(coveredCamera.terraceLast!==undefined&&Math.abs(c.radius-coveredCamera.terraceLast)>.08)coveredCamera.terraceDesired=Math.max(1.4,Math.min(4.65,c.radius));
-        c.lowerBetaLimit=1.20;c.beta=Math.max(1.20,c.beta);c.lowerRadiusLimit=1.4;c.upperRadiusLimit=4.65;c.radius=Math.min(coveredCamera.terraceDesired,4.65);coveredCamera.terraceLast=c.radius;
+        c.lowerBetaLimit=1.20;c.beta=Math.max(1.20,c.beta);const upper=world.arcades?arcadeEdgeCameraRadius(p.x,p.z,c.alpha,c.beta,4.65,c.inertialAlphaOffset,c.inertialBetaOffset):4.65;c.lowerRadiusLimit=Math.min(1.4,upper);c.upperRadiusLimit=upper;c.radius=Math.min(coveredCamera.terraceDesired,upper);coveredCamera.terraceLast=c.radius;
       }else if(westernCamera){
         const upper=westPathCameraRadius(p.x,p.z,c.alpha,c.beta,7);c.lowerRadiusLimit=Math.min(1.5,upper);c.upperRadiusLimit=upper;c.lowerBetaLimit=.90;c.radius=Math.min(coveredCamera.radius,upper);
       }else if(passageCamera){
@@ -3829,7 +3841,7 @@ engine.runRenderLoop(()=>{
         // a swipe can turn the view without moving the player.
         if(coveredCamera.arcadeDesired===undefined)coveredCamera.arcadeDesired=Math.min(4.6,coveredCamera.radius);
         else if(Math.abs(c.radius-coveredCamera.arcadeLast)>.08)coveredCamera.arcadeDesired=Math.max(.45,Math.min(4.6,c.radius));
-        const upper=arcadeCameraRadius(p.x,p.z,c.alpha,4.6);
+        const upper=Math.min(arcadeCameraRadius(p.x,p.z,c.alpha,4.6),arcadeCameraRadius(p.x,p.z,c.alpha+c.inertialAlphaOffset,4.6),arcadeCameraRadius(p.x,p.z,c.alpha-c.inertialAlphaOffset,4.6),arcadeEdgeCameraRadius(p.x,p.z,c.alpha,Math.max(c.beta,1.28),4.6,c.inertialAlphaOffset,c.inertialBetaOffset));
         c.lowerRadiusLimit=Math.min(1.2,upper);c.upperRadiusLimit=upper;c.lowerBetaLimit=1.28;c.radius=Math.min(coveredCamera.arcadeDesired,upper);c.beta=Math.max(c.beta,1.28);coveredCamera.arcadeLast=c.radius;
       }else{
         coveredCamera.gardenLast=undefined;
@@ -3839,12 +3851,16 @@ engine.runRenderLoop(()=>{
       c.lowerRadiusLimit=coveredCamera.lower;c.upperRadiusLimit=coveredCamera.upper;c.lowerBetaLimit=coveredCamera.lowerBeta;c.radius=coveredCamera.radius;c.beta=coveredCamera.beta;coveredCamera=null;
     }
     if(!indoorRoom()&&!covered&&!interaction){
-      const available=Math.min(c.upperRadiusLimit||20,20);
+      const baseUpper=landscapeBoom?.upper??c.upperRadiusLimit,available=Math.min(baseUpper||20,20);
       if(landscapeBoom&&Math.abs(c.radius-landscapeBoom.last)>.08)landscapeBoom.desired=Math.min(available,c.radius);
-      const desired=landscapeBoom?.desired??c.radius,limit=landscapeCameraRadius(p.x,p.z,c.alpha,c.beta,Math.min(desired,available),{village:!!world.village,rear:!!fantasylandStreaming?.loaded,east:!!world.smallWorldRoom?.root});
-      if(limit<desired-.04){landscapeBoom={desired,last:limit,lower:landscapeBoom?.lower??c.lowerRadiusLimit};c.lowerRadiusLimit=Math.min(landscapeBoom.lower,limit);c.radius=limit;}
-      else if(landscapeBoom){c.radius=desired;c.lowerRadiusLimit=landscapeBoom.lower;landscapeBoom=null;}
-    }else if(landscapeBoom){c.lowerRadiusLimit=landscapeBoom.lower;landscapeBoom=null;}
+      const desired=landscapeBoom?.desired??c.radius,landscapeLimit=landscapeCameraRadius(p.x,p.z,c.alpha,c.beta,Math.min(desired,available),{village:!!world.village,rear:!!fantasylandStreaming?.loaded,east:!!world.smallWorldRoom?.root});
+      const edgeUpper=world.arcades?arcadeEdgeCameraRadius(p.x,p.z,c.alpha,c.beta,available,c.inertialAlphaOffset,c.inertialBetaOffset):available;
+      const edgeLimited=edgeUpper<available-.04,limit=Math.min(landscapeLimit,edgeUpper);
+      if(limit<desired-.04||edgeLimited){
+        landscapeBoom={desired,last:limit,lower:landscapeBoom?.lower??c.lowerRadiusLimit,upper:baseUpper};
+        c.lowerRadiusLimit=Math.min(landscapeBoom.lower,limit);c.upperRadiusLimit=edgeLimited?edgeUpper:baseUpper;c.radius=limit;
+      }else if(landscapeBoom){c.radius=desired;c.lowerRadiusLimit=landscapeBoom.lower;c.upperRadiusLimit=landscapeBoom.upper;landscapeBoom=null;}
+    }else if(landscapeBoom){c.lowerRadiusLimit=landscapeBoom.lower;if(landscapeBoom.upper!==undefined)c.upperRadiusLimit=landscapeBoom.upper;landscapeBoom=null;}
     // The 43-unit Paris silhouette needs the option to look upwards. Give
     // the aligned Main Street vista a gentle one-time framing assist while
     // keeping the player's horizontal target and subsequent drag control.
