@@ -1,4 +1,4 @@
-import {fullscreenOnEntry} from "./ui/portal/fullscreen.js";
+import {fullscreenOnEntry} from "./ui/portal/fullscreen.js?v=screen2";
 import {disneyVillageOpen,buildVillageClosure} from "./models/disney-village/closure.js?v=arrival-hotel-0051";
 import {entryStage,showEntryLoading,hideEntryLoading} from "./ui/portal/entry-loading.js?v=entry-click1";
 import {consumeEntrySession} from "./ui/portal/entry-session.js?v=entry-click1";

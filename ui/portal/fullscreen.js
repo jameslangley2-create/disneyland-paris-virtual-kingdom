@@ -1,42 +1,80 @@
-// Keep this synchronous with the entry tap. Graphics loading can outlast user activation.
 const root = document.documentElement;
 const request = root.requestFullscreen || root.webkitRequestFullscreen;
 const exit = document.exitFullscreen || document.webkitExitFullscreen;
-const mobile = matchMedia('(pointer: coarse)');
 const active = () => document.fullscreenElement || document.webkitFullscreenElement;
-const supported = request && exit && (document.fullscreenEnabled ?? document.webkitFullscreenEnabled ?? true);
+const supported = request && (document.fullscreenEnabled ?? document.webkitFullscreenEnabled ?? true);
+const mobile = () => matchMedia('(pointer: coarse)').matches ||
+  (navigator.maxTouchPoints > 0 && (navigator.userAgentData?.mobile ||
+    /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) || matchMedia('(max-width: 900px)').matches));
+const installed = () => navigator.standalone || matchMedia('(display-mode: standalone)').matches ||
+  matchMedia('(display-mode: fullscreen)').matches;
+const toggle = document.getElementById('fullscreen-toggle');
+const tools = document.getElementById('screen-tools');
+const status = document.getElementById('fullscreen-status');
+const hint = document.getElementById('screen-hint');
+const help = 'Full screen unavailable. Try opening the game in Chrome or adding it to your home screen.';
+let retry = false, timer;
 
-async function change(enter) {
-  if (!supported || Boolean(active()) === enter) return;
+function refresh() {
+  if (active()) retry = false;
+  tools.hidden = !mobile() || !!active() || installed();
+  toggle.hidden = !supported || (!!active() && !exit);
+  toggle.textContent = active() ? 'Exit full screen' : 'Enter full screen';
+  status.textContent = supported ? '' : help;
+  hint.textContent = '';
+}
+
+function explain() {
+  if (active()) return;
+  status.textContent = help;
+  hint.textContent = help;
+  clearTimeout(timer);
+  timer = setTimeout(() => { hint.textContent = ''; }, 8000);
+}
+
+// Request in the gesture handler, before loading graphics or awaiting a promise.
+// A direct in-game tap also supports browsers that only accept the no-options call.
+async function change(enter, automatic = false) {
+  if (Boolean(active()) === enter) return;
+  if (!supported) { explain(); return; }
   try {
-    if (enter) await request.call(root, {navigationUI:'hide'});
-    else await exit.call(document);
+    if (!enter) await exit.call(document);
+    else if (automatic && root.requestFullscreen) await request.call(root, {navigationUI:'hide'});
+    else await request.call(root);
+    if (active()) retry = false;
+    if (enter && !automatic && !active()) setTimeout(explain, 900);
   } catch {
-    // A browser or embedding app may deny the request. Never block entry.
-    const status = document.getElementById('fullscreen-status');
-    if (status) status.textContent = 'This browser could not switch display mode.';
+    if (!automatic) explain();
   }
 }
 
 export function fullscreenOnEntry(enabled) {
-  if (enabled && mobile.matches && !matchMedia('(display-mode: standalone)').matches &&
-      !matchMedia('(display-mode: fullscreen)').matches && !navigator.standalone) void change(true);
+  retry = !!(enabled && supported && mobile() && !installed() && !active());
+  if (retry) void change(true, true);
 }
 
-const toggle = document.getElementById('fullscreen-toggle');
-if (toggle) {
-  const refresh = () => {
-    toggle.textContent = active() ? 'Exit full screen' : 'Enter full screen';
-    document.getElementById('fullscreen-status').textContent = '';
-  };
-  if (supported) {
-    toggle.hidden = false;
-    toggle.addEventListener('click', () => change(!active()));
-    document.addEventListener('fullscreenchange', refresh);
-    document.addEventListener('webkitfullscreenchange', refresh);
-    refresh();
-  } else {
-    document.getElementById('fullscreen-auto').hidden = true;
-    document.getElementById('fullscreen-status').textContent = 'For more space, try adding the game to your home screen.';
-  }
-}
+// Only retry a missed entry once. Never take a chat, login or menu tap,
+// and never re-enter after a successful request followed by a user exit.
+document.addEventListener('pointerup', event => {
+  if (!retry || !event.isTrusted || !event.isPrimary || event.pointerType !== 'touch' ||
+      !event.target.closest?.('#renderCanvas, #touch-controls') ||
+      !document.querySelector('#splash-screen.splash-dismissed')) return;
+  retry = false;
+  if (!active() && !installed()) void change(true);
+}, true);
+document.getElementById('screen-expand').addEventListener('click', () => {
+  retry = false;
+  void change(true);
+});
+toggle.addEventListener('click', () => {
+  retry = false;
+  void change(!active());
+});
+document.getElementById('save-settings').addEventListener('click', () => {
+  if (!document.getElementById('pref-mobileFullscreen').checked) retry = false;
+});
+document.getElementById('fullscreen-auto').hidden = !supported;
+document.addEventListener('fullscreenchange', refresh);
+document.addEventListener('webkitfullscreenchange', refresh);
+window.addEventListener('pageshow', refresh);
+refresh();
