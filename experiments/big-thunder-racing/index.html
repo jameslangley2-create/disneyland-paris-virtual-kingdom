@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><title>Big Thunder Mountain · Private Racing Lab</title><link rel="stylesheet" href="./race.css"><script src="/babylon-local.js"></script></head>
+<body>
+<canvas id="world" aria-label="Big Thunder Mountain race course"></canvas>
+<div id="loading" class="load"><h1>Big Thunder Mountain</h1><p>Preparing Thunder Mesa…</p></div>
+<main id="lobby" class="lobby hidden">
+ <div class="brand"><span>VIRTUAL KINGDOM · PRIVATE PLAYTEST</span><h1>BIG THUNDER<br><em>MOUNTAIN</em></h1><div class="brand-ribbon">MINE CART RALLY</div></div>
+ <section id="join" class="board">
+  <p class="eyebrow">THE WILDEST RALLY IN THE WEST</p>
+  <p>Three laps through the red-rock island, mines and timber trestles. Race real friends in a private local room, or practise with Cast drivers.</p>
+  <label>Racer name<input id="nickname" type="text" maxlength="18" placeholder="Park Guest" value="Park Guest" autocomplete="off"></label>
+  <div class="appearance"><label>Cart colour<select id="look-colour"><option value="#385b78">Railroad blue</option><option value="#9d4738">Canyon red</option><option value="#527158">Forest green</option><option value="#ad8042">Prospector gold</option><option value="#815b7e">Twilight violet</option></select></label><label>Avatar skin<select id="look-skin"><option value="#f1c7a5">Fair</option><option value="#d6a17c">Warm</option><option value="#aa7655">Medium</option><option value="#86543b">Deep</option></select></label></div>
+  <label>Private room code<input id="room-code" type="text" maxlength="16" value="THUNDER" autocomplete="off" autocapitalize="characters"></label>
+  <button id="join-multi" class="gold">PLAY MULTIPLAYER</button>
+  <button id="join-practice" class="secondary">SOLO WITH CAST</button>
+  <div class="small">Private local prototype · No park rewards or account connection.</div>
+ </section>
+ <section id="room" class="board hidden">
+  <div class="room-title"><div><p class="eyebrow" id="room-mode">PRIVATE MULTIPLAYER</p><h2 id="room-title">THUNDER</h2></div><span id="room-count">0 / 8</span></div>
+  <div id="roster"></div>
+  <p id="room-hint" class="small">At least two real players must be ready.</p>
+  <button id="ready" class="secondary">READY</button><button id="start" class="gold">START RACE</button><button id="leave" class="quiet">Leave room</button>
+ </section>
+ <p id="lobby-message" role="status"></p>
+</main>
+<div id="race-hud" class="hidden">
+ <div class="race-top"><div class="race-position"><small>PLACE</small><strong id="position">1<sup>st</sup></strong><span id="race-count">/ 2</span></div><div class="lap-badge"><small>LAP</small><strong id="lap">1 / 3</strong><span id="section">Thunder Mesa</span></div><button id="exit-race" class="exit" aria-label="Leave race">×</button></div>
+ <div class="race-status"><div id="speed" class="speed"><strong>0</strong><small>KM/H</small></div><div id="boost" class="boost hidden">GOLDEN RAIL BOOST!</div><div id="connection" class="connection hidden">Reconnecting…</div></div>
+ <div id="countdown" class="countdown hidden">3</div>
+ <div id="touch-controls" class="touch-controls">
+  <div class="steering"><button data-control="left" aria-label="Steer left">◀</button><button data-control="right" aria-label="Steer right">▶</button></div>
+  <div class="pedals"><button data-control="brake" class="brake" aria-label="Brake">BRAKE</button><button data-control="go" class="go" aria-label="Accelerate">GO</button></div>
+ </div>
+ <div id="keyboard-hint">W / ↑ Accelerate · A/D or ←/→ Steer · S / ↓ Brake</div>
+</div>
+<section id="results" class="results hidden" aria-live="polite"><div class="board"><p class="eyebrow">THUNDER MESA · FINISH</p><h2 id="result-title">Race complete!</h2><p id="result-note"></p><div id="standings"></div><button id="rematch" class="gold">REMATCH</button><button id="result-leave" class="secondary">BACK TO LOBBY</button></div></section>
+<script type="module" src="./client.mjs"></script>
+</body></html>
