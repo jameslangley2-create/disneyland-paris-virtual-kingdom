@@ -7,23 +7,23 @@ export function normalizeFacePreset(value){return FACE_PRESET_IDS.includes(value
 const F=p=>Object.freeze({...p,jaw:Object.freeze(p.jaw)});
 export const FACE_PRESETS=Object.freeze({
  // Calm, balanced adult portrait, side-swept brow and reserved smile.
- oval:F({jaw:[.099,.187,.244,.275,.299,.323,.340],chin:-.010,chinFront:.017,cheek:.019,cheekLift:.010,cheekPlane:.007,jawDepth:.003,temple:-.003,
-   noseWidth:.057,noseLength:0,noseBridge:.040,noseTip:.068,ala:.020,noseShape:'straight',mouthWidth:.130,mouthY:-.180,smile:.014,smileAsym:.007,lip:.013,upperLip:.94,lowerLip:1.05,cupid:.006,
+ oval:F({jaw:[.093,.179,.238,.268,.296,.321,.340],chin:-.008,chinFront:.018,cheek:.023,cheekLift:.014,cheekPlane:.013,jawDepth:.005,temple:-.003,
+   noseWidth:.056,noseLength:0,noseBridge:.043,noseTip:.065,ala:.021,noseShape:'straight',mouthWidth:.126,mouthY:-.179,smile:.008,smileAsym:.003,lip:.014,upperLip:.98,lowerLip:1.07,cupid:.007,
    eyeWidth:.091,eyeOpen:.99,eyeLift:.010,eyeCentre:.145,eyeY:.045,eyeTop:.032,eyeBottom:.024,eyeCurve:.78,innerRound:.10,iris:.99,
-   brow:.028,browArch:.020,browY:.131,browSlope:-.004,browInner:.001,browTail:.005,browAsym:.004,expression:'relaxed'}),
+   brow:.026,browArch:.018,browY:.131,browSlope:-.004,browInner:.001,browTail:.005,browAsym:.004,expression:'relaxed'}),
  // Full cheeks, button nose, rounder expressive eyes and symmetric grin.
  round:F({jaw:[.113,.211,.281,.314,.331,.342,.346],chin:.027,chinFront:-.010,cheek:.034,cheekLift:-.015,cheekPlane:.014,jawDepth:.015,temple:.001,
    noseWidth:.065,noseLength:.017,noseBridge:.020,noseTip:.047,ala:.023,noseShape:'button',mouthWidth:.145,mouthY:-.165,smile:.024,smileAsym:.001,lip:.018,upperLip:1.02,lowerLip:1.12,cupid:.005,
    eyeWidth:.096,eyeOpen:1.09,eyeLift:.001,eyeCentre:.153,eyeY:.053,eyeTop:.040,eyeBottom:.030,eyeCurve:.63,innerRound:.22,iris:1.04,
    brow:.021,browArch:.034,browY:.138,browSlope:-.015,browInner:.002,browTail:.006,browAsym:.001,expression:'cheerful'}),
  // Strong trapezoid jaw, cut cheek plane and straight bold eyebrows.
- angular:F({jaw:[.122,.238,.292,.302,.312,.325,.338],chin:-.033,chinFront:.039,cheek:.012,cheekLift:.031,cheekPlane:.022,jawDepth:.019,temple:-.010,
-   noseWidth:.047,noseLength:-.017,noseBridge:.056,noseTip:.086,ala:.018,noseShape:'aquiline',mouthWidth:.119,mouthY:-.195,smile:.009,smileAsym:.010,lip:.011,upperLip:.82,lowerLip:.99,cupid:.003,
+ angular:F({jaw:[.106,.217,.276,.296,.310,.325,.338],chin:-.024,chinFront:.031,cheek:.016,cheekLift:.028,cheekPlane:.025,jawDepth:.016,temple:-.009,
+   noseWidth:.049,noseLength:-.014,noseBridge:.052,noseTip:.078,ala:.019,noseShape:'aquiline',mouthWidth:.120,mouthY:-.190,smile:.003,smileAsym:.003,lip:.012,upperLip:.88,lowerLip:1.02,cupid:.004,
    eyeWidth:.089,eyeOpen:.90,eyeLift:.015,eyeCentre:.137,eyeY:.041,eyeTop:.027,eyeBottom:.020,eyeCurve:.91,innerRound:.04,iris:.94,
-   brow:.038,browArch:.012,browY:.121,browSlope:.008,browInner:-.006,browTail:.005,browAsym:.006,expression:'confident'}),
+   brow:.035,browArch:.014,browY:.121,browSlope:.008,browInner:-.006,browTail:.005,browAsym:.006,expression:'confident'}),
  // Broad cheekbones, delicate flared nose and upturned elegant lids.
- heart:F({jaw:[.061,.144,.206,.245,.279,.320,.348],chin:-.017,chinFront:.006,cheek:.033,cheekLift:.026,cheekPlane:.014,jawDepth:-.007,temple:.008,
-   noseWidth:.046,noseLength:.018,noseBridge:.029,noseTip:.048,ala:.017,noseShape:'upturned',mouthWidth:.120,mouthY:-.172,smile:.019,smileAsym:.004,lip:.017,upperLip:.93,lowerLip:1.20,cupid:.010,
+ heart:F({jaw:[.071,.153,.211,.247,.281,.320,.348],chin:-.013,chinFront:.010,cheek:.030,cheekLift:.025,cheekPlane:.019,jawDepth:-.004,temple:.007,
+   noseWidth:.048,noseLength:.014,noseBridge:.033,noseTip:.050,ala:.018,noseShape:'upturned',mouthWidth:.119,mouthY:-.171,smile:.011,smileAsym:.003,lip:.017,upperLip:.97,lowerLip:1.16,cupid:.010,
    eyeWidth:.104,eyeOpen:1.02,eyeLift:.021,eyeCentre:.154,eyeY:.049,eyeTop:.036,eyeBottom:.025,eyeCurve:.77,innerRound:.12,iris:.97,
    brow:.025,browArch:.033,browY:.140,browSlope:-.013,browInner:.004,browTail:.012,browAsym:.003,expression:'bright'}),
  // Longer oblong character with wider bridge/ala and deep-set hooded eyes.

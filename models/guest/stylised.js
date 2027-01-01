@@ -3,9 +3,9 @@ export {fittingRoom,lightRoom,contactShadow} from "./fitting.js?v=complete-portr
 export {backCrest} from "./tailoring.js";
 import {tailor} from "./tailoring.js";
 export {curls,puff,hairChoices,groomedStyles} from "./hair.js?v=portrait7";
-import {makeEyes} from "./eyes.js?v=portrait-quality-2";
-import {facePreset,normalizeFacePreset} from "./face-presets.js?v=2";
-import {headTopology,sculptPresetPositions,sculptMouthLine} from "./sculpted-head.js?v=portrait-quality-1";
+import {makeEyes} from "./eyes.js?v=premium-sculpt-1";
+import {facePreset,normalizeFacePreset} from "./face-presets.js?v=premium-sculpt-1";
+import {headTopology,sculptPresetPositions,sculptMouthLine} from "./sculpted-head.js?v=premium-sculpt-1";
 import {prepareBakedPortraits} from "./portrait-baked.js?v=portrait-quality-0051";
 import {portraitSkinColor,skinSurface} from "./portrait-materials.js?v=portrait-quality-2";
 export {portraitSkinColor} from "./portrait-materials.js?v=portrait-quality-2";
@@ -204,7 +204,7 @@ export function createFace(api){
       // Edited shading normals are a traditional stylised character
       // technique: smooth nasal/ocular bounce, preserving real silhouette
       // and headwear/eyelid geometry rather than flattening the mesh.
-      const w=front*(.31*nose+.20*eye+.19*lips);
+      const w=front*(.16*nose+.115*eye+.12*lips);
       const X=n[i]*(1-w)+x*.58*w,Y=n[i+1]*(1-w)+.07*w,Z=n[i+2]*(1-w)+.98*w,L=Math.hypot(X,Y,Z)||1;
       n[i]=X/L;n[i+1]=Y/L;n[i+2]=Z/L;
     }
@@ -332,13 +332,13 @@ export function createFace(api){
       const fuzz=beardMask*clamp((z+.06)/.085)*(1-lip)*
         (beard==="stubble"?.20:beard==="heavy stubble"?.43:beard==="full beard"?.86:beard==="short boxed beard"?.79:beard?.includes("moustache")?.85:.73)*
         (.92+.08*Math.sin(Math.sin(i*1245.64)*498));
-      const tipLight=(.010+.010*clamp((.68-Math.max(tint.r,tint.g,tint.b))/.44))*g(x,y+.053-preset.noseLength,.052,.041)*front;
-      const tone=(ao+tipLight)*(1-(.41-.068*clamp((.68-Math.max(tint.r,tint.g,tint.b))/.44))*slit-.12*pit)*(1+.012*g(x,y+.055,.070,.040)*front);
+      const tipLight=(.005+.006*clamp((.68-Math.max(tint.r,tint.g,tint.b))/.44))*g(x,y+.053-preset.noseLength,.054,.042)*front;
+      const tone=(ao+tipLight)*(1-(.31-.044*clamp((.68-Math.max(tint.r,tint.g,tint.b))/.44))*slit-.105*pit)*(1+.012*g(x,y+.055,.070,.040)*front);
       const j=i/3*4;
       const pigment=lip*(mouth>0?1:.80)*(a.gender==="female"?1.12:.88);
-      colours[j]=tone*(1+.025*blush-.004*pigment-.009*coolUnderEye)*(1-fuzz)+hairTone[0]*fuzz;
-      colours[j+1]=tone*(1-.027*blush-.016*socket-.139*pigment-.012*coolUnderEye)*(1-fuzz)+hairTone[1]*fuzz;
-      colours[j+2]=tone*(1-.004*blush+.015*coolUnderEye-.013*socket-.109*pigment)*(1-fuzz)+hairTone[2]*fuzz;
+      colours[j]=tone*(1+.018*blush-.004*pigment-.009*coolUnderEye)*(1-fuzz)+hairTone[0]*fuzz;
+      colours[j+1]=tone*(1-.021*blush-.018*socket-.123*pigment-.013*coolUnderEye)*(1-fuzz)+hairTone[1]*fuzz;
+      colours[j+2]=tone*(1-.004*blush+.014*coolUnderEye-.013*socket-.097*pigment)*(1-fuzz)+hairTone[2]*fuzz;
       colours[j+3]=1;
     }
     head.updateVerticesData(C,colours);
@@ -348,9 +348,9 @@ export function createFace(api){
     complexion.diffuseTexture=a.freckles==="light"?flecks:pores;
     const outdoors=scene.imageProcessingConfiguration.toneMappingEnabled,faceTone=skinSurface(B,tint,outdoors),neckTone=skinSurface(B,tint,outdoors,true);
     complexion.diffuseColor=faceTone.diffuse;complexion.emissiveColor=faceTone.emissive;
-    complexion.specularColor.set(.012,.011,.010);complexion.specularPower=54;
+    complexion.specularColor.set(.008,.007,.006);complexion.specularPower=44;
     skin.diffuseColor=neckTone.diffuse;skin.emissiveColor=neckTone.emissive;
-    skin.specularColor.set(.014,.012,.011);
+    skin.specularColor.set(.010,.009,.008);
     inner.diffuseColor.set(neckTone.diffuse.r*.86,neckTone.diffuse.g*.79,neckTone.diffuse.b*.75);inner.emissiveColor=neckTone.emissive.scale(.72);
     nostrilMat.diffuseColor=faceTone.diffuse.multiply(new B.Color3(.70,.63,.61));nostrilMat.emissiveColor=faceTone.emissive.scale(.28);nostrilMat.backFaceCulling=false;
     hair.specularColor.set(.255,.225,.192);hair.specularPower=46;
