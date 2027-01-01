@@ -103,6 +103,7 @@ import {room as lobbyRoom,roomSpawn,lobbyReturn,lobbyEntry,lobbyBlocks,lobbyEntr
 import { finishEsplanade } from "./esplanade-materials.js?v=iosfront1";
 import {getLanyardVisible,setLanyardVisible} from "./models/guest/rigged/actor.js?v=1";
 import {createExplorer,prepareClassic} from "./avatar.js?v=lanyard-utility1";
+import {attachConceptExplorer} from "./models/guest/concept/actor.js?v=3";
 import {parkNews,recentParkNews,phoebeReleaseDialogue} from "./models/esplanade/park-news.js?v=looks-0059";
 import {pavilionClock,newsPoster,standards} from "./models/esplanade/details.js?v=looks-0059";
 import {amongFlowers} from "./models/esplanade/court.js";
@@ -620,7 +621,8 @@ function createDetailedAvatar(scene,player,staffLook=null){
   try{
     if(staffLook)return createExplorer(scene,player,staffLook,true,studio);
     const parts=createExplorer(scene,player,state.avatar,false,studio,{lanyard:true,lanyardVisible:getLanyardVisible(),favoritePins:getFavorites()});
-    return anatomicalFactory?anatomicalFactory(scene,parts,state.avatar):parts;
+    const dressed=anatomicalFactory?anatomicalFactory(scene,parts,state.avatar):parts;
+    return attachConceptExplorer(scene,player,dressed,state.avatar);
   }catch(error){
     discard();
     if(staffLook)return createExplorer(scene,player,staffLook,true);
