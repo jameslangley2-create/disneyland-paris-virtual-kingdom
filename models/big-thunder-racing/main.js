@@ -7,11 +7,11 @@ import {createAudio} from "./audio.js";
 import {openRaceChannel, makePeerId, cleanRoom} from "./net.js";
 
 const RIVALS = [
-  {name: "Red", color: "#b4332a", hat: "#3a2418"},
-  {name: "Hank", color: "#c47a28", hat: "#2c241c"},
-  {name: "Nell", color: "#2f6f4e", hat: "#d8c39a"},
-  {name: "Cody", color: "#2c5f9e", hat: "#1c1a18"},
-  {name: "Mae", color: "#8d3d78", hat: "#5a3a22"}
+  {name: "Red", color: "#b4332a", hat: "#3a2418", skin: "#c9845a", pants: "#3a2a22", bandana: "#f0d7a2", brim: 0.7, crown: 0.26},
+  {name: "Hank", color: "#c47a28", hat: "#2c241c", skin: "#e0b089", pants: "#2c3a55", bandana: "#d9e4f0", brim: 0.62, crown: 0.2},
+  {name: "Nell", color: "#2f6f4e", hat: "#d8c39a", skin: "#f0c7a4", pants: "#5a4030", bandana: "#f2c14e", brim: 0.74, crown: 0.18},
+  {name: "Cody", color: "#2c5f9e", hat: "#1c1a18", skin: "#8d5a3c", pants: "#243044", bandana: "#e7e0d2", brim: 0.58, crown: 0.28},
+  {name: "Mae", color: "#8d3d78", hat: "#5a3a22", skin: "#d7a07a", pants: "#4a3040", bandana: "#f0b4c8", brim: 0.68, crown: 0.22}
 ];
 
 export async function startRace(root) {
@@ -43,7 +43,7 @@ export async function startRace(root) {
   const buffers = new Map();
 
   RIVALS.forEach((rival, i) => {
-    const spawned = spawn("ai" + i, rival.name, "ai", rival.color, i, rival.hat);
+    const spawned = spawn("ai" + i, rival.name, "ai", rival.color, i, rival);
     karts.push(spawned.kart);
     views.push(spawned);
   });
@@ -64,8 +64,8 @@ export async function startRace(root) {
   if (params.get("shot") === "race") teleport(player.kart, track, 0.46);
   if (params.get("shot") === "cave") teleport(player.kart, track, 0.74);
   if (params.get("shot") === "canyon") {
-    const canyon = track.samples.find(s => s.tag === "items") || track.samples.find(s => s.tag === "canyon");
-    teleport(player.kart, track, canyon.s / track.length);
+    const canyon = track.samples.find(s => s.tag === "arch") || track.samples.find(s => s.tag === "canyon");
+    teleport(player.kart, track, Math.max(0, canyon.s / track.length - 0.012));
   }
   if (params.get("shot") === "race" || params.get("shot") === "cave" || params.get("shot") === "bridge" || params.get("shot") === "canyon") {
     race.phase = "race";
@@ -73,8 +73,12 @@ export async function startRace(root) {
     audio.start();
   }
   if (params.get("shot") === "bridge") {
-    const bridge = track.samples.find(s => s.tag === "bridge");
+    const bridge = track.samples.find(s => s.tag === "falls") || track.samples.find(s => s.tag === "bridge");
     teleport(player.kart, track, bridge.s / track.length);
+  }
+  if (params.get("shot") === "cave") {
+    const cave = track.samples.find(s => s.tag === "cave");
+    teleport(player.kart, track, cave.s / track.length);
   }
   if (params.get("shot") === "results") {
     race.phase = "results";
@@ -110,7 +114,7 @@ export async function startRace(root) {
     music: audio.status()
   });
 
-  function spawn(id, name, kind, color, slot, hat) {
+  function spawn(id, name, kind, color, slot, look) {
     const start = track.at(track.length - 8 - slot * 4.2);
     const lane = (slot % 2 ? 1 : -1) * 1.8;
     const kart = createKart({
@@ -125,7 +129,7 @@ export async function startRace(root) {
     const mesh = buildKartMesh(scene, color);
     let rider = null;
     if (kind !== "player") {
-      rider = buildRivalDriver(scene, color, hat || "#3a2418");
+      rider = buildRivalDriver(scene, color, look?.hat || "#3a2418", look || {});
       rider.parent = mesh.seatNode;
       rider.position.y = -0.15;
       rider.scaling.setAll(0.85);
@@ -438,15 +442,20 @@ export async function startRace(root) {
 
   function followCamera(dt) {
     const k = player.kart;
-    const back = 8.2, height = 3.5;
+    const gridView = race.phase === "count" || race.phase === "lobby" || params.get("shot") === "grid";
+    const caveView = params.get("shot") === "cave";
+    const back = gridView ? 6.4 : caveView ? 4.6 : 7.4;
+    const height = gridView ? 2.35 : caveView ? 2.2 : 3.15;
     const tx = k.x - Math.sin(k.yaw) * back;
     const tz = k.z - Math.cos(k.yaw) * back;
     const ty = k.y + height;
-    camera.position.x += (tx - camera.position.x) * Math.min(1, dt * 6);
-    camera.position.y += (ty - camera.position.y) * Math.min(1, dt * 6);
-    camera.position.z += (tz - camera.position.z) * Math.min(1, dt * 6);
-    camera.setTarget(new B.Vector3(k.x + Math.sin(k.yaw) * 7, k.y + 1.5, k.z + Math.cos(k.yaw) * 7));
-    camera.fov = k.boost > 0 ? 1.02 : 0.9;
+    const blend = (gridView || params.get("shot")) ? 1 : Math.min(1, dt * 6);
+    camera.position.x += (tx - camera.position.x) * blend;
+    camera.position.y += (ty - camera.position.y) * blend;
+    camera.position.z += (tz - camera.position.z) * blend;
+    const look = gridView ? 16 : caveView ? 10 : 8;
+    camera.setTarget(new B.Vector3(k.x + Math.sin(k.yaw) * look, k.y + (gridView ? 2.4 : 1.45), k.z + Math.cos(k.yaw) * look));
+    camera.fov = gridView ? 0.82 : (k.boost > 0 ? 1.02 : 0.9);
   }
 }
 
@@ -521,6 +530,7 @@ function buildHud(root, roomCode) {
   const hud = document.createElement("div");
   hud.id = "hud";
   hud.innerHTML = `
+    <div id="portraits"></div>
     <div class="top">
       <div id="place">1ST</div>
       <div id="lap">LAP 1/3</div>
@@ -528,7 +538,7 @@ function buildHud(root, roomCode) {
     </div>
     <div id="banner"></div>
     <canvas id="map" width="140" height="140"></canvas>
-    <div class="stats"><span id="coins">COINS 0</span><span id="item">ITEM —</span></div>
+    <div class="stats"><span id="coins">COINS x 0</span><span id="item">ITEM x 0</span></div>
     <div id="touch">
       <div id="stick" aria-label="Steer"></div>
       <div class="pads">
@@ -597,7 +607,9 @@ function readPlayerInput(input, params) {
   if (Math.abs(input.touch.steer) > 0.08) steer = input.touch.steer;
   if (input.touch.hop) hop = true;
   if (input.touch.fire) fire = true;
-  if (["race", "cave", "canyon"].includes(params.get("shot"))) throttle = 1;
+  if (["grid", "race", "cave", "bridge", "canyon"].includes(params.get("shot"))) {
+    return {throttle: 0, brake: 1, steer: 0, hop: false, fire: false, seq: 0};
+  }
   return {throttle, brake, steer, hop, fire, seq: (readPlayerInput.seq = (readPlayerInput.seq || 0) + 1)};
 }
 
@@ -606,8 +618,9 @@ function drawHud(hud, race, player, karts, track, net) {
   hud.querySelector("#place").textContent = place;
   hud.querySelector("#lap").textContent = "LAP " + Math.min(3, player.lap) + "/3";
   hud.querySelector("#clock").textContent = formatTime(race.time);
-  hud.querySelector("#coins").textContent = "COINS " + player.coins;
-  hud.querySelector("#item").textContent = "ITEM " + (player.item ? player.item.toUpperCase() : "—");
+  hud.querySelector("#coins").textContent = "COINS x " + player.coins;
+  hud.querySelector("#item").textContent = "ITEM x " + (player.item ? player.itemCount : 0);
+  drawPortraits(hud.querySelector("#portraits"), karts, player);
   const banner = hud.querySelector("#banner");
   if (race.phase === "count") banner.textContent = race.count > 2.2 ? "3" : race.count > 1.2 ? "2" : race.count > 0.2 ? "1" : "GO";
   else if (race.phase === "race") banner.textContent = race.time < 0.8 ? "GO" : "";
@@ -622,6 +635,18 @@ function drawHud(hud, race, player, karts, track, net) {
     results.querySelector("#again").onclick = () => location.reload();
   } else results.hidden = true;
   void net;
+}
+
+function drawPortraits(root, karts, player) {
+  if (!root) return;
+  const order = [...karts].sort((a, b) => a.place - b.place).slice(0, 4);
+  const key = order.map(k => k.id + k.place).join("|");
+  if (root.dataset.key === key) return;
+  root.dataset.key = key;
+  root.innerHTML = order.map(kart => {
+    const mine = kart === player ? " mine" : "";
+    return `<div class="face${mine}" style="--kart:${kart.color}"><i></i><b>${kart.place}</b><span>${kart.name}</span></div>`;
+  }).join("");
 }
 
 function drawMap(canvas, track, karts, player) {

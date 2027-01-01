@@ -39,7 +39,8 @@ export function seatGuest(scene, seatNode, look, studioPack) {
       console.warn("Concept explorer overlay skipped", error);
     }
   }
-  seatNode.scaling.setAll(0.7);
+  seatNode.scaling.setAll(0.62);
+  seatNode.position.y = 0.02;
   return rig;
 }
 

@@ -37,7 +37,7 @@ export function snapshot(kart) {
 
 function topSpeed(kart) {
   const coin = Math.min(10, kart.coins);
-  let speed = 17.2 + coin * 0.28 + (coin >= 10 ? 2.6 : 0);
+  let speed = 15.1 + coin * 0.24 + (coin >= 10 ? 2.2 : 0);
   if (kart.boost > 0) speed += 6.2;
   if (kart.frog > 0) speed *= 0.45;
   return speed;
