@@ -10,9 +10,9 @@ class Portrait:
         # Original anatomical profiles (radii and forehead/jaw depth in metres).
         # z relative to centre, width, front depth, rear depth, y centre.
         self.profile=[
-          (-.125,.006,.009,.009,-.022),(-.116,.026,.044,.034,-.019),
-          (-.103,.042 if self.f else .047,.066,.045,-.010),(-.082,.061 if self.f else .075,.078,.063,-.005),
-          (-.058,.078 if self.f else .087,.080,.071,0),(-.031,.091 if self.f else .095,.081,.080,0),
+          (-.125,.006,.009,.009,-.022),(-.116,.026,.044,.021,-.019),
+          (-.103,.042 if self.f else .047,.066,.027,-.010),(-.082,.061 if self.f else .075,.078,.040,-.005),
+          (-.058,.078 if self.f else .087,.080,.058,0),(-.031,.091 if self.f else .095,.081,.080,0),
           (-.004,.100 if self.f else .101,.080,.089,0),(.026,.100 if self.f else .104,.079,.096,0),
           (.055,.098 if self.f else .101,.081,.102,0),(.080,.099,.082,.103,0),
           (.106,.092,.074,.095,0),(.129,.068,.057,.073,0),(.145,.028,.021,.031,.003),(.150,.002,.002,.002,.003)]
@@ -44,9 +44,9 @@ class Portrait:
         socket=-.010*gauss(xx,.046,.025)*gauss(z,.027,.016)
         cheek=(.014 if self.f else .014)*gauss(xx,.061,.026)*gauss(z,-.011,.023)
         buccal=-.005*gauss(xx,.074,.018)*gauss(z,-.055,.022)
-        noseDepth,noseWidth=interpolate([(-.033,0,.017),(-.026,.007,.017),(-.020,.019,.021),(-.010,.032 if self.f else .036,.014),(.002,.033 if self.f else .036,.014),(.021,.023,.012),(.040,.015,.012),(.058,.006,.014),(.075,0,.016)],z)
+        noseDepth,noseWidth=interpolate([(-.033,0,.017),(-.026,.007,.017),(-.020,.019,.021),(-.010,.029 if self.f else .032,.017),(.002,.029 if self.f else .032,.016),(.021,.023,.012),(.040,.015,.012),(.058,.006,.014),(.075,0,.016)],z)
         bridge=max(0,noseDepth)*gauss(x,0,noseWidth)
-        nasalTip=.0025*gauss(x,0,.011)*gauss(z,-.013,.009)
+        nasalTip=.0016*gauss(x,0,.013)*gauss(z,-.010,.009)
         alae=.0075*gauss(xx,.019,.007)*gauss(z,-.019,.008)
         septum=.006*gauss(x,0,.009)*gauss(z,-.025,.007)
         philtrum=-.002*gauss(x,0,.009)*gauss(z,-.035,.006)
@@ -108,19 +108,22 @@ class Portrait:
         a.mesh('continuous sculpted adult portrait with integrated eyelids',verts,faces,self.skin,'head','face')
         self.ears();self.eyes();self.mouth_shape();self.nose_detail();self.hair_model()
     def ears(self):
+        # Integrated shell with a genuine recessed inner bowl and outer helix,
+        # replacing the detached visible concentric ring used in early sculpts.
         a=self.a
         for s in (-1,1):
-            # Closed cartilage volume anchored deeply into the side of the head.
             size=.91 if self.f else 1
-            a.ellipsoid('continuous attached ear cartilage',(s*.099,.004,self.z+.012),(.020*size,.016*size,.031*size),self.skin,'head','face',sides=a.seg(26,18),rings=a.seg(17,11))
-            pts=[(s*(.101+.013*size*cos(t)),-.010+.003*cos(t),self.z+.012+.025*size*sin(t)) for t in [TAU*i/16 for i in range(17)]]
-            a.seam('ear helix cartilage',pts,.0030*size,self.skin,'head','face')
-            a.ellipsoid('inset concha natural warmth',(s*.116,.003,self.z+.011),(.0025,.009*size,.017*size),self.earInner,'head','face',sides=16,rings=10)
-            pts=[(s*(.117+.001*cos(t)),.003+.007*size*cos(t),self.z+.012+.016*size*sin(t)) for t in [pi*.22+i*pi*1.45/9 for i in range(10)]]
-            a.seam('ear inner antihelix',pts,.0025*size,self.skin,'head','face')
-            pts=[(s*(.116+.001*sin(t)),.004+.011*size*cos(t),self.z+.012+.025*size*sin(t)) for t in [TAU*i/18 for i in range(19)]]
-            a.seam('side ear outer helix fold',pts,.0025*size,self.skin,'head','face')
-            a.ellipsoid('earlobe',(s*.100,-.0005,self.z-.014),(.008,.009,.010*size),self.skin,'head','face',sides=12,rings=8)
+            def ear(u,v):
+                t=pi*u;th=TAU*v;r=sin(t);front=cos(t);y=.004+.016*size*r*cos(th)+.004*r*sin(th);z=.010+.029*size*r*sin(th)
+                if front>0:
+                    protr=.006+.017*front+.0055*gauss(r,.76,.15)-.011*gauss(r,.16,.31)
+                else:protr=.006+.012*front
+                return (s*(.096+size*protr),y,self.z+z)
+            a.grid('sculpted joined recessed ear cartilage',a.seg(30,20),a.seg(38,24),ear,self.skin,'head','face',loop=True,cap=True)
+            # Inner concha pigment rests inside the actual recessed bowl.
+            a.ellipsoid('subtle inner concha shade',(s*.108,.001,self.z+.008),(.0025,.007*size,.011*size),self.earInner,'head','face',sides=14,rings=10)
+            pts=[(s*(.114+.0015*cos(t)),.003+.0065*size*cos(t),self.z+.009+.015*size*sin(t)) for t in [pi*.08+i*pi*1.30/11 for i in range(12)]]
+            a.seam('natural inner antihelix fold',pts,.0015*size,self.skin,'head','face')
     def eye_shape(self,s,u,upper=True):
         # u=-1 outer corner / +1 inner corner? mirror local around centre.
         # Almond tilt: outer corner slightly higher, female more pronounced.
@@ -262,6 +265,10 @@ class Portrait:
         return o
     def male_hair(self):
         a=self.a
+        # A connected under-sculpt gives the lifted quiff a solid organic core.
+        # The previous detached arch silhouette was visible only from the side.
+        a.ellipsoid('solid internal asymmetrical quiff core',(-.020,-.026,self.z+.133),(.091,.082,.049),self.hair,'head','hair',sides=a.seg(42,27),rings=a.seg(28,18))
+        a.ellipsoid('front quiff root blend',(-.020,-.057,self.z+.127),(.087,.061,.036),self.hair,'head','hair',sides=a.seg(36,23),rings=a.seg(24,15))
         # Swept sideburn temples cling to the skull, preserving the brow and
         # exposing both eyes. The main quiff sweeps laterally with varying peaks.
         for s in (-1,1):
@@ -284,7 +291,7 @@ class Portrait:
             ([(-.042,.034,.149),(-.073,.055,.142),(-.088,.080,.100),(-.062,.103,.047)],.020,.012),
         ]
         for j,(pts,w,d) in enumerate(clumps):
-            self.lock('sculpted side-swept quiff',pts,w,d,self.hair,axis=(0,-1,.65));self.brushPaths.append((pts,w))
+            pts=[(x,y,.133+(z-.133)*.83 if z>.133 else z) for x,y,z in pts];self.lock('sculpted side-swept quiff',pts,w,d,self.hair,axis=(0,-1,.65));self.brushPaths.append((pts,w))
         # Secondary short pointed ends hug broad clumps rather than making
         # high contrast detached spikes or a repeated tube effect.
         accents=[[(.040,-.091,.121),(.004,-.102,.145),(-.028,-.095,.152),(-.063,-.081,.134),(-.082,-.084,.096)],
@@ -293,7 +300,8 @@ class Portrait:
                  [(.066,-.057,.113),(.089,-.058,.122),(.106,-.026,.119),(.113,.012,.097)],
                  [(-.087,-.030,.128),(-.105,-.030,.115),(-.117,-.018,.084)],
                  [(.077,.047,.132),(.095,.069,.117),(.086,.098,.070)]]
-        for j,pts in enumerate(accents):self.lock('short natural pointed gradient strand',pts,.012,.007,self.hair,axis=(0,-1,.4));self.brushPaths.append((pts,.012))
+        for j,pts in enumerate(accents):
+            pts=[(x,y,.133+(z-.133)*.85 if z>.133 else z) for x,y,z in pts];self.lock('short natural pointed gradient strand',pts,.012,.007,self.hair,axis=(0,-1,.4));self.brushPaths.append((pts,.012))
 
     def weld_sculpted_hair(self):
         # The complete connected sculpt is voxel-unioned before topology

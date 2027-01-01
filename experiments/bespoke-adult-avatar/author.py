@@ -83,7 +83,10 @@ def make(args,gender,lod):
     reset();start=time.time();a=Author(gender,lod);body=Body(a);body.build();Portrait(a,body.head_z).head()
     print('AUTHORED',gender,lod,len(a.meshes),'components',flush=True);a.combine();raw=stats(a);
     if not args.raw_high:a.optimize()
-    a.palette(body.head_z);a.combine_physical();a.runtime_fabric();record=stats(a);record['rawTriangles']=raw['triangles'];record['seconds']=round(time.time()-start,2)
+    a.palette(body.head_z);a.combine_physical();contact=a.bake_contact_tones();a.runtime_fabric();repaired=[]
+    for mesh in a.meshes:
+        if mesh.data.validate(verbose=False,clean_customdata=False):repaired.append(mesh.name);mesh.data.update()
+    record=stats(a);record['meshRepairs']=repaired;record['contactToneBake']=contact;record['rawTriangles']=raw['triangles'];record['seconds']=round(time.time()-start,2)
     out=Path(args.out);out.mkdir(parents=True,exist_ok=True);stem=out/(gender+'-'+lod)
     export(a,Path(str(stem)+'.glb'));(Path(str(stem)+'-metrics.json')).write_text(json.dumps(record,indent=2))
     if not args.no_blend:bpy.ops.wm.save_as_mainfile(filepath=str(stem)+'.blend',compress=True)

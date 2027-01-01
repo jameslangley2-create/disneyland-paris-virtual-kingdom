@@ -2,6 +2,7 @@
 Coordinate convention: metres, Z up, front=-Y, left=+X. No external assets."""
 import bpy, math
 from mathutils import Vector
+from mathutils.bvhtree import BVHTree
 from math import sin, cos, pi, sqrt, exp
 TAU=2*pi
 def lerp(a,b,t): return a+(b-a)*t
@@ -179,6 +180,34 @@ class Author:
         self.combine()
         for o in self.meshes:
             if o.data.color_attributes.get('ParkTone'):o.data.color_attributes.active_color=o.data.color_attributes.get('ParkTone')
+    def bake_contact_tones(self):
+        """Bake small-scale contact occlusion into actual portable vertex
+        colours. The shading follows existing pockets, folds, collar, eyelid
+        grooves and hair contours; it survives mobile flat lighting."""
+        allv=[];allf=[]
+        for o in self.meshes:
+            m=o.data;m.calc_loop_triangles();n=len(allv);allv.extend(v.co.copy() for v in m.vertices);allf.extend(tuple(n+i for i in f.vertices) for f in m.loop_triangles)
+        tree=BVHTree.FromPolygons(allv,allf,all_triangles=True);summary={}
+        for o in self.meshes:
+            m=o.data;slot=o['vk_slot'];attr=m.color_attributes.get('ParkTone')
+            if not attr:continue
+            radius=.019 if slot in ('face','eyes','brows','hair') else .038 if slot in ('jacket','bottoms','top','shoes','lanyard') else .026
+            strength=.43 if slot in ('hair','jacket','bottoms','shoes') else .30 if slot in ('face','eyes','brows') else .31
+            accum=0.;occ_count=0
+            for v in m.vertices:
+                p=v.co;n=v.normal.normalized()
+                if n.length<.01:continue
+                helper=Vector((0,0,1)) if abs(n.z)<.95 else Vector((0,1,0));t=n.cross(helper).normalized();b=n.cross(t).normalized();origin=p+n*.00075;blocked=0.;samples=7 if not self.mobile else 5
+                for i in range(samples):
+                    if i==0:direction=n
+                    else:
+                        angle=TAU*(i-1)/(samples-1);direction=(n*.62+(t*cos(angle)+b*sin(angle))*.785).normalized()
+                    hit,norm,index,dist=tree.ray_cast(origin,direction,radius)
+                    if hit is not None:blocked+=(1-clamp(dist/radius))**.65
+                ao=blocked/samples;accum+=ao;occ_count+=ao>.04
+                col=tuple(attr.data[v.index].color);shade=max(.52,1-strength*ao);attr.data[v.index].color=(col[0]*shade,col[1]*shade,col[2]*shade*(1-.014*ao),col[3])
+            summary[slot]={'meanContact':round(accum/max(1,len(m.vertices)),4),'contactVertices':occ_count,'vertices':len(m.vertices)}
+        return summary
     def runtime_fabric(self):
         """Bake an original seamless woven-fibre normal tile into the
         actual exported GLB. No external texture, no renderer-only noise."""
