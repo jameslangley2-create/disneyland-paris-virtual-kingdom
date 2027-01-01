@@ -56,7 +56,7 @@ import {piratesRoom,piratesSpawn,piratesReturn,piratesPortal,piratesChests,nearP
 import {createPiratesTreasureUI} from "./ui/pirates-treasure.js?v=chest-reveal1";
 import {pirateHatThumb} from "./models/guest/pirate-treasure-hat-art.js?v=1";
 import {fantasylandBounds,snowWhiteBuilding,snowWhiteEntrance,snowWhiteReturn,nearSnowWhiteEntrance,fantasylandBlocks,fantasylandCameraRadius,castlePassageCameraRadius,fantasylandBuildings,fantasylandBeds,fantasylandGardenBeds,fantasylandBenches,fantasylandCarousel} from "./models/fantasyland/layout.js?v=storybook-safe2";
-import {createSnowWhiteRideAsync} from "./models/snow-white/ride.js?v=overnight3";
+import {createSnowWhiteRideAsync} from "./models/snow-white/ride.js?v=overnight4";
 import {buildCastlePlaza} from "./models/castle/plaza.js?v=dragon-grotto1";
 import {castleApproachBlocks,castlePlazaBeds,castlePlazaBenches,castleBridge} from "./models/castle/plaza-layout.js?v=teaser-reference2-wide2";
 import {buildLandscapeGround,buildLandscapeBelts,landscapeCameraRadius} from "./models/park-landscape/landscape.js?v=visualrefresh2";

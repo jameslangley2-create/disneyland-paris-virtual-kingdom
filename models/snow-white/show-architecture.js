@@ -13,7 +13,7 @@ export function createShowArchitecture(scene,kit){
  mossRock=mat('atelier-damp-mineral','#425b57',.15,.056),splash=mat('atelier-flow-reflection','#699ca8',.35,.21);
  for(const m of [sootStone,ribStone,oldMortar]){m.diffuseTexture=heroSurfaces.ashlar.albedo;if(heroSurfaces.ashlar.normal)m.bumpTexture=heroSurfaces.ashlar.normal;m.backFaceCulling=false;m.twoSidedLighting=true;}
  stationRoof.diffuseTexture=heroSurfaces.oak.albedo;stationRoof.backFaceCulling=false;stationRoof.twoSidedLighting=true;stationPlaster.diffuseTexture=M.cream.diffuseTexture;stationTile.diffuseTexture=M.stone.diffuseTexture;stationTileLight.diffuseTexture=M.stone.diffuseTexture;stationTileLight.backFaceCulling=false;stationTileLight.twoSidedLighting=true;
- for(const m of [dampRock,cliffRock,mossRock]){m.diffuseTexture=heroSurfaces.mineral.albedo;if(heroSurfaces.mineral.normal)m.bumpTexture=heroSurfaces.mineral.normal;m.backFaceCulling=false;m.twoSidedLighting=true;}
+ for(const m of [dampRock,cliffRock,mossRock]){m.diffuseTexture=heroSurfaces.grotto.albedo;if(heroSurfaces.grotto.normal)m.bumpTexture=heroSurfaces.grotto.normal;m.backFaceCulling=false;m.twoSidedLighting=true;}
  const rnd=(x,y=0,z=0)=>{const n=Math.sin(x*123.4+y*331.77+z*13.929+836.31)*43758.5453;return n-Math.floor(n);};
  function quadMesh(g,m,quads){
   const p=[],i=[],u=[],col=[];
@@ -281,7 +281,8 @@ export function createShowArchitecture(scene,kit){
   // Monumental approach arch around the existing route mask. Sides
   // remain in the stage wing; actual camera can see layered stone lips.
   const z=id==='vultures'?L/2-.68:L/2-.42,n=node('atelier-fortress-frame',g,0,0,z);
-  gateArch(n,0,2.55,-.18,1.94,1.31,.40,ribStone,0);
+  // The existing main portal is already a custom detached voussoir
+  // arch. Keep only the fortress piers here to avoid coplanar crossing rings.
   for(const s of [-1,1]){
    for(let k=0;k<7;k++)box(n,k%2?sootStone:ribStone,s*2.28,.18+k*.345,-.20,.49,.333,.64);
    box(n,ribStone,s*2.25,.14,-.18,.68,.22,.80);
