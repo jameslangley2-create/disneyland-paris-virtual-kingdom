@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Jungle Cruise Skipper Demo · Virtual Kingdom</title>
+  <link rel="stylesheet" href="./models/jungle-cruise-skipper/game.css?v=3">
+  <script src="https://cdn.babylonjs.com/babylon.js"></script>
+  <style>html,body{margin:0;height:100%;background:#102018}#skipper-root{position:relative;width:100%;height:100%}</style>
+</head>
+<body>
+  <div id="skipper-root"></div>
+  <script type="module">
+    import {startSkipperDemo} from "./models/jungle-cruise-skipper/game.js?v=5";
+    const boot=()=>{
+      if(!globalThis.BABYLON){document.body.textContent="Babylon.js failed to load. Check the network and refresh.";return;}
+      startSkipperDemo(document.getElementById("skipper-root"));
+      window.ready=true;
+    };
+    if(globalThis.BABYLON)boot();
+    else document.querySelector("script[src*='babylon']").addEventListener("load",boot);
+  </script>
+</body>
+</html>

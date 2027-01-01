@@ -1,0 +1,25 @@
+import assert from "node:assert/strict";
+import {REWARD_CONFIG,laughLabel,scoreCruise,tipForLaugh} from "../models/jungle-cruise-skipper/rewards.js";
+import {JOURNAL_PAGES,JOKE_STOPS,PATH_POINTS,SCENES,TRIP_SECONDS,WILDLIFE,journalComplete,pathFrame,samplePath,sceneAt} from "../models/jungle-cruise-skipper/route.js";
+
+assert.equal(TRIP_SECONDS,240);
+assert.ok(PATH_POINTS.length>=8);
+const start=samplePath(0),end=samplePath(1);
+assert.ok(Math.hypot(end.x-start.x,end.z-start.z)>200);
+const mid=pathFrame(.5);
+assert.ok(Math.hypot(mid.tx,mid.tz)>.9);
+assert.equal(sceneAt(0).id,"dock");
+assert.equal(sceneAt(.5).id,"elephant");
+assert.equal(sceneAt(.99).id,"grotto");
+assert.equal(JOKE_STOPS.length,4);
+JOKE_STOPS.forEach(stop=>assert.equal(stop.cards.length,3));
+assert.equal(WILDLIFE.length,10);
+assert.equal(JOURNAL_PAGES.length,5);
+assert.equal(journalComplete(WILDLIFE.map(a=>a.id)),true);
+assert.equal(journalComplete(["temple-ibis"]),false);
+assert.equal(tipForLaugh(.9),REWARD_CONFIG.tipGreat);
+assert.equal(laughLabel(.2),"Polite smile");
+const payout=scoreCruise({finished:true,hits:1,photos:4,journalComplete:true,tips:30,firstOfDay:true});
+assert.equal(payout.total,REWARD_CONFIG.baseFinish+REWARD_CONFIG.cleanSteeringBonus+20+REWARD_CONFIG.photoJournalCompleteBonus+30+REWARD_CONFIG.firstCruiseOfDayBonus);
+assert.equal(typeof REWARD_CONFIG.skipperHat.purchaseNote,"string");
+console.log("Skipper demo route, journal and reward config checks passed.");
