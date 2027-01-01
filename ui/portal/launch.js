@@ -1,4 +1,4 @@
-import {fullscreenOnEntry} from './fullscreen.js';
+import {fullscreenOnEntry} from './fullscreen.js?v=compact1';
 import {mountPortal} from './portal.js?v=roof-portals1';
 import {createAccountController} from '../../online/account.js?v=lanyard-utility1';
 import {entryGateView,localGuestPreviewAllowed,canEnterPark} from '../../online/entry-gate.js';
@@ -84,7 +84,7 @@ async function enter(){
   stageEntrySession({account,portal,get owner(){return owner;},get profile(){return profile;},get suspended(){return suspended;},
     adopt(callbacks){runtime=callbacks;settingHandlers.abort();}});
   importAttempted=true;
-  const game=await import('../../game.js?v=socialrecover1');
+  const game=await import('../../game.js?v=compact1');
   if(!game.enterFromPortal(intent)){hideEntryLoading();e('splash-note').textContent='Your park account changed. Sign in or retry your profile before entering.';}
  }catch(error){
   console.error('Park initialization failed:',error);clearEntrySession();hideEntryLoading();
