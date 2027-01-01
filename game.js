@@ -2102,7 +2102,7 @@ function updateWorldMagic(){
  const user=magicCurrentUser();resetMagicUser(user);if(user&&!magicStatusChecked&&worldEntered)refreshMagicStatus();
  const safe=magicWorldSafe();magicDirector?.update(safe,world.camera);
  const t=performance.now();if(t-magicLastUIAt>250){magicLastUIAt=t;const section=ui.panelContent.querySelector("[data-magic-section]");if(section)updateMagicCooldown(section,magicLanyardView());}
- if(!safe||!magicStatus?.enabled||!multiplayer||magicPollPending||t<magicPollAt)return;const zone=multiplayer.getState()?.zone;if(!["park","esplanade"].includes(zone))return;
+ if(!safe||!magicStatus?.enabled||!multiplayer||magicPollPending||t<magicPollAt)return;const presence=multiplayer.getState();if(!["park","esplanade"].includes(presence?.zone)||!presence.peers)return;
  magicPollAt=t+1700;magicPollPending=true;const epoch=magicEpoch;
  account.fireworksMagic.nearby().then(data=>{if(epoch!==magicEpoch||user!==magicCurrentUser()||!magicWorldSafe())return;for(const ev of data.events)getMagicDirector().accept(ev,{serverNow:data.serverNow});}).catch(()=>{}).finally(()=>{if(epoch===magicEpoch)magicPollPending=false;});
 }
