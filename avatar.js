@@ -285,7 +285,7 @@ export function createExplorer(scene, player, appearance, simple = false, studio
   const complexion=m("complexion",appearance.skin,.044,39);
   const lids=[];
   const face=studio?studio.createFace({
-    B,scene,skinHead,material:m,add,ball,sweep,skin,hair,
+    B,scene,skinHead,material:m,add,ball,sweep,skin,hair,simple,
     complexion,frontSampler,head:add(new B.Mesh("avatar-head",scene),complexion,skinHead)
   }):originalFace();
   function originalFace(){

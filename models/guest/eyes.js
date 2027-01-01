@@ -12,16 +12,24 @@ function eyeMap(name){
   const size=256,pixels=new Uint8Array(size*size*4);
   const tint=irises[name]||irises.brown;
   for(let j=0;j<size;j++)for(let i=0;i<size;i++){
-    const x=(i-128)/38.2,y=(j-128)/38.2,r=Math.sqrt(x*x+y*y),a=Math.atan2(y,x);
-    const iris=clamp((1-r)*34),edge=.47+.53*clamp((.957-r)*11);
-    const spokes=1+.052*Math.sin(38*a+6*r)+.032*Math.sin(61*a-4*r)+.018*Math.cos(93*a+3*r);
-    const brightness=edge*spokes*(.93-.26*y+.11*Math.cos(r*13));
-    const pupil=clamp((.445-r)*32);
-    const white=clamp((.127-Math.hypot(x-.27,y-.38))*38)+.65*g(x+.38,y+.24,.069,.059);
-    const gloss=.10*g(x-.08,y-.63,.55,.22)+.068*g(x+.18,y+.77,.54,.105);
+    const x=(i-128)/39.3,y=(j-128)/39.3,r=Math.hypot(x,y),a=Math.atan2(y,x);
+    // Layered original iris pigments: dark limbal rim, radial stromal
+    // fibres, warm inner collarette and a soft pupil. The iris stays in
+    // one eye-space field during blinking, rather than stretching.
+    const iris=clamp((1-r)*46),edge=1-.45*clamp((r-.80)/.20);
+    const fine=.060*Math.sin(37*a+6.2*r)+.035*Math.sin(61*a-4.1*r)+.026*Math.cos(97*a+3*r);
+    const wedge=.065*Math.cos(13*a+5.1*r)+.044*Math.cos(23*a-3.4*r),inner=.11*g(0,r-.56,1,.15);
+    const brightness=edge*(1+fine+wedge)*(.94-.16*y+.07*Math.cos(r*16)+inner);
+    const pupil=clamp((.425+.018*Math.cos(a*13)-r)*46);
+    const pupilColor=[19+4*(1-r),17+3*(1-r),17+2*(1-r)];
+    const key=clamp((1-Math.hypot((x+.29)/.143,(y-.35)/.105))*1.8),pin=.61*clamp((1-Math.hypot((x-.36)/.063,(y+.20)/.072))*1.9);
+    const wet=.072*g(x-.03,y+.73,.53,.114)+.055*g(x+.22,y+.64,.51,.23);
+    const whiteShade=1-.045*clamp((Math.abs(x)-1.15)/1.5)-.035*clamp((y+.8)/1.4);
     for(let c=0;c<3;c++){
-      const rgb=mix([241,239,232][c],mix(tint[c]*brightness,[22,18,17][c],pupil),iris);
-      pixels[4*(j*size+i)+c]=Math.min(255,Math.round(mix(rgb,255,clamp(white+gloss))));
+      const sclera=[246,242,235][c]*whiteShade;
+      const colored=Math.min(255,tint[c]*brightness+(c===0?7:c===1?3:0)*inner);
+      const rgb=mix(sclera,mix(colored,pupilColor[c],pupil),iris);
+      pixels[4*(j*size+i)+c]=Math.min(255,Math.round(mix(rgb,255,clamp(key+pin+wet))));
     }
     pixels[4*(j*size+i)+3]=255;
   }
@@ -110,16 +118,16 @@ export function makeEyes({B,scene,skinHead,add,material}){
         const x=side*(centre+t*width);
         const base=cy+(lift+(feminine?.003:0))*t;
         const arch=arcH*(1-preset.innerRound*.62*t);
-        const top=base+preset.eyeTop*1.16*(feminine?1.035:1)*arch*scale*openness;
-        const bottom=base-preset.eyeBottom*1.09*(feminine?1.026:1)*arcH*(1-.08*t)*scale*openness;
+        const top=base+preset.eyeTop*1.105*(feminine?1.035:1)*arch*scale*openness;
+        const bottom=base-preset.eyeBottom*1.045*(feminine?1.026:1)*arcH*(1-.08*t)*scale*openness;
         const zt=Math.min(depth(x,top)+.003+.022*q,Math.max(depth(x,top)+.0018,globe(x,top))+.0015*arcH),zb=Math.min(depth(x,bottom)+.003+.021*q,Math.max(depth(x,bottom)+.0015,globe(x,bottom))+.0012*arcH);
-        const outerTop=top+(.016+(preset.expression==='confident'?.004:0))*arcH,outerBottom=bottom-.012*arcH;
+        const outerTop=top+(.019+(preset.expression==='confident'?.005:0))*arcH,outerBottom=bottom-.014*arcH;
         upper.edgeNormals[i]=normalAt(x,outerTop);
         lower.edgeNormals[i]=normalAt(x,outerBottom);
         const size=.258*scale*preset.iris*(feminine?1.03:1);
         arc[i]={x,top,bottom,zt,zb,arcH,q,outerTop,outerBottom,
           zTop:depth(x,outerTop)-.001,zBottom:depth(x,outerBottom)-.001,
-          line:(feminine?.0082:.0052)*arcH*(1+t*.53),
+          line:(feminine?.0066:.0046)*arcH*(1+t*.44),
           u:.5+(x-side*(centre-.002))/size,cy:cy+.007,size,globeZ,globeR,centre:side*centre,faceDepth:depth,sideT:t};
         // Broad inner brow, a higher arch on one side, then a tapered tail.
         const v=.5-.5*Math.cos(i/columns*Math.PI),bStart=centre-width-.006,bEnd=centre+width+.026,bx=side*mix(bStart,bEnd,v);
@@ -128,7 +136,7 @@ export function makeEyes({B,scene,skinHead,add,material}){
           +preset.browInner*Math.exp(-(((v-.1)/.19)**2))+preset.browTail*v**3+side*preset.browAsym*(.67-.35*v)+(feminine?.003:0);
         const w=preset.brow*(feminine?.83:1)*thick*(1-v**1.7)*Math.min(1,(v*10)**.45);
         for(let j=0;j<=brow.rows;j++){
-          const h=j/brow.rows,yy=by+w*(h-.5),shade=.87+.105*Math.sin(Math.PI*h)+.025*Math.sin(i*3+h*2);
+          const h=j/brow.rows,yy=by+w*(h-.5),shade=.84+.11*Math.sin(Math.PI*h)+.043*Math.sin(i*3.7+h*3.8)+.028*Math.cos(i*7.3-h*2.2);
           brow.vertex(i,j,bx,yy,depth(bx,yy)+.001+.0045*Math.sin(Math.PI*h)*Math.sin(Math.PI*v)**.4,shade);
         }
       }
@@ -146,20 +154,20 @@ export function makeEyes({B,scene,skinHead,add,material}){
           const F=faceDepth(x,y);return Math.min(F+.0022+.024*q,Math.max(F+.0012,mix(zb,zt,v),G+.0014*q));};
         for(let j=0;j<=cornea.rows;j++){
           const h=j/cornea.rows,v=mix(lo,hi,h),y=mix(bottom,top,v);
-          const upperShadow=.17*h**3,corner=.07*(1-q)**3,inner=.045*Math.exp(-(((sideT+1)/.18)**2));
+          const upperShadow=.19*h**3,corner=.065*(1-q)**3,inner=.105*Math.exp(-(((sideT+1)/.19)**2))*Math.sin(Math.PI*h)**.6;
           const shade=1-upperShadow-corner-.015*(1-h)**4;
           cornea.vertex(i,j,x,y,depth(v),shade,shade*(1-inner),shade*(1-inner*.84),u,.5+(y-cy)/size);
         }
         const up=mix(bottom,top,hi),down=mix(bottom,top,lo);
         for(let j=0;j<=upper.rows;j++){
           const h=j/upper.rows,bulge=Math.sin(Math.PI*h)*arcH;
-          const tone=.934+.050*h-.048*Math.exp(-(((h-.56)/.13)**2))*arcH;
+          const tone=.955+.027*h-.057*Math.exp(-(((h-.61)/.15)**2))*arcH;
           upper.vertex(i,j,x,mix(up,outerTop,h),mix(depth(hi),zTop,h)+.004*bulge,
             tone,tone*(.96+.04*h),tone*(.98+.02*h));
         }
         for(let j=0;j<=lower.rows;j++){
           const h=j/lower.rows,bulge=Math.sin(Math.PI*h)*arcH;
-          const tone=.95+.042*Math.min(1,h*3)-.014*Math.sin(h*Math.PI)*arcH;
+          const tone=.965+.027*Math.min(1,h*3)-.024*Math.sin(h*Math.PI)*arcH;
           lower.vertex(i,j,x,mix(down,outerBottom,h),mix(depth(lo),zBottom,h)+.001*bulge,
             tone,tone*(.97+.03*h),tone*(.98+.02*h));
         }
@@ -202,7 +210,7 @@ export function makeEyes({B,scene,skinHead,add,material}){
     const base=B.Color3.FromHexString(a.skin),tone=skinSurface(B,base,scene.imageProcessingConfiguration.toneMappingEnabled);
     lid.diffuseColor=tone.diffuse;lid.emissiveColor=tone.emissive;
     const park=scene.imageProcessingConfiguration.toneMappingEnabled,energy=park?.76:.96;mat.diffuseColor.set(energy,energy,energy);mat.emissiveColor.set(park?.038:.026,park?.037:.025,park?.035:.024);
-    const h=B.Color3.FromHexString(a.hair);brows.diffuseColor=h.scale(.73);liner.diffuseColor=B.Color3.Lerp(new B.Color3(.18,.10,.08),h,.30).scale(a.gender==="female"?.78:.90);
+    const h=B.Color3.FromHexString(a.hair);brows.diffuseColor=h.scale(.83);liner.diffuseColor=B.Color3.Lerp(new B.Color3(.20,.13,.10),h,.35).scale(a.gender==="female"?.84:.93);
     const fitKey=[key,a.eyeSize,a.eyeShape,a.brows].join('/');
     if(fitKey!==lastFit){for(const e of pair)e.fit(a,depth);lastFit=fitKey;}
   }
