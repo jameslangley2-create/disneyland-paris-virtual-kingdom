@@ -32,3 +32,51 @@ The shared `track.mjs` is the only path/gradient source for client and server;
 `race-core.mjs` has pure fixed-time mechanics for deterministic testing.
 Server/browser implementation and regression commands will follow in later
 private checkpoints.
+
+## Run the private lab
+
+From the repository root with a local copy of the Babylon.js browser bundle:
+
+```sh
+BABYLON_JS=/path/to/babylon.js node experiments/big-thunder-racing/server.mjs
+```
+
+Open http://127.0.0.1:8765 in two independent browser windows. Use the same
+room code and different nicknames, both ready, host starts. This is an actual
+local two-client race, not a network deployment. The server deliberately
+binds loopback only, requires session tokens, validates controls and does not
+accept claimed distances/scores. It does not contact Supabase.
+
+For a static private preview, serve the project root as ordinary static files
+and open `experiments/big-thunder-racing/index.html`. The existing project's
+Babylon CDN is loaded by the bootstrap; the same shared race simulation runs
+entirely in the browser for Solo with Cast. Multiplayer is visibly disabled
+unless the trusted local race server responds. No account or race API calls
+in static practice (a harmless loopback capability probe is made only when
+the origin is localhost). This is not live multiplayer.
+
+## Source and browser regression
+
+```sh
+node experiments/big-thunder-racing/race-core.test.mjs
+BABYLON_JS=/path/to/babylon.js node experiments/big-thunder-racing/server.test.mjs
+BABYLON_JS=/path/to/babylon.js node experiments/big-thunder-racing/scenery.test.mjs
+NODE_PATH=/path/to/node_modules BABYLON_JS=/path/to/babylon.js \
+ CHROMIUM_EXECUTABLE=/path/to/chromium node experiments/big-thunder-racing/browser-smoke.cjs
+# Same environment variables for:
+# browser-static-practice.cjs, browser-multiplayer.cjs
+```
+
+Mobile emulation is Chromium WebGL, not a physical iPhone/Android device.
+The lab has no rewards, account integration or production matchmaking. Actual
+device profiling and a proper authenticated authoritative relay would be
+required before opening Frontierland or publishing multiplayer.
+
+## Optional race music
+
+The audio configuration is intentionally empty. A user-provided authorized
+file may be placed inside the lab and its relative path configured in
+\`race-audio-config.mjs\`. Music only starts at the green light, stops/reset
+on finish or exit, pauses in a hidden tab and respects mute/volume. Missing
+or blocked audio is silent; no commercial soundtrack is downloaded or
+reconstructed. The lab works without music.

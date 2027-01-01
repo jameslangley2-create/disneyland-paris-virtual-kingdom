@@ -7,7 +7,7 @@ const interp=(a,b,t)=>a+(b-a)*t;
 const paint={
  sand:'#c58d5e',gravel:'#ad7751',rail:'#565457',iron:'#343b3b',wood:'#684330',woodlight:'#a67b49',wooddark:'#493322',
  cream:'#e9d0a0',ochre:'#a46a38',gold:'#c4a45d',teal:'#42675b',red:'#8f463a',roof:'#55413a',black:'#2f2925',window:'#273b3c',
- lamp:'#ffe0a1',leaf:'#697447',pine:'#436049',sage:'#829365',cactus:'#628a62',water:'#3e8890',rock:'#b66d4b',tunnel:'#593a2b'
+ lamp:'#ffe0a1',leaf:'#697447',pine:'#436049',sage:'#829365',cactus:'#628a62',water:'#3e8890',rock:'#b66d4b',tunnel:'#593a2b',quartz:'#a38abb',quartzlight:'#d7b9ed'
 };
 export const pathProbes=Array.from({length:Math.ceil(TRACK_LENGTH/3)},(_,i)=>trackAt(i*TRACK_LENGTH/Math.ceil(TRACK_LENGTH/3)));
 function separation(x,z,skipS=null){
@@ -65,9 +65,9 @@ function batcher(B,scene,root,materials){
  function finish(){let tris=0;for(const [k,b] of batches){const m=new B.Mesh('thunder-batch-'+k,scene),v=new B.VertexData();Object.assign(v,{positions:b.p,normals:b.n,uvs:b.u,indices:b.i});v.applyToMesh(m);m.parent=root;m.material=materials[k];m.isPickable=false;tris+=b.i.length/3;}return {batches:batches.size,tris};}
  return {box,sphere,pole,rod,finish};
 }
-function trackRibbon(B,scene,root,mat,name,lo,hi,raise=0,step=2.2){
- const p=[],i=[],u=[],n=Math.ceil(TRACK_LENGTH/step);
- for(let j=0;j<=n;j++){const s=TRACK_LENGTH*j/n;for(const off of [lo,hi]){const t=trackAt(s,off);p.push(t.x,t.y+raise,t.z);u.push(off===lo?0:1,s/6);}
+function trackRibbon(B,scene,root,mat,name,lo,hi,raise=0,step=2.2,start=0,end=TRACK_LENGTH){
+ const p=[],i=[],u=[],n=Math.ceil((end-start)/step);
+ for(let j=0;j<=n;j++){const s=start+(end-start)*j/n;for(const off of [lo,hi]){const t=trackAt(s,off);p.push(t.x,t.y+raise,t.z);u.push(off===lo?0:1,s/6);}
  if(j){let a=(j-1)*2;i.push(a,a+1,a+2,a+1,a+3,a+2);}}
  return geometry(B,scene,mat,root,name,p,i,u);
 }
@@ -106,7 +106,7 @@ function tunnelGeometry(B,scene,root,mat,b,start,end,compact){
   const t=trackAt(Math.min(s,end)),left=trackAt(Math.min(s,end),-4.97),right=trackAt(Math.min(s,end),4.97);
   for(const a of [left,right]){b.box('wooddark',a.x,a.y+2.25,a.z,.38,4.5,.42,t.yaw);b.box('gold',a.x,a.y+3.9,a.z,.49,.16,.46,t.yaw);}
   let prev=null;for(let j=0;j<=12;j++){const a=Math.PI-j*Math.PI/12,v=trackAt(Math.min(s,end),4.97*Math.cos(a)),q=[v.x,v.y+3+4.4*Math.sin(a),v.z];if(prev)b.rod('wooddark',prev,q,.21,6);prev=q;}
-  const l=trackAt(Math.min(s,end),-3.95);b.pole('iron',l.x,l.y+3.42,l.z,.20,.14,6);b.sphere('lamp',l.x,l.y+3.15,l.z,.33,.48,.33);
+  const l=trackAt(Math.min(s,end),-3.95);if(Math.round(s)%3!==0){for(const side of [-1,1]){const q=trackAt(Math.min(s,end),side*5.20);for(let j=0;j<4;j++){const a=side*(.17+j*.06),h=.48+j*.16;b.rod(j%2?'quartz':'quartzlight',[q.x,q.y+.35+j*.13,q.z-.38+j*.25],[q.x+Math.cos(q.yaw)*a,q.y+.35+j*.13+h,q.z-.38+j*.25+.12],.09+j*.021,5);}}}b.pole('iron',l.x,l.y+3.42,l.z,.20,.14,6);b.sphere('lamp',l.x,l.y+3.15,l.z,.33,.48,.33);
  }
  return m;
 }
@@ -146,7 +146,7 @@ function signAtlas(B,scene,root,signs,compact){
 }
 export function buildThunderScenery(scene,{compact=false}={}){
  const B=globalThis.BABYLON,root=new B.TransformNode('big-thunder-private-scenic-world',scene),materials={};
- for(const [k,v] of Object.entries({...paint,stone:'#9c7256'}))materials[k]=makeMat(B,scene,k,v,k==='rail'||k==='gold'?.24:.065,k==='lamp'?.85:0);
+ for(const [k,v] of Object.entries({...paint,stone:'#9c7256'}))materials[k]=makeMat(B,scene,k,v,k==='rail'||k==='gold'?.24:.065,k==='lamp'?.85:k==='quartzlight'?.30:k==='quartz'?.12:0);
  const terrainMat=makeMat(B,scene,'terrain','#ffffff',.02),rockMat=makeMat(B,scene,'sandstone','#ffffff',.025),tunnelMat=makeMat(B,scene,'mineshaft','#ffffff',.03,.11);
  // Authored micro-detail maps rather than featureless coloured surfaces.
  const dirt=texture(B,scene,'island-gravel-strata',compact?256:512,compact?256:512,(c,w,h)=>{const r=rng(945);c.fillStyle='#ddd2bd';c.fillRect(0,0,w,h);for(let j=0;j<w*h/7;j++){let x=r()*w,y=r()*h,k=.4+r()*3.6;c.fillStyle=r()<.46?'rgba(87,68,41,.20)':'rgba(255,244,214,.25)';c.fillRect(x,y,k,k*.64);}for(let j=0;j<35;j++){let x=r()*w,y=r()*h;c.fillStyle='rgba(120,91,61,.10)';c.beginPath();c.ellipse(x,y,10+r()*22,3+r()*8,r()*TAU,0,TAU);c.fill();}});if(dirt)terrainMat.diffuseTexture=dirt;
@@ -165,9 +165,12 @@ export function buildThunderScenery(scene,{compact=false}={}){
 
  const b=batcher(B,scene,root,materials),signs=[],rand=rng(6723);
  // Steel rails and sleepers are physical scenery, with unobstructed lanes.
- for(const off of [-3.98,3.98,-.62,.62])trackRibbon(B,scene,root,materials.rail,'Continuous worn mine rail '+off,off-.045,off+.045,.095,compact?3:1.9);
+ const rails=[];for(const off of [-3.98,3.98])rails.push(trackRibbon(B,scene,root,materials.rail,'Continuous shoulder rail '+off,off-.045,off+.045,.095,compact?3:1.9));
+ // Sections of real mining rail bed, not sleepers covering the whole rally.
+ for(const [a,z] of [[0,.075],[.28,.455],[.645,.725],[.864,.898]])for(const off of [-.62,.62])rails.push(trackRibbon(B,scene,root,materials.rail,'Exposed mine rail '+a+' '+off,off-.068,off+.068,.11,compact?3:1.9,a*TRACK_LENGTH,z*TRACK_LENGTH));
+ const mineRails=B.Mesh.MergeMeshes(rails,true,true);mineRails.name='Batched exposed mine and shoulder rails';mineRails.material=materials.rail;mineRails.parent=root;mineRails.isPickable=false;
  for(let s=0;s<TRACK_LENGTH;s+=compact?2.65:2.0){const t=trackAt(s);
-  b.box('woodlight',t.x,t.y+.052,t.z,8.75,.092,.21,t.yaw,t.pitch,t.bank);
+  const f=s/TRACK_LENGTH;if(bridgeAt(s)||f<.075||f>.28&&f<.455)b.box('woodlight',t.x,t.y+.052,t.z,bridgeAt(s)?8.75:2.8,.092,.21,t.yaw,t.pitch,t.bank);
   if(bridgeAt(s)||t.y-islandY(t.x,t.z)>4.0){
    // Heavy wooden deck beneath the entire lane. Supports hug the sides and
    // are suppressed where another elevation of the track passes below.
@@ -181,6 +184,8 @@ export function buildThunderScenery(scene,{compact=false}={}){
   // Short outer barriers, only above the shoulder (clear driving width).
   if(Math.floor(s/23)%3!==1){for(const side of [-1,1]){const a=trackAt(s,side*4.86),q=trackAt(s+(compact?2.65:2),side*4.86);b.rod('wood',[a.x,a.y+.70,a.z],[q.x,q.y+.70,q.z],.095,5);if(Math.round(s*10)%2===0)b.box('wooddark',a.x,a.y+.43,a.z,.15,.84,.16,t.yaw);}}
  }
+ // Western painted warning chevrons before particularly tight turns.
+ let lastCurve=-100;for(let s=20;s<TRACK_LENGTH-8;s+=4){const a=trackAt(s+5);if(Math.abs(a.curvature)<.067||s-lastCurve<27)continue;lastCurve=s;const side=a.curvature>0?-1:1,t=trackAt(s,side*5.25);b.box('wooddark',t.x,t.y+.65,t.z,.16,1.3,.17,t.yaw);b.box('black',t.x,t.y+1.42,t.z,.98,.62,.12,t.yaw);const c=Math.cos(t.yaw),v=Math.sin(t.yaw),pt=(x,y)=>[t.x+x*c-v*.076,t.y+y,t.z-x*v-Math.cos(t.yaw)*.076];const d=a.curvature>0?1:-1;b.rod('cream',pt(-d*.23,1.64),pt(d*.25,1.42),.052,5);b.rod('cream',pt(d*.25,1.42),pt(-d*.23,1.20),.052,5);}
  // Warm gold and copper strip markers, each indicates a server-validated
  // optional boost lane. The actual physics is independent of render state.
  for(const {s,lane} of BOOSTS){for(let j=-2;j<=2;j++){const t=trackAt(s+j*.55,lane);b.box('gold',t.x,t.y+.135,t.z,2.4,.075,.36,t.yaw,t.pitch,t.bank);b.box('lamp',t.x,t.y+.184,t.z,1.7,.025,.11,t.yaw,t.pitch,t.bank);}}

@@ -26,7 +26,7 @@ function castInput(race,r){
  const t=trackAt(r.distance),ahead=trackAt(r.distance+8);
  let target=0;for(const b of BOOSTS){const d=signedTrackDelta(b.s,r.distance);if(d>0&&d<23){target=b.lane;break;}}
  for(const p of race.racers)if(p!==r&&Math.abs(signedTrackDelta(p.distance,r.distance))<5&&Math.abs(p.lane-r.lane)<1.5)target=r.lane<=0?2.3:-2.3;
- const curve=Math.max(Math.abs(t.curvature),Math.abs(ahead.curvature)),desired=curve>.055?17:22+(r.id.charCodeAt(r.id.length-1)%5)*.6;
+ const curve=Math.max(Math.abs(t.curvature),Math.abs(ahead.curvature)),desired=curve>.055?16:20+(r.id.charCodeAt(r.id.length-1)%5)*.45;
  return {steer:clamp((target-r.lane)*.65+t.curvature*r.speed*r.speed*.012,-1,1),throttle:r.speed<desired?1:.35,brake:r.speed>desired+2?.5:0};
 }
 function integrate(race,r,dt){
@@ -34,7 +34,7 @@ function integrate(race,r,dt){
  const input=r.cast?castInput(race,r):r.online&&race.time-r.lastInput<.55?r.input:neutral();
  const t=trackAt(r.distance),v=r.speed,curve=t.curvature;
  r.boost=Math.max(0,r.boost-dt);r.scrape=Math.max(0,r.scrape-dt);r.collision=Math.max(0,r.collision-dt);
- const grip=1-Math.min(.38,Math.abs(curve)*v*.17),turn=4.4*input.steer*grip;
+ const grip=1-Math.min(.38,Math.abs(curve)*v*.17),turn=4.4*input.steer*grip-(Math.abs(input.steer)<.1?r.lane*.48:0);
  r.lateral+=(turn-r.lateral)*Math.min(1,dt*5.6);
  const centrifugal=-curve*v*v*.055;
  r.lane+=(r.lateral+centrifugal)*dt;

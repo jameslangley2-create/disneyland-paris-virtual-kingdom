@@ -2,13 +2,15 @@ import {trackAt,TRACK_LENGTH,LAPS,sectionAt} from './track.mjs';
 import {buildThunderScenery} from './scenery.mjs';
 import {buildMineCart,defaultLook} from './cart.mjs';
 import {newRace,addRacer,setReady,startRace,inputRace,stepRace,snapshot,TICK} from './race-core.mjs';
+import {raceMusicSource} from './race-audio-config.mjs';
+import {createRaceMusic} from './race-music.mjs';
 const B=BABYLON,$=id=>document.getElementById(id),show=(id,yes)=>$(id).classList.toggle('hidden',!yes),compact=matchMedia('(pointer: coarse)').matches||innerWidth<600;
 const engine=new B.Engine($('world'),true,{preserveDrawingBuffer:true,stencil:true,antialias:true,adaptToDeviceRatio:false});
 if(compact)engine.setHardwareScalingLevel(1.25);
 const scene=new B.Scene(engine);scene.metadata={vkLowMemory:compact};scene.clearColor=new B.Color4(.65,.80,.87,1);scene.fogColor=B.Color3.FromHexString('#e4c4a2');scene.fogMode=B.Scene.FOGMODE_EXP2;scene.fogDensity=.0028;
 const hemi=new B.HemisphericLight('desert bounce',new B.Vector3(0,1,0),scene);hemi.intensity=.95;hemi.diffuse.set(1,.91,.77);hemi.groundColor.set(.55,.34,.24);
 const sun=new B.DirectionalLight('late afternoon sunlight',new B.Vector3(-.46,-.8,.36),scene);sun.intensity=1.1;sun.diffuse.set(1,.86,.70);
-const cam=new B.FreeCamera('mine cart chase',new B.Vector3(-9,6,-95),scene);cam.fov=compact?1.0:.98;cam.minZ=.30;cam.maxZ=480;scene.activeCamera=cam;
+const cam=new B.FreeCamera('mine cart chase',new B.Vector3(-9,6,-95),scene);cam.fov=compact?1.04:1.05;cam.minZ=.30;cam.maxZ=480;scene.activeCamera=cam;
 scene.imageProcessingConfiguration.toneMappingEnabled=true;scene.imageProcessingConfiguration.toneMappingType=B.ImageProcessingConfiguration.TONEMAPPING_ACES;scene.imageProcessingConfiguration.exposure=1.06;
 // Sky dome uses an original painted gradient and soft cloud bands, with
 // no photos or downloaded scene art. Static distant horizon, no live light.
@@ -23,6 +25,13 @@ if([...$('look-colour').options].some(o=>o.value===savedLook.outfit))$('look-col
 let hero=buildMineCart(scene,0,savedLook,studio,compact),cars=new Map(),state=null,you=null,key=null,room=null,seq=0,polling=false,sending=false,lastSeen=0,leaving=false,raceActive=false,lookYaw=0,resultShown=false,lastPos=null;
 let localRace=null,localSeq=0,localLast=performance.now(),localAcc=0;const networkAvailable=!!window.__thunderLocalServer;
 if(!networkAvailable){$('join-multi').disabled=true;$('join-multi').textContent='MULTIPLAYER · LOCAL SERVER ONLY';$('room-code').disabled=true;}
+let musicPrefs={volume:.65,muted:false};try{const g=JSON.parse(localStorage.getItem('vk-settings-v1')||'{}'),l=JSON.parse(localStorage.getItem('vk-thunder-music')||'{}');const v=Number(g.musicVolume);musicPrefs={volume:Number.isFinite(v)?(v>1?v/100:v):.65,muted:!!g.muted,...l};}catch{}
+const raceMusic=createRaceMusic({source:raceMusicSource,volume:musicPrefs.volume,muted:musicPrefs.muted,onBlocked:yes=>show('music-enable',yes),onError:()=>show('music-settings',false)});
+show('music-settings',raceMusic.configured);$('music-mute').checked=musicPrefs.muted;$('music-volume').value=Math.round(musicPrefs.volume*100);
+const saveMusic=()=>localStorage.setItem('vk-thunder-music',JSON.stringify(musicPrefs));
+$('music-mute').addEventListener('change',()=>{musicPrefs.muted=$('music-mute').checked;raceMusic.setMuted(musicPrefs.muted);saveMusic();});
+$('music-volume').addEventListener('input',()=>{musicPrefs.volume=+$('music-volume').value/100;raceMusic.setVolume(musicPrefs.volume);saveMusic();});$('music-enable').addEventListener('click',()=>raceMusic.tryPlay());
+document.addEventListener('visibilitychange',()=>raceMusic.setVisible(!document.hidden));
 const active={left:false,right:false,go:false,brake:false};
 function input(){return {steer:+active.right-+active.left,throttle:+active.go,brake:+active.brake};}
 function release(){for(const k of Object.keys(active))active[k]=false;document.querySelectorAll('[data-control]').forEach(b=>b.classList.remove('held'));}
@@ -65,7 +74,7 @@ function makeLocalPractice(){
 }
 function accept(data){
  state={...data,you};lastSeen=performance.now();if(state.room)room=state.room;
- const me=state.racers?.find(r=>r.id===you);if(me&&Number.isFinite(me.inputSeq))seq=Math.max(seq,me.inputSeq+1);
+ const me=state.racers?.find(r=>r.id===you);raceMusic.setRacing(state.phase==='racing'&&me?.finishTime===null);if(me&&Number.isFinite(me.inputSeq))seq=Math.max(seq,me.inputSeq+1);
  if(state.phase==='lobby'){
   raceActive=false;release();show('race-hud',false);show('results',false);show('lobby',true);show('join',false);show('room',true);updateRoster();lastPos=null;resultShown=false;
  }else{
@@ -87,7 +96,7 @@ $('ready').addEventListener('click',async()=>{try{const me=state.racers.find(r=>
 $('start').addEventListener('click',async()=>{try{if(localRace){if(!startRace(localRace))throw Error('Ready first');accept(localSnapshot());}else accept(await api('start',{room}));msg('');}catch(e){msg(e.message);}});
 $('rematch').addEventListener('click',async()=>{try{if(localRace)makeLocalPractice();else accept(await api('rematch',{room}));}catch(e){msg(e.message);}});
 async function leave(){
- if(leaving)return;leaving=true;release();try{if(key&&room)await api('leave',{room});}catch{}
+ if(leaving)return;leaving=true;release();raceMusic.stop();try{if(key&&room)await api('leave',{room});}catch{}
  key=room=you=state=null;localRace=null;seq=0;raceActive=false;updateSession();for(const v of cars.values())v.cart.dispose();cars.clear();show('lobby',true);show('join',true);show('room',false);show('race-hud',false);show('results',false);msg('');leaving=false;lastPos=null;
 }
 $('leave').addEventListener('click',leave);$('exit-race').addEventListener('click',leave);$('result-leave').addEventListener('click',leave);
@@ -96,19 +105,20 @@ setInterval(async()=>{if(!key||polling||leaving)return;polling=true;try{accept(a
 setInterval(async()=>{if(!key||!raceActive||sending||leaving)return;sending=true;try{await api('input',{room,seq:seq++,input:input()});}catch{}finally{sending=false;}},50);
 try{const s=JSON.parse(sessionStorage.getItem('vk-thunder-private')||'null');if(networkAvailable&&s?.key&&s?.room&&s?.you){key=s.key;room=s.room;you=s.you;seq=s.seq||0;accept(await api('resume',{room}));}}catch{key=room=you=state=null;updateSession();}
 function cameraFollow(t,dt,immediate=false){
- const a=trackAt(t.distance-6.8,t.lane*.60),b=trackAt(t.distance+9.5,t.lane*.25),q=trackAt(t.distance,t.lane);
- const desired=new B.Vector3(a.x,a.y+4.10,a.z),target=new B.Vector3(b.x,b.y+1.20,b.z),f=immediate?1:1-Math.exp(-dt*9);
+ const a=trackAt(t.distance-7.0,t.lane*.60),b=trackAt(t.distance+9.5,t.lane*.25),q=trackAt(t.distance,t.lane);
+ const desired=new B.Vector3(a.x,a.y+3.25,a.z),target=new B.Vector3(b.x,b.y+1.05,b.z),f=immediate?1:1-Math.exp(-dt*9);
  cam.position=B.Vector3.Lerp(cam.position,desired,f);cam.setTarget(B.Vector3.Lerp(cam.getTarget(),target,f));
  if(!Number.isFinite(cam.position.x))cam.position.set(q.x,q.y+5,q.z-7);
 }
 function cartFor(r,index){
  let v=cars.get(r.id);if(!v){const cart=buildMineCart(scene,index,r.appearance,studio,compact||r.id!==you,r.cast);v={cart,distance:r.distance,lane:r.lane,lastDistance:r.distance};cars.set(r.id,v);}return v;
 }
+let dust=null;try{const dt=new B.DynamicTexture('original cart dust',{width:64,height:64},scene,false),c=dt.getContext(),g=c.createRadialGradient(32,32,0,32,32,31);g.addColorStop(0,'rgba(238,208,160,.69)');g.addColorStop(.55,'rgba(206,167,113,.32)');g.addColorStop(1,'rgba(187,149,99,0)');c.fillStyle=g;c.fillRect(0,0,64,64);dt.hasAlpha=true;dt.update();dust=new B.ParticleSystem('racer dust',compact?80:160,scene);dust.particleTexture=dt;dust.emitter=new B.Vector3(0,0,0);dust.minEmitBox.set(-.55,0,-.12);dust.maxEmitBox.set(.55,.15,.12);dust.color1=new B.Color4(.95,.76,.49,.34);dust.color2=new B.Color4(.81,.62,.39,.22);dust.colorDead=new B.Color4(.73,.54,.32,0);dust.minSize=.18;dust.maxSize=.73;dust.minLifeTime=.25;dust.maxLifeTime=.58;dust.emitRate=0;dust.blendMode=B.ParticleSystem.BLENDMODE_STANDARD;dust.minEmitPower=.6;dust.maxEmitPower=2.4;dust.updateSpeed=.016;dust.start();}catch{}
 let elapsed=0,prevPhase='';
 function frame(snap=false){
  const dt=Math.min(.05,engine.getDeltaTime()/1000)||.016;elapsed+=dt;scenery.update(dt);
  const phase=state?.phase||'join';
- if(phase==='join'||phase==='lobby'){
+ if(phase==='join'||phase==='lobby'){if(dust)dust.emitRate=0;
   if(!hero)hero=buildMineCart(scene,0,savedLook,studio,compact);hero.root.setEnabled(true);const t=trackAt(-7.5,0);hero.update(t,0,0,dt);
   const a=trackAt(-15.5,-4.8),b=trackAt(12,1.5);const k=snap?1:1-Math.exp(-dt*4);cam.position=B.Vector3.Lerp(cam.position,new B.Vector3(a.x,a.y+4.8,a.z),k);cam.setTarget(B.Vector3.Lerp(cam.getTarget(),new B.Vector3(b.x,b.y+1.8,b.z),k));
   for(const v of cars.values())v.cart.root.setEnabled(false);
@@ -120,7 +130,7 @@ function frame(snap=false){
    if(snap||Math.abs(goal-v.distance)>18||prevPhase==='lobby'||prevPhase==='join'){v.distance=goal;v.lane=r.lane;}else{v.distance+=(goal-v.distance)*blend;v.lane+=(r.lane-v.lane)*blend;}
    const local=me?.id===r.id,t=trackAt(v.distance,v.lane),m=me?trackAt(me.distance,me.lane):t,visible=local||Math.hypot(t.x-m.x,t.y-m.y,t.z-m.z)<(compact?90:145);
    v.cart.root.setEnabled(visible);if(visible)v.cart.update(t,r.speed,local?input().steer:(r.lane-v.lane)*1.4,dt);
-   if(local)cameraFollow(v,dt,snap||prevPhase==='lobby'||prevPhase==='join'||lastPos===null),lastPos=v.distance;
+   if(local){cameraFollow(v,dt,snap||prevPhase==='lobby'||prevPhase==='join'||lastPos===null);lastPos=v.distance;if(dust){const behind=trackAt(v.distance-1.45,v.lane);dust.emitter.set(behind.x,behind.y+.20,behind.z);dust.direction1.set(-Math.sin(t.yaw)*2,.25,-Math.cos(t.yaw)*2);dust.direction2.set(-Math.sin(t.yaw)*4,.9,-Math.cos(t.yaw)*4);dust.emitRate=phase==='racing'?Math.round(Math.min(compact?50:95,r.speed*(r.boost>0?5:2.8))):0;}}
   }
  }
  prevPhase=phase;scene.render();

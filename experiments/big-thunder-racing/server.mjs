@@ -7,7 +7,7 @@ import {randomBytes} from 'node:crypto';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 import {newRace,addRacer,setReady,setConnection,startRace,inputRace,stepRace,snapshot,TICK,MAX_RACERS} from './race-core.mjs';
 const self=fileURLToPath(import.meta.url),root=path.resolve(path.dirname(self),'../..'),prefix='/experiments/big-thunder-racing/';
-const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json','.glb':'model/gltf-binary','.png':'image/png','.webp':'image/webp','.jpg':'image/jpeg','.jpeg':'image/jpeg','.svg':'image/svg+xml','.woff2':'font/woff2'};
+const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json','.glb':'model/gltf-binary','.png':'image/png','.webp':'image/webp','.jpg':'image/jpeg','.jpeg':'image/jpeg','.svg':'image/svg+xml','.woff2':'font/woff2','.ogg':'audio/ogg','.mp3':'audio/mpeg','.wav':'audio/wav'};
 const bad=(code,msg)=>Object.assign(Error(msg),{code});
 const codeOf=s=>String(s??'').trim().toUpperCase().replace(/[^A-Z0-9-]/g,'').slice(0,16);
 const text=s=>String(s??'').replace(/[\x00-\x1f\x7f<>]/g,'').trim().slice(0,18);
