@@ -1,7 +1,7 @@
 // Original, reference-led painted surfaces for the Snow White show sets.
 // All maps are locally authored, deterministic and tileable, with dimensional
 // height detail (no photo/source downloads and no dependency on Canvas/Image).
-// Only the mine receives a normal map on compact devices; others retain the
+// Only two small stone/mineral maps receive normals on compact devices; others retain the
 // sculpted pigment/geometry with dramatically lower texture and shader cost.
 const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),mix=(a,b,t)=>a+(b-a)*t,TAU=Math.PI*2;
 const fract=x=>x-Math.floor(x),wrap=(x,n)=>((x%n)+n)%n;
@@ -69,7 +69,7 @@ export function createHeroScenicSurfaces(scene,{compact=false,textures=[]}={}){
   function upload(data,type){const t=B.RawTexture.CreateRGBATexture(data,N,N,scene,true,false,B.Texture.TRILINEAR_SAMPLINGMODE);t.name='snow-hero-'+kind+'-'+type;t.wrapU=t.wrapV=B.Texture.WRAP_ADDRESSMODE;t.anisotropicFilteringLevel=compact?1:4;t.metadata={snowHeroSurface:true,kind,type,width:N,height:N};textures.push(t);return t;}
   const albedo=upload(px,'albedo'),repeat=kind==='oak'?1.0:kind==='mineral'?1.35:kind==='bark'?1.0:kind==='ashlar'?1.0:kind==='linen'?1.0:1.0;
   albedo.uScale=albedo.vScale=repeat;let normal=null;
-  if((!compact&&['oak','ashlar','bark','mineral'].includes(kind))||(compact&&kind==='mineral')){
+  if((!compact&&['oak','ashlar','bark','mineral'].includes(kind))||(compact&&['mineral','ashlar'].includes(kind))){
    const data=new Uint8Array(N*N*4),at=(x,y)=>heights[wrap(y,N)*N+wrap(x,N)],strength=(kind==='mineral'?6.0:kind==='bark'?4.6:3.0);
    for(let y=0;y<N;y++)for(let x=0;x<N;x++){let dx=(at(x+1,y)-at(x-1,y))*strength,dy=(at(x,y+1)-at(x,y-1))*strength,l=Math.hypot(dx,dy,1),i=(y*N+x)*4;data[i]=Math.round(127.5*(1-dx/l));data[i+1]=Math.round(127.5*(1-dy/l));data[i+2]=Math.round(127.5*(1+1/l));data[i+3]=255;}
    normal=upload(data,'normal');normal.uScale=normal.vScale=repeat;normal.level=kind==='mineral'?.62:kind==='bark'?.45:.34;

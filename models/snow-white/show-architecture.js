@@ -5,14 +5,14 @@
 const P=Math.PI,T=P*2,clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),mix=(a,b,t)=>a+(b-a)*t;
 export function createShowArchitecture(scene,kit){
  const B=BABYLON,{mat,M,mesh,box,ell,cylinder,tube,beam,node,raw,taper,ashlar,rockShape,ring,scenicShadow,compact,woodDark,woodLight,woodEdge,stoneA,stoneB,stoneC,ore,heroSurfaces,voidM,bark,barkLo,leafA,leafB,leafC,leafD,pottery,shadowMat}=kit;
- const sootStone=mat('atelier-aged-vault','#5b6272',.115,.037),ribStone=mat('atelier-rib-limestone','#9795a0',.13,.048),
+ const sootStone=mat('atelier-aged-vault','#686e78',.19,.035),ribStone=mat('atelier-rib-limestone','#96938a',.18,.045),
  oldMortar=mat('atelier-deep-mortar','#343548',.075,.026),stationPlaster=mat('atelier-station-plaster','#e0c5a3',.14,.028),
- stationTile=mat('atelier-station-terracotta','#987058',.14,.041),stationTileLight=mat('atelier-station-tile-light','#c6a47e',.16,.043),
+ stationRoof=mat('atelier-station-oak-ceiling','#946f50',.28,.045),stationTile=mat('atelier-station-terracotta','#987058',.14,.041),stationTileLight=mat('atelier-station-tile-light','#c6a47e',.16,.043),
  iron=mat('atelier-iron-black','#353239',.10,.155),ironEdge=mat('atelier-aged-iron-edge','#8b796c',.13,.18),
- dampRock=mat('atelier-cavern-shale','#526678',.12,.075),cliffRock=mat('atelier-cliff-granite','#68677a',.13,.044),
+ dampRock=mat('atelier-cavern-shale','#66727f',.18,.075),cliffRock=mat('atelier-cliff-granite','#827e82',.18,.044),
  mossRock=mat('atelier-damp-mineral','#425b57',.15,.056),splash=mat('atelier-flow-reflection','#699ca8',.35,.21);
- for(const m of [sootStone,ribStone,oldMortar]){m.diffuseTexture=heroSurfaces.ashlar.albedo;if(!compact)m.bumpTexture=heroSurfaces.ashlar.normal;m.backFaceCulling=false;m.twoSidedLighting=true;}
- stationPlaster.diffuseTexture=M.cream.diffuseTexture;stationTile.diffuseTexture=M.stone.diffuseTexture;stationTileLight.diffuseTexture=M.stone.diffuseTexture;stationTileLight.backFaceCulling=false;stationTileLight.twoSidedLighting=true;
+ for(const m of [sootStone,ribStone,oldMortar]){m.diffuseTexture=heroSurfaces.ashlar.albedo;if(heroSurfaces.ashlar.normal)m.bumpTexture=heroSurfaces.ashlar.normal;m.backFaceCulling=false;m.twoSidedLighting=true;}
+ stationRoof.diffuseTexture=heroSurfaces.oak.albedo;stationRoof.backFaceCulling=false;stationRoof.twoSidedLighting=true;stationPlaster.diffuseTexture=M.cream.diffuseTexture;stationTile.diffuseTexture=M.stone.diffuseTexture;stationTileLight.diffuseTexture=M.stone.diffuseTexture;stationTileLight.backFaceCulling=false;stationTileLight.twoSidedLighting=true;
  for(const m of [dampRock,cliffRock,mossRock]){m.diffuseTexture=heroSurfaces.mineral.albedo;if(heroSurfaces.mineral.normal)m.bumpTexture=heroSurfaces.mineral.normal;m.backFaceCulling=false;m.twoSidedLighting=true;}
  const rnd=(x,y=0,z=0)=>{const n=Math.sin(x*123.4+y*331.77+z*13.929+836.31)*43758.5453;return n-Math.floor(n);};
  function quadMesh(g,m,quads){
@@ -113,6 +113,24 @@ export function createShowArchitecture(scene,kit){
     beam(g,woodDark,[s*5.2,4.50,z],[0,5.02,z],.22,.30);
     beam(g,woodEdge,[s*5.02,4.47,z+.13],[0,4.94,z+.13],.065,.08);
    }
+  }
+  // A full warm, slightly pitched plank soffit and roof ridge replaces
+  // the previously black overhead void. Long seams run the length of
+  // the station and reveal the carved structural beams.
+  const boards=[],cols=28,step=11.7/cols;
+  for(let k=0;k<cols;k++){
+    const x0=-5.85+k*step+.008,x1=x0+step-.016,y=x=>5.12-.38*Math.abs(x)/5.85;
+    const q=[ [x0,y(x0),-L/2+.12],[x1,y(x1),-L/2+.12],[x1,y(x1),L/2-.12],[x0,y(x0),L/2-.12] ];
+    const tone=.74+.22*rnd(k,9,unload?1:2);
+    boards.push({p:q,uv:[[0,0],[1,0],[1,L*.52],[0,L*.52]],c:Array(4).fill(tone)});
+  }
+  quadMesh(g,stationRoof,boards);
+  box(g,woodDark,0,5.045,0,.22,.24,L-.17);
+  for(const end of [-1,1]){
+   const nn=node('atelier-station-carved-portal',g,0,0,end*(L/2-.29));
+   const a=roundArch(2.02,.67,3.58,compact?17:26);
+   curvedTrim(nn,woodDark,a,.31,.38,0);curvedTrim(nn,woodEdge,a,.092,.24,-end*.135,-end);
+   for(const s of [-1,1]){box(nn,woodDark,s*2.05,1.91,0,.28,3.36,.35);box(nn,woodEdge,s*2.05,3.58,-end*.07,.43,.14,.43);}
   }
   // Painted shadow around platform edges rather than full shadowmaps.
   for(const s of [-1,1])scenicShadow(g,s*3.26,.150,0,.58,L-.3,0);

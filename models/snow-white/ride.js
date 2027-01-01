@@ -1,6 +1,7 @@
 import {SNOW_WHITE_DURATION,SNOW_WHITE_ORIGIN,trackLength,sections,sampleSnowWhite,railSamples} from "./layout.js";
-import {buildSnowWhiteScenery} from "./scenery.js?v=overnight1";
+import {buildSnowWhiteScenery} from "./scenery.js?v=overnight2";
 import {buildSnowTransitions} from "./transitions.js?v=1";
+import {buildSnowWhiteShowVehicle} from "./show-vehicle.js?v=overnight2";
 export {SNOW_WHITE_DURATION,SNOW_WHITE_ORIGIN,sections,sampleSnowWhite,trackLength};
 
 // Construction takes place only when the player boards. Synchronous
@@ -77,32 +78,13 @@ function assembleRide(scene,root,S,{reducedMotion=false,onComplete=()=>{},onAbor
   const ties=[];
   for(const p of railSamples(.86)){const q=box(shell,tieMaterial,p.x,.015,p.z,1.53,.035,.13,p.yaw);ties.push(q);}
   if(ties.length>1){for(const q of ties)q.computeWorldMatrix(true);const batch=B.Mesh.MergeMeshes(ties,true,true);if(batch){batch.name="snow-batched-track-ties";batch.parent=shell;batch.isPickable=false;batch.material=tieMaterial;}}
-  // Real Paris cars have three rows, a carved wooden hull and a dwarf name.
-  const cart=node("ride-mine-car",root),carWood=mat("car-oak","#95683e",.18),carTrim=mat("car-dark-wood","#5a3423",.18),seat=mat("seat-leather","#422d36",.16,.10);carWood.diffuseTexture=M.wood.diffuseTexture;carTrim.diffuseTexture=M.darkWood.diffuseTexture;
-  box(cart,carTrim,0,.28,0,1.57,.28,2.67);
-  box(cart,carWood,0,.47,1.24,1.63,.64,.18);box(cart,carWood,0,.47,-1.24,1.63,.64,.18);
-  for(const s of [-1,1]){
-    box(cart,carWood,s*.76,.57,0,.13,.69,2.62);
-    for(let i=0;i<7;i++){const z=-1.11+i*.37;box(cart,M.darkWood,s*.835,.58,z,.025,.58,.038);for(const y of [.34,.81])ell(cart,M.brass,s*.86,y,z,.038,.038,.038,0,5);}
-    box(cart,carTrim,s*.81,.94,0,.14,.12,2.75);
-    for(const z of [-.86,.83])cylinder(cart,M.iron,s*.76,.18,z,.25,.25,.18,0,Math.PI/2,12);
-  }
-  for(const z of [-.79,0,.78]){
-    box(cart,seat,0,.56,z,1.35,.14,.58);box(cart,seat,0,.85,z-.29,1.35,.53,.15);
-    tube(cart,M.iron,[[-.66,.99,z+.25],[-.66,1.08,z+.37],[.66,1.08,z+.37],[.66,.99,z+.25]],.038,9);
-  }
-  box(cart,M.brass,0,.98,1.28,1.60,.10,.20);
-  // Rounded protective trim and authentic painted carved wood, confined to
-  // the existing vehicle body (no changes to its seated camera or path).
-  for(const s of [-1,1]){
-    tube(cart,carTrim,[[s*.81,.96,-1.31],[s*.83,.96,0],[s*.81,.96,1.31]],.065,10);
-    tube(cart,M.brass,[[s*.84,.87,-1.28],[s*.845,.87,0],[s*.84,.87,1.28]],.019,8);
-  }
-  for(const z of [-1.31,1.31]){tube(cart,carTrim,[[-.81,.94,z],[-.65,.98,z],[.65,.98,z],[.81,.94,z]],.048,10);for(let j=0;j<9;j++)ell(cart,M.brass,-.68+j*.17,.89,z,.033,.033,.024,0,8);}
-  sign(cart,"SIMPLET",0,.64,1.35,1.04,.37,carTrim);
+  // Real Paris cars retain their original three-row dimensions, seating
+  // camera and motion. The new original wood joinery, rounded bench backs
+  // and patinated metal are purely visual.
+  const cart=node("ride-mine-car",root);buildSnowWhiteShowVehicle(scene,cart,S);
   // Local fill hits the vehicle even in dark scenes and is never global.
   const cartLight=new B.HemisphericLight("snow-cart-fill",new V(.3,1,.1),scene);
-  cartLight.diffuse.set(.92,.85,.73);cartLight.intensity=.85;cartLight.includedOnlyMeshes=cart.getChildMeshes();S.extraLights.push(cartLight);
+  cartLight.diffuse.set(.93,.86,.77);cartLight.intensity=.70;cartLight.includedOnlyMeshes=cart.getChildMeshes();S.extraLights.push(cartLight);
   root.position.set(SNOW_WHITE_ORIGIN.x,SNOW_WHITE_ORIGIN.y,SNOW_WHITE_ORIGIN.z);
   for(const l of S.lights){l.position.x+=SNOW_WHITE_ORIGIN.x;l.position.y+=SNOW_WHITE_ORIGIN.y;l.position.z+=SNOW_WHITE_ORIGIN.z;l.setEnabled(false);}
   cartLight.setEnabled(false);root.setEnabled(false);
