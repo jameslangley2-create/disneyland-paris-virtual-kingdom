@@ -68,7 +68,9 @@ for(const compact of [false,true]){
   // No disabled obsolete style or non-active earlier hairstyle survives.
   const actual=p.meshes.filter(m=>m.metadata?.portraitHair&&m.isEnabled());assert(actual.every(m=>m.metadata.portraitHair===hairStyle));
   assert(!p.meshes.some(m=>m.name==='avatar-groom-layered-waves'&&m.isEnabled()));
-  for(const m of actual){assert(m.getVerticesData(P).every(Number.isFinite)&&m.getVerticesData(N).every(Number.isFinite));assert(m.getIndices().every(j=>Number.isInteger(j)&&j>=0&&j<m.getTotalVertices()));assert(m.parent===p.head);}
+  for(const m of actual){assert(m.getVerticesData(P).every(Number.isFinite)&&m.getVerticesData(N).every(Number.isFinite));assert(m.getIndices().every(j=>Number.isInteger(j)&&j>=0&&j<m.getTotalVertices()));assert(m.parent===p.head);
+    if(m.metadata.lowerHairMotion){const base=m.getVerticesData(P),manager=m.morphTargetManager;assert.equal(manager.numTargets,2);let sum=0;for(let target=0;target<2;target++){const morph=manager.getTarget(target),positions=morph.getPositions();sum+=morph.influence;for(let i=0;i<base.length;i+=3){assert(Number.isFinite(positions[i])&&Number.isFinite(positions[i+1])&&Number.isFinite(positions[i+2]));assert(Math.hypot(positions[i]-base[i],positions[i+1]-base[i+1],positions[i+2]-base[i+2])<.052);if(base[i+1]>=-.13)assert(Math.hypot(positions[i]-base[i],positions[i+1]-base[i+1],positions[i+2]-base[i+2])<1e-6,'hairline fixed');}}assert(sum<=.881);}
+  }
   maxTriangles=Math.max(maxTriangles,p.meshes.filter(m=>m.isEnabled()).reduce((n,m)=>n+m.getTotalIndices()/3,0));
   counters.looks++;index++;
  }

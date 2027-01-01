@@ -37,12 +37,31 @@ function eyeMap(name){
   return pixels;
 }
 
+// Hand-authored, dye-neutral eyebrow fibres. The sculpted arch remains
+// geometry; this mipmapped 16KB texture only softens its silhouette and
+// adds angled individual hairs without adding any draw calls.
+let eyebrowPixels;
+function eyebrowMap(){
+  if(eyebrowPixels)return eyebrowPixels;
+  const w=128,h=32,p=new Uint8Array(w*h*4);
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+    const u=x/(w-1),v=y/(h-1),flow=u-.043*v-.018*Math.sin(v*Math.PI),strands=.53+.47*Math.sin(flow*2*Math.PI*39+.27*Math.sin(u*28));
+    const grain=.4+.6*Math.sin(flow*2*Math.PI*63+.25*Math.cos(v*9))**2;
+    const light=226+19*strands+7*grain,edge=clamp(Math.min(v,1-v)*9)*clamp(u*13)*clamp((1-u)*10);
+    p.set([light,light,light,Math.round(255*edge*(.88+.12*strands))],4*(y*w+x));
+  }
+  return eyebrowPixels=p;
+}
+
 export function makeEyes({B,scene,skinHead,add,material}){
   const mat=material("cornea","#ffffff",.10,112),lid=material("orbit","#ffffff",.016,42);
   const liner=material("lash","#281514",.012),brows=material("arch","#241b18",.035);
   const texture=B.RawTexture.CreateRGBATexture(eyeMap("brown"),256,256,scene,true,false,B.Texture.TRILINEAR_SAMPLINGMODE);
   texture.wrapU=texture.wrapV=B.Texture.CLAMP_ADDRESSMODE;
   mat.diffuseTexture=texture;
+  const browTexture=B.RawTexture.CreateRGBATexture(eyebrowMap(),128,32,scene,true,false,B.Texture.TRILINEAR_SAMPLINGMODE);
+  browTexture.name='guest-eyebrow-fibres';browTexture.hasAlpha=true;browTexture.wrapU=browTexture.wrapV=B.Texture.CLAMP_ADDRESSMODE;
+  brows.diffuseTexture=browTexture;brows.useAlphaFromDiffuseTexture=true;
   for(const m of [mat,lid,liner,brows])m.backFaceCulling=false;
   // Build the strips once. Only the small eyelid buffers change during a blink.
   const columns=32;
@@ -82,7 +101,7 @@ export function makeEyes({B,scene,skinHead,add,material}){
       }
       mesh.updateVerticesData(B.VertexBuffer.PositionKind,p,true);
       mesh.updateVerticesData(B.VertexBuffer.NormalKind,normals);
-      if(material===mat)mesh.updateVerticesData(B.VertexBuffer.UVKind,uv);
+      if(material===mat||material===brows)mesh.updateVerticesData(B.VertexBuffer.UVKind,uv);
       if(material!==liner)mesh.updateVerticesData(B.VertexBuffer.ColorKind,col);
     }
     return {vertex,upload,rows,mesh,edgeNormals};
@@ -137,7 +156,7 @@ export function makeEyes({B,scene,skinHead,add,material}){
         const w=preset.brow*(feminine?.83:1)*thick*(1-v**1.7)*Math.min(1,(v*10)**.45);
         for(let j=0;j<=brow.rows;j++){
           const h=j/brow.rows,yy=by+w*(h-.5),shade=.84+.11*Math.sin(Math.PI*h)+.043*Math.sin(i*3.7+h*3.8)+.028*Math.cos(i*7.3-h*2.2);
-          brow.vertex(i,j,bx,yy,depth(bx,yy)+.001+.0045*Math.sin(Math.PI*h)*Math.sin(Math.PI*v)**.4,shade);
+          brow.vertex(i,j,bx,yy,depth(bx,yy)+.001+.0045*Math.sin(Math.PI*h)*Math.sin(Math.PI*v)**.4,shade,shade,shade,v,h);
         }
       }
       brow.upload();

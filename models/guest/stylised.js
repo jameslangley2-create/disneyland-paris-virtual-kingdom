@@ -331,7 +331,7 @@ export function createFace(api){
         (beard==="stubble"?.20:beard==="heavy stubble"?.43:beard==="full beard"?.86:beard==="short boxed beard"?.79:beard?.includes("moustache")?.85:.73)*
         (.92+.08*Math.sin(Math.sin(i*1245.64)*498));
       const tipLight=(.010+.010*clamp((.68-Math.max(tint.r,tint.g,tint.b))/.44))*g(x,y+.053-preset.noseLength,.052,.041)*front;
-      const tone=(ao+tipLight)*(1-.41*slit-.12*pit)*(1+.012*g(x,y+.055,.070,.040)*front);
+      const tone=(ao+tipLight)*(1-(.41-.068*clamp((.68-Math.max(tint.r,tint.g,tint.b))/.44))*slit-.12*pit)*(1+.012*g(x,y+.055,.070,.040)*front);
       const j=i/3*4;
       const pigment=lip*(mouth>0?1:.80)*(a.gender==="female"?1.12:.88);
       colours[j]=tone*(1+.025*blush-.004*pigment-.009*coolUnderEye)*(1-fuzz)+hairTone[0]*fuzz;

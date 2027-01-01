@@ -272,3 +272,33 @@ export function buildPortraitHair({B,scene,skinHead,hair,add,simple,style,bakeSo
  }
  return parts;
 }
+
+// Optional secondary hair movement on an authored closed mesh. The upper
+// hairline, skull, hat anchor and ears are mathematically fixed: only the
+// strands below the nape bend. Two tiny GPU morphs retain skin/cloth contact
+// far more safely than rotating the entire hairstyle or uploading a mesh
+// every frame. Distant/simple guests skip these optional buffers entirely.
+export function attachHairMotion(B,scene,mesh,style){
+ if(!['long','layered waves','long curls','bob','curly bob','ponytail','high curls'].includes(style))return null;
+ const P=B.VertexBuffer.PositionKind,N=B.VertexBuffer.NormalKind,base=mesh.getVerticesData(P),indices=mesh.getIndices();
+ if(!base?.length||!indices?.length||mesh.morphTargetManager)return null;
+ let lowest=Infinity;for(let i=1;i<base.length;i+=3)lowest=Math.min(lowest,base[i]);if(lowest>-.35)return null;
+ const manager=new B.MorphTargetManager(scene);manager.useTextureToStoreTargets=false;
+ const targets=[];const length=Math.max(.42,-lowest-.13),strength=style.endsWith('bob')?.026:.047;
+ for(const sign of [-1,1]){
+  const positions=Float32Array.from(base),normals=new Float32Array(base.length);
+  for(let i=0;i<positions.length;i+=3){const y=base[i+1];if(y>=-.13)continue;const u=clamp((-y-.13)/length,0,1),w=u*u*(3-2*u);
+   positions[i]+=sign*strength*w;
+   positions[i+2]-=.010*w*Math.sin(Math.PI*u*.5);
+  }
+  B.VertexData.ComputeNormals(positions,indices,normals);
+  const morph=new B.MorphTarget('portrait-hair-lower-'+(sign<0?'left':'right'),0,scene);morph.setPositions(positions);morph.setNormals(normals);manager.addTarget(morph);targets.push(morph);
+ }
+ mesh.morphTargetManager=manager;mesh.metadata={...(mesh.metadata||{}),lowerHairMotion:true,upperBindY:-.13};
+ mesh.onDisposeObservable.addOnce(()=>manager.dispose());
+ return {pose(time,walk,sprint,flight,lean,twist){
+  if(!mesh.isEnabled())return;
+  const flow=clamp(.075*Math.sin(time*1.1)+walk*(.46+.25*sprint)*Math.sin(time*5.1+twist*.8)+.25*lean+.16*flight*Math.cos(time*4.4),-.88,.88);
+  targets[0].influence=Math.max(0,-flow);targets[1].influence=Math.max(0,flow);
+ }};
+}

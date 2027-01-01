@@ -1,7 +1,7 @@
 import {VINTAGE_TEE_STYLE,buildVintageTeePrint} from "./models/guest/vintage-mickey-tee.js?v=1";
 import {FANTASY_TOPS,FANTASY_BOTTOMS,isFantasyHat,isFantasyHardHat} from "./models/sir-mickeys/catalogue.js?v=outfit-knight-0049";
 import {createFantasyCollection} from "./models/guest/fantasyland-collection.js?v=outfit-knight-0049";
-import {PORTRAIT_HAIR_STYLES,buildPortraitHair} from "./models/guest/portrait-hair.js?v=portrait-quality-0051";
+import {PORTRAIT_HAIR_STYLES,buildPortraitHair,attachHairMotion} from "./models/guest/portrait-hair.js?v=portrait-quality-0051";
 import {MOTORS_TOPS,MOTORS_BOTTOMS,isMotorsHat,createMainStreetCollection} from "./models/guest/main-street-collection.js?v=1";
 import {SORCERER_FLEECE_STYLE,buildSorcererFleece} from "./models/guest/sorcerer-fleece.js?v=1";
 import {PIRATE_TREASURE_HAT_STYLE,buildPirateTreasureHat} from "./models/guest/pirate-treasure-hat.js?v=1";
@@ -1070,6 +1070,7 @@ export function createExplorer(scene, player, appearance, simple = false, studio
   // hairstyles. A fitting-room user can cycle all styles without retaining
   // every GPU vertex buffer; the shared packed CPU asset remains reusable.
   const compactPortraitCache=!!globalThis.window?.matchMedia?.("(pointer:coarse)")?.matches;
+  const lowerHairMotion=new Map();
   function ensurePortraitHair(style){
     if(!studio||!PORTRAIT_HAIR_STYLES.includes(style))return;
     if(builtPortraitHair.has(style)){
@@ -1081,14 +1082,14 @@ export function createExplorer(scene, player, appearance, simple = false, studio
         if(mesh.metadata?.portraitHair!==oldest)continue;
         // The action manager is shared with all parts of a remote player.
         // Disposing a cached hair part must not dispose that shared picker.
-        mesh.actionManager=null;const i=meshes.indexOf(mesh);if(i>=0)meshes.splice(i,1);mesh.dispose(false,false);
+        mesh.actionManager=null;lowerHairMotion.delete(mesh);const i=meshes.indexOf(mesh);if(i>=0)meshes.splice(i,1);mesh.dispose(false,false);
       }
       groups[oldest]=[];builtPortraitHair.delete(oldest);
     }
     builtPortraitHair.add(style);
     const peerAction=root.getChildMeshes().find(m=>m.isPickable&&m.actionManager)?.actionManager;
     const parts=buildPortraitHair({B,scene,skinHead,hair,add,simple:simple||!!globalThis.window?.matchMedia?.("(pointer:coarse)")?.matches,style});
-    for(const mesh of parts){if(peerAction){mesh.isPickable=true;mesh.actionManager=peerAction;}}
+    for(const mesh of parts){if(peerAction){mesh.isPickable=true;mesh.actionManager=peerAction;}if(!simple){const motion=attachHairMotion(B,scene,mesh,style);if(motion)lowerHairMotion.set(mesh,motion);}}
     // Reuse the short temples with classic only. Other styles already
     // carry their own continuous crown and lower fall.
     for(const mesh of groups[style]||[])mesh.setEnabled(false);
@@ -1233,6 +1234,7 @@ export function createExplorer(scene, player, appearance, simple = false, studio
     if(studio){
       face.pose(clock,walk,flight,breath);
       puff.pose(clock,twist,walk,sprint,flight);
+      for(const motion of lowerHairMotion.values())motion.pose(clock,walk,sprint,flight,lean,twist);
       const shift=(1-travel)*(1-flight)*Math.sin(clock*1.19);
       spine.rotation.z+=.031*shift-.056*lean;
       spine.rotation.x+=.129*settle;
