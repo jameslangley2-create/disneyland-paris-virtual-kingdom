@@ -39,7 +39,7 @@ import {buildCastleBoutique} from "./models/castle-boutique/room.js?v=1";
 import {buildBoutiqueEntrance} from "./models/castle-boutique/entrance.js?v=shopfront1";
 import {boutiqueRoom,boutiqueSpawn,boutiqueReturn,nearBoutiqueEntry,nearBoutiqueExit,boutiqueKeeper,boutiqueBlocks,drawBoutiqueMap,nearFireworksStair,atFireworksDoor,fireworksGalleryReturn,nearCastleUpstairs,castleUpstairsReturn} from "./models/castle-boutique/layout.js?v=hall1";
 import {replayScore,FIREWORKS_DURATION} from "./models/fireworks/rules.js?v=legacy";
-import {createCastleFireworksV4} from "./models/fireworks/fireworks-v7.js?v=outfit-knight-0049";
+import {createCastleFireworksV4} from "./models/fireworks/fireworks-v7.js?v=portrait-quality-0051";
 import {SHOW_WALL_DURATION} from "./models/fireworks/timeline-v4.js?v=vmk6slim";
 import {normalizeProgress,completeProgress} from "./models/fireworks/progression.js?v=piratestreasure1";
 import {castleGalleryRoom,castleGallerySpawn,nearCastleGalleryRearExit,dragonCavernRoom,dragonCavernSpawn,castleGalleryBlocks,castleGalleryFloorY,dragonCavernBlocks,castleGalleryCameraRadius,dragonCavernCameraRadius,drawCastleGalleryMap,drawDragonCavernMap} from "./models/castle/interior-layout.js?v=hall1";
@@ -97,7 +97,7 @@ import {buildHotelLobby,buildLobbyEntrance} from "./models/hotel-lobby/lobby.js?
 import {room as lobbyRoom,roomSpawn,lobbyReturn,lobbyEntry,lobbyBlocks,lobbyEntryBlocks,nearLobbyEntry,nearLobbyExit,indoorCameraRadius,drawLobbyMap} from "./models/hotel-lobby/layout.js?v=map2";
 import { finishEsplanade } from "./esplanade-materials.js?v=iosfront1";
 import {getLanyardVisible,setLanyardVisible} from "./models/guest/rigged/actor.js?v=1";
-import {createExplorer,prepareClassic} from "./avatar.js?v=outfit-knight-0049";
+import {createExplorer,prepareClassic} from "./avatar.js?v=portrait-quality-0051";
 import {parkNews,recentParkNews,phoebeReleaseDialogue} from "./models/esplanade/park-news.js?v=boutique-paris-0050";
 import {pavilionClock,newsPoster,standards} from "./models/esplanade/details.js?v=boutique-paris-0050";
 import {amongFlowers} from "./models/esplanade/court.js";
@@ -125,15 +125,15 @@ import {onlineConfig} from "./online/config.js?v=social-profile1";
 import {createAccountController} from "./online/account.js?v=treasure-hunt1";
 import {settleRideReceipt} from "./online/ride-reward-client.js?v=1";
 import {localGuestPreviewAllowed,canEnterPark,entryGateView} from "./online/entry-gate.js?v=1";
-import {createSocialPresence,socialZone} from "./online/social-presence.js?v=outfit-knight-0049";
+import {createSocialPresence,socialZone} from "./online/social-presence.js?v=portrait-quality-0051";
 import {buildHiddenMickeyMarkers} from "./models/hidden-mickey/markers.js?v=1";
 import {createHiddenMickeyPractice} from "./models/hidden-mickey/protocol.js?v=1";
 import {createHiddenMickeyCamera} from "./ui/hidden-mickey-camera.js?v=1";
 import {roomForWorld,socialGroundY} from "./online/social-rooms.js?v=boutique-paris-0050";
-import {createPeerAvatar,normalizePeerAppearance} from "./online/peer-avatar.js?v=outfit-knight-0049";
+import {createPeerAvatar,normalizePeerAppearance} from "./online/peer-avatar.js?v=portrait-quality-0051";
 import {createFireworksPortraitCache} from "./models/fireworks/portrait-cache-v6.js?v=remixed-0036";
 import {createSocialUI} from "./online/social-ui.js?v=outfit-knight-0049";
-import {fetchPublicCharacter} from "./online/public-profile.js?v=outfit-knight-0049";
+import {fetchPublicCharacter} from "./online/public-profile.js?v=portrait-quality-0051";
 import {createCharacterProfile} from "./ui/character-profile.js?v=outfit-knight-0049";
 import {FACE_PRESET_IDS,FACE_PRESET_LABELS,normalizeFacePreset,FACE_DETAIL_FIELDS,chooseCompleteFace} from "./models/guest/face-presets.js?v=complete-portrait-0051";
 import {createFacePresetPicker} from "./ui/face-preset-picker.js?v=complete-portrait-0051";
@@ -173,7 +173,7 @@ if(useGuest||avatarLab==="1"){
   let timer;
   try{
     const mod=await Promise.race([
-      useGuest?import("./models/guest/stylised.js?v=complete-portrait-0051")
+      useGuest?import("./models/guest/stylised.js?v=portrait-quality-0051")
               :import("./experiments/anatomical-avatar/anatomical.js"),
       new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error("Avatar loading timed out")),6000);})
     ]);
@@ -1900,7 +1900,7 @@ async function openJungle(){
   const onOpen=()=>{releaseAllControls();jumpQueued=false;heading=null;verticalVelocity=0;multiplayer?.update({visible:false});el("game-shell").classList.add("jungle-open");};
   const onClose=()=>{el("game-shell").classList.remove("jungle-open");releaseAllControls();canvas.focus({preventScroll:true});};
   if(mode?.enabled){
-   const {createJungleCruiseV2}=await import("./models/jungle-cruise/live-v2.js?v=outfit-knight-0049");
+   const {createJungleCruiseV2}=await import("./models/jungle-cruise/live-v2.js?v=portrait-quality-0051");
    if(!canPlayJungle())return;
    if(!jungleV2UI)jungleV2UI=createJungleCruiseV2({host:el("game-shell"),ranked:()=>onlineMode,
     appearance:()=>({...state.avatar,lanyardVisible:getLanyardVisible()}),studio:()=>studio,quality:()=>(safeGraphics()||window.matchMedia?.("(pointer:coarse)")?.matches)?0.65:1,

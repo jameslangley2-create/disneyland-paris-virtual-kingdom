@@ -1,4 +1,4 @@
-import {hasBakedPortrait,makeBakedPortrait} from "./portrait-baked.js?v=portrait-quality-2";
+import {hasBakedPortrait,makeBakedPortrait} from "./portrait-baked.js?v=portrait-quality-0051";
 // Purpose-built cartoon hair volumes. A continuous, rounded silhouette and
 // overlapping broad ribbons replace the old vertical tube curtain. Every
 // style is built lazily and shares the existing head rig and hair tint.

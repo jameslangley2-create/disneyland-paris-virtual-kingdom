@@ -1,4 +1,4 @@
-import {loadExplorer} from "../../avatar.js?v=outfit-knight-0049";
+import {loadExplorer} from "../../avatar.js?v=portrait-quality-0051";
 export {fittingRoom,lightRoom,contactShadow} from "./fitting.js?v=complete-portrait-0051";
 export {backCrest} from "./tailoring.js";
 import {tailor} from "./tailoring.js";
@@ -6,7 +6,7 @@ export {curls,puff,hairChoices,groomedStyles} from "./hair.js?v=portrait7";
 import {makeEyes} from "./eyes.js?v=portrait-quality-1";
 import {facePreset,normalizeFacePreset} from "./face-presets.js?v=2";
 import {headTopology,sculptPresetPositions,sculptMouthLine} from "./sculpted-head.js?v=portrait-quality-1";
-import {prepareBakedPortraits} from "./portrait-baked.js?v=art2";
+import {prepareBakedPortraits} from "./portrait-baked.js?v=portrait-quality-0051";
 import {portraitSkinColor,skinSurface} from "./portrait-materials.js?v=1";
 export {portraitSkinColor} from "./portrait-materials.js?v=1";
 

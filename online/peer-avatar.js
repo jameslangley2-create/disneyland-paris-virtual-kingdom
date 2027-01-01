@@ -1,6 +1,6 @@
 // Only cosmetic, allowlisted fields leave the authenticated profile.
 // No private identifiers, external assets, mesh URLs, or account data enter a rig.
-import {createExplorer} from "../avatar.js?v=outfit-knight-0049";
+import {createExplorer} from "../avatar.js?v=portrait-quality-0051";
 import {clothing} from "../wardrobe.js?v=outfit-knight-0049";
 import {FACE_PRESET_IDS,normalizeFacePreset} from "../models/guest/face-presets.js?v=1";
 const options={
