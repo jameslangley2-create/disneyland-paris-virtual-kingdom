@@ -1,5 +1,6 @@
 import {disneyVillageOpen,buildVillageClosure} from "./models/disney-village/closure.js?v=arrival-hotel-0051";
-import {entryStage,showEntryLoading,hideEntryLoading} from "./ui/portal/entry-loading.js?v=arrival-hotel-0051";
+import {entryStage,showEntryLoading,hideEntryLoading} from "./ui/portal/entry-loading.js?v=entry-click1";
+import {consumeEntrySession} from "./ui/portal/entry-session.js?v=entry-click1";
 import {beginVirtualTexture,compactPosterURL,isLowMemoryScene} from "./models/graphics/low-memory-textures.js?v=1";
 import {buildSmallWorldDistrict} from "./models/small-world/builder.js?v=visualrefresh3";
 import {createSmallWorldRide,SMALL_WORLD_DURATION} from "./models/small-world/ride.js?v=sw7hero";
@@ -15,7 +16,7 @@ import {loadShopRoom,unloadShopRoom,isolateShopMeshes,shopRenderScale} from "./m
 import {createCaseysChallenge} from "./models/caseys/challenge.js?v=1";
 import {planCaseysWalk,stepCaseysWalk,clearCaseysSegment,caseysTerraceRoutes} from "./models/caseys/challenge-walk.js?v=1";
 import {anniversaryDialogue} from "./models/pins/anniversary.js?v=1";
-import {mountPortal} from "./ui/portal/portal.js?v=arrival-hotel-0051";
+import {mountPortal} from "./ui/portal/portal.js?v=entry-click1";
 import {createJungleCruise} from "./models/jungle-cruise/game.js?v=treasure-hunt1";
 import {buildJunglePortal,buildJungleDockRoom} from "./models/jungle-cruise/dock.js?v=iosmemory1";
 import {dock,nearDock,dockReturn,dockBlocks,jungleDockRoom,jungleDockSpawn,jungleRoomBlocks,jungleDockCameraRadius,nearJungleDockExit,nearJungleBoarding,drawJungleDockMap} from "./models/jungle-cruise/dock-layout.js?v=wide2";
@@ -98,8 +99,8 @@ import {room as lobbyRoom,roomSpawn,lobbyReturn,lobbyEntry,lobbyBlocks,lobbyEntr
 import { finishEsplanade } from "./esplanade-materials.js?v=iosfront1";
 import {getLanyardVisible,setLanyardVisible} from "./models/guest/rigged/actor.js?v=1";
 import {createExplorer,prepareClassic} from "./avatar.js?v=arrival-hotel-0051";
-import {parkNews,recentParkNews,phoebeReleaseDialogue} from "./models/esplanade/park-news.js?v=arrival-hotel-0051";
-import {pavilionClock,newsPoster,standards} from "./models/esplanade/details.js?v=arrival-hotel-0051";
+import {parkNews,recentParkNews,phoebeReleaseDialogue} from "./models/esplanade/park-news.js?v=entry-click1";
+import {pavilionClock,newsPoster,standards} from "./models/esplanade/details.js?v=entry-click1";
 import {amongFlowers} from "./models/esplanade/court.js";
 import {buildAdvertisingBoards,advertisingBlocks,advertisingCameraRadius} from "./models/esplanade/advertising.js?v=remixed-0036";
 import {buildFountain,fountainRadius} from "./models/esplanade/fontaine.js?v=arrival-hotel-0051";
@@ -1591,19 +1592,18 @@ async function loadCandidateProfile(session){
   if(candidateUserId!==id){accountSuspended=false;candidateUserId=id;onlineProfile=null;profileLoadPromise=null;}
   if(profileLoadPromise)return profileLoadPromise;
   if(onlineProfile)return onlineProfile;
-  profileLoading=true;showEntryLoading("profile",65,"Loading your saved park profile…");displayAccountStatus();
+  profileLoading=true;displayAccountStatus();
   const work=account.loadProfile().then(p=>{
     if(candidateUserId===id&&account.session?.user?.id===id&&!worldEntered)acceptProfile(p);
     return p;
   }).catch(()=>null).finally(()=>{
-    if(profileLoadPromise===work){profileLoadPromise=null;profileLoading=false;hideEntryLoading();displayAccountStatus();}
+    if(profileLoadPromise===work){profileLoadPromise=null;profileLoading=false;displayAccountStatus();}
   });
   profileLoadPromise=work;return work;
 }
 function setupOnlineAccount(){
   if(studioRequested){displayAccountStatus();return;}
-  account=createAccountController({
-    mount:el("game-shell"),trigger:el("account-action"),registerTrigger:el("account-register"),
+  const callbacks={
     onProfile:(profile,context)=>{
       if(onlineMode&&context?.userId===onlineUserId)acceptProfile(profile);
       else if(!worldEntered&&context?.userId===candidateUserId&&account?.session?.user?.id===candidateUserId)acceptProfile(profile);
@@ -1613,17 +1613,32 @@ function setupOnlineAccount(){
         stopOnlineWorld();accountStatus="Signed out";location.reload();return;
       }else if(onlineMode&&session)startOnlineWorld();
       else if(session&&!worldEntered)loadCandidateProfile(session);
-      else if(!session){accountSuspended=false;candidateUserId=null;onlineProfile=null;profileLoadPromise=null;if(profileLoading)hideEntryLoading();profileLoading=false;}
+      else if(!session){accountSuspended=false;candidateUserId=null;onlineProfile=null;profileLoadPromise=null;profileLoading=false;}
       displayAccountStatus();
     },
     onStatus:()=>displayAccountStatus(),
     onError:message=>{if(message==="Your park account is suspended."){accountSuspended=true;onlineProfile=null;stopOnlineWorld();accountStatus="Account suspended";if(onlineMode){location.reload();return;}displayAccountStatus();showToast(message);}else if(worldEntered&&onlineMode)showToast("Online service unavailable. Try the action again when connected.");}
-  });
+  };
+  if(preparedEntry){
+    account=preparedEntry.account;preparedEntry.adopt(callbacks);
+    candidateUserId=account?.session?.user?.id??null;accountSuspended=preparedEntry.suspended;
+    if(candidateUserId&&preparedEntry.owner===candidateUserId&&preparedEntry.profile&&!accountSuspended)acceptProfile(preparedEntry.profile);
+    else if(candidateUserId&&!accountSuspended)loadCandidateProfile(account.session);
+    displayAccountStatus();return;
+  }
+  account=createAccountController({mount:el("game-shell"),trigger:el("account-action"),registerTrigger:el("account-register"),...callbacks});
   displayAccountStatus();
   Promise.resolve(account.bootstrap()).then(session=>{if(session)loadCandidateProfile(session);displayAccountStatus();}).catch(displayAccountStatus);
 }
-titlePortal=mountPortal({getAccount:()=>account,news:parkNews});
+const preparedEntry=consumeEntrySession();
+titlePortal=preparedEntry?.portal??mountPortal({getAccount:()=>account,news:parkNews});
+if(studioRequested&&preparedEntry)preparedEntry.adopt({onStatus:displayAccountStatus});
 setupOnlineAccount();
+export function enterFromPortal(intent){
+ if(!intent||intent.wantsOnline&&account?.session?.user?.id!==intent.owner)return false;
+ if(!canEnterPark(!!intent.wantsOnline,{account,profile:onlineProfile,candidateUserId,suspended:accountSuspended,studio:studioRequested,localPreview:localGuestPreview}))return false;
+ startGameMode(!!intent.wantsOnline);return true;
+}
 // Refresh canonical balances and detect a suspension during an active session.
 setInterval(()=>{if(onlineMode&&!accountSuspended&&account?.session&&!document.hidden)account.loadProfile().catch(()=>{});},45000);
 const enterButton=document.getElementById("enter-park");
@@ -3907,7 +3922,7 @@ engine.runRenderLoop(()=>{
 engine.onContextLostObservable?.add(()=>{railroadJourney?.cancel();hiddenMickey?.close({restoreFocus:false});graphicsRecovered=true;graphicsContextLost=true;if(el("loading")?.dataset.phase==="entry")hideEntryLoading();graphicsContextLossEpoch++;try{sessionStorage.setItem("vk-webgl-recovered","1");}catch(_){}releaseAllControls();});
 engine.onContextRestoredObservable?.add(()=>{graphicsRecovered=true;graphicsContextLost=false;world.scene.metadata={...(world.scene.metadata||{}),vkLowMemory:true};if(BABYLON.MaterialFlags)BABYLON.MaterialFlags.BumpTextureEnabled=false;setResolution();world.scene.shadowsEnabled=false;world.scene.markAllMaterialsAsDirty?.(BABYLON.Material.AllDirtyFlag);showToast("Graphics recovered in compatibility mode.");});
 window.addEventListener("resize",()=>{setResolution();engine.resize();previewEngine?.resize();});
-if(!profileLoading)hideEntryLoading();
+if(!preparedEntry)hideEntryLoading();
 // Never strand a guest behind the entry panel if first-frame initialization
 // itself fails. Boot errors are handled by launch.js; account errors by RPC.
 const clearFailedEntry=()=>{if(el("loading")?.dataset.phase==="entry")hideEntryLoading();};

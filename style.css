@@ -527,23 +527,5 @@
 #game-shell > .topbar{justify-content:flex-end;background:none;}
 #game-shell.emporium-room > .topbar{background:none;}
 
-/* The park's Esplanade arrival card replaces the old arbitrary timed spinner. */
-.loading{z-index:100;background:radial-gradient(ellipse at 50% 30%,#25494d 0,#102a3c 38%,#071321 81%);color:#fff2d4;transition:none}
-.loading.done{transition:opacity .25s ease}
-.entry-loading-card{width:min(86vw,420px);padding:28px 24px 32px;border:1px solid #c6a768;border-radius:22px;background:linear-gradient(160deg,#183c44dd,#0a1e31e8);box-shadow:0 14px 55px #0007,inset 0 0 0 5px #bc975020;text-align:center}
-.entry-loading-eyebrow{font-size:10px;letter-spacing:.25em;color:#f2d58a;margin-bottom:34px}
-.entry-loading-card strong{display:block;font:600 clamp(19px,5vw,29px) Cinzel,Georgia,serif;color:#f8e7c0;line-height:1.2}
-.entry-loading-card p{margin:12px 0 28px;color:#d2c2a1;font-size:13px;letter-spacing:.06em}
-.entry-loading-card progress{width:100%;height:9px;appearance:none;border:0;border-radius:8px;background:#071625;overflow:hidden;accent-color:#c9a85d;display:block}
-.entry-loading-card progress::-webkit-progress-bar{border-radius:8px;background:#071625}
-.entry-loading-card progress::-webkit-progress-value{border-radius:8px;background:linear-gradient(90deg,#a97d39,#f0d693)}
-.entry-loading-card progress::-moz-progress-bar{background:linear-gradient(90deg,#a97d39,#f0d693)}
-.entry-loading-card small{display:block;font-size:12px;min-height:28px;margin-top:12px;color:#e4d8be}
-.entry-loading-fountain{position:relative;height:92px;width:160px;margin:0 auto 22px}
-.entry-loading-fountain:before,.entry-loading-fountain:after,.entry-loading-fountain i,.entry-loading-fountain b,.entry-loading-fountain em{content:"";position:absolute;display:block;left:50%;transform:translateX(-50%);border-radius:50%;border:2px solid #dfbf7c}
-.entry-loading-fountain:before{bottom:0;width:145px;height:24px;background:#1b6573;box-shadow:0 6px 0 #aa8852,0 10px 0 #bfa675}
-.entry-loading-fountain:after{bottom:24px;width:88px;height:18px;background:#68a9ad;box-shadow:0 5px 0 #b59859}
-.entry-loading-fountain i{width:46px;height:13px;bottom:44px;background:#78bfc4;box-shadow:0 5px 0 #b59859}
-.entry-loading-fountain b,.entry-loading-fountain em{bottom:31px;border-color:#b3e1e1;border-bottom-color:transparent;height:49px;width:58px;opacity:.8}
-.entry-loading-fountain em{bottom:43px;height:40px;width:25px}
-@media (prefers-reduced-motion:reduce){.loading{transition:none}}
+/* Park entry uses the unchanged Fantasyland transition visual and real progress track. */
+.entry-zone-loading{z-index:100;--zone-progress:0%}

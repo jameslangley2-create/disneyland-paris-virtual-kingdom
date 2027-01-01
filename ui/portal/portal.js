@@ -1,4 +1,3 @@
-import {showEntryLoading,hideEntryLoading} from "./entry-loading.js?v=arrival-hotel-0051";
 // Present the existing account controller on the VMK-style title page.
 // Authentication, profile readiness, recovery and entry remain owned by account.js / entry-gate.js.
 export function mountPortal({getAccount,news,doc=document}){
@@ -34,8 +33,7 @@ export function mountPortal({getAccount,news,doc=document}){
   if(submitting||submit.disabled||!account?.status?.clientReady||!form.reportValidity())return;
   const address=email.value.trim(),secret=password.value;
   password.value='';submitting=true;update(view);
-  showEntryLoading('auth',30,'Checking your park account…');
-  try{await account.login(address,secret);}finally{submitting=false;if(doc.getElementById('loading')?.dataset.phase==='auth')hideEntryLoading();update(view);}
+  try{await account.login(address,secret);}finally{submitting=false;update(view);}
  });
  forgot.addEventListener('click',()=>getAccount()?.open('reset'));
  function node(tag,value){const e=doc.createElement(tag);e.textContent=value;return e;}
