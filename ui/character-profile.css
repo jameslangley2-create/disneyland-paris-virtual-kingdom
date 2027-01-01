@@ -5,7 +5,7 @@
 .vkcp button:hover{filter:brightness(1.16)}
 .vkcp button:focus-visible{outline:3px solid white;outline-offset:2px}
 .vkcp-scroll{flex:1;overflow:auto;overscroll-behavior:contain;padding:env(safe-area-inset-top) 0 24px;scrollbar-width:thin;scrollbar-color:#476086 transparent}
-.vkcp-scroll:before{content:"";display:block;position:absolute;inset:0 0 auto;height:calc(var(--stage) + 190px);background:linear-gradient(#041336b3,transparent 36%,transparent 65%,var(--panel) 99%),url(profile-twilight.webp) center 44%/cover;z-index:-1}
+.vkcp-scroll:before{content:"";display:block;position:absolute;inset:0 0 auto;height:calc(var(--stage) + 190px);background:linear-gradient(#04133680,transparent 27%,#07133225 49%,var(--panel) 80%),url(profile-twilight.webp?v=castle2) center top/max(100%,calc((var(--stage) + 190px)*1.2)) auto no-repeat;z-index:-1}
 .vkcp-header,.vkcp-frame{width:min(100%,740px);margin:auto;padding:0 5%;max-width:calc(700px + 10%)}
 .vkcp-header{height:56px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center}
 .vkcp h1,.vkcp h2,.vkcp-name{font:bold clamp(23px,6vw,32px)/1.1 Georgia,serif;text-shadow:0 2px 6px #00102b;margin:0;color:#fff6e2}
@@ -48,7 +48,7 @@
 .vkcp-nav-btn[aria-current=page]:after{content:"";position:absolute;bottom:3px;width:60%;height:2px;background:var(--gold);box-shadow:0 0 10px #ffb444}
 @media(min-width:760px){
  .vkcp-header,.vkcp-frame{padding:0 36px}
- .vkcp-scroll:before{background-position:center,center 43%}
+ .vkcp-scroll:before{background:linear-gradient(#04133680,transparent 32%,#0713322b 60%,var(--panel) 99%),url(profile-twilight.webp?v=castle2) center top/cover}
 }
 @media(max-height:520px) and (orientation:landscape){
  .vkcp{--stage:clamp(210px,65dvh,320px)}
@@ -58,13 +58,13 @@
  .vkcp-actions,.vkcp-offer-section{grid-column:1/-1}
  .vkcp-header,.vkcp .vkcp-nav-btn{height:48px}
  .vkcp .vkcp-nav-btn{display:flex;align-items:center;justify-content:center}
- .vkcp-pin-heading{margin:0}
+ .vkcp-pin-heading{margin:0;text-shadow:0 1px 4px #00102b,0 0 8px #00102b}
 }
 .vkcp:focus{outline:none}
 @media(max-height:650px) and (orientation:portrait){
  .vkcp-header{height:46px}
  .vkcp-mast{min-height:26px}
  .vkcp .vkcp-outfit{height:42px;margin-top:5px}
- .vkcp-pin-heading{margin:0}
+ .vkcp-pin-heading{margin:0;text-shadow:0 1px 4px #00102b,0 0 8px #00102b}
  .vkcp .vkcp-nav-btn{height:56px}
 }
