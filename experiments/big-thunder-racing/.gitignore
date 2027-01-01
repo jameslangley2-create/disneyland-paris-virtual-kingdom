@@ -3,3 +3,8 @@
 /authorized-race-music.ogg
 /authorized-race-music.wav
 /private-audio-config.mjs
+
+# Optional locally packaged open-source renderer; retain its license.
+/babylon-runtime.js
+/BABYLON-LICENSE.md
+/BABYLON-NOTICE.md
