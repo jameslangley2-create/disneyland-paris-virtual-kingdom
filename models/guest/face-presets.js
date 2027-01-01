@@ -12,8 +12,8 @@ export const FACE_PRESETS=Object.freeze({
    eyeWidth:.091,eyeOpen:.99,eyeLift:.010,eyeCentre:.145,eyeY:.045,eyeTop:.032,eyeBottom:.024,eyeCurve:.78,innerRound:.10,iris:.99,
    brow:.026,browArch:.018,browY:.131,browSlope:-.004,browInner:.001,browTail:.005,browAsym:.004,expression:'relaxed'}),
  // Full cheeks, button nose, rounder expressive eyes and symmetric grin.
- round:F({jaw:[.113,.211,.281,.314,.331,.342,.346],chin:.027,chinFront:-.010,cheek:.034,cheekLift:-.015,cheekPlane:.014,jawDepth:.015,temple:.001,
-   noseWidth:.065,noseLength:.017,noseBridge:.020,noseTip:.047,ala:.023,noseShape:'button',mouthWidth:.145,mouthY:-.165,smile:.024,smileAsym:.001,lip:.018,upperLip:1.02,lowerLip:1.12,cupid:.005,
+ round:F({jaw:[.104,.202,.273,.304,.324,.339,.346],chin:.022,chinFront:-.004,cheek:.031,cheekLift:-.011,cheekPlane:.017,jawDepth:.013,temple:.001,
+   noseWidth:.064,noseLength:.015,noseBridge:.025,noseTip:.049,ala:.023,noseShape:'button',mouthWidth:.139,mouthY:-.166,smile:.017,smileAsym:.002,lip:.018,upperLip:1.01,lowerLip:1.10,cupid:.006,
    eyeWidth:.096,eyeOpen:1.09,eyeLift:.001,eyeCentre:.153,eyeY:.053,eyeTop:.040,eyeBottom:.030,eyeCurve:.63,innerRound:.22,iris:1.04,
    brow:.021,browArch:.034,browY:.138,browSlope:-.015,browInner:.002,browTail:.006,browAsym:.001,expression:'cheerful'}),
  // Strong trapezoid jaw, cut cheek plane and straight bold eyebrows.
@@ -27,14 +27,14 @@ export const FACE_PRESETS=Object.freeze({
    eyeWidth:.104,eyeOpen:1.02,eyeLift:.021,eyeCentre:.154,eyeY:.049,eyeTop:.036,eyeBottom:.025,eyeCurve:.77,innerRound:.12,iris:.97,
    brow:.025,browArch:.033,browY:.140,browSlope:-.013,browInner:.004,browTail:.012,browAsym:.003,expression:'bright'}),
  // Longer oblong character with wider bridge/ala and deep-set hooded eyes.
- adventurer:F({jaw:[.110,.208,.270,.294,.310,.340,.346],chin:-.017,chinFront:.023,cheek:.021,cheekLift:.017,cheekPlane:.026,jawDepth:.008,temple:-.005,
-   noseWidth:.078,noseLength:-.006,noseBridge:.045,noseTip:.071,ala:.033,noseShape:'broad',mouthWidth:.145,mouthY:-.183,smile:.010,smileAsym:.011,lip:.016,upperLip:.96,lowerLip:1.00,cupid:.004,
+ adventurer:F({jaw:[.103,.199,.263,.289,.307,.337,.346],chin:-.014,chinFront:.021,cheek:.024,cheekLift:.018,cheekPlane:.027,jawDepth:.008,temple:-.005,
+   noseWidth:.076,noseLength:-.006,noseBridge:.044,noseTip:.068,ala:.031,noseShape:'broad',mouthWidth:.138,mouthY:-.181,smile:.006,smileAsym:.004,lip:.016,upperLip:.98,lowerLip:1.02,cupid:.005,
    eyeWidth:.082,eyeOpen:.96,eyeLift:-.002,eyeCentre:.163,eyeY:.038,eyeTop:.031,eyeBottom:.023,eyeCurve:.90,innerRound:.04,iris:.95,
    brow:.041,browArch:.020,browY:.121,browSlope:.006,browInner:-.004,browTail:.004,browAsym:.009,expression:'thoughtful'}),
  // Slender friendly portrait: warm asymmetric grin, cupid's bow and
  // relaxed crescent lids. More distinct than a re-scaled Classic head.
- charming:F({jaw:[.081,.165,.232,.268,.296,.325,.340],chin:.004,chinFront:.012,cheek:.028,cheekLift:.019,cheekPlane:.015,jawDepth:-.003,temple:.005,
-   noseWidth:.052,noseLength:.008,noseBridge:.034,noseTip:.056,ala:.023,noseShape:'soft',mouthWidth:.146,mouthY:-.170,smile:.026,smileAsym:.010,lip:.018,upperLip:1.14,lowerLip:1.15,cupid:.009,
+ charming:F({jaw:[.080,.162,.228,.265,.295,.324,.340],chin:.006,chinFront:.013,cheek:.026,cheekLift:.018,cheekPlane:.019,jawDepth:-.002,temple:.005,
+   noseWidth:.053,noseLength:.007,noseBridge:.036,noseTip:.056,ala:.022,noseShape:'soft',mouthWidth:.140,mouthY:-.170,smile:.016,smileAsym:.005,lip:.017,upperLip:1.09,lowerLip:1.12,cupid:.008,
    eyeWidth:.098,eyeOpen:.99,eyeLift:.009,eyeCentre:.145,eyeY:.047,eyeTop:.035,eyeBottom:.027,eyeCurve:.68,innerRound:.15,iris:1.00,
    brow:.026,browArch:.025,browY:.137,browSlope:-.011,browInner:.005,browTail:.009,browAsym:.009,expression:'friendly'})
 });

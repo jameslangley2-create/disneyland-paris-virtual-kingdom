@@ -136,7 +136,8 @@ export function fitBody(p,a){
   const outdoors=p.root.getScene().imageProcessingConfiguration.toneMappingEnabled;
   const nailTone=skinSurface(BABYLON,BABYLON.Color3.FromHexString(a.skin),outdoors,true);
   p.materials.nails.diffuseColor=nailTone.diffuse.scale(1.055);p.materials.nails.emissiveColor=nailTone.emissive;
-  p.fill.intensity=outdoors?(real?.53:.82):(real?.34:.31);
+  const deepTone=clamp((.65-Math.max(nailTone.diffuse.r,nailTone.diffuse.g,nailTone.diffuse.b))/.48);
+  p.fill.intensity=outdoors?(real?.525+.085*deepTone:.82):(real?.34+.055*deepTone:.31);
   if(!outdoors)p.fill.direction.set(.13,.25,.95);
   if(outdoors){
     p.fill.groundColor.set(.48,.46,.45);
@@ -186,9 +187,9 @@ export function createFace(api){
   function fitNostrils(a,depth){
     const p=facePreset(a.face),pos=[],uvs=[],indices=[],normals=[],nw=p.noseWidth*(a.nose==="broad"?1.15:a.nose==="button"?.90:1),cy=-.055+p.noseLength+(a.nose==="button"?.009:0)-.037;
     for(const s of [-1,1]){
-      const base=pos.length/3,cx=s*nw*.73;
+      const base=pos.length/3,cx=s*nw*.72;
       pos.push(cx,cy,depth(cx,cy)+.0015);uvs.push(.5,.5);
-      for(let i=0;i<=16;i++){const t=i*Math.PI*2/16,x=cx+Math.cos(t)*.009,y=cy+Math.sin(t)*.0027+s*Math.cos(t)*.0015;
+      for(let i=0;i<=16;i++){const t=i*Math.PI*2/16,x=cx+Math.cos(t)*.0082,y=cy+Math.sin(t)*.0025+s*Math.cos(t)*.0012;
         pos.push(x,y,depth(x,y)+.0014);uvs.push(.5+Math.cos(t)*.5,.5+Math.sin(t)*.5);if(i)indices.push(base,base+i+1,base+i);}
     }
     B.VertexData.ComputeNormals(pos,indices,normals);
@@ -240,8 +241,11 @@ export function createFace(api){
     ear.rotation.z=-s*.27;
     const well=ball("concha",s*.352,-.035,.006,.036,.075,.014,inner,skinHead,14);
     well.rotation.z=-s*.24;
-    sweep("ear-fold",[[.339,-.068,.019,.007],[.350,-.043,.026,.010],[.365,-.018,.020,.007],
-      [.357,.002,.022,.006],[.341,.002,.021,.002]].map(([x,y,z,r])=>[s*x,y,z,r]),skin,skinHead,8);
+    // Original tapered helix/antihelix cartilage follows the ear shell
+    // instead of a featureless sphere; the old stud/hoop anchors stay put.
+    sweep("ear-fold",[[.336,-.089,.015,.005],[.356,-.071,.021,.008],[.368,-.045,.019,.009],[.371,-.018,.018,.008],
+      [.360,.007,.023,.007],[.346,.015,.021,.005],[.338,.003,.019,.002]].map(([x,y,z,r])=>[s*x,y,z,r]),skin,skinHead,8);
+    ball("ear-tragus",s*.334,-.040,.018,.018,.028,.016,skin,skinHead,8);
     ball("ear-stud",s*.337,-.104,.017,.024,.026,.022,accent,skinHead,12);
     const hoop=api.add(B.MeshBuilder.CreateTorus("avatar-hoop",{
       diameter:.124,thickness:.012,tessellation:24
@@ -360,7 +364,7 @@ export function createFace(api){
     skin.diffuseColor=neckTone.diffuse;skin.emissiveColor=neckTone.emissive;
     skin.specularColor.set(.010,.009,.008);
     inner.diffuseColor.set(neckTone.diffuse.r*.86,neckTone.diffuse.g*.79,neckTone.diffuse.b*.75);inner.emissiveColor=neckTone.emissive.scale(.72);
-    nostrilMat.diffuseColor=faceTone.diffuse.multiply(new B.Color3(.70,.63,.61));nostrilMat.emissiveColor=faceTone.emissive.scale(.28);nostrilMat.backFaceCulling=false;
+    nostrilMat.diffuseColor=faceTone.diffuse.multiply(new B.Color3(.74,.66,.63));nostrilMat.emissiveColor=faceTone.emissive.scale(.28);nostrilMat.backFaceCulling=false;
     hair.specularColor.set(.255,.225,.192);hair.specularPower=46;
     const hairLow=clamp((.50-Math.max(hair.diffuseColor.r,hair.diffuseColor.g,hair.diffuseColor.b))/.36);
     hair.diffuseColor.scaleInPlace(.94+.065*hairLow);hair.emissiveColor=hair.diffuseColor.scale(.115+.035*hairLow);
