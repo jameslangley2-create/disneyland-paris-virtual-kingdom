@@ -5,7 +5,7 @@ const root=path.resolve(__dirname,'..');
 (async()=>{
  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE,args:['--no-sandbox']});
  try {
- for(const mode of ['mobile','desktop','denied','unsupported','opt-out','manual']){
+ for(const mode of ['mobile','desktop','denied','unsupported','opt-out','manual','retry','touch-fine','direct','exit','iphone','installed']){
   const mobile=mode!=='desktop';
   const page=await browser.newPage({hasTouch:mobile,isMobile:mobile,viewport:mobile?{width:390,height:844}:{width:1280,height:800}});
   page.setDefaultTimeout(5000);
@@ -19,11 +19,17 @@ const root=path.resolve(__dirname,'..');
   });
   await page.addInitScript(mode=>{
    window.calls=[];
+   if(mode==='touch-fine'){
+    const match=window.matchMedia.bind(window);
+    window.matchMedia=q=>q==='(pointer: coarse)'?{matches:false}:match(q);
+   }
    const native=Element.prototype.requestFullscreen;
-   if(mode==='unsupported')Object.defineProperty(document,'fullscreenEnabled',{value:false});
+   if(mode==='iphone'||mode==='installed')Object.defineProperty(navigator,'userAgent',{value:'Mozilla/5.0 (iPhone; CPU iPhone OS 17_6 like Mac OS X)'});
+   if(mode==='installed')Object.defineProperty(navigator,'standalone',{value:true});
+   if(mode==='unsupported'||mode==='iphone')Object.defineProperty(document,'fullscreenEnabled',{value:false});
    Element.prototype.requestFullscreen=function(options){
-    window.calls.push([this===document.documentElement,options.navigationUI,navigator.userActivation.isActive]);
-    if(mode==='denied')return Promise.reject(new Error('blocked'));
+    window.calls.push([this===document.documentElement,options?.navigationUI||'plain',navigator.userActivation.isActive]);
+    if(mode==='denied'||(['retry','direct'].includes(mode)&&options))return Promise.reject(new Error('blocked'));
     return native.call(this,options);
    };
   },mode);
@@ -48,10 +54,45 @@ const root=path.resolve(__dirname,'..');
   }
   if(mode!=='manual'){
    const download=page.waitForRequest('https://cdn.babylonjs.com/babylon.js');
-   await page.click('#portal-play');await download;
+   await page.click('#click-to-play');await download;
    if(mode==='mobile')await page.waitForFunction(()=>document.fullscreenElement===document.documentElement);
   }
-  assert.deepEqual(await calls(),['mobile','manual','denied'].includes(mode)?[[true,'hide',true]]:[]);
+  const auto=!['manual','desktop','opt-out','unsupported','iphone','installed'].includes(mode);
+  const expected=auto?[[true,'hide',true]]:mode==='manual'?[[true,'plain',true]]:[];
+  assert.deepEqual(await calls(),expected);
+  if(mode!=='manual'){
+   // Model the post-load HUD without connecting to a real account.
+   await page.evaluate(()=>{
+    document.querySelector('#splash-screen').classList.add('splash-dismissed');
+    document.querySelector('#splash-screen').style.display='none';
+    document.querySelector('#loading').style.display='none';
+    document.querySelector('#renderCanvas').style.cssText='position:absolute;inset:0;z-index:1';
+   });
+   if(mode==='exit'){
+    await page.waitForFunction(()=>!!document.fullscreenElement);
+    await page.evaluate(()=>document.exitFullscreen());
+   }
+   if(['direct','denied','unsupported'].includes(mode)){
+    await page.tap('#screen-expand');
+    if(mode!=='direct')await page.waitForSelector('#screen-hint:not(:empty)');
+    if(mode!=='unsupported')expected.push([true,'plain',true]);
+   }
+   if(['retry','exit','opt-out'].includes(mode)){
+    await page.tap('#renderCanvas');await page.tap('#renderCanvas');
+    if(mode==='retry')expected.push([true,'plain',true]);
+   }
+   if(['mobile','direct','retry','touch-fine'].includes(mode)){
+    await page.waitForFunction(()=>!!document.fullscreenElement);
+    await page.waitForSelector('#screen-tools',{state:'hidden'});
+   }
+   if(mode==='iphone'){
+    await page.tap('#screen-expand');
+    assert.match(await page.textContent('#screen-hint'),/Safari.*Add to Home Screen/);
+   }
+   if(mode==='installed')assert.equal(await page.isVisible('#screen-expand'),false);
+   if(mode==='desktop')assert.equal(await page.isVisible('#screen-expand'),false);
+   assert.deepEqual(await calls(),expected);
+  }
   assert.deepEqual(errors,[]);console.log('PASS',mode);
   await page.close();
  }
