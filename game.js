@@ -2138,11 +2138,18 @@ function toggleHotelLobby(){
     if(coveredCamera){c.lowerRadiusLimit=coveredCamera.lower;c.upperRadiusLimit=coveredCamera.upper;c.lowerBetaLimit=coveredCamera.lowerBeta;c.radius=coveredCamera.radius;c.beta=coveredCamera.beta;coveredCamera=null;}
     lobby.cameraBackup={radius:c.radius,alpha:c.alpha,beta:c.beta,lower:c.lowerRadiusLimit,upper:c.upperRadiusLimit,lowerBeta:c.lowerBetaLimit,upperBeta:c.upperBetaLimit,fogMode:world.scene.fogMode,rotation:world.player.rotation.y};
     lobby.inside=true;lobby.root.setEnabled(true);world.scene.fogMode=BABYLON.Scene.FOGMODE_NONE;
+    // The hotel room's original x=160 location shares space with the
+    // distant x=146 landscape belt. Keep only actual indoor geometry and
+    // its current cast/guest visible, just as in other park interiors.
+    // Newly arriving lobby peers and lazily built lobby cast remain visible.
+    const cast=(world.parkGuides||[]).filter(g=>g.lobby).flatMap(g=>g.root?.getChildMeshes?.()||g.meshes||[]);
+    lobby.restoreLobbyMeshes=isolateShopMeshes(world.scene,lobby,world.player,cast);
     p.set(roomSpawn.x,0,roomSpawn.z);world.player.rotation.y=Math.PI;
     c.lowerRadiusLimit=1.2;c.upperRadiusLimit=4.6;c.lowerBetaLimit=1.12;c.upperBetaLimit=1.78;c.alpha=Math.PI/2;c.beta=1.40;c.radius=indoorCameraRadius(p.x,p.z,c.alpha,3.8);lobby.desiredRadius=3.8;lobby.lastCameraRadius=c.radius;
     showToast("Welcome to the Disneyland Hotel. Explore the royal library.");
   }else{
     const b=lobby.cameraBackup;lobby.inside=false;lobby.root.setEnabled(false);
+    lobby.restoreLobbyMeshes?.();lobby.restoreLobbyMeshes=null;
     for(const guide of (world.parkGuides||[]))if(guide.lobby)guide.root.setEnabled(false);
     if(lobby.shopResources){releaseZoneTrackedGuides(world.scene,world.parkGuides,world.pendingParkGuides,g=>!!g.lobby);unloadShopRoom(world.scene,lobby);}
     p.set(lobbyReturn.x,0,lobbyReturn.z);world.player.rotation.y=0;

@@ -4,6 +4,7 @@ import {hasBakedPortrait,makeBakedPortrait} from "./portrait-baked.js?v=art2";
 // style is built lazily and shares the existing head rig and hair tint.
 const TAU=Math.PI*2,PI=Math.PI,clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),mix=(a,b,t)=>a+(b-a)*t;
 export const PORTRAIT_HAIR_STYLES=Object.freeze(['classic','curly','side part','long','layered waves','long curls','bob','curly bob','ponytail']);
+export const CHAMPION_HAIR_STYLES=Object.freeze(['long','layered waves','long curls','bob','curly bob','ponytail']);
 export function buildPortraitHair({B,scene,skinHead,hair,add,simple,style,bakeSource=false}){
  const V=B.Vector3,parts=[],buckets=new Map(),usingBake=!bakeSource&&hasBakedPortrait(style,simple);
  const group=(key)=>{if(!buckets.has(key))buckets.set(key,{positions:[],indices:[],normals:[],uvs:[],colors:[]});return buckets.get(key);};
@@ -82,6 +83,22 @@ export function buildPortraitHair({B,scene,skinHead,hair,add,simple,style,bakeSo
  function smooth(a,b,x){let t=clamp((x-a)/(b-a));return t*t*(3-2*t);}
  const crownRows=simple?25:38,crownCols=simple?44:72;
  patch('crown',crownRows,crownCols,crownPoint,{flip:true,shade:(u,v)=>.91+.060*Math.cos(v*TAU*9+2.1*u)*Math.sin(PI*u)});
+ // The tall fireworks hat covers only the fitted upper crown. Keeping a
+ // separate low, continuous hairline preserves the original long style's
+ // temple silhouette without intersecting the brim or exposing the generic
+ // compact scalp beneath its disconnected lower locks.
+ if(CHAMPION_HAIR_STYLES.includes(style)&&!bakeSource){
+  const safeTop=v=>{const a=TAU*v,target=.282+.031*Math.sin(a)**2;let lo=0,hi=1;for(let i=0;i<12;i++){const mid=(lo+hi)/2;if(crownPoint(mid,v)[1]<=target)lo=mid;else hi=mid;}return Math.max(.02,lo);};
+  const columns=simple?48:64,top=Array.from({length:columns+1},(_,i)=>safeTop(i/columns));
+  patch('champion-cap',simple?15:21,columns,(u,v)=>{
+   const a=TAU*v,[x,y,z]=crownPoint(u*top[Math.round(v*columns)],v);
+   // A tiny outward blend keeps the continuous cap above shaped skin at
+   // the temple seam; the tapered edge still sinks naturally into the scalp.
+   const inset=.014+.008*Math.sin(Math.PI*u);
+   return [x+Math.sin(a)*inset,y,z+Math.cos(a)*inset];
+  },{flip:true,shade:(u,v)=>.92+.045*Math.cos(v*TAU*9+2.1*u)*Math.sin(PI*u)});
+ }
+
  // A closed interior volume for Blender's sculpt union, kept inside the
  // skull envelope. Runtime fallback need not render interior triangles.
  if(bakeSource){
@@ -194,6 +211,13 @@ export function buildPortraitHair({B,scene,skinHead,hair,add,simple,style,bakeSo
     [s*(.361+.021*t+wave*.39),-frontLength-.06*t,rootZ-.354,.0015,.002]];
    ribbon('fringe',path,i+12*s);
    const lower=path.slice(3);lower[0]=[...lower[0].slice(0,3),.013,.009];ribbon('hat-fall',lower,i+12*s);
+   if(!bakeSource){
+    // Connect the existing tapered under-hat lower lock to the side of the
+    // fitted cap. Stop at the overlap, rather than duplicating the long fall.
+    const temple=path.slice(1,5).map(k=>[...k]);temple[0]=[...temple[0].slice(0,3),.007,.005];temple[temple.length-1]=[...temple.at(-1).slice(0,3),.012,.008];
+    ribbon('champion-temple',temple,i+12*s);
+   }
+
   }
   for(const s of [-1,1]){
    const under=[ [s*.326,.12,.083,.005,.005],[s*.377,-.034,.093,.048,.032],[s*.363,-length*.31,.033,.055,.036],[s*.382,-length*.58,-.074,.055,.034],[s*.353,-length*.81,-.167,.036,.027],[s*.331,-length*.93,-.235,.003,.004] ];
@@ -245,7 +269,7 @@ export function buildPortraitHair({B,scene,skinHead,hair,add,simple,style,bakeSo
   // Determine every outer surface's front orientation at build time. A
   // two-sided hair material is unnecessary; closed volume from both sides.
   Object.assign(vd,g);vd.applyToMesh(mesh);
-  mesh.metadata={portraitHair:style,crown:key==='crown'||key==='fringe',hatOnly:key==='hat-fall'||usingBake};
+  mesh.metadata={portraitHair:style,crown:key==='crown'||key==='fringe',hatOnly:key==='hat-fall'||key.startsWith('champion-')||usingBake,championOnly:key.startsWith('champion-')};
   add(mesh,hair,skinHead);parts.push(mesh);
  }
  return parts;

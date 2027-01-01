@@ -5,7 +5,7 @@ import {resolve} from 'node:path';
 import {createHash} from 'node:crypto';
 import {clothing,kits,equip} from '../wardrobe.js';
 import {FACE_PRESET_IDS,FACE_PRESET_LABELS,normalizeFacePreset} from '../models/guest/face-presets.js';
-import {PORTRAIT_HAIR_STYLES} from '../models/guest/portrait-hair.js';
+import {PORTRAIT_HAIR_STYLES,CHAMPION_HAIR_STYLES} from '../models/guest/portrait-hair.js';
 const B=globalThis.BABYLON=createRequire(import.meta.url)(process.env.BABYLON_LOCAL_JS?resolve(process.env.BABYLON_LOCAL_JS):'babylonjs');
 const oldFetch=globalThis.fetch;globalThis.fetch=async u=>new Response(await readFile(u));
 const {createExplorer}=await import('../avatar.js?v=portrait7');const studio=await import('../models/guest/stylised.js?v=portrait7');
@@ -74,11 +74,13 @@ for(const compact of [false,true]){
  }
  for(const hairStyle of ['long','layered waves','long curls','ponytail','classic'])for(const hat of hats){
   p.apply({...base,gender:'female',face:'heart',hairStyle,hat});p.updatePose(.06,0,false,false);
-  const selected=p.meshes.filter(m=>m.metadata?.portraitHair===hairStyle),hard=hardHat(hat);
+  const selected=p.meshes.filter(m=>m.metadata?.portraitHair===hairStyle),hard=hardHat(hat),champion=hat==='fireworks champion hat'&&CHAMPION_HAIR_STYLES.includes(hairStyle);
   assert(selected.filter(m=>m.metadata.crown).every(m=>m.isEnabled()===!hard),hairStyle+' '+hat+' crown fit');
-  assert(selected.filter(m=>m.metadata.hatOnly).every(m=>m.isEnabled()===hard),hairStyle+' '+hat+' separate hat-safe strands');
+  assert(selected.filter(m=>m.metadata.hatOnly&&!m.metadata.championOnly).every(m=>m.isEnabled()===hard),hairStyle+' '+hat+' separate hat-safe strands');
+  assert(selected.filter(m=>m.metadata.championOnly).every(m=>m.isEnabled()===champion),hairStyle+' '+hat+' dedicated champion hairline only');
+  if(champion)assert(selected.some(m=>m.name.includes('champion-cap')&&m.isEnabled()),hairStyle+' fitted cap present');
   assert(selected.filter(m=>!m.metadata.crown&&!m.metadata.hatOnly).every(m=>m.isEnabled()));
-  const cap=p.meshes.find(m=>m.name==='avatar-hair-cap');assert.equal(cap.isEnabled(),hard);
+  const cap=p.meshes.find(m=>m.name==='avatar-hair-cap');assert.equal(cap.isEnabled(),hard&&!champion);
   counters.hats++;
  }
  // Eating calls actual Casey animation over a seated guest's rig and syncs
