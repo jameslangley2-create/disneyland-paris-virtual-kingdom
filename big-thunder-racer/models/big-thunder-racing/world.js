@@ -234,7 +234,7 @@ export function buildWorld(scene, track, compact) {
   const reed = mat(scene, "reed", "#3f7a38");
   const scrub = mat(scene, "scrub", "#6d7a38");
 
-  const ground = B.MeshBuilder.CreateGround("ground", {width: 820, height: 820, subdivisions: compact ? 64 : 96, updatable: true}, scene);
+  const ground = B.MeshBuilder.CreateGround("ground", {width: 820, height: 820, subdivisions: compact ? 28 : 40, updatable: true}, scene);
   ground.material = dirt;
   ground.position.set(20, -0.08, 160);
   ground.isPickable = false;
@@ -458,7 +458,7 @@ function dressTown(scene, track, wood, plank, dark) {
 
 function mesa(scene, x, z, h, radius, _unused, seed, material) {
   const rock = material || scene.getMaterialByName("rock");
-  const layers = 5;
+  const layers = 3;
   for (let i = 0; i < layers; i++) {
     const t = i / (layers - 1);
     const chunk = BABYLON.MeshBuilder.CreatePolyhedron("mesa", {type: 1 + (i % 3), size: radius * (0.95 - t * 0.38)}, scene);
@@ -499,7 +499,7 @@ function dressDesert(scene, track, rock, rockDark, wood, cactus, canvas, scrub, 
     const p = along(track, tag);
     const side = i % 2 ? 1 : -1;
     mesa(scene, p.x + p.nx * (p.w + 52 + (i % 3) * 6) * side, p.z + p.nz * (p.w + 52 + (i % 3) * 6) * side, 16 + (i % 4) * 4, 8 + (i % 3), null, i, i % 2 ? rock : rockDark);
-    mesa(scene, p.x - p.nx * (p.w + 62) * side, p.z - p.nz * (p.w + 62) * side, 13 + (i % 3) * 3, 7, null, i + 4, rockDark);
+    if (!compact) mesa(scene, p.x - p.nx * (p.w + 62) * side, p.z - p.nz * (p.w + 62) * side, 13 + (i % 3) * 3, 7, null, i + 4, rockDark);
   });
   const ring = compact ? 7 : 10;
   for (let i = 0; i < ring; i++) {
@@ -601,12 +601,8 @@ function dressBridge(scene, track, plank, wood, water, rock) {
   samples.forEach((p, i) => {
     const yaw = yawOf(p);
     const deckW = p.w * 1.7;
-    for (let k = -3; k <= 3; k++) {
-      const shade = (i + k) % 3 === 0 ? worn : (i + k) % 2 ? plank : wood;
-      const plankMesh = box(scene, "deck", deckW, 0.12, 0.42, shade,
-        p.x + p.tx * k * 0.46, p.y + 0.2, p.z + p.tz * k * 0.46, yaw);
-      plankMesh.position.y += ((i + k) % 2) * 0.015;
-    }
+    const shade = i % 2 ? plank : worn;
+    box(scene, "deck", deckW, 0.14, 3.3, shade, p.x, p.y + 0.2, p.z, yaw);
     box(scene, "deck-beam", 0.28, 0.28, 2.8, wood, p.x + p.nx * (deckW * 0.48), p.y - 0.02, p.z + p.nz * (deckW * 0.48), yaw);
     box(scene, "deck-beam-r", 0.28, 0.28, 2.8, wood, p.x - p.nx * (deckW * 0.48), p.y - 0.02, p.z - p.nz * (deckW * 0.48), yaw);
     const wallTop = p.y - 0.15;

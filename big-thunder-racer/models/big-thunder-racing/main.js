@@ -30,6 +30,7 @@ export async function startRace(root) {
   camera.fov = 0.9;
 
   const audio = createAudio();
+  audio.unlock();
   const look = readGuestLook();
   const studioPack = await loadDriverStudio();
   const roomCode = cleanRoom(params.get("room"));
@@ -94,6 +95,10 @@ export async function startRace(root) {
   let last = performance.now();
   let sendClock = 0;
   let snapClock = 0;
+  let countArmed = false;
+  let lastLap = player.kart.lap;
+  let bumpCool = 0;
+  let finishCued = false;
   engine.runRenderLoop(() => {
     const now = performance.now();
     const dt = Math.min(0.05, (now - last) / 1000);
@@ -151,15 +156,20 @@ export async function startRace(root) {
   function tick(dt) {
     if (net) syncLobby();
     if (race.phase === "count") {
+      if (!countArmed) {
+        countArmed = true;
+        audio.unlock();
+        audio.blip("count");
+      }
       const before = race.count;
       race.count -= dt;
       if (before > 2.2 && race.count <= 2.2) audio.blip("count");
       if (before > 1.2 && race.count <= 1.2) audio.blip("count");
-      if (before > 0.2 && race.count <= 0.2) audio.blip("go");
-      if (race.count <= 0) {
-        race.phase = "race";
+      if (before > 0.2 && race.count <= 0.2) {
+        audio.blip("go");
         audio.start();
       }
+      if (race.count <= 0) race.phase = "race";
     }
     if (race.phase === "race") race.time += dt;
 
@@ -212,6 +222,20 @@ export async function startRace(root) {
     world.dust.emitter = new B.Vector3(player.kart.x, player.kart.y + 0.25, player.kart.z);
     world.dust.emitRate = race.phase === "race" && player.kart.speed > 6 ? (compact ? 16 : 28) : 0;
     audio.drive(player.kart.speed, player.kart.drift > 0, playerInput.throttle);
+    bumpCool = Math.max(0, bumpCool - dt);
+    if (player.kart.bump && bumpCool <= 0) {
+      bumpCool = 0.28;
+      audio.blip("wall");
+    }
+    if (player.kart.lap > lastLap && !player.kart.finished) {
+      lastLap = player.kart.lap;
+      audio.blip("lap");
+    }
+    if (player.kart.finished && !finishCued) {
+      finishCued = true;
+      audio.blip("finish");
+      audio.fadeOut();
+    }
     drawHud(hud, race, player.kart, karts, track, net);
     if (net && host && race.phase === "race") {
       snapClock += dt;
@@ -226,7 +250,13 @@ export async function startRace(root) {
       }
     }
     if (race.phase === "race" && player.kart.finished) race.phase = "results";
-    if (params.get("shot") === "results") race.phase = "results";
+    if (params.get("shot") === "results") {
+      race.phase = "results";
+      if (!finishCued) {
+        finishCued = true;
+        audio.fadeOut();
+      }
+    }
   }
 
   function syncLobby() {
@@ -290,6 +320,7 @@ export async function startRace(root) {
     if (snap.warpsOpen) openWarps();
     if (snap.phase === "race" && race.phase === "count") {
       race.phase = "race";
+      audio.blip("go");
       audio.start();
     }
     race.time = snap.t ?? race.time;
@@ -365,7 +396,7 @@ export async function startRace(root) {
         if (!kart.item) {
           kart.item = ITEMS[(Math.random() * ITEMS.length) | 0];
           kart.itemCount = kart.item === "acorn" ? 3 : 1;
-          if (kart.kind === "player") audio.blip("item");
+          if (kart.kind === "player") audio.blip("pop");
         }
       }
     }
@@ -401,7 +432,7 @@ export async function startRace(root) {
           owner: kart.id, homing: item === "homing" || item === "rocket"
         });
       }
-      if (kart.kind === "player") audio.blip(item === "turbo" ? "boost" : "item");
+      if (kart.kind === "player") audio.blip(item === "turbo" ? "boost" : "launch");
     }
     for (const shot of shots) {
       shot.life -= dt;

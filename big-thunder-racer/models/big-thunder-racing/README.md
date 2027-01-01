@@ -28,7 +28,9 @@ export const RACE_MUSIC = Object.freeze({
 
 The path is resolved from the page, so the GitHub demo looks in the repository `audio/` folder and the published app looks in `big-thunder-racer/audio/`. If the file is missing, the short placeholder loop from the first demo keeps playing. Replacing the mp3 needs no code change. To change loudness or looping, edit `volume` or `loop` in that same entry.
 
-Engine, drift, countdown, coin, boost, hit, and item sounds are separate from the music file.
+Race music stays off during the countdown. It starts on GO, loops until the player finishes, and fades on the results screen.
+
+Countdown beeps, the GO tone, engine, drift, boost, coin, balloon, item, wall, lap, and finish sounds are original synthesised effects, kept quieter than the music.
 
 See `TRACK-MAP.md` for what was verified from the 2000 game.
 

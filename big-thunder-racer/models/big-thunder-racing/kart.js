@@ -16,7 +16,7 @@ export function createKart(spec) {
     coins: 0, item: null, itemCount: 0,
     drift: 0, driftDir: 0, boost: 0, hop: 0,
     stun: 0, invincible: 0, frog: 0,
-    finished: false, finishTime: 0,
+    finished: false, finishTime: 0, bump: false,
     hint: spec.hint || 0,
     warps: 0,
     place: spec.place || 1,
@@ -119,11 +119,13 @@ export function stepKart(kart, input, dt, track, race) {
 
   // Soft walls. The road can be left, but the canyon and cave push back.
   const limit = ground.sample.w + (ground.sample.cave ? 1.1 : 3.4);
+  kart.bump = false;
   if (Math.abs(ground.lat) > limit) {
     const push = Math.sign(ground.lat) * (Math.abs(ground.lat) - limit);
     kart.x -= ground.sample.nx * push;
     kart.z -= ground.sample.nz * push;
     kart.speed *= 0.92;
+    kart.bump = push > 0.04;
   }
 
   // Progress and ordered checkpoints. A lap counts only after every gate.
