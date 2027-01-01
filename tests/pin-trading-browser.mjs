@@ -94,7 +94,15 @@ try{
  await click(a,'Select Sleeping Beauty Castle');await click(a,'Save card');
  await a.getByText('Card saved.').waitFor();await click(a,'Wishlist Castle Gifts');
  await a.locator('.vk-pin-preview').getByText('Castle Gifts · Open Edition').waitFor();
- await click(a,'Close details');await click(a,'Close social panel');
+ await click(a,'Close details');
+ for(const viewport of [{width:780,height:360},{width:320,height:568},{width:390,height:844}]){
+  await a.setViewportSize(viewport);
+  assert(await a.locator('.vk-card').evaluate(card=>{
+   const box=card.getBoundingClientRect();
+   return box.top>=0&&box.bottom<=innerHeight+1&&box.left>=0&&box.right<=innerWidth+1&&card.scrollWidth<=card.clientWidth+1;
+  }),'pin card should fit in portrait and landscape');
+ }
+ await click(a,'Close social panel');
  await b.getByRole('button',{name:/^Friends list/}).click();await click(b,'View player Alice');
  await click(b,'For trade Sleeping Beauty Castle');await b.locator('.vk-pin-preview').waitFor();
  assert.equal(await b.locator('.vk-card-row > *').count(),15);

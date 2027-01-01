@@ -216,3 +216,25 @@
 }
 
 @media(max-width:365px){.vk-card-button.vk-social-character-button{font-size:14px;letter-spacing:.2px;padding-inline:1px}}
+/* On a landscape phone keep all five actions and all three shelves in view. */
+@media(orientation:landscape) and (min-width:590px) and (max-height:560px){
+ .vk-social.vk-show-card:is([data-mode=friends],[data-mode=card]) .vk-social-panel:has(.vk-card){
+  width:min(692px,calc(100% - 24px - env(safe-area-inset-left) - env(safe-area-inset-right)))
+ }
+ .vk-social .vk-card{
+  display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:14px;
+  grid-template-rows:auto repeat(3,auto auto);align-items:center
+ }
+ .vk-card .vk-card-head{grid-column:1/-1;grid-row:1}
+ .vk-card-medals{grid-column:1;grid-row:2/4;gap:5px;padding:4px 1px}
+ .vk-medal{flex-basis:37px}
+ .vk-card-status strong{font-size:15px}
+ .vk-card-status span{font-size:12px}
+ .vk-card .vk-card-tools{grid-column:1;grid-row:4/7;width:100%;margin:5px auto;gap:6px}
+ .vk-card-return{grid-column:1;grid-row:7;margin:0 auto}
+ .vk-card>.vk-card-row,.vk-card>.vk-card-strip{grid-column:2}
+ .vk-card>.vk-card-strip{margin:2px 0}
+ .vk-card .vk-card-info{max-height:calc(100% - 62px)}
+ .vk-card-info .vk-pin-preview{flex-direction:row;font-size:16px}
+ .vk-card-info .vk-pin-preview .vk-trade-art{width:min(34%,120px)}
+}
