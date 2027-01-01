@@ -140,7 +140,8 @@ class Author:
                     nasalSide=gauss(abs(x),.021,.008)*gauss(zr,-.005,.022)*front
                     lipPhiltrum=gauss(x,0,.016)*gauss(zr,-.034,.008)*front
                     cheekShadow=gauss(abs(x),.072,.021)*gauss(zr,-.042,.020)*front
-                    co=1-.20*orbit-.070*temple-.090*upperlid-.085*nasalSide-.052*lipPhiltrum-.045*cheekShadow
+                    co=1-.16*orbit-.055*temple-.075*upperlid-.055*nasalSide-.038*lipPhiltrum-.042*cheekShadow
+                    ridge=gauss(x,0,.012)*gauss(zr,.007,.022)*front;co+=.040*ridge+.023*cheek
                     rs=1+.089*cheek+.044*nose;gs=1-.105*cheek-.065*nose;bs=1-.13*cheek-.092*nose
                 elif slot in ('skin','hands') and 'skin warm clay' in m.name:
                     co=.985+.017*sin(11*z+18*x)
