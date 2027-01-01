@@ -29,14 +29,15 @@ await db.exec(`
 const migrationsDir=new URL('../supabase/migrations/',import.meta.url);
 const files=(await readdir(migrationsDir)).filter(n=>n.endsWith('.sql')).sort();
 const migrationName=files.find(n=>n.endsWith('_admin_account_deletion.sql'));
-for(const file of files.filter(f=>!f.includes('vmk_buyable')))await db.exec(await readFile(new URL(file,migrationsDir),'utf8'));
+for(const file of files.filter(f=>!f.includes('vmk_buyable')&&!f.includes('economy_rebalance')))await db.exec(await readFile(new URL(file,migrationsDir),'utf8'));
 const before=(await db.query('select id,price from vk_private.pin_catalog order by id')).rows;
 const collectionMigration=files.find(f=>f.includes('vmk_buyable'));assert(collectionMigration);
 const sql=await readFile(new URL(collectionMigration,migrationsDir),'utf8');await db.exec(sql);await db.exec(sql);
 const all=(await db.query('select id,price from vk_private.pin_catalog order by id')).rows;
 assert.equal(all.length,before.length+21);
 for(const p of before)assert.deepEqual(all.find(x=>x.id===p.id),p);
-for(const p of buyablePins)assert.deepEqual(all.find(x=>x.id===p.id),{id:p.id,price:p.price});
+const economy=files.find(f=>f.includes('economy_rebalance'));if(economy)await db.exec(await readFile(new URL(economy,migrationsDir),'utf8'));
+for(const p of buyablePins)assert.deepEqual((await db.query('select id,price from vk_private.pin_catalog where id=$1',[p.id])).rows[0],{id:p.id,price:p.price});
 
 if(!migrationName)await db.exec(await readFile(new URL(process.env.ADMIN_DELETE_MIGRATION||'../../admin-account-deletion.sql',import.meta.url),'utf8'));
 const first=async(sql,args=[])=> (await db.query(sql,args)).rows[0];
@@ -51,7 +52,7 @@ try {
  await impersonate(PLAYER);
  let coins=2300;
  for(const p of buyablePins){const r=await rpc('vk_economy_action',['buy_pin',p.id]);coins-=p.price;assert.equal(r.status,'purchased',p.id);assert.equal(r.profile.coins,coins);assert(r.profile.pins.includes(p.id));const again=await rpc('vk_economy_action',['buy_pin',p.id]);assert.equal(again.status,'owned');assert.equal(again.profile.coins,coins);}
- const profile=await rpc('vk_get_profile');assert.equal(profile.pins.length,21);assert.equal(profile.ownedItems.filter(id=>id.startsWith('vmk-')).length,21);assert.equal(profile.displayedPins.length,15);assert.equal(coins,50); 
+ const profile=await rpc('vk_get_profile');assert.equal(profile.pins.length,21);assert.equal(profile.ownedItems.filter(id=>id.startsWith('vmk-')).length,21);assert.equal(profile.displayedPins.length,15);assert.equal(coins,450); 
  await impersonate(OTHER);await rpc('vk_get_profile');await rpc('vk_save_profile',[JSON.stringify({starter:'park',name:'Other'}),[],null]);await db.exec('reset role');await db.query('update vk_private.profiles set coins=49 where user_id=$1',[OTHER]);await impersonate(OTHER);
  assert.equal((await rpc('vk_economy_action',['buy_pin',buyablePins[0].id])).status,'insufficient');assert.equal((await rpc('vk_economy_action',['buy_pin','vmk-fake-pin'])).status,'invalid');assert.equal((await rpc('vk_get_profile')).pins.length,0);
  await impersonate('', 'anon','',false);await assert.rejects(rpc('vk_economy_action',['buy_pin',buyablePins[0].id]));

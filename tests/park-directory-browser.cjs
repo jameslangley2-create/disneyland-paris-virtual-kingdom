@@ -7,7 +7,7 @@ const A='b8c20000-0000-4000-8000-000000000044',B1='b8c20000-0000-4000-8000-00000
 let db,serial=Promise.resolve(),saves=0;
 const session={user:{id:A,email:'synthetic-local-only@example.test'},access_token:'local-test-session'};
 const sdk=`export function createClient(){return {auth:{getSession:async()=>({data:{session:${JSON.stringify(session)}}}),onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}})},rpc:async(name,args={})=>{const r=await fetch('/qa-rpc',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,args})});return r.json();}}}`;
-const whitelist={vk_community:['p_action','p_player_id','p_wanted','p_offering','p_accepts','p_sharing'],vk_set_trade_offer_pins:['p_pin_ids'],vk_set_favorite_pins:['p_pin_ids'],vk_pin_trade:['p_action','p_trade_id','p_player_id','p_revision','p_pins'],vk_social_chat:['p_text'],vk_fireworks_v7_progress:[],vk_get_profile:[],vk_save_profile:['p_avatar','p_displayed_pins','p_active_pin'],vk_social_room_sync:['p_stream','p_sequence','p_zone','p_position','p_yaw','p_wave'],vk_social_sync:['p_zone','p_position','p_yaw','p_wave'],vk_social_leave:[],vk_fireworks_progress:[],vk_social_friend:['p_player_id','p_action'],vk_social_peer_profile:['p_player_id'],vk_economy_action:['p_kind','p_id']};
+const whitelist={vk_community:['p_action','p_player_id','p_wanted','p_offering','p_accepts','p_sharing'],vk_set_trade_offer_pins:['p_pin_ids'],vk_set_favorite_pins:['p_pin_ids'],vk_pin_trade:['p_action','p_trade_id','p_player_id','p_revision','p_pins'],vk_park_chat:['p_text'],vk_fireworks_v7_progress:[],vk_get_profile:[],vk_save_profile:['p_avatar','p_displayed_pins','p_active_pin'],vk_social_room_sync:['p_stream','p_sequence','p_zone','p_position','p_yaw','p_wave'],vk_social_sync:['p_zone','p_position','p_yaw','p_wave'],vk_social_leave:[],vk_fireworks_progress:[],vk_social_friend:['p_player_id','p_action'],vk_social_peer_profile:['p_player_id'],vk_economy_action:['p_kind','p_id']};
 function flatten(v){return v&&typeof v==='object'&&!Array.isArray(v)?JSON.stringify(v):v;}
 const first=async (sql,args=[]) =>(await db.query(sql,args)).rows[0];
 async function rpc(fn,args=[]){return (await first('select public.'+fn+'('+args.map((_,i)=>'$'+(i+1)).join(',')+') as value',args.map(flatten))).value;}
@@ -80,7 +80,7 @@ const server=http.createServer(async(req,res)=>{
  await page.waitForFunction(()=>__qaFace.multiplayer.getState().peers===1);
  let state=await page.evaluate(()=>__qaFace.multiplayer.getState());assert.equal(state.data.peers.length,1);assert.equal(state.data.peers[0].nickname,'Garden Guest');assert.equal(state.zone,'esplanade');assert.deepEqual(state.data.directory.map(p=>p.nickname).sort(),['Garden Guest','Motors Guest','Ride Guest']);
  console.log('PASS '+device+' real game HUD and identity scope; capturing frame');await page.screenshot({path:path.join(artifacts,'hud-'+device+'.png'),timeout:120000});
- await page.getByRole('button',{name:/^Friends list/}).click();await page.getByRole('dialog',{name:'Park social'}).waitFor();
+ await page.locator('.vk-social-launch').click().then(()=>page.locator('.vk-social-mode-tab').nth(1).click());await page.getByRole('dialog',{name:'Park social'}).waitFor();
  assert.equal(await page.locator('.vk-social-tab[aria-pressed="true"]').textContent(),'Online');
  assert.equal(await page.locator('.vk-social-friend-summary .vk-social-directory-online').textContent(),'Online');assert.equal(await page.locator('.vk-social-player').count(),3);
  assert(await page.getByRole('button',{name:'Add friend Motors Guest'}).isVisible());assert(await page.getByRole('button',{name:'Add friend Ride Guest'}).isVisible());assert(await page.getByRole('button',{name:'View player Garden Guest'}).isVisible());assert.equal(await page.getByRole('button',{name:'View player Motors Guest'}).count(),0);assert.equal(await page.getByText('Blocked Guest',{exact:true}).count(),0);
@@ -89,8 +89,8 @@ const server=http.createServer(async(req,res)=>{
  await page.getByRole('button',{name:'Add friend Motors Guest'}).click();await page.getByText('Friend request sent.',{exact:true}).waitFor({timeout:120000});
  await page.getByRole('button',{name:/^Requests/}).click();await page.getByText('Motors Guest',{exact:true}).waitFor();assert(await page.getByText('Request pending',{exact:true}).isVisible());
  await page.getByRole('button',{name:'Blocked',exact:true}).click();assert(await page.getByText('Blocked Guest',{exact:true}).isVisible());
- await page.getByRole('button',{name:'Close social panel'}).click();await page.getByRole('button',{name:/^Park chat/}).click();assert(await page.locator('.vk-social-context').getByText('Zone chat',{exact:true}).isVisible());assert(await page.locator('.vk-social-context small').textContent()==='1 nearby');
- assert.deepEqual(errors,[]);console.log('PASS '+device+' actual cross-zone friend request, requests/blocked tabs, same-room chat status preserved, zero page errors');
+ await page.getByRole('button',{name:'Close social panel'}).click();await page.getByRole('button',{name:/^Social/}).click();assert(await page.locator('.vk-social-context').getByText('Park chat',{exact:true}).isVisible());assert(await page.locator('.vk-social-context small').textContent()==='1 nearby');
+ assert.deepEqual(errors,[]);console.log('PASS '+device+' actual cross-zone friend request, requests/blocked tabs, park chat status preserved, zero page errors');
  if(process.env.TRADE_QA==='1'){
   const asPartner=async action=>{
    const work=serial.then(async()=>{
@@ -112,7 +112,7 @@ const server=http.createServer(async(req,res)=>{
   let partnerSeq=0;
   await page.getByRole('button',{name:'Close social panel'}).click();
   const click=label=>page.getByRole('button',{name:label,exact:true}).click();
-  const friends=()=>page.getByRole('button',{name:/^Friends list/}).click();
+  const friends=()=>page.locator('.vk-social-launch').click().then(()=>page.locator('.vk-social-mode-tab').nth(1).click());
   const shot=async label=>{
    console.log('Capturing '+label);
    await page.mouse.move(1,1);await page.evaluate(()=>document.fonts.ready);
@@ -127,9 +127,9 @@ const server=http.createServer(async(req,res)=>{
   const me=await page.evaluate(()=>__qaFace.multiplayer.getState().data.self.id);
   await asPartner(async()=>assert.equal((await rpc('vk_social_friend',[me,'accept'])).status,'accepted'));
   await click('Close social panel');
-  await asPartner(async()=>assert.equal((await rpc('vk_social_chat',['Meet me in the Emporium!'])).status,'sent'));
+  await asPartner(async()=>assert.equal((await rpc('vk_park_chat',['Meet me in the Emporium!'])).status,'sent'));
   await page.locator('.vk-bubble').first().waitFor({timeout:20000});await shot('speech');
-  await page.getByRole('button',{name:/^Park chat/}).click();await shot('chat');await click('Close social panel');
+  await page.getByRole('button',{name:/^Social/}).click();await shot('chat');await click('Close social panel');
   partnerRoom=['emporium',{x:440,y:0,z:5.8}];
   await asPartner(async()=>{});
   await page.evaluate(()=>{__qaFace.state.gateOpened=true;});
@@ -142,13 +142,13 @@ const server=http.createServer(async(req,res)=>{
     q.world.scene.transformNodes.some(n=>n.metadata?.remoteAvatar&&n.isEnabled()&&n.getChildMeshes().some(m=>m.isEnabled()&&m.isVisible));
   });
   console.log('PASS actual shop, shared entrance separated and remote Babylon avatar enabled');
-  await page.getByRole('button',{name:/^Friends list/}).click();
+  await page.locator('.vk-social-launch').click().then(()=>page.locator('.vk-social-mode-tab').nth(1).click());
   await page.getByRole('button',{name:'View player Garden Guest'}).click();
   await page.getByRole('button',{name:'Trade pins'}).click();
   await page.getByText('Invitation sent',{exact:true}).waitFor();
   await asPartner(async act=>{
    assert.equal(await act('accept'),'accepted');assert.equal(await act('offer',['gifts-pin','disney-co-toy-pin']),'updated');
-   assert.equal((await rpc('vk_social_chat',['Could I trade for your castle pin?'])).status,'sent');
+   assert.equal((await rpc('vk_park_chat',['Could I trade for your castle pin?'])).status,'sent');
   });
   await page.getByRole('button',{name:'Offer Sleeping Beauty Castle'}).click();
   await page.getByRole('button',{name:'Offer Market Street Bakery'}).click();
@@ -156,8 +156,8 @@ const server=http.createServer(async(req,res)=>{
   await asPartner(async act=>assert.equal(await act('lock'),'locked'));
   await page.getByText('Offer locked',{exact:true}).waitFor();
   await page.locator('.vk-trade-log').getByText(/Could I trade for your castle pin/).waitFor();
-  await page.getByRole('textbox',{name:'Zone chat message'}).fill('Yes! I like your balloon pin too.');
-  await page.getByRole('button',{name:'Send zone chat message'}).click();
+  await page.getByRole('textbox',{name:'Park chat message'}).fill('Yes! I like your balloon pin too.');
+  await page.getByRole('button',{name:'Send park chat message'}).click();
   await page.locator('.vk-trade-log').getByText(/I like your balloon pin too/).waitFor();
   await page.locator('.vk-social-inline-feedback').waitFor({state:'hidden'});
   assert.equal(await page.locator('.toolbar').isVisible(),false);
@@ -187,7 +187,7 @@ const server=http.createServer(async(req,res)=>{
     l.scene.transformNodes.some(n=>n.metadata?.remoteAvatar&&n.isEnabled()&&Math.abs(n.scaling.x-.73)<.001)&&
     !q.world.scene.transformNodes.some(n=>n.metadata?.remoteAvatar);
   });
-  await page.getByRole('button',{name:/^Friends list/}).click();
+  await page.locator('.vk-social-launch').click().then(()=>page.locator('.vk-social-mode-tab').nth(1).click());
   await page.getByRole('button',{name:'View player Garden Guest'}).click();
   assert(await page.getByRole('button',{name:'Trade pins'}).isEnabled());
   assert.deepEqual(errors,[]);

@@ -297,7 +297,7 @@ Main Street has authored tileable brick, worn limestone sidewalks, restored faç
 ### Castle seasonal shop and Castle Fireworks
 - Visit La Boutique du Château from the castle passage for seasonal clothing and the Castle Christmas pin (125 Park Coins). All shops use the normal perspective third-person camera, with indoor collision limits and no mini-map; the outdoor camera returns upon exit.
 - The opposite passage door leads upstairs to the gallery and the Castle Fireworks game. This original implementation draws on VMK's timing-and-shape-matching gameplay: five stages, 36 shells, a 75-second show, and keyboard, mouse or touch controls.
-- Completing the show earns 25, 50, 75 or 100 Park Coins based on score, plus an exclusive Castle Fireworks pin on the first completed attempt. Guest records stay local; online protected reward RPCs, a server-validated replay and a public nickname-only best-score leaderboard persist account records. A replay validates timing and scoring, not proof of physical inputs; this is a pilot leaderboard, not a tamper-proof competition.
+- Completing the show earns 50, 100, 150 or 200 Park Coins based on score, plus an exclusive Castle Fireworks pin on the first completed attempt. Guest records stay local; online protected reward RPCs, a server-validated replay and a public nickname-only best-score leaderboard persist account records. A replay validates timing and scoring, not proof of physical inputs; this is a pilot leaderboard, not a tamper-proof competition.
 
 ## Release 0.4 — Paris park experience
 
@@ -307,7 +307,7 @@ This is the current milestone for browser-first Virtual Kingdom, superseding the
 - **Shops:** enter Casey’s Corner, The Storybook Store, Emporium, La Boutique du Château, Disney & Co. and Boardwalk Candy Palace. Each uses a fixed VMK-inspired room-scale view; the minimap automatically stays hidden indoors and restores outside. The two new shops offer unique Toy Shop (85 Park Coins) and Candy Palace (80 Park Coins) enamel pins, with a curated wardrobe at Disney & Co.
 - **Graphics:** Main Street gains actual-park inspired street trees, flush iron grates, flowering lantern baskets and deeper red brick tram bands; arrival garden and blossom canopy geometry has softer, more organic silhouettes. Existing material textures, landmark silhouettes and mobile quality modes remain.
 - **Character encounters:** cast member check-in, marked queue checkpoints, classic photo poses, waves and synchronized dance. Repeats are free and preserve the first-greeting and Character Master reward rules.
-- **Games:** Castle Fireworks (five stages, 75 seconds, performance-tier rewards, first-play prize and account leaderboard), and the Snow White ride (50 coins for full completion). Original artwork and game implementations, no extracted music.
+- **Games:** Castle Fireworks (five stages, 75 seconds, performance-tier rewards, first-play prize and account leaderboard), and the Snow White ride (50 coins, or 100 on the first UK-day ride). Original artwork and game implementations, no extracted music.
 - **Social:** account-based cloud saves, detailed remote player appearance, chat and friends pilot; registered player rewards are server-authoritative. Email confirmation delivery configuration remains separate from gameplay. Real-world player load and physical phone hardware performance remain to be validated.
 
 References used for this release:

@@ -5,11 +5,11 @@ import {catalogueFor,shopForGuide,stores} from '../ui/shop-catalogue.js';
 const pinById=id=>({id,name:id,rarity:'Collectible'});
 const fortune={id:'esmeralda-pin',name:'Esmeralda’s Fortune'};
 const expected={
- emporium:[['main-street-usa-pin',50],['castle-pin',50],['mouse-icon-pin',125],['fireworks-pin',110],['arcade-pin',90]],
- 'pin-stall':[['alpha-tester-pin',2000],['castle-pin',50],['mouse-icon-pin',125],['fireworks-pin',110]],
- hotel:[['disneyland-hotel-pin',200]],caseys:[['caseys-hotdog-pin',50]],storybook:[['storybook-store-pin',50]],
- sirMickeys:[['medieval-magic-mickey-knight-pin',200]],disneyCo:[['disney-co-toy-pin',50]],candy:[['candy-palace-pin',50]],boutique:[['castle-holiday-pin',125]],
- cafe:[['cafe-pin',50]],arcade:[['arcade-pin',90]],gifts:[['gifts-pin',50]],bakery:[['bakery-pin',50]]
+ emporium:[['main-street-usa-pin',50],['castle-pin',50],['mouse-icon-pin',150],['fireworks-pin',150],['arcade-pin',150]],
+ 'pin-stall':[['alpha-tester-pin',2000],['castle-pin',50],['mouse-icon-pin',150],['fireworks-pin',150]],
+ hotel:[['disneyland-hotel-pin',150]],caseys:[['caseys-hotdog-pin',50]],storybook:[['storybook-store-pin',50]],
+ sirMickeys:[['medieval-magic-mickey-knight-pin',150]],disneyCo:[['disney-co-toy-pin',50]],candy:[['candy-palace-pin',50]],boutique:[['castle-holiday-pin',150]],
+ cafe:[['cafe-pin',50]],arcade:[['arcade-pin',150]],gifts:[['gifts-pin',50]],bakery:[['bakery-pin',50]]
 };
 for(const [id,list] of Object.entries(expected)){
  const c=catalogueFor(id,pinById,fortune);assert.deepEqual(c.items.filter(i=>i.kind==='pin'&&!Object.hasOwn(buyablePinsById,i.id)&&!Object.hasOwn(anniversaryPinsById,i.id)).map(i=>[i.id,i.price]),list,id);

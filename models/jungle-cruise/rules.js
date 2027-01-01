@@ -62,4 +62,4 @@ export function replay(seed,events,elapsed=DURATION){
  advance(elapsed);
  return {score,lane,row,film,fuel:Math.max(0,Math.ceil(fuel/18)),photos,collisions,supplies,picked:[...picked],stalled,stallAt};
 }
-export function award(score){return score>=14000?100:score>=10000?75:score>=6000?50:score>0?25:0;}
+export function award(score){return score>=14000?200:score>=10000?150:score>=6000?100:score>0?50:0;}

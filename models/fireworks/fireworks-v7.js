@@ -5,7 +5,7 @@ import {FIREWORKS_DURATION,FIREWORKS_MAX_SCORE,FIREWORKS_COUNT,FIREWORK_TYPES,FI
 import {FIREWORK_REWARDS as LEGACY_REWARDS,normalizeProgress} from "./progression.js?v=piratestreasure1";
 import {makeCastField,displayCast,verifiedCastRound} from "./cast-opponents-v7.js?v=finale7";
 import {makeFireworksPortrait} from "./portraits-v4.js?v=vmk4";
-const FIREWORK_REWARDS=LEGACY_REWARDS.map(r=>r.score?{...r,score:({11000:BRONZE_SCORE,19000:SILVER_SCORE,27000:GOLD_SCORE})[r.score]||r.score}:r);
+const FIREWORK_REWARDS=LEGACY_REWARDS.map(r=>r.score?{...r,score:({1300:BRONZE_SCORE,2250:SILVER_SCORE,3200:GOLD_SCORE})[r.score]||r.score}:r);
 import {paintBackdrop,drawIcon,drawShell,makeBurst,drawBursts,drawAtmosphere,BURST_LIFE} from "./art-v7.js?v=vistas0045";
 import {createFireworksShowScene,SHOW_VISTAS,preloadNightScenery} from "./show-scene-v4.js?v=vistas0045";
 import {preloadCachedNightBackdrops,drawCachedNightBackdrop} from "./night-backdrops-v4.js?v=vistas0045";
@@ -100,7 +100,7 @@ export function createCastleFireworksV4({
     const item=node("li","fw-step");item.append(node("span","fw-step-num",n));const txt=node("div","");txt.append(node("strong","",heading),node("small","",desc));item.append(txt);steps.append(item);
   });how.append(steps);
   const prizes=node("div","fw-prizes");
-  [["Gold",fmt(GOLD_SCORE)+"+",100],["Silver",fmt(SILVER_SCORE)+"+",75],["Bronze",fmt(BRONZE_SCORE)+"+",50],["Complete","Any points",25]].forEach(([name,points,coins])=>{
+  [["Gold",fmt(GOLD_SCORE)+"+",200],["Silver",fmt(SILVER_SCORE)+"+",150],["Bronze",fmt(BRONZE_SCORE)+"+",100],["Complete","Any points",50]].forEach(([name,points,coins])=>{
     const a=node("div","fw-prize "+name.toLowerCase());a.append(node("strong","",name),node("small","",points),node("b","",previewOnly?"Practice tier":coins+" coins"));prizes.append(a);
   });
   how.append(prizes,node("p","fw-pin-note",(previewOnly?"ISOLATED PRACTICE · No live accounts, coins, pins, keys or ranked scores. ":"Ranked solo and multiplayer shows award verified account rewards. Park cast members fill empty seats for a full eight-place show; they earn no prizes or public rankings. ")+"Five stages, two 40-second rounds each. Five synchronized finale volleys, short round announcements and 8-second stage standings. Full show: 7m 22s. "+FIREWORKS_COUNT+" fireworks."),node("p","fw-pin-note","Champion Hat target: score "+fmt(HAT_SCORE)+"+ in "+HAT_SHOWS+" completed ranked shows, not necessarily consecutive. "+(previewOnly?"Practice tracks the target locally but never awards the real hat.":"Your permanent hat appears in Character → Wardrobe.")));

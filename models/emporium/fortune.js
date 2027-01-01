@@ -10,20 +10,29 @@ export const fortunes=Object.freeze([
  'A brave heart and a generous spirit are your greatest treasures.'
 ]);
 export function fortuneFor(time=Date.now()){return fortunes[Math.abs(Math.floor(time/ FORTUNE_INTERVAL))%fortunes.length];}
-export function claimGuestFortune(state,now=Date.now()){
+export const COMMON_VISIT_PIN_IDS=Object.freeze(['vmk-aladdin-pin','vmk-alice-wonderland-pin','vmk-autopia-pin','vmk-cinderella-pin','vmk-disney-mgm-studio-pin','vmk-animal-kingdom-pin','vmk-california-adventure-pin','vmk-dumbo-pin','vmk-epcot-pin','vmk-fantasyland-castle-pin','vmk-hong-kong-fantasyland-pin','vmk-hong-kong-main-street-pin','main-street-usa-pin','disney-co-toy-pin','candy-palace-pin','caseys-hotdog-pin','storybook-store-pin','castle-pin','cafe-pin','gifts-pin','bakery-pin']);
+function grantPin(state,id){
+ if(state.pins.includes(id))return false;
+ state.pins.push(id);if(!state.ownedItems.includes(id))state.ownedItems.push(id);
+ if(state.displayedPins.length<15){state.displayedPins.push(id);state.activePin??=id;}
+ return true;
+}
+export function claimGuestFortune(state,now=Date.now(),roll=Math.random){
  const last=Number.isFinite(state.esmeraldaVisitAt)&&state.esmeraldaVisitAt>0?state.esmeraldaVisitAt:null;
  if(last!==null&&now<last+FORTUNE_INTERVAL)return {status:'cooldown',nextAt:last+FORTUNE_INTERVAL};
- const first=last===null;state.esmeraldaVisitAt=now;state.coins+=first?40:20;
- if(first&&!state.pins.includes(fortunePin.id)){
-  state.pins.push(fortunePin.id);if(!state.ownedItems.includes(fortunePin.id))state.ownedItems.push(fortunePin.id);
-  if(state.displayedPins.length<15){state.displayedPins.push(fortunePin.id);state.activePin??=fortunePin.id;}
+ const first=last===null;state.esmeraldaVisitAt=now;state.coins+=50;
+ let bonusPin=null;
+ if(first)grantPin(state,fortunePin.id);
+ else if(roll()<0.05){
+  const pool=COMMON_VISIT_PIN_IDS.filter(id=>!state.pins.includes(id));
+  if(pool.length){bonusPin=pool[Math.min(pool.length-1,Math.floor(roll()*pool.length))];grantPin(state,bonusPin);}
  }
- return {status:first?'first':'returned',nextAt:now+FORTUNE_INTERVAL};
+ return {status:first?'first':'returned',nextAt:now+FORTUNE_INTERVAL,bonusPin};
 }
 export function fortuneCopy(result,time=Date.now()){
  const quote=fortuneFor(time);
- if(result.status==='first')return quote+' Your first fortune: 40 Park Coins and my exclusive pin!';
- if(result.status==='returned')return quote+' Welcome back! 20 Park Coins for your visit.';
+ if(result.status==='first')return quote+' Your first fortune: 50 Park Coins and my exclusive pin!';
+ if(result.status==='returned')return quote+' Welcome back! 50 Park Coins for your visit.'+(result.bonusPin?' A common pin was added to your collection.':'');
  if(result.status==='cooldown'){const tm=typeof result.nextAt==='number'?result.nextAt:Date.parse(result.nextAt);const minutes=Math.max(1,Math.ceil((tm-time)/60000));return quote+' Come back for your next reward in '+(minutes>=60?Math.floor(minutes/60)+'h '+minutes%60+'m':minutes+'m')+'.';}
  return 'The crystal is resting. Please try again in a moment.';
 }
