@@ -15,7 +15,7 @@ const snapshot=()=>{const {world,engine,stream}=window.__zoneQA,s=world.scene;re
  const place=async(x,z,alpha=Math.PI/2)=>page.evaluate(({x,z,alpha})=>{const q=window.__zoneQA;q.releaseAllControls();q.state.gateOpened=true;q.world.player.position.set(x,0,z);q.world.camera.target.set(x,1.5,z);q.world.camera.alpha=alpha;q.world.camera.beta=1.36;q.world.camera.radius=8;},{x,z,alpha});
  const waitFrame=async()=>{const f=await page.evaluate(()=>window.__zoneQA.world.scene.getFrameId());await page.waitForFunction(n=>window.__zoneQA.world.scene.getFrameId()>n+1,f,{timeout:120000});};
  try{
-  console.log('Opening actual game',mode,useWebKit?'WebKit':'Chromium');await page.goto(url,{waitUntil:'domcontentloaded',timeout:180000});await page.waitForFunction(()=>!!window.__zoneQA,{},{timeout:180000});await page.locator('#portal-play').click();
+  console.log('Opening actual game',mode,useWebKit?'WebKit':'Chromium');await page.goto(url,{waitUntil:'domcontentloaded',timeout:180000});await page.locator('#click-to-play').click();await page.waitForFunction(()=>!!window.__zoneQA,{},{timeout:180000});
   await page.waitForFunction(()=>window.__zoneQA.worldControlsAvailable(),{},{timeout:180000});
   if(process.env.QA_HOTEL_LIFECYCLE==='1'&&mode==='iphone'){
    await place(-33.2,57);await waitFrame();
@@ -31,6 +31,9 @@ const snapshot=()=>{const {world,engine,stream}=window.__zoneQA,s=world.scene;re
     console.log('PASS compact hotel real entry/exit',i+1,hotel.vertices-preHotel.vertices,'temporary vertices');
    }
   }
+  // Fort Comstock streams separately from entry. Include it in both samples.
+  await page.waitForFunction(()=>window.__zoneQA.world.scene
+   .getTransformNodeByName('frontierland-closed-teaser')?.metadata?.gateLoaded===true,{},{timeout:120000});
   await place(0,-87.75);await waitFrame();const baseline=await page.evaluate(snapshot);if(process.env.FRONT_ONLY==='1'){
  const textureReport=await page.evaluate(()=>{const s=window.__zoneQA.world.scene,seen=new Set(),items=[];for(const t of s.textures){if(!t._texture||seen.has(t._texture))continue;seen.add(t._texture);const sz=t.getSize(),mip=!!t._texture.generateMipMaps,miB=sz.width*sz.height*(mip?4/3:1)*4/1048576;items.push({name:t.name,width:sz.width,height:sz.height,mip,miB:+miB.toFixed(2),materials:s.materials.filter(m=>m.getActiveTextures?.().some(x=>x._texture===t._texture)).slice(0,4).map(m=>m.name)});}items.sort((a,b)=>b.miB-a.miB);return{unique:items.length,uniqueMiB:items.reduce((sum,i)=>sum+i.miB,0),top:items.slice(0,25)};});console.log('FRONT_TEXTURE_REPORT',JSON.stringify(textureReport,null,2));return;
  }assert.equal(baseline.safe,mode==='iphone');assert(!baseline.loaded);console.log('base',{...baseline,textureDetails:undefined});
@@ -46,7 +49,13 @@ const snapshot=()=>{const {world,engine,stream}=window.__zoneQA,s=world.scene;re
    await place(-30.5,-106,0);await page.keyboard.down('w');await page.waitForFunction(()=>window.__zoneQA.world.player.position.x<-31,{},{timeout:120000});await page.keyboard.up('w');assert.equal(await page.evaluate(()=>window.__zoneQA.stream.busy),false);
    await place(-64.5,-111.5);await waitFrame();assert.equal(await page.evaluate(()=>window.__zoneQA.availableNewShop()?.id),'imports');if(!i&&!process.env.NO_SCREENSHOTS)await page.screenshot({path:path.join(artifact,'small-world-'+mode+'.png'),timeout:120000});
    await place(0,-85.9,-Math.PI/2);await page.keyboard.down('w');await page.waitForFunction(()=>window.__zoneQA.stream.busy||!window.__zoneQA.stream.loaded,{},{timeout:120000});await page.keyboard.up('w');
-   await page.waitForFunction(()=>!window.__zoneQA.stream.loaded&&!window.__zoneQA.stream.busy,{},{timeout:180000});await waitFrame();const returned=await page.evaluate(snapshot);console.log('returned',{...returned,textureDetails:undefined});const newTextures=returned.textureDetails.filter(t=>!baseline.textureDetails.some(b=>b.id===t.id));console.log('retained new textures',JSON.stringify(newTextures));assert(newTextures.every(t=>t.width*t.height<=64),'nontrivial texture survives rear unload');assert(!returned.lost);
+   await page.waitForFunction(()=>!window.__zoneQA.stream.loaded&&!window.__zoneQA.stream.busy,{},{timeout:180000});await waitFrame();const returned=await page.evaluate(snapshot);console.log('returned',{...returned,textureDetails:undefined});
+   // Front scopes are deliberately disposed on compact devices. Their rebuilt
+   // textures have new Babylon IDs. Compare the full multiset, including copies.
+   const residentTextures=s=>s.textureDetails.filter(t=>t.width*t.height>64)
+    .map(t=>JSON.stringify([t.name,t.width,t.height,t.internal])).sort();
+   assert.deepEqual(residentTextures(returned),residentTextures(baseline),'changed texture inventory after return');
+   assert(!returned.lost);
    for(const k of ['meshes','geometries','materials','vertices','textureMiB'])assert.equal(returned[k],baseline[k],k+' not released');if(i===0)globalTextureWrappers=returned.textures;else assert(returned.textures<=globalTextureWrappers,'tiny wrappers grow across repeated rear loads');
    await place(0,-87.75);await waitFrame();
   }

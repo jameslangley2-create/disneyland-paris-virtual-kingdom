@@ -131,7 +131,7 @@ import {onlineConfig} from "./online/config.js?v=social-profile1";
 import {createAccountController} from "./online/account.js?v=lanyard-utility1";
 import {settleRideReceipt} from "./online/ride-reward-client.js?v=1";
 import {localGuestPreviewAllowed,canEnterPark,entryGateView} from "./online/entry-gate.js?v=1";
-import {createSocialPresence,socialZone} from "./online/social-presence.js?v=socialblue1";
+import {createSocialPresence,socialZone} from "./online/social-presence.js?v=socialrecover1";
 import {buildHiddenMickeyMarkers} from "./models/hidden-mickey/markers.js?v=1";
 import {createHiddenMickeyPractice} from "./models/hidden-mickey/protocol.js?v=1";
 import {createHiddenMickeyCamera} from "./ui/hidden-mickey-camera.js?v=1";
@@ -139,7 +139,7 @@ import {roomForWorld,socialGroundY} from "./online/social-rooms.js?v=station-imm
 import {createPeerAvatar,normalizePeerAppearance} from "./online/peer-avatar.js?v=park-community2";
 import {createFireworksPortraitCache} from "./models/fireworks/portrait-cache-v6.js?v=remixed-0036";
 import {roomLabel,travelRule,freeMeetingPoint} from "./online/friend-travel.js?v=1";
-import {createSocialUI} from "./online/social-ui.js?v=socialblue1";
+import {createSocialUI} from "./online/social-ui.js?v=socialrecover1";
 import {fetchPublicCharacter} from "./online/public-profile.js?v=lanyard-utility1";
 import {openLookEditor} from "./ui/look-editor.js?v=looks59";
 import {createCharacterProfile} from "./ui/character-profile.js?v=looks59";
@@ -3727,7 +3727,13 @@ function releaseAllControls(){
 }
 window.addEventListener("blur",releaseAllControls);
 document.addEventListener("visibilitychange",()=>{if(document.hidden){releaseAllControls();multiplayer?.update({visible:false});}else if(onlineMode&&account?.session)account.loadProfile().catch(()=>{});});
-window.addEventListener("pagehide",stopOnlineWorld);
+window.addEventListener("offline",()=>multiplayer?.networkChanged(false));
+window.addEventListener("online",()=>{if(!document.hidden)multiplayer?.networkChanged(true);});
+// A cached page resumes with the same session. Keep its unsent composer draft.
+window.addEventListener("pagehide",event=>{
+  if(event.persisted)multiplayer?.update({visible:false});
+  else stopOnlineWorld();
+});
 window.addEventListener("pageshow",event=>{if(event.persisted)startOnlineWorld();});
 let verticalVelocity=0,heading=null;
 // Character photo spots use a dedicated scene camera and a separate modal,
@@ -3758,7 +3764,7 @@ document.addEventListener("visibilitychange",()=>{if(document.hidden)areaMusic.s
 
 function syncWorldSocial(dt,renderLobby=true){
  if(!multiplayer)return;
- if(railroadJourney?.active||jungleUI?.isOpen()||smallWorldSession){multiplayer.update({visible:false});return;}
+ if(graphicsContextLost||railroadJourney?.active||jungleUI?.isOpen()||smallWorldSession){multiplayer.update({visible:false});return;}
  if(fireworksUI?.isOpen()){
   const lobby=fireworksUI.getLobbySocialFrame();
   multiplayer.update(lobby?{...lobby,room:"fireworks-rooftop",gateOpened:state.gateOpened,dt,visible:onlineMode&&worldEntered&&!document.hidden}:{visible:false});
@@ -4150,7 +4156,7 @@ engine.runRenderLoop(()=>{
     nextWorldRenderAt=finished+gap;
   }
 });
-engine.onContextLostObservable?.add(()=>{railroadJourney?.cancel();hiddenMickey?.close({restoreFocus:false});graphicsRecovered=true;graphicsContextLost=true;if(el("loading")?.dataset.phase==="entry")hideEntryLoading();graphicsContextLossEpoch++;try{sessionStorage.setItem("vk-webgl-recovered","1");}catch(_){}releaseAllControls();});
+engine.onContextLostObservable?.add(()=>{railroadJourney?.cancel();hiddenMickey?.close({restoreFocus:false});graphicsRecovered=true;graphicsContextLost=true;multiplayer?.update({visible:false});if(el("loading")?.dataset.phase==="entry")hideEntryLoading();graphicsContextLossEpoch++;try{sessionStorage.setItem("vk-webgl-recovered","1");}catch(_){}releaseAllControls();});
 engine.onContextRestoredObservable?.add(()=>{graphicsRecovered=true;graphicsContextLost=false;world.scene.metadata={...(world.scene.metadata||{}),vkLowMemory:true};if(BABYLON.MaterialFlags)BABYLON.MaterialFlags.BumpTextureEnabled=false;setResolution();world.scene.shadowsEnabled=false;world.scene.markAllMaterialsAsDirty?.(BABYLON.Material.AllDirtyFlag);showToast("Graphics recovered in compatibility mode.");});
 window.addEventListener("resize",()=>{setResolution();engine.resize();previewEngine?.resize();});
 if(!preparedEntry)hideEntryLoading();
