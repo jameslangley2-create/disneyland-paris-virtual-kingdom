@@ -1,6 +1,6 @@
 // Original procedural 3D scenery. Geometry is batched by material; no
 // imported attraction photos or commercial model. metres, Babylon LH axes.
-import {trackAt,TRACK_LENGTH,HALF_WIDTH,BOOSTS} from './track.mjs';
+import {trackAt,TRACK_LENGTH,HALF_WIDTH,BOOSTS,signedTrackDelta} from './track.mjs';
 const TAU=Math.PI*2,clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const noise=(x,z)=>Math.sin(x*.137+z*.121)*.5+Math.sin(x*.061-z*.193)*.32+Math.cos(x*.279+z*.081)*.18;
 const interp=(a,b,t)=>a+(b-a)*t;
@@ -12,6 +12,12 @@ const paint={
 export const pathProbes=Array.from({length:Math.ceil(TRACK_LENGTH/3)},(_,i)=>trackAt(i*TRACK_LENGTH/Math.ceil(TRACK_LENGTH/3)));
 function separation(x,z,skipS=null){
  let min=1e9;for(const p of pathProbes){if(skipS!==null&&Math.abs(p.s-skipS)<16)continue;min=Math.min(min,Math.hypot(p.x-x,p.z-z));}return min;
+}
+function braceClear(a,b,s){
+ const dx=b[0]-a[0],dz=b[2]-a[2],den=dx*dx+dz*dz;
+ for(const p of pathProbes){if(Math.abs(signedTrackDelta(p.s,s))<13)continue;const t=den>.001?clamp(((p.x-a[0])*dx+(p.z-a[2])*dz)/den,0,1):0,xx=a[0]+dx*t,zz=a[2]+dz*t,yy=a[1]+(b[1]-a[1])*t;
+  if(Math.hypot(p.x-xx,p.z-zz)<HALF_WIDTH+1.16&&yy>p.y-.3&&yy<p.y+6.2)return false;
+ }return true;
 }
 function tunnelAt(s){const f=s/TRACK_LENGTH;return f>.318&&f<.358||f>.419&&f<.451;}
 function bridgeAt(s){const f=s/TRACK_LENGTH;return f>.645&&f<.725||f>.864&&f<.898;}
@@ -178,7 +184,7 @@ export function buildThunderScenery(scene,{compact=false}={}){
    for(const side of [-1,1]){const a=trackAt(s,side*4.69);b.box('wood',a.x,a.y+.42,a.z,.18,.74,.23,t.yaw);if(Math.floor(s/(compact?2.65:2))%3===0){
      const ground=islandY(a.x,a.z),height=a.y-ground;
      let clear=true;for(const p of pathProbes)if(Math.abs(p.s-s)>14&&Math.hypot(a.x-p.x,a.z-p.z)<5.6&&p.y<a.y-.5&&p.y>ground-1){clear=false;break;}
-     if(clear&&height>.7){b.box('stone',a.x,ground+.27,a.z,.84,.55,.84,t.yaw);b.box('wooddark',a.x,ground+height/2,a.z,.49,height,.48,t.yaw);const next=trackAt(s+5.5,side*4.69);b.rod('woodlight',[a.x,ground+.30,a.z],[next.x,next.y-.55,next.z],.17,5);if(height>3){const ng=islandY(next.x,next.z);b.rod('wooddark',[a.x,a.y-.55,a.z],[next.x,ng+.4,next.z],.14,5);b.box('woodlight',a.x,a.y-1.0,a.z,.68,.20,.68,t.yaw);}}
+     if(clear&&height>.7){b.box('stone',a.x,ground+.27,a.z,.84,.55,.84,t.yaw);b.box('wooddark',a.x,ground+height/2,a.z,.49,height,.48,t.yaw);const next=trackAt(s+5.5,side*4.69);const from=[a.x,ground+.30,a.z],to=[next.x,next.y-.55,next.z];if(braceClear(from,to,s))b.rod('woodlight',from,to,.17,5);if(height>3){const ng=islandY(next.x,next.z),from=[a.x,a.y-.55,a.z],to=[next.x,ng+.4,next.z];if(braceClear(from,to,s))b.rod('wooddark',from,to,.14,5);b.box('woodlight',a.x,a.y-1.0,a.z,.68,.20,.68,t.yaw);}}
     }}
   }
   // Short outer barriers, only above the shoulder (clear driving width).
@@ -201,6 +207,9 @@ export function buildThunderScenery(scene,{compact=false}={}){
  // A single dominant, clustered mountain silhouette is characteristic of
  // the Paris island. Original massif layout, not a traced attraction model.
  for(const [x,z,rx,rz,h,seed] of [[17,43,16,14,13,12],[16,44,7.2,7.5,32,5],[10,40,6.1,6.3,26,9],[22,47,6.9,5.8,24,7],[25,39,8.2,6.7,17,2],[11,51,6.6,7.2,19,4],[19,35,5.7,5.8,21,8]])if(separation(x,z)>Math.max(rx,rz)+6)specs.push([x,z,islandY(x,z)-1,rx,rz,h,seed]);
+ // Distant sandstone ridges beyond the river prevent empty horizon on
+ // the high mountain course. They are scenery only, not playable paths.
+ for(const [x,z,rx,rz,h,seed] of [[-108,-30,17,25,22,3],[-119,35,19,25,24,9],[-90,101,22,17,26,13],[-28,128,23,18,27,11],[37,126,24,20,23,4],[105,82,25,20,26,7],[120,12,23,25,20,8],[108,-56,23,25,21,6],[89,-121,24,16,18,10],[-94,-128,22,18,15,5]])specs.push([x,z,-2.6,rx,rz,h,seed]);
  // Small layered side boulders and larger both-sided canyon walls.
  for(let s=65;s<TRACK_LENGTH*.635;s+=compact?14:10){for(const side of [-1,1]){const a=trackAt(s,side*(8.5+rand()*3)),r=1.8+rand()*2.4;if(separation(a.x,a.z)<r+5.0||tunnelAt(s))continue;const ground=islandY(a.x,a.z);specs.push([a.x,a.z,ground-.5,r,r*(.75+rand()*.3),Math.max(4.3,Math.min(21,a.y-ground+2+rand()*6)),Math.floor(rand()*100)]);}}
  rockStack(B,scene,root,rockMat,specs,compact);

@@ -49,7 +49,7 @@ export function buildMineCart(scene,index,appearance,studio,compact=false,cast=f
  cyl('steering stem',iron,0,-.14,0,.043,.40,'y',steering,true);torus('steering wheel',woodDark,0,.07,0,.26,.056,'y',steering,true);cyl('hub',brass,0,.07,0,.08,.06,'y',steering,true);
  for(let j=0;j<3;j++){const a=j*TAU/3;const m=attach(B.MeshBuilder.CreateBox('steering spoke',{width:.035,height:.03,depth:.25},scene),iron,Math.sin(a)*.114,.07,Math.cos(a)*.114,steering,true);m.rotation.y=a;}
  // Number is rendered on a separate decal, not part of existing park IDs.
- try{const t=new B.DynamicTexture('race number '+index,{width:96,height:64},scene,true),c=t.getContext();c.fillStyle='#efe0b3';c.fillRect(0,0,96,64);c.fillStyle='#4b3323';c.font='bold 48px Georgia';c.textAlign='center';c.textBaseline='middle';c.fillText(String(index+1),48,36);t.update();const m=mat('number','#ffffff',.02,.12);m.diffuseTexture=t;m.backFaceCulling=false;const decal=attach(B.MeshBuilder.CreatePlane('number plate',{width:.49,height:.30},scene),m,0,.94,-1.323);decal.rotation.y=Math.PI;}
+ try{const t=new B.DynamicTexture('race number '+index,{width:96,height:64},scene,true),c=t.getContext();c.fillStyle='#efe0b3';c.fillRect(0,0,96,64);c.fillStyle='#4b3323';c.font='bold 48px Georgia';c.textAlign='center';c.textBaseline='middle';c.fillText(String(index+1),48,36);t.update();const m=mat('number','#ffffff',.02,.12);m.diffuseTexture=t;m.backFaceCulling=false;const decal=attach(B.MeshBuilder.CreatePlane('number plate',{width:.49,height:.30},scene),m,0,.94,-1.323);decal.rotation.y=0;}
  catch{}
  // Merge the fixed cart geometry down to shared material batches before
  // creating the actual avatar; animated wheels/steering remain independent.

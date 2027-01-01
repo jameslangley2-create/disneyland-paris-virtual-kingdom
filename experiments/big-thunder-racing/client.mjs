@@ -7,15 +7,15 @@ import {createRaceMusic} from './race-music.mjs';
 const B=BABYLON,$=id=>document.getElementById(id),show=(id,yes)=>$(id).classList.toggle('hidden',!yes),compact=matchMedia('(pointer: coarse)').matches||innerWidth<600;
 const engine=new B.Engine($('world'),true,{preserveDrawingBuffer:true,stencil:true,antialias:true,adaptToDeviceRatio:false});
 if(compact)engine.setHardwareScalingLevel(1.25);
-const scene=new B.Scene(engine);scene.metadata={vkLowMemory:compact};scene.clearColor=new B.Color4(.65,.80,.87,1);scene.fogColor=B.Color3.FromHexString('#e4c4a2');scene.fogMode=B.Scene.FOGMODE_EXP2;scene.fogDensity=.0028;
+const scene=new B.Scene(engine);scene.metadata={vkLowMemory:compact};scene.clearColor=new B.Color4(.48,.70,.87,1);scene.fogColor=B.Color3.FromHexString('#e4c4a2');scene.fogMode=B.Scene.FOGMODE_EXP2;scene.fogDensity=.0028;
 const hemi=new B.HemisphericLight('desert bounce',new B.Vector3(0,1,0),scene);hemi.intensity=.95;hemi.diffuse.set(1,.91,.77);hemi.groundColor.set(.55,.34,.24);
 const sun=new B.DirectionalLight('late afternoon sunlight',new B.Vector3(-.46,-.8,.36),scene);sun.intensity=1.1;sun.diffuse.set(1,.86,.70);
 const cam=new B.FreeCamera('mine cart chase',new B.Vector3(-9,6,-95),scene);cam.fov=compact?1.04:1.05;cam.minZ=.30;cam.maxZ=480;scene.activeCamera=cam;
 scene.imageProcessingConfiguration.toneMappingEnabled=true;scene.imageProcessingConfiguration.toneMappingType=B.ImageProcessingConfiguration.TONEMAPPING_ACES;scene.imageProcessingConfiguration.exposure=1.06;
 // Sky dome uses an original painted gradient and soft cloud bands, with
 // no photos or downloaded scene art. Static distant horizon, no live light.
-try{const skyTex=new B.DynamicTexture('original desert sky',{width:compact?512:1024,height:compact?256:512},scene,false),g=skyTex.getContext(),w=skyTex.getSize().width,h=skyTex.getSize().height,grad=g.createLinearGradient(0,0,0,h);grad.addColorStop(0,'#367aaa');grad.addColorStop(.28,'#6da8ce');grad.addColorStop(.48,'#c8dce0');grad.addColorStop(.57,'#e8c6a2');grad.addColorStop(1,'#8a7255');g.fillStyle=grad;g.fillRect(0,0,w,h);
- for(let j=0;j<16;j++){const x=(j*.127*w)%w,y=h*(.22+.14*Math.sin(j*4.2)**2),r=w*(.038+.016*Math.sin(j*3.1));for(let k=0;k<4;k++){const q=g.createRadialGradient(x+k*r*.39,y+Math.sin(k)*r*.08,0,x+k*r*.39,y+Math.sin(k)*r*.08,r*.65);q.addColorStop(0,'rgba(255,244,218,.45)');q.addColorStop(.6,'rgba(255,244,218,.20)');q.addColorStop(1,'rgba(255,244,218,0)');g.fillStyle=q;g.fillRect(x-r,y-r,x+r*3<0?0:r*4,r*2);}}skyTex.update();const sky=B.MeshBuilder.CreateSphere('painted sky dome',{diameter:650,segments:24,sideOrientation:B.Mesh.BACKSIDE},scene),m=new B.StandardMaterial('sky paint',scene);m.diffuseTexture=skyTex;m.disableLighting=true;m.specularColor.set(0,0,0);m.fogEnabled=false;m.backFaceCulling=false;sky.material=m;sky.infiniteDistance=true;sky.isPickable=false;}catch{}
+try{const skyTex=new B.DynamicTexture('original desert sky',{width:compact?512:1024,height:compact?256:512},scene,false),g=skyTex.getContext(),w=skyTex.getSize().width,h=skyTex.getSize().height,grad=g.createLinearGradient(0,0,0,h);grad.addColorStop(0,'#3684c7');grad.addColorStop(.44,'#78b7e4');grad.addColorStop(.78,'#b5d6e6');grad.addColorStop(1,'#e1d8c3');g.fillStyle=grad;g.fillRect(0,0,w,h);
+ for(let j=0;j<8;j++){const x=(j*.173*w)%w,y=h*(.22+.16*Math.sin(j*4.2)**2),r=w*(.056+.012*Math.sin(j*3.1));for(let k=0;k<4;k++){const q=g.createRadialGradient(x+k*r*.39,y+Math.sin(k)*r*.08,0,x+k*r*.39,y+Math.sin(k)*r*.08,r*.65);q.addColorStop(0,'rgba(255,248,232,.56)');q.addColorStop(.6,'rgba(255,248,232,.23)');q.addColorStop(1,'rgba(255,248,232,0)');g.fillStyle=q;g.fillRect(x-r,y-r,r*4,r*2);}}skyTex.update();const sky=new B.Layer('painted blue desert horizon',null,scene,true);sky.texture=skyTex;sky.color=new B.Color4(1,1,1,1);}catch{}
 const scenery=buildThunderScenery(scene,{compact});
 let studio=null;try{studio=await import('../../models/guest/stylised.js?v=vintage1');}catch(error){console.warn('Avatar studio unavailable; existing park compatibility rig used',error);}
 let savedLook=defaultLook;try{const a=JSON.parse(localStorage.getItem('vk-avatar')||'null');if(a&&typeof a==='object')savedLook={...defaultLook,...a};}catch{}
@@ -106,7 +106,7 @@ setInterval(async()=>{if(!key||!raceActive||sending||leaving)return;sending=true
 try{const s=JSON.parse(sessionStorage.getItem('vk-thunder-private')||'null');if(networkAvailable&&s?.key&&s?.room&&s?.you){key=s.key;room=s.room;you=s.you;seq=s.seq||0;accept(await api('resume',{room}));}}catch{key=room=you=state=null;updateSession();}
 function cameraFollow(t,dt,immediate=false){
  const a=trackAt(t.distance-7.0,t.lane*.60),b=trackAt(t.distance+9.5,t.lane*.25),q=trackAt(t.distance,t.lane);
- const desired=new B.Vector3(a.x,a.y+3.25,a.z),target=new B.Vector3(b.x,b.y+1.05,b.z),f=immediate?1:1-Math.exp(-dt*9);
+ const desired=new B.Vector3(a.x,a.y+(compact?3.55:3.25),a.z),target=new B.Vector3(b.x,b.y+(compact?.72:1.05),b.z),f=immediate?1:1-Math.exp(-dt*9);
  cam.position=B.Vector3.Lerp(cam.position,desired,f);cam.setTarget(B.Vector3.Lerp(cam.getTarget(),target,f));
  if(!Number.isFinite(cam.position.x))cam.position.set(q.x,q.y+5,q.z-7);
 }
