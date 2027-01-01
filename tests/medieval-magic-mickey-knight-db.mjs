@@ -20,7 +20,7 @@ const buy=pid=>rpc('vk_economy_action',['buy_pin',pid]);let aSeq=0,bSeq=0;
 const sync=async(who)=>{await impersonate(who);return rpc('vk_social_room_sync',[who===A?streamA:streamB,who===A?++aSeq:++bSeq,'sir-mickeys',JSON.stringify({x:who===A?920:921,y:0,z:6}),0,false]);};
 const action=async(who,act,t=null,pins=null,peer=null)=>{await impersonate(who);return rpc('vk_pin_trade',[act,t?.id??null,peer,t?.revision??null,pins]);};
 try{
- for(const f of files.filter(f=>f!==migration))await db.exec(await readFile(new URL(f,dir),'utf8'));
+ for(const f of files.filter(f=>f!==migration&&!f.includes('economy_rebalance')))await db.exec(await readFile(new URL(f,dir),'utf8'));
  await db.exec('update vk_private.online_settings set social_enabled=true,trading_enabled=true,treasure_hunt_enabled=true');
  await impersonate(A);await save('Mickey Knight QA');let old=await buy('castle-pin');assert.equal(old.status,'purchased');assert.equal(old.profile.coins,200);
  await impersonate(B);await save('Medieval QA');

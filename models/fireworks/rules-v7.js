@@ -17,7 +17,7 @@ export const FINALE_COUNTS=Object.freeze([4,5,6,7,8]);
 export const FINALE_FLAWLESS=500;
 export const ALL_COOLDOWN=0; // No general purpose ability in V7.
 export const CLEAR_TAIL=2850;
-export const BRONZE_SCORE=1700,SILVER_SCORE=2950,GOLD_SCORE=4190,KEY_SCORE=4660;
+export const BRONZE_SCORE=1300,SILVER_SCORE=2250,GOLD_SCORE=3200,KEY_SCORE=4660;
 export const HAT_SCORE=4800,HAT_SHOWS=5;
 export const FIREWORK_TYPES=Object.freeze([
   {id:0,name:"Star",color:"#8ad7ff",glyph:"✦"},
@@ -74,10 +74,10 @@ export function gradeHit(shell,t,type,multiplier=1){
   return {points:0,label:"Oops!",quality:"early"};
 }
 export function rewardTier(score){
-  if(score>=GOLD_SCORE)return {tier:"gold",coins:100};
-  if(score>=SILVER_SCORE)return {tier:"silver",coins:75};
-  if(score>=BRONZE_SCORE)return {tier:"bronze",coins:50};
-  return {tier:"complete",coins:score>0?25:0};
+  if(score>=GOLD_SCORE)return {tier:"gold",coins:200};
+  if(score>=SILVER_SCORE)return {tier:"silver",coins:150};
+  if(score>=BRONZE_SCORE)return {tier:"bronze",coins:100};
+  return {tier:"complete",coins:score>0?50:0};
 }
 const actionKeys=action=>Object.keys(action).sort().join(",");
 const inWindow=(shell,t,round)=>shell.round===round&&t>=shell.launch&&t<=shell.expires;

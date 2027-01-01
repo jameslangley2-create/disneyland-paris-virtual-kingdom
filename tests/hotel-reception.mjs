@@ -9,12 +9,12 @@ import {guideInRange,guideBlocks,nearestGuide,guideLayout} from "../models/park-
 import {buildParkGuides,updateParkGuides} from "../models/park-guides/guides.js";
 import {createExplorer} from "../avatar.js";
 const make=coins=>({coins,pins:[],ownedItems:[],displayedPins:[],activePin:null});
-let s=make(250);assert.equal(hotelPin.price,200);assert.equal(hotelPin.rarity,"Limited Edition");
+let s=make(250);assert.equal(hotelPin.price,150);assert.equal(hotelPin.rarity,"Limited Edition");
 assert.deepEqual(purchaseHotelPin(s),{status:"purchased",displayed:true});
-assert.equal(s.coins,50);assert.deepEqual(s.pins,[hotelPin.id]);assert.deepEqual(s.ownedItems,[hotelPin.id]);assert.equal(s.activePin,hotelPin.id);
+assert.equal(s.coins,100);assert.deepEqual(s.pins,[hotelPin.id]);assert.deepEqual(s.ownedItems,[hotelPin.id]);assert.equal(s.activePin,hotelPin.id);
 const saved=JSON.stringify(s);assert.deepEqual(purchaseHotelPin(s),{status:"owned"});assert.equal(JSON.stringify(s),saved);
-s=make(199);const before=JSON.stringify(s);assert.equal(purchaseHotelPin(s).status,"insufficient");assert.equal(JSON.stringify(s),before);
-s=make(200);s.displayedPins=Array.from({length:15},(_,i)=>"old"+i);s.activePin="old2";
+s=make(149);const before=JSON.stringify(s);assert.equal(purchaseHotelPin(s).status,"insufficient");assert.equal(JSON.stringify(s),before);
+s=make(150);s.displayedPins=Array.from({length:15},(_,i)=>"old"+i);s.activePin="old2";
 assert.deepEqual(purchaseHotelPin(s),{status:"purchased",displayed:false});assert.equal(s.coins,0);assert(s.pins.includes(hotelPin.id));assert.equal(s.displayedPins.length,15);assert.equal(s.activePin,"old2");
 assert(!lobbyBlocks(hotelReceptionist.x,hotelReceptionist.z));assert(guideBlocks([hotelReceptionist],hotelReceptionist.x,hotelReceptionist.z));
 const visit={x:hotelReceptionist.x,z:.6,y:0};

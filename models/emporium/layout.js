@@ -5,7 +5,7 @@ export const emporiumSpawn={x:440,z:5.8};
 export const nearEmporiumEntry=(x,z)=>Math.abs(x-emporiumEntry.x)<1.4&&Math.abs(z-emporiumEntry.z)<2.1;
 export const esmeralda={id:'esmeralda-fortune',name:'Esmeralda',role:'Emporium · Fortune Teller',x:440,z:-.75,yaw:0,r:.48,range:4.7,inside:true,emporium:true,fortune:true,
  look:{gender:'female',skin:'#ba7959',hair:'#241b18',hairStyle:'long curls',eyes:'green',outfit:'#654076',outfitStyle:'royal',trousers:'#543854',bottoms:'skirt',shoes:'boots',earrings:'hoops'},
- greeting:'Welcome, traveller! Step closer, and let my crystal reveal a little park magic.',directions:'Come back every twelve hours for another reward. Your first visit grants my exclusive pin and 40 Park Coins.',moreLabel:'Read my fortune',more:'Your fortune awaits.'};
+ greeting:'Welcome, traveller! Step closer, and let my crystal reveal a little park magic.',directions:'Come back every twelve hours for another reward. Your first visit grants my exclusive pin and 50 Park Coins.',moreLabel:'Read my fortune',more:'Your fortune awaits.'};
 export const emporiumKeeper={id:'emporium-keeper',name:'Margot',role:'Emporium · Shopkeeper',x:435.1,z:-5.1,yaw:0,r:.42,range:4.7,inside:true,emporium:true,shopkeeper:true,
  look:{gender:'female',skin:'#f1c7a5',hair:'#503a32',hairStyle:'bun',eyes:'hazel',outfit:'#375570',outfitStyle:'classic',trousers:'#543854',bottoms:'skirt',shoes:'boots'},
  greeting:'Bonjour! Welcome to the Emporium. Our clothing and enamel souvenirs are all bought with Park Coins.',directions:'Visit Esmeralda at the fortune booth, browse the fortune shop’s curiosities, and return to Main Street at any time.',moreLabel:'Browse clothing & pins',more:'Browse our collection.'};

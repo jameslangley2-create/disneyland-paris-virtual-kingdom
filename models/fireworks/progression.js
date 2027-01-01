@@ -1,9 +1,9 @@
 // Shared guest-mode rules; signed-in rewards are always computed by the RPC.
 export const KEY_SCORE=30000,CHEST_COINS=25,CHAMPION_GOLDS=10,CHAMPION_HAT_STREAK=5;
 export const FIREWORK_REWARDS=Object.freeze([
- {id:"fireworks-bronze-medal",label:"Bronze Fireworks Medal",score:11000,color:"#cd8968",glyph:"III"},
- {id:"fireworks-silver-medal",label:"Silver Fireworks Medal",score:19000,color:"#bbd4e7",glyph:"II"},
- {id:"fireworks-gold-medal",label:"Gold Fireworks Medal",score:27000,color:"#f0ce6c",glyph:"I"},
+ {id:"fireworks-bronze-medal",label:"Bronze Fireworks Medal",score:1300,color:"#cd8968",glyph:"III"},
+ {id:"fireworks-silver-medal",label:"Silver Fireworks Medal",score:2250,color:"#bbd4e7",glyph:"II"},
+ {id:"fireworks-gold-medal",label:"Gold Fireworks Medal",score:3200,color:"#f0ce6c",glyph:"I"},
  {id:"fireworks-champion-pin",label:"Fireworks Champion",golds:10,color:"#f0ce6c",glyph:"★"},
  {id:"fireworks-treasure-pin",label:"Castle Treasure",chest:true,retired:true,color:"#d8a4f2",glyph:"✦"}
 ]);
@@ -17,7 +17,7 @@ export function completeProgress(raw,score){
  const p=normalizeProgress(raw);
  if(!Number.isInteger(score)||score<0||score>36000)throw Error("Invalid score");
  const newBest=!p.hasPlayed||score>p.best,keyAwarded=false; // local practice cannot mint ranked Castle Keys
- p.best=Math.max(p.best,score);p.hasPlayed=true;p.shows++;if(score>=27000)p.goldShows++;
+ p.best=Math.max(p.best,score);p.hasPlayed=true;p.shows++;if(score>=3200)p.goldShows++;
  const newPins=FIREWORK_REWARDS.filter(r=>!p.pins.includes(r.id)&&(r.score&&p.best>=r.score||r.golds&&p.goldShows>=r.golds)).map(r=>r.id);
  p.pins.push(...newPins);return {progress:p,newBest,keyAwarded,newPins};
 }

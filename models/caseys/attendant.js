@@ -9,7 +9,7 @@ export const caseysAttendant=Object.freeze({
  id:"caseys-attendant",name:"Charlie",role:"Casey's Corner · Counter",caseys:true,inside:true,
  x:210,z:-4,yaw:0,r:.42,range:4.1,
  look:{gender:"male",skin:"#bd8b66",hair:"#51352a",hairStyle:"side part",eyes:"brown",outfit:"#b73536",outfitStyle:"varsity",trousers:"#263c5d",bottoms:"chinos",hat:"navy cap",shoes:"trainers"},
- greeting:"Step right up! Welcome to Casey’s Corner. Hungry? A classic hot dog is 100 Park Coins. Or browse the shop for the collectible hot dog pin.",
+ greeting:"Step right up! Welcome to Casey’s Corner. Hungry? A classic hot dog is 50 Park Coins. Or browse the shop for the collectible hot dog pin.",
  directions:"Take your time and enjoy the restaurant. Select Return to Main Street when you're ready. Sleeping Beauty Castle is just along Main Street.",
  moreLabel:"Buy hot dog pin · 50 coins",more:"A colourful Casey’s Corner enamel souvenir."
 });

@@ -2,15 +2,15 @@
 // offer is not constrained by the real-world limited edition of 1000.
 export const MEDIEVAL_MAGIC_SERIES='Medieval Magic Collection';
 export const MICKEY_KNIGHT_PIN_ID='medieval-magic-mickey-knight-pin';
-export const MICKEY_KNIGHT_PRICE=200;
+export const MICKEY_KNIGHT_PRICE=150;
 export const mickeyKnightPin=Object.freeze({
  id:MICKEY_KNIGHT_PIN_ID,name:'Mickey Knight',subtitle:'Sir Mickey’s Boutique · Medieval Magic Collection',
  series:MEDIEVAL_MAGIC_SERIES,rarity:'Shop Exclusive',price:MICKEY_KNIGHT_PRICE,tradeable:true,
  release:'Original 6 June 2019 · Physical LE 1000',source:'Player-supplied original photographed pin artwork',
  artwork:'./medieval-magic/mickey-knight.webp',reference:10465,originalEdition:1000,
- acquisition:Object.freeze({kind:'shop',location:'Sir Mickey’s Boutique',unlock:'Purchase this individual pin at Sir Mickey’s Boutique for 200 Park Coins.'})
+ acquisition:Object.freeze({kind:'shop',location:'Sir Mickey’s Boutique',unlock:'Purchase this individual pin at Sir Mickey’s Boutique for 150 Park Coins.'})
 });
-export const mickeyKnightStock=Object.freeze([mickeyKnightPin.id,mickeyKnightPin.price,'Mickey in knight armour on horseback, from the Medieval Magic Collection. Exclusive to Sir Mickey’s Boutique · 200 Park Coins.',true]);
+export const mickeyKnightStock=Object.freeze([mickeyKnightPin.id,mickeyKnightPin.price,'Mickey in knight armour on horseback, from the Medieval Magic Collection. Exclusive to Sir Mickey’s Boutique · 150 Park Coins.',true]);
 let sequence=0;
 export function mickeyKnightPinArt(size=''){
  const uid='medieval-magic-mickey-card-'+(++sequence),url=new URL(mickeyKnightPin.artwork+'?v=exact1',import.meta.url).href;
