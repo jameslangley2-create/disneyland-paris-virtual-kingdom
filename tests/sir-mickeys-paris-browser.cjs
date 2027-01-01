@@ -63,7 +63,7 @@ const server=http.createServer(async(req,res)=>{
  await page.locator('[data-buy="'+knight+'"]').click();await page.waitForFunction(()=>document.querySelector('[data-buy="medieval-magic-mickey-knight-pin"]')?.textContent==='OWNED');
  const pins=await serial.then(()=>rpc('vk_get_profile'));assert.equal(pins.coins,coins-200);assert(pins.ownedItems.includes(knight)&&pins.pins?.includes(knight));console.log('PASS exact existing Mickey Knight pin purchase 200');
  await page.locator('#close-panel').click();if(await page.locator('#goodbye').isVisible())await page.locator('#goodbye').click();await page.waitForFunction(()=>!__qaFace.interaction&&__qaFace.worldControlsAvailable());
- await place(920,10.5);await page.locator('#main-street-shop-action').waitFor({state:'visible'});await page.locator('#main-street-shop-action').click();
+ await place(920,10.5);await page.evaluate(()=>__qaFace.world.player.rotation.y=0);await page.locator('#main-street-shop-action').waitFor({state:'visible'});await page.locator('#main-street-shop-action').click();
  await page.waitForFunction(()=>!__qaFace.world.sirMickeys?.inside&&!__qaFace.world.sirMickeys?.root&&__qaFace.worldControlsAvailable(),{},{timeout:60000});
  assert.deepEqual(errors,[]);console.log('PASS actual authenticated '+device+' live park shop entry, visible bespoke room, Léon real catalogue, all four exact existing purchases, exit/disposal and restored controls');await context.close();
  }finally{await browser?.close();server.close();await db.close();}
