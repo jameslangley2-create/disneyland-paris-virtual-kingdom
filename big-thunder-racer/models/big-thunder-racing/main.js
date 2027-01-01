@@ -7,11 +7,11 @@ import {createAudio} from "./audio.js";
 import {openRaceChannel, makePeerId, cleanRoom, cleanRacerLabel, cleanPeerId, cleanStart} from "./net.js";
 
 const RIVALS = [
-  {name: "Red", color: "#b4332a", hat: "#3a2418", skin: "#c9845a", pants: "#3a2a22", bandana: "#f0d7a2", brim: 0.7, crown: 0.26},
-  {name: "Hank", color: "#c47a28", hat: "#2c241c", skin: "#e0b089", pants: "#2c3a55", bandana: "#d9e4f0", brim: 0.62, crown: 0.2},
-  {name: "Nell", color: "#2f6f4e", hat: "#d8c39a", skin: "#f0c7a4", pants: "#5a4030", bandana: "#f2c14e", brim: 0.74, crown: 0.18},
-  {name: "Cody", color: "#2c5f9e", hat: "#1c1a18", skin: "#8d5a3c", pants: "#243044", bandana: "#e7e0d2", brim: 0.58, crown: 0.28},
-  {name: "Mae", color: "#8d3d78", hat: "#5a3a22", skin: "#d7a07a", pants: "#4a3040", bandana: "#f0b4c8", brim: 0.68, crown: 0.22}
+  {name: "Red", color: "#c4332a", hat: "#3a2418", skin: "#c9845a", pants: "#3a2a22", bandana: "#f0d7a2", brim: 0.7, crown: 0.26},
+  {name: "Hank", color: "#2a2622", hat: "#2c241c", skin: "#e0b089", pants: "#2c3a55", bandana: "#d9e4f0", brim: 0.62, crown: 0.2},
+  {name: "Nell", color: "#1f7a4a", hat: "#d8c39a", skin: "#f0c7a4", pants: "#5a4030", bandana: "#f2c14e", brim: 0.74, crown: 0.18},
+  {name: "Cody", color: "#8a241c", hat: "#1c1a18", skin: "#8d5a3c", pants: "#243044", bandana: "#e7e0d2", brim: 0.58, crown: 0.28},
+  {name: "Mae", color: "#0f4f38", hat: "#5a3a22", skin: "#d7a07a", pants: "#4a3040", bandana: "#f0b4c8", brim: 0.68, crown: 0.22}
 ];
 
 export async function startRace(root) {
@@ -48,7 +48,7 @@ export async function startRace(root) {
     karts.push(spawned.kart);
     views.push(spawned);
   });
-  const player = spawn(net ? peerId : "you", "You", "player", "#3d6ea8", 4, "#c4a574");
+  const player = spawn(net ? peerId : "you", "You", "player", "#1a1a1a", 4, "#c4a574");
   karts.push(player.kart);
   views.push(player);
 
@@ -99,6 +99,9 @@ export async function startRace(root) {
   let lastLap = player.kart.lap;
   let bumpCool = 0;
   let finishCued = false;
+  let lastPlace = player.kart.place;
+  let boostHeld = false;
+  for (const view of views) view.smoke = makeSmoke(scene, compact);
   engine.runRenderLoop(() => {
     const now = performance.now();
     const dt = Math.min(0.05, (now - last) / 1000);
@@ -219,8 +222,12 @@ export async function startRace(root) {
     for (const coin of pickups.coins) {
       if (!coin.taken) coin.mesh.rotation.y += dt * 2.4;
     }
-    world.dust.emitter = new B.Vector3(player.kart.x, player.kart.y + 0.25, player.kart.z);
-    world.dust.emitRate = race.phase === "race" && player.kart.speed > 6 ? (compact ? 16 : 28) : 0;
+    world.dust.emitter = new B.Vector3(player.kart.x - Math.sin(player.kart.yaw) * 1.4, player.kart.y + 0.25, player.kart.z - Math.cos(player.kart.yaw) * 1.4);
+    world.dust.emitRate = race.phase === "race" && player.kart.speed > 6 ? (compact ? 18 : 34) : 0;
+    if (world.sparks) {
+      world.sparks.emitter = new B.Vector3(player.kart.x, player.kart.y + 0.2, player.kart.z);
+      world.sparks.emitRate = race.phase === "race" && player.kart.drift > 0 ? (compact ? 18 : 36) : 0;
+    }
     audio.drive(player.kart.speed, player.kart.drift > 0, playerInput.throttle);
     bumpCool = Math.max(0, bumpCool - dt);
     if (player.kart.bump && bumpCool <= 0) {
@@ -231,6 +238,10 @@ export async function startRace(root) {
       lastLap = player.kart.lap;
       audio.blip("lap");
     }
+    if (player.kart.boost > 0 && !boostHeld) audio.blip("whistle");
+    boostHeld = player.kart.boost > 0;
+    if (race.phase === "race" && player.kart.place < lastPlace) audio.blip("whistle");
+    lastPlace = player.kart.place;
     if (player.kart.finished && !finishCued) {
       finishCued = true;
       audio.blip("finish");
@@ -394,7 +405,7 @@ export async function startRace(root) {
       if (Math.hypot(kart.x - box.x, kart.z - box.z) < 2.4) {
         box.cool = 4;
         if (!kart.item) {
-          kart.item = ITEMS[(Math.random() * ITEMS.length) | 0];
+          kart.item = rollItem(kart.place, karts.length);
           kart.itemCount = kart.item === "acorn" ? 3 : 1;
           if (kart.kind === "player") audio.blip("pop");
         }
@@ -483,7 +494,7 @@ export async function startRace(root) {
     }
   }
 
-  function syncView(view) {
+  function syncView(view, dt) {
     const k = view.kart;
     view.mesh.root.position.set(k.x, k.y, k.z);
     view.mesh.root.rotation.y = k.yaw;
@@ -508,6 +519,27 @@ export async function startRace(root) {
         flame.scaling.y = lit ? 0.8 + Math.sin(performance.now() / 60 + i) * 0.25 : 1;
       });
     }
+    if (view.mesh.wheelSteer) view.mesh.wheelSteer.rotation.z = -(k.steer || 0) * 0.6;
+    if (view.mesh.wheels) {
+      view.wheelAngle = (view.wheelAngle || 0) + k.speed * dt * 1.8;
+      view.mesh.wheels.forEach(wheel => { wheel.rotation.x = view.wheelAngle; });
+    }
+    if (view.mesh.rods) {
+      const angle = view.wheelAngle || 0;
+      const throwY = Math.sin(angle) * 0.16;
+      const throwZ = Math.cos(angle) * 0.1;
+      view.mesh.rods.forEach(rod => {
+        rod.position.y = 0.51 + throwY;
+        rod.position.z = 0.08 + throwZ;
+      });
+    }
+    if (view.smoke && view.mesh.stack) {
+      const stack = view.mesh.stack.getAbsolutePosition();
+      view.smoke.emitter = stack;
+      const puff = k.boost > 0 ? (compact ? 22 : 40) : (Math.abs(k.speed) > 1 ? (compact ? 8 : 14) : 6);
+      view.smoke.emitRate = puff;
+    }
+    if (view.rider && k.finished) view.rider.rotation.y = Math.sin(performance.now() / 180) * 0.4;
   }
 
   function followCamera(dt) {
@@ -515,8 +547,9 @@ export async function startRace(root) {
     const gridView = race.phase === "count" || race.phase === "lobby" || params.get("shot") === "grid";
     const caveView = params.get("shot") === "cave";
     const bridgeView = params.get("shot") === "bridge";
-    const back = gridView ? 6.4 : caveView ? 4.6 : bridgeView ? 9.4 : 7.6;
-    const height = gridView ? 2.35 : caveView ? 2.2 : bridgeView ? 5.6 : 3.55;
+    const finishView = race.phase === "results" || player.kart.finished;
+    const back = finishView ? 9.2 : gridView ? 6.4 : caveView ? 4.6 : bridgeView ? 9.4 : 7.6;
+    const height = finishView ? 4.4 : gridView ? 2.35 : caveView ? 2.2 : bridgeView ? 5.6 : 3.55;
     const tx = k.x - Math.sin(k.yaw) * back;
     const tz = k.z - Math.cos(k.yaw) * back;
     const ty = k.y + height;
@@ -743,6 +776,20 @@ function drawHud(hud, race, player, karts, track, net) {
     const note = document.createElement("p");
     note.className = "note";
     note.textContent = "Shown only. This demo does not change the park wallet.";
+    const podium = document.createElement("div");
+    podium.className = "podium";
+    [1, 0, 2].forEach(slot => {
+      const kart = order[slot];
+      if (!kart) return;
+      const step = document.createElement("div");
+      step.className = "podium-step place-" + (slot + 1);
+      const rank = document.createElement("b");
+      rank.textContent = String(slot + 1);
+      const name = document.createElement("span");
+      name.textContent = cleanRacerLabel(kart.name, "Racer " + (slot + 1));
+      step.append(rank, name);
+      podium.appendChild(step);
+    });
     const list = document.createElement("ol");
     order.forEach((kart, index) => {
       const item = document.createElement("li");
@@ -755,7 +802,7 @@ function drawHud(hud, race, player, karts, track, net) {
     again.id = "again";
     again.textContent = "Race again";
     again.onclick = () => location.reload();
-    results.append(title, line, coins, note, list, again);
+    results.append(title, line, coins, note, podium, list, again);
   } else results.hidden = true;
   void net;
 }
@@ -825,6 +872,43 @@ function drawMap(canvas, track, karts, player) {
     ctx.arc(x, y, kart === player ? 4 : 3, 0, Math.PI * 2);
     ctx.fill();
   }
+}
+
+function makeSmoke(scene, compact) {
+  const ps = new BABYLON.ParticleSystem("loco-smoke", compact ? 12 : 24, scene);
+  const tex = new BABYLON.DynamicTexture("smoke-tex", {width: 32, height: 32}, scene, false);
+  const ctx = tex.getContext();
+  const glow = ctx.createRadialGradient(16, 16, 2, 16, 16, 15);
+  glow.addColorStop(0, "rgba(230,230,230,0.8)");
+  glow.addColorStop(1, "rgba(180,180,180,0)");
+  ctx.fillStyle = glow;
+  ctx.fillRect(0, 0, 32, 32);
+  tex.update();
+  ps.particleTexture = tex;
+  ps.emitter = new BABYLON.Vector3(0, 2, 0);
+  ps.minSize = 0.22;
+  ps.maxSize = 0.62;
+  ps.minLifeTime = 0.55;
+  ps.maxLifeTime = 1.15;
+  ps.emitRate = 6;
+  ps.direction1 = new BABYLON.Vector3(-0.25, 1.4, -0.35);
+  ps.direction2 = new BABYLON.Vector3(0.25, 2.6, 0.15);
+  ps.color1 = new BABYLON.Color4(0.9, 0.9, 0.88, 0.7);
+  ps.color2 = new BABYLON.Color4(0.62, 0.62, 0.6, 0.15);
+  ps.gravity = new BABYLON.Vector3(0, 0.55, 0);
+  ps.start();
+  return ps;
+}
+
+function rollItem(place, total) {
+  const back = place >= Math.max(3, total - 2);
+  const lead = place <= 2;
+  const bag = back
+    ? ["turbo", "star", "rocket", "homing", "frog", "turbo"]
+    : lead
+      ? ["acorn", "teacup", "frog", "acorn", "homing", "teacup"]
+      : ITEMS;
+  return bag[(Math.random() * bag.length) | 0];
 }
 
 function formatTime(t) {

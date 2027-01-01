@@ -16,6 +16,10 @@ export function driveAi(kart, track, karts, dt, race) {
   const steer = Math.max(-1, Math.min(1, diff * 1.8));
   const sharp = Math.abs(diff) > 0.45;
   const hop = sharp && kart.speed > 12 && Math.sin(race.time * 1.7 + kart.place) > 0.2;
+  const player = karts.find(other => other.kind === "player");
+  const gap = player ? raceGap(player, kart, track.length) : 0;
+  // Small catch-up when far behind, and a light ease-off when far ahead.
+  const pace = gap > 55 ? 1 : gap < -70 ? 0.86 : 0.96;
   let fire = false;
   if (kart.item && race.time > 4) {
     const ahead = karts.find(other => other !== kart && other.place === kart.place - 1);
@@ -23,12 +27,18 @@ export function driveAi(kart, track, karts, dt, race) {
     else if (ahead && Math.hypot(ahead.x - kart.x, ahead.z - kart.z) < 28) fire = true;
   }
   return {
-    throttle: sharp ? 0.72 : 1,
+    throttle: (sharp ? 0.72 : 1) * pace,
     brake: sharp && kart.speed > 18 ? 0.35 : 0,
     steer,
     hop,
     fire
   };
+}
+
+function raceGap(player, kart, length) {
+  const playerDist = (player.lap - 1) * length + player.progress;
+  const kartDist = (kart.lap - 1) * length + kart.progress;
+  return playerDist - kartDist;
 }
 
 export function stepAi(kart, track, karts, dt, race) {

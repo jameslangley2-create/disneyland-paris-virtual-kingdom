@@ -17,6 +17,13 @@ html, body { margin: 0; height: 100%; background: #1a100c; color: #f6efe4; font-
 #results { pointer-events: auto; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(360px, 86vw); background: #2a1810; border: 3px solid #e0b15a; padding: 18px; text-align: center; }
 #results h2 { margin: 0 0 8px; font-size: 40px; color: #ffe08a; }
 #results .note { font-size: 12px; opacity: 0.8; }
+.podium { display: flex; align-items: flex-end; justify-content: center; gap: 8px; margin: 10px 0 8px; min-height: 92px; }
+.podium-step { width: 78px; background: #5a3a22; border: 2px solid #e0b15a; color: #ffe08a; padding: 6px 4px; }
+.podium-step b { display: block; font-size: 22px; }
+.podium-step span { display: block; font-size: 11px; }
+.place-1 { height: 84px; background: #8a6418; }
+.place-2 { height: 64px; }
+.place-3 { height: 48px; background: #6a4030; }
 #results button, #lobby button { pointer-events: auto; margin-top: 8px; padding: 8px 14px; font-weight: 800; }
 #lobby { pointer-events: auto; position: absolute; left: 50%; top: 18%; transform: translateX(-50%); width: min(340px, 86vw); background: rgba(42,24,16,0.92); border: 3px solid #e0b15a; padding: 14px; text-align: center; }
 #lobby h2 { margin: 0 0 6px; color: #ffe08a; }
