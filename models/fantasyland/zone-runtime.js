@@ -1,7 +1,7 @@
 // Zone-specific scenery lifecycle. The castle remains a shared seam; rear
 // scenery owns its geometry/textures and is genuinely released on return.
-// Front scenery is temporarily disabled (not destroyed) so shops, guides
-// and saved interactions retain their exact state.
+// Shared/stateful front scenery is suspended. Explicit synchronously-owned
+// front static scopes may be released once the rear is proven complete.
 import {loadShopRoom,loadStagedShopRoom,unloadShopRoom} from '../shops/room-runtime.js?v=staged2';
 export const zoneSeam=Object.freeze({enterZ:-88.2,leaveZ:-85.4});
 const alive=o=>!!o&&!(typeof o.isDisposed==='function'&&o.isDisposed())&&o.isDisposed!==true;
@@ -25,7 +25,7 @@ export function captureFrontScenery(scene,player,sharedRoots=[]){
  return {
   suspend(){for(const m of scene.meshes)if(eligible(m)){m.setEnabled(false);hidden.add(m);}return hidden.size;},
   resume(){for(const m of hidden)if(alive(m))m.setEnabled(true);hidden.clear();},
-  get hiddenCount(){return hidden.size;}
+  get hiddenCount(){return [...hidden].filter(alive).length;}
  };
 }
 export function createFantasylandStreaming(scene,room,front,{before=()=>{},after=()=>{},failed=()=>{},paint=()=>Promise.resolve(),onSuspended=()=>{},onProgress=()=>{},onLoaded=()=>{},onUnloaded=()=>{},validate=()=>{},decide=desiredFantasylandZone,minimumMs=0,now=()=>performance.now(),delay=ms=>new Promise(r=>setTimeout(r,ms))}={}){
@@ -49,8 +49,8 @@ export function createFantasylandStreaming(scene,room,front,{before=()=>{},after
   return run(wanted,context);
  }
  function run(wanted,context){
-  busy=true;target=wanted;const transferPaint=context.paint||paint;const started=now(),id=++generation;
-  const guard=()=>{if(disposed||id!==generation){const e=Error('Land transition cancelled');e.name='AbortError';throw e;}if(wanted)validate(context);};
+  busy=true;target=wanted;const transferPaint=context.paint||paint;const started=now(),id=++generation,rebuilding=!wanted&&!!front.needsRestore?.();
+  const guard=()=>{if(disposed||id!==generation){const e=Error('Land transition cancelled');e.name='AbortError';throw e;}if(wanted||rebuilding)validate(context);};
   // Start in a microtask so even a synchronously failing hook cannot leave
   // a stale transition or busy flag. Movement waits for the painted overlay.
   transition=Promise.resolve().then(async()=>{
@@ -61,16 +61,25 @@ export function createFantasylandStreaming(scene,room,front,{before=()=>{},after
      if(typeof room.buildStages==='function')await loadStagedShopRoom(scene,room,{paint:transferPaint,validate:guard,progress:info=>onProgress(info,context)});
      else loadShopRoom(scene,room);
      guard();onLoaded(room.root,context);
-    }else unload(context);
+    }else{
+     // Rebuild the explicitly released front scopes transactionally before
+     // discarding the still-usable rear land. Failure leaves that land intact.
+     if(rebuilding)await front.prepareResume({paint:transferPaint,validate:guard,progress:info=>onProgress(info,context)});
+     guard();unload(context);
+    }
     await transferPaint();guard();
     const min=typeof minimumMs==='function'?minimumMs(wanted,context):minimumMs,remaining=min-(now()-started);
     if(remaining>0)await delay(remaining);
     // A lost WebGL context during the minimum loading-screen delay must not
     // expose half-rebuilt scenery. Roll back to the safe shared castle seam.
-    guard();return true;
+    guard();
+    // Do not release the origin until the destination is fully validated.
+    if(wanted)try{front.releaseOwned?.();}catch(error){console.warn('Front static release deferred',error);}
+    return true;
    }catch(error){
     if(id===generation&&!disposed){
      if(wanted)try{unload(context);}catch(cleanup){console.warn('Castle land rollback cleanup',cleanup);}
+     else if(room.root)front.rollbackPrepared?.();
      failed(error,wanted,context);
     }return false;
    }finally{

@@ -16,7 +16,7 @@ export function createRailroadUI({host,onBoard,onCancel,onClose=()=>{}}){
  function update(s){
   if(!s.active){close();return;}
   phase=s.phase;root.dataset.phase=phase;station=s.route.from;travel.querySelector('h2').textContent='To '+railroadStation(s.route.to).land;
-  status.textContent=s.message||'All aboard';cancel.disabled=s.cancelRequested||phase==='returning'||phase==='arriving';if(phase!=='riding'){root.style.setProperty('--rail-fade',phase==='loading'?'0':'1');progress.value=phase==='loading'||phase==='arriving'?1:0;}if(phase==='preparing')cancel.focus({preventScroll:true});lastStage='';
+  status.textContent=s.message||'All aboard';cancel.textContent=s.cancelRequested?'Returning to departure station…':'Return to departure station';cancel.disabled=s.cancelRequested||phase==='returning'||phase==='arriving';if(phase!=='riding'){root.style.setProperty('--rail-fade',phase==='loading'?'0':'1');progress.value=phase==='loading'||phase==='arriving'?1:0;}if(phase==='preparing')cancel.focus({preventScroll:true});lastStage='';
  }
  function frame(f){
   if(phase!=='riding')return;

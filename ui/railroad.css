@@ -30,3 +30,25 @@
    covers it. On that overlay the only visible control is safe cancellation. */
 .vk-railroad[data-phase=loading] .railroad-curtain{opacity:1}
 #game-shell:has(#castle-zone-loading:not(.hidden)) > .vk-railroad[data-phase=loading] .railroad-curtain{opacity:0}
+/* A dedicated railway ticket while the same real land-streaming overlay is
+   active. No unrelated ride advertising, and the exit stays at the bottom. */
+.vk-railroad[data-phase=loading] .railroad-travel{justify-content:flex-end}
+.castle-zone-loading[data-railroad=true] .castle-loading-art{
+ background:radial-gradient(ellipse at 50% 38%,#284f49 0,#102e36 42%,#081a2b 82%);
+}
+.castle-zone-loading[data-railroad=true] .castle-loading-art::before{
+ content:"";position:absolute;inset:0;opacity:.22;background:
+ repeating-linear-gradient(90deg,transparent 0 32px,#bca06a 33px 37px,transparent 38px 62px) center bottom 11%/100% 38px no-repeat,
+ linear-gradient(0deg,transparent 10%,#bba06d 10% 10.4%,transparent 10.4% 13.8%,#bba06d 13.8% 14.2%,transparent 14.2%);
+}
+.castle-zone-loading[data-railroad=true] .castle-loading-caption{
+ top:46%;width:min(330px,86vw);padding:27px 18px 25px;gap:8px;
+ background:linear-gradient(145deg,#214b44,#112e38 82%);border:3px double #d5b66b;border-radius:18px;box-shadow:0 14px 50px #0008,inset 0 0 0 5px #142f35;
+}
+.castle-zone-loading[data-railroad=true] .castle-loading-caption::before{content:"✦";font:38px Georgia,serif;color:#ebcc88;line-height:1.1}
+.castle-zone-loading[data-railroad=true] .castle-loading-caption::after{content:"DISNEYLAND RAILROAD  ·  NEXT STATION";grid-row:2;font:700 10px system-ui;letter-spacing:.14em;color:#d8bb82}
+.castle-zone-loading[data-railroad=true] .castle-loading-caption strong{font:700 clamp(20px,5vw,29px) Georgia,serif;color:#fff0cf;text-shadow:0 2px 2px #0005}
+.castle-zone-loading[data-railroad=true] .castle-loading-caption>small{font:500 13px system-ui;color:#d7c6a2}
+.castle-zone-loading[data-railroad=true] .castle-loading-track{height:9px;border:1px solid #a58a58;border-radius:6px;background:#0d2730;overflow:hidden}
+.castle-zone-loading[data-railroad=true] .castle-loading-fill{background:linear-gradient(90deg,#aa8849,#efd59b);border-radius:6px}
+@media(max-height:470px){.castle-zone-loading[data-railroad=true] .castle-loading-caption{padding:13px 12px 15px;gap:5px}.castle-zone-loading[data-railroad=true] .castle-loading-caption::before{font-size:24px}}

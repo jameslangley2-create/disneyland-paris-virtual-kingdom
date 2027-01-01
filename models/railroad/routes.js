@@ -3,14 +3,14 @@
 const point=(x,z,yaw=Math.PI)=>Object.freeze({x,y:0,z,yaw});
 const main=Object.freeze({
  id:'main-street',zone:'main-street',name:'Main Street Station',land:'Main Street, U.S.A.',available:true,
- board:point(-8.35,24.85),arrival:point(-8.35,24.35,2.20),radius:2.65,
+ board:point(-8.35,24.85),arrival:point(-7.75,22.75,1.69),radius:2.65,
  // Reuse the grade-level Town Square entrance of the existing elevated
  // station. Its decorative high track is not a walkable floor.
  platform:Object.freeze({x:-10.2,z:26.65,existing:true}),theme:'victorian'
 });
 const fantasy=Object.freeze({
  id:'fantasyland',zone:'fantasyland',name:'Fantasyland Station',land:'Fantasyland',available:true,
- board:point(-67,-99.70),arrival:point(-67,-100.35,2.20),radius:2.7,
+ board:point(-67,-99.70),arrival:point(-67,-100.35,1.18),radius:2.7,
  // Inside the existing Small World promenade envelope. The north boundary
  // stays closed; the station face looks toward the promenade, not a new land.
  platform:Object.freeze({x:-67,z:-96,halfW:2.25,halfD:1.75,frontZ:-97.75,yaw:Math.PI}),theme:'storybook'
