@@ -1,0 +1,37 @@
+import assert from 'node:assert/strict';
+import {createTradeFixture} from './trade-fixture.mjs';
+const {db,guest,close}=await createTradeFixture();
+try{
+ const a=await guest('Alice'),b=await guest('Ben'),c=await guest('Cora');
+ const outside=user=>user.sync('esplanade',{x:0,y:0,z:110});
+ const send=(user,text)=>user.rpc('vk_park_chat',text);
+ await outside(b);
+ assert.equal((await a.rpc('vk_social_chat','Old room only')).status,'sent');
+ assert.deepEqual((await outside(b)).messages,[]);
+ assert.equal((await c.sync()).messages.length,1);
+ assert.equal((await send(a,'Too fast')).status,'rate_limited');
+ assert.equal((await send(b,'Call 123456789')).status,'private_information');
+ assert.equal((await send(b,'Hello everyone!')).status,'sent');
+ const room=await a.sync(),msg=room.messages.at(-1);
+ assert.equal(msg.text,'Hello everyone!');
+ assert.deepEqual(Object.keys(msg).sort(),['createdAt','id','nickname','senderId','text']);
+ assert.equal(room.peers.some(p=>p.id===b.id),false);
+ assert.equal((await a.rpc('vk_social_report',msg.id)).status,'reported');
+ assert.equal((await a.rpc('vk_social_report',msg.id)).status,'already_reported');
+ assert.equal((await outside(a)).messages.at(-1).id,msg.id);
+ assert.equal((await a.sync()).messages.at(-1).id,msg.id);
+ assert.equal((await send(c,'Hi from the shop')).status,'sent');
+ const shop=(await outside(b)).messages.at(-1);
+ assert.equal(shop.text,'Hi from the shop');
+ await b.rpc('vk_social_friend',c.id,'block');
+ assert(!(await outside(b)).messages.some(m=>m.senderId===c.id));
+ assert(!(await c.sync()).messages.some(m=>m.senderId===b.id));
+ assert.equal((await b.rpc('vk_social_report',shop.id)).status,'not_found');
+ await db.query("update vk_private.social_messages set created_at=clock_timestamp()-interval '6 minutes'");
+ assert.deepEqual((await a.sync()).messages,[]);
+ assert.equal((await c.rpc('vk_social_report',msg.id)).status,'not_found');
+ await a.rpc('vk_social_leave');
+ assert.equal((await send(a,'Hello')).status,'unavailable');
+ assert.equal((await db.query("select has_function_privilege('anon','public.vk_park_chat(text)','execute') ok")).rows[0].ok,false);
+ console.log('PASS cross-zone public chat both ways, legacy isolation, no location data, local avatars, filters, throttling, travel, reporting, blocks, expiry and access');
+}finally{await close()}

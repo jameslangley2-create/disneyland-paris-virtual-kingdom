@@ -9,7 +9,7 @@ const fakeClient=id=>({rpc:async(name,args)=>{
   else players.delete(id);
   return {data:{self:me(id),peers:[...players.values()].filter(p=>p.id!==id&&args.p_zone&&p.zone===args.p_zone),messages:args.p_zone?messages:[],friends:friends.has(id)?[{...me(id===A?B:A),status:'accepted',online:true}]:[]}};
  }
- if(name==='vk_social_chat'){messages.push({id:'12345678-1234-4123-8123-000000000003',senderId:id,nickname:me(id).nickname,text:args.p_text,createdAt:new Date().toISOString()});return {data:{status:'sent'}}}
+ if(name==='vk_park_chat'){messages.push({id:'12345678-1234-4123-8123-000000000003',senderId:id,nickname:me(id).nickname,text:args.p_text,createdAt:new Date().toISOString()});return {data:{status:'sent'}}}
  if(name==='vk_social_friend'){friends.add(A);friends.add(B);return {data:{status:'accepted'}}}
  if(name==='vk_social_report')return {data:{status:'reported'}};
  return {data:true};

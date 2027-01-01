@@ -32,7 +32,7 @@ const retiredIds=new Set(RETIRED_PIN_IDS);
 export const isRetiredPin=id=>retiredIds.has(id);
 export const activePinIds=ids=>(Array.isArray(ids)?ids:[]).filter(id=>!isRetiredPin(id));
 const esc=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-export const buyablePins=Object.freeze(rows.map(([key,name,status,shop,detail])=>Object.freeze({id:`vmk-${key}-pin`,name,price:status==='open'?OPEN_EDITION_PIN_PRICE:200,rarity:status==='open'?'Open Edition':status==='magic'?'Magic-themed collectible':'Special Collection',series:status==='open'?'VMK Classics':status==='magic'?'Magic Collectibles':'Retro Special Collection',subtitle:detail,tradeable:true,release:'VMK-inspired collection',historicStatus:status,sourceRetired:status==='special',retired:isRetiredPin(`vmk-${key}-pin`),shop,detail,artwork: `./wiki-originals/${key}.webp`})));
+export const buyablePins=Object.freeze(rows.map(([key,name,status,shop,detail])=>Object.freeze({id:`vmk-${key}-pin`,name,price:status==='open'?OPEN_EDITION_PIN_PRICE:150,rarity:status==='open'?'Open Edition':status==='magic'?'Magic-themed collectible':'Special Collection',series:status==='open'?'VMK Classics':status==='magic'?'Magic Collectibles':'Retro Special Collection',subtitle:detail,tradeable:true,release:'VMK-inspired collection',historicStatus:status,sourceRetired:status==='special',retired:isRetiredPin(`vmk-${key}-pin`),shop,detail,artwork: `./wiki-originals/${key}.webp`})));
 export const buyablePinsById=Object.freeze(Object.fromEntries(buyablePins.map(p=>[p.id,p])));
 export const buyableStock=shop=>buyablePins.filter(p=>p.shop===shop&&!p.retired).map(p=>[p.id,p.price,p.detail,p.historicStatus!=='open']);
 export function buyablePinArt(pin,size=''){

@@ -305,3 +305,34 @@
 /* Park-wide connection status belongs in Friends, not the world HUD. */
 .vk-social-friend-summary{flex-wrap:wrap;gap:6px;}
 .vk-social-friend-summary .vk-social-directory-offline{color:#e8c77b;}
+
+.vk-social-rail .vk-social-launch .vk-social-badge,
+.toolbar .vk-social-dock .vk-social-launch .vk-social-badge {
+  background:#de1033;color:white;border:1.5px solid white;box-shadow:0 1px 4px #00132c99;
+}
+.toolbar .vk-social-dock .vk-social-launch .vk-social-badge{right:max(1px,calc(50% - 32px))}
+.vk-social-mode-tab .vk-social-badge{position:static}
+
+/* Shared blue glass trim for the game menu and park composer. */
+#game-shell .toolbar {
+ background:linear-gradient(180deg,#469ed8 0%,#1962a2 14%,#08396f 45%,#042655 78%,#0c5691);
+ border:2px solid #92dfff;border-radius:18px;
+ box-shadow:0 0 0 3px #052455,0 4px 10px #00142c99,inset 0 2px 4px #e5fdffaa,inset 0 -2px 5px #1db8ffab;
+}
+#game-shell .toolbar :is(button[data-panel],.vk-social-launch) {
+ position:relative;color:white;border-color:transparent;text-shadow:0 2px 2px #00173b;
+}
+#game-shell .toolbar :is(button[data-panel]:not(:first-child),.vk-social-launch)::before {
+ content:"";position:absolute;left:-1px;top:6%;height:88%;width:1px;
+ background:linear-gradient(transparent,#52c4ff 23%,#52c4ff 77%,transparent);pointer-events:none
+}
+#game-shell .toolbar :is(button b,.vk-social-launch-label) {
+ font-family:VKRound,system-ui,sans-serif;font-weight:800;color:white
+}
+#game-shell .toolbar :is(button[data-panel],.vk-social-launch) svg {color:#fff;filter:drop-shadow(0 2px 1px #001537)}
+.toolbar [data-panel=avatar] path,.toolbar [data-panel=lanyard] path:last-child,
+.toolbar [data-panel=backpack] path:last-child,.toolbar [data-panel=hidden-mickey] circle {stroke:#ffcd53}
+.toolbar [data-panel=lanyard] path:last-child {fill:#ffcd53}
+#game-shell .toolbar :is(button[data-panel],.vk-social-launch):is(:hover,:focus-visible,:active,[aria-expanded=true]) {
+ background:linear-gradient(#43acdf99,#0055a8aa);border-color:#a4ecff
+}

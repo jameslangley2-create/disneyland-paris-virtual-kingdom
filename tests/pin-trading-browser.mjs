@@ -27,7 +27,7 @@ async function client(user,mobile){
   if(name==='vk_social_report')return {data:await user.rpc(name,args.p_message_id)};
   if(name==='vk_social_room_sync')return {data:await user.rpc(name,args.p_stream,args.p_sequence,args.p_zone,args.p_position,args.p_yaw,args.p_wave)};
   if(name==='vk_pin_trade')return {data:await user.rpc(name,args.p_action,args.p_trade_id,args.p_player_id,args.p_revision,args.p_pins)};
-  if(name==='vk_social_chat')return {data:await user.rpc(name,args.p_text)};
+  if(name==='vk_park_chat')return {data:await user.rpc(name,args.p_text)};
   if(name==='vk_social_friend')return {data:await user.rpc(name,args.p_player_id,args.p_action)};
   if(name==='vk_get_profile')return {data:await user.profile()};
   if(name==='vk_social_peer_profile')return {data:await user.rpc(name,args.p_player_id)};
@@ -71,7 +71,7 @@ const layout=async p=>assert(await p.locator('.vk-social-panel').evaluate(panel=
   [...panel.querySelectorAll('.vk-trade-body,.vk-trade-footer,.vk-trade-tabs,.vk-trade-chat,.vk-trade-scroll,.vk-trade-pair,.vk-trade-grid')].every(n=>n.scrollWidth<=n.clientWidth+1);
 }),'trade panel overflows the viewport');
 async function invite(a,b){
- await a.getByRole('button',{name:/^Friends list/}).click();
+ await a.locator('.vk-social-launch').click().then(()=>a.locator('.vk-social-mode-tab').nth(1).click());
  await click(a,'View player Alex');await click(a,'Trade pins');
  await b.locator('.vk-trade-notice').click();await click(b,'Accept invitation');
  await Promise.all([a,b].map(p=>button(p,'Lock offer').waitFor()));
@@ -87,7 +87,7 @@ try{
  assert.equal((await alex.rpc('vk_set_trade_offer_pins',['gifts-pin','disney-co-toy-pin'])).status,'saved');
  const [a,b]=await Promise.all([client(alice,true),client(alex,false)]);
  await a.waitForFunction(()=>snapshot().state.peers===1);
- await a.getByRole('button',{name:/^Friends list/}).click();await click(a,'My card');await click(a,'Edit my card');
+ await a.locator('.vk-social-launch').click().then(()=>a.locator('.vk-social-mode-tab').nth(1).click());await click(a,'My card');await click(a,'Edit my card');
  const sharing=a.getByRole('checkbox',{name:'Let friends see and join my room'});
  assert.equal(await sharing.isChecked(),false);
  await sharing.check();
@@ -107,7 +107,7 @@ try{
   }),'pin card should fit in portrait and landscape');
  }
  await click(a,'Close social panel');
- await b.getByRole('button',{name:/^Friends list/}).click();await click(b,'View player Alice');
+ await b.locator('.vk-social-launch').click().then(()=>b.locator('.vk-social-mode-tab').nth(1).click());await click(b,'View player Alice');
  await click(b,'For trade Sleeping Beauty Castle');await b.locator('.vk-pin-preview').waitFor();
  assert.equal(await b.locator('.vk-card-row > *').count(),15);
  assert.equal(await b.getByRole('button',{name:'Trade history'}).count(),0);
@@ -118,7 +118,7 @@ try{
  for(const viewport of [{width:320,height:568},{width:780,height:360},{width:390,height:844}]){
   await a.setViewportSize(viewport);await layout(a);
  }
- const picks=a.locator('.vk-trade-pick'),draft=a.getByRole('textbox',{name:'Zone chat message'});
+ const picks=a.locator('.vk-trade-pick'),draft=a.getByRole('textbox',{name:'Park chat message'});
  assert.equal(await a.locator('.vk-trade-grid > *').count(),14);
  await click(a,'Limited');assert.equal(await picks.count(),2);
  await click(a,'Special');assert.equal(await picks.count(),0);
@@ -130,14 +130,14 @@ try{
  assert.equal(await a.locator('.vk-social > .vk-social-preview input').inputValue(),'Trade for my castle pin?');
  await a.locator('.vk-trade-notice').click();
  assert.equal(await draft.inputValue(),'Trade for my castle pin?');
- await click(a,'Send zone chat message');
+ await click(a,'Send park chat message');
  await b.locator('.vk-trade-log').getByText(/Trade for my castle pin/).waitFor();
  await click(a,'Add friend');await click(b,'Accept friend');
  await a.locator('.vk-trade-footer button:disabled',{hasText:'Friends'}).waitFor();
- await click(a,'Open room chat to report or block');
+ await click(a,'Open park chat to report or block');
  await a.locator('.vk-social-log').getByText('Trade for my castle pin?',{exact:true}).waitFor();
  await a.locator('.vk-trade-notice').click();
- console.log('PASS inventory tabs, help, small screens, preserved draft, room chat and friend request in exchange');
+ console.log('PASS inventory tabs, help, small screens, preserved draft, park chat and friend request in exchange');
  await click(a,'Offer Sleeping Beauty Castle');await waitForOffer(b,1);
  await click(a,'Offer Market Street Bakery');await waitForOffer(b,2);
  await click(b,'Inspect Market Street Bakery');
@@ -164,7 +164,7 @@ try{
  await b.waitForFunction(()=>snapshot().profile.pins.includes('castle-pin')&&!snapshot().profile.pins.includes('gifts-pin'));
  console.log('PASS mobile and desktop UI, live offers, edit resets both locks, explicit review, two confirmations, both Pinbooks refresh');
  for(const p of [a,b])await click(p,'Done');
- await a.getByRole('button',{name:/^Friends list/}).click();await click(a,'My card');
+ await a.locator('.vk-social-launch').click().then(()=>a.locator('.vk-social-mode-tab').nth(1).click());await click(a,'My card');
  await button(a,'Trade history').waitFor();
  assert.equal(await a.getByRole('button',{name:'Wishlist Castle Gifts'}).count(),0,'received wishes are cleared');
  assert.equal(await a.getByRole('button',{name:'For trade Sleeping Beauty Castle'}).count(),0,'traded offers are cleared');
@@ -173,7 +173,7 @@ try{
  await a.locator('.vk-pin-preview').getByText('Castle Gifts · Open Edition').waitFor();
  assert.equal(await a.locator('.vk-receipt').count(),1);
  await click(a,'Close social panel');
- await b.getByRole('button',{name:/^Friends list/}).click();await click(b,'View player Alice');
+ await b.locator('.vk-social-launch').click().then(()=>b.locator('.vk-social-mode-tab').nth(1).click());await click(b,'View player Alice');
  await click(b,'Report');await click(b,'Trade for my castle pin?');
  await b.getByText('Message reported.',{exact:true}).waitFor();
  await click(b,'Close social panel');
@@ -183,7 +183,21 @@ try{
  await b.evaluate(()=>window.switchRoom('fireworks-rooftop'));
  await a.getByText(/This trade has closed/).waitFor();
  assert.equal(await a.evaluate(()=>snapshot().state.peers),0);
- await click(a,'Done');await a.evaluate(()=>window.switchRoom('fireworks-rooftop'));
+ await click(a,'Done');
+ await draft.fill('Hello from the shop');
+ await click(a,'Send park chat message');
+ await b.waitForFunction(()=>snapshot().state.data.messages.some(m=>m.text==='Hello from the shop'));
+ assert.equal(await b.locator('.vk-bubble').filter({hasText:'Hello from the shop'}).count(),0);
+ await b.getByRole('button',{name:/^Social/}).click();
+ await b.locator('.vk-social-log').getByText('Hello from the shop',{exact:true}).waitFor();
+ await b.getByRole('textbox',{name:'Park chat message'}).fill('Hello from the roof');
+ await click(b,'Send park chat message');
+ await a.waitForFunction(()=>snapshot().state.data.messages.some(m=>m.text==='Hello from the roof'));
+ await click(b,'Close social panel');
+ await draft.fill('Keep this draft');
+ await a.evaluate(()=>window.switchRoom('fireworks-rooftop'));
+ assert.equal(await a.locator('#vk-social-inline-message').inputValue(),'Keep this draft');
+ console.log('PASS cross-zone shop and rooftop chat in both directions, local bubbles and draft continuity');
  for(const p of [a,b])await p.waitForFunction(()=>snapshot().state.zone==='fireworks-rooftop'&&snapshot().state.peers===1);
  await db.query('update vk_private.social_players set last_trade_invite=null');
  await invite(a,b);await layout(a);await click(b,'Cancel trade');

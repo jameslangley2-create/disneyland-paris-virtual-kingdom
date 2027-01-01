@@ -1,5 +1,5 @@
 // Casey's timing challenge. Each round buys one hot dog; no rewards for speed.
-export const CASEYS_CHALLENGE_COST=100,CASEYS_TARGET=5,CASEYS_STRIKES=3,CASEYS_GOAL=15,CASEYS_BITE_DELAY=650,CASEYS_LIMIT=120000;
+export const CASEYS_CHALLENGE_COST=50,CASEYS_TARGET=5,CASEYS_STRIKES=3,CASEYS_GOAL=15,CASEYS_BITE_DELAY=650,CASEYS_LIMIT=120000;
 export function biteMarker(seed,index,perfect,t,start){
  const half=1100-65*perfect,phase=(t-start+((seed%401+137*index)%401))%(2*half);
  return {marker:Math.floor(Math.min(phase,2*half-phase)*1000/half),center:430+((seed%141+53*index)%141)};
@@ -29,7 +29,7 @@ const html=`
  <div class="cc-gauge" aria-label="Timing meter"><div class="cc-target">Sweet<br>spot</div><div class="cc-marker"></div></div>
  <div class="cc-message" aria-live="polite"></div>
  <div class="cc-actions">
-  <button type="button" class="cc-main">Start challenge · 100 coins</button>
+  <button type="button" class="cc-main">Start challenge · 50 coins</button>
   <button type="button" class="cc-alt" hidden>Cancel</button>
  </div>
  <footer class="cc-progress"><span>Champion pin · <strong class="cc-total">– / 15</strong></span><span class="cc-balance"></span><div class="cc-meter"><div></div></div></footer>
@@ -61,8 +61,8 @@ export function createCaseysChallenge({host,start,finish,abort,progress,balance,
  }
  function stop(){stopFrame();run=null;bites=[];round=null;confirming=false;showRound();}
  function resetIntro(note){
-  stop();mode='idle';toggleBusy(false);setAction('Start challenge · 100 coins');
-  put(note||'Land the marker in the sweet spot five times before three misses. One hot dog costs 100 coins. Earn the special pin after 15 completed hot dogs.');
+  stop();mode='idle';toggleBusy(false);setAction('Start challenge · 50 coins');
+  put(note||'Land the marker in the sweet spot five times before three misses. One hot dog costs 50 coins. Earn the special pin after 15 completed hot dogs.');
   refreshBalance();target.style.left='39.5%';marker.style.left='0%';
  }
  function readOrder(){if(requestId)return requestId;try{const saved=sessionStorage.getItem(storageKey);if(/^[0-9a-f-]{36}$/i.test(saved||''))requestId=saved;}catch{}if(!requestId){requestId=crypto.randomUUID();try{sessionStorage.setItem(storageKey,requestId)}catch{}}return requestId;}
@@ -70,7 +70,7 @@ export function createCaseysChallenge({host,start,finish,abort,progress,balance,
  async function begin(){
   if(busy||mode!=='idle')return;
   if(!start){put('Sign in with your park account to play the challenge.');return;}
-  toggleBusy(true);setAction('Ordering…');put('Preparing one hot dog · 100 coins.');
+  toggleBusy(true);setAction('Ordering…');put('Preparing one hot dog · 50 coins.');
   try{
    const r=await start(readOrder());if(disposed)return;
    if(r?.progress)setProgress(r);refreshBalance();
@@ -81,7 +81,7 @@ export function createCaseysChallenge({host,start,finish,abort,progress,balance,
     clearOrder();run=r;mode='active';setAction('Abandon previous hot dog','Close');put('A charged challenge is already active. Abandon it before purchasing another. The previous charge is not refunded.');toggleBusy(false);return;
    }
    clearOrder();
-   resetIntro(r?.status==='insufficient'?'You need 100 Park Coins to buy a challenge hot dog.':r?.status==='cooldown'?'Please wait a moment before trying again.':r?.status==='already_completed'?'That order has already finished. Start a new hot dog when ready.':'Unable to start a challenge. No new order was confirmed.');
+   resetIntro(r?.status==='insufficient'?'You need 50 Park Coins to buy a challenge hot dog.':r?.status==='cooldown'?'Please wait a moment before trying again.':r?.status==='already_completed'?'That order has already finished. Start a new hot dog when ready.':'Unable to start a challenge. No new order was confirmed.');
   }catch(e){if(disposed)return;mode='idle';toggleBusy(false);setAction('Check order again');put('Order not confirmed. Try again to check the same order without another charge.');}
  }
  async function settle(){
@@ -91,7 +91,7 @@ export function createCaseysChallenge({host,start,finish,abort,progress,balance,
    if(r?.progress)setProgress(r);refreshBalance();
    if(r?.status==='too_early'){mode='retry';toggleBusy(false);setAction('Check score again');put('The park is still checking the timing. Check the score again in a moment.');return;}
    if(!r||!['completed','already_completed','failed','expired','aborted','invalid'].includes(r.status))throw Error('unconfirmed outcome');
-   const won=r.successful===true;mode='result';toggleBusy(false);setAction('Play again · 100 coins','Close');
+   const won=r.successful===true;mode='result';toggleBusy(false);setAction('Play again · 50 coins','Close');
    put(r.pinAwarded?'Champion! You earned the Casey’s Challenge pin.':won?'Home run! Five perfect bites. One hot dog completed.':r.status==='failed'?'Three misses. Nice try! This hot dog did not count towards the pin.':'Round not completed. No pin progress was awarded.');
    run=null;confirming=false;
   }catch(e){if(disposed)return;mode='retry';toggleBusy(false);setAction('Check score again');put('Score not confirmed yet. Retry the same result without a new charge.');}
@@ -106,7 +106,7 @@ export function createCaseysChallenge({host,start,finish,abort,progress,balance,
   if(next.status!=='playing'){void settle();return;}
   main.disabled=true;
  }
- async function abandon(note='Hot dog forfeited. The 100-coin charge is not refunded.',leave=false){
+ async function abandon(note='Hot dog forfeited. The 50-coin charge is not refunded.',leave=false){
   if(busy||!run)return;stopFrame();mode='aborting';toggleBusy(true);setAction('Leaving…');put('Closing your round…');
   try{
    const r=await abort(run.token);if(disposed)return;if(r?.progress)setProgress(r);refreshBalance();

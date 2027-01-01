@@ -68,7 +68,7 @@ export function renderShopCatalogue({host,items,coins,selection,owned,renderPin,
   const item=current.find(i=>i.id===selection.id);if(!item)return;
   const preview=E("div","vkshop-preview");preview.dataset.preview=item.id;preview.append(art(item,renderPin,true));
   detail.append(preview,E("span","vkshop-category",item.kind==="reward"?"FIRST VISIT REWARD":item.kind==="pin"?(item.rarity||"COLLECTIBLE PIN"):"CLOTHING"),E("h3","vkshop-selected-name",item.name),E("p","vkshop-description",item.detail||"A keepsake for your Virtual Kingdom collection."));
-  if(item.kind==="reward"){detail.append(E("div","vkshop-reward",owned(item)?"Already in your collection":"Speak to Esmeralda at the fortune cabinet for this pin and 40 Park Coins."));return;}
+  if(item.kind==="reward"){detail.append(E("div","vkshop-reward",owned(item)?"Already in your collection":"Speak to Esmeralda at the fortune cabinet for this pin and 50 Park Coins."));return;}
   detail.append(E("div","vkshop-selected-price",item.price.toLocaleString("en-GB")+" Park Coins"));
   const status=owned(item)?"OWNED":pending?"Purchasing…":coins<item.price?"NOT ENOUGH COINS":"BUY";
   const buy=B("vkshop-buy",status,()=>onBuy(item));buy.disabled=owned(item)||pending||coins<item.price;buy.dataset.buy=item.id;if(item.kind==="clothing")buy.dataset.wear=item.id;else buy.dataset.buyItem=item.id;detail.append(buy);

@@ -3,9 +3,9 @@ import {emporiumRoom,emporiumSpawn,emporiumEntry,esmeralda,emporiumKeeper,empori
 import {claimGuestFortune,FORTUNE_INTERVAL,fortuneCopy} from '../models/emporium/fortune.js';
 import {mapZoneName} from '../models/park-map.js';
 const now=Date.UTC(2026,11,29,22),state={coins:250,pins:[],displayedPins:[],ownedItems:[],activePin:null,esmeraldaVisitAt:null};
-let x=claimGuestFortune(state,now);assert.equal(x.status,'first');assert.equal(state.coins,290);assert.deepEqual(state.pins,['esmeralda-pin']);assert.deepEqual(state.displayedPins,state.pins);assert.equal(state.activePin,'esmeralda-pin');
-x=claimGuestFortune(state,now+FORTUNE_INTERVAL-1);assert.equal(x.status,'cooldown');assert.equal(state.coins,290);assert(fortuneCopy(x,now).includes('12h'));
-x=claimGuestFortune(state,now+FORTUNE_INTERVAL);assert.equal(x.status,'returned');assert.equal(state.coins,310);assert.equal(state.pins.length,1);
+let x=claimGuestFortune(state,now);assert.equal(x.status,'first');assert.equal(state.coins,300);assert.deepEqual(state.pins,['esmeralda-pin']);assert.deepEqual(state.displayedPins,state.pins);assert.equal(state.activePin,'esmeralda-pin');
+x=claimGuestFortune(state,now+FORTUNE_INTERVAL-1);assert.equal(x.status,'cooldown');assert.equal(state.coins,300);assert(fortuneCopy(x,now).includes('12h'));
+x=claimGuestFortune(state,now+FORTUNE_INTERVAL,()=>1);assert.equal(x.status,'returned');assert.equal(state.coins,350);assert.equal(state.pins.length,1);
 const full={coins:250,pins:Array.from({length:15},(_,i)=>'pin-'+i),displayedPins:Array.from({length:15},(_,i)=>'pin-'+i),ownedItems:[],activePin:'pin-0'};
 claimGuestFortune(full,now);assert.equal(full.displayedPins.length,15);assert(full.pins.includes('esmeralda-pin'));
 assert(nearEmporiumEntry(emporiumEntry.x,emporiumEntry.z));assert(!nearEmporiumEntry(0,123));assert(!emporiumBlocks(emporiumSpawn.x,emporiumSpawn.z));

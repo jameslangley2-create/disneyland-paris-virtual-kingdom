@@ -18,7 +18,7 @@ export async function createSafariGame(host,{appearance,studio:studioOverride,ma
  const live=!!parkSession;
  if(live){
   $('.tag').textContent='PHOTO SAFARI';
-  $('.practice').textContent='Complete a ranked expedition for 25–100 Park Coins according to your verified score. Practice earns no rewards.';
+  $('.practice').textContent='Complete a ranked expedition for 50–200 Park Coins according to your verified score. Practice earns no rewards.';
   action('start').textContent='Start ranked expedition';
   action('appearance').dataset.action='practice';action('practice').textContent='Practice';
   action('inspect').insertAdjacentHTML('beforebegin','<button data-action="scores">High scores</button>');
