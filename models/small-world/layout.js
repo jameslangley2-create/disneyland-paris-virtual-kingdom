@@ -16,8 +16,8 @@ export const smallWorldCanopies=Object.freeze([
 export const smallWorldBeds=Object.freeze([
  {x:-39.2,z:-96.2,rx:2.85,rz:2.3},
  {x:-46.3,z:-97.2,rx:3.55,rz:2.5},
- {x:-58.2,z:-98.2,rx:4.5,rz:2.85},
- {x:-73.2,z:-98.1,rx:3.3,rz:3.0},
+ {x:-53.0,z:-98.0,rx:1.55,rz:2.45},
+ {x:-74.45,z:-103.0,rx:1.50,rz:.82},
  {x:-34.0,z:-123.1,rx:1.9,rz:3.4},
  {x:-74.35,z:-124.5,rx:2.4,rz:3.0},
  {x:-36.0,z:-130.1,rx:1.35,rz:2.3},

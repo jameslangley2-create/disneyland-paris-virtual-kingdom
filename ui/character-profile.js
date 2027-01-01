@@ -1,3 +1,4 @@
+import {makeTradeOfferBoard} from "./lanyard-editor.js?v=1";
 // Game-facing profile presentation: state stays in game.js, and all actions delegate.
 import { clothing } from "../wardrobe.js?v=outfit-knight-0049";
 import {PIRATE_HAT_ART} from "../models/guest/pirate-treasure-hat-art.js?v=1";
@@ -99,12 +100,12 @@ export function createCharacterProfile({host,onPreview,onClose,onEdit,onWardrobe
   text.append(labelEl,detail);b.append(art,text);col.append(b);return {id,label,key,b,art,detail};
  });
  stage.append(left,preview,right);
- const pinSection=make("section","vkcp-pin-section"), pinHeading=make("div","vkcp-pin-heading"), pinTitle=make("h2","","Top five favorite pins"), pinCount=make("span","vkcp-pin-count"), pinBoard=make("div","vkcp-pin-board");
- pinHeading.append(pinTitle,pinCount);pinSection.append(pinHeading,pinBoard);if(!readOnly)pinSection.append(button("vkcp-action","Choose favorites in Pinbook",()=>navigate("backpack")));
+ const pinSection=make("section","vkcp-pin-section"), pinHeading=make("div","vkcp-pin-heading"), pinTitle=make("h2","","Five worn favourites"), pinCount=make("span","vkcp-pin-count"), pinBoard=make("div","vkcp-pin-board");
+ pinHeading.append(pinTitle,pinCount);pinSection.append(pinHeading,pinBoard);if(!readOnly)pinSection.append(button("vkcp-action","Edit worn favourites",()=>navigate("lanyard")));
  const actions=make("div","vkcp-actions");
  for(const [label,i,fn] of [["Edit appearance","edit",onEdit],["Wardrobe","wardrobe",onWardrobe],...onSettings?[["Settings","settings",onSettings]]:[]]){const b=button("vkcp-action","",()=>action(fn));b.append(icon(i),make("span","",label));actions.append(b);}
  const toggleLanyard=onLanyardToggle?button("vkcp-action","Hide wearable lanyard",()=>onLanyardToggle()):null;if(toggleLanyard)actions.append(toggleLanyard);
- frame.append(mast,stage,pinSection);if(!readOnly)frame.append(actions);scroll.append(header,frame);
+ const offerSection=make("section","vkcp-offer-section");frame.append(mast,stage,pinSection,offerSection);if(!readOnly)frame.append(actions);scroll.append(header,frame);
  const nav=make("nav","vkcp-nav");nav.setAttribute("aria-label","Park menus");
  for(const [label,value] of [["Character","character"],["Lanyard","lanyard"],["Pinbook","backpack"]]){
   const b=button("vkcp-nav-btn","",()=>{if(value!=="character")navigate(value);});
@@ -116,15 +117,16 @@ export function createCharacterProfile({host,onPreview,onClose,onEdit,onWardrobe
   if(toggleLanyard)toggleLanyard.textContent=data.lanyardVisible===false?"Show wearable lanyard":"Hide wearable lanyard";
   name.textContent=clean(a.name)||"Park Guest";coinsValue.textContent=Number.isFinite(data.coins)?Math.max(0,Math.floor(data.coins)).toLocaleString("en-GB"):"—";
   for(const s of slotElements){
-   const detail=s.id==="face"?FACE_PRESET_LABELS[normalizeFacePreset(a.face)]+(a.beard&&a.beard!=="none"?" · "+title(a.beard):""):s.id==="lanyard"?pins.length+" displayed":slotName(a,s.key);
+   const detail=s.id==="face"?FACE_PRESET_LABELS[normalizeFacePreset(a.face)]+(a.beard&&a.beard!=="none"?" · "+title(a.beard):""):s.id==="lanyard"?(data.tradeOfferPins||[]).length+" trade offers":slotName(a,s.key);
    s.detail.textContent=detail;s.b.setAttribute("aria-label",s.label+": "+detail);s.art.replaceChildren(thumb(s.id,a,detail==="Not equipped"));
   }
-  pinCount.textContent=favorites.length+" / 5 favorites";
+  pinCount.textContent=favorites.length+" / 5 favourites";
+  offerSection.replaceChildren(makeTradeOfferBoard(data.tradeOfferPins));
   pinBoard.replaceChildren();
   for(let i=0;i<5;i++){
    const id=favorites[i], cls="vkcp-pin"+(!id?" vkcp-pin-empty":"");
-   const b=readOnly?make("div",cls):button(cls,"",()=>navigate("backpack"));
-   b.setAttribute("aria-label",id?"Favorite pin: "+title(id.replace(/-/g," ")):readOnly?"Empty favorite pin slot":"Empty favorite pin slot, open Pinbook");
+   const b=readOnly?make("div",cls):button(cls,"",()=>navigate("lanyard"));
+   b.setAttribute("aria-label",id?"Favourite pin: "+title(id.replace(/-/g," ")):readOnly?"Empty favourite pin slot":"Empty favourite pin slot, open Lanyard");
    let art; if(id){try{art=renderPin?.(id);}catch{}}
    if(typeof art==="string"&&art.trim())b.innerHTML=art;else if(art instanceof Node)b.append(art);else b.textContent=id?"✦":readOnly?"—":"+";
    pinBoard.append(b);

@@ -76,7 +76,7 @@ function describeAvailability(e){
  return e.unlock||'Not currently obtainable.';
 }
 export function createPinbook({host,getState,getFavorites=()=>[],onToggleFavorite=()=>({status:'unavailable'}),onToggleLanyard=()=>false,onNotify=()=>{},getKeyCount=()=>null,loadKeys=null,entries=()=>pinGuideEntries()}={}){
- let root=null,tab='pins',selection={category:'main',filter:'all',query:'',page:0},selected='main-street-usa-pin',pendingFavorite=null,keys=null,keyLoading=false,disposed=false;
+ let root=null,tab='pins',selection={category:'main',filter:'all',query:'',page:0},selected='main-street-usa-pin',pendingFavorite=null,pendingOffer=null,keys=null,keyLoading=false,disposed=false;
  const narrow=()=>globalThis.matchMedia?.('(max-width: 740px)')?.matches;
  function scrollTo(selector){if(narrow())queueMicrotask(()=>root?.querySelector(selector)?.scrollIntoView({block:'start',behavior:'instant'}));}
  function showPin(id,fromFavorite=false){
@@ -86,7 +86,7 @@ export function createPinbook({host,getState,getFavorites=()=>[],onToggleFavorit
  }
  function filter(next){selection={...selection,...next,page:Object.hasOwn(next,'page')?next.page:0};const list=root?.querySelector('.pb-series-list');if(list)list.scrollTop=0;render();}
  async function favorite(id){
-  if(pendingFavorite||disposed)return;
+  if(pendingFavorite||pendingOffer||disposed)return;
   const model=pinbookModel(entries(),getState()?.pins,selection),current=validFavorites(getFavorites(),model);
   if(!model.owned.has(id))return onNotify('Collect this pin before making it a favourite.');
   if(!current.includes(id)&&current.length>=PINBOOK_FAVORITE_LIMIT)return onNotify('Your five favourites are full. Remove one first.');
@@ -109,7 +109,7 @@ export function createPinbook({host,getState,getFavorites=()=>[],onToggleFavorit
  function render(){
   if(disposed||!host)return;
   const wasActive=root?.isConnected,focused=wasActive&&document.activeElement?.classList?.contains('pb-search'),caret=focused?document.activeElement.selectionStart:null,oldScroll=wasActive?root.querySelector('.pb-series-list')?.scrollTop:0;
-  const state=getState?.()||{},model=pinbookModel(entries(),state.pins,selection),favorites=validFavorites(getFavorites(),model),displayed=new Set((state.displayedPins||[]).filter(id=>model.owned.has(id)));
+  const state=getState?.()||{},model=pinbookModel(entries(),state.pins,selection),favorites=validFavorites(getFavorites(),model),displayed=new Set((state.tradeOfferPins||[]).filter(id=>model.owned.has(id)));
   selection.page=model.page;
   if(!model.visible.some(e=>e.id===selected))selected=(model.visible.find(e=>model.owned.has(e.id))||model.visible[0])?.id??null;
   const chosen=model.visible.find(e=>e.id===selected),isOwned=chosen&&model.owned.has(chosen.id),isFavorite=chosen&&favorites.includes(chosen.id),worn=chosen&&displayed.has(chosen.id);
@@ -147,7 +147,7 @@ export function createPinbook({host,getState,getFavorites=()=>[],onToggleFavorit
    if(s.global?.total!==s.total)group.append(node('p','pb-series-global','Full series: '+count(s.global.owned,s.global.total)+' collected'));
    const grid=node('div','pb-grid');
    for(const e of s.items){const own=model.owned.has(e.id),b=button('pb-pin-card'+(!own?' pb-pin-missing':'')+(e.id===selected?' pb-pin-selected':''),'',()=>showPin(e.id));
-    b.dataset.pinId=e.id;b.setAttribute('aria-pressed',String(e.id===selected));b.setAttribute('aria-label',e.name+' · '+(own?'Collected':'Missing'));b.append(pinArt(e,!own),node('strong','pb-pin-name',e.name));if(favorites.includes(e.id))b.append(node('span','pb-card-star',goldStar));if(displayed.has(e.id))b.append(node('span','pb-card-worn','On lanyard'));grid.append(b);
+    b.dataset.pinId=e.id;b.setAttribute('aria-pressed',String(e.id===selected));b.setAttribute('aria-label',e.name+' · '+(own?'Collected':'Missing'));b.append(pinArt(e,!own),node('strong','pb-pin-name',e.name));if(favorites.includes(e.id))b.append(node('span','pb-card-star',goldStar));if(displayed.has(e.id))b.append(node('span','pb-card-worn','Trade offer'));grid.append(b);
    }group.append(grid);sections.append(group);
   }
   if(!model.visible.length)sections.append(node('p','pb-empty','No '+(selection.filter==='owned'?'collected':selection.filter==='missing'?'missing':'matching')+' pins in this category.'));
@@ -164,13 +164,14 @@ export function createPinbook({host,getState,getFavorites=()=>[],onToggleFavorit
    detail.append(dl,node('p','pb-hint',describeAvailability(chosen)));
    if(chosen.treasureEligible&&chosen.availability!=='reward')detail.append(node('p','pb-treasure','May also appear in an eligible Rare Pirates Treasure chest.'));
    const actions=node('div','pb-detail-actions');
-   const wear=button('pb-gold',worn?'Remove from lanyard':'Display on lanyard',async()=>{if(!isOwned)return;try{await onToggleLanyard(chosen.id);}catch{onNotify('Lanyard could not be saved.');}if(root?.isConnected&&!disposed)render();});
-   wear.disabled=!isOwned||(!worn&&displayed.size>=15);
+   const wear=button('pb-gold',pendingOffer===chosen.id?'Saving…':worn?'Remove trade offer':'Offer for trade',async()=>{if(!isOwned||pendingOffer||pendingFavorite)return;pendingOffer=chosen.id;render();try{await onToggleLanyard(chosen.id);}catch{onNotify('Trade offer could not be saved.');}finally{pendingOffer=null;if(root?.isConnected&&!disposed)render();}});
+   wear.disabled=!isOwned||!!pendingOffer||!!pendingFavorite||chosen.pin.tradeable!==true||(!worn&&displayed.size>=15);
    const star=button('pb-outline',pendingFavorite===chosen.id?'Saving…':isFavorite?'★ Remove favourite':'☆ Set favourite',()=>favorite(chosen.id));
-   star.disabled=!isOwned||!!pendingFavorite||(!isFavorite&&favorites.length>=PINBOOK_FAVORITE_LIMIT);
+   star.disabled=!isOwned||!!pendingFavorite||!!pendingOffer||(!isFavorite&&favorites.length>=PINBOOK_FAVORITE_LIMIT);
    actions.append(wear,star);
-   if(!isOwned)actions.append(node('small','pb-subtle','Collect this pin to display or favourite it.'));
-   else if(!worn&&displayed.size>=15)actions.append(node('small','pb-subtle','Lanyard full · remove a displayed pin first.'));
+   if(!isOwned)actions.append(node('small','pb-subtle','Collect this pin to wear or, if tradeable, offer it.'));
+   else if(chosen.pin.tradeable!==true)actions.append(node('small','pb-subtle','This reward can be worn as a favourite, but cannot be traded.'));
+   else if(!worn&&displayed.size>=15)actions.append(node('small','pb-subtle','Trade board full · remove an offer first.'));
    if(isOwned&&!isFavorite&&favorites.length>=PINBOOK_FAVORITE_LIMIT)actions.append(node('small','pb-subtle','All five favourites are filled. Remove one first.'));
    actions.append(button('pb-back-to-list','Back to collection',()=>scrollTo('.pb-catalogue')));detail.append(actions);
   }else detail.append(node('p','pb-empty','Choose a pin to view its artwork, rarity and how to collect it.'));

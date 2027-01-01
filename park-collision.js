@@ -40,11 +40,17 @@ for(const side of [-1,1]){
 }
 export const promenadeBoxes=[];
 export const promenadeCircles=[];
+export const promenadeLampLayout=[];
 for(const side of [-1,1]){
   promenadeBoxes.push({x:side*36,z:67,halfW:.09,halfD:15.5});
   for(const z of [66,56.6])promenadeBoxes.push({x:side*18,z,halfW:2.25,halfD:1.5});
   promenadeBoxes.push({x:side*10,z:12,halfW:1.75,halfD:1.25});
-  for(let z=-8;z<65;z+=12)if(z!==52)promenadeCircles.push({x:side*12,z,r:.11});
+  for(let z=-8;z<65;z+=12)if(z!==52){
+    // Preserve the old globe fixture and row; the west z16 lamp moves
+    // outside the Railroad's physical lower staircase only. Geometry and
+    // navigation consume this one shared placement, not separate guesses.
+    const lamp={x:side<0&&z===16?-13.55:side*12,z,r:.11};promenadeLampLayout.push(lamp);promenadeCircles.push(lamp);
+  }
   for(let i=0;i<2;i++)promenadeBoxes.push({x:side*(18.5+i*.15),z:59-i*3.1,halfW:1.3125,halfD:.84});
 }
 for(let i=0;i<24;i++)promenadeCircles.push({x:(i%2===0?-1:1)*(19+Math.sin(i)*2),z:-45+Math.floor(i/2)*7.5,r:.275});

@@ -1,4 +1,5 @@
-import {createPinTrading} from "./pin-trading.js?v=outfit-knight-0049";
+import {createPinTrading} from "./pin-trading.js?v=lanyard-utility1";
+import {makeTradeOfferBoard} from "../ui/lanyard-editor.js?v=1";
 import {makeFavoritePinCard} from "../ui/favorite-pins.js?v=1";
 // PostgreSQL validates free-text, room, rate limits, and block/report rules.
 // All incoming chat is rendered as plain text, never as HTML.
@@ -212,7 +213,7 @@ export function createSocialUI({host,tradeAction,getPins,sendChat,friendAction,r
     finally{if(token===revision){pending.delete("profile:"+id);if(mode==="friends")renderFriends(true);}}
   }
   function renderFriends(force=false){
-    const sig=JSON.stringify([self?.id,activeTab,selectedPeer,selectedProfile?.favoritePins,peerLoading,peerUnavailable,peers.map(p=>p.id),directory,friends,trading.menuState(),[...pending]]);
+    const sig=JSON.stringify([self?.id,activeTab,selectedPeer,selectedProfile?.favoritePins,selectedProfile?.tradeOfferPins,peerLoading,peerUnavailable,peers.map(p=>p.id),directory,friends,trading.menuState(),[...pending]]);
     if(!force&&sig===friendsSignature)return;friendsSignature=sig;
     const scroll=friendList.scrollTop;friendList.replaceChildren();
     const incoming=friends.filter(f=>f.status==="incoming"),known=new Map(friends.map(f=>[f.id,f]));
@@ -223,6 +224,7 @@ export function createSocialUI({host,tradeAction,getPins,sendChat,friendAction,r
       const visibleProfile=nearby&&peer.status!=="blocked"?selectedProfile:null;
       friendList.append(el("div","vk-social-section-label","Player menu"),rowFor({...peer,nickname:visibleProfile?.avatar?.name||peer.nickname},nearby));
       friendList.append(makeFavoritePinCard({favorites:visibleProfile?.favoritePins,renderPin,pinName,loading:nearby&&peerLoading,unavailable:!nearby||peer.status==="blocked"||peerUnavailable}));
+      if(visibleProfile&&!peerLoading)friendList.append(makeTradeOfferBoard(visibleProfile.tradeOfferPins,{pinName}));
       if(getPeerProfile&&viewCharacter&&peer.status!=="blocked"){
         const view=button(pending.has("profile:"+peer.id)?"Loading character…":"View Character","vk-social-secondary vk-social-character-button",()=>openPeerCharacter(peer.id),"View Character: "+cleanName(peer.nickname));
         view.disabled=!nearby||pending.has("profile:"+peer.id);friendList.append(view);

@@ -2,12 +2,13 @@
 // uprights, exact guest-supplied character print and dark blue/gold project plaque.
 // Shared dimensions drive the actual plaza collision and asset preview.
 import {loadGateway} from './gateway-loader.js?v=hoarding1';
-export const hoardingLayout=Object.freeze({width:20.7,height:3.62,frontZ:3.85,panelCount:9,depth:.115,postWidth:.155,returnDepth:3.92});
-export const frontierlandTeaserPlacement=Object.freeze({x:32.12,y:.121,z:-58.75,yaw:-Math.PI/2,scale:.65});
+import {frontierlandTeaserPlacement,futureHoarding} from '../../castle/future-approaches.js?v=castle-north1';
+export {frontierlandTeaserPlacement};
+export const hoardingLayout=Object.freeze({width:futureHoarding.width,height:3.62,frontZ:futureHoarding.frontZ,panelCount:9,depth:.115,postWidth:.155,returnDepth:3.92});
 const point=(x,z,p)=>[p.x+(Math.cos(p.yaw)*x+Math.sin(p.yaw)*z)*p.scale,p.z+(-Math.sin(p.yaw)*x+Math.cos(p.yaw)*z)*p.scale];
 export function frontierlandTeaserBlocks(x,z,pad=.34){
  const p=frontierlandTeaserPlacement,h=hoardingLayout,dx=(x-p.x)/p.scale,dz=(z-p.z)/p.scale,c=Math.cos(p.yaw),s=Math.sin(p.yaw),u=dx*c-dz*s,v=dx*s+dz*c,margin=pad/p.scale;
- // The whole closed construction footprint meets the old perimeter;
+ // The whole closed construction footprint meets the new approach perimeter;
  // no player can enter it even if the GLB or texture fails to download.
  return Math.abs(u)<h.width/2+margin+.10&&v<h.frontZ+margin+.16&&v>h.frontZ-h.returnDepth-margin-8;
 }
@@ -81,4 +82,4 @@ export function buildFrontierlandTeaser(scene,shadows,options={}){
  }).catch(error=>{console.warn('Frontierland teaser asset unavailable; closed hoarding remains',error.message);return false;});
  return root;
 }
-export function frontierlandTeaserWorldBounds(){const p=frontierlandTeaserPlacement,h=hoardingLayout;return {frontX:point(0,h.frontZ,p)[0],minZ:point(-h.width/2,0,p)[1],maxZ:point(h.width/2,0,p)[1]};}
+export function frontierlandTeaserWorldBounds(){const p=frontierlandTeaserPlacement,h=hoardingLayout;const q=[point(-h.width/2,h.frontZ,p),point(h.width/2,h.frontZ,p)],back=[point(-h.width/2,h.frontZ-h.returnDepth,p),point(h.width/2,h.frontZ-h.returnDepth,p)];const all=[...q,...back];return {frontX:point(0,h.frontZ,p)[0],frontZ:point(0,h.frontZ,p)[1],minX:Math.min(...all.map(a=>a[0])),maxX:Math.max(...all.map(a=>a[0])),minZ:Math.min(...all.map(a=>a[1])),maxZ:Math.max(...all.map(a=>a[1]))};}

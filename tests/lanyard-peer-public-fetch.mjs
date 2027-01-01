@@ -1,0 +1,26 @@
+import assert from 'node:assert/strict';
+import {createSocialPresence} from '../online/social-presence.js';
+const A='12345678-1234-4123-8123-000000000001',B='12345678-1234-4123-8123-000000000002',C='12345678-1234-4123-8123-000000000003',D='12345678-1234-4123-8123-000000000004',E='12345678-1234-4123-8123-000000000005';
+let t=0,near=[B,C,D],requests=[],rigs=[];
+const peers=()=>near.map(id=>({id,nickname:'Guest '+id.slice(-1),position:{x:id===D?30:id===C?2:1,y:0,z:110},yaw:0,look:{}}));
+const client={rpc(name,args){
+ if(name==='vk_social_sync')return Promise.resolve({data:{self:{id:A,nickname:'Guest A'},peers:args.p_zone==='esplanade'?peers():[],messages:[],friends:[],directory:[{id:E,nickname:'Other Land'}]}});
+ if(name==='vk_social_peer_profile')return new Promise(resolve=>requests.push({id:args.p_player_id,resolve}));
+ throw Error('Unexpected request '+name);
+}};
+const rigFactory=(_s,_l,_pick,options)=>{const rig={highDetail:options.highDetail,root:{position:{set(x,y,z){rig.position={x,y,z}}},rotation:{}},step(){},dispose(){rig.disposed=true},applyLook(){},setFavoritePins(ids){rig.favorites=ids.slice();},favorites:options.favoritePins||[]};rigs.push(rig);return rig;};
+const m=createSocialPresence({client,user:{id:A},world:{scene:{}},peerFavorites:true,compact:true,now:()=>t,rigFactory});
+const frame=(z=110)=>({position:{x:0,y:0,z},visible:true,gateOpened:true,yaw:0,dt:.016});
+const flush=()=>new Promise(r=>setImmediate(r)),update=async(z=110)=>{m.update(frame(z));await flush();m.update(frame(z));await flush();};
+const sheet=(id,ids)=>({data:{status:'ok',id,nickname:'Guest',look:{},favoritePins:ids,tradeOfferPins:['gifts-pin'],displayedPins:['gifts-pin'],pins:['private-never-used'],coins:99}});
+await update();assert.equal(requests.length,1);assert.equal(requests[0].id,B);
+for(let i=0;i<5;i++)m.update(frame());await flush();assert.equal(requests.length,1,'only one in-flight public request');
+requests[0].resolve(sheet(B,['castle-pin','hm-2019-barnyard-concert-pin','vmk-blank-pin','unknown']));await flush();
+assert.deepEqual(rigs[0].favorites,['castle-pin','hm-2019-barnyard-concert-pin']);
+t+=600;await update();assert.equal(requests.length,2);assert.equal(requests[1].id,C);
+const late=rigs.find(x=>x.position?.x===2);assert(late&&!late.disposed);
+near=[B,D];t+=3000;await update();assert(late.disposed);requests[1].resolve(sheet(C,['cafe-pin']));await flush();assert.deepEqual(late.favorites,[],'stale result cannot mutate removed peer');
+assert(!requests.some(r=>r.id===D||r.id===E),'far and other-zone directory guests are never fetched');
+t+=46000;await update();assert.equal(requests.length,3);assert.equal(requests[2].id,B,'only bounded TTL refresh');
+const old=rigs[0];await update(0);requests[2].resolve(sheet(B,['cafe-pin']));await flush();assert(old.disposed);assert.deepEqual(old.favorites,['castle-pin','hm-2019-barnyard-concert-pin'],'old room generation cannot alter disposed rig');
+m.destroy();console.log('PASS nearby-only favourites lookup, single-flight, actual catalogue allowlist, stale room/blocked removal guards and bounded cache; never fetch private inventory.');

@@ -7,7 +7,7 @@ const A='b8c20000-0000-4000-8000-000000000044',B1='b8c20000-0000-4000-8000-00000
 let db,serial=Promise.resolve(),saves=0;
 const session={user:{id:A,email:'synthetic-local-only@example.test'},access_token:'local-test-session'};
 const sdk=`export function createClient(){return {auth:{getSession:async()=>({data:{session:${JSON.stringify(session)}}}),onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}})},rpc:async(name,args={})=>{const r=await fetch('/qa-rpc',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,args})});return r.json();}}}`;
-const whitelist={vk_pin_trade:['p_action','p_trade_id','p_player_id','p_revision','p_pins'],vk_social_chat:['p_text'],vk_fireworks_v7_progress:[],vk_get_profile:[],vk_save_profile:['p_avatar','p_displayed_pins','p_active_pin'],vk_social_room_sync:['p_stream','p_sequence','p_zone','p_position','p_yaw','p_wave'],vk_social_sync:['p_zone','p_position','p_yaw','p_wave'],vk_social_leave:[],vk_fireworks_progress:[],vk_social_friend:['p_player_id','p_action'],vk_social_peer_profile:['p_player_id'],vk_economy_action:['p_kind','p_id']};
+const whitelist={vk_set_trade_offer_pins:['p_pin_ids'],vk_set_favorite_pins:['p_pin_ids'],vk_pin_trade:['p_action','p_trade_id','p_player_id','p_revision','p_pins'],vk_social_chat:['p_text'],vk_fireworks_v7_progress:[],vk_get_profile:[],vk_save_profile:['p_avatar','p_displayed_pins','p_active_pin'],vk_social_room_sync:['p_stream','p_sequence','p_zone','p_position','p_yaw','p_wave'],vk_social_sync:['p_zone','p_position','p_yaw','p_wave'],vk_social_leave:[],vk_fireworks_progress:[],vk_social_friend:['p_player_id','p_action'],vk_social_peer_profile:['p_player_id'],vk_economy_action:['p_kind','p_id']};
 function flatten(v){return v&&typeof v==='object'&&!Array.isArray(v)?JSON.stringify(v):v;}
 const first=async (sql,args=[]) =>(await db.query(sql,args)).rows[0];
 async function rpc(fn,args=[]){return (await first('select public.'+fn+'('+args.map((_,i)=>'$'+(i+1)).join(',')+') as value',args.map(flatten))).value;}
@@ -36,8 +36,10 @@ const server=http.createServer(async(req,res)=>{
   await db.exec('update vk_private.profiles set coins=1500');
   await become(A);
   for(const id of ['castle-pin','arcade-pin','bakery-pin','fireworks-pin','cafe-pin','candy-palace-pin'])await rpc('vk_economy_action',['buy_pin',id]);
+  assert.equal((await rpc('vk_set_trade_offer_pins',[['castle-pin','arcade-pin','bakery-pin','fireworks-pin','cafe-pin','candy-palace-pin']])).status,'saved');
   await become(B1);
   for(const id of ['gifts-pin','disney-co-toy-pin'])await rpc('vk_economy_action',['buy_pin',id]);
+  assert.equal((await rpc('vk_set_trade_offer_pins',[['gifts-pin','disney-co-toy-pin']])).status,'saved');
  }
  if(process.env.PIN_RETIREMENT==='1'){await db.exec('reset role');await db.query("update vk_private.profiles set pins=array['vmk-blank-pin','vmk-ring-box-blue-pin','vmk-ring-box-red-pin','vmk-aladdin-pin'],owned_items=owned_items||array['vmk-blank-pin','vmk-ring-box-blue-pin','vmk-ring-box-red-pin','vmk-aladdin-pin'],displayed_pins=array['vmk-blank-pin','vmk-ring-box-blue-pin','vmk-ring-box-red-pin','vmk-aladdin-pin'],favorite_pins=array['vmk-blank-pin','vmk-ring-box-blue-pin','vmk-ring-box-red-pin','vmk-aladdin-pin'],active_pin='vmk-blank-pin' where user_id=$1",[A]);await become(A);}
  await refreshOtherGuests();const blocked=(await become(E),await rpc('vk_social_sync',['park',{x:0,y:0,z:0},0,false])).self;
@@ -142,7 +144,7 @@ const server=http.createServer(async(req,res)=>{
   await page.getByRole('button',{name:'Confirm trade'}).click();
   await page.getByText(/Waiting for the other player to confirm/).waitFor();
   await asPartner(async act=>assert.equal(await act('confirm'),'completed'));
-  await page.waitForFunction(()=>__qaFace.state.pins.includes('gifts-pin')&&!__qaFace.state.pins.includes('castle-pin')&&!__qaFace.state.displayedPins.includes('castle-pin'));
+  await page.waitForFunction(()=>__qaFace.state.pins.includes('gifts-pin')&&!__qaFace.state.pins.includes('castle-pin')&&!__qaFace.state.displayedPins.includes('castle-pin')&&!__qaFace.state.tradeOfferPins.includes('castle-pin'));
   await page.getByRole('button',{name:'Done',exact:true}).click();
   console.log('PASS authenticated game trade, partner closes exchange, automatic account and lanyard refresh');
   partnerRoom=['fireworks-rooftop',{x:0,y:.425,z:-5.6}];

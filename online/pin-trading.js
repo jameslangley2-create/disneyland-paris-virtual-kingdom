@@ -90,7 +90,7 @@ export function createPinTrading({el,button,tradeAction,getPins,open,close,isOpe
   }
   log.scrollTop=end?log.scrollHeight:top;messagesTray.sync();
  }
- const grid=el('div','vk-trade-grid'),inventoryTray=tray('tradeable pins',grid);
+ const grid=el('div','vk-trade-grid'),inventoryTray=tray('your selected trade offers',grid);
  const filters=kinds.map(kind=>button(kind,'vk-trade-tab',()=>{
   filter=kind;help=false;inspected=null;draw();grid.scrollTop=0;inventoryTray.sync();
  }));
@@ -118,7 +118,7 @@ export function createPinTrading({el,button,tradeAction,getPins,open,close,isOpe
  function inventory(pins,warning){
   const matches=pins.filter(id=>filter===kinds[0]||category(id)===filter);
   const guide=el('div','vk-trade-guide');
-  const prompt=!pins.length?'No tradeable pins yet.':!matches.length?'No pins in this category.':
+  const prompt=!pins.length?'No selected trade offers. Choose available pins in Lanyard before trading.':!matches.length?'No pins in this category.':
    trade.mine.length===5?'Five selected. Tap a ticked pin to remove it.':'Choose up to five pins to trade.';
   const caption=el('span','',prompt);
   guide.append(caption,clock);body.append(guide);

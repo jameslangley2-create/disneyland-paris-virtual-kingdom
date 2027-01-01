@@ -48,6 +48,7 @@ const client={
    if(name==='vk_fireworks_progress')return {data:fireProgress};
    if(name==='vk_fireworks_complete')return {data:fireResult};
    if(name==='vk_get_profile')return {data:{...profile,unexpected_secret:'never forward'}};
+   if(name==='vk_set_trade_offer_pins'){const ids=args.p_pin_ids;if(ids[0]==='bad-response')return {data:{status:'saved',profile:{...profile,tradeOfferPins:['not-owned']}}};if(!ids.every(id=>profile.pins.includes(id)&&profile.ownedItems.includes(id)))return {data:{status:'unowned',profile}};profile={...profile,tradeOfferPins:ids,version:profile.version+1};return {data:{status:'saved',profile,unexpected_private:'never forward'}};}
    if(name==='vk_set_favorite_pins'){const ids=args.p_pin_ids;if(!ids.every(id=>profile.pins.includes(id)))return {data:{status:'unowned',profile}};profile={...profile,favoritePins:ids,version:profile.version+1};return {data:{status:'saved',profile,unexpected_private:'never forward'}};}
    if(name==='vk_save_profile'){profile={...profile,avatar:args.p_avatar,displayedPins:args.p_displayed_pins,activePin:args.p_active_pin,version:profile.version+1};return {data:profile};}
    if(name==='vk_esmeralda_visit'){profile={...profile,coins:profile.coins+40,pins:[...profile.pins,'esmeralda-pin'],version:profile.version+1};return {data:{status:'first',nextAt:'2026-12-30T10:15:00.000Z',profile,private_field:'ignore'}};}
@@ -88,6 +89,18 @@ pirateResult={...pirateResult,status:'already_opened'};assert.equal((await contr
 pirateResult={...pirateResult,reward:{...treasureReward,pinId:'alpha-tester-pin'}};
 await assert.rejects(controller.piratesTreasureOpen(4),/online_request_failed/);
 const fav=await controller.saveFavoritePins(['castle-pin']);assert.equal(fav.status,'saved');assert.deepEqual(fav.profile.favoritePins,['castle-pin']);assert.deepEqual(rpcCalls.at(-1),{name:'vk_set_favorite_pins',args:{p_pin_ids:['castle-pin']}});assert(!('unexpected_private'in fav));assert.equal((await controller.saveFavoritePins(['unowned'])).status,'unowned');await assert.rejects(controller.saveFavoritePins(['castle-pin','castle-pin']),/invalid_favorite_pins/);await assert.rejects(controller.saveFavoritePins(['a','b','c','d','e','f']),/invalid_favorite_pins/);assert.deepEqual((await controller.saveFavoritePins([])).profile.favoritePins,[]);assert.deepEqual((await controller.loadProfile()).favoritePins,[]);
+// Distinct explicit offer list: no old display fallback, strict server
+// result validation and the same serialized account RPC path.
+profile={...profile,ownedItems:[...new Set([...profile.ownedItems,'castle-pin'])]};
+const offerBefore=await controller.loadProfile();assert.deepEqual(offerBefore.tradeOfferPins,[]);
+const tradeOffer=await controller.saveTradeOfferPins(['castle-pin']);assert.equal(tradeOffer.status,'saved');
+assert.deepEqual(tradeOffer.profile.tradeOfferPins,['castle-pin']);assert.deepEqual(tradeOffer.profile.favoritePins,offerBefore.favoritePins);assert.equal(tradeOffer.profile.coins,offerBefore.coins);
+assert.deepEqual(rpcCalls.at(-1),{name:'vk_set_trade_offer_pins',args:{p_pin_ids:['castle-pin']}});
+assert(!('unexpected_private' in tradeOffer));assert.equal((await controller.saveTradeOfferPins(['unowned'])).status,'unowned');
+await assert.rejects(controller.saveTradeOfferPins(['castle-pin','castle-pin']),/invalid_trade_offer_pins/);
+await assert.rejects(controller.saveTradeOfferPins(Array.from({length:16},(_,i)=>'pin-'+i)),/invalid_trade_offer_pins/);
+await assert.rejects(controller.saveTradeOfferPins(['bad-response']),/online_request_failed/);
+assert.deepEqual((await controller.saveTradeOfferPins([])).profile.tradeOfferPins,[]);
 const timestamps={startedAt:'2026-12-31T12:00:00Z',serverNow:'2026-12-31T12:00:00Z',expiresAt:'2026-12-31T12:05:00Z'};
 rideStartResult={status:'started',token,minDurationSeconds:227,...timestamps};
 assert.equal((await controller.rideStart('small-world')).minDurationSeconds,227);

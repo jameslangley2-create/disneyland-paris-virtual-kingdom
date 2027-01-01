@@ -1,7 +1,7 @@
 // Initial visitor-facing courtyard beyond Sleeping Beauty Castle.
 // +x is the guest's LEFT when walking toward Fantasyland (-z).
 import {groundHallBlocks,hallHalfWidth,onDragonWestPath,galleryStairSolid,merlinDisplays} from '../castle/ground-layout.js?v=hall1';
-import {smallWorldContains,smallWorldObstacleBlocks} from '../small-world/layout.js?v=wide2';
+import {smallWorldContains,smallWorldObstacleBlocks} from '../small-world/layout.js?v=station-immersion1';
 import {sirMickeysExterior} from '../sir-mickeys/layout.js?v=boutique-paris-0050';
 import {importsExteriorBoxes} from '../small-world-imports/layout.js?v=1';
 import {boxBlocks,circleBlocks} from '../../park-collision.js?v=2';
@@ -37,6 +37,20 @@ export const fantasylandGardenBeds=Object.freeze([
  {id:'rear-story-garden-east',x:31.1,z:-128.6,halfW:5.1,halfD:1.60,design:'conifer'},
  {id:'rear-lancelot-west',x:-5.6,z:-129.25,halfW:3.18,halfD:.96,design:'hedge'},
  {id:'rear-lancelot-east',x:6.1,z:-129.25,halfW:3.18,halfD:.96,design:'hedge'},
+ // Formal planted ribbons fill the former empty peripheral courts without
+ // closing attraction approaches, the principal circulation loop or seam.
+ {id:'royal-rose-west',x:-18.5,z:-100.05,halfW:4.50,halfD:1.05,design:'rose',tree:true},
+ {id:'royal-rose-boutique',x:-23.4,z:-112.1,halfW:4.15,halfD:1.30,design:'rose',tree:true},
+ {id:'royal-rose-east',x:17.4,z:-118.65,halfW:2.85,halfD:1.15,design:'rose'},
+ {id:'royal-rose-cottage',x:33.9,z:-123.25,halfW:3.45,halfD:1.45,design:'rose'},
+ {id:'royal-rose-wall',x:38.25,z:-112.40,halfW:1.10,halfD:5.70,design:'rose'},
+ // The two former temporary portal pockets are now scenic gardens; the
+ // real entrances moved into the castle gallery in Build0053. Keep a
+ // continuous open north-side cottage approach and do not advertise exits.
+ {id:'royal-rose-castle',x:9.3,z:-95.55,halfW:2.45,halfD:1.03,design:'rose'},
+ {id:'royal-rose-north-cottage',x:17.3,z:-95.55,halfW:2.65,halfD:1.16,design:'rose'},
+
+
 ].map(Object.freeze));
 export const fantasylandCarousel=Object.freeze({x:0,z:-116.5,r:4.65});
 export const fantasylandBenches=Object.freeze([{id:"fantasy-court-east",x:8.2,z:-124.2,yaw:0,halfW:1.35,halfD:.48,height:.80,slots:[-.62,.62]},{id:"fantasy-court-west",x:-8.1,z:-112.0,yaw:Math.PI,halfW:1.35,halfD:.48,height:.80,slots:[-.62,.62]}]);
@@ -74,7 +88,7 @@ export function fantasylandCameraRadius(x,z,alpha,beta,desired){
   const px=x+dx*r,pz=z+dz*r;
   if((pz<castlePassage.endZ&&!fantasylandEnvelopeContains(px,pz,.25))||
     (pz>=castlePassage.endZ+.15&&Math.abs(px)>castlePassage.halfW-.25)||
-    fantasylandBuildings.some(b=>boxBlocks(b,px,pz,.27))||(2.2+Math.cos(beta)*r<4.6&&fantasylandGardenBeds.some(b=>b.design==='blossom'&&boxBlocks(b,px,pz,.22)))||circleBlocks(fantasylandCarousel,px,pz,.12)||smallWorldObstacleBlocks(px,pz,.12)||importsExteriorBoxes.some(b=>boxBlocks(b,px,pz,.22)))return Math.max(.9,r-.35);
+    fantasylandBuildings.some(b=>boxBlocks(b,px,pz,.27))||(2.2+Math.cos(beta)*r<4.6&&fantasylandGardenBeds.some(b=>(b.design==='blossom'||b.tree===true)&&boxBlocks(b,px,pz,.22)))||circleBlocks(fantasylandCarousel,px,pz,.12)||smallWorldObstacleBlocks(px,pz,.12)||importsExteriorBoxes.some(b=>boxBlocks(b,px,pz,.22)))return Math.max(.9,r-.35);
  }
  return desired;
 }

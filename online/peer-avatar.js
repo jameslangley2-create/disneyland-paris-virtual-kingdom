@@ -1,6 +1,6 @@
 // Only cosmetic, allowlisted fields leave the authenticated profile.
 // No private identifiers, external assets, mesh URLs, or account data enter a rig.
-import {createExplorer} from "../avatar.js?v=arrival-hotel-0051";
+import {createExplorer} from "../avatar.js?v=lanyard-utility1";
 import {clothing} from "../wardrobe.js?v=outfit-knight-0049";
 import {FACE_PRESET_IDS,normalizeFacePreset} from "../models/guest/face-presets.js?v=1";
 const options={
@@ -29,20 +29,20 @@ export function normalizePeerAppearance(a={}){
 // A nearby peer shares the same articulated mesh/wardrobe as the local guest.
 // Farther guests use the same authored model with the existing simpler detail
 // level. Never instantiate an exaggerated primitive/capsule proxy.
-export function createPeerAvatar(scene,appearance,onPick,{studio=null,highDetail=true,groundAt=()=>0}={}){
+export function createPeerAvatar(scene,appearance,onPick,{studio=null,highDetail=true,groundAt=()=>0,favoritePins=[]}={}){
  const B=BABYLON,root=new B.TransformNode("online-guest-detailed",scene);
  root.metadata={remoteAvatar:true,highDetail};
  let look=normalizePeerAppearance(appearance),parts=null,owned=null,action=null,disposed=false,previous=null;
  const groups=["materials","textures","skeletons","lights"];
  function clear(){
-  parts?.disposeRigged?.();if(parts?.root)parts.root.dispose(false,false);parts=null;
+  parts?.disposeLanyardPins?.();parts?.disposeRigged?.();if(parts?.root)parts.root.dispose(false,false);parts=null;
   action?.dispose();action=null;
   if(owned){for(const name of ["lights","skeletons","materials","textures"])for(const resource of owned[name])try{resource.dispose(false,false);}catch{}owned=null;}
  }
  function build(){
   const before=Object.fromEntries(groups.map(k=>[k,new Set(scene[k])]));
   try{
-   parts=createExplorer(scene,root,look,!highDetail,studio,{lanyard:true,lanyardVisible:true});
+   parts=createExplorer(scene,root,look,!highDetail,studio,{lanyard:true,lanyardVisible:true,favoritePins});
    owned=Object.fromEntries(groups.map(k=>[k,scene[k].filter(r=>!before[k].has(r))]));
    if(onPick){action=new B.ActionManager(scene);action.registerAction(new B.ExecuteCodeAction(B.ActionManager.OnPickTrigger,onPick));for(const m of root.getChildMeshes()){m.isPickable=true;m.actionManager=action;}}
   }catch(e){
@@ -67,5 +67,6 @@ export function createPeerAvatar(scene,appearance,onPick,{studio=null,highDetail
   parts.updatePose(dt,seatHeight==null?speed:0,seatHeight==null&&speed>7.25,p.y-groundAt(p.x,p.z)>.05,0,seatHeight);
  }
  function dispose(){if(disposed)return;disposed=true;clear();root.dispose(false,false);}
- return {root,applyLook,step,dispose,highDetail};
+ function setFavoritePins(ids){favoritePins=Array.isArray(ids)?ids.slice(0,5):[];parts?.setLanyardPins?.(favoritePins);}
+ return {root,applyLook,step,dispose,highDetail,setFavoritePins};
 }

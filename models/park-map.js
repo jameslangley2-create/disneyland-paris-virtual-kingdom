@@ -1,3 +1,4 @@
+import {castleFutureApproachAt} from './castle/future-approaches.js?v=castle-north1';
 import {castleHall,onDragonWestPath} from './castle/ground-layout.js?v=hall1';
 import {stationPlaza} from "./fantasia-gardens/layout.js?v=arrival2";
 // A park-facing plan: -Z leads to the castle and +X is visitor-left.
@@ -37,6 +38,7 @@ export function mapZoneName(world){
   if(z>=12)return "TOWN SQUARE";
   if(z>=-49)return "MAIN STREET";
   if(z>=-64)return "CENTRAL PLAZA";
+  const future=world.castlePlaza&&castleFutureApproachAt(x,z,0);if(future)return future.side===1?"FRONTIERLAND APPROACH · CLOSED":"DISCOVERYLAND APPROACH · RESERVED";
   if(world.fantasyland&&z< -91)return "FANTASYLAND";
   if(world.fantasyland&&onDragonWestPath(x,z))return "DRAGON’S LAIR ENTRANCE";
   if(world.fantasyland&&z<=castleHall.startZ&&z>=castleHall.endZ)return "CASTLE GROUND FLOOR";

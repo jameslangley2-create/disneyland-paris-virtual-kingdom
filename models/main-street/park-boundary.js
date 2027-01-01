@@ -3,15 +3,17 @@
 // backstage space outside the covered arcades and behind the closed castle.
 // Keep the arrival/hotel forecourt untouched and allow isolated rooms to
 // use their own layout colliders (the caller checks indoor state first).
+import {castleFutureApproachContains} from '../castle/future-approaches.js?v=castle-north1';
 import {street} from './street-ground.js?v=2';
 import {arcadeLimits,arcadeClosure,arcadePublicHalfWidth} from './arcade-layout.js?v=arcade-edge-0054';
 import {station,hotel,stationPlazaEdge,stationPlazaHalfWidth} from '../fantasia-gardens/layout.js?v=arrival2';
 import {onDragonWestPath} from '../castle/ground-layout.js?v=hall1';
-import {castlePassage,fantasylandBlocks} from '../fantasyland/layout.js?v=wide2';
+import {castlePassage,fantasylandBlocks} from '../fantasyland/layout.js?v=garden-rail-combined1';
 const BODY=.34;
-export function parkBoundaryBlocks(x,z,pad=BODY,fantasylandOpen=false){
+export function parkBoundaryBlocks(x,z,pad=BODY,fantasylandOpen=false,futureApproaches=true){
  if(!Number.isFinite(x)||!Number.isFinite(z))return true;
  if(fantasylandOpen&&onDragonWestPath(x,z,pad))return false;
+ if(futureApproaches&&castleFutureApproachContains(x,z,pad))return false;
  const u=Math.abs(x);
  // Forecourt + admission building: current hotel collision already spans its
  // width. The corridor on the park side narrows to the station portal.

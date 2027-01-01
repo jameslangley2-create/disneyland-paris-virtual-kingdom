@@ -1,6 +1,6 @@
-import {railwayKit,seededRailway} from './scenery-kit.js?v=1';
-import {buildRailroadTrain} from './train-model.js?v=1';
-import {railroadStation} from './routes.js?v=1';
+import {railwayKit,seededRailway} from './scenery-kit.js?v=station-immersion1';
+import {buildRailroadTrain} from './train-model.js?v=station-immersion1';
+import {railroadStation} from './routes.js?v=station-immersion1';
 const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
 const smooth=x=>{x=clamp(x);return x*x*(3-2*x);};
 const mix=(a,b,t)=>a+(b-a)*t;

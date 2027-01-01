@@ -1,7 +1,7 @@
 // Original, procedural Victorian architecture. Static pieces are assembled
 // directly into material-specific vertex buffers, avoiding a mesh per detail.
 import {installBespokeAsset} from '../bespoke/assets.js?v=station3';
-import {townSquare,bandstand,bandstandSteps,flagGarden,cityHall,hallPorch,hallApproach,townLamps} from './layout.js?v=arrival2';
+import {townSquare,bandstand,bandstandSteps,flagGarden,cityHall,hallPorch,hallApproach,townLamps} from './layout.js?v=station-immersion2';
 export function buildTownSquare(scene,shadows){
  const B=BABYLON,V=B.Vector3,Q=B.Quaternion,root=new B.TransformNode('paris-town-square',scene);
  const colors={ivory:'#f5e5cc',cream:'#dfc8a0',gold:'#c0a05d',stone:'#bcad96',stoneDark:'#8e7e6c',brick:'#ad6056',brickDark:'#82473e',green:'#285f52',roof:'#386e60',roofDark:'#274633',slate:'#3b5266',ink:'#283e3d',window:'#527488',dark:'#3b3733',earth:'#64513c',leaf:'#447448',leafLight:'#71934b',red:'#ae3f4b',rose:'#d86d91',yellow:'#efc767',flowerWhite:'#f8e7c3',paveA:'#bc9076',paveB:'#c3a082',paveC:'#ccaa8b',paveD:'#b0846e',paveJoint:'#8e7564'};

@@ -2,7 +2,7 @@
 // activated by an injected zone adapter, not by inventing coordinates or a
 // server-side room. The origin remains the real player position until the
 // destination has loaded and its arrival is validated.
-import {railroadRoute,railroadStation} from './routes.js?v=1';
+import {railroadRoute,railroadStation} from './routes.js?v=station-immersion1';
 const clamp=(n,a=0,b=1)=>Math.min(b,Math.max(a,n));
 export function railroadTravelFrame(route,time,reduced=false){
  const duration=reduced?2.3:route.travelSeconds,t=Math.max(0,Number(time)||0);

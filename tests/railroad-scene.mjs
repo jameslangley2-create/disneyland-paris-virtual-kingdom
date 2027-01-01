@@ -17,9 +17,9 @@ const count=()=>({scenes:engine.scenes.length,meshes:baseline.meshes.length,mate
 const before=count();
 for(const compact of [true,false]){
  globalThis.window={matchMedia:()=>({matches:compact}),addEventListener(){},removeEventListener(){}};
- const station=buildFantasylandRailroadStation(baseline,shared,{compact});const spec=railroadStation('fantasyland');assert.equal(station.parent,shared);assert(station.metadata.operational&&station.metadata.gradeLevel);
- assert(station.metadata.vertices<10000);assert(railroadPavilionBlocks(spec.platform.x,spec.platform.z));
- for(const mesh of station.getChildMeshes()){assert(mesh.getVerticesData(B.VertexBuffer.PositionKind).every(Number.isFinite));mesh.computeWorldMatrix(true);const b=mesh.getBoundingInfo().boundingBox;assert(b.minimumWorld.x>=-70&&b.maximumWorld.x<=-64&&b.minimumWorld.z>=-98.2&&b.maximumWorld.z<=-93.5,mesh.name+JSON.stringify({min:b.minimumWorld.asArray(),max:b.maximumWorld.asArray()}));}
+ const station=buildFantasylandRailroadStation(baseline,shared,{compact});const spec=railroadStation('fantasyland');assert.equal(station.parent,shared);assert(station.metadata.operational&&!station.metadata.gradeLevel&&station.metadata.physicalStairs);
+ assert(station.metadata.vertices<(compact?65000:110000));assert(!railroadPavilionBlocks(spec.board.x,spec.board.z));
+ for(const mesh of station.getChildMeshes()){assert(mesh.getVerticesData(B.VertexBuffer.PositionKind).every(Number.isFinite));mesh.computeWorldMatrix(true);const b=mesh.getBoundingInfo().boundingBox;assert(b.minimumWorld.x>=-77.1&&b.maximumWorld.x<=-53.8&&b.minimumWorld.z>=-104&&b.maximumWorld.z<=-89.6,mesh.name+JSON.stringify({min:b.minimumWorld.asArray(),max:b.maximumWorld.asArray()}));}
  // In the real game, staged shop/land ownership disposes materials/textures;
  // this fixture uses explicit resource counts to prove the root is owned.
  station.dispose(false,true);assert(keep.isEnabled()&&!keep.isDisposed());assert.equal(count().meshes,before.meshes);

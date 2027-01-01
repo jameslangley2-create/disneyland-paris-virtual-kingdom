@@ -2,12 +2,12 @@ import {disneyVillageOpen,buildVillageClosure} from "./models/disney-village/clo
 import {entryStage,showEntryLoading,hideEntryLoading} from "./ui/portal/entry-loading.js?v=entry-click1";
 import {consumeEntrySession} from "./ui/portal/entry-session.js?v=entry-click1";
 import {beginVirtualTexture,compactPosterURL,isLowMemoryScene} from "./models/graphics/low-memory-textures.js?v=1";
-import {buildSmallWorldDistrict} from "./models/small-world/builder.js?v=visualrefresh3";
+import {buildSmallWorldDistrict} from "./models/small-world/builder.js?v=garden-rail-combined1";
 import {createSmallWorldRide,SMALL_WORLD_DURATION} from "./models/small-world/ride.js?v=sw7hero";
-import {nearSmallWorldBoarding} from "./models/small-world/layout.js?v=wide2";
+import {nearSmallWorldBoarding} from "./models/small-world/layout.js?v=station-immersion1";
 import {createFantasylandTwilight} from "./models/fantasyland/twilight.js?v=storybook-safe2";
-import {smallWorldBounds,smallWorldConnection,smallWorldFacade,smallWorldWater,smallWorldGlobe,smallWorldBeds,smallWorldBoarding,smallWorldExit} from "./models/small-world/layout.js?v=wide2";
-import {buildImportsExterior} from "./models/small-world-imports/exterior.js?v=iosmemory1";
+import {smallWorldBounds,smallWorldConnection,smallWorldFacade,smallWorldWater,smallWorldGlobe,smallWorldBeds,smallWorldBoarding,smallWorldExit} from "./models/small-world/layout.js?v=station-immersion1";
+import {buildImportsExterior} from "./models/small-world-imports/exterior.js?v=royal-gardens-0054";
 import {buildImportsRoom} from "./models/small-world-imports/room.js?v=1";
 import {importsRoom,importsSpawn,importsReturn,nearImportsEntry,nearImportsExit,importsAttendant,importsBlocks,drawImportsMap,importsExterior} from "./models/small-world-imports/layout.js?v=1";
 import {captureFrontScenery,createFantasylandStreaming} from "./models/fantasyland/zone-runtime.js?v=railroad1";
@@ -21,11 +21,11 @@ import {createJungleCruise} from "./models/jungle-cruise/game.js?v=treasure-hunt
 import {buildJunglePortal,buildJungleDockRoom} from "./models/jungle-cruise/dock.js?v=roof-portals1";
 import {nearDock,dockReturn,jungleDockRoom,jungleDockSpawn,jungleRoomBlocks,jungleDockCameraRadius,nearJungleDockExit,nearJungleBoarding,drawJungleDockMap} from "./models/jungle-cruise/dock-layout.js?v=roof-portals1";
 import {buildStationPlaza} from "./models/admission/station-plaza.js?v=arrival2";
-import {arrivalCameraZone,arrivalCameraRadius,arrivalCameraProfile,arrivalCameraFramingLimit,easeArrivalBoom} from "./models/admission/arrival-camera.js?v=arrival3";
+import {arrivalCameraZone,arrivalCameraRadius,arrivalCameraProfile,arrivalCameraFramingLimit,easeArrivalBoom} from "./models/admission/arrival-camera.js?v=station-immersion2";
 import {prepareBespokeAssets} from "./models/bespoke/assets.js?v=station3";
 import {buildDisneyCoRoom} from "./models/disney-co/room.js?v=1";
 import {disneyCoRoom,disneyCoSpawn,disneyCoReturn,nearDisneyCoEntry,nearDisneyCoExit,disneyCoKeeper,disneyCoBlocks,drawDisneyCoMap} from "./models/disney-co/layout.js?v=1";
-import {buildSirMickeysExterior} from "./models/sir-mickeys/exterior.js?v=boutique-paris-0050";
+import {buildSirMickeysExterior} from "./models/sir-mickeys/exterior.js?v=royal-gardens-0054";
 import {buildSirMickeysRoom} from "./models/sir-mickeys/room.js?v=boutique-paris-0050";
 import {sirMickeysRoom,sirMickeysSpawn,sirMickeysReturn,nearSirMickeysEntry,nearSirMickeysExit,sirMickeysAttendant,sirMickeysBlocks,drawSirMickeysMap,sirMickeysExterior} from "./models/sir-mickeys/layout.js?v=boutique-paris-0050";
 import {isFantasyTallHat} from "./models/sir-mickeys/catalogue.js?v=outfit-knight-0049";
@@ -48,40 +48,42 @@ import {normalizeProgress,completeProgress} from "./models/fireworks/progression
 import {castleGalleryRoom,castleGallerySpawn,nearCastleGalleryRearExit,dragonCavernRoom,dragonCavernSpawn,castleGalleryBlocks,castleGalleryFloorY,dragonCavernBlocks,castleGalleryCameraRadius,dragonCavernCameraRadius,drawCastleGalleryMap,drawDragonCavernMap} from "./models/castle/interior-layout.js?v=roof-portals1";
 import {nearbyCastleStory} from "./models/castle/gallery-stories.js?v=1";
 import {castleExteriorReturn,castleTourAction} from "./models/castle/tour-navigation.js?v=hall1";
-import {parkMapBounds,parkMapProjection,mapZoneName,mapHeadingVector} from "./models/park-map.js?v=arrival2";
+import {parkMapBounds,parkMapProjection,mapZoneName,mapHeadingVector} from "./models/park-map.js?v=castle-north1";
 import {grantCharacterMaster,characterMasterJournal} from "./models/character-master/quest.js?v=1";
 import {clothing,kits,owned,equip,buyClothing,slots} from "./wardrobe.js?v=outfit-knight-0049";
-import {parkBoundaryBlocks,buildParkBoundaryFences} from "./models/main-street/park-boundary.js?v=arcade-edge-0054";
+import {parkBoundaryBlocks,buildParkBoundaryFences} from "./models/main-street/park-boundary.js?v=castle-garden-rail-0055";
 import {buildParisCastle} from "./models/castle/castle.js?v=dragon-grotto1";
-import {buildFantasylandForecourt} from "./models/fantasyland/forecourt.js?v=paris-amber1";
+import {buildFantasylandForecourt} from "./models/fantasyland/forecourt.js?v=garden-rail-combined1";
 import {buildPiratesTreasureRoom,buildPiratesPortal} from "./models/pirates-treasure/room.js?v=roof-portals1";
 import {piratesRoom,piratesSpawn,piratesReturn,piratesChests,nearPiratesPortal,nearPiratesExit,piratesRoomBlocks,nearestPiratesChest,piratesCameraRadius,drawPiratesMap} from "./models/pirates-treasure/layout.js?v=roof-portals1";
 import {createPiratesTreasureUI} from "./ui/pirates-treasure.js?v=chest-reveal1";
 import {pirateHatThumb} from "./models/guest/pirate-treasure-hat-art.js?v=1";
-import {fantasylandBounds,snowWhiteBuilding,snowWhiteEntrance,snowWhiteReturn,nearSnowWhiteEntrance,fantasylandBlocks,fantasylandCameraRadius,castlePassageCameraRadius,fantasylandBuildings,fantasylandBeds,fantasylandGardenBeds,fantasylandBenches,fantasylandCarousel} from "./models/fantasyland/layout.js?v=boutique-paris-0050";
+import {fantasylandBounds,snowWhiteBuilding,snowWhiteEntrance,snowWhiteReturn,nearSnowWhiteEntrance,fantasylandBlocks,fantasylandCameraRadius,castlePassageCameraRadius,fantasylandBuildings,fantasylandBeds,fantasylandGardenBeds,fantasylandBenches,fantasylandCarousel} from "./models/fantasyland/layout.js?v=garden-rail-combined1";
 import {createSnowWhiteRideAsync} from "./models/snow-white/ride.js?v=overnight5";
-import {buildCastlePlaza} from "./models/castle/plaza.js?v=arrival-hotel-0051";
-import {castleApproachBlocks,castlePlazaBeds,castlePlazaBenches,castleBridge} from "./models/castle/plaza-layout.js?v=arrival-hotel-0051";
-import {buildLandscapeGround,buildLandscapeBelts,landscapeCameraRadius} from "./models/park-landscape/landscape.js?v=visualrefresh2";
+import {castleFutureApproaches,castleFutureApproachContains,castleFutureApproachBounds,castleFutureApproachCameraRadius} from "./models/castle/future-approaches.js?v=castle-north1";
+import {buildCastlePlaza} from "./models/castle/plaza.js?v=castle-north1";
+import {castleApproachBlocks,castlePlazaBeds,castlePlazaBenches,castleBridge} from "./models/castle/plaza-layout.js?v=castle-garden-rail-0055";
+import {buildLandscapeGround,buildLandscapeBelts,landscapeCameraRadius} from "./models/park-landscape/landscape.js?v=castle-north1";
 import {buildPerimeter,atBoundary} from "./perimeter.js?v=arrival-hotel-0051";
 import {villageStreet,villageBuildings,villageBenches,villageBlocks,villageCameraRadius} from "./models/disney-village/layout.js?v=2";
 import { resortBackdrop } from "./resort.js?v=arrival-hotel-0051";
 import { lanterns } from "./daylight.js?v=2";
 import { daylightSky } from "./park-sky.js?v=1";
 import { buildGardens } from "./gardens.js?v=park04";
-import {hubBenches,promenadeBenches,gardenFootprints,gardenFixtures,promenadeBoxes,promenadeCircles,boxBlocks,circleBlocks,nearestSeat,seatPosition,standPosition,worldPoint} from "./park-collision.js?v=caseysterrace1";
+import {hubBenches,promenadeBenches,gardenFootprints,gardenFixtures,promenadeBoxes,promenadeCircles,promenadeLampLayout,boxBlocks,circleBlocks,nearestSeat,seatPosition,standPosition,worldPoint} from "./park-collision.js?v=station-immersion2";
 import {buildFantasiaGardens} from "./models/fantasia-gardens/gardens.js?v=staged2";
 import {pond,floral,hotelApron,gardenApproachPaths,sideGalleryPaths,sideBeds,parterres,streamGardens,viewGazebos,hotel,admissionPosts,admissionLanes,gateLeafBlocks,station,stationBlocks,stationPlaza,stationPlazaEdge,stationPlazaPlanters,stationPlazaBlocks,gardenBlocks,admissionBlocks,atAdmission,gardenCameraRadius} from "./models/fantasia-gardens/layout.js?v=arrival2";
 import {buildAdmission} from "./models/admission/admission.js?v=arrival2";
 import {planAdmissionApproach,createPassScan,scanDuration,accessibleScanDuration} from "./models/admission/pass-scan.js?v=1";
-import {buildRailwayDetail} from "./models/admission/railway-detail.js?v=railroad1";
-import {activeRailroadStation,nearRailroadStation,railroadPavilionBlocks,railroadCameraRadius} from "./models/railroad/routes.js?v=1";
-import {createRailroadJourney} from "./models/railroad/journey.js?v=1";
-import {createRailroadRide} from "./models/railroad/ride-scene.js?v=1";
-import {buildFantasylandRailroadStation} from "./models/railroad/stations.js?v=1";
-import {createRailroadUI} from "./ui/railroad.js?v=1";
+import {buildRailwayDetail} from "./models/admission/railway-detail.js?v=station-immersion1";
+import {activeRailroadStation,nearRailroadStation,railroadPavilionBlocks,railroadCameraRadius} from "./models/railroad/routes.js?v=station-immersion1";
+import {railroadStationBlocks,railroadStepBlocked,railroadFloorY,railroadPlatformLevel,railroadCameraActive,platformStation} from "./models/railroad/station-layout.js?v=station-immersion1";
+import {createRailroadJourney} from "./models/railroad/journey.js?v=station-immersion1";
+import {createRailroadRide} from "./models/railroad/ride-scene.js?v=station-immersion1";
+import {buildFantasylandRailroadStation} from "./models/railroad/stations.js?v=station-immersion1";
+import {createRailroadUI} from "./ui/railroad.js?v=station-immersion1";
 import {createFrontStaticLifecycle} from "./models/railroad/front-static-runtime.js?v=1";
-import {buildTownSquare} from "./models/town-square/town-square.js?v=arrival2";
+import {buildTownSquare} from "./models/town-square/town-square.js?v=station-immersion2";
 import {buildTownSquareStreetscape,prepareTownSquareStreetscapeShared,townSquareStreetscapeBlocks,storybookStore,transportationCompany} from "./models/town-square/streetscape.js?v=railroad-shared1";
 import {buildStorybookRoom} from "./models/storybook/room.js?v=2";
 import {storyRoom,storySpawn,storyBookseller,storyBlocks,storyCameraRadius,drawStoryMap} from "./models/storybook/layout.js?v=price50";
@@ -92,20 +94,20 @@ import {SHOP_FOLLOW,enterShopFollow,updateShopFollow,leaveShopFollow} from "./mo
 import {fortunePin,claimGuestFortune,fortuneCopy} from "./models/emporium/fortune.js?v=1";
 
 const nearStoryEntry=(x,z)=>Math.abs(x-storybookStore.entry.x)<1.7&&Math.abs(z-storybookStore.entry.z)<1.9;
-import {townSquare,bandstand,flagGarden,cityHall,hallApproach,townSquareBlocks} from "./models/town-square/layout.js?v=arrival2";
+import {townSquare,bandstand,flagGarden,cityHall,hallApproach,townSquareBlocks} from "./models/town-square/layout.js?v=station-immersion2";
 import {buildHotel,prepareHotel} from "./models/fantasia-hotel/hotel.js?v=arrival-hotel-0051";
 import {buildHotelLobby,buildLobbyEntrance} from "./models/hotel-lobby/lobby.js?v=staged2";
 import {room as lobbyRoom,roomSpawn,lobbyReturn,lobbyEntry,lobbyBlocks,lobbyEntryBlocks,nearLobbyEntry,nearLobbyExit,indoorCameraRadius,drawLobbyMap} from "./models/hotel-lobby/layout.js?v=map2";
 import { finishEsplanade } from "./esplanade-materials.js?v=iosfront1";
 import {getLanyardVisible,setLanyardVisible} from "./models/guest/rigged/actor.js?v=1";
-import {createExplorer,prepareClassic} from "./avatar.js?v=arrival-hotel-0051";
-import {parkNews,recentParkNews,phoebeReleaseDialogue} from "./models/esplanade/park-news.js?v=arcade-edge-0054";
-import {pavilionClock,newsPoster,standards} from "./models/esplanade/details.js?v=arcade-edge-0054";
+import {createExplorer,prepareClassic} from "./avatar.js?v=lanyard-utility1";
+import {parkNews,recentParkNews,phoebeReleaseDialogue} from "./models/esplanade/park-news.js?v=approved-0055";
+import {pavilionClock,newsPoster,standards} from "./models/esplanade/details.js?v=approved-0055";
 import {amongFlowers} from "./models/esplanade/court.js";
 import {buildAdvertisingBoards,advertisingBlocks,advertisingCameraRadius} from "./models/esplanade/advertising.js?v=roof-portals1";
 import {buildFountain,fountainRadius} from "./models/esplanade/fontaine.js?v=arrival-hotel-0051";
 import {buildPinCart,cart} from "./models/pin-cart/cart.js?v=arrival-hotel-0051";
-import {buildParkGuides,updateParkGuides} from "./models/park-guides/guides.js?v=railroad1";
+import {buildParkGuides,updateParkGuides} from "./models/park-guides/guides.js?v=station-immersion1";
 import {phoebeCartoonLook,applyCartoonPhoebe} from "./models/park-guides/cartoon-wardrobe.js?v=vintage1";
 import {createPhoebeWand} from "./models/park-guides/phoebe-wand.js?v=2";
 import {makeDetailTextures} from "./models/main-street/surface-detail.js?v=1";
@@ -121,33 +123,35 @@ import {terraceBounds,terraceTables,terraceSeats,terraceBlocks,peerAtTerraceSeat
 import {caseysRoom,caseysSpawn,caseysReturn,caseysExitGoals,caseysWalkBounds,nearCaseysEntry,nearCaseysExit,facingCaseysExit,caseysBlocks,caseysCameraRadius,drawCaseysMap} from "./models/caseys/layout.js?v=photoref1";
 import {renderCaseysMenu,purchaseGuestHotDog,createCaseysEating} from "./models/caseys/food.js?v=pinbook1";
 import {caseysPin,caseysAttendant,purchaseCaseysPin} from "./models/caseys/attendant.js?v=caseysfood1";
-import {createWorldMusic,inMusicArea} from "./audio/room-music.js?v=fantasytheme1";
+import {createWorldMusic,inMusicArea} from "./audio/room-music.js?v=station-immersion1";
 import {onlineConfig} from "./online/config.js?v=social-profile1";
-import {createAccountController} from "./online/account.js?v=treasure-hunt1";
+import {createAccountController} from "./online/account.js?v=lanyard-utility1";
 import {settleRideReceipt} from "./online/ride-reward-client.js?v=1";
 import {localGuestPreviewAllowed,canEnterPark,entryGateView} from "./online/entry-gate.js?v=1";
-import {createSocialPresence,socialZone} from "./online/social-presence.js?v=arrival-hotel-0051";
+import {createSocialPresence,socialZone} from "./online/social-presence.js?v=approved-0055";
 import {buildHiddenMickeyMarkers} from "./models/hidden-mickey/markers.js?v=1";
 import {createHiddenMickeyPractice} from "./models/hidden-mickey/protocol.js?v=1";
 import {createHiddenMickeyCamera} from "./ui/hidden-mickey-camera.js?v=1";
-import {roomForWorld,socialGroundY} from "./online/social-rooms.js?v=roof-portals1";
-import {createPeerAvatar,normalizePeerAppearance} from "./online/peer-avatar.js?v=arrival-hotel-0051";
+import {roomForWorld,socialGroundY} from "./online/social-rooms.js?v=station-immersion1";
+import {createPeerAvatar,normalizePeerAppearance} from "./online/peer-avatar.js?v=lanyard-utility1";
 import {createFireworksPortraitCache} from "./models/fireworks/portrait-cache-v6.js?v=remixed-0036";
-import {createSocialUI} from "./online/social-ui.js?v=outfit-knight-0049";
-import {fetchPublicCharacter} from "./online/public-profile.js?v=arrival-hotel-0051";
-import {createCharacterProfile} from "./ui/character-profile.js?v=outfit-knight-0049";
+import {createSocialUI} from "./online/social-ui.js?v=lanyard-utility1";
+import {fetchPublicCharacter} from "./online/public-profile.js?v=lanyard-utility1";
+import {createCharacterProfile} from "./ui/character-profile.js?v=lanyard-utility1";
 import {FACE_PRESET_IDS,FACE_PRESET_LABELS,normalizeFacePreset} from "./models/guest/face-presets.js?v=1";
 import {createFacePresetPicker} from "./ui/face-preset-picker.js?v=1";
 import {renderShopCatalogue} from "./ui/emporium-shop.js?v=outfit-knight-0049";
 import {catalogueFor,shopForGuide,outdoorShopPoints,defaultShopTab} from "./ui/shop-catalogue.js?v=outfit-knight-0049";
 import {activePinIds,isRetiredPin} from "./models/pins/buyable-collection.js?v=pin-retirement1";
 import {pinById,pinArtwork} from "./models/pins/catalogue.js?v=outfit-knight-0049";
-import {createPinbook} from "./ui/pinbook.js?v=outfit-knight-0049";
-import {normalizeProfile,applyAccountEconomy,createOperationQueue} from "./online/progress.js?v=favpins1";
+import {createLanyardEditor} from "./ui/lanyard-editor.js?v=1";
+import {normalizeLanyard,tradeOfferPin} from "./models/pins/lanyard-selection.js?v=1";
+import {createPinbook} from "./ui/pinbook.js?v=lanyard-utility1";
+import {normalizeProfile,applyAccountEconomy,createOperationQueue} from "./online/progress.js?v=lanyard-utility1";
 import {createMeetGreets,greetingIds} from "./models/meet-greets/meet-greets.js?v=neckseams1";
 import {meetHandlers,meetQueues} from "./models/meet-greets/queues.js?v=parismeets1";
 import {gazebo as meetGazebo} from "./models/meet-greets/encounter-layout.js?v=parismeets1";
-import {guideLayout,guideBlocks,nearestGuide,guideDirections,guideInRange} from "./models/park-guides/layout.js?v=railroad1";
+import {guideLayout,guideBlocks,nearestGuide,guideDirections,guideInRange} from "./models/park-guides/layout.js?v=station-immersion1";
 
 const newShopDefinitions={
   disneyCo:{name:"Disney & Co.",nearEntry:nearDisneyCoEntry,nearExit:nearDisneyCoExit,spawn:disneyCoSpawn,returnPoint:disneyCoReturn,blocks:disneyCoBlocks,map:drawDisneyCoMap,rootName:"disney-co-room",build:buildDisneyCoRoom},
@@ -274,7 +278,7 @@ const ui = {
   panelContent: document.getElementById("panel-content"),
   toast: document.getElementById("toast")
 };
-const state = { mapZoom:1,mapPan:null, coins: 250, fireworksPlayed:false,fireworksBest:0,fireworksProgress:normalizeProgress(),esmeraldaVisitAt:null, discoveries: new Set(), meetGreetings: new Set(), pins: [], displayedPins: [], favoritePins: [], activePin: null, inventoryItems: [], purchased: false, ownedItems: [], activeShop: "emporium", nearStore: null, near: null, toastTimer: 0, moveX: 0, moveZ: 0, running: false, gateOpened: false, avatar: { face:"oval",eyes:"hazel",starter:null,name: "Park Guest", gender:"male", skin: "#f1c7a5", hair: "#503a32", outfit: "#385b78", trousers: "#303b4a", hairStyle: "classic", outfitStyle:"varsity", hat:"none", glasses:"none", beard:"none", bottoms:"jeans", shoes:"trainers" } };
+const state = { mapZoom:1,mapPan:null, coins: 250, fireworksPlayed:false,fireworksBest:0,fireworksProgress:normalizeProgress(),esmeraldaVisitAt:null, discoveries: new Set(), meetGreetings: new Set(), pins: [], displayedPins: [], favoritePins: [], tradeOfferPins: [], activePin: null, inventoryItems: [], purchased: false, ownedItems: [], activeShop: "emporium", nearStore: null, near: null, toastTimer: 0, moveX: 0, moveZ: 0, running: false, gateOpened: false, avatar: { face:"oval",eyes:"hazel",starter:null,name: "Park Guest", gender:"male", skin: "#f1c7a5", hair: "#503a32", outfit: "#385b78", trousers: "#303b4a", hairStyle: "classic", outfitStyle:"varsity", hat:"none", glasses:"none", beard:"none", bottoms:"jeans", shoes:"trainers" } };
 
 const hairStyles=["classic","long","bun","spiky","curly","crop","bob","ponytail","side part","twin buns","curly bob","long curls"];
 const appearance={
@@ -583,7 +587,7 @@ function createDetailedAvatar(scene,player,staffLook=null){
   }
   try{
     if(staffLook)return createExplorer(scene,player,staffLook,true,studio);
-    const parts=createExplorer(scene,player,state.avatar,false,studio,{lanyard:true,lanyardVisible:getLanyardVisible()});
+    const parts=createExplorer(scene,player,state.avatar,false,studio,{lanyard:true,lanyardVisible:getLanyardVisible(),favoritePins:getFavorites()});
     return anatomicalFactory?anatomicalFactory(scene,parts,state.avatar):parts;
   }catch(error){
     discard();
@@ -609,7 +613,7 @@ function createDetailedAvatar(scene,player,staffLook=null){
         delete document.documentElement.dataset.guestModel;
         anatomicalFactory=studio=null;
       }
-      try{return createExplorer(scene,player,state.avatar,false,null,{lanyard:true,lanyardVisible:getLanyardVisible()});}
+      try{return createExplorer(scene,player,state.avatar,false,null,{lanyard:true,lanyardVisible:getLanyardVisible(),favoritePins:getFavorites()});}
       catch(normalError){discard();console.error("Normal avatar restoration failed:",normalError);}
     }
     console.error("Avatar construction failed; switching to a clean fallback:",error);
@@ -1103,7 +1107,7 @@ for(const side of [-1,1]){
     try{castleGroundFloor=buildCastleGroundFloor(scene,shadows);if(!castleGroundFloor)throw Error("Castle ground floor unavailable");fantasyland=true;benches.push(...fantasylandBenches);}
     catch(error){fantasyland=null;castleGroundFloor?.dispose(false,true);scene.getTransformNodeByName("castle-ground-floor")?.dispose(false,true);castleGroundFloor=null;parisCastle.dispose(false,true);parisCastle=buildParisCastle(scene,shadows,{tourReady:true});console.warn("Fantasyland temporarily closed",error);}
   }catch(error){parisCastle?.dispose(false,true);castlePlaza?.dispose(false,true);scene.getTransformNodeByName("paris-sleeping-beauty-castle")?.dispose(false,true);scene.getTransformNodeByName("paris-central-plaza")?.dispose(false,true);parisCastle=null;castlePlaza=null;console.warn("Paris castle fallback",error);}
-  if(admission)try{frontStatic.add("railway",()=>buildRailwayDetail(scene,shadows,{boarding:!!fantasyland}));}catch(error){console.warn("Railroad detail fallback",error);}
+  if(admission)try{frontStatic.add("railway",()=>buildRailwayDetail(scene,shadows,{boarding:!!fantasyland,compact:compact||safeGraphics(),makeAvatar:(sc,node,look)=>createExplorer(sc,node,look,true,studio,{lanyard:false}),onTalk:()=>openRailroad()}));}catch(error){console.warn("Railroad detail fallback",error);}
   if(fantasyland)try{boutiqueEntrance=buildBoutiqueEntrance(scene,shadows);}catch(error){scene.getTransformNodeByName("castle-boutique-entrance")?.dispose();console.warn("Castle boutique entrance unavailable",error);}
   // These two temporary attractions now belong to the upstairs castle,
   // not to the rear/Fantasyland streaming lifecycle.
@@ -1122,7 +1126,7 @@ for(const side of [-1,1]){
         {label:"the Small World promenade",build:rear=>{district=buildSmallWorldDistrict(scene,zoneShadows,{reducedMotion:reduced,...profile});if(!district)throw Error("Small World scenery unavailable");district.parent=rear;smallWorldRoom.root=district;}},
         {label:"Small World Imports",build:()=>{const ext=buildImportsExterior(scene,{lowMemory});ext.parent=district;}},
         {label:"Sir Mickey’s Boutique",build:rear=>{buildSirMickeysExterior(scene,rear,profile);}},
-        {label:"Fantasyland Railroad station",build:rear=>{fantasylandRoom.railroadStation=buildFantasylandRailroadStation(scene,rear,{compact:profile.compact});}},
+        {label:"Fantasyland Railroad station",build:rear=>{fantasylandRoom.railroadStation=buildFantasylandRailroadStation(scene,rear,{compact:profile.compact,makeAvatar:(sc,node,look)=>createExplorer(sc,node,look,true,studio,{lanyard:false}),onTalk:()=>openRailroad()});}},
         {label:"courtyard details",build:rear=>{buildHiddenMickeyMarkers(scene,"rear",{parent:rear,player});}}
       ];
     }};
@@ -1167,7 +1171,7 @@ for(const side of [-1,1]){
     const t=BABYLON.MeshBuilder.CreateCylinder("tree-trunk",{height:3,diameter:.55},scene);t.position.set(side*(19+Math.sin(i)*2),1.5,z);t.material=trunk;
     const crown=BABYLON.MeshBuilder.CreateSphere("tree-crown",{diameter:4.3,segments:8},scene);crown.position.set(t.position.x,4,z);crown.material=leaves;
   }
-  for(let z=-8;z<65;z+=12){if(z===52||(admission&&z===40))continue;for(const x of [-12,12]){const pole=BABYLON.MeshBuilder.CreateCylinder("lamp-post",{height:4,diameter:.22},scene);pole.position.set(x,2,z);pole.material=lampMat;const bulb=BABYLON.MeshBuilder.CreateSphere("lamp",{diameter:.8,segments:9},scene);bulb.position.set(x,4.2,z);bulb.material=gold;}}
+  for(const {x,z} of promenadeLampLayout){if(admission&&z===40)continue;const pole=BABYLON.MeshBuilder.CreateCylinder("lamp-post",{height:4,diameter:.22},scene);pole.position.set(x,2,z);pole.material=lampMat;const bulb=BABYLON.MeshBuilder.CreateSphere("lamp",{diameter:.8,segments:9},scene);bulb.position.set(x,4.2,z);bulb.material=gold;}
   // 0.4 world dressing: benches, formal flower beds and richer park edges.
   const benchWood=mat(scene,"bench-wood","#76513b"), benchMetal=mat(scene,"bench-metal","#263746"), planterStone=mat(scene,"garden-planter-stone","#b7a88e"), flowerPink=mat(scene,"flower-pink","#d77d91"), flowerGold=mat(scene,"flower-gold","#e6bd61"), flowerWhite=mat(scene,"flower-white","#f3ead5");
   function parkBench(b){
@@ -1362,14 +1366,20 @@ try{world=await makeScene();}catch(error){sceneRecoveryError=error;console.error
 
 
 applySettings();
-let previewEngine=null,previewScene=null,previewParts=null;
+let previewEngine=null,previewScene=null,previewParts=null,lanyardEditor=null;
 function applyAvatarAppearance(){
   world.avatarParts.apply(state.avatar);
   if(previewParts)previewParts.apply(state.avatar);
+  syncFavoritePins();
+}
+function syncFavoritePins(){
+  world?.avatarParts?.setLanyardPins?.(getFavorites());
+  if(!publicCharacterProfile?.isOpen())previewParts?.setLanyardPins?.(getFavorites());
 }
 function initAvatarPreview(profileCanvas=null,remoteLook=null){
   const profileMode=!!profileCanvas;
-  const profileIsOpen=()=>remoteLook?publicCharacterProfile?.isOpen():characterProfile?.isOpen();
+  const lanyardMode=()=>!!lanyardEditor?.isOpen();
+  const profileIsOpen=()=>remoteLook?publicCharacterProfile?.isOpen():characterProfile?.isOpen()||lanyardMode();
   if(profileMode?!profileIsOpen():creator.classList.contains("hidden"))return;
   const canvas=profileCanvas||document.getElementById("creator-preview-canvas");
   if(!canvas||previewEngine||!BABYLON.Engine.isSupported())return;
@@ -1387,17 +1397,17 @@ function initAvatarPreview(profileCanvas=null,remoteLook=null){
     const root=new BABYLON.TransformNode("preview-avatar-root",previewScene);
     if(remoteLook){
       // Reuse the exact public peer renderer; never apply or modify local avatar state.
-      const rig=createPeerAvatar(previewScene,remoteLook,null,{studio,highDetail:true});
+      const rig=createPeerAvatar(previewScene,remoteLook,null,{studio,highDetail:true,favoritePins:publicCharacterProfileData?.favoritePins||[]});
       rig.root.parent=root;
       previewParts={apply:()=>{},updatePose:dt=>rig.step(dt,false,false),disposeRemote:()=>rig.dispose()};
-    }else previewParts=createDetailedAvatar(previewScene,root);
+    }else{previewParts=createDetailedAvatar(previewScene,root);if(lanyardMode())previewParts.setLanyard?.(true);}
     const camera=new BABYLON.ArcRotateCamera("preview-camera",Math.PI/2+(studio?.32:.21),1.46,5.9,new BABYLON.Vector3(0,1.53,0),previewScene);
     camera.fov=.65;camera.lowerRadiusLimit=studio?1.12:1.6;camera.upperRadiusLimit=profileMode?15:8;camera.lowerBetaLimit=.8;camera.upperBetaLimit=1.75;camera.wheelPrecision=70;camera.panningSensibility=0;camera.attachControl(canvas,true);previewScene.activeCamera=camera;
     if(prefs.shadows&&!safeGraphics()){
       const shadows=new BABYLON.ShadowGenerator(512,key);shadows.useBlurExponentialShadowMap=true;shadows.blurKernel=12;
       root.getChildMeshes().filter(m=>m.getTotalVertices()>100).forEach(m=>shadows.addShadowCaster(m));
     }
-    previewEngine.resize();if(profileMode){const tall=hasTallWearableHat((remoteLook||state.avatar).hat);camera.setTarget(new BABYLON.Vector3(0,tall?1.68:1.55,0));camera.radius=Math.max(tall?6.12:5.6,(tall?2.35:2.15)/Math.max(.38,previewEngine.getAspectRatio(camera)));camera.alpha=Math.PI/2+.16;}else focusPreview(framingFace);
+    previewEngine.resize();if(profileMode){const tall=hasTallWearableHat((remoteLook||state.avatar).hat);camera.setTarget(new BABYLON.Vector3(0,tall?1.68:1.55,0));camera.radius=Math.max(tall?6.12:5.6,(tall?2.35:2.15)/Math.max(.38,previewEngine.getAspectRatio(camera)));camera.alpha=Math.PI/2+.16;if(lanyardMode()){camera.setTarget(new BABYLON.Vector3(0,2.18,0));camera.radius=Math.max(2.65,1.3/Math.max(.38,previewEngine.getAspectRatio(camera)));camera.alpha=Math.PI/2+.05;camera.beta=1.52;}}else focusPreview(framingFace);
     let jumpClock=0;
     previewEngine.runRenderLoop(()=>{
       if(!previewScene||(profileMode?!profileIsOpen():creator.classList.contains("hidden")))return;
@@ -1423,7 +1433,7 @@ function disposeAvatarPreview(){
   if(!engineToClose)return;
   try{
     engineToClose.stopRenderLoop();
-    partsToClose?.disposeRemote?.();
+    partsToClose?.disposeLanyardPins?.();partsToClose?.disposeRemote?.();
     sceneToClose?.dispose();
   }catch(error){console.warn("Preview scene cleanup failed",error);}
   try{engineToClose.dispose();}
@@ -1431,10 +1441,10 @@ function disposeAvatarPreview(){
 }
 window.addEventListener("resize",()=>{
   if(!previewEngine)return;
-  const fullProfile=characterProfile?.isOpen()||publicCharacterProfile?.isOpen();
+  const fullProfile=characterProfile?.isOpen()||publicCharacterProfile?.isOpen()||lanyardEditor?.isOpen();
   previewEngine.setHardwareScalingLevel(1/(fullProfile?Math.max(.85,renderScale()):renderScale()));
   previewEngine.resize();
-  if(fullProfile){const c=previewScene?.activeCamera,look=publicCharacterProfile?.isOpen()?publicCharacterProfileData?.avatar:state.avatar,tall=hasTallWearableHat(look?.hat);if(c){c.setTarget(new BABYLON.Vector3(0,tall?1.68:1.55,0));c.radius=Math.max(tall?6.12:5.6,(tall?2.35:2.15)/Math.max(.38,previewEngine.getAspectRatio(c)));}}else if(studio&&!framingFace)focusPreview(false);
+  if(lanyardEditor?.isOpen()){const c=previewScene?.activeCamera;if(c){c.setTarget(new BABYLON.Vector3(0,2.18,0));c.radius=Math.max(2.65,1.3/Math.max(.38,previewEngine.getAspectRatio(c)));}}else if(fullProfile){const c=previewScene?.activeCamera,look=publicCharacterProfile?.isOpen()?publicCharacterProfileData?.avatar:state.avatar,tall=hasTallWearableHat(look?.hat);if(c){c.setTarget(new BABYLON.Vector3(0,tall?1.68:1.55,0));c.radius=Math.max(tall?6.12:5.6,(tall?2.35:2.15)/Math.max(.38,previewEngine.getAspectRatio(c)));}}else if(studio&&!framingFace)focusPreview(false);
 });
 try{const progress=JSON.parse(readSave("vk-progress")||"null");if(progress){if(Number.isFinite(progress.coins))state.coins=Math.max(0,progress.coins);if(Array.isArray(progress.ownedItems))state.ownedItems=progress.ownedItems.filter(x=>typeof x==="string");state.meetGreetings=greetingIds(progress.meetGreetings);if(Number.isInteger(progress.fireworksBest)&&progress.fireworksBest>=0&&progress.fireworksBest<=36000)state.fireworksBest=progress.fireworksBest;state.fireworksPlayed=progress.fireworksPlayed===true;state.fireworksProgress=normalizeProgress({...progress.fireworksProgress,best:state.fireworksBest,hasPlayed:state.fireworksPlayed});if(Number.isFinite(progress.esmeraldaVisitAt)&&progress.esmeraldaVisitAt>0)state.esmeraldaVisitAt=progress.esmeraldaVisitAt;if(Array.isArray(progress.discoveries))progress.discoveries.forEach(x=>{if(["castle","emporium"].includes(x))state.discoveries.add(x);});ui.coins.textContent=state.coins;updateQuest();}}catch(_){}
 // An explicitly empty lanyard is a valid saved choice, not an old save.
@@ -1448,6 +1458,7 @@ try{
       : state.pins.slice(0,3);
     if(state.displayedPins.includes(inv.activePin))state.activePin=inv.activePin;
     if(Array.isArray(inv.favoritePins)){hasSavedFavorites=true;state.favoritePins=[...new Set(inv.favoritePins.filter(id=>state.pins.includes(id)))].slice(0,5);}
+    state.tradeOfferPins=normalizeLanyard(inv.tradeOfferPins,"offers",state.pins);
     if(Array.isArray(inv.items))state.inventoryItems=inv.items;
   }
 }catch(_){}
@@ -1486,6 +1497,7 @@ function acceptProfile(raw,{avatar=false}={}){
       el("creator-name").value=state.avatar.name;
       applyAvatarAppearance();
     }
+    syncFavoritePins();lanyardEditor?.update();
     ui.coins.textContent=state.coins;updateQuest();
     if(characterProfile?.isOpen())characterProfile.update(characterProfileData());
   }
@@ -1519,7 +1531,7 @@ function startOnlineWorld(){
   try{
     if(!socialUI)socialUI=createSocialUI({host:el("game-shell"),
       tradeAction:(op,request)=>multiplayer?.tradeAction(op,request)??Promise.resolve({status:"unavailable"}),
-      getPins:()=>state.pins,
+      getPins:()=>getTradeOffers(),
       sendChat:text=>multiplayer?.sendChat(text)??Promise.resolve({status:"unavailable"}),
       friendAction:(id,action)=>multiplayer?.friendAction(id,action)??Promise.resolve({status:"unavailable"}),
       reportMessage:id=>multiplayer?.reportMessage(id)??Promise.resolve({status:"unavailable"}),
@@ -1534,7 +1546,7 @@ function startOnlineWorld(){
     });
     socialUI.setEnabled(true);socialUI.setConnection({state:"connecting",zone:null});
     let profileRefresh=false;
-    multiplayer=createSocialPresence({client:account.client,user:account.session.user,world,roomSync:true,
+    multiplayer=createSocialPresence({client:account.client,user:account.session.user,world,roomSync:true,peerFavorites:true,
       rigFactory:(scene,look,onPick,detail)=>createPeerAvatar(scene,look,onPick,{...detail,studio}),
       onStatus:status=>{const st=status?.state;accountStatus=st==="online"?"Online":st==="indoors"?"Online · indoors":st==="unavailable"?"Social features unavailable":st==="offline"?"Online · disconnected":"Connecting…";socialUI?.setConnection(status);displayAccountStatus();},
       onData:data=>{
@@ -2106,6 +2118,7 @@ function talkToParkGuide(guide=nearbyParkGuide()){
 }
 function insideHubObstacle(x,z){
   if(world.fantasylandRoom?.railroadStation&&railroadPavilionBlocks(x,z))return true;
+  if(world.admission&&world.fantasyland&&!world.fantasylandRoom?.railroadStation&&railroadStationBlocks("main-street",x,z))return true;
   if(world.advertising&&advertisingBlocks(x,z))return true;
   if(meetGreets?.blocks(x,z))return true;
   // The outer stone basin is seven units in radius. Leave a small body margin.
@@ -2123,7 +2136,7 @@ function insideHubObstacle(x,z){
   if(world.arcades&&arcadeBlocks(x,z))return true;
   if(world.caseysTerrace&&terraceBlocks(x,z))return true;
   if(world.castlePlaza&&castleApproachBlocks(x,z,.34,!!world.fantasyland))return true;
-  if(world.fantasyland&&fantasylandBlocks(x,z))return true;
+  if(world.fantasyland&&!(world.castlePlaza&&castleFutureApproachContains(x,z,.34))&&fantasylandBlocks(x,z))return true;
   if(world.mainStreet&&!world.castlePlaza&&boxBlocks({x:0,z:street.castleZ,halfW:14,halfD:7},x,z))return true;
   if(world.parkGuides&&guideBlocks(world.parkGuides,x,z))return true;
   if(world.admission&&(stationBlocks(x,z)||stationPlazaBlocks(x,z)||admissionLanes.some((lane,i)=>gateLeafBlocks(lane,x,z,world.admission.gates[i].rotation.y))))return true;
@@ -2154,7 +2167,7 @@ function blocksWalking(x,z){
   if(world.emporium?.inside)return emporiumBlocks(x,z)||guideBlocks((world.parkGuides||[]).filter(g=>g.emporium),x,z);
   if(world.boutique?.inside)return boutiqueBlocks(x,z)||guideBlocks((world.parkGuides||[]).filter(g=>g.boutique),x,z);
   for(const [id,def] of Object.entries(newShopDefinitions))if(world[id]?.inside)return def.blocks(x,z)||guideBlocks((world.parkGuides||[]).filter(g=>g[id]),x,z);
-  return (!state.gateOpened&&z<(world.admission?hotel.admissionZ+.5:47.5))||atBoundary(x,z,!!world.village)||(world.mainStreet&&parkBoundaryBlocks(x,z,.34,!!world.fantasyland))||insideHubObstacle(x,z);
+  return (!state.gateOpened&&z<(world.admission?hotel.admissionZ+.5:47.5))||atBoundary(x,z,!!world.village)||(world.mainStreet&&parkBoundaryBlocks(x,z,.34,!!world.fantasyland,!!world.castlePlaza))||insideHubObstacle(x,z);
 }
 function nearbySeat(){
   if(indoorRoom())return null;
@@ -2631,7 +2644,7 @@ function discover(id,label){
 }
 function saveAvatar(){if(onlineMode)return onlineSaveLook();try{localStorage.setItem(saveKey("vk-avatar"),JSON.stringify({...originalDetails,...state.avatar}));return true;}catch(_){return false;}}
 function saveProgress(){if(onlineMode)return;try{localStorage.setItem(saveKey("vk-progress"),JSON.stringify({coins:state.coins,ownedItems:state.ownedItems,discoveries:[...state.discoveries],meetGreetings:[...state.meetGreetings],esmeraldaVisitAt:state.esmeraldaVisitAt,fireworksBest:state.fireworksBest,fireworksPlayed:state.fireworksPlayed,fireworksProgress:state.fireworksProgress}));}catch(_){}saveInventory();}
-function saveInventory(){if(onlineMode){onlineSaveLanyard();return;}try{localStorage.setItem(saveKey("vk-inventory"),JSON.stringify({pins:state.pins,displayedPins:state.displayedPins,favoritePins:state.favoritePins,activePin:state.activePin,items:state.inventoryItems}));}catch(_){}}
+function saveInventory(){if(onlineMode){onlineSaveLanyard();return;}try{localStorage.setItem(saveKey("vk-inventory"),JSON.stringify({pins:state.pins,displayedPins:state.displayedPins,favoritePins:state.favoritePins,tradeOfferPins:state.tradeOfferPins,activePin:state.activePin,items:state.inventoryItems}));}catch(_){}}
 
 // Illustrated park-facing plan, with a moving local minimap and a fit/zoom/pan overview.
 function drawZoneMap(canvas,zoom=1,mini=false){
@@ -2685,11 +2698,17 @@ function drawZoneMap(canvas,zoom=1,mini=false){
    line([[-8,hotel.admissionZ],[0,hotel.admissionZ],[8,hotel.admissionZ]],"#e4c77e",2);label(mini?"HOTEL":"DISNEYLAND HOTEL",0,52,10,"#f5d88f",4);if(world.lobby){dot(lobbyEntry.x,lobbyEntry.z,1.2,"#e2b96b");if(!mini)label("HOTEL LOBBY",lobbyEntry.x,59.2,8,"#f5d88f");}label(mini?"GATES":"PARK ADMISSION",0,45,8,"#f5d88f",3);
    block(0,world.mainStreet?29:0,22,world.mainStreet?34:92,"#c4b69a","#e1d4bb");line([[-11,39],[-11,22],[-11,5]],"#dfd0b1",1.2);line([[11,39],[11,22],[11,5]],"#dfd0b1",1.2);if(!world.mainStreet)label("MAIN STREET U.S.A.",0,4,13);if(world.admission){ctx.beginPath();for(const [i,b] of [...stationPlazaEdge.map(e=>[-e.w,e.z]),...stationPlazaEdge.slice().reverse().map(e=>[e.w,e.z])].entries()){if(i===0)ctx.moveTo(sx(b[0]),sy(b[1]));else ctx.lineTo(sx(b[0]),sy(b[1]));}ctx.closePath();ctx.fillStyle="#c7ac92";ctx.fill();ctx.strokeStyle="#e5d1b4";ctx.stroke();for(const b of stationPlazaPlanters){ctx.beginPath();ctx.ellipse(sx(b.x),sy(b.z),b.rx*scale,b.rz*scale,0,0,Math.PI*2);ctx.fillStyle="#66835a";ctx.fill();}if(!mini)label("STATION PLAZA",0,(stationPlaza.z0+stationPlaza.z1)/2,8,"#fff1d5",2);}
    if(world.town){block(townSquare.x,townSquare.z,townSquare.halfW*2,townSquare.halfD*2,"#bd9079");block(hallApproach.x,hallApproach.z,hallApproach.halfW*2,hallApproach.halfD*2,"#bd9079");dot(bandstand.x,bandstand.z,bandstand.r,"#477b69");dot(flagGarden.x,flagGarden.z,flagGarden.rx,"#68935d");block(cityHall.x,cityHall.z,cityHall.halfW*2,cityHall.halfD*2,"#a85e55");if(!mini)label("TOWN SQUARE",0,station.z-station.halfD-2.4,10,"#fff1d5",4);label("CITY HALL",cityHall.x,cityHall.z,9);}
-   if(world.admission){block(0,station.z,station.halfW*2,station.halfD*2,"#b4b6af","#e0cb9e");label(mini?"STATION":"MAIN STREET STATION",0,station.z,9,"#fff1d5",3);}
+   if(world.admission){block(0,station.z,station.halfW*2,station.halfD*2,"#b4b6af","#e0cb9e");label(mini?"STATION":"MAIN STREET STATION",0,station.z,9,"#fff1d5",3);if(world.fantasyland){const rail=platformStation("main-street");line([rail.groundEntry,rail.landingWest,rail.landingEast,rail.top,rail.board].filter(Boolean).map(q=>[q.x,q.z]),"#d9b86d",2.5);}}
    if(world.streetscape){for(const [b,name] of [[storybookStore,"STORYBOOK STORE"],[transportationCompany,"TRANSPORTATION CO."]]){if(!b)continue;block(b.x,b.z,b.halfW*2,b.halfD*2,"#a65d50");if(!mini&&scale>2)label(name,b.x,b.z,8);else if(mini&&b===storybookStore)label("BOOKSHOP",b.x,b.z,9);}dot(storybookStore.entry.x,storybookStore.entry.z,.9,"#d4b069");}
    if(world.mainStreet){
      block(0,(street.startZ+street.endZ)/2,26,street.startZ-street.endZ,"#bd9079","#dfd3ba");
      block(0,street.plazaZ,street.plazaHalfW*2,street.plazaHalfD*2,"#b7a88f");
+     if(world.castlePlaza)for(const branch of castleFutureApproaches){
+       const outline=castleFutureApproachBounds(branch);ctx.beginPath();outline.forEach(([x,z],i)=>i?ctx.lineTo(sx(x),sy(z)):ctx.moveTo(sx(x),sy(z)));ctx.closePath();ctx.fillStyle="#b7a88f";ctx.fill();ctx.strokeStyle="#6b856a";ctx.lineWidth=Math.max(.8,scale*.22);ctx.stroke();
+       const end=branch.rows.at(-1);line([[branch.side*end.inner,end.z],[branch.side*end.outer,end.z]],"#d7bf91",.65);
+       if(!mini)label(branch.side===1?"FRONTIERLAND · CLOSED":"DISCOVERYLAND · RESERVED",branch.side*(end.inner+end.outer)/2,end.z+1.75,8,"#fff1d5",3);
+     }
+
      for(const s of [-1,1]){block(s*23,17.5,21.5,11,"#b7a88f");block(s*21.5,-17,18,6,"#bd9079");}
      if(world.caseysTerrace){block(terraceBounds.x,terraceBounds.z,terraceBounds.halfW*2,terraceBounds.halfD*2,"#c8ae91","#e8cfa7");for(const t of terraceTables)block(t.x,t.z,1.48,1.48,"#587451");if(!mini)label("CASEY’S TERRACE",terraceBounds.x,terraceBounds.z,8,"#fff1d5",2);}
      for(const b of mainStreetBuildings){block(b.x,b.z,b.halfW*2,b.halfD*2,b.base||"#d7b987");if(mini&&b.id==="caseys")label("CASEY’S",b.x,b.z,10);if(mini&&b.id==="motors")label("MOTORS",b.x,b.z,10);if(!mini&&scale>3.4&&b.halfD>2){const short=b.name.split(" · ")[0].split(" – ")[0].replace("Fine China & Porcelains","");label(short.toUpperCase(),b.x,b.z,8,"#fff1d5");}}
@@ -2716,7 +2735,7 @@ function drawZoneMap(canvas,zoom=1,mini=false){
      for(const b of fantasylandBeds)dot(b.x,b.z,b.r,"#6d9965");for(const b of fantasylandGardenBeds)block(b.x,b.z,b.halfW*2,b.halfD*2,"#6c975b");
      block((smallWorldBounds.minX+smallWorldBounds.maxX)/2,(smallWorldBounds.minZ+smallWorldBounds.maxZ)/2,smallWorldBounds.maxX-smallWorldBounds.minX,smallWorldBounds.maxZ-smallWorldBounds.minZ,"#c2b79b");
      block(smallWorldFacade.x,smallWorldFacade.z,smallWorldFacade.halfW*2,smallWorldFacade.halfD*2,"#7ebacb");block(importsExterior.x,importsExterior.z,importsExterior.halfW*2,importsExterior.halfD*2,"#9bbdc2");block(sirMickeysExterior.x,sirMickeysExterior.z,sirMickeysExterior.halfW*2,sirMickeysExterior.halfD*2,"#b9927d");if(!mini)label("SIR MICKEY’S",sirMickeysExterior.x,sirMickeysExterior.z,9,"#fff4d8",4);
-     for(const b of smallWorldBeds)dot(b.x,b.z,b.rx,"#709c70");dot(smallWorldGlobe.x,smallWorldGlobe.z,smallWorldGlobe.r,"#629faa");
+     for(const b of smallWorldBeds)dot(b.x,b.z,b.rx,"#709c70");{const rail=platformStation("fantasyland"),r=rail.platform;block((r.minX+r.maxX)/2,(r.minZ+r.maxZ)/2,r.maxX-r.minX,r.maxZ-r.minZ,"#bd9e72");line([rail.groundEntry,rail.top,rail.board].map(q=>[q.x,q.z]),"#d9b86d",2);label("RAILROAD STATION",rail.train.x,rail.train.z,8,"#fff4d8",4);}dot(smallWorldGlobe.x,smallWorldGlobe.z,smallWorldGlobe.r,"#629faa");
      if(!mini){line([[0,-106],[smallWorldConnection.x,smallWorldConnection.z],[-45,smallWorldConnection.z]],"#ffe7a5",1.6);label("TO SMALL WORLD",-24,smallWorldConnection.z+2,9,"#fff4d8",4);label("SMALL WORLD",smallWorldFacade.x,smallWorldFacade.z,11,"#fff4d8",4);label("IMPORTS",importsExterior.x,importsExterior.z,8,"#fff4d8",4);}dot(fantasylandCarousel.x,fantasylandCarousel.z,fantasylandCarousel.r,"#b58c80");if(!mini)label("LANCELOT",fantasylandCarousel.x,fantasylandCarousel.z,7,"#e9ce97",4);
      line([[0,-69],[0,-91],[0,-102],[snowWhiteEntrance.x,-102]],"#f8db9b",3.4);
      dot(snowWhiteEntrance.x,snowWhiteEntrance.z,1,"#b85c6a");
@@ -2744,21 +2763,32 @@ function drawZoneMap(canvas,zoom=1,mini=false){
    }
 
 }
-function getFavorites(){return activePinIds(state.favoritePins);}
-let favoriteWritePending=false;
-async function onToggleFavorite(id){
- const fallback=status=>({status,favoritePins:getFavorites()});
- if(favoriteWritePending)return fallback("unavailable");
- if(isRetiredPin(id)||!state.pins.includes(id)||!pinById(id))return fallback("unowned");
- const next=getFavorites(),index=next.indexOf(id);
- if(index>=0)next.splice(index,1);else if(next.length>=5)return fallback("full");else next.push(id);
- favoriteWritePending=true;
+function getFavorites(){return normalizeLanyard(state.favoritePins,"favorites",state.pins);}
+function getTradeOffers(){return normalizeLanyard(state.tradeOfferPins,"offers",state.pins);}
+let lanyardWritePending=false;
+async function saveLanyardSelection(kind,ids){
+ const fallback=status=>({status,favoritePins:getFavorites(),tradeOfferPins:getTradeOffers()});
+ if(lanyardWritePending)return fallback("unavailable");
+ const next=normalizeLanyard(ids,kind,state.pins);
+ if(!["favorites","offers"].includes(kind)||JSON.stringify(ids)!==JSON.stringify(next))return fallback("invalid");
+ lanyardWritePending=true;
  try{
-  if(onlineMode){const result=await onlineCall(()=>account.saveFavoritePins(next));if(!result?.profile||!acceptProfile(result.profile))return fallback("unavailable");return fallback(result.status);}
-  state.favoritePins=next;saveInventory();if(characterProfile?.isOpen())characterProfile.update(characterProfileData());return fallback("saved");
- }catch(_){return fallback("unavailable");}finally{favoriteWritePending=false;}
+  if(onlineMode){
+   const result=await onlineCall(()=>kind==="favorites"?account.saveFavoritePins(next):account.saveTradeOfferPins(next));
+   if(!result?.profile||!acceptProfile(result.profile))return fallback("unavailable");
+   socialUI?.refreshInventory();return fallback(result.status);
+  }
+  if(kind==="favorites")state.favoritePins=next;else state.tradeOfferPins=next;
+  saveInventory();syncFavoritePins();if(characterProfile?.isOpen())characterProfile.update(characterProfileData());return fallback("saved");
+ }catch(_){return fallback("unavailable");}finally{lanyardWritePending=false;}
 }
-function characterProfileData(){return {avatar:{...state.avatar},coins:state.coins,displayedPins:activePinIds(state.displayedPins),favoritePins:getFavorites(),activePin:isRetiredPin(state.activePin)?null:state.activePin,items:owned(state),lanyardVisible:getLanyardVisible()};}
+async function onToggleFavorite(id){
+ const next=getFavorites(),index=next.indexOf(id),fallback=status=>({status,favoritePins:getFavorites()});
+ if(isRetiredPin(id)||!state.pins.includes(id)||!pinById(id))return fallback("unowned");
+ if(index>=0)next.splice(index,1);else if(next.length>=5)return fallback("full");else next.push(id);
+ return saveLanyardSelection("favorites",next);
+}
+function characterProfileData(){return {avatar:{...state.avatar},coins:state.coins,displayedPins:activePinIds(state.displayedPins),favoritePins:getFavorites(),tradeOfferPins:getTradeOffers(),activePin:isRetiredPin(state.activePin)?null:state.activePin,items:owned(state),lanyardVisible:getLanyardVisible()};}
 function openPublicCharacterProfile(profile){
   if(!socialUI?.isOpen()||!onlineMode||!profile?.avatar||previewEngine)return;
   releaseAllControls();jumpQueued=false;el("game-shell").classList.add("profile-open");
@@ -2769,7 +2799,7 @@ function openPublicCharacterProfile(profile){
     renderPin:id=>pinById(id)?pinArtwork(pinById(id),"small"):""
   });
   publicCharacterProfileData=profile;
-  publicCharacterProfile.open({avatar:profile.avatar,displayedPins:activePinIds(profile.displayedPins),favoritePins:activePinIds(profile.favoritePins)});
+  publicCharacterProfile.open({avatar:profile.avatar,displayedPins:activePinIds(profile.displayedPins),favoritePins:activePinIds(profile.favoritePins),tradeOfferPins:normalizeLanyard(profile.tradeOfferPins,"offers")});
 }
 let publicCharacterProfileData=null;
 function openCharacterProfile(){if(caseysChallengeActive())return;
@@ -2789,18 +2819,14 @@ function openCharacterProfile(){if(caseysChallengeActive())return;
 }
 const shopSelections=new Map();
 let pinbook=null;
-function togglePinbookLanyard(id){
- if(isRetiredPin(id)||!pinById(id)||!state.pins.includes(id))return false;
- // Retain all historical owned IDs. Reclaim only retired display slots when the player edits this selection.
- state.displayedPins=activePinIds(state.displayedPins);if(isRetiredPin(state.activePin))state.activePin=state.displayedPins[0]||null;
- if(state.displayedPins.includes(id)){
-  state.displayedPins=state.displayedPins.filter(x=>x!==id);
-  if(state.activePin===id)state.activePin=state.displayedPins[0]||null;
- }else{
-  if(state.displayedPins.length>=15){showToast("Your lanyard is full. Remove a pin first.");return false;}
-  state.displayedPins.push(id);if(!state.activePin)state.activePin=id;
- }
- saveInventory();return true;
+async function togglePinbookLanyard(id){
+ if(!tradeOfferPin(id)||!state.pins.includes(id))return false;
+ const next=getTradeOffers(),i=next.indexOf(id);
+ if(i>=0)next.splice(i,1);else if(next.length<15)next.push(id);
+ else{showToast("Your trade board is full. Remove an offer first.");return false;}
+ const result=await saveLanyardSelection("offers",next);
+ if(result.status!=="saved"){showToast("Could not save your trade offers. Try again.");return false;}
+ return true;
 }
 let shopPurchasePending=false;
 function currentCatalogue(){return catalogueFor(state.activeShop,pinById,fortunePin);}
@@ -2853,25 +2879,23 @@ async function buyShopItem(item){
 function openPanel(type){if(railroadUI?.isOpen||railroadJourney?.active)return;if(type==="hidden-mickey"){openHiddenMickeyCamera();return;}if(type==="quest"||caseysChallengeActive()||hiddenMickey?.isOpen)return;
   if(admissionScan||jungleUI?.isOpen()||piratesUI?.isOpen||snowWhiteSession||fireworksUI?.isOpen())return;
   socialUI?.close();characterProfile?.close();
+  if(type!=="lanyard"&&lanyardEditor?.isOpen()){lanyardEditor.close();disposeAvatarPreview();}
   activePanelType=type;
   if(type==="avatar"){hidePanel();openCharacterProfile();return;}
   releaseAllControls();
   const wasHidden=ui.panel.classList.contains("hidden");
   ui.panel.classList.remove("hidden");
   el("game-shell").classList.add("panel-open");
-  ui.panel.classList.remove("map-panel","emporium-shop-panel","vmk-shop-panel","pinbook-panel");
+  ui.panel.classList.remove("map-panel","emporium-shop-panel","vmk-shop-panel","pinbook-panel","lanyard-editor-panel");
   if(type==="shop"){
     ui.panel.classList.add("vmk-shop-panel");showShopCatalogue();
   }else if(type==="caseys-food"){
     showCaseysMenu();
   }else if(type==="lanyard"){
     ui.panelTitle.textContent="My Pin Lanyard";
-    const activeDisplayed=activePinIds(state.displayedPins),activeSelection=isRetiredPin(state.activePin)?null:state.activePin;
-    const slots=Array.from({length:15},(_,i)=>{const id=activeDisplayed[i],pin=pinById(id);return pin?'<div class="lanyard-slot '+(activeSelection===id?"pin-slot-active":"")+'">'+pinArtwork(pin,"small")+'<span class="pin-label">'+pin.name+'</span></div>':'<div class="lanyard-slot empty">+<br>Empty slot</div>';}).join("");
-    const cards=activePinIds(state.pins).map(id=>{const pin=pinById(id);if(!pin)return "";const worn=state.displayedPins.includes(id);return '<article class="pin-card">'+pinArtwork(pin)+'<strong>'+pin.name+'</strong><small>'+pin.subtitle+'</small><span class="pin-rarity">'+pin.rarity+'</span><div class="pin-card-actions"><button class="pin-action" data-pin-active="'+id+'" '+(!worn?"disabled":"")+'>'+(activeSelection===id?"ACTIVE":"Set active")+'</button><button class="pin-action secondary" data-pin-toggle="'+id+'">'+(worn?"Remove":"Display")+'</button></div></article>';}).join("");
-    ui.panelContent.innerHTML='<p class="pin-collection-intro">Your lanyard is your public collection. Display up to 15 pins and select one active pin for future abilities.</p><div class="lanyard-board"><div class="lanyard-strap"></div><div class="lanyard-grid">'+slots+'</div></div><div class="pin-detail">'+(activeSelection&&pinById(activeSelection)?pinArtwork(pinById(activeSelection),"small"):"")+'<div class="pin-detail-copy"><strong>Active pin</strong><small>'+(activeSelection&&pinById(activeSelection)?pinById(activeSelection).name:"Choose a displayed pin")+' · Special abilities are planned for a later phase.</small></div></div>'+(cards?'<div class="pin-grid">'+cards+'</div>':'<p class="empty-note">Your lanyard is waiting for its first enamel pin. Visit the Emporium to start collecting.</p>')+'<div class="pin-trade-note">VMK-inspired display: up to 15 visible pins. Player-to-player trading and pin powers will be added as dedicated systems.</div>';
-    ui.panelContent.querySelectorAll("[data-pin-toggle]").forEach(btn=>btn.addEventListener("click",()=>{const id=btn.dataset.pinToggle;togglePinbookLanyard(id);openPanel("lanyard");}));
-    ui.panelContent.querySelectorAll("[data-pin-active]").forEach(btn=>btn.addEventListener("click",()=>{if(!state.displayedPins.includes(btn.dataset.pinActive))return;state.activePin=btn.dataset.pinActive;saveInventory();openPanel("lanyard");}));
+    ui.panel.classList.add("lanyard-editor-panel");
+    if(!lanyardEditor)lanyardEditor=createLanyardEditor({host:ui.panelContent,getState:()=>state,onSave:saveLanyardSelection,onPreview:canvas=>initAvatarPreview(canvas),onNotify:showToast});
+    lanyardEditor.open();
   }else if(type==="backpack"){
     ui.panelTitle.textContent="My Pinbook";ui.panel.classList.add("pinbook-panel");
     if(!pinbook)pinbook=createPinbook({host:ui.panelContent,getState:()=>state,
@@ -3152,6 +3176,7 @@ function leaveInteraction(){
   hidePanel();
 }
 function hidePanel(){
+  if(lanyardEditor?.isOpen()){lanyardEditor.close();disposeAvatarPreview();}
   ui.panel.classList.add("hidden");
   el("game-shell").classList.remove("panel-open");
   releaseAllControls();
@@ -3376,9 +3401,16 @@ const worldControlsAvailable=(ignoreRailroad=false)=>(ignoreRailroad||(!railroad
 // Normal outdoor presence resumes at the verified arrival after streaming.
 const railroadButton=el("railroad-action");
 const railroadZone=()=>fantasylandStreaming?.loaded?"fantasyland":"main-street";
+function activeWalkableRailroad(){if(!world.admission||!world.fantasyland||indoorRoom())return null;
+ return fantasylandStreaming?.loaded?(world.fantasylandRoom?.railroadStation?"fantasyland":null):(world.frontStatic?.metrics?.railway?.loaded?"main-street":null);}
+const railroadWalkingFloor=(x,z)=>activeWalkableRailroad()?railroadFloorY(x,z):0;
+function railroadDetailRoot(){return fantasylandStreaming?.loaded?world.fantasylandRoom?.railroadStation:world.scene.getTransformNodeByName("main-street-railway-detail");}
+function updateRailroadStationDetail(){const detail=railroadDetailRoot()?.stationDetailController;if(!detail)return;
+ detail.update(indoorRoom()?{x:10000,z:10000}:world.player.position);}
+function railroadDetailReady(){return !!railroadDetailRoot()?.stationDetailController?.ready;}
 function railroadStationNear(ignoreRailroad=false){
  if(!fantasylandStreaming||!world.admission||!worldEntered||studioRequested||accountSuspended||graphicsContextLost||!state.gateOpened||indoorRoom()||seated||!worldControlsAvailable(ignoreRailroad))return null;
- if(fantasylandStreaming.loaded&&!world.fantasylandRoom?.railroadStation)return null;
+ if(!activeWalkableRailroad()||!railroadDetailReady())return null;
  return nearRailroadStation(world.player.position,railroadZone(),state.gateOpened);
 }
 function railroadPaint(){return Promise.race([zonePaint(),new Promise(resolve=>setTimeout(resolve,140))]);}
@@ -3389,7 +3421,7 @@ function railArrivalPoint(station){
  for(const [dx,dz] of offsets){
   const candidate={...point,x:point.x+dx,z:point.z+dz};
   const peers=multiplayer?.getState()?.data?.peers||[];
-  if(!blocksWalking(candidate.x,candidate.z)&&socialZone(candidate,state.gateOpened,true,null)==="park"&&!peers.some(p=>Math.hypot(p.position.x-candidate.x,p.position.z-candidate.z)<.8))return candidate;
+  if(railroadPlatformLevel(station,candidate.x,candidate.z)&&!blocksWalking(candidate.x,candidate.z)&&socialZone(candidate,state.gateOpened,true,null)==="park"&&!peers.some(p=>Math.abs(p.position.y-candidate.y)<1.5&&Math.hypot(p.position.x-candidate.x,p.position.z-candidate.z)<.8))return candidate;
  }
  return null;
 }
@@ -3402,7 +3434,7 @@ function resetRailPose(point,origin,restoreCamera=false){
  p.position.set(point.x,point.y??0,point.z);p.rotation.y=point.yaw??Math.PI;
  c.lowerRadiusLimit=restoreCamera?origin.lower:7;c.upperRadiusLimit=restoreCamera?origin.upper:20;c.lowerBetaLimit=restoreCamera?origin.lowerBeta:.55;c.upperBetaLimit=restoreCamera?origin.upperBeta:1.48;
  c.alpha=restoreCamera?origin.alpha:1.5*Math.PI-(point.yaw??Math.PI);c.beta=restoreCamera?origin.beta:1.358;c.radius=restoreCamera?origin.radius:Math.max(7,Math.min(20,origin.desired||Number(prefs.distance)||13));
- if(restoreCamera)c.target.copyFrom(origin.target);else c.target.set(point.x,1.5,point.z);
+ if(restoreCamera)c.target.copyFrom(origin.target);else c.target.set(point.x,(point.y??0)+1.5,point.z);
  c.inertialAlphaOffset=c.inertialBetaOffset=c.inertialRadiusOffset=0;c.getViewMatrix(true);
  coveredCamera=restoreCamera?origin.covered:null;landscapeBoom=restoreCamera?origin.landscape:null;castleVistaActive=false;castleVistaLift=0;
  releaseAllControls();jumpQueued=false;heading=null;verticalVelocity=0;
@@ -3416,10 +3448,10 @@ if(fantasylandStreaming&&world.admission&&railroadButton){
   prepareRide:(route,options)=>{
    if(graphicsContextLost||engine._contextWasLost)throw Error("Railroad graphics unavailable");
    const compact=compactWorldGraphics();
-   return createRailroadRide(engine,{route,compact,reducedMotion:options.reducedMotion,makeAvatar:(scene,node)=>createExplorer(scene,node,{...state.avatar},compact,studio,{lanyard:true,lanyardVisible:getLanyardVisible()})});
+   return createRailroadRide(engine,{route,compact,reducedMotion:options.reducedMotion,makeAvatar:(scene,node)=>createExplorer(scene,node,{...state.avatar},compact,studio,{lanyard:true,lanyardVisible:getLanyardVisible(),favoritePins:getFavorites()})});
   },
   activateZone:(zone,context)=>fantasylandStreaming.transitionTo(zone==="fantasyland",{...context,via:"railroad",paint:railroadPaint}),
-  validateArrival:station=>!graphicsContextLost&&!engine._contextWasLost&&state.gateOpened&&(station.zone!=="fantasyland"||!!world.fantasylandRoom.railroadStation)&&!!railArrivalPoint(station),
+  validateArrival:station=>!graphicsContextLost&&!engine._contextWasLost&&state.gateOpened&&(station.zone!=="fantasyland"||!!world.fantasylandRoom.railroadStation)&&!!railArrivalPoint(station)&&!!railroadDetailRoot()?.stationDetailController?.ensureNear(),
   placeArrival:(station,origin)=>{const point=railArrivalPoint(station);if(!point)throw Error("Railroad arrival occupied");resetRailPose(point,origin);},
   restoreOrigin:(origin,zone,station)=>{
    if(zone===station.zone&&!blocksWalking(origin.position.x,origin.position.z)){resetRailPose({x:origin.position.x,y:origin.position.y,z:origin.position.z,yaw:origin.yaw},origin,true);return;}
@@ -3618,6 +3650,7 @@ engine.runRenderLoop(()=>{
   if(syncDistrictTransition()){hiddenMickey?.close({restoreFocus:false});multiplayer?.update({visible:false});updateEntranceMusic(audioDt);return;}
   hiddenMickey?.update();
   if(hiddenMickey?.isOpen){syncWorldSocial(dt);updateEntranceMusic(audioDt);if(!document.hidden&&!graphicsContextLost)world.scene.render();return;}
+  updateRailroadStationDetail();
   const forwardInput=(keys.has("w")?1:0)-(keys.has("s")?1:0)+state.moveZ;
   const sideInput=(keys.has("d")?1:0)-(keys.has("a")?1:0)+state.moveX;
   const inputLength=Math.hypot(forwardInput,sideInput);
@@ -3636,7 +3669,7 @@ engine.runRenderLoop(()=>{
   }
   if(canMove&&seated&&(inputLength>.04||jumpQueued))standUp();
   const startX=world.player.position.x,startZ=world.player.position.z;
-  const oldFloor=galleryPortalReady()?castleGalleryFloorY(startX,startZ):0;
+  const oldFloor=galleryPortalReady()?castleGalleryFloorY(startX,startZ):railroadWalkingFloor(startX,startZ);
   advanceAdmissionScan(dt);
   const caseysDoorTransfer=advanceCaseysChallengeWalk(dt);
   if(canMove&&!seated&&inputLength>.04){
@@ -3654,6 +3687,7 @@ engine.runRenderLoop(()=>{
     const scope=roomForWorld(world),player=world.player.position;
     const stepBlocked=(x,z)=>{
       if(blocksWalking(x,z))return true;
+      const rail=activeWalkableRailroad();if(rail&&railroadStepBlocked(rail,{x:player.x,z:player.z},{x,z}))return true;
       const y=Math.max(0,player.y+socialGroundY(scope,x,z)-socialGroundY(scope,player.x,player.z));
       return multiplayer?.blocksMove({x:player.x,y:player.y,z:player.z},{x,y,z},{room:scope,gateOpened:state.gateOpened})||false;
     };
@@ -3677,7 +3711,7 @@ engine.runRenderLoop(()=>{
       turn=Math.max(-1,Math.min(1,angle));
     }
   }
-  const floor=galleryPortalReady()?castleGalleryFloorY(world.player.position.x,world.player.position.z):0;
+  const floor=galleryPortalReady()?castleGalleryFloorY(world.player.position.x,world.player.position.z):railroadWalkingFloor(world.player.position.x,world.player.position.z);
   if(floor!==oldFloor)world.player.position.y=Math.max(floor,world.player.position.y+floor-oldFloor);
   if(world.player.position.y<floor)world.player.position.y=floor;
   // Stepped surfaces maintain the avatar's ground plane. No airborne
@@ -3766,7 +3800,7 @@ engine.runRenderLoop(()=>{
     // Apply the correct zone-specific camera clearance without relying on
     // the avatar footprint alone; restore the preferred outdoor zoom when
     // the player leaves specialized camera bounds.
-    const c=world.camera,westernCamera=world.castleGroundFloor&&!indoorRoom()&&onDragonWestPath(p.x,p.z),passageCamera=world.fantasyland&&!indoorRoom()&&!westernCamera&&Math.abs(p.x)<6.25&&p.z<=-68.45&&p.z>=-92,forecourtCamera=world.fantasyland&&!indoorRoom()&&p.z< -91,arcade=world.arcades&&!indoorRoom()?arcadeAt(p.x,p.z):null,gardenCamera=world.hasFantasia&&!indoorRoom()&&p.z>56.6&&p.z<85,villageCamera=world.village&&!indoorRoom()&&p.x>39.45,arrivalCamera=!!world.admission&&!indoorRoom()&&arrivalCameraZone(p.x,p.z),advertisingCamera=!!world.advertising&&!indoorRoom()&&p.z>119&&advertisingCameraRadius(p.x,p.z,c.alpha,c.beta,20)<20,terraceCamera=!indoorRoom()&&((!!world.caseysTerrace&&Math.abs(p.x-terraceBounds.x)<terraceBounds.halfW+.5&&Math.abs(p.z-terraceBounds.z)<terraceBounds.halfD+.5)||(!!meetGreets&&Math.abs(p.x-meetGazebo.x)<meetGazebo.halfW+.5&&Math.abs(p.z-meetGazebo.z)<meetGazebo.halfD+.5)),covered=!indoorRoom()&&(terraceCamera||westernCamera||passageCamera||forecourtCamera||villageCamera||gardenCamera||arcade||arrivalCamera||advertisingCamera);
+    const c=world.camera,westernCamera=world.castleGroundFloor&&!indoorRoom()&&onDragonWestPath(p.x,p.z),passageCamera=world.fantasyland&&!indoorRoom()&&!westernCamera&&Math.abs(p.x)<6.25&&p.z<=-68.45&&p.z>=-92,forecourtCamera=world.fantasyland&&!indoorRoom()&&p.z< -91,arcade=world.arcades&&!indoorRoom()?arcadeAt(p.x,p.z):null,gardenCamera=world.hasFantasia&&!indoorRoom()&&p.z>56.6&&p.z<85,villageCamera=world.village&&!indoorRoom()&&p.x>39.45,arrivalCamera=!!world.admission&&!indoorRoom()&&arrivalCameraZone(p.x,p.z),railwayCamera=activeWalkableRailroad()&&railroadCameraActive(activeWalkableRailroad(),p.x,p.z),advertisingCamera=!!world.advertising&&!indoorRoom()&&p.z>119&&advertisingCameraRadius(p.x,p.z,c.alpha,c.beta,20)<20,terraceCamera=!indoorRoom()&&((!!world.caseysTerrace&&Math.abs(p.x-terraceBounds.x)<terraceBounds.halfW+.5&&Math.abs(p.z-terraceBounds.z)<terraceBounds.halfD+.5)||(!!meetGreets&&Math.abs(p.x-meetGazebo.x)<meetGazebo.halfW+.5&&Math.abs(p.z-meetGazebo.z)<meetGazebo.halfD+.5)),covered=!indoorRoom()&&(terraceCamera||westernCamera||passageCamera||forecourtCamera||villageCamera||gardenCamera||arcade||arrivalCamera||railwayCamera||advertisingCamera);
     if(landscapeBoom&&(covered||indoorRoom())){c.lowerRadiusLimit=landscapeBoom.lower;if(landscapeBoom.upper!==undefined)c.upperRadiusLimit=landscapeBoom.upper;c.radius=landscapeBoom.desired;landscapeBoom=null;}
     if(world.jungleDock?.inside){
       const room=world.jungleDock;
@@ -3809,10 +3843,18 @@ engine.runRenderLoop(()=>{
         coveredCamera.hallNow=hallNow;
         const upper=castlePassageCameraRadius(p.x,p.z,c.alpha,c.beta,maxPassage);
         c.lowerRadiusLimit=Math.min(1.1,upper);c.upperRadiusLimit=upper;c.lowerBetaLimit=1.2;c.beta=Math.max(c.beta,1.2);c.radius=Math.min(coveredCamera.passageDesired,upper);coveredCamera.passageLast=c.radius;
+      }else if(railwayCamera){
+        if(coveredCamera.railwayDesired===undefined)coveredCamera.railwayDesired=Math.min(9.5,coveredCamera.radius);
+        else if(Math.abs(c.radius-coveredCamera.railwayLast)>.08)coveredCamera.railwayDesired=Math.max(1.1,Math.min(11,c.radius));
+        const rail=activeWalkableRailroad();
+        let upper=railroadCameraRadius(p.x,p.z,c.alpha,c.beta,11,rail,c.target.y);
+        if(rail==="main-street"&&arrivalCamera)upper=Math.min(upper,arrivalCameraRadius(p.x,p.z,c.alpha,c.beta,11,c.target.y));
+        if(rail==="fantasyland")upper=Math.min(upper,fantasylandCameraRadius(p.x,p.z,c.alpha,c.beta,11));
+        c.lowerRadiusLimit=Math.min(1.1,upper);c.upperRadiusLimit=upper;c.lowerBetaLimit=.78;c.radius=Math.min(coveredCamera.railwayDesired,upper);coveredCamera.railwayLast=c.radius;
       }else if(forecourtCamera){
         if(coveredCamera.forecourtDesired===undefined)coveredCamera.forecourtDesired=Math.min(10,coveredCamera.radius);
         else if(coveredCamera.forecourtLast!==undefined&&Math.abs(c.radius-coveredCamera.forecourtLast)>.08)coveredCamera.forecourtDesired=Math.max(.9,Math.min(10,c.radius));
-        const upper=Math.min(fantasylandCameraRadius(p.x,p.z,c.alpha,c.beta,10),world.fantasylandRoom?.railroadStation?railroadCameraRadius(p.x,p.z,c.alpha,c.beta,10):10);
+        const upper=Math.min(fantasylandCameraRadius(p.x,p.z,c.alpha,c.beta,10),world.fantasylandRoom?.railroadStation?railroadCameraRadius(p.x,p.z,c.alpha,c.beta,10,"fantasyland",c.target.y):10);
         c.lowerRadiusLimit=Math.min(1.1,upper);c.upperRadiusLimit=upper;c.lowerBetaLimit=.85;c.radius=Math.min(coveredCamera.forecourtDesired,upper);coveredCamera.forecourtLast=c.radius;
       }else if(villageCamera){
         if(coveredCamera.villageDesired===undefined)coveredCamera.villageDesired=Math.min(9,coveredCamera.radius);
@@ -3855,7 +3897,8 @@ engine.runRenderLoop(()=>{
       if(landscapeBoom&&Math.abs(c.radius-landscapeBoom.last)>.08)landscapeBoom.desired=Math.min(available,c.radius);
       const desired=landscapeBoom?.desired??c.radius,landscapeLimit=landscapeCameraRadius(p.x,p.z,c.alpha,c.beta,Math.min(desired,available),{village:!!world.village,rear:!!fantasylandStreaming?.loaded,east:!!world.smallWorldRoom?.root});
       const edgeUpper=world.arcades?arcadeEdgeCameraRadius(p.x,p.z,c.alpha,c.beta,available,c.inertialAlphaOffset,c.inertialBetaOffset):available;
-      const edgeLimited=edgeUpper<available-.04,limit=Math.min(landscapeLimit,edgeUpper);
+      const approachLimit=world.castlePlaza?castleFutureApproachCameraRadius(p.x,p.z,c.alpha,c.beta,landscapeLimit):landscapeLimit;
+      const edgeLimited=edgeUpper<available-.04,limit=Math.min(approachLimit,edgeUpper);
       if(limit<desired-.04||edgeLimited){
         landscapeBoom={desired,last:limit,lower:landscapeBoom?.lower??c.lowerRadiusLimit,upper:baseUpper};
         c.lowerRadiusLimit=Math.min(landscapeBoom.lower,limit);c.upperRadiusLimit=edgeLimited?edgeUpper:baseUpper;c.radius=limit;
@@ -3891,6 +3934,7 @@ engine.runRenderLoop(()=>{
   const fountainJet=world.scene.getMeshByName("fountain-jet");if(fountainJet)fountainJet.position.y=3.65+Math.sin(performance.now()*.003)*.16;
   const fountainTop=world.scene.getMeshByName("fountain-top");if(fountainTop)fountainTop.position.y=4.45+Math.sin(performance.now()*.003)*.08;
   const railStation=canMove?railroadStationNear():null;railroadButton?.classList.toggle("hidden",!railStation);
+  if(railStation&&railroadButton){const label="TALK TO CONDUCTOR"+(window.matchMedia?.("(pointer: coarse)")?.matches?"":" · E");if(railroadButton.textContent!==label)railroadButton.textContent=label;}
   const seat=canMove&&(seated||nearbySeat());
   benchButton.classList.toggle("hidden",!seat);
   const terraceAction=el("caseys-terrace-challenge");
@@ -3932,7 +3976,7 @@ engine.runRenderLoop(()=>{
   state.nearStore=nearby&&!seated&&!indoorRoom()?nearby.id:null;visitShopButton.classList.toggle("hidden",!state.nearStore);if(nearby)visitShopButton.innerHTML="VISIT "+nearby.name.toUpperCase()+" <span>✦</span>";
   const actualSpeed=caseysDoorTransfer?0:Math.hypot(p.x-startX,p.z-startZ)/Math.max(.001,dt);
   const parts=world.avatarParts;
-  if(parts.updatePose)parts.updatePose(dt,seated?0:actualSpeed,!seated&&(state.running||keys.has("shift")),p.y>.001,turn,seated?.bench.height??null);
+  if(parts.updatePose)parts.updatePose(dt,seated?0:actualSpeed,!seated&&(state.running||keys.has("shift")),p.y>floor+.04,turn,seated?.bench.height??null);
   else {
     parts.phase=(parts.phase||0)+actualSpeed*dt*1.5;
     const step=Math.sin(parts.phase)*Math.min(.55,actualSpeed*.07);

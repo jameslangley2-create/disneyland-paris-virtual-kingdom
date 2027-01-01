@@ -36,7 +36,7 @@ async function client(user,mobile){
   const [{createSocialUI},{createSocialPresence}]=await Promise.all([import('/online/social-ui.js'),import('/online/social-presence.js')]);
   const host=document.querySelector('main'),client={rpc:window.testRPC},world={scene:{}},roof={};
   let profile=(await client.rpc('vk_get_profile')).data;
-  const ui=createSocialUI({host,tradeAction:(op,request)=>m.tradeAction(op,request),getPins:()=>profile.pins,
+  const ui=createSocialUI({host,tradeAction:(op,request)=>m.tradeAction(op,request),getPins:()=>profile.tradeOfferPins,
    sendChat:text=>m.sendChat(text),friendAction:(id,op)=>m.friendAction(id,op),
    getPeerProfile:async code=>(await client.rpc('vk_social_peer_profile',{p_player_id:code})).data,viewCharacter:()=>{}});
   const m=createSocialPresence({client,user:{id},roomSync:true,world,onStatus:ui.setConnection,
@@ -79,6 +79,8 @@ try{
  await db.query('update vk_private.profiles set coins=1500');
  for(const pin of ['castle-pin','arcade-pin','bakery-pin','fireworks-pin','cafe-pin','candy-palace-pin'])await alice.buy(pin);
  for(const pin of ['gifts-pin','disney-co-toy-pin'])await alex.buy(pin);
+ assert.equal((await alice.rpc('vk_set_trade_offer_pins',['castle-pin','arcade-pin','bakery-pin','fireworks-pin','cafe-pin','candy-palace-pin'])).status,'saved');
+ assert.equal((await alex.rpc('vk_set_trade_offer_pins',['gifts-pin','disney-co-toy-pin'])).status,'saved');
  const [a,b]=await Promise.all([client(alice,true),client(alex,false)]);
  await invite(a,b);
  assert(await button(a,'Lock offer').isDisabled());

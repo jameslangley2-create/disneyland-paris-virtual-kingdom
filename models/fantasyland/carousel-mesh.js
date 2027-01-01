@@ -1,9 +1,17 @@
 import {compactVertexData} from './memory-tier.js?v=1';
+// Compact jewel/bulb: six welded octahedron vertices, smooth vertex normals.
+// Same radius and silhouettes as former duplicated-flat faces, 75% fewer
+// vertex allocations for several hundred tiny emissive pavilion bulbs.
+export function compactBead(B){const positions=[0,.5,0,.5,0,0,0,0,.5,-.5,0,0,0,0,-.5,0,-.5,0],indices=[0,1,2,0,2,3,0,3,4,0,4,1,5,2,1,5,3,2,5,4,3,5,1,4],normals=positions.map(a=>a*2),uvs=[.5,1,1,.5,.75,.5,0,.5,.25,.5,.5,0];return {positions,indices,normals,uvs};}
+// Slim compact ornament shafts use welded end rings and a closed cap.
+// No duplicated triangle corners; the few tiny end surfaces are softly
+// rounded by shared normals (all full-detail rods keep the original mesh).
+export function compactRod(sides){const positions=[],normals=[],uvs=[],indices=[];for(let j=0;j<2;j++)for(let i=0;i<sides;i++){const a=i*2*Math.PI/sides,x=Math.cos(a),z=Math.sin(a);positions.push(.5*x,j-.5,.5*z);normals.push(x,0,z);uvs.push(i/sides,j);}for(let i=0;i<sides;i++){const b=(i+1)%sides,t=i+sides,u=b+sides;indices.push(i,b,t,b,u,t);}const b0=positions.length/3;positions.push(0,-.5,0,0,.5,0);normals.push(0,-1,0,0,1,0);uvs.push(.5,.5,.5,.5);for(let i=0;i<sides;i++){const j=(i+1)%sides;indices.push(b0,j,i,b0+1,i+sides,j+sides);}return {positions,normals,uvs,indices};}
 // Direct geometry batches for authentic but browser-friendly ornamentation.
 // All vertices are baked into material groups; there is no mesh per bulb,
 // panel, horse limb or decorative carved lock.
 export function createCarouselMeshKit(B,scene,materials,compact,lowMemory=false){
- const groups=[new Map(),new Map()],V=B.Vector3,Q=B.Quaternion,unitBox=B.VertexData.CreateBox({size:1}),sphere=B.VertexData.CreateSphere({diameter:1,segments:lowMemory?2:compact?3:5}),bead=lowMemory?B.VertexData.CreatePolyhedron({type:1,size:.5}):B.VertexData.CreateIcoSphere({radius:.5,subdivisions:1,flat:false}),cylinders=new Map();
+ const groups=[new Map(),new Map()],V=B.Vector3,Q=B.Quaternion,unitBox=B.VertexData.CreateBox({size:1}),sphere=B.VertexData.CreateSphere({diameter:1,segments:lowMemory?2:compact?3:5}),bead=lowMemory?compactBead(B):B.VertexData.CreateIcoSphere({radius:.5,subdivisions:1,flat:false}),cylinders=new Map();
  const p=new V(),n=new V(),o=new V(),zero=Q.Identity(),I=new B.Matrix();
  function group(key,moving){const g=groups[moving?1:0];if(!g.has(key))g.set(key,{positions:[],normals:[],indices:[],uvs:[]});return g.get(key);}
  function append(key,src,x=0,y=0,z=0,sx=1,sy=1,sz=1,q=zero,moving=false){
@@ -32,7 +40,7 @@ export function createCarouselMeshKit(B,scene,materials,compact,lowMemory=false)
  function orb(key,x,y,z,rx,ry=rx,rz=rx,moving=false,yaw=0,tiny=false){append(key,(tiny||Math.max(rx,ry,rz)<.135)?bead:sphere,x,y,z,rx*2,ry*2,rz*2,yaw?Q.RotationAxis(B.Axis.Y,yaw):zero,moving);}
  function rod(key,a,b,r,moving=false,sides=6){
   const A=V.FromArray(a),D=V.FromArray(b).subtract(A),len=D.length();if(len<1e-6)return;
-  if(lowMemory)sides=Math.max(4,Math.min(sides,5));const k=sides+'/1';if(!cylinders.has(k))cylinders.set(k,B.VertexData.CreateCylinder({diameter:1,height:1,tessellation:sides}));
+  if(lowMemory)sides=Math.max(4,Math.min(sides,5));const k='rod/'+sides;if(!cylinders.has(k))cylinders.set(k,lowMemory?compactRod(sides):B.VertexData.CreateCylinder({diameter:1,height:1,tessellation:sides}));
   const mid=A.add(D.scale(.5)),q=Q.FromUnitVectorsToRef(V.Up(),D.normalize(),new Q());append(key,cylinders.get(k),mid.x,mid.y,mid.z,r*2,len,r*2,q,moving);
  }
  // Smooth elliptical loft along a chain of authored centreline controls.

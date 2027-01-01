@@ -20,10 +20,13 @@ export const frontLandscape=Object.freeze([
  {a:[21,36.8],b:[21,43.6],width:4.8,h:1.5},
  {a:[-39,-67],b:[-39,-50],width:7,h:1.8},
  {a:[39,-67],b:[39,-50],width:7,h:1.8},
- {a:[-24,-80],b:[-24,-68],width:7,h:2.35},
- {a:[24,-80],b:[24,-68],width:7,h:2.35},
- {a:[-39,-67],b:[-24,-74],width:7,h:2.3},
- {a:[39,-67],b:[24,-74],width:7,h:2.3},
+ // Keep the new northwest/northeast approaches free of the former diagonal
+ // plant berms. Reuse the existing four woodland segments outside the
+ // branch edges and behind both closed entrances.
+ {a:[-39,-67],b:[-45,-80.5],width:6.5,h:2.3},
+ {a:[39,-67],b:[45,-80.5],width:6.5,h:2.3},
+ {a:[-44.5,-83.4],b:[-21.6,-83.4],width:5.3,h:2.1},
+ {a:[44.5,-86.0],b:[22.0,-86.0],width:3.2,h:2.1},
 ]);
 export const courtLandscape=Object.freeze([
  {a:[45,-137],b:[45,-91.5],width:7,h:2.1},

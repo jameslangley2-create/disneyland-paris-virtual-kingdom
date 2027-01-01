@@ -1,11 +1,13 @@
 // Secure account-only polling transport. The legacy Realtime rollout stays
 // disabled; the database RPC binds every write to auth.uid() and returns only
 // canonical public profiles within the caller's active zone.
+import {normalizePublicCharacter} from "./public-profile.js?v=lanyard-utility1";
 import {normalizeTrade,tradeArguments} from './trade-protocol.js?v=1';
 import {publicNickname} from './multiplayer.js?v=character-master1';
-import {normalizePeerAppearance,createPeerAvatar} from "./peer-avatar.js?v=arrival-hotel-0051";
+import {normalizePeerAppearance,createPeerAvatar} from "./peer-avatar.js?v=lanyard-utility1";
 import {terraceSeatAt} from "../models/caseys/terrace-layout.js?v=caseystatue1";
-import {knownRoom,inSocialRoom,maxSocialY,socialGroundY,socialAvatarScale,peerBlocksStep,freeArrival} from "./social-rooms.js?v=outfit-knight-0049";
+import {knownRoom,inSocialRoom,maxSocialY,socialGroundY,socialAvatarScale,peerBlocksStep,freeArrival} from "./social-rooms.js?v=station-immersion1";
+import {railroadSocialHeight,railroadWorldHeight} from '../models/railroad/station-layout.js?v=station-immersion1';
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const idOK=v=>typeof v==='string'&&UUID.test(v);
 const finite=n=>typeof n==='number'&&Number.isFinite(n);
@@ -17,7 +19,7 @@ const TICK=700,IDLE=2600,INDOOR=4200,RETRY=3000,TTL=18000;
 export function socialZone(position,gateOpened,visible=true,room=null){
  if(!visible||!position||![position.x,position.y,position.z].every(finite))return null;
  if(room!=null)return knownRoom(room)&&(room==='hotel-lobby'||gateOpened)&&inSocialRoom(position,room)?room:null;
- const {x,y,z}=position;if(y<-.1||y>3.1)return null;
+ const {x,y,z}=position,wireY=railroadSocialHeight(x,z,y);if(y<-.1||wireY>3.1)return null;
  if(x>40&&x<=124&&z>=113&&z<=129)return 'village';
  if(x>=-40&&x<=40&&z>54&&z<=145)return 'esplanade';
  return gateOpened&&outdoorPark(x,z)?'park':null;
@@ -27,9 +29,9 @@ function packetPosition(position,zone){
  if(!position||![position.x,position.y,position.z].every(finite)||position.y<0||position.y>3.1)return null;
  if(zone==='village')return position.x>40&&position.x<=124&&position.z>=113&&position.z<=129?position:null;
  if(zone==='esplanade')return position.x>=-40&&position.x<=40&&position.z>54&&position.z<=145?position:null;
- return zone==='park'&&outdoorPark(position.x,position.z)?position:null;
+ return zone==='park'&&outdoorPark(position.x,position.z)?{...position,y:railroadWorldHeight(position.x,position.z,position.y)}:null;
 }
-const shortPosition=(p,z)=>({x:Math.round(p.x*100)/100,y:Math.round(clamp(p.y,0,maxSocialY(z))*100)/100,z:Math.round(p.z*100)/100});
+const shortPosition=(p,z)=>({x:Math.round(p.x*100)/100,y:Math.round(clamp(z==="park"?railroadSocialHeight(p.x,p.z,p.y):p.y,0,maxSocialY(z))*100)/100,z:Math.round(p.z*100)/100});
 function profile(p){return idOK(p?.id)?{id:p.id.toLowerCase(),nickname:publicNickname(p.nickname)}:null;}
 export function normalizeSocialData(input,zone){
  const self=profile(input?.self);if(!self)return null;
@@ -55,15 +57,16 @@ export function normalizeSocialData(input,zone){
  return {self,peers,messages,friends,directory,trading,trade:trade&&!blocked.has(trade.peer.id)?trade:null,
   profileVersion:Number.isSafeInteger(input.profileVersion)&&input.profileVersion>=0?input.profileVersion:null};
 }
-export function createSocialPresence({client,user,world,roomSync=false,timeoutMs=6500,onStatus=()=>{},onPeer=()=>{},onData=()=>{},now=()=>performance.now(),rigFactory=createPeerAvatar,compact=!!globalThis.window?.matchMedia?.('(pointer: coarse)')?.matches}={}){
+export function createSocialPresence({client,user,world,roomSync=false,timeoutMs=6500,onStatus=()=>{},onPeer=()=>{},onData=()=>{},now=()=>performance.now(),rigFactory=createPeerAvatar,peerFavorites=false,compact=!!globalThis.window?.matchMedia?.('(pointer: coarse)')?.matches}={}){
  const authorized=!!(client?.rpc&&user?.id);
  const stream=globalThis.crypto?.randomUUID?.();
  let enhanced=!!(roomSync&&stream),sequence=0,flight=null,arrival=null,tradeBusy=false,connected=false;
+ let favoriteFlight=null,nextFavoriteAt=-Infinity;
  const peers=new Map();let latest=null,desired=null,activeScene=null,generation=0,destroyed=false,nextAt=-Infinity,lastStatus='',lastData=null,lastSent=null,pendingWave=false,lastWave=-Infinity,lastSuccess=-Infinity,initialized=false;
  function emit(state){connected=state==='online';const status={state,zone:desired,peers:peers.size};const s=JSON.stringify(status);if(s!==lastStatus){lastStatus=s;try{onStatus(status);}catch(_){}}}
  function deliver(data){lastData=data;try{onData(data);}catch(_){}}
  function disposePeer(p){try{p.rig?.dispose();}catch(_){}p.rig=null;}
- function clearPeers(){for(const p of peers.values())disposePeer(p);peers.clear();}
+ function clearPeers(){favoriteFlight?.abort();favoriteFlight=null;nextFavoriteAt=-Infinity;for(const p of peers.values())disposePeer(p);peers.clear();}
  function clearVisible(){clearPeers();if(lastData)deliver({...lastData,trade:null,trading:false,peers:[],messages:[],directory:[],friends:lastData.friends.map(f=>({...f,online:false}))});}
  function receive(data,t){
   const seen=new Set();
@@ -135,6 +138,23 @@ export function createSocialPresence({client,user,world,roomSync=false,timeoutMs
    return {status:'unknown'};
   }finally{tradeBusy=false;}
  }
+ // Only fetch public five-pin selections for actual nearby rendered peers.
+ // Never read other players' private inventories. One bounded request at a
+ // time, room-generation guard, and cache across the high/low-detail swap.
+ async function refreshPeerFavorites(p,t){
+  if(!peerFavorites||!connected||favoriteFlight||t<nextFavoriteAt||t<(p.favoriteAt??-Infinity))return;
+  const controller=favoriteFlight=new AbortController(),token=generation;
+  nextFavoriteAt=t+500;p.favoriteAt=t+45000;
+  try{
+   const r=await rpc('vk_social_peer_profile',{p_player_id:p.id},controller);
+   if(destroyed||token!==generation||peers.get(p.id)!==p||controller.signal.aborted)return;
+   const sheet=!r?.error?normalizePublicCharacter(r?.data,p.id):null;
+   p.favoritePins=sheet?.favoritePins||[];
+   if(!sheet)p.favoriteAt=now()+8000;
+   if(p.rig?.highDetail)p.rig.setFavoritePins?.(p.favoritePins);
+  }catch{if(peers.get(p.id)===p)p.favoriteAt=now()+8000;}
+  finally{if(favoriteFlight===controller)favoriteFlight=null;}
+ }
  function animate(frame,t){
   if(!desired||!activeScene||!frame?.position)return;
   const near=[];
@@ -145,7 +165,8 @@ export function createSocialPresence({client,user,world,roomSync=false,timeoutMs
   for(const p of peers.values()){
    if(!visible.has(p)){disposePeer(p);continue;}
    if(p.rig&&typeof p.rig.highDetail==="boolean"&&p.rig.highDetail!==high.has(p)&&!built)disposePeer(p);
-   if(!p.rig){if(p.retryAt>t||built)continue;built=true;try{p.position={...p.target};p.yaw=p.targetYaw;p.rig=rigFactory(activeScene,p.look,()=>{if(!destroyed&&desired&&activeScene&&peers.get(p.id)===p&&p.rig&&now()-p.lastSeen<=TTL&&latest?.position)onPeer({id:p.id,nickname:p.nickname});},{highDetail:high.has(p),groundAt:(x,z)=>socialGroundY(desired,x,z)});p.rig.root.scaling?.setAll?.(socialAvatarScale(desired));}catch(error){console.warn("Peer avatar temporarily unavailable",error);p.retryAt=t+RETRY;continue;}}
+   if(!p.rig){if(p.retryAt>t||built)continue;built=true;try{p.position={...p.target};p.yaw=p.targetYaw;p.rig=rigFactory(activeScene,p.look,()=>{if(!destroyed&&desired&&activeScene&&peers.get(p.id)===p&&p.rig&&now()-p.lastSeen<=TTL&&latest?.position)onPeer({id:p.id,nickname:p.nickname});},{highDetail:high.has(p),favoritePins:high.has(p)?p.favoritePins||[]:[],groundAt:(x,z)=>socialGroundY(desired,x,z)});p.rig.root.scaling?.setAll?.(socialAvatarScale(desired));}catch(error){console.warn("Peer avatar temporarily unavailable",error);p.retryAt=t+RETRY;continue;}}
+   if(high.has(p))void refreshPeerFavorites(p,t);
    try{
    const dt=clamp(finite(frame.dt)?frame.dt:1/60,0,.1),factor=1-Math.exp(-dt*5.5),d=Math.hypot(p.target.x-p.position.x,p.target.y-p.position.y,p.target.z-p.position.z);
    if(d>12)p.position={...p.target};else for(const k of ['x','y','z'])p.position[k]+=(p.target[k]-p.position[k])*factor;

@@ -3,8 +3,8 @@
 // deliberate game gesture, and hidden tabs / character creation are silent.
 import {createAreaMusic,inEntranceMusicArea} from './area-music.js?v=4';
 import {terraceBounds} from '../models/caseys/terrace-layout.js?v=caseystatue1';
-import {fantasylandBounds} from '../models/fantasyland/layout.js?v=wide2';
-import {smallWorldBounds} from '../models/small-world/layout.js?v=wide2';
+import {fantasylandBounds} from '../models/fantasyland/layout.js?v=garden-rail-combined1';
+import {smallWorldBounds} from '../models/small-world/layout.js?v=station-immersion1';
 export const inEmporiumMusicArea=(z={})=>!!(z.entered&&!z.creating&&!z.hidden&&z.indoors&&z.room==='emporium');
 export const inFireworksMusicArea=(z={})=>!!(z.entered&&!z.creating&&!z.hidden&&z.indoors&&['fireworks-lobby','fireworks-game'].includes(z.room));
 // Fantasia Gardens starts at the actual Esplanade gateway (z=84.5).

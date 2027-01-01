@@ -31,8 +31,10 @@ function checkedProfile(data){
   // missing value and must not resurrect displayed pins after a clear.
   const favoritePins=Object.hasOwn(p,'favoritePins')?asList(p.favoritePins):[...new Set(displayedPins.filter(id=>pins.includes(id)))].slice(0,5);
   if(!favoritePins||favoritePins.length>5||new Set(favoritePins).size!==favoritePins.length||!favoritePins.every(id=>pins.includes(id)))throw Error('invalid_favorite_pins');
+  const tradeOfferPins=Object.hasOwn(p,"tradeOfferPins")?asList(p.tradeOfferPins):[];
+  if(!tradeOfferPins||tradeOfferPins.length>15||new Set(tradeOfferPins).size!==tradeOfferPins.length||!tradeOfferPins.every(id=>pins.includes(id)&&ownedItems.includes(id)))throw Error("invalid_trade_offer_pins");
   // Explicit whitelist: never expose unexpected columns or sensitive fields.
-  return {avatar:p.avatar===null?null:structuredClone(p.avatar),coins:p.coins,pins,displayedPins,favoritePins,activePin:p.activePin,ownedItems,discoveries,meetGreetings,version:p.version};
+  return {avatar:p.avatar===null?null:structuredClone(p.avatar),coins:p.coins,pins,displayedPins,favoritePins,tradeOfferPins,activePin:p.activePin,ownedItems,discoveries,meetGreetings,version:p.version};
 }
 function makeDialog(mount,actions){
  const d=document.createElement('dialog');d.id='vk-account-dialog';d.className='vk-account-dialog';d.setAttribute('aria-labelledby','vk-account-title');
@@ -233,6 +235,11 @@ export function createAccountController({
   if(!profile||!Array.isArray(ids)||ids.length>5||new Set(ids).size!==ids.length||!ids.every(validId))return Promise.reject(Error('invalid_favorite_pins'));
   return rpc('vk_set_favorite_pins',{p_pin_ids:[...ids]},data=>{const a=Array.isArray(data)&&data.length===1?data[0]:data;if(!a||!['saved','invalid','unowned'].includes(a.status))throw Error('invalid_favorite_result');return {status:a.status,profile:checkedProfile(a.profile)};});
  }
+ function saveTradeOfferPins(ids){
+  if(!profile||!Array.isArray(ids)||ids.length>15||new Set(ids).size!==ids.length||!ids.every(validId))return Promise.reject(Error('invalid_trade_offer_pins'));
+  return rpc('vk_set_trade_offer_pins',{p_pin_ids:[...ids]},data=>{const a=Array.isArray(data)&&data.length===1?data[0]:data;if(!a||!['saved','invalid','unowned','not_tradeable'].includes(a.status))throw Error('invalid_trade_offer_result');return {status:a.status,profile:checkedProfile(a.profile)};});
+ }
+
  function economy(kind,id){
   if(!profile)return Promise.reject(Error('profile_required'));
   if(!KINDS.has(kind)||!validId(id))return Promise.reject(Error('invalid_economy_action'));
@@ -465,7 +472,7 @@ export function createAccountController({
  const openLogin=()=>open('login'),openRegister=()=>open('register');
  function dispose(){disposed=true;resetState();subscription?.unsubscribe();dialog?.element.remove();trigger?.removeEventListener('click',openLogin);registerTrigger?.removeEventListener('click',openRegister);}
  trigger?.addEventListener('click',openLogin);registerTrigger?.addEventListener('click',openRegister);
- return {bootstrap,open,openLogin,openRegister,close,signOut,loadProfile,saveProfile,saveFavoritePins,economy,visitFortune,caseysBuyFood,caseysChallengeProgress,caseysChallengeStart,caseysChallengeFinish,caseysChallengeAbort,rideStart,rideComplete,rideAbort,jungleStart,jungleComplete,jungleAbort,jungleLeaderboard,jungleV2Status,jungleV2Start,jungleV2Complete,jungleV2Abort,jungleV2Leaderboard,fireworksStart,fireworksComplete,fireworksAbort,fireworksLeaderboard,fireworksPerfectLeaderboard,fireworksProgress,fireworksV6,fireworksV7,fireworksChest,piratesTreasureProgress,piratesTreasureOpen,hiddenMickeyProgress,hiddenMickeyRecord,setLocked,dispose,
+ return {bootstrap,open,openLogin,openRegister,close,signOut,loadProfile,saveProfile,saveFavoritePins,saveTradeOfferPins,economy,visitFortune,caseysBuyFood,caseysChallengeProgress,caseysChallengeStart,caseysChallengeFinish,caseysChallengeAbort,rideStart,rideComplete,rideAbort,jungleStart,jungleComplete,jungleAbort,jungleLeaderboard,jungleV2Status,jungleV2Start,jungleV2Complete,jungleV2Abort,jungleV2Leaderboard,fireworksStart,fireworksComplete,fireworksAbort,fireworksLeaderboard,fireworksPerfectLeaderboard,fireworksProgress,fireworksV6,fireworksV7,fireworksChest,piratesTreasureProgress,piratesTreasureOpen,hiddenMickeyProgress,hiddenMickeyRecord,setLocked,dispose,
   // For UI-less tests and custom embedding; same validation and restrictions.
   login:(email,password)=>submit('login',{email,password}),register:(email,password)=>submit('register',{email,password}),requestReset:email=>submit('reset',{email}),updatePassword:password=>submit('recovery',{password}),
   get message(){return message;},get client(){return client;},get session(){return recovery?null:session;},get profile(){return profile&&structuredClone(profile);},get configured(){return configured;},get status(){return status();}};

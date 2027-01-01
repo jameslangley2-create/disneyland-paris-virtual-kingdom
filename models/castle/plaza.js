@@ -2,13 +2,14 @@ import {isLowMemoryScene,virtualPaint} from "../graphics/low-memory-textures.js?
 // Reference-led original formal gardens, paved forecourt and decorative
 // moat/bridge. All raised fixtures use the same layout as collision.
 import {installBespokeAsset} from '../bespoke/assets.js?v=station3';
-import {buildFrontierlandTeaser} from '../bespoke/frontierland/hoarding.js?v=arrival-hotel-0051';
+import {buildFrontierlandTeaser} from '../bespoke/frontierland/hoarding.js?v=castle-north1';
+import {castleFutureApproaches,castleFutureApproachRailLines,futureApproachMouth} from './future-approaches.js?v=castle-north1';
 import {dragonWestPath} from './ground-layout.js?v=hall1';
-import {castleBridge,castlePlazaBeds,castlePlazaBenches,castlePlazaLamps} from './plaza-layout.js?v=arrival-hotel-0051';
+import {castleBridge,castlePlazaBeds,castlePlazaBenches,castlePlazaLamps} from './plaza-layout.js?v=castle-garden-rail-0055';
 export function buildCastlePlaza(scene,shadows){
  const B=BABYLON,M=B.MeshBuilder,V=B.Vector3,Q=B.Quaternion,root=new B.TransformNode('paris-central-plaza',scene),materials={},mainGroups=new Map(),compact=!!globalThis.window?.matchMedia?.('(pointer: coarse)')?.matches;
  let groups=mainGroups;
- const colors={limestone:'#d6ba9e',cream:'#ebd6b5',roseStone:'#c89585',stoneShadow:'#a8947d',iron:'#355b50',gold:'#bc9a57',oak:'#826141',earth:'#5d4b38',grass:'#679059',foliage:'#447447',folLight:'#759b55',pink:'#d47a99',red:'#b85562',yellow:'#edb758',ivory:'#f7dfb6',violet:'#9974a8',globe:'#ffe8b2',water:'#6097a5',waterDepth:'#44808e',rock:'#897f70',blue:'#6e90ad'};
+ const colors={limestone:'#d6ba9e',cream:'#ebd6b5',roseStone:'#c89585',stoneShadow:'#a8947d',iron:'#355b50',gold:'#bc9a57',oak:'#826141',earth:'#5d4b38',grass:'#679059',foliage:'#447447',folLight:'#759b55',branchHedge:'#486b43',branchHedgeLight:'#64854b',branchHedgeShadow:'#3a5236',pink:'#d47a99',red:'#b85562',yellow:'#edb758',ivory:'#f7dfb6',violet:'#9974a8',globe:'#ffe8b2',water:'#6097a5',waterDepth:'#44808e',rock:'#897f70',blue:'#6e90ad'};
  for(const [k,hex] of Object.entries(colors)){const m=materials[k]=new B.StandardMaterial('castle-plaza-'+k,scene);m.diffuseColor=B.Color3.FromHexString(hex);m.specularColor.set(k==='gold'?.30:.065,k==='gold'?.28:.065,k==='gold'?.20:.065);if(k==='globe')m.emissiveColor.set(.45,.32,.15);}
  function put(o,k,x,y,z){o.parent=root;o.position.set(x,y,z);o.material=materials[k];o.isPickable=false;if(!groups.has(k))groups.set(k,[]);groups.get(k).push(o);return o;}
  function box(k,x,y,z,w,h,d,yaw=0){const o=put(M.CreateBox('plaza-box',{width:w,height:h,depth:d},scene),k,x,y,z);o.rotation.y=yaw;return o;}
@@ -21,8 +22,35 @@ export function buildCastlePlaza(scene,shadows){
  // Fine textured limestone on bridge coping and parapet highlights.
  const masonry=pattern('castle-bridge-limestone-v2',256,256,(c,w,h)=>{c.fillStyle='#e5d7c3';c.fillRect(0,0,w,h);for(let j=0;j<8;j++)for(let i=-1;i<5;i++){let x=i*51.2+(j%2)*25.6,y=j*32;c.fillStyle=['#e4d7c3','#d7c9b5','#e8dbca','#dcd0bb'][(i+j+20)%4];c.fillRect(x+1,y+1,49.2,30);}for(let j=0;j<1200;j++){c.fillStyle='rgba(106,93,78,.065)';c.fillRect((j*41)%w,(j*67)%h,1,1);}});
  materials.limestone.diffuseTexture=masonry.diffuseTexture;materials.roseStone.diffuseTexture=masonry.diffuseTexture;
+ // A tiny shared, original leaf-grain texture for the two new closed
+ // landscaped screens. The existing formal parterre materials are untouched.
+ const hedgeLeaf=pattern('future-approach-hedge-leaf',128,128,(c,w,h)=>{
+  c.fillStyle='#c4cbb4';c.fillRect(0,0,w,h);
+  for(let i=0;i<240;i++){const x=(i*47+11)%w,y=(i*29+7)%h,l=2.5+(i%4)*.85;
+   c.fillStyle=['#a1b19a','#c9d0bc','#d9ddc9','#8d9f86'][(i*7)%4];c.beginPath();c.ellipse(x,y,l,1.25+(i%3)*.28,(i%11)*.27,0,Math.PI*2);c.fill();
+   c.strokeStyle='rgba(245,244,222,.20)';c.lineWidth=.45;c.beginPath();c.moveTo(x-l*.6,y);c.lineTo(x+l*.6,y);c.stroke();
+  }
+ });
+ for(const k of ['branchHedge','branchHedgeLight','branchHedgeShadow'])materials[k].diffuseTexture=hedgeLeaf.diffuseTexture;
+
   function ground(n,x,z,w,d,mat,y=.115,tiling=1){const o=M.CreateGround(n,{width:w,height:d},scene);o.material=mat;o.parent=root;o.position.set(x,y,z);o.receiveShadows=true;o.isPickable=false;if(tiling!==1){const uv=o.getVerticesData(B.VertexBuffer.UVKind);for(let i=0;i<uv.length;i+=2){uv[i]*=w/tiling;uv[i+1]*=d/tiling;}o.setVerticesData(B.VertexBuffer.UVKind,uv);}return o;}
  ground('castle-plaza-pavers',0,-57.95,64,16.15,paving,.117,5.5);
+ // Two discrete diagonal, closed-end approaches from the north landing.
+ // Authored strip follows exactly the shared collision envelope and uses
+ // the existing plaza stone pavers, not generic grass or a new game zone.
+ for(const branch of castleFutureApproaches){
+  const positions=[],uvs=[],indices=[],rows=branch.rows;
+  for(let i=0;i<rows.length;i++){
+   const r=rows[i],a=branch.side*r.inner,b=branch.side*r.outer;
+   // Keep mesh winding upward regardless of handed visitor convention.
+   for(const x of [Math.min(a,b),Math.max(a,b)]){positions.push(x,.128,r.z);uvs.push(x/5.5,r.z/5.5);}
+   if(i>0){const n=i*2;indices.push(n-2,n,n-1,n-1,n,n+1);}
+  }
+  const mesh=new B.Mesh(branch.id+'-paving',scene),vd=new B.VertexData();vd.positions=positions;vd.indices=indices;vd.uvs=uvs;vd.normals=[];B.VertexData.ComputeNormals(positions,indices,vd.normals);
+  if(vd.normals[1]<0){for(let i=0;i<indices.length;i+=3)[indices[i+1],indices[i+2]]=[indices[i+2],indices[i+1]];B.VertexData.ComputeNormals(positions,indices,vd.normals);}
+  vd.applyToMesh(mesh);mesh.parent=root;mesh.material=paving;mesh.isPickable=false;mesh.receiveShadows=true;
+ }
+
  // Flush central radial medallion, with an original compass rose echoing the
  // real castle's French decorative stonework. It never impedes movement.
  const mosaic=pattern('castle-plaza-compass',1024,1024,(c,w,h)=>{
@@ -95,14 +123,55 @@ export function buildCastlePlaza(scene,shadows){
   }
 
   // Stone rail at moat's lip makes the closed side boundary visible.
-  const railSegments=side===1?[[5.32,dragonWestPath.x-dragonWestPath.halfW],[dragonWestPath.x+dragonWestPath.halfW,31.8]]:[[side*5.32,side*31.8]];
+  const railSegments=side===1?[[5.32,dragonWestPath.x-dragonWestPath.halfW],[dragonWestPath.x+dragonWestPath.halfW,futureApproachMouth.inner]]:[[side*5.32,side*futureApproachMouth.inner]];
   for(const [a,b] of railSegments){const z=-66.17,len=Math.abs(b-a);
   box('stoneShadow',(a+b)/2,.10,z,len,.20,.32);
   box('iron',(a+b)/2,.92,z,len,.065,.07);
   for(let i=0;i<=Math.ceil(len/.57);i++){const x=a+(b-a)*i/Math.ceil(len/.57);cyl('iron',x,.55,z,.023,.77,1,6);if(i%5===0){cyl('iron',x,.62,z,.065,1.11,1,8);ell('gold',x,1.24,z,.09,.12,.09,6);}}
   }
  }
- const DP=dragonWestPath;
+ // Continue the same authentic low stone and green iron edge around the
+ // new two branch corridors. Ends align with the existing outer plaza rail.
+ for(const branch of castleFutureApproaches){
+  for(const [a,b] of castleFutureApproachRailLines(branch)){
+   const dx=b[0]-a[0],dz=b[1]-a[1],len=Math.hypot(dx,dz),yaw=Math.atan2(dx,dz),mx=(a[0]+b[0])/2,mz=(a[1]+b[1])/2;
+   box('stoneShadow',mx,.13,mz,.29,.22,len,yaw);
+   box('iron',mx,.95,mz,.065,.075,len,yaw);
+   const n=Math.ceil(len/.50);for(let i=0;i<=n;i++){const t=i/n,x=a[0]+dx*t,z=a[1]+dz*t;
+    cyl('iron',x,.57,z,.023,.77,1,6);
+    if(i===0||i===n||i%5===0){cyl('iron',x,.61,z,.061,1.11,1,8);ell('gold',x,1.23,z,.09,.12,.09,6);}
+   }
+  }
+ }
+ // Right-hand approach is reserved, not a new attraction. A planted
+ // closed rear edge gives it a deliberate garden ending instead of skybox.
+ const end=castleFutureApproaches[1].rows.at(-1),left=-end.outer,right=-end.inner,mid=(left+right)/2;
+ box('earth',mid,.18,end.z-1.30,right-left+.36,.32,2.15);
+ box('branchHedgeShadow',mid,1.22,end.z-1.48,right-left+.12,2.24,1.68);
+ // Tall, overlapping clipped shrubs give the reserved route a leafy closed
+ // backdrop, hiding the grey service terrain visible behind the first mock.
+ // All geometry begins behind the terminal rail's collision plane.
+ const crowns=Math.ceil((right-left)/1.15),step=(right-left)/crowns;
+ for(let i=0;i<crowns;i++){const x=left+(i+.5)*step,y=1.86+.10*Math.sin(i*2.4);
+  ell(i%3?'branchHedge':'branchHedgeLight',x,y,end.z-1.45,step*.69,1.43+.13*Math.sin(i*1.9),.87,6);
+  ell(i%3===0?'branchHedgeLight':'branchHedge',x+.12*Math.sin(i*1.7),3.18+.26*Math.sin(i*.9),end.z-2.30,step*.78,.89+.15*Math.cos(i*2),1.02,5);
+ }
+ // Moving the former gate exposes the grass strip behind Casey's terrace.
+ // Continue a compact formal hedge OUTSIDE its original railing, ending
+ // before the new northwest branch mouth. Seats and path stay clear.
+ const cZ=-57.85,cD=12.7,cX=32.96;
+ box('branchHedgeShadow',cX,.77,cZ,1.22,1.51,cD);
+ const terraceCrowns=11;
+ for(let i=0;i<terraceCrowns;i++){const z=cZ+(i-(terraceCrowns-1)/2)*cD/terraceCrowns;
+  ell(i%3?'branchHedge':'branchHedgeLight',cX,1.28+.08*Math.sin(i*2.1),z,.73,.73+.13*Math.cos(i*1.4),.72,5);
+  if(i%3===1)ell('branchHedge',cX+.48,1.91,z,.67,.75,.83,5);
+ }
+  // Small gold-framed engraved wayfinding plate, not a building.
+ const plaque=pattern('discoveryland-reserved-plaque',384,128,(c,w,h)=>{c.fillStyle='#37554d';c.fillRect(0,0,w,h);c.strokeStyle='#e2c17b';c.lineWidth=5;c.strokeRect(5,5,w-10,h-10);c.fillStyle='#fff1c8';c.textAlign='center';c.font='bold 32px Georgia';c.fillText('DISCOVERYLAND',w/2,52);c.font='22px Georgia';c.fillText('Future entrance · Closed',w/2,88);});
+ const sign=M.CreatePlane('discoveryland-reserved-plaque',{width:3.25,height:1.08},scene);sign.parent=root;sign.position.set((left+right)/2,1.24,end.z+.075);sign.rotation.y=Math.PI;plaque.backFaceCulling=false;sign.material=plaque;sign.isPickable=false;
+ // Brackets stand behind the sign on the existing boundary rail.
+ for(const x of [(left+right)/2-1.40,(left+right)/2+1.40])rod('iron',[x,.45,end.z],[x,1.77,end.z],.044);
+  const DP=dragonWestPath;
  // Continue the same stone paving physically from the plaza to the cave.
  // A slim dressed foundation and alternating capstones mask the plane/water
  // seam; no extra width is added to the playable/collision corridor.
@@ -128,5 +197,5 @@ export function buildCastlePlaza(scene,shadows){
  installBespokeAsset(scene,root,'lantern',castlePlazaLamps.map(l=>({...l,scale:[.84,.98,.84]})),oldLamps,shadows);
  // A closed construction teaser, not a playable park expansion.
  try{const frontier=buildFrontierlandTeaser(scene,shadows,{compact:compact||isLowMemoryScene(scene)});frontier.parent=root;}catch(error){console.warn('Frontierland closed construction teaser unavailable',error);}
- root.metadata={authored:true,detailPass:3,paradeRoute:true,bridge:true,moat:true,seasonalBeds:castlePlazaBeds.length,gateClosed:true};return root;
+ root.metadata={authored:true,detailPass:3,paradeRoute:true,bridge:true,moat:true,seasonalBeds:castlePlazaBeds.length,gateClosed:true,closedFutureApproaches:castleFutureApproaches.map(b=>b.id)};return root;
 }

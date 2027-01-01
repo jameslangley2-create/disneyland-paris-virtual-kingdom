@@ -17,7 +17,7 @@ export const guideLayout=Object.freeze([
   {id:"station",name:"Amélie",role:"Main Street Welcome",x:-8.7,z:25.65,yaw:0,r:.42,inside:true,
     look:{gender:"female",skin:"#f1c7a5",hair:"#a8753e",hairStyle:"ponytail",eyes:"blue",outfit:"#245666"},
     greeting:"Bienvenue dans le parc! Welcome to Town Square.",
-    directions:"Main Street Station is above you. The Disneyland Railroad is ready to take you to Fantasyland! Look for the Board Railroad sign on the west pier just beside me. Travel is free, and the train brings you to the Small World promenade. Or take either side of the gazebo and follow the tram tracks towards the castle. For covered routes, take Liberty Arcade on your left or Discovery Arcade on your right. Both lead towards Central Plaza.",
+    directions:"Main Street Station is above you. The Disneyland Railroad is ready to take you to Fantasyland! Take the staircase at the west end of the station up to the platform and speak to the conductor. Travel is free, and the train brings you to the Small World promenade. Or take either side of the gazebo and follow the tram tracks towards the castle. For covered routes, take Liberty Arcade on your left or Discovery Arcade on your right. Both lead towards Central Plaza.",
     moreLabel:"Where is City Hall?",
     more:"Face the castle: City Hall is on your left, near the station. It's the building with the clock tower."},
   {id:"admission-left",name:"Sophie",role:"Park Admission · Ticket scanning",admissionStaff:true,x:-4.0,z:51.25,yaw:0,r:.42,

@@ -8,8 +8,8 @@ export const railwayTones=Object.freeze({
 });
 const TAU=Math.PI*2;
 export function seededRailway(seed=420){return ()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);}
-export function railwayKit(scene,root,{compact=false,prefix='railroad',textures=true}={}){
- const B=BABYLON,M=B.MeshBuilder,Q=B.Quaternion,V=B.Vector3,mats=new Map(),dynamicTextures=[],batches=new Map();
+export function railwayKit(scene,root,{compact=false,prefix='railroad',textures=true,materialPool=null,lowMemory=false,farGeometry=false}={}){
+ const B=BABYLON,M=B.MeshBuilder,Q=B.Quaternion,V=B.Vector3,mats=materialPool||new Map(),dynamicTextures=[],batches=new Map();
  function material(key){
   if(mats.has(key))return mats.get(key);
   const color=railwayTones[key]||key,m=new B.StandardMaterial(prefix+'-'+key,scene);m.diffuseColor=B.Color3.FromHexString(color);
@@ -20,7 +20,7 @@ export function railwayKit(scene,root,{compact=false,prefix='railroad',textures=
   if(key==='smoke'){m.alpha=.19;m.diffuseColor.set(.7,.73,.73);m.emissiveColor.set(.15,.16,.16);}
   if(key==='water'){m.specularColor.set(.30,.37,.36);m.specularPower=57;m.emissiveColor.set(.025,.045,.045);}
   if(textures&&['wood','woodDark','brick','roof','gravel','grass','stone','tunnel'].includes(key)){
-   const size=compact?128:256,t=new B.DynamicTexture(prefix+'-atlas-'+key,{width:size,height:size},scene,true),c=t.getContext(),r=seededRailway(175+key.length),S=size;dynamicTextures.push(t);
+   const size=lowMemory?64:compact?128:256,t=new B.DynamicTexture(prefix+'-atlas-'+key,{width:size,height:size},scene,true),c=t.getContext(),r=seededRailway(175+key.length),S=size;dynamicTextures.push(t);
    c.fillStyle=color;c.fillRect(0,0,S,S);
    if(key==='brick'||key==='stone'||key==='tunnel'){
     const cols=4,rows=8,W=S/cols,H=S/rows;
@@ -39,9 +39,19 @@ export function railwayKit(scene,root,{compact=false,prefix='railroad',textures=
  function node(name,parent=root,x=0,y=0,z=0){const o=new B.TransformNode(prefix+'-'+name,scene);o.parent=parent;o.position.set(x,y,z);return o;}
  function add(mesh,key,x=0,y=0,z=0,parent=root,batch=true){mesh.name=prefix+'-'+mesh.name;mesh.parent=parent;mesh.position.set(x,y,z);mesh.material=typeof key==='string'?material(key):key;mesh.isPickable=false;mesh.receiveShadows=false;if(batch){if(!batches.has(parent))batches.set(parent,new Map());const m=batches.get(parent);if(!m.has(mesh.material))m.set(mesh.material,[]);m.get(mesh.material).push(mesh);}return mesh;}
  function box(key,x,y,z,w,h,d,parent=root,batch=true){return add(M.CreateBox('box',{width:w,height:h,depth:d},scene),key,x,y,z,parent,batch);}
- function cyl(key,x,y,z,r,h,axis='y',top=1,n=12,parent=root,batch=true){const o=add(M.CreateCylinder('cyl',{diameterBottom:r*2,diameterTop:r*2*top,height:h,tessellation:n},scene),key,x,y,z,parent,batch);if(axis==='x')o.rotation.z=Math.PI/2;if(axis==='z')o.rotation.x=Math.PI/2;return o;}
- function ball(key,x,y,z,rx,ry,rz,n=6,parent=root,batch=true){const o=add(M.CreateSphere('ball',{diameter:1,segments:n},scene),key,x,y,z,parent,batch);o.scaling.set(rx*2,ry*2,rz*2);return o;}
- function rod(key,a,b,r=.035,n=6,parent=root,batch=true){const p=V.FromArray(a),q=V.FromArray(b),diff=q.subtract(p),mid=p.add(diff.scale(.5)),o=cyl(key,mid.x,mid.y,mid.z,r,diff.length(),'y',1,n,parent,batch);o.rotationQuaternion=Q.FromUnitVectorsToRef(V.Up(),diff.normalize(),new Q());return o;}
+ function cyl(key,x,y,z,r,h,axis='y',top=1,n=12,parent=root,batch=true){const o=add(M.CreateCylinder('cyl',{diameterBottom:r*2,diameterTop:r*2*top,height:h,tessellation:farGeometry?Math.min(n,8):lowMemory?Math.min(n,16):n},scene),key,x,y,z,parent,batch);if(axis==='x')o.rotation.z=Math.PI/2;if(axis==='z')o.rotation.x=Math.PI/2;return o;}
+ function ball(key,x,y,z,rx,ry,rz,n=6,parent=root,batch=true){const o=add(M.CreateSphere('ball',{diameter:1,segments:farGeometry?Math.min(n,3):lowMemory?Math.min(n,5):n},scene),key,x,y,z,parent,batch);o.scaling.set(rx*2,ry*2,rz*2);return o;}
+ function rod(key,a,b,r=.035,n=6,parent=root,batch=true){
+ const p=V.FromArray(a),q=V.FromArray(b),diff=q.subtract(p),mid=p.add(diff.scale(.5));let o;
+ if(lowMemory){
+  // Caps on joined tiny ironwork are hidden in adjoining geometry.
+  // A reusable open prism has only 2(n+1) vertices, not cylinder caps.
+  n=Math.max(4,Math.min(n,farGeometry?4:6));const P=[],N=[],U=[],I=[];
+  for(let j=0;j<=n;j++){const c=Math.cos(j/n*TAU),s=Math.sin(j/n*TAU);for(const y of [-.5,.5]){P.push(c*.5,y,s*.5);N.push(c,0,s);U.push(j/n,y+.5);}if(j){const k=j*2;I.push(k-2,k,k-1,k,k+1,k-1);}}
+  const data=new B.VertexData();data.positions=P;data.normals=N;data.uvs=U;data.indices=I;o=add(new B.Mesh('open-rod',scene),key,mid.x,mid.y,mid.z,parent,batch);data.applyToMesh(o);o.scaling.set(r*2,diff.length(),r*2);
+ }else o=cyl(key,mid.x,mid.y,mid.z,r,diff.length(),'y',1,n,parent,batch);
+ o.rotationQuaternion=Q.FromUnitVectorsToRef(V.Up(),diff.normalize(),new Q());return o;
+}
  function poly(key,p,ix,parent=root,batch=true){const n=[];B.VertexData.ComputeNormals(p,ix,n);const uv=[];for(let i=0;i<p.length;i+=3)uv.push((p[i]+p[i+2])*.25,p[i+1]*.25);const data=new B.VertexData();data.positions=p;data.indices=ix;data.normals=n;data.uvs=uv;const o=new B.Mesh('poly',scene);data.applyToMesh(o);return add(o,key,0,0,0,parent,batch);}
  function arch(key,x,y,z,r,thick=.18,depth=.24,sections=15,parent=root){
   // True masonry wedge segments across semicircular spring line.
@@ -54,9 +64,14 @@ export function railwayKit(scene,root,{compact=false,prefix='railroad',textures=
   for(const sign of [-1,1]){rod('woodDark',[x-w/2,y,z+sign*(d*.5+.045)],[x,y+rise,z+sign*(d*.5+.045)],.08,7,parent);rod('woodDark',[x,y+rise,z+sign*(d*.5+.045)],[x+w/2,y,z+sign*(d*.5+.045)],.08,7,parent);}
  }
  function sign(text,sub,x,y,z,w,h,parent=root,back=false){
-  const t=new B.DynamicTexture(prefix+'-sign-'+String(text).replace(/\W/g,'-'),{width:compact?384:512,height:compact?144:192},scene,true),c=t.getContext(),S=t.getSize();dynamicTextures.push(t);
-  const W=S.width,H=S.height;c.fillStyle='#244940';c.fillRect(0,0,W,H);c.strokeStyle='#e5c17e';c.lineWidth=Math.max(2,W/90);c.strokeRect(5,5,W-10,H-10);c.lineWidth=1.5;c.strokeRect(12,12,W-24,H-24);c.textAlign='center';c.textBaseline='middle';c.fillStyle='#f6e8c7';c.font='bold '+Math.round(H*(sub?.29:.35))+'px Georgia';c.fillText(text,W/2,H*(sub?.40:.50),W-29);if(sub){c.font='bold '+Math.round(H*.17)+'px Georgia';c.fillStyle='#dabd81';c.fillText(sub,W/2,H*.72,W-24);}t.update();
-  const m=new B.StandardMaterial(prefix+'-sign-material-'+mats.size,scene);m.disableLighting=true;m.emissiveTexture=t;m.backFaceCulling=false;mats.set('sign-'+mats.size,m);
+  // Reuse the same small, crisp coach lettering at both ends of the
+  // parked train. Actual station signs remain type-only authored artwork.
+  const cacheKey='sign-text:'+text+'|'+sub,prior=lowMemory?mats.get(cacheKey):null;let m=prior;
+  if(!m){
+   const t=new B.DynamicTexture(prefix+'-sign-'+String(text).replace(/\W/g,'-'),{width:lowMemory?(w>2?256:128):compact?384:512,height:lowMemory?64:compact?144:192},scene,!lowMemory),c=t.getContext(),S=t.getSize();dynamicTextures.push(t);
+   const W=S.width,H=S.height,margin=lowMemory?3:5;c.fillStyle='#244940';c.fillRect(0,0,W,H);c.strokeStyle='#e5c17e';c.lineWidth=Math.max(1.5,W/90);c.strokeRect(margin,margin,W-2*margin,H-2*margin);c.lineWidth=lowMemory?1:1.5;c.strokeRect(margin*2,margin*2,W-4*margin,H-4*margin);c.textAlign='center';c.textBaseline='middle';c.fillStyle='#f6e8c7';c.font='bold '+Math.round(H*(sub?.29:.35))+'px Georgia';c.fillText(text,W/2,H*(sub?.40:.50),W-margin*5);if(sub){c.font='bold '+Math.round(H*.17)+'px Georgia';c.fillStyle='#dabd81';c.fillText(sub,W/2,H*.72,W-margin*5);}t.update();
+   m=new B.StandardMaterial(prefix+'-sign-material-'+mats.size,scene);m.disableLighting=true;m.emissiveTexture=t;m.backFaceCulling=false;mats.set(lowMemory?cacheKey:'sign-'+mats.size,m);
+  }
   const panel=box('brass',x,y,z-w*.001,w+.08,h+.07,.06,parent);const q=add(M.CreatePlane('plaque',{width:w,height:h},scene),m,x,y,z+(back?-.04:.04),parent,false);q.rotation.y=back?0:Math.PI;return q;
  }
  function lamp(x,y,z,parent=root,scale=1){
