@@ -1,4 +1,4 @@
-import {loadExplorer} from "../../avatar.js?v=outfit-knight-0049";
+import {loadExplorer} from "../../avatar.js?v=arrival-hotel-0051";
 export {fittingRoom,lightRoom,contactShadow} from "./fitting.js?v=facepreset1";
 export {backCrest} from "./tailoring.js";
 import {tailor} from "./tailoring.js";

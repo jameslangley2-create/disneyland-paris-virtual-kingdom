@@ -12,8 +12,8 @@ export function frontierlandTeaserBlocks(x,z,pad=.34){
  return Math.abs(u)<h.width/2+margin+.10&&v<h.frontZ+margin+.16&&v>h.frontZ-h.returnDepth-margin-8;
 }
 const color=(B,s)=>B.Color3.FromHexString(s);
-export function buildHoarding(B,scene,parent,{compact=false,shadows=null}={}){
- const h=hoardingLayout,root=new B.TransformNode('frontierland-construction-hoarding',scene);root.parent=parent;
+export function buildHoarding(B,scene,parent,{compact=false,shadows=null,variant="frontierland"}={}){
+ const h=hoardingLayout,root=new B.TransformNode(variant+'-construction-hoarding',scene);root.parent=parent;
  const mats={},batches=new Map(),M=B.MeshBuilder;
  for(const [k,hex] of Object.entries({cream:'#e6d8be',post:'#9da6aa',postEdge:'#c8ccca',postBase:'#7a868b',bolt:'#667177',skirt:'#d5c7a9'})){
   const m=new B.StandardMaterial('frontier-hoarding-'+k,scene);m.diffuseColor=color(B,hex);m.specularColor.setAll(k==='cream'?.025:.11);m.specularPower=44;mats[k]=m;
@@ -49,7 +49,7 @@ export function buildHoarding(B,scene,parent,{compact=false,shadows=null}={}){
  const painted=new B.StandardMaterial('frontier-hoarding-paint',scene);painted.diffuseColor.set(1,1,1);painted.specularColor.set(.025,.025,.025);painted.emissiveColor.set(.06,.055,.043);painted.backFaceCulling=false;
  // Use authored, resolution-bounded SVG files; no remote fonts or images.
  // A static same-origin SVG decodes as a normal GPU texture.
- if(typeof document!=='undefined'){const texture=new B.Texture(new URL(compact?'./hoarding-art-compact.svg?v=reference2':'./hoarding-art.svg?v=reference2',import.meta.url).href,scene,compact,true,compact?B.Texture.BILINEAR_SAMPLINGMODE:B.Texture.TRILINEAR_SAMPLINGMODE);
+ if(typeof document!=='undefined'){const texture=new B.Texture(new URL(variant==='disney-village'?(compact?'./village-hoarding-art-compact.svg?v=1':'./village-hoarding-art.svg?v=1'):(compact?'./hoarding-art-compact.svg?v=reference2':'./hoarding-art.svg?v=reference2'),import.meta.url).href,scene,compact,true,compact?B.Texture.BILINEAR_SAMPLINGMODE:B.Texture.TRILINEAR_SAMPLINGMODE);
  texture.wrapU=texture.wrapV=B.Texture.CLAMP_ADDRESSMODE;texture.anisotropicFilteringLevel=compact?2:4;painted.diffuseTexture=texture;}else painted.diffuseColor=color(B,'#e6d8be');art.material=painted;art.receiveShadows=true;
  const exact=new B.Mesh('frontier-hoarding-reference-panels',scene),rv=new B.VertexData();rv.positions=rp;rv.normals=rn;rv.indices=ri;rv.uvs=ruv;rv.applyToMesh(exact);exact.parent=root;exact.isPickable=false;
  const print=painted.clone('frontier-hoarding-exact-reference');if(typeof document!=='undefined'){const texture=new B.Texture(new URL('./hoarding-reference.jpg?v=1',import.meta.url).href,scene,compact,true,compact?B.Texture.BILINEAR_SAMPLINGMODE:B.Texture.TRILINEAR_SAMPLINGMODE);texture.wrapU=texture.wrapV=B.Texture.CLAMP_ADDRESSMODE;texture.anisotropicFilteringLevel=compact?2:4;print.diffuseTexture=texture;}exact.material=print;exact.receiveShadows=true;

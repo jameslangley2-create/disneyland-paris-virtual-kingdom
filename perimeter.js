@@ -11,7 +11,7 @@ export function atBoundary(x,z,villageOpen=false){
     Math.hypot(lateral-palmX,z-palmZ)<1.82;
 }
 
-export function buildPerimeter(scene,shadows,stone,cream,iron,gold,bark,glass,villageOpen=false){
+export function buildPerimeter(scene,shadows,stone,cream,iron,gold,bark,glass,villageOpen=false,villageClosed=false){
   const B=BABYLON,V=B.Vector3;
   const batches=new Map(),unit=B.VertexData.CreateBox({size:1});
   // A narrow iron hoop needs fewer segments around its wire than its circumference.
@@ -77,7 +77,7 @@ export function buildPerimeter(scene,shadows,stone,cream,iron,gold,bark,glass,vi
     }else piece(gold,finial,x,top+.56,z,.55,.6,.55);
   }
   for(const side of [-1,1]){
-    if(side===1&&villageOpen){
+    if(side===1&&(villageOpen||villageClosed)){
       const lo=55,hi=143,gateLo=villageGate.z-villageGate.halfD,gateHi=villageGate.z+villageGate.halfD;
       run(side*40.8,(lo+gateLo)/2,gateLo-lo,true);
       run(side*40.8,(gateHi+hi)/2,hi-gateHi,true);

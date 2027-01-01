@@ -1,26 +1,27 @@
 import {isLowMemoryScene,virtualPaint} from "../graphics/low-memory-textures.js?v=1";
 // Authored scenic landmarks, deliberately outside the playable Esplanade.
-import {loadExplorer} from '../../avatar.js?v=vintage1';
+import {loadExplorer} from '../../avatar.js?v=arrival-hotel-0051';
 const finishes={
  peach:['#d8a376',.07],cream:['#f2e0b5',.11],terracotta:['#a55743',.06],gold:['#d5ae57',.46],
  teal:['#2b746d',.36],metal:['#304447',.35],amber:['#ffe4a0',.17],glass:['#36596f',.48],
  navy:['#223748',.10],stone:['#d7c8aa',.09],shadow:['#283035',.04]
 };
 export const defaultPlacement={daw:{x:-34,z:160,yaw:-.12},village:{x:34,z:166,yaw:.12}};
-let pending;
-function fetchModel(){return pending??=loadExplorer(new URL('./landmarks.glb',import.meta.url),90000).catch(e=>{console.warn('Scenic landmark asset unavailable',e);pending=null;return null;});}
-// Start the optional download before the game constructs the heavy scenery.
-// Slow mobile connections keep the original silhouettes until it resolves.
-fetchModel();
-export async function buildLandmarks(scene,placement=defaultPlacement){
-  const parts=await fetchModel();if(!parts||scene.isDisposed)return null;
+const pending=new Map();
+export function prepareLandmarks(includeVillage=true){
+ const key=includeVillage?'landmarks.glb':'landmarks-daw.glb?v=1';
+ if(!pending.has(key))pending.set(key,loadExplorer(new URL('./'+key,import.meta.url),90000).catch(e=>{console.warn('Scenic landmark asset unavailable',e);pending.delete(key);return null;}));
+ return pending.get(key);
+}
+export async function buildLandmarks(scene,placement=defaultPlacement,{includeVillage=true}={}){
+  const parts=await prepareLandmarks(includeVillage);if(!parts||scene.isDisposed)return null;
   const B=BABYLON,root=new B.TransformNode('resort-authored-landmarks',scene),roots={};
-  for(const key of ['daw','village']){
+  for(const key of includeVillage?['daw','village']:['daw']){
     const pos=placement[key],n=new B.TransformNode('resort-'+key+'-landmark',scene);n.parent=root;n.position.set(pos.x,0,pos.z);n.rotation.y=pos.yaw||0;roots[key]=n;
   }
   try{
     for(const [name,p] of Object.entries(parts)){
-      const [zone,finish]=name.split('-');if(!roots[zone]||!finishes[finish]||!p.positions.length||!p.indices.length)throw Error('Malformed landmark finish '+name);
+      const [zone,finish]=name.split('-');if(zone==='village'&&!includeVillage)continue;if(!roots[zone]||!finishes[finish]||!p.positions.length||!p.indices.length)throw Error('Malformed landmark finish '+name);
       const [colour,gloss]=finishes[finish],mat=new B.StandardMaterial('landmark-'+name,scene);mat.diffuseColor=B.Color3.FromHexString(colour);mat.specularColor=new B.Color3(gloss,gloss,gloss);mat.specularPower=gloss>.3?45:18;mat.backFaceCulling=false;
       if(finish==='amber')mat.emissiveColor.set(.35,.22,.07);
       if(finish==='glass')mat.emissiveColor.set(.023,.044,.055);
@@ -58,7 +59,7 @@ export async function buildLandmarks(scene,placement=defaultPlacement){
       c.font='bold 99px Arial';c.fillText('ADVENTURE',w/2,189);c.font='bold 74px Arial';c.fillText('W O R L D',w/2,277);
     },true);
     sign('daw','adventure-world-water-tower-lettering',-10.5,23.88,9.17,6.82,2.43,tank);
-    const shop=print('world-of-disney-marquee',1024,192,(c,w,h)=>{
+    if(includeVillage){const shop=print('world-of-disney-marquee',1024,192,(c,w,h)=>{
       c.fillStyle='#9b382f';c.fillRect(0,0,w,h);c.strokeStyle='#edbe72';c.lineWidth=7;c.strokeRect(9,9,w-18,h-18);
       c.textAlign='center';c.font='bold 88px Georgia';c.lineWidth=8;c.strokeStyle='#672924';c.strokeText('WORLD OF DISNEY',w/2,128);c.fillStyle='#f9dfa5';c.fillText('WORLD OF DISNEY',w/2,128);
     });
@@ -68,7 +69,7 @@ export async function buildLandmarks(scene,placement=defaultPlacement){
       c.fillStyle='#fff0c5';c.font='bold 87px Georgia';c.textAlign='center';c.fillText('DISNEY VILLAGE',w/2,110);
     });
     // The virtual hub's existing destination label stays legible from its courtyard.
-    sign('village','disney-village-destination-sign',-11.5,10.03,-4.94,8.56,.99,district);
+    sign('village','disney-village-destination-sign',-11.5,10.03,-4.94,8.56,.99,district);}
     root.metadata={authored:true,sceneryOnly:true,meshCount:root.getChildMeshes().length};return root;
   }catch(e){root.dispose(false,true);console.warn('Could not construct enhanced landmarks',e);return null;}
 }

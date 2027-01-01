@@ -2,9 +2,9 @@ import {isLowMemoryScene,virtualPaint} from "../graphics/low-memory-textures.js?
 // Reference-led original formal gardens, paved forecourt and decorative
 // moat/bridge. All raised fixtures use the same layout as collision.
 import {installBespokeAsset} from '../bespoke/assets.js?v=station3';
-import {buildFrontierlandTeaser} from '../bespoke/frontierland/hoarding.js?v=reference2';
+import {buildFrontierlandTeaser} from '../bespoke/frontierland/hoarding.js?v=arrival-hotel-0051';
 import {dragonWestPath} from './ground-layout.js?v=hall1';
-import {castleBridge,castlePlazaBeds,castlePlazaBenches,castlePlazaLamps} from './plaza-layout.js?v=teaser-reference2';
+import {castleBridge,castlePlazaBeds,castlePlazaBenches,castlePlazaLamps} from './plaza-layout.js?v=arrival-hotel-0051';
 export function buildCastlePlaza(scene,shadows){
  const B=BABYLON,M=B.MeshBuilder,V=B.Vector3,Q=B.Quaternion,root=new B.TransformNode('paris-central-plaza',scene),materials={},mainGroups=new Map(),compact=!!globalThis.window?.matchMedia?.('(pointer: coarse)')?.matches;
  let groups=mainGroups;

@@ -1,6 +1,6 @@
 // Compressed Paris Central Plaza and bridge, with an explicit transition boundary at the castle portal.
 // Preserve arcade exits, Donald's meet-and-greet, and a central parade path.
-import {frontierlandTeaserBlocks} from '../bespoke/frontierland/hoarding.js?v=reference2';
+import {frontierlandTeaserBlocks} from '../bespoke/frontierland/hoarding.js?v=arrival-hotel-0051';
 import {onDragonWestPath} from './ground-layout.js?v=hall1';
 import {boxBlocks,circleBlocks} from '../../park-collision.js?v=2';
 import {castlePassage,fantasylandBlocks} from '../fantasyland/layout.js?v=wide2';

@@ -1,3 +1,5 @@
+import {disneyVillageOpen,buildVillageClosure} from "./models/disney-village/closure.js?v=arrival-hotel-0051";
+import {entryStage,showEntryLoading,hideEntryLoading} from "./ui/portal/entry-loading.js?v=arrival-hotel-0051";
 import {beginVirtualTexture,compactPosterURL,isLowMemoryScene} from "./models/graphics/low-memory-textures.js?v=1";
 import {buildSmallWorldDistrict} from "./models/small-world/builder.js?v=visualrefresh3";
 import {createSmallWorldRide,SMALL_WORLD_DURATION} from "./models/small-world/ride.js?v=sw7hero";
@@ -13,7 +15,7 @@ import {loadShopRoom,unloadShopRoom,isolateShopMeshes,shopRenderScale} from "./m
 import {createCaseysChallenge} from "./models/caseys/challenge.js?v=1";
 import {planCaseysWalk,stepCaseysWalk,clearCaseysSegment,caseysTerraceRoutes} from "./models/caseys/challenge-walk.js?v=1";
 import {anniversaryDialogue} from "./models/pins/anniversary.js?v=1";
-import {mountPortal} from "./ui/portal/portal.js?v=finale7";
+import {mountPortal} from "./ui/portal/portal.js?v=arrival-hotel-0051";
 import {createJungleCruise} from "./models/jungle-cruise/game.js?v=treasure-hunt1";
 import {buildJunglePortal,buildJungleDockRoom} from "./models/jungle-cruise/dock.js?v=iosmemory1";
 import {dock,nearDock,dockReturn,dockBlocks,jungleDockRoom,jungleDockSpawn,jungleRoomBlocks,jungleDockCameraRadius,nearJungleDockExit,nearJungleBoarding,drawJungleDockMap} from "./models/jungle-cruise/dock-layout.js?v=wide2";
@@ -39,7 +41,7 @@ import {buildCastleBoutique} from "./models/castle-boutique/room.js?v=1";
 import {buildBoutiqueEntrance} from "./models/castle-boutique/entrance.js?v=shopfront1";
 import {boutiqueRoom,boutiqueSpawn,boutiqueReturn,nearBoutiqueEntry,nearBoutiqueExit,boutiqueKeeper,boutiqueBlocks,drawBoutiqueMap,nearFireworksStair,atFireworksDoor,fireworksGalleryReturn,nearCastleUpstairs,castleUpstairsReturn} from "./models/castle-boutique/layout.js?v=hall1";
 import {replayScore,FIREWORKS_DURATION} from "./models/fireworks/rules.js?v=legacy";
-import {createCastleFireworksV4} from "./models/fireworks/fireworks-v7.js?v=outfit-knight-0049";
+import {createCastleFireworksV4} from "./models/fireworks/fireworks-v7.js?v=arrival-hotel-0051";
 import {SHOW_WALL_DURATION} from "./models/fireworks/timeline-v4.js?v=vmk6slim";
 import {normalizeProgress,completeProgress} from "./models/fireworks/progression.js?v=piratestreasure1";
 import {castleGalleryRoom,castleGallerySpawn,nearCastleGalleryRearExit,dragonCavernRoom,dragonCavernSpawn,castleGalleryBlocks,castleGalleryFloorY,dragonCavernBlocks,castleGalleryCameraRadius,dragonCavernCameraRadius,drawCastleGalleryMap,drawDragonCavernMap} from "./models/castle/interior-layout.js?v=hall1";
@@ -57,14 +59,12 @@ import {createPiratesTreasureUI} from "./ui/pirates-treasure.js?v=chest-reveal1"
 import {pirateHatThumb} from "./models/guest/pirate-treasure-hat-art.js?v=1";
 import {fantasylandBounds,snowWhiteBuilding,snowWhiteEntrance,snowWhiteReturn,nearSnowWhiteEntrance,fantasylandBlocks,fantasylandCameraRadius,castlePassageCameraRadius,fantasylandBuildings,fantasylandBeds,fantasylandGardenBeds,fantasylandBenches,fantasylandCarousel} from "./models/fantasyland/layout.js?v=boutique-paris-0050";
 import {createSnowWhiteRideAsync} from "./models/snow-white/ride.js?v=overnight5";
-import {buildCastlePlaza} from "./models/castle/plaza.js?v=dragon-grotto1";
-import {castleApproachBlocks,castlePlazaBeds,castlePlazaBenches,castleBridge} from "./models/castle/plaza-layout.js?v=teaser-reference2-wide2";
+import {buildCastlePlaza} from "./models/castle/plaza.js?v=arrival-hotel-0051";
+import {castleApproachBlocks,castlePlazaBeds,castlePlazaBenches,castleBridge} from "./models/castle/plaza-layout.js?v=arrival-hotel-0051";
 import {buildLandscapeGround,buildLandscapeBelts,landscapeCameraRadius} from "./models/park-landscape/landscape.js?v=visualrefresh2";
-import {buildPerimeter,atBoundary} from "./perimeter.js?v=2";
-import {buildDisneyVillage} from "./models/disney-village/village.js?v=staged2";
-import {buildVillageRoute} from "./models/disney-village/route.js?v=1";
+import {buildPerimeter,atBoundary} from "./perimeter.js?v=arrival-hotel-0051";
 import {villageStreet,villageBuildings,villageBenches,villageBlocks,villageCameraRadius} from "./models/disney-village/layout.js?v=2";
-import { resortBackdrop } from "./resort.js?v=qol-0041";
+import { resortBackdrop } from "./resort.js?v=arrival-hotel-0051";
 import { lanterns } from "./daylight.js?v=2";
 import { daylightSky } from "./park-sky.js?v=1";
 import { buildGardens } from "./gardens.js?v=park04";
@@ -92,18 +92,18 @@ import {fortunePin,claimGuestFortune,fortuneCopy} from "./models/emporium/fortun
 
 const nearStoryEntry=(x,z)=>Math.abs(x-storybookStore.entry.x)<1.7&&Math.abs(z-storybookStore.entry.z)<1.9;
 import {townSquare,bandstand,flagGarden,cityHall,hallApproach,townSquareBlocks} from "./models/town-square/layout.js?v=arrival2";
-import {buildHotel,prepareHotel} from "./models/fantasia-hotel/hotel.js?v=qol-0041";
+import {buildHotel,prepareHotel} from "./models/fantasia-hotel/hotel.js?v=arrival-hotel-0051";
 import {buildHotelLobby,buildLobbyEntrance} from "./models/hotel-lobby/lobby.js?v=staged2";
 import {room as lobbyRoom,roomSpawn,lobbyReturn,lobbyEntry,lobbyBlocks,lobbyEntryBlocks,nearLobbyEntry,nearLobbyExit,indoorCameraRadius,drawLobbyMap} from "./models/hotel-lobby/layout.js?v=map2";
 import { finishEsplanade } from "./esplanade-materials.js?v=iosfront1";
 import {getLanyardVisible,setLanyardVisible} from "./models/guest/rigged/actor.js?v=1";
-import {createExplorer,prepareClassic} from "./avatar.js?v=outfit-knight-0049";
-import {parkNews,recentParkNews,phoebeReleaseDialogue} from "./models/esplanade/park-news.js?v=boutique-paris-0050";
-import {pavilionClock,newsPoster,standards} from "./models/esplanade/details.js?v=boutique-paris-0050";
+import {createExplorer,prepareClassic} from "./avatar.js?v=arrival-hotel-0051";
+import {parkNews,recentParkNews,phoebeReleaseDialogue} from "./models/esplanade/park-news.js?v=arrival-hotel-0051";
+import {pavilionClock,newsPoster,standards} from "./models/esplanade/details.js?v=arrival-hotel-0051";
 import {amongFlowers} from "./models/esplanade/court.js";
 import {buildAdvertisingBoards,advertisingBlocks,advertisingCameraRadius} from "./models/esplanade/advertising.js?v=remixed-0036";
-import {buildFountain,fountainRadius} from "./models/esplanade/fontaine.js?v=qol-0041";
-import {buildPinCart,cart} from "./models/pin-cart/cart.js?v=qol-0041";
+import {buildFountain,fountainRadius} from "./models/esplanade/fontaine.js?v=arrival-hotel-0051";
+import {buildPinCart,cart} from "./models/pin-cart/cart.js?v=arrival-hotel-0051";
 import {buildParkGuides,updateParkGuides} from "./models/park-guides/guides.js?v=railroad1";
 import {phoebeCartoonLook,applyCartoonPhoebe} from "./models/park-guides/cartoon-wardrobe.js?v=vintage1";
 import {createPhoebeWand} from "./models/park-guides/phoebe-wand.js?v=2";
@@ -125,15 +125,15 @@ import {onlineConfig} from "./online/config.js?v=social-profile1";
 import {createAccountController} from "./online/account.js?v=treasure-hunt1";
 import {settleRideReceipt} from "./online/ride-reward-client.js?v=1";
 import {localGuestPreviewAllowed,canEnterPark,entryGateView} from "./online/entry-gate.js?v=1";
-import {createSocialPresence,socialZone} from "./online/social-presence.js?v=outfit-knight-0049";
+import {createSocialPresence,socialZone} from "./online/social-presence.js?v=arrival-hotel-0051";
 import {buildHiddenMickeyMarkers} from "./models/hidden-mickey/markers.js?v=1";
 import {createHiddenMickeyPractice} from "./models/hidden-mickey/protocol.js?v=1";
 import {createHiddenMickeyCamera} from "./ui/hidden-mickey-camera.js?v=1";
 import {roomForWorld,socialGroundY} from "./online/social-rooms.js?v=boutique-paris-0050";
-import {createPeerAvatar,normalizePeerAppearance} from "./online/peer-avatar.js?v=outfit-knight-0049";
+import {createPeerAvatar,normalizePeerAppearance} from "./online/peer-avatar.js?v=arrival-hotel-0051";
 import {createFireworksPortraitCache} from "./models/fireworks/portrait-cache-v6.js?v=remixed-0036";
 import {createSocialUI} from "./online/social-ui.js?v=outfit-knight-0049";
-import {fetchPublicCharacter} from "./online/public-profile.js?v=outfit-knight-0049";
+import {fetchPublicCharacter} from "./online/public-profile.js?v=arrival-hotel-0051";
 import {createCharacterProfile} from "./ui/character-profile.js?v=outfit-knight-0049";
 import {FACE_PRESET_IDS,FACE_PRESET_LABELS,normalizeFacePreset} from "./models/guest/face-presets.js?v=1";
 import {createFacePresetPicker} from "./ui/face-preset-picker.js?v=1";
@@ -173,7 +173,7 @@ if(useGuest||avatarLab==="1"){
   let timer;
   try{
     const mod=await Promise.race([
-      useGuest?import("./models/guest/stylised.js?v=outfit-knight-0049")
+      useGuest?import("./models/guest/stylised.js?v=arrival-hotel-0051")
               :import("./experiments/anatomical-avatar/anatomical.js"),
       new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error("Avatar loading timed out")),6000);})
     ]);
@@ -508,6 +508,7 @@ function setupCharacterCreator(){
       const saved=await saveAvatar();
       if(onlineMode&&!saved){showToast("Could not save your online character. Please try again.");return;}
       const returnToProfile=editing&&editorMode!=="both";
+      if(!editing){showEntryLoading("entry",96,"Arriving at the Esplanade…");world.scene.onAfterRenderObservable.addOnce(()=>hideEntryLoading());}
       enterWorld();if(returnToProfile)openCharacterProfile();
       showToast(!saved?"Storage unavailable. This look is for this session only.":editing?"Character saved":"Welcome, "+state.avatar.name+"!");
     }finally{done.disabled=false;}
@@ -653,7 +654,8 @@ function compassMosaic(scene){
   disc.isPickable=false;
 }
 
-function makeScene() {
+async function makeScene() {
+  await entryStage(24,"Preparing the Esplanade landscape…");
   const benches=[];let hasGardens=false,hasFantasia=false,hasHotel=false,advertising=null,village=null,parisCastle=null,castlePlaza=null,fantasyland=null,boutiqueEntrance=null,castleGroundFloor=null,pirates=null,jungleDock=null,fantasylandRoom=null,smallWorldRoom=null;
   const scene = new BABYLON.Scene(engine);
   const frontStatic=createFrontStaticLifecycle(scene);
@@ -936,8 +938,9 @@ function makeScene() {
    // Formal themed walls frame the courtyard but keep the southern approach open.
    const wallStone=applySurface(mat(scene,"hub-perimeter-stone","#fff3d9"),scene,"hub-perimeter-stonework","#e6b1a2","stone",3,2);
    const wallTrim=mat(scene,"hub-perimeter-trim","#e2af53"),wallIron=mat(scene,"hub-perimeter-iron","#18615e");
-   // Build both the detailed closed façades and the path before opening the wall.
-   try{
+   // Disabled Village is not allocated or downloaded as scene geometry.
+   if(disneyVillageOpen)try{
+     const [{buildDisneyVillage},{buildVillageRoute}]=await Promise.all([import("./models/disney-village/village.js?v=staged2"),import("./models/disney-village/route.js?v=1")]);
      const architecture=buildDisneyVillage(scene,shadows),route=buildVillageRoute(scene,shadows);
      if(!architecture||!route)throw Error("Village incomplete");
      village={architecture,route};benches.push(...villageBenches);
@@ -946,7 +949,10 @@ function makeScene() {
      scene.getTransformNodeByName("disney-village-architecture")?.dispose(false,true);
      console.warn("Disney Village fallback; boundary remains closed",error);
    }
-   buildPerimeter(scene,shadows,wallStone,serviceCream,wallIron,wallTrim,dark,sconceGlass,!!village);
+   let villageHoarding=null;
+   if(!disneyVillageOpen)try{villageHoarding=buildVillageClosure(scene,shadows,{compact});}
+   catch(error){scene.getTransformNodeByName("disney-village-closed-entrance")?.dispose(false,true);console.warn("Village hoarding unavailable; retaining solid perimeter",error);}
+   buildPerimeter(scene,shadows,wallStone,serviceCream,wallIron,wallTrim,dark,sconceGlass,!!village,!!villageHoarding);
 const welcomeSignRoot=new BABYLON.TransformNode("esplanade-welcome-sign",scene);welcomeSignRoot.position.set(0,0,142.82);
 const welcomeBacking=BABYLON.MeshBuilder.CreateBox("esplanade-welcome-backing",{width:29,height:11.1,depth:.75},scene);welcomeBacking.position.y=8.2;welcomeBacking.material=hubBlue;welcomeBacking.parent=welcomeSignRoot;
 for(const x of [-14.8,14.8]){const support=BABYLON.MeshBuilder.CreateBox("esplanade-welcome-support",{width:.9,height:13.82,depth:1.1},scene);support.position.set(x,6.91,0);support.material=wallTrim;support.parent=welcomeSignRoot;}
@@ -970,7 +976,7 @@ for(const side of [-1,1]){
   const cap=BABYLON.MeshBuilder.CreateSphere("poster-finial",{diameter:.84,segments:10},scene);
   cap.position.set(side*14.8,14.03,0);cap.material=gold;cap.parent=welcomeSignRoot;
 }
-   resortBackdrop(scene,!!village);
+   resortBackdrop(scene,!!village,!disneyVillageOpen);
    try{advertising=buildAdvertisingBoards(scene,shadows);}catch(error){scene.getTransformNodeByName("esplanade-advertising-board")?.dispose(false,true);console.warn("Park advertisement unavailable",error);}
    buildGardens(scene,shadows,hubIron,hubBronze,dark,hubBorder);
    benches.push(...hubBenches);hasGardens=true;
@@ -981,6 +987,7 @@ for(const side of [-1,1]){
   // Fantasia Gardens: keep the entire social hub unchanged. The former
   // straight promenade is replaced by the new garden forecourt geometry.
   try{
+    await entryStage(43,"Preparing Fantasia Gardens and the hotel…");
     const fantasia=buildFantasiaGardens(scene,shadows,()=>prefs.motion);hasFantasia=!!fantasia;
     if(hasFantasia){for(const name of ["esplanade-approach-court","esplanade-processional-walk","esplanade-walk-inset"])scene.getMeshByName(name)?.dispose(false,false);
       for(const mesh of scene.meshes.filter(m=>m.name==="main-street-kerb"&&m.position.z>20))mesh.dispose(); // remove legacy raised strips crossing the new garden walks
@@ -1011,6 +1018,7 @@ for(const side of [-1,1]){
       for(const y of [.25,1.4]){const rail=BABYLON.MeshBuilder.CreateBox("admission-gate-rail",{width:8.8,height:.10,depth:.16},scene);rail.position.set(sign*4.4,y,0);rail.material=gateMetal;rail.parent=pivot;}
     }
   }
+  await entryStage(62,"Preparing the station and Main Street…");
   let town=null;
   try{town=buildTownSquare(scene,shadows);}catch(error){console.warn("Town Square detail fallback",error);}
   let streetscape=null;
@@ -1121,6 +1129,7 @@ for(const side of [-1,1]){
     try{fantasylandRoom.mainStreetPreview=buildMainStreetPortalPreview(scene);}catch(error){scene.getTransformNodeByName("main-street-portal-vista")?.dispose();console.warn("Main Street arch preview unavailable",error);}
 
   }
+  await entryStage(79,"Preparing the park scenery…");
   try{buildLandscapeBelts(scene,"front",{compact,village:!!village,lowMemory:safeGraphics(),enhancedCanopies:true});}catch(error){console.warn("Park planting unavailable",error);}
   if(mainStreet)try{buildParkBoundaryFences(scene,shadows,!!castlePlaza);}catch(error){console.warn("Park perimeter detail fallback",error);}
   // Retain the former small castle only as a fallback.
@@ -1226,6 +1235,7 @@ for(const side of [-1,1]){
     batch.name=name;batch.isPickable=false;
   }
   // Detailed stylised-realistic player model.
+  await entryStage(92,"Preparing your arrival point…");
   const player=new BABYLON.TransformNode("player",scene);player.position.set(0,0,123);player.rotation.y=Math.PI;
   const avatarParts=createDetailedAvatar(scene,player);
   if(studio)studio.contactShadow(scene,player,avatarParts);
@@ -1342,7 +1352,7 @@ let sceneRecoveryError=null;
 let world,meetGreets=null,fireworksUI=null,guestFireworksSession=null;
 let snowWhiteSession=null,snowWhiteRide=null;
 let smallWorldSession=null;
-try{world=makeScene();}catch(error){sceneRecoveryError=error;console.error("Virtual Kingdom scene recovery:",error);try{world=makeRecoveryScene();}catch(recoveryError){console.error("Recovery scene failed:",recoveryError);world=makeEmergencyScene();}}
+try{world=await makeScene();}catch(error){sceneRecoveryError=error;console.error("Virtual Kingdom scene recovery:",error);try{world=makeRecoveryScene();}catch(recoveryError){console.error("Recovery scene failed:",recoveryError);world=makeEmergencyScene();}}
 
 
 
@@ -1479,6 +1489,7 @@ function acceptProfile(raw,{avatar=false}={}){
 function startGameMode(wantsOnline){
   if(el("splash-screen").classList.contains("splash-dismissed"))return;
   if(!canEnterPark(wantsOnline,{account,profile:onlineProfile,candidateUserId,suspended:accountSuspended,studio:studioRequested,localPreview:localGuestPreview})){showToast("Sign in and load your account to enter the park.");return;}
+  showEntryLoading("entry",85,"Preparing your character…");
   areaMusic.unlock(entranceMusicState());
   onlineMode=!!wantsOnline;
   if(onlineMode){onlineUserId=account.session.user.id;state.gateOpened=false;acceptProfile(onlineProfile,{avatar:true});accountStatus=onlineConfig.multiplayerEnabled?"Connecting…":"Cloud account · multiplayer pending";}
@@ -1486,7 +1497,11 @@ function startGameMode(wantsOnline){
   account?.close();account?.setLocked(true);
   const splash=el("splash-screen");splash.classList.add("splash-dismissed");
   window.setTimeout(()=>splash.classList.add("hidden"),650);
-  if(state.avatar.starter&&!studioRequested)enterWorld();else openCreator();
+  if(state.avatar.starter&&!studioRequested){
+    world.scene.onAfterRenderObservable.addOnce(()=>hideEntryLoading());
+    showEntryLoading("entry",96,"Arriving at the Esplanade…");
+    enterWorld();
+  }else{openCreator();hideEntryLoading();}
   displayAccountStatus();
 }
 function stopOnlineWorld(){
@@ -1576,12 +1591,12 @@ async function loadCandidateProfile(session){
   if(candidateUserId!==id){accountSuspended=false;candidateUserId=id;onlineProfile=null;profileLoadPromise=null;}
   if(profileLoadPromise)return profileLoadPromise;
   if(onlineProfile)return onlineProfile;
-  profileLoading=true;displayAccountStatus();
+  profileLoading=true;showEntryLoading("profile",65,"Loading your saved park profile…");displayAccountStatus();
   const work=account.loadProfile().then(p=>{
     if(candidateUserId===id&&account.session?.user?.id===id&&!worldEntered)acceptProfile(p);
     return p;
   }).catch(()=>null).finally(()=>{
-    if(profileLoadPromise===work){profileLoadPromise=null;profileLoading=false;displayAccountStatus();}
+    if(profileLoadPromise===work){profileLoadPromise=null;profileLoading=false;hideEntryLoading();displayAccountStatus();}
   });
   profileLoadPromise=work;return work;
 }
@@ -1598,7 +1613,7 @@ function setupOnlineAccount(){
         stopOnlineWorld();accountStatus="Signed out";location.reload();return;
       }else if(onlineMode&&session)startOnlineWorld();
       else if(session&&!worldEntered)loadCandidateProfile(session);
-      else if(!session){accountSuspended=false;candidateUserId=null;onlineProfile=null;profileLoadPromise=null;profileLoading=false;}
+      else if(!session){accountSuspended=false;candidateUserId=null;onlineProfile=null;profileLoadPromise=null;if(profileLoading)hideEntryLoading();profileLoading=false;}
       displayAccountStatus();
     },
     onStatus:()=>displayAccountStatus(),
@@ -1892,7 +1907,7 @@ async function openJungle(){
   const onOpen=()=>{releaseAllControls();jumpQueued=false;heading=null;verticalVelocity=0;multiplayer?.update({visible:false});el("game-shell").classList.add("jungle-open");};
   const onClose=()=>{el("game-shell").classList.remove("jungle-open");releaseAllControls();canvas.focus({preventScroll:true});};
   if(mode?.enabled){
-   const {createJungleCruiseV2}=await import("./models/jungle-cruise/live-v2.js?v=outfit-knight-0049");
+   const {createJungleCruiseV2}=await import("./models/jungle-cruise/live-v2.js?v=arrival-hotel-0051");
    if(!canPlayJungle())return;
    if(!jungleV2UI)jungleV2UI=createJungleCruiseV2({host:el("game-shell"),ranked:()=>onlineMode,
     appearance:()=>({...state.avatar,lanyardVisible:getLanyardVisible()}),studio:()=>studio,quality:()=>(safeGraphics()||window.matchMedia?.("(pointer:coarse)")?.matches)?0.65:1,
@@ -2149,11 +2164,18 @@ function toggleHotelLobby(){
     if(coveredCamera){c.lowerRadiusLimit=coveredCamera.lower;c.upperRadiusLimit=coveredCamera.upper;c.lowerBetaLimit=coveredCamera.lowerBeta;c.radius=coveredCamera.radius;c.beta=coveredCamera.beta;coveredCamera=null;}
     lobby.cameraBackup={radius:c.radius,alpha:c.alpha,beta:c.beta,lower:c.lowerRadiusLimit,upper:c.upperRadiusLimit,lowerBeta:c.lowerBetaLimit,upperBeta:c.upperBetaLimit,fogMode:world.scene.fogMode,rotation:world.player.rotation.y};
     lobby.inside=true;lobby.root.setEnabled(true);world.scene.fogMode=BABYLON.Scene.FOGMODE_NONE;
+    // The hotel room's original x=160 location shares space with the
+    // distant x=146 landscape belt. Keep only actual indoor geometry and
+    // its current cast/guest visible, just as in other park interiors.
+    // Newly arriving lobby peers and lazily built lobby cast remain visible.
+    const cast=(world.parkGuides||[]).filter(g=>g.lobby).flatMap(g=>g.root?.getChildMeshes?.()||g.meshes||[]);
+    lobby.restoreLobbyMeshes=isolateShopMeshes(world.scene,lobby,world.player,cast);
     p.set(roomSpawn.x,0,roomSpawn.z);world.player.rotation.y=Math.PI;
     c.lowerRadiusLimit=1.2;c.upperRadiusLimit=4.6;c.lowerBetaLimit=1.12;c.upperBetaLimit=1.78;c.alpha=Math.PI/2;c.beta=1.40;c.radius=indoorCameraRadius(p.x,p.z,c.alpha,3.8);lobby.desiredRadius=3.8;lobby.lastCameraRadius=c.radius;
     showToast("Welcome to the Disneyland Hotel. Explore the royal library.");
   }else{
     const b=lobby.cameraBackup;lobby.inside=false;lobby.root.setEnabled(false);
+    lobby.restoreLobbyMeshes?.();lobby.restoreLobbyMeshes=null;
     for(const guide of (world.parkGuides||[]))if(guide.lobby)guide.root.setEnabled(false);
     if(lobby.shopResources){releaseZoneTrackedGuides(world.scene,world.parkGuides,world.pendingParkGuides,g=>!!g.lobby);unloadShopRoom(world.scene,lobby);}
     p.set(lobbyReturn.x,0,lobbyReturn.z);world.player.rotation.y=0;
@@ -2609,7 +2631,7 @@ function drawZoneMap(canvas,zoom=1,mini=false){
   for(let i=0;i<50;i++){const x=-41+(i*17%83),z=-59+(i*29%205);dot(x,z,.3,"#3d6249","#3d6249");}
   // VMK-inspired Esplanade: social hub, services, quests, pins and central fountain.
    block(0,112,78,58,"#b6a98f","#e1d3b7");block(0,112,72,52,"#c7baa1","#e8dcc6");dot(0,112,6.2,"#5d9ab0","#e2c77f");block(-27,113,9,15,"#c98e87");block(27,113,2,10,"#c59a55");block(cart.x,cart.z,cart.halfX*2,cart.halfZ*2,"#c59a55");
-   if(!mini)label("ESPLANADE",0,137,13,"#fff1d5",4);label(mini?"SERVICES":"GUEST SERVICES",-27,103,9);label("NEWS",27,103,9);label(mini?"PINS":"PIN TRADING",cart.x,cart.z-5,9);if(world.village)label(mini?"VILLAGE":"TO DISNEY VILLAGE",43,122,9,"#fff1d5",2);
+   if(!mini)label("ESPLANADE",0,137,13,"#fff1d5",4);label(mini?"SERVICES":"GUEST SERVICES",-27,103,9);label("NEWS",27,103,9);label(mini?"PINS":"PIN TRADING",cart.x,cart.z-5,9);if(world.village)label(mini?"VILLAGE":"TO DISNEY VILLAGE",43,122,9,"#fff1d5",2);else if(!mini)label("VILLAGE CLOSED",31,122,8,"#fff1d5",2);
    block(0,67,72,36,"#c7baa1","#e8dcc6");
    for(const path of gardenApproachPaths)line(path,"#b29c86",7.65);
    for(const path of sideGalleryPaths)line(path,"#d0b99b",3.03);
@@ -3882,10 +3904,13 @@ engine.runRenderLoop(()=>{
   const coveredRidePreparation=!!snowWhiteSession?.prepareAbort&&snowWhiteSession.phase==="starting"&&!castleLoading.classList.contains("hidden")&&el("game-shell").classList.contains("zone-loading")&&(safeGraphics()||!!window.matchMedia?.("(pointer: coarse)")?.matches||engine.getCaps().maxTextureSize<2048);
   if(!coveredRidePreparation)world.scene.render();
 });
-engine.onContextLostObservable?.add(()=>{railroadJourney?.cancel();hiddenMickey?.close({restoreFocus:false});graphicsRecovered=true;graphicsContextLost=true;graphicsContextLossEpoch++;try{sessionStorage.setItem("vk-webgl-recovered","1");}catch(_){}releaseAllControls();});
+engine.onContextLostObservable?.add(()=>{railroadJourney?.cancel();hiddenMickey?.close({restoreFocus:false});graphicsRecovered=true;graphicsContextLost=true;if(el("loading")?.dataset.phase==="entry")hideEntryLoading();graphicsContextLossEpoch++;try{sessionStorage.setItem("vk-webgl-recovered","1");}catch(_){}releaseAllControls();});
 engine.onContextRestoredObservable?.add(()=>{graphicsRecovered=true;graphicsContextLost=false;world.scene.metadata={...(world.scene.metadata||{}),vkLowMemory:true};if(BABYLON.MaterialFlags)BABYLON.MaterialFlags.BumpTextureEnabled=false;setResolution();world.scene.shadowsEnabled=false;world.scene.markAllMaterialsAsDirty?.(BABYLON.Material.AllDirtyFlag);showToast("Graphics recovered in compatibility mode.");});
 window.addEventListener("resize",()=>{setResolution();engine.resize();previewEngine?.resize();});
-setTimeout(()=>document.getElementById("loading")?.classList.add("done"),850);
-window.addEventListener("error",()=>document.getElementById("loading")?.classList.add("done"));
-window.addEventListener("unhandledrejection",()=>document.getElementById("loading")?.classList.add("done"));
+if(!profileLoading)hideEntryLoading();
+// Never strand a guest behind the entry panel if first-frame initialization
+// itself fails. Boot errors are handled by launch.js; account errors by RPC.
+const clearFailedEntry=()=>{if(el("loading")?.dataset.phase==="entry")hideEntryLoading();};
+window.addEventListener("error",clearFailedEntry);
+window.addEventListener("unhandledrejection",clearFailedEntry);
 

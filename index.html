@@ -7,7 +7,7 @@
   <meta name="description" content="Explore Disneyland Paris Virtual Kingdom, a browser-based 3D park world.">
   <title>Disneyland Paris Virtual Kingdom</title>
   <link rel="preload" as="image" href="./ui/portal/welcome.webp">
-  <link rel="stylesheet" href="./style.css?v=park-directory1">
+  <link rel="stylesheet" href="./style.css?v=entry-village1">
   <link rel="stylesheet" href="./online/social.css?v=park-directory1">
   <link rel="stylesheet" href="./online/pin-trading.css?v=2">
   <link rel="stylesheet" href="./ui/character-profile.css?v=pinbook2">
@@ -104,7 +104,7 @@
             </section>
           </div>
         </div>
-        <footer class="portal-footer"><span>Virtual Kingdom · 0.5 · Build 0050 · By WEEZYJIM</span><span>Unofficial fan project · No real-money purchases</span></footer>
+        <footer class="portal-footer"><span>Virtual Kingdom · 0.5 · Build 0051 · By WEEZYJIM</span><span>Unofficial fan project · No real-money purchases</span></footer>
         <small id="splash-note" class="portal-note" role="status"></small>
       </div>
       <dialog id="portal-dialog" class="portal-dialog" aria-labelledby="portal-dialog-title">
@@ -255,9 +255,18 @@
       <div class="castle-loading-caption"><strong>Entering Fantasyland</strong><small>Loading area…</small><div class="castle-loading-track" aria-hidden="true"><div class="castle-loading-fill"></div></div></div>
       <div class="castle-loading-promo" aria-label="Snow White’s Scary Adventures, now open in Fantasyland"><b>Snow White’s<br>Scary Adventures</b><em>NOW OPEN IN FANTASYLAND</em></div>
     </div>
-    <div class="loading" id="loading"><div class="loading-star">✦</div><strong>Welcome to Virtual Kingdom</strong><small>The Esplanade is waiting</small></div>
+    <div class="loading" id="loading" data-phase="boot" aria-hidden="false">
+      <div class="entry-loading-card" role="status" aria-live="polite">
+        <div class="entry-loading-eyebrow">✦ &nbsp; VIRTUAL KINGDOM &nbsp; ✦</div>
+        <div class="entry-loading-fountain" aria-hidden="true"><i></i><b></b><em></em></div>
+        <strong>Welcome to the Esplanade</strong>
+        <p>Let your adventure begin</p>
+        <progress id="entry-loading-progress" max="100" value="4" aria-label="Park loading progress"></progress>
+        <small id="entry-loading-detail">Starting the park…</small>
+      </div>
+    </div>
   </main>
   <script type="module" src="./online/active-player-count.js?v=1"></script>
-  <script type="module" src="./ui/portal/launch.js?v=boutique-paris-0050"></script>
+  <script type="module" src="./ui/portal/launch.js?v=arrival-hotel-0051"></script>
 </body>
 </html>

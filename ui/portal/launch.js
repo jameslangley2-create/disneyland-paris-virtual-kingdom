@@ -1,11 +1,12 @@
+import {showEntryLoading,hideEntryLoading} from "./entry-loading.js?v=arrival-hotel-0051";
 // The website must remain available even on a device that cannot render Babylon.
 const e=id=>document.getElementById(id);
 let supported=false;
 try{supported=!!globalThis.BABYLON?.Engine?.isSupported();}catch{}
 if(supported){
- try{await import('../../game.js?v=boutique-paris-0050');}
+ try{showEntryLoading('boot',12,'Starting the park graphics…');await import('../../game.js?v=arrival-hotel-0051');}
  catch(error){
-  console.error('Park initialization failed:',error);
+  hideEntryLoading();console.error('Park initialization failed:',error);
   if(e('portal-login').dataset.portalMounted!=='1')await fallback('The 3D park could not start on this device. You can still use your account and the website.');
   else e('splash-note').textContent='The 3D park could not start. Reload the page to retry.';
  }
@@ -13,8 +14,9 @@ if(supported){
  await fallback('This browser does not support the 3D park (WebGL). You can still sign in, browse news and view scores. To play, use a compatible device or enable hardware acceleration.');
 }
 async function fallback(notice){
+ hideEntryLoading();
  const [{mountPortal},{createAccountController},{entryGateView},{parkNews}]=await Promise.all([
-  import('./portal.js?v=finale7'),import('../../online/account.js?v=treasure-hunt1'),import('../../online/entry-gate.js'),import('../../models/esplanade/park-news.js?v=boutique-paris-0050')
+  import('./portal.js?v=arrival-hotel-0051'),import('../../online/account.js?v=treasure-hunt1'),import('../../online/entry-gate.js'),import('../../models/esplanade/park-news.js?v=arrival-hotel-0051')
  ]);
  let account=null,loading=false,owner=null;
  e('splash-note').textContent=notice;

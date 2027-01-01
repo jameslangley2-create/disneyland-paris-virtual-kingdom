@@ -1,9 +1,10 @@
-import {buildLandmarks} from "./models/resort-landmarks/landmarks.js?v=qol-0041";
-import {villageRock} from "./models/disney-village/layout.js?v=1";
-import {buildRockCafe,prepareRockCafe,scenicPlacement} from "./models/rock-cafe/cafe.js?v=qol-0041";
-prepareRockCafe();
+import {buildLandmarks,prepareLandmarks} from "./models/resort-landmarks/landmarks.js?v=arrival-hotel-0051";
+import {disneyVillageOpen} from "./models/disney-village/closure.js?v=arrival-hotel-0051";
+import {villageRock,villageGate} from "./models/disney-village/layout.js?v=1";
+// Start only the DAW mesh download while Village is closed.
+if(!disneyVillageOpen)prepareLandmarks(false);
 // Scenic silhouettes beyond the walkable courtyard. No portals or map markers.
-export function resortBackdrop(scene,villageOpen=false){
+export function resortBackdrop(scene,villageOpen=false,villageClosed=false){
   const B=BABYLON,M=B.MeshBuilder,V=B.Vector3;
   const batches=new Map(),fallbackSigns=[];
   function flush(label){
@@ -61,7 +62,7 @@ export function resortBackdrop(scene,villageOpen=false){
       oval(mist,s*(86+6*Math.cos(i)),0,z,44,18+11*Math.cos(i*1.7),29);
       // Keep a sightline through the exterior tree belt to the closed café.
       // The actual Esplanade wall, gardens and collision footprint are unchanged.
-      if(s===1&&Math.abs(z-scenicPlacement.z)<12)continue;
+      if(s===1&&((!villageClosed&&Math.abs(z-104)<12)||(villageClosed&&Math.abs(z-villageGate.z)<villageGate.halfD+7.6)))continue;
       const h=6+2*Math.sin(i*4.3+s);
       oval(i%3?pine:lime,s*(47+Math.sin(i)*2),1.5,z,10,h,10);
       tower(i%2?pine:lime,s*52,5,z,h*1.85,4.5,.08,9);
@@ -103,7 +104,7 @@ export function resortBackdrop(scene,villageOpen=false){
   tower(rose,wx,25.4,wz,1.65,8.75,.15,32);
   tower(gold,wx,26.65,wz,1.25,.19,.14);
   // Legacy Disney Village skyline is used only before the walkable version loads.
-  if(!villageOpen){
+  if(!villageOpen&&!villageClosed){
   for(let i=0;i<7;i++){
     const x=14+i*5.8,h=8+3.6*Math.sin(i*1.42)**2;
     block([teal,rose,blue][i%3],x,h/2,166,5.9,h,9);
@@ -137,10 +138,9 @@ export function resortBackdrop(scene,villageOpen=false){
   line(ink,[bx,14,bz],[bx,0,bz],.075);
   flush("balloon");
   // Closed future restaurant on the eastern resort skyline; no shop/portal.
-  buildRockCafe(scene,null,villageOpen?villageRock:scenicPlacement);
-  buildLandmarks(scene).then(root=>{
+  if(!villageClosed)import("./models/rock-cafe/cafe.js?v=arrival-hotel-0051").then(({buildRockCafe,scenicPlacement})=>{if(!scene.isDisposed)buildRockCafe(scene,null,villageOpen?villageRock:scenicPlacement);}).catch(error=>console.warn("Scenic café unavailable",error));
+  buildLandmarks(scene,undefined,{includeVillage:!villageOpen&&!villageClosed}).then(root=>{
     if(!root||scene.isDisposed)return;
-    if(villageOpen)scene.getTransformNodeByName("resort-village-landmark")?.dispose(false,true);
     for(const mesh of fallback)mesh.dispose(false,false);
     for(const sign of fallbackSigns)sign.dispose(false,true);
   });

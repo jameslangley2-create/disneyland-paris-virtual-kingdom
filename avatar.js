@@ -1,7 +1,7 @@
 import {VINTAGE_TEE_STYLE,buildVintageTeePrint} from "./models/guest/vintage-mickey-tee.js?v=1";
 import {FANTASY_TOPS,FANTASY_BOTTOMS,isFantasyHat,isFantasyHardHat} from "./models/sir-mickeys/catalogue.js?v=outfit-knight-0049";
 import {createFantasyCollection} from "./models/guest/fantasyland-collection.js?v=outfit-knight-0049";
-import {PORTRAIT_HAIR_STYLES,buildPortraitHair} from "./models/guest/portrait-hair.js?v=art2";
+import {PORTRAIT_HAIR_STYLES,CHAMPION_HAIR_STYLES,buildPortraitHair} from "./models/guest/portrait-hair.js?v=arrival-hotel-0051";
 import {MOTORS_TOPS,MOTORS_BOTTOMS,isMotorsHat,createMainStreetCollection} from "./models/guest/main-street-collection.js?v=1";
 import {SORCERER_FLEECE_STYLE,buildSorcererFleece} from "./models/guest/sorcerer-fleece.js?v=1";
 import {PIRATE_TREASURE_HAT_STYLE,buildPirateTreasureHat} from "./models/guest/pirate-treasure-hat.js?v=1";
@@ -1095,6 +1095,7 @@ export function createExplorer(scene, player, appearance, simple = false, studio
   skinHead.position.y=2.59;
   let championHat=null,pirateHat=null,mainStreetCollection=null,fantasyCollection=null,sorcererFleece=null,sorcererGender=null,vintageTee=null,vintageGender=null,vintageCotton=null;
   function dress(a){
+    const wearsChampion=a.hat===FIREWORKS_CHAMPION_HAT_STYLE,championHair=wearsChampion&&CHAMPION_HAIR_STYLES.includes(a.hairStyle);
     const hardPortraitHat=(a.hat?.endsWith("cap")||a.hat==="safari"||a.hat===PIRATE_TREASURE_HAT_STYLE||a.hat===FIREWORKS_CHAMPION_HAT_STYLE||isMotorsHat(a.hat)||isFantasyHardHat(a.hat));
     // Restore base meshes/material assignments before ordinary wardrobe
     // logic applies a new look. Only build special pieces when first worn.
@@ -1104,11 +1105,10 @@ export function createExplorer(scene, player, appearance, simple = false, studio
     textile(pantsEdge,a.bottoms==="jeans"?denim:rib,.023);
     if(studio){
       const buzz=a.hairStyle==="buzz cut",fade=a.hairStyle==="taper fade",portrait=PORTRAIT_HAIR_STYLES.includes(a.hairStyle),hardHat=hardPortraitHat;
-      hairCap.setEnabled(a.hairStyle!=="bald"&&(!portrait||hardHat));
+      hairCap.setEnabled(a.hairStyle!=="bald"&&(!portrait||hardHat)&&!championHair);
       hairCap.scaling.set(buzz?.936:fade?.956:1,buzz?.945:fade?.974:1,buzz?.944:fade?.967:1);
     }
     for(const slot of slots)for(const part of slot.parts)part.setEnabled(slot.values.includes(a[slot.key]));
-    const wearsChampion=a.hat===FIREWORKS_CHAMPION_HAT_STYLE;
     if(wearsChampion&&!championHat){
       championHat=buildFireworksChampionHat(B,scene,skinHead,{simple});
       // Material-batched meshes are parented to the same animated head.
@@ -1152,6 +1152,7 @@ export function createExplorer(scene, player, appearance, simple = false, studio
       if((hardPortraitHat&&!wearsChampion)&&(/^avatar-(swept-quiff|swept-lock|part|soft-curl|high-curls|swept-coil|textured-tousle|double-bun|hair-bun|bun-wrap|groom-)/.test(mesh.name)||mesh.metadata?.crown))mesh.setEnabled(false);
       if(mesh.metadata?.hatOnly&&!hardPortraitHat)mesh.setEnabled(false);
       if(wearsChampion&&(/^avatar-(high-curls|swept-coil|textured-tousle|double-bun|hair-bun|bun-wrap|groom-)/.test(mesh.name)||mesh.metadata?.crown))mesh.setEnabled(false);
+      if(mesh.metadata?.championOnly)mesh.setEnabled(wearsChampion&&mesh.metadata.portraitHair===a.hairStyle);
     }
     if(!mainStreetCollection&&(MOTORS_TOPS.includes(a.outfitStyle)||MOTORS_BOTTOMS.includes(a.bottoms)||wearsMotorsHat)){
       mainStreetCollection=createMainStreetCollection({B,scene,meshes,simple,studio,torso,torsoRig,legs,hips,skinHead,armPivots,elbowPivots,legPivots,kneePivots,skin,coat,coatEdge,pants,pantsEdge,shirt,loft,surface,ball,cord,node,bindLimb,frontAt,frontSampler,add,material:m});
