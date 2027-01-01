@@ -24,7 +24,7 @@ function clothingArt(item){
 let artSequence=0;
 function art(item,renderPin,large=false){
  const box=E('span','vkshop-art');
- if(item.kind==='pin'||item.kind==='reward'){const markup=renderPin(item.id);if(typeof markup==='string'){box.innerHTML=markup;const suffix='-vkshop-'+(++artSequence);for(const node of box.querySelectorAll('[id]')){const old=node.id;node.id+=suffix;for(const ref of box.querySelectorAll('[fill],[stroke],[clip-path]'))for(const prop of ['fill','stroke','clip-path'])if(ref.getAttribute(prop)==='url(#'+old+')')ref.setAttribute(prop,'url(#'+old+suffix+')');}}else if(markup instanceof Node)box.append(markup);}
+ if(item.kind==='pin'||item.kind==='reward'){const markup=renderPin(item.id);if(typeof markup==='string'){box.innerHTML=markup;const suffix='-vkshop-'+(++artSequence);for(const node of box.querySelectorAll('[id]')){const old=node.id;node.id+=suffix;for(const ref of box.querySelectorAll('[fill],[stroke],[clip-path],[filter]'))for(const prop of ['fill','stroke','clip-path','filter'])if(ref.getAttribute(prop)==='url(#'+old+')')ref.setAttribute(prop,'url(#'+old+suffix+')');}}else if(markup instanceof Node)box.append(markup);}
  else if(item.kind==='clothing'){
   if(item.art){const img=E('img','vkshop-clothing-art');img.src=large&&item.detailArt?item.detailArt:item.art;img.alt=item.name;img.loading='lazy';img.decoding='async';img.style.objectFit='contain';box.append(img);}
   else box.append(clothingArt(item));
