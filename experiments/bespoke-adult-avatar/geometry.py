@@ -270,6 +270,34 @@ class Author:
                     if wrap and u<.5:u+=1
                     uv.data[li].uv=(u*2+.58*v+.13*sin(pi*v),v*1.1)
             nodes=m.node_tree.nodes;links=m.node_tree.links;tex=nodes.new('ShaderNodeTexImage');tex.image=image;tex.extension='REPEAT';tex.interpolation='Linear';uvnode=nodes.new('ShaderNodeUVMap');uvnode.uv_map='BrushUV';links.new(uvnode.outputs['UV'],tex.inputs['Vector']);nm=nodes.new('ShaderNodeNormalMap');nm.uv_map='BrushUV';nm.inputs['Strength'].default_value=.50 if o['vk_slot']=='hair' else .28;links.new(tex.outputs['Color'],nm.inputs['Color']);links.new(nm.outputs['Normal'],nodes.get('Principled BSDF').inputs['Normal'])
+    def runtime_skin(self,head_z):
+        """Subtle original skin microstructure. A packed small normal tile
+        enhances portrait close-ups without texture-heavy photographic faces."""
+        n=128;image=bpy.data.images.new(self.gender+' original skin micro-normal',width=n,height=n,alpha=False);image.colorspace_settings.name='Non-Color'
+        def h(u,v):return .046*sin(TAU*31*u+TAU*23*v)+.032*cos(TAU*41*u-TAU*17*v)+.024*sin(TAU*19*u-TAU*43*v)+.015*cos(TAU*53*u+TAU*47*v)
+        data=[];d=1/n
+        for iy in range(n):
+            v=iy/n
+            for ix in range(n):
+                u=ix/n;dx=(h(u+d,v)-h(u-d,v))*.19;dy=(h(u,v+d)-h(u,v-d))*.19;normal=Vector((-dx,-dy,1)).normalized();data.extend((.5+.5*normal.x,.5+.5*normal.y,.5+.5*normal.z,1))
+        image.pixels.foreach_set(data);image.pack();used=set()
+        for o in self.meshes:
+            slot=o['vk_slot'];mesh=o.data;m=mesh.materials[0]
+            if slot not in ('face','skin','hands'):continue
+            uv=mesh.uv_layers.new(name='SkinUV')
+            for face in mesh.polygons:
+                vals=[]
+                if slot=='face':
+                    for li in face.loop_indices:
+                        x,y,z=mesh.vertices[mesh.loops[li].vertex_index].co;u=math.atan2(x,-y)/TAU+.5;v=(z-head_z+.115)/.27;vals.append((li,u,v))
+                    wrap=max(u for _,u,_ in vals)-min(u for _,u,_ in vals)>.5
+                    for li,u,v in vals:uv.data[li].uv=((u+1 if wrap and u<.5 else u)*3.5,v*2.)
+                else:
+                    axis=max(range(3),key=lambda k:abs(face.normal[k]));scale=.071
+                    for li in face.loop_indices:
+                        p=mesh.vertices[mesh.loops[li].vertex_index].co;xy=(p.y/scale,p.z/scale) if axis==0 else (p.x/scale,p.z/scale) if axis==1 else (p.x/scale,p.y/scale);uv.data[li].uv=xy
+            if m.name in used:continue
+            used.add(m.name);nodes=m.node_tree.nodes;links=m.node_tree.links;tex=nodes.new('ShaderNodeTexImage');tex.image=image;tex.extension='REPEAT';tex.interpolation='Linear';uvnode=nodes.new('ShaderNodeUVMap');uvnode.uv_map='SkinUV';links.new(uvnode.outputs['UV'],tex.inputs['Vector']);nm=nodes.new('ShaderNodeNormalMap');nm.uv_map='SkinUV';nm.inputs['Strength'].default_value=.17;links.new(tex.outputs['Color'],nm.inputs['Color']);links.new(nm.outputs['Normal'],nodes.get('Principled BSDF').inputs['Normal'])
     def combine(self):
         # One skinned mesh per material/slot rather than hundreds of draw calls.
         batches={}

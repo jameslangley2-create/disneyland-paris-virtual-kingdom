@@ -78,7 +78,7 @@ class Body:
         def bind(v):
             z=v.z/self.h
             if z>1.37:
-                t=smooth((1.485-z)/.15);return {'clavicle'+su:1-t,'upper_arm'+su:t}
+                along=(v-shoulder).dot((elbow-shoulder).normalized());q=smooth((along+.080)/.075);t=smooth((along+.040)/.135);return {'chest':1-q,'clavicle'+su:q*(1-t),'upper_arm'+su:q*t}
             if z>1.145:
                 t=smooth((1.27-z)/.125);return {'upper_arm'+su:1-t,'forearm'+su:t}
             if z>1.03:return {'forearm'+su:1}
@@ -137,7 +137,7 @@ class Body:
             a.seam('navel shadow',[self.P(-.004,-.082,1.058),self.P(0,-.083,1.057),self.P(.004,-.082,1.058)],.00145,a.material('skin ambient warm','#B27B60',.72,kind='skin'),self.torso_weight,'skin')
         # Fitted crew/cropped knit underneath the open jacket. Neck opening
         # is lower on the front, with actual bound neckline edge.
-        lo=1.108 if f else 1.036;hi=1.505
+        lo=1.108 if f else 1.018;hi=1.505
         def shirt(u,v):
             t=TAU*v;front=max(0,cos(t));upper=hi-(.075 if f else .050)*front**2;z=lerp(lo,upper,u);return T(z,t,.004,ripple=.0012)
         a.grid('separate fitted knit top',a.seg(30,20),a.seg(56,34),shirt,self.shirt,self.torso_weight,'top',loop=True)
@@ -152,7 +152,7 @@ class Body:
             t=lerp(openAngle,TAU-openAngle,v)
             # Rolled canvas cloth, fabric gathers at the front closure.
             p=T(z,t,.019 if f else .020,ripple=.0015)
-            wave=.0022*sin(13*t+z*53)*gauss(z,lower+.035,.06)
+            wave=.0030*sin(13*t+z*53)*gauss(z,lower+.038,.065)+.0028*gauss(z,1.29,.10)*gauss(abs(sin(t)),.91,.30)*sin(z*61+t*4.1)
             p.x+=wave*sin(t);p.y-=wave*cos(t)
             return p
         self.jacketPoint=J
@@ -220,8 +220,8 @@ class Body:
             # Smooth exposed forearm contour; shape radius shrinks naturally
             # from the elbow to wrist and merges under rolled sleeve.
             a.sweep('continuous forearm skin'+su,[sh.lerp(el,.80),el,el.lerp(wr,.33),el.lerp(wr,.69),wr],[(.043,.049),(.047,.043),(.046,.040),(.031,.033),(.024,.031)] if not self.f else [(.038,.040),(.040,.037),(.039,.035),(.026,.029),(.021,.025)],self.skin,bw,'skin',sides=a.seg(30,20),rows=a.seg(36,24),axis_hint=(0,-1,0),ripple=.012)
-            end=el.lerp(wr,.17);pts=[sh-Vector((s*.087,0,.027*self.h)),sh-Vector((s*.040,0,.025*self.h)),sh.lerp(el,.20),sh.lerp(el,.50),sh.lerp(el,.93),el,end]
-            radii=[(.046,.043),(.061,.060),(.066,.062),(.061,.057),(.055,.052),(.055,.051),(.054,.050)] if not self.f else [(.040,.038),(.053,.053),(.058,.055),(.052,.050),(.048,.046),(.046,.044),(.045,.043)]
+            end=el.lerp(wr,.17);pts=[sh-Vector((s*.087,0,.027*self.h)),sh-Vector((s*.040,0,.025*self.h)),sh.lerp(el,.20),sh.lerp(el,.50),sh.lerp(el,.70),sh.lerp(el,.82),sh.lerp(el,.93),el,end]
+            radii=[(.046,.043),(.056,.052),(.060,.057),(.058,.054),(.053,.051),(.056,.054),(.053,.049),(.055,.052),(.054,.050)] if not self.f else [(.040,.038),(.050,.049),(.055,.052),(.051,.048),(.046,.043),(.049,.046),(.045,.043),(.046,.044),(.045,.043)]
             sleeve=a.sweep('continuous tailored sleeve'+su,pts,radii,self.cloth,bw,'jacket',sides=a.seg(34,22),rows=a.seg(43,27),axis_hint=(0,-1,0),ripple=.057)
             # Wrinkled two-layer rolled cuff surrounds the exposed forearm.
             cp=[el.lerp(wr,t) for t in (.03,.07,.14,.20,.235)]
@@ -364,10 +364,10 @@ class Body:
             pts=[H(lerp(.995,.918,i/10),s*lerp(.43,1.28,i/10),.0028) for i in range(11)]
             a.seam('curved hand pocket top stitch',pts,.0009,self.seamMat,self.leg_weight,'bottoms')
             def back(z,t):return H(z,pi+s*t,.0032)
-            pp=[back(.956,.32),back(.957,.85),back(.890,.88),back(.873,.60),back(.890,.31)]
+            pp=[back(.965,.26),back(.965,.94),back(.886,.93),back(.865,.60),back(.884,.27)]
             a.panel('rear cargo patch pocket',pp,self.pantsLight,self.leg_weight,'bottoms',.0025)
             a.seam('rear pocket double seam',pp+[pp[0]],.00115,self.seamDark,self.leg_weight,'bottoms',rows=30)
-            pp2=[back(.949,.36),back(.950,.81),back(.899,.83),back(.882,.60),back(.899,.35)]
+            pp2=[back(.958,.30),back(.958,.90),back(.893,.90),back(.874,.60),back(.893,.31)]
             a.seam('rear pocket fine topstitch',pp2+[pp2[0]],.00075,self.seamMat,self.leg_weight,'bottoms',rows=28)
         a.seam('front curved fly',[H(z,-.07*gauss(z,.94,.04),.003) for z in (1.004,.99,.965,.94,.91,.889)],.0014,self.seamDark,self.leg_weight,'bottoms')
         a.seam('central rear seat seam',[H(z,pi,.0015) for z in (1.00,.966,.938,.912,crotch)],.0010,self.seamDark,self.leg_weight,'bottoms')

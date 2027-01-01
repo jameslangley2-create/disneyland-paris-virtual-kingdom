@@ -21,7 +21,8 @@ class Portrait:
         self.lip=a.material('lip upper','#9B5549' if self.f else '#85503E',.5,kind='skin')
         self.lipLower=a.material('lip lower','#B36D58' if self.f else '#A2664D',.45,kind='skin')
         self.mouth=a.material('mouth crease','#754339',.66)
-        self.nostril=a.material('nostril ambient','#985C4A',.68)
+        self.nostril=a.material('nostril ambient','#805042',.68)
+        self.tearDuct=a.material('warm inner eye corner','#A66D5B',.51,kind='skin')
         self.eyeWhite=a.material('eye ivory','#E8DDD0',.36)
         self.iris=a.material('iris hazel outer','#29251E',.37)
         self.irisInner=a.material('iris golden fibres','#493321',.38)
@@ -42,19 +43,22 @@ class Portrait:
         brow=(.009 if self.f else .014)*gauss(xx,.045,.028)*gauss(z,.053,.012)
         # Temple and eye socket have recessed form, cheekbone rises below.
         socket=-.010*gauss(xx,.046,.025)*gauss(z,.027,.016)
-        cheek=(.014 if self.f else .014)*gauss(xx,.061,.026)*gauss(z,-.011,.023)
-        buccal=-.005*gauss(xx,.074,.018)*gauss(z,-.055,.022)
-        noseDepth,noseWidth=interpolate([(-.033,0,.017),(-.026,.007,.017),(-.020,.019,.021),(-.010,.029 if self.f else .032,.017),(.002,.029 if self.f else .032,.016),(.021,.023,.012),(.040,.015,.012),(.058,.006,.014),(.075,0,.016)],z)
+        cheek=(.015 if self.f else .017)*gauss(xx,.061,.025)*gauss(z,-.010,.022)*(1+.045*(1 if x>0 else -1))
+        buccal=(-.0055 if self.f else -.0085)*gauss(xx,.073,.020)*gauss(z,-.052,.022)
+        # Articulated upper eyelid fold, part of the continuous head surface.
+        ex=(xx-.043)/(.027 if self.f else .025);top=.028+(.0042 if self.f else .0028)*ex+(.0122 if self.f else .0102)*max(0,1-ex*ex)**.75
+        lidFold=(-.0028*gauss(z,top+.007,.0030)+.0013*gauss(z,top+.003,.0027))*gauss(ex,0,.74)
+        noseDepth,noseWidth=interpolate([(-.033,0,.017),(-.027,.004,.017),(-.022,.012,.020),(-.016,.023,.020),(-.010,.029 if self.f else .032,.018),(-.004,.031 if self.f else .033,.018),(.005,.027 if self.f else .029,.015),(.021,.022,.013),(.040,.014,.012),(.058,.005,.014),(.075,0,.016)],z)
         bridge=max(0,noseDepth)*gauss(x,0,noseWidth)
         nasalTip=.0016*gauss(x,0,.013)*gauss(z,-.010,.009)
-        alae=.0075*gauss(xx,.019,.007)*gauss(z,-.019,.008)
+        alae=.0090*gauss(xx,.018,.0075)*gauss(z,-.018,.0075)
         septum=.006*gauss(x,0,.009)*gauss(z,-.025,.007)
         philtrum=-.002*gauss(x,0,.009)*gauss(z,-.035,.006)
         muzzle=.006*gauss(x,0,.037)*gauss(z,-.048,.018)
         lipBreak=-.0028*gauss(x,0,.026)*gauss(z,-.048,.003)
         chin=(.0050 if self.f else .0080)*gauss(x,0,.033)*gauss(z,-.088,.015)
         smileCrease=-.0020*gauss(xx,.032,.005)*gauss(z,-.049,.010)
-        return brow+socket+cheek+buccal+bridge+nasalTip+alae+septum+philtrum+muzzle+lipBreak+chin+smileCrease
+        return brow+socket+cheek+buccal+lidFold+bridge+nasalTip+alae+septum+philtrum+muzzle+lipBreak+chin+smileCrease
     def at(self,x,z):
         w,d,b,c=self.depths(z);a=clamp(x/max(.0001,w),-.998,.998);return c-d*max(.0001,1-a*a)**.38-self.relief(x,z)*(max(0,1-a*a)**.45)
     def pos(self,z,theta):
@@ -146,6 +150,7 @@ class Portrait:
             def sclera(u,v):
                 x,z0=self.eye_shape(s,u*2-1,False);_,z1=self.eye_shape(s,u*2-1,True);z=lerp(z0,z1,v);return (x,self.eye_surface_y(s,x,z),self.z+z)
             a.grid('almond sclera '+str(s),a.seg(40,24),a.seg(15,10),sclera,self.eyeWhite,'head','eyes')
+            innerX,innerZ=self.eye_shape(s,-.96,False);a.ellipsoid('warm rounded inner eye corner',(innerX,self.eye_surface_y(s,innerX,innerZ)-.00045,self.z+innerZ+.0008),(.0018,.00065,.00145),self.tearDuct,'head','eyes',sides=10,rings=6)
             # Set iris on convex eye with layered disc fibres and dark limbal ring.
             cx=s*.043;cz=.0295
             irisR=.0136 if self.f else .0132
@@ -208,8 +213,8 @@ class Portrait:
         a=self.a
         for s in (-1,1):
             # Small nostril underside, embedded in the sculpted alar surface.
-            pts=[self.xyz(s*.012,-.024,.00055),self.xyz(s*.016,-.0250,.00075),self.xyz(s*.020,-.023,.0006)]
-            a.sweep('nostril underside',pts,[.0007,.00115,.0003],self.nostril,'head','face',sides=8,rows=9)
+            pts=[self.xyz(s*.011,-.023,.00065),self.xyz(s*.015,-.0245,.0010),self.xyz(s*.019,-.022,.0007)]
+            a.sweep('nostril underside',pts,[.00055,.00122,.00035],self.nostril,'head','face',sides=8,rows=9)
     def hairline(self,theta):
         front=cos(theta);side=abs(sin(theta))
         if front>=0:return (.080+.023*front-.014*side-.010*sin(theta*2+1.1) if self.f else .074+.027*front-.014*side+.009*sin(theta*2-.8))-.0025*sin(theta*17+1.2)
@@ -235,6 +240,9 @@ class Portrait:
                 p=cap(u,(th%TAU)/TAU);normal=Vector((p.x,p.y,p.z-self.z-.035)).normalized();p+=normal*.0024
                 pts.append((p.x,p.y,p.z-self.z))
             self.lock('surface-following hair layer %02d'%j,pts,.0108+(.0015*sin(j*2.2)),.0034,self.hairMid if j%5==1 else self.hair,axis=(sin(theta),-cos(theta),.45))
+        if not self.f:
+            for j in range(a.seg(19,12)):
+                th=lerp(1.28,TAU-1.28,j/(a.seg(19,12)-1));side=1 if th<pi else -1;root=cap(.19,(th%TAU)/TAU);mid=cap(.035,((th+side*.055)%TAU)/TAU);tipth=th+side*(.075+.026*sin(j*1.9));tip=self.pos(self.hairline(tipth)-(.010+.005*sin(j*2.13)),tipth);n=Vector((sin(tipth),-cos(tipth),.05)).normalized();tip+=n*(.0065+.002*sin(j*.91));pts=[(p.x,p.y,p.z-self.z) for p in (root,mid,tip)];self.lock('integrated pointed nape or temple end',pts,.0075+.001*cos(j*2),.0039,self.hair,axis=(sin(th),-cos(th),.2))
         self.brushPaths=[]
         self.female_hair() if self.f else self.male_hair()
         self.weld_sculpted_hair()
@@ -293,6 +301,13 @@ class Portrait:
         ]
         for j,(pts,w,d) in enumerate(clumps):
             pts=[(x,y,.133+(z-.133)*.83 if z>.133 else z) for x,y,z in pts];self.lock('sculpted side-swept quiff',pts,w,d,self.hair,axis=(0,-1,.65));self.brushPaths.append((pts,w))
+        # A few organic pointed quiff edges, rooted inside the joined sculpt.
+        # Their asymmetry is visible in silhouette, unlike a smooth cap.
+        tips=[([(-.015,-.055,.161),(-.050,-.069,.175),(-.080,-.079,.162),(-.101,-.077,.142)],.013,.0065),
+              ([(-.048,-.034,.164),(-.075,-.041,.178),(-.103,-.047,.163),(-.119,-.038,.136)],.011,.006),
+              ([(.071,-.025,.117),(.092,-.032,.130),(.113,-.012,.122),(.120,.005,.101)],.009,.0058),
+              ([(-.044,.026,.163),(-.062,.050,.180),(-.091,.055,.160),(-.111,.050,.137)],.010,.006)]
+        for pts,w,d in tips:self.lock('asymmetrical pointed quiff contour',pts,w,d,self.hair,axis=(0,-1,.45))
         # Secondary short pointed ends hug broad clumps rather than making
         # high contrast detached spikes or a repeated tube effect.
         accents=[[(.040,-.091,.121),(.004,-.102,.145),(-.028,-.095,.152),(-.063,-.081,.134),(-.082,-.084,.096)],
@@ -378,5 +393,5 @@ class Portrait:
             self.lock('braided interlocking bun sweep',pts,.013,.008,self.hair,axis=(cos(theta),sin(theta),.3));self.brushPaths.append((pts,.013))
         # Small handful of deliberate organic stray curls framing temples.
         for s in (-1,1):
-            self.lock('soft face tendril',[(s*.087,-.036,.080),(s*.098,-.048,.045),(s*.100,-.053,.007),(s*.090,-.055,-.019),(s*.094,-.041,-.045)],.0041,.0026,self.hair,axis=(0,-1,0))
+            self.lock('soft face tendril',[(s*.087,-.036,.080),(s*.098,-.048,.045),(s*.100,-.053,.007),(s*.090,-.055,-.019 if s<0 else -.011),(s*.094,-.041,-.046 if s<0 else -.031)],.0041,.0026,self.hair,axis=(0,-1,0))
             self.lock('fine temple curl',[(s*.093,-.020,.066),(s*.105,-.022,.035),(s*.108,-.020,.011),(s*.105,-.026,-.008)],.0027,.0020,self.hairMid,axis=(0,-1,0))

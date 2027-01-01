@@ -83,7 +83,7 @@ def make(args,gender,lod):
     reset();start=time.time();a=Author(gender,lod);body=Body(a);body.build();Portrait(a,body.head_z).head()
     print('AUTHORED',gender,lod,len(a.meshes),'components',flush=True);a.combine();raw=stats(a);
     if not args.raw_high:a.optimize()
-    a.palette(body.head_z);a.combine_physical();contact=a.bake_contact_tones();a.runtime_fabric();a.runtime_hair(body.head_z);repaired=[]
+    a.palette(body.head_z);a.combine_physical();contact=a.bake_contact_tones();a.runtime_fabric();a.runtime_hair(body.head_z);a.runtime_skin(body.head_z);repaired=[]
     for mesh in a.meshes:
         if mesh.data.validate(verbose=False,clean_customdata=False):repaired.append(mesh.name);mesh.data.update()
     record=stats(a);record['meshRepairs']=repaired;record['contactToneBake']=contact;record['rawTriangles']=raw['triangles'];record['seconds']=round(time.time()-start,2)
