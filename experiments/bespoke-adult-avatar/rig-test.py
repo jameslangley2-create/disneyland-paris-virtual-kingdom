@@ -70,7 +70,17 @@ for clip,count in [('Idle',91),('Walk',37),('Wave',97)]:
             pb.keyframe_insert(data_path='rotation_quaternion',frame=actual,group=pb.name)
             pb.keyframe_insert(data_path='location',frame=actual,group=pb.name)
     action=rig.animation_data.action;action.name='VK '+clip;rig.animation_data.action=None;track=rig.animation_data.nla_tracks.new();track.name='VK '+clip;strip=track.strips.new('VK '+clip,1,action);strip.name='VK '+clip;track.mute=True
-    scene.frame_set(1);pose(clip,.33);report['clips'][clip]={'frames':count,'seconds':(count-1)/30,'deformation':geometry_metrics()}
+    scene.frame_set(1);worst={};times=[.12,.25,.38,.50,.62,.75,.88]
+    for t in times:
+        pose(clip,t);rec=geometry_metrics()
+        for slot,fields in rec.items():
+            dest=worst.setdefault(slot,{k:0. for k in fields})
+            for k,v in fields.items():dest[k]=max(dest[k],v)
+    report['clips'][clip]={'frames':count,'seconds':(count-1)/30,'sampleTimes':times,'deformation':worst}
+    # Reject dramatic deformation defects (e.g. the earlier 28x crotch
+    # discontinuity) rather than calling a skeleton export a working rig.
+    for slot,fields in worst.items():
+        if fields['edgeRatioP99']>1.9 or fields['edgeRatioMax']>9:raise RuntimeError(f'{clip} excessive edge stretching {slot}: {fields}')
 # Export all NLA tracks as separate GLTF animations and rest poses.
 for track in rig.animation_data.nla_tracks:track.mute=False
 clear();scene.frame_set(0);bpy.ops.object.select_all(action='DESELECT');rig.select_set(True);bpy.context.view_layer.objects.active=rig

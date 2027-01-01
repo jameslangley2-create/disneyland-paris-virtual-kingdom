@@ -328,7 +328,8 @@ class Portrait:
         # after the first LOD reduction. The larger sweeping locks remain
         # genuine mesh geometry and the portable hair normal tile adds fibres.
         a=self.a;attr=target.data.attributes.get('HairFlow') or target.data.attributes.new('HairFlow','FLOAT','POINT')
-        for v in target.data.vertices:
+        normals=[v.normal.normalized().copy() for v in target.data.vertices]
+        for v,normal in zip(target.data.vertices,normals):
             x,y,z=v.co;zr=z-self.z;theta=math.atan2(x,-y);u=clamp((zr+.055)/.26);radius=sqrt(x*x+y*y)
             if self.f and y>.065 and zr>.145:
                 theta=math.atan2(x-.011,-(y-.106));u=clamp((zr-.13)/.09);radius=sqrt((x-.011)**2+(y-.106)**2)
@@ -337,7 +338,7 @@ class Portrait:
             # displacement, no pieces or z-fighting. Fade near spherical pole.
             strength=smooth(radius/.028)*(.0012 if not a.mobile else .00085)
             groove=(sin(phase)**3+.38*sin(theta*42-u*13))*strength
-            v.co+=v.normal.normalized()*groove
+            v.co+=normal*groove
         target.data.update()
     def female_hair(self):
         a=self.a
