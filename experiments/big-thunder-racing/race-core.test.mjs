@@ -18,3 +18,15 @@ for(let k=0;k<9000&&r.phase==='racing';k++){
 assert.equal(r.phase,'finished');assert(r.winner);assert(r.racers.every(p=>p.lap===3&&p.checkpoint===12&&p.finishTime>0));assert.equal(new Set(r.racers.map(p=>p.place)).size,2);
 const p=newRace('practice');addRacer(p,{id:'human',name:'Human'});addRacer(p,{id:'cast1',name:'Prospector',cast:true});setReady(p,'human',true);assert(startRace(p));for(let i=0;i<120;i++)stepRace(p);setConnection(p,'human',false);assert(!inputRace(p,'human',1,{throttle:1}));setConnection(p,'human',true);assert(inputRace(p,'human',1,{throttle:1}));
 console.log('PASS', {trackMetres:Math.round(TRACK_LENGTH),winner:r.winner,finish:r.racers.map(p=>({name:p.name,time:+p.finishTime.toFixed(2),place:p.place}))});
+// Arcade tune must accelerate quickly but stop within the authoritative
+// speed cap; a correctly lined-up boost has visible effect and expires.
+const arcade=newRace('practice');addRacer(arcade,{id:'arcade',name:'Arcade tester'});setReady(arcade,'arcade',true);startRace(arcade);
+for(let i=0;i<91;i++)stepRace(arcade);const ar=arcade.racers[0];
+for(let i=0;i<90;i++){inputRace(arcade,ar.id,i,{throttle:1});stepRace(arcade);}
+assert(ar.speed>23&&ar.speed<=29.5,'responsive arcade acceleration');
+ar.distance=BOOSTS[0].s-3;ar.lane=BOOSTS[0].lane;ar.lateral=0;ar.speed=29;
+for(let i=90;i<110;i++){inputRace(arcade,ar.id,i,{throttle:1,steer:.05});stepRace(arcade);}
+assert(ar.boost>0&&ar.speed>29.5&&ar.speed<=36,'boost lane grants speed');
+for(let i=110;i<210;i++){inputRace(arcade,ar.id,i,{throttle:0,brake:1});stepRace(arcade);}
+assert(ar.speed<1&&ar.boost===0,'braking overrides and boost expires');
+console.log('PASS arcade acceleration, optional boost and braking');
