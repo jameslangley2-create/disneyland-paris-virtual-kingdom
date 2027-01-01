@@ -1,0 +1,9 @@
+{
+  "redirects": [
+    {
+      "source": "/",
+      "destination": "/jungle-skipper-demo.html",
+      "permanent": false
+    }
+  ]
+}

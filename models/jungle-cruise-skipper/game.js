@@ -258,16 +258,31 @@ export function startSkipperDemo(host){
 
  canvas.addEventListener("pointerdown",e=>{
   if(phase!=="cruise")return;
-  const pick=world.scene.pick(e.offsetX,e.offsetY);
+  const rect=canvas.getBoundingClientRect();
+  const x=(e.clientX-rect.left)*(world.engine.getRenderWidth()/Math.max(1,rect.width));
+  const y=(e.clientY-rect.top)*(world.engine.getRenderHeight()/Math.max(1,rect.height));
+  const pick=world.scene.pick(x,y);
   const id=pick?.pickedMesh?.metadata?.wildlife;if(id)tryPhoto(id);
+ });
+ const steerButtons=[...host.querySelectorAll("[data-act=left],[data-act=right]")];
+ const releaseSteer=()=>{steerHold=0;};
+ steerButtons.forEach(btn=>{
+  const dir=btn.dataset.act==="left"?-1:1;
+  btn.addEventListener("pointerdown",e=>{
+   e.preventDefault();
+   btn.setPointerCapture?.(e.pointerId);
+   steerHold=dir;
+  });
+  btn.addEventListener("pointerup",releaseSteer);
+  btn.addEventListener("pointercancel",releaseSteer);
+  btn.addEventListener("lostpointercapture",releaseSteer);
  });
  host.addEventListener("click",e=>{
   const jump=e.target.closest("[data-jump]")?.dataset.jump;if(jump){jumpTo(parseFloat(jump));return;}
   const act=e.target.closest("[data-act]")?.dataset.act;if(!act)return;
   if(act==="start")begin(TRIP_SECONDS,false);
   else if(act==="rehearse")begin(REHEARSAL_SECONDS,true);
-  else if(act==="howto"){menu.querySelector("p").textContent="Steer with A/D, arrows or the on-screen buttons. Space or HORN blasts hippos. Click wildlife or press PHOTO. J opens the journal. Joke stops pause the boat until you pick a pun.";}
-  else if(act==="left")steerHold=-1;else if(act==="right")steerHold=1;
+  else if(act==="howto"){menu.querySelector("p").textContent="Hold the left and right buttons to steer. Tap HORN when a hippo surfaces. Tap wildlife or PHOTO to fill the journal. Joke stops pause the boat until you pick a pun.";}
   else if(act==="horn")blastHorn();else if(act==="photo")tryPhoto();
   else if(act==="journal"){renderJournal();journalPanel.hidden=false;}
   else if(act==="close-journal")journalPanel.hidden=true;
@@ -278,7 +293,8 @@ export function startSkipperDemo(host){
   else if(act==="force-joke")openJoke(JOKE_STOPS[0]);
   else if(act==="force-hippo"){world.ensureHippos(hippoPlan);startHippo(world.hippoActors[0]);}
  });
- host.addEventListener("pointerup",()=>{steerHold=0;});
+ window.addEventListener("pointerup",releaseSteer);
+ window.addEventListener("pointercancel",releaseSteer);
  window.addEventListener("keydown",e=>{
   keys.add(e.key);
   if([" ","Spacebar"].includes(e.key)){e.preventDefault();if(phase==="cruise")blastHorn();}
