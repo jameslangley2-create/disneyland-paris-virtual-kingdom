@@ -1,3 +1,4 @@
+import {fireworksMagicPin,fireworksMagicPinArt} from "./fireworks-magic.js?v=magic1";
 import {mickeyKnightPin,mickeyKnightPinArt} from './medieval-magic.js?v=outfit-knight-0049';
 import {hiddenMickeyPinsById,hiddenMickeyPinArt} from './hidden-mickey-2019.js?v=1';
 import {anniversaryPinsById,anniversaryPinArt} from "./anniversary.js?v=1";
@@ -17,6 +18,7 @@ const safariPinURL=new URL("./jungle-cruise-pin.webp?v=1",import.meta.url).href;
 const caseysChallengePin=Object.freeze({id:"caseys-challenge-pin",name:"Casey’s Hot Dog Champion",subtitle:"Casey’s Corner · 15 completed challenge hot dogs",series:"Main Street Games",rarity:"Game Exclusive",tradeable:false,release:"Casey’s Hot Dog Challenge",source:"Player-supplied pin artwork",acquisition:{kind:"game",location:"Casey’s Corner",unlock:"Successfully complete 15 Hot Dog Challenges (five perfect bites before three misses in each challenge). Each challenge hot dog costs 100 Park Coins. No ordinary meals count."}});
 const caseysChallengeURL=new URL("./caseys-challenge.webp?v=1",import.meta.url).href;
 export const pinCatalog=Object.freeze({
+ [fireworksMagicPin.id]:fireworksMagicPin,
  [mickeyKnightPin.id]:mickeyKnightPin,
  ...anniversaryPinsById,
  ...hiddenMickeyPinsById,
@@ -49,6 +51,7 @@ export const pinCatalog=Object.freeze({
 export function pinById(id){return Object.hasOwn(pinCatalog,id)?pinCatalog[id]:null;}
 let artSequence=0;
 export function pinArtwork(pin,size=""){
+ if(pin.id===fireworksMagicPin.id)return fireworksMagicPinArt(size);
  if(pin.id===mickeyKnightPin.id)return mickeyKnightPinArt(size);
  if(Object.hasOwn(hiddenMickeyPinsById,pin.id))return hiddenMickeyPinArt(pin,size);
  if(Object.hasOwn(anniversaryPinsById,pin.id))return anniversaryPinArt(pin,size);

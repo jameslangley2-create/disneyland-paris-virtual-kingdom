@@ -1,3 +1,6 @@
+import {FIREWORKS_MAGIC_PIN_ID} from "./models/pins/fireworks-magic.js?v=magic1";
+import {createFireworksMagicDirector,applyFireworksMagicPose} from "./models/magic/fireworks-magic.js?v=magic1";
+import {renderMagicSection,updateMagicCooldown} from "./ui/lanyard-magic.js?v=magic1";
 import {disneyVillageOpen,buildVillageClosure} from "./models/disney-village/closure.js?v=arrival-hotel-0051";
 import {entryStage,showEntryLoading,hideEntryLoading} from "./ui/portal/entry-loading.js?v=entry-click1";
 import {consumeEntrySession} from "./ui/portal/entry-session.js?v=entry-click1";
@@ -42,7 +45,7 @@ import {buildCastleBoutique} from "./models/castle-boutique/room.js?v=1";
 import {buildBoutiqueEntrance} from "./models/castle-boutique/entrance.js?v=shopfront1";
 import {boutiqueRoom,boutiqueSpawn,boutiqueReturn,nearBoutiqueEntry,nearBoutiqueExit,boutiqueKeeper,boutiqueBlocks,drawBoutiqueMap,nearFireworksStair,atFireworksDoor,fireworksGalleryReturn,nearCastleUpstairs,castleUpstairsReturn} from "./models/castle-boutique/layout.js?v=hall1";
 import {replayScore,FIREWORKS_DURATION} from "./models/fireworks/rules.js?v=legacy";
-import {createCastleFireworksV4} from "./models/fireworks/fireworks-v7.js?v=arrival-hotel-0051";
+import {createCastleFireworksV4} from "./models/fireworks/fireworks-v7.js?v=magic1";
 import {SHOW_WALL_DURATION} from "./models/fireworks/timeline-v4.js?v=vmk6slim";
 import {normalizeProgress,completeProgress} from "./models/fireworks/progression.js?v=piratestreasure1";
 import {castleGalleryRoom,castleGallerySpawn,nearCastleGalleryRearExit,dragonCavernRoom,dragonCavernSpawn,castleGalleryBlocks,castleGalleryFloorY,dragonCavernBlocks,castleGalleryCameraRadius,dragonCavernCameraRadius,drawCastleGalleryMap,drawDragonCavernMap} from "./models/castle/interior-layout.js?v=roof-portals1";
@@ -123,15 +126,15 @@ import {renderCaseysMenu,purchaseGuestHotDog,createCaseysEating} from "./models/
 import {caseysPin,caseysAttendant,purchaseCaseysPin} from "./models/caseys/attendant.js?v=caseysfood1";
 import {createWorldMusic,inMusicArea} from "./audio/room-music.js?v=fantasytheme1";
 import {onlineConfig} from "./online/config.js?v=social-profile1";
-import {createAccountController} from "./online/account.js?v=treasure-hunt1";
+import {createAccountController} from "./online/account.js?v=magic1";
 import {settleRideReceipt} from "./online/ride-reward-client.js?v=1";
 import {localGuestPreviewAllowed,canEnterPark,entryGateView} from "./online/entry-gate.js?v=1";
-import {createSocialPresence,socialZone} from "./online/social-presence.js?v=arrival-hotel-0051";
+import {createSocialPresence,socialZone} from "./online/social-presence.js?v=magic1";
 import {buildHiddenMickeyMarkers} from "./models/hidden-mickey/markers.js?v=1";
 import {createHiddenMickeyPractice} from "./models/hidden-mickey/protocol.js?v=1";
 import {createHiddenMickeyCamera} from "./ui/hidden-mickey-camera.js?v=1";
 import {roomForWorld,socialGroundY} from "./online/social-rooms.js?v=roof-portals1";
-import {createPeerAvatar,normalizePeerAppearance} from "./online/peer-avatar.js?v=arrival-hotel-0051";
+import {createPeerAvatar,normalizePeerAppearance} from "./online/peer-avatar.js?v=magic1";
 import {createFireworksPortraitCache} from "./models/fireworks/portrait-cache-v6.js?v=remixed-0036";
 import {createSocialUI} from "./online/social-ui.js?v=outfit-knight-0049";
 import {fetchPublicCharacter} from "./online/public-profile.js?v=arrival-hotel-0051";
@@ -141,8 +144,8 @@ import {createFacePresetPicker} from "./ui/face-preset-picker.js?v=1";
 import {renderShopCatalogue} from "./ui/emporium-shop.js?v=outfit-knight-0049";
 import {catalogueFor,shopForGuide,outdoorShopPoints,defaultShopTab} from "./ui/shop-catalogue.js?v=outfit-knight-0049";
 import {activePinIds,isRetiredPin} from "./models/pins/buyable-collection.js?v=pin-retirement1";
-import {pinById,pinArtwork} from "./models/pins/catalogue.js?v=outfit-knight-0049";
-import {createPinbook} from "./ui/pinbook.js?v=outfit-knight-0049";
+import {pinById,pinArtwork} from "./models/pins/catalogue.js?v=magic1";
+import {createPinbook} from "./ui/pinbook.js?v=magic1";
 import {normalizeProfile,applyAccountEconomy,createOperationQueue} from "./online/progress.js?v=favpins1";
 import {createMeetGreets,greetingIds} from "./models/meet-greets/meet-greets.js?v=neckseams1";
 import {meetHandlers,meetQueues} from "./models/meet-greets/queues.js?v=parismeets1";
@@ -2051,6 +2054,60 @@ function togglePiratesRoom(){
 }
 piratesButton?.addEventListener("click",()=>piratesInteract());
 let seated=null,coveredCamera=null,castleVistaActive=false,castleVistaLift=0;
+// Fireworks Magic is a cosmetic account feature: no local guest award, no
+// client score/cooldown authority, no economy or movement advantage.
+let magicUser=null,magicStatus=null,magicStatusLoading=false,magicStatusChecked=false,magicLastStatusAt=-Infinity,magicCooldownAt=0,magicDirector=null,magicPollAt=0,magicPollPending=false,magicActionPending=false,magicEpoch=0,magicLastUIAt=0;
+function magicCurrentUser(){return onlineMode&&!accountSuspended&&account?.session?.user?.id===onlineUserId?onlineUserId:null;}
+function resetMagicUser(user){if(magicUser===user)return;magicUser=user;magicEpoch++;magicStatus=null;magicStatusLoading=false;magicStatusChecked=false;magicLastStatusAt=-Infinity;magicCooldownAt=0;magicPollAt=0;magicPollPending=false;magicActionPending=false;magicDirector?.dispose();magicDirector=null;}
+function magicWorldSafe(casting=false){
+ return !!(worldEntered&&magicCurrentUser()&&!document.hidden&&!graphicsContextLost&&!previewEngine&&!studioRequested&&!indoorRoom()&&!seated&&!interaction&&!meetGreets?.active&&!admissionScan&&!railroadJourney?.active&&!railroadUI?.isOpen&&!smallWorldSession&&!snowWhiteSession&&!jungleUI?.isOpen()&&!fireworksUI?.isOpen()&&!piratesUI?.isOpen&&!hiddenMickey?.isOpen&&!fantasylandStreaming?.busy&&!caseysChallengeActive()&&!caseysEatQueued&&!caseysEating&&!caseysFoodPending&&!settings.open&&(!casting||world.player.position.y<.15));
+}
+function magicCooldownSeconds(){return Math.max(0,Math.ceil((magicCooldownAt-performance.now())/1000));}
+function applyMagicCooldown(data){if(data?.serverNow&&data?.cooldownUntil)magicCooldownAt=performance.now()+Math.max(0,Math.min(60000,Date.parse(data.cooldownUntil)-Date.parse(data.serverNow)));else if(data&&Object.hasOwn(data,"cooldownUntil"))magicCooldownAt=0;}
+function magicLanyardView(){
+ const owned=state.pins.includes(FIREWORKS_MAGIC_PIN_ID),equipped=owned&&state.activePin===FIREWORKS_MAGIC_PIN_ID&&state.displayedPins.includes(FIREWORKS_MAGIC_PIN_ID),enabled=magicStatus?.enabled===true;
+ const full=!state.displayedPins.includes(FIREWORKS_MAGIC_PIN_ID)&&state.displayedPins.length>=15,safe=magicWorldSafe(true);
+ let reason="";if(owned&&!enabled)reason=magicStatusLoading?"Checking magic availability…":"Magic currently unavailable.";else if(owned&&!equipped&&full)reason="Remove one displayed pin before equipping Magic.";else if(equipped&&!safe)reason="Cast outdoors in the park when standing and not in a ride or game.";
+ return {enabled,loading:magicStatusLoading||magicActionPending,owned,equipped,goldStreak:magicStatus?.goldStreak??0,cooldownSeconds:magicCooldownSeconds(),canEquip:!!magicCurrentUser()&&!magicActionPending&&(!full||equipped),canActivate:enabled&&safe&&owned&&equipped&&!magicActionPending&&magicCooldownSeconds()===0,reason,onEquip:equipFireworksMagic,onActivate:activateFireworksMagic};
+}
+// New Lanyard editor may call this same isolated section factory. Old
+// activePin selection remains intact for all existing players and pins.
+function makeMagicLanyardSection(){return renderMagicSection({document,...magicLanyardView()});}
+function refreshMagicLanyardSection(){if(activePanelType!=="lanyard"||ui.panel.classList.contains("hidden"))return;const old=ui.panelContent.querySelector("[data-magic-section]"),section=makeMagicLanyardSection();if(old)old.replaceWith(section);else ui.panelContent.append(section);}
+async function refreshMagicStatus(force=false){
+ const user=magicCurrentUser();resetMagicUser(user);if(!user||magicStatusLoading||(!force&&magicStatusChecked)||force&&performance.now()-magicLastStatusAt<5000)return;
+ const epoch=magicEpoch;magicStatusLoading=true;magicStatusChecked=true;magicLastStatusAt=performance.now();
+ try{const data=await account.fireworksMagic.progress();if(epoch!==magicEpoch||user!==magicCurrentUser())return;magicStatus=data;applyMagicCooldown(data);}
+ catch{if(epoch===magicEpoch)magicStatus={enabled:false,owned:state.pins.includes(FIREWORKS_MAGIC_PIN_ID),goldStreak:0};}
+ finally{if(epoch===magicEpoch){magicStatusLoading=false;refreshMagicLanyardSection();}}
+}
+async function equipFireworksMagic(wanted){
+ const user=magicCurrentUser();if(!user||!magicStatus?.enabled||!state.pins.includes(FIREWORKS_MAGIC_PIN_ID)||magicActionPending)return;
+ const displayed=[...state.displayedPins];if(wanted&&!displayed.includes(FIREWORKS_MAGIC_PIN_ID)){if(displayed.length>=15){showToast("Remove one displayed pin before equipping Magic.");return;}displayed.push(FIREWORKS_MAGIC_PIN_ID);}
+ const active=wanted?FIREWORKS_MAGIC_PIN_ID:state.activePin===FIREWORKS_MAGIC_PIN_ID?null:state.activePin,epoch=magicEpoch,avatar={...originalDetails,...state.avatar};magicActionPending=true;refreshMagicLanyardSection();
+ try{const p=await onlineCall(()=>account.saveProfile(avatar,displayed,active));if(epoch!==magicEpoch||user!==magicCurrentUser())return;if(!p||!acceptProfile(p))throw Error("Magic equip unavailable");if(magicStatus)magicStatus={...magicStatus,equipped:state.activePin===FIREWORKS_MAGIC_PIN_ID};}
+ catch{if(epoch===magicEpoch)showToast("Could not save your Magic selection. Please try again.");}
+ finally{if(epoch===magicEpoch){magicActionPending=false;refreshMagicLanyardSection();}}
+}
+function getMagicDirector(){if(!magicDirector)magicDirector=createFireworksMagicDirector({B:BABYLON,scene:world.scene,localTarget:()=>({root:world.player,pose:(age,reduced)=>applyFireworksMagicPose(world.avatarParts,age,reduced)}),peerTarget:id=>multiplayer?.getMagicTarget?.(id),compact:()=>compactWorldGraphics(),reduced:()=>!!prefs.motion||!!window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches});return magicDirector;}
+async function activateFireworksMagic(){
+ const user=magicCurrentUser(),view=magicLanyardView();if(!user||!view.canActivate){showToast(view.reason||"Fireworks Magic is not ready yet.");return;}
+ const epoch=magicEpoch;magicActionPending=true;refreshMagicLanyardSection();
+ try{const data=await onlineCall(()=>account.fireworksMagic.activate());if(epoch!==magicEpoch||user!==magicCurrentUser())return;applyMagicCooldown(data);
+  if(data.status==="cast"){closePanel();releaseAllControls();if(magicWorldSafe())getMagicDirector().accept(data,{local:true,serverNow:data.serverNow});}
+  else if(data.status==="cooldown")showToast("Fireworks Magic recharges in "+magicCooldownSeconds()+"s.");else if(data.status==="not_available_here")showToast("Cast Fireworks Magic outdoors, outside rides and ranked games.");else showToast("Equip the earned Fireworks Magic pin in your Lanyard first.");
+ }catch{if(epoch===magicEpoch)showToast("Fireworks Magic could not be cast. Please try again.");}
+ finally{if(epoch===magicEpoch){magicActionPending=false;refreshMagicLanyardSection();}}
+}
+function updateWorldMagic(){
+ const user=magicCurrentUser();resetMagicUser(user);if(user&&!magicStatusChecked&&worldEntered)refreshMagicStatus();
+ const safe=magicWorldSafe();magicDirector?.update(safe,world.camera);
+ const t=performance.now();if(t-magicLastUIAt>250){magicLastUIAt=t;const section=ui.panelContent.querySelector("[data-magic-section]");if(section)updateMagicCooldown(section,magicLanyardView());}
+ if(!safe||!magicStatus?.enabled||!multiplayer||magicPollPending||t<magicPollAt)return;const zone=multiplayer.getState()?.zone;if(!["park","esplanade"].includes(zone))return;
+ magicPollAt=t+1700;magicPollPending=true;const epoch=magicEpoch;
+ account.fireworksMagic.nearby().then(data=>{if(epoch!==magicEpoch||user!==magicCurrentUser()||!magicWorldSafe())return;for(const ev of data.events)getMagicDirector().accept(ev,{serverNow:data.serverNow});}).catch(()=>{}).finally(()=>{if(epoch===magicEpoch)magicPollPending=false;});
+}
+
 function atServiceHatch(p){
   return p.x>=-20.76 && Math.hypot(p.x+21.25,p.z-113)<5;
 }
@@ -2872,6 +2929,7 @@ function openPanel(type){if(railroadUI?.isOpen||railroadJourney?.active)return;i
     ui.panelContent.innerHTML='<p class="pin-collection-intro">Your lanyard is your public collection. Display up to 15 pins and select one active pin for future abilities.</p><div class="lanyard-board"><div class="lanyard-strap"></div><div class="lanyard-grid">'+slots+'</div></div><div class="pin-detail">'+(activeSelection&&pinById(activeSelection)?pinArtwork(pinById(activeSelection),"small"):"")+'<div class="pin-detail-copy"><strong>Active pin</strong><small>'+(activeSelection&&pinById(activeSelection)?pinById(activeSelection).name:"Choose a displayed pin")+' · Special abilities are planned for a later phase.</small></div></div>'+(cards?'<div class="pin-grid">'+cards+'</div>':'<p class="empty-note">Your lanyard is waiting for its first enamel pin. Visit the Emporium to start collecting.</p>')+'<div class="pin-trade-note">VMK-inspired display: up to 15 visible pins. Player-to-player trading and pin powers will be added as dedicated systems.</div>';
     ui.panelContent.querySelectorAll("[data-pin-toggle]").forEach(btn=>btn.addEventListener("click",()=>{const id=btn.dataset.pinToggle;togglePinbookLanyard(id);openPanel("lanyard");}));
     ui.panelContent.querySelectorAll("[data-pin-active]").forEach(btn=>btn.addEventListener("click",()=>{if(!state.displayedPins.includes(btn.dataset.pinActive))return;state.activePin=btn.dataset.pinActive;saveInventory();openPanel("lanyard");}));
+    resetMagicUser(magicCurrentUser());refreshMagicLanyardSection();refreshMagicStatus(true);
   }else if(type==="backpack"){
     ui.panelTitle.textContent="My Pinbook";ui.panel.classList.add("pinbook-panel");
     if(!pinbook)pinbook=createPinbook({host:ui.panelContent,getState:()=>state,
@@ -3600,6 +3658,7 @@ function syncWorldSocial(dt,renderLobby=true){
 const gravity=-24,jumpImpulse=9;
 let lastMapPaint=-Infinity;
 engine.runRenderLoop(()=>{
+  if(magicDirector&&!magicWorldSafe())magicDirector.suspend();
   // The illustrated title and account form fully cover the 3D scene. Do not
   // burn mobile GPU time rendering the hidden park while signing in.
   const audioDt=Math.min(engine.getDeltaTime()/1000,.25);
@@ -3929,6 +3988,7 @@ engine.runRenderLoop(()=>{
   renderAdmissionScan();
   meetGreets?.update(dt);
   syncWorldSocial(dt);
+  updateWorldMagic();
   updateEntranceMusic(audioDt);
   // Compact ride preparation is covered by an opaque black loading panel.
   // Keep all DOM, multiplayer, controls and audio updates running, but avoid
@@ -3936,7 +3996,7 @@ engine.runRenderLoop(()=>{
   const coveredRidePreparation=!!snowWhiteSession?.prepareAbort&&snowWhiteSession.phase==="starting"&&!castleLoading.classList.contains("hidden")&&el("game-shell").classList.contains("zone-loading")&&(safeGraphics()||!!window.matchMedia?.("(pointer: coarse)")?.matches||engine.getCaps().maxTextureSize<2048);
   if(!coveredRidePreparation)world.scene.render();
 });
-engine.onContextLostObservable?.add(()=>{railroadJourney?.cancel();hiddenMickey?.close({restoreFocus:false});graphicsRecovered=true;graphicsContextLost=true;if(el("loading")?.dataset.phase==="entry")hideEntryLoading();graphicsContextLossEpoch++;try{sessionStorage.setItem("vk-webgl-recovered","1");}catch(_){}releaseAllControls();});
+engine.onContextLostObservable?.add(()=>{magicDirector?.dispose();magicDirector=null;railroadJourney?.cancel();hiddenMickey?.close({restoreFocus:false});graphicsRecovered=true;graphicsContextLost=true;if(el("loading")?.dataset.phase==="entry")hideEntryLoading();graphicsContextLossEpoch++;try{sessionStorage.setItem("vk-webgl-recovered","1");}catch(_){}releaseAllControls();});
 engine.onContextRestoredObservable?.add(()=>{graphicsRecovered=true;graphicsContextLost=false;world.scene.metadata={...(world.scene.metadata||{}),vkLowMemory:true};if(BABYLON.MaterialFlags)BABYLON.MaterialFlags.BumpTextureEnabled=false;setResolution();world.scene.shadowsEnabled=false;world.scene.markAllMaterialsAsDirty?.(BABYLON.Material.AllDirtyFlag);showToast("Graphics recovered in compatibility mode.");});
 window.addEventListener("resize",()=>{setResolution();engine.resize();previewEngine?.resize();});
 if(!preparedEntry)hideEntryLoading();

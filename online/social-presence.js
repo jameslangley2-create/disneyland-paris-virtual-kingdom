@@ -208,5 +208,6 @@ export function createSocialPresence({client,user,world,roomSync=false,timeoutMs
  function friendAction(id,op){if(!idOK(id)||!['request','accept','decline','remove','block','unblock'].includes(op))return Promise.resolve({status:'invalid'});return action('vk_social_friend',{p_player_id:id,p_action:op});}
  function reportMessage(id){if(!idOK(id))return Promise.resolve({status:'not_found'});return action('vk_social_report',{p_message_id:id});}
  function destroy({leave=false}={}){if(destroyed)return;destroyed=true;generation++;retirePoll();clearPeers();lastData=null;if(leave&&client.auth?.getSession)client.auth.getSession().then(r=>{if(r?.data?.session?.user?.id===user.id)return client.rpc('vk_social_leave',{});}).catch(()=>{});emit('offline');}
- return {update,blocksMove,wave,destroy,tradeAction,sendChat,friendAction,reportMessage,getState:()=>({zone:desired,peers:peers.size,data:lastData,ready:initialized})};
+ function getMagicTarget(id){const p=peers.get(id);if(destroyed||!desired||!p?.rig||now()-p.lastSeen>TTL)return null;return {root:p.rig.root,pose:(elapsed,reduced)=>p.rig.magicPose?.(elapsed,reduced)};}
+ return {update,blocksMove,wave,destroy,tradeAction,sendChat,friendAction,reportMessage,getMagicTarget,getState:()=>({zone:desired,peers:peers.size,data:lastData,ready:initialized})};
 }
