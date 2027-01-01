@@ -2,6 +2,7 @@
 import {createHeroFinishAtlas,finishRegion,finishUV} from "./ride-hero-materials.js?v=hero1";
 import {buildHeroTableau} from "./ride-hero-tableaux.js?v=hero1";
 import {buildHeroTheatre} from "./ride-hero-theatre.js?v=hero1";
+import {buildHeroFocalPassage} from "./ride-hero-passages.js?v=hero1";
 const TAU=Math.PI*2,PI=Math.PI;
 const colours={night:"#191732",navy:"#23375a",blue:"#4c9fc1",sky:"#a2dff0",aqua:"#65c5ce",sea:"#398b9f",teal:"#498c87",mint:"#b6dfc1",cream:"#fff0cf",ivory:"#fff7e6",gold:"#dfb35c",ochre:"#ae794b",yellow:"#f6cb65",coral:"#e27778",rose:"#e4a1b7",pink:"#f6b8c8",red:"#c75b67",lilac:"#bdacd9",purple:"#8b6eb3",forest:"#47785a",green:"#80b678",turquoise:"#53b8a7",wood:"#90684f",black:"#282635",silver:"#dce5eb"};
 function pick(a,i){return a[((i%a.length)+a.length)%a.length];}
@@ -308,75 +309,7 @@ function scenicFlowers(B,scene,root,batch,theme,compact){
 
 function focalPassage(B,scene,root,batch,theme,compact,motions){
  if(theme==="boarding"||theme==="unloading")return;
- const g=batch(root,"middle-passage"),Z=5.8;
- // Authentic scenic punctuation: a raised landmark spanning the canal in
- // Europe, and distinctive overhead show silhouettes in later countries.
- // All overhead surfaces leave at least 3.3m of channel headroom.
- if(theme==="europe"){
-  for(const side of [-1,1]){
-   const x=side*4.05;
-   g.box("ochre",x,.52,Z,1.70,1.04,1.72,0,"pattern");g.box("red",x,2.73,Z,1.52,4.34,1.49);for(const q of [-1,1]){g.box("cream",x+q*.71,2.73,Z-.763,.10,4.28,.11);g.box("gold",x+q*.71,2.73,Z+.763,.065,4.28,.09);}
-   for(let j=0;j<4;j++){const y=.98+j*1.06;g.box("gold",x,y,Z,1.60,.085,1.57);g.box("rose",x,y+.11,Z,1.56,.11,1.53,0,"pattern");for(const q of [-1,1]){const X=x+q*.35;g.relief("cream",X,y+.51,Z-.765,archPoints(.49,.72),.09,PI);g.relief("navy",X,y+.50,Z-.818,archPoints(.35,.55),.06,PI);g.box("gold",X,y+.46,Z-.862,.035,.44,.04);g.box("gold",X,y+.44,Z-.862,.32,.037,.04);g.box("cream",X,y+.13,Z-.875,.51,.075,.09);}}
-   g.box("cream",x,4.91,Z,1.86,.23,1.84);g.box("gold",x,5.14,Z,1.73,.15,1.68);for(let j=0;j<4;j++){const X=x-.64+j*.43;g.box("cream",X,5.31,Z-.79,.22,.31,.21);g.box("red",X,5.47,Z-.79,.24,.06,.22);}g.cyl("red",x,5.83,Z,1.0,1.25,0,4,PI/4);
-   g.cyl("gold",x,6.40,Z,.10,.26,1,8);g.ell("yellow",x,6.60,Z,.12,.15,.12,0,"glow");
-  }
-  g.box("navy",0,4.37,Z,7.8,.34,1.04);g.box("cream",0,4.58,Z-.51,7.8,.13,.13);
-  g.ring("gold",0,3.30,Z-.46,3.15,1.02,.095,"xy",0,PI,20);g.ring("cream",0,3.27,Z-.48,2.98,.95,.055,"xy",0,PI,20);
-  for(let j=0;j<12;j++){const x=-3.16+j*.56;g.rod("gold",[x,4.18,Z-.52],[x+.56,4.55,Z-.52],.028,5);g.rod("gold",[x+.56,4.18,Z-.52],[x,4.55,Z-.52],.028,5);}
-  // A little painted double deck omnibus on the bridge, not a player blocker.
-  const bus=node(B,scene,root,"red-omnibus",-1.25,4.78,Z-.10),b=batch(bus,"omnibus");
-  b.box("red",0,.31,0,1.58,.61,.65);b.box("red",0,.92,0,1.5,.60,.65);b.box("cream",0,1.24,0,1.57,.10,.71);
-  for(let j=0;j<4;j++)for(const y of [.35,.96])b.box("yellow",-.56+j*.37,y,-.34,.27,.28,.055,0,"glow");
-  for(const x of [-.55,.55])for(const z of [-.36,.36])b.ell("black",x,.05,z,.17,.17,.065);
-  b.finish();motions.push({node:bus,kind:"bus",speed:.35,origin:-1.25});
- }else if(theme==="asia"){
-  for(const s of [-1,1])pillar(g,s*4.02,.48,Z,4.42,"red",.26);
-  g.box("coral",0,5.01,Z,9.1,.29,.84);g.box("gold",0,5.32,Z,9.37,.16,1.13);
-  g.relief("navy",0,5.59,Z,[[-4.98,.18],[-4.50,-.15],[-3.45,-.12],[-2.45,.34],[0,.70],[2.45,.34],[3.45,-.12],[4.50,-.15],[4.98,.18],[4.65,-.37],[-4.65,-.37]],1.25);g.box("gold",0,5.23,Z-.66,9.36,.075,.12);g.box("coral",0,5.10,Z-.60,8.85,.17,.08,0,"pattern");g.relief("teal",0,6.12,Z,[[-2.56,-.11],[-1.7,.11],[0,.65],[1.7,.11],[2.56,-.11],[2.23,-.29],[-2.23,-.29]],.97);g.box("gold",0,5.91,Z-.52,4.48,.07,.12);
-  for(let j=0;j<9;j++){const x=-3.4+j*.85;g.rod("gold",[x,4.9,Z],[x,4.63,Z],.022,5);g.ell(j%3?"coral":"yellow",x,4.40,Z,.17,.26,.17,0,"glow");g.cyl("gold",x,4.13,Z,.095,.06,1,9);}
- }else if(theme==="africa"){
-  for(const s of [-1,1]){
-   g.rod("wood",[s*4.36,.55,Z],[s*4.2,5.45,Z],.22,8);
-   for(let i=0;i<5;i++){
-    const x=s*(4.40-i*.66),y=5.55+.34*Math.sin(i*.8),colour=pick(["forest","green","mint"],i);
-    const pts=[[-s*.23,-.24],[s*.48,-.46],[s*.78,0],[s*.50,.48],[-s*.32,.44],[-s*.75,.07]];
-    g.relief(colour,x,y,Z,pts,.16);g.rod("gold",[x-s*.56,y+.03,Z-.10],[x+s*.55,y-.02,Z-.10],.029,5);
-   }
-  }
-  for(let i=0;i<7;i++){const x=-3.3+i*1.1;g.rod("forest",[x,5.8,Z],[x,5.1+(i%2)*.22,Z],.034,5);g.ell(i%2?"yellow":"coral",x,4.98+(i%2)*.22,Z,.13,.18,.10,0,"glow");}
- }else if(theme==="latin-america"){
-  for(const s of [-1,1])pillar(g,s*4.10,.4,Z,5.02,"cream",.18);
-  for(let line=0;line<2;line++){const z=Z+line*1.05,y=5.21+line*.21;
-   const points=Array.from({length:13},(_,j)=>[-4.1+j*8.2/12,y-.40*Math.sin(j*PI/12),z]);g.tube("gold",points,.026,5);
-   for(let j=0;j<11;j++){const x=-3.75+j*.75,Y=y-.40*Math.sin((j+.5)*PI/11);
-    g.relief(pick(["pink","coral","yellow","aqua","lilac"],j),x,Y-.26,z,[[-.28,.23],[.28,.23],[.29,-.18],[.10,-.30],[0,-.22],[-.10,-.30],[-.29,-.18]],.045);
-    g.diamond("cream",x,Y-.26,z-.031,.17,.14,PI);
-   }
-  }
- }else if(theme==="north-america"){
-  for(const s of [-1,1]){const x=s*4.08;g.box("red",x,2.74,Z,.42,5.42,.66);g.box("red",x,5.49,Z,1.07,.25,.67);g.box("gold",x,5.63,Z,1.08,.10,.70);g.box("coral",x,3.72,Z,1.07,.17,.69);}
-  g.box("coral",0,4.01,Z,8.15,.35,.93);g.box("gold",0,4.24,Z-.48,8.18,.06,.12);
-  for(const sign of [-1,1]){const z=Z+sign*.43,pts=Array.from({length:15},(_,i)=>[-4.08+i*8.16/14,4.35+1.19*Math.pow(Math.abs((i-7)/7),1.6),z]);g.tube("gold",pts,.054,7);for(let i=1;i<14;i++)g.rod("cream",[pts[i][0],4.19,z],[pts[i][0],pts[i][1],z],.022,5);}
- }else if(theme==="oceania"){
-  for(const s of [-1,1])for(let j=0;j<3;j++){
-   const x=s*(4.53-j*.91),y=4.4+j*.53;g.relief(pick(["teal","blue","aqua"],j),x,y,Z,[[0,-1.15],[s*1.1,-.55],[s*.75,.43],[s*.21,.75],[-s*.69,.55],[-s*.66,-.45]],.18);
-   g.relief("cream",x-s*.22,y+.41,Z-.12,[[-.37,-.10],[0,.23],[.37,.16],[.30,-.03]],.055,PI);
-  }
-  for(let i=0;i<5;i++)fish(g,-2+i,5.3+.18*Math.sin(i),Z-.16,.85,pick(["yellow","rose","aqua"],i));
- }else if(theme==="finale"){
-  for(const s of [-1,1])pillar(g,s*4.02,0,Z,4.14,"ivory",.27);
-  for(let j=0;j<4;j++)g.ring(pick(["gold","cream","lilac","rose"],j),0,3.65,Z,3.76-j*.16,1.84-j*.15,.10,"xy",0,PI,24,j===1?"glow":"solid");
-  for(let i=0;i<15;i++){const a=i*PI/14;g.ell("yellow",3.70*Math.cos(a),3.65+1.80*Math.sin(a),Z-.19,.075,.075,.06,0,"glow");}
-  g.star("gold",0,6.03,Z,.43,8,.55,0,"glow");
-  // Suspended pastel hot-air balloons are gentle overhead motifs, hanging
-  // clear of the channel and echoing the park's celebrating finale.
-  for(const x of [-2.7,2.4]){const balloon=node(B,scene,root,"celebration-balloon",x,5.95,Z+3.4),p=batch(balloon,"balloon");
-   p.ell("lilac",0,0,0,.56,.80,.56);p.ring("gold",0,.08,0,.56,.56,.032,"xz");p.ring("ivory",0,.08,0,.56,.78,.034,"xy");
-   for(const s of [-1,1])for(const z of [-1,1])p.rod("gold",[s*.26,-.52,z*.26],[s*.17,-1.02,z*.17],.018,5);p.box("cream",0,-1.10,0,.39,.34,.38);p.ring("gold",0,-.95,0,.23,.23,.029,"xz");p.finish();
-   motions.push({node:balloon,kind:"balloon",speed:.33,origin:5.95,phase:x});
-  }
- }
- g.finish();
+ const g=batch(root,"middle-passage");buildHeroFocalPassage({g,theme,compact,motions,root,batch,node:(parent,name,x,y,z,yaw=0)=>node(B,scene,parent,name,x,y,z,yaw)});g.finish();
 }
 
 function overheadShow(B,scene,root,batch,theme,compact,motions){
@@ -483,7 +416,7 @@ function mountTheatreMural(B,scene,root,chapter,compact){
   material=new B.StandardMaterial("small-world-original-mural-"+chapter,scene);
   material.diffuseColor.set(0,0,0);material.specularColor.set(0,0,0);material.emissiveColor.set(0,0,0);material.disableLighting=true;material.backFaceCulling=false;
   tex=new B.Texture(smallWorldMuralURL(chapter,compact,scene.getEngine().webGLVersion<2||scene.getEngine().getCaps().maxTextureSize<1536),scene,false,true,B.Texture.TRILINEAR_SAMPLINGMODE,()=>done(true),()=>done(false));
-  tex.wrapU=tex.wrapV=B.Texture.CLAMP_ADDRESSMODE;tex.anisotropicFilteringLevel=2;material.emissiveTexture=tex;
+  tex.wrapU=tex.wrapV=B.Texture.CLAMP_ADDRESSMODE;tex.anisotropicFilteringLevel=2;tex.level=.70;material.emissiveTexture=tex;
   for(const side of [-1,1]){
    const mesh=B.MeshBuilder.CreatePlane("small-world-mural-wall-"+side,{width:41.8,height:7.82},scene);mesh.parent=root;mesh.position.set(side*11.22,4.02,0);mesh.rotation.y=-side*PI/2;mesh.material=material;mesh.isPickable=false;
    const [start,end]=smallWorldMuralCrop(chapter,side),uv=mesh.getVerticesData(B.VertexBuffer.UVKind);for(let i=0;i<uv.length;i+=2)uv[i]=start+uv[i]*(end-start);mesh.setVerticesData(B.VertexBuffer.UVKind,uv,true);

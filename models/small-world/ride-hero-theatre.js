@@ -49,7 +49,7 @@ export function buildHeroTheatre({g,theme,compact}){
  for(const side of [-1,1])g.box(DARK,side*14.2,4.15,0,.30,8.6,44,0,'shell');
  for(const z of [-21,21])g.box(DARK,0,4.1,z,29,8.8,.30,0,'shell');
  const ceil=[[-14.1,7.0],[-9.4,7.76],[-5.45,8.18],[0,8.45],[5.45,8.18],[9.4,7.76],[14.1,7.0]];
- for(let i=0;i<ceil.length-1;i++){const [a,y]=ceil[i],[b,Y]=ceil[i+1];g.panel(i%2===0?p.sky:darken(p.sky,.91),[[a,y,-21.5],[b,Y,-21.5],[b,Y,21.5],[a,y,21.5]],'shell');}
+ for(let i=0;i<ceil.length-1;i++){const [a,y]=ceil[i],[b,Y]=ceil[i+1];g.panel(darken(p.sky,.72),[[a,y,-21.5],[b,Y,-21.5],[b,Y,21.5],[a,y,21.5]],'shell');}
  for(const side of [-1,1]){
   g.box(darken(p.sky,.71),side*8.82,7.75,0,.13,.14,42,0,'shell');g.box(darken(p.bounce,.72),side*8.69,7.67,0,.043,.07,42,0,'shell');
   for(let j=0;j<7;j++){const Z=-17.25+j*5.75,X=side*(7.00+(j%2)*.22);g.box(darken(p.sky,.70),X,7.87,Z,.65,.12,.50,0,'shell');g.box(darken(p.edge,.61),X,7.79,Z,.37,.041,.27,0,'shell');g.ell(p.edge,X,7.72,Z,.080,.048,.093,0,'glow');}
