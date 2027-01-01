@@ -21,7 +21,7 @@ def srgb(c):
 def rgba(h):
     h=h.lstrip('#');return tuple(srgb(int(h[i:i+2],16)/255) for i in (0,2,4))+(1,)
 def mat(name,h,rough=.55,metal=0,kind=None):
-    m=bpy.data.materials.new(name);m.diffuse_color=rgba(h);m.use_nodes=True;p=m.node_tree.nodes.get('Principled BSDF');p.inputs['Base Color'].default_value=rgba(h);p.inputs['Roughness'].default_value=rough;p.inputs['Metallic'].default_value=metal
+    m=bpy.data.materials.new(name);m['vk_physical_class']=kind or ('metal' if metal>.3 else 'plain');m.diffuse_color=rgba(h);m.use_nodes=True;p=m.node_tree.nodes.get('Principled BSDF');p.inputs['Base Color'].default_value=rgba(h);p.inputs['Roughness'].default_value=rough;p.inputs['Metallic'].default_value=metal
     if kind=='skin':
         p.inputs['Subsurface Weight'].default_value=.075;p.inputs['Subsurface Radius'].default_value=(1,.44,.22)
         p.inputs['Specular IOR Level'].default_value=.32
@@ -90,14 +90,14 @@ class Author:
         return self.grid(name,m,n,f,material,bind,slot,loop=True)
     def sweep(self,name,points,radii,mat,bind='head',slot='body',sides=None,rows=None,axis_hint=(0,-1,0),ripple=0):
         """A continuous varying elliptical section along a smoothed 3D route."""
-        points=[Vector(p) for p in points];n=len(points);sides=sides or self.seg(16,10);rows=rows or max(5,(n-1)*self.seg(5,3));rr=[tuple(r) if isinstance(r,(tuple,list)) else (r,r) for r in radii];hint=Vector(axis_hint)
+        points=[Vector(p) for p in points];n=len(points);sides=sides or self.seg(16,10);rows=rows or max(5,(n-1)*self.seg(5,3));rr=[tuple(r) if isinstance(r,(tuple,list)) else (r,r) for r in radii];hint=None if callable(axis_hint) else Vector(axis_hint)
         def sample(t):
             t=clamp(t)*(n-1);i=min(n-2,int(t));f=t-i;a=points[max(i-1,0)];b=points[i];c=points[i+1];d=points[min(i+2,n-1)]
             pos=Vector(catmull(a[k],b[k],c[k],d[k],f) for k in range(3))
             rad=tuple(max(.00015,catmull(rr[max(i-1,0)][k],rr[i][k],rr[i+1][k],rr[min(i+2,n-1)][k],f)) for k in range(2))
             return pos,rad
         def f(u,v):
-            p,r=sample(u);p0,_=sample(u-.001);p1,_=sample(u+.001);t=(p1-p0).normalized();e=hint-t*hint.dot(t)
+            p,r=sample(u);p0,_=sample(u-.001);p1,_=sample(u+.001);t=(p1-p0).normalized();h=Vector(axis_hint(p,u)) if callable(axis_hint) else hint;e=h-t*h.dot(t)
             if e.length<.001:e=Vector((1,0,0))-t*t.x
             if e.length<.001:e=Vector((0,0,1))-t*t.z
             e.normalize();q=t.cross(e).normalized();a=TAU*v;w=1+ripple*(.45*sin(a*7+u*14)+.35*sin(a*3-u*11))
@@ -109,6 +109,113 @@ class Author:
         # Convex authored polygon; visible edge is real geometry.
         o=self.mesh(name,points,[tuple(range(len(points)))],mat,bind,slot)
         return self.solid(o,thickness) if thickness else o
+    def palette(self,head_z):
+        """Portable per-vertex tones: subtle natural warmth, occlusion and
+        fabric variation are present in GLB, not merely studio lighting."""
+        done=set()
+        for o in self.meshes:
+            m=o.data.materials[0];slot=o['vk_slot'];base=tuple(m.diffuse_color)
+            if m.name not in done:
+                nodes=m.node_tree.nodes;vc=nodes.new('ShaderNodeVertexColor');vc.layer_name='ParkTone';m.node_tree.links.new(vc.outputs['Color'],nodes.get('Principled BSDF').inputs['Base Color']);done.add(m.name)
+            attr=o.data.color_attributes.new(name='ParkTone',type='FLOAT_COLOR',domain='POINT');o.data.color_attributes.active_color=attr
+            for v in o.data.vertices:
+                x,y,z=v.co;co=1.0;rs=gs=bs=1.0
+                if slot in ('jacket','bottoms','top','shoes'):
+                    co=1+.028*sin(x*48+y*37+z*17)+.018*sin(x*173-y*121+z*97)+.012*cos(x*317+y*252+z*213)
+                    # Subtle warmer/high crease and dark recessed palette, not
+                    # a noisy camouflage or painted face.
+                    co-=.025*gauss(z,.47,.09) if slot=='bottoms' else 0
+                elif slot=='hair':
+                    co=.98+.035*sin(31*x+17*z)+.018*cos(92*y+51*z)
+                    grain=o.data.attributes.get('HairFlow');g=grain.data[v.index].value if grain else 1;co*=g if g>.4 else 1
+                elif slot=='face' and 'skin warm clay' in m.name:
+                    zr=z-head_z;front=max(0,min(1,(-y-.012)/.045))
+                    cheek=gauss(abs(x),.066,.028)*gauss(zr,-.007,.028)*front
+                    nose=gauss(x,0,.031)*gauss(zr,-.012,.024)*front
+                    temple=gauss(abs(x),.10,.027)*gauss(zr,.026,.047)
+                    orbit=gauss(abs(x),.043,.026)*gauss(zr,.030,.021)*front
+                    co=1-.10*orbit-.035*temple
+                    rs=1+.04*cheek+.025*nose;gs=1-.055*cheek-.04*nose;bs=1-.075*cheek-.055*nose
+                elif slot in ('skin','hands') and 'skin warm clay' in m.name:
+                    co=.985+.017*sin(11*z+18*x)
+                val=(clamp(base[0]*co*rs),clamp(base[1]*co*gs),clamp(base[2]*co*bs),1)
+                attr.data[v.index].color=val
+    def optimize(self):
+        """Authored source is detailed; deliver separate triangle budgets
+        while retaining bone weights and material boundaries."""
+        targets=({'face':9000,'skin':1800,'hands':6500,'eyes':2400,'brows':750,'hair':8200,'jacket':6800,'bottoms':6200,'shoes':4700,'top':950,'lanyard':1700} if self.mobile else
+                 {'face':15500,'skin':3200,'hands':12000,'eyes':4200,'brows':1300,'hair':18000,'jacket':14000,'bottoms':14000,'shoes':10300,'top':2200,'lanyard':3200})
+        sums={}
+        for o in self.meshes:
+            o.data.calc_loop_triangles();sums[o['vk_slot']]=sums.get(o['vk_slot'],0)+len(o.data.loop_triangles)
+        for o in self.meshes:
+            data=o.data;data.calc_loop_triangles();count=len(data.loop_triangles)
+            if count<140:continue
+            slot=o['vk_slot'];ratio=min(.82,targets.get(slot,4500)/max(1,sums[slot]))
+            bpy.context.view_layer.objects.active=o;o.select_set(True)
+            mod=o.modifiers.new('LOD topology reduction','DECIMATE');mod.decimate_type='COLLAPSE';mod.ratio=ratio;mod.use_collapse_triangulate=True
+            bpy.ops.object.modifier_move_up(modifier=mod.name);bpy.ops.object.modifier_apply(modifier=mod.name);o.select_set(False)
+            # Normalize any interpolated skin weights, preventing weight drift.
+            for v in o.data.vertices:
+                pairs=[(g.group,g.weight) for g in v.groups if g.weight>1e-5]
+                total=sum(w for _,w in pairs)
+                if total<.001:raise RuntimeError('LOD produced unbound vertex '+o.name)
+                for gid,w in pairs:o.vertex_groups[gid].add([v.index],w/total,'REPLACE')
+    def combine_physical(self):
+        """After baking vertex tones, share physical shaders inside each
+        wardrobe slot.  Distinct colours no longer cost extra draw calls."""
+        groups={}
+        for o in self.meshes:
+            m=o.data.materials[0];slot=o['vk_slot'];kind=m.get('vk_physical_class','plain')
+            if slot in ('face','skin','hands'):kind='skin'
+            elif slot in ('hair','brows'):kind='hair'
+            elif slot=='eyes':kind='eye' if 'lash' not in m.name and 'skin' not in m.name else 'matte'
+            elif kind!='metal' and slot in ('jacket','bottoms','top'):kind='leather' if kind=='leather' else 'cloth'
+            elif slot=='lanyard' and kind!='metal':kind='cloth' if kind=='cloth' else 'enamel'
+            elif slot=='shoes' and kind!='metal':kind='rubber' if kind=='rubber' else 'upper'
+            key=(slot,kind)
+            if key not in groups:groups[key]=m
+            o.data.materials[0]=groups[key]
+        self.combine()
+        for o in self.meshes:
+            if o.data.color_attributes.get('ParkTone'):o.data.color_attributes.active_color=o.data.color_attributes.get('ParkTone')
+    def runtime_fabric(self):
+        """Bake an original seamless woven-fibre normal tile into the
+        actual exported GLB. No external texture, no renderer-only noise."""
+        n=256;image=bpy.data.images.new(self.gender+' original woven normal tile',width=n,height=n,alpha=False)
+        image.colorspace_settings.name='Non-Color'
+        # A fine alternating warp/weft pattern with a secondary irregular
+        # fibre strand. All frequencies are integer-seamless.
+        def height(u,v):
+            a=TAU*32*u;b=TAU*32*v
+            return .16*sin(a)*cos(b*.5)+.14*cos(b)*sin(a*.5)+.045*sin(TAU*64*u+TAU*17*v)+.035*cos(TAU*47*u-TAU*41*v)
+        data=[];d=1/n
+        for iy in range(n):
+            v=iy/n
+            for ix in range(n):
+                u=ix/n;dx=(height(u+d,v)-height(u-d,v))*.12;dy=(height(u,v+d)-height(u,v-d))*.12
+                normal=Vector((-dx,-dy,1)).normalized();data.extend((.5+.5*normal.x,.5+.5*normal.y,.5+.5*normal.z,1))
+        image.pixels.foreach_set(data);image.pack()
+        used={}
+        for o in self.meshes:
+            slot=o['vk_slot'];m=o.data.materials[0];kind=m.get('vk_physical_class','plain')
+            if slot not in ('top','jacket','bottoms','shoes','lanyard') or kind=='metal':continue
+            if slot=='lanyard' and kind!='cloth':continue
+            scale=.060 if slot in ('jacket','bottoms','top') else .080
+            uv=o.data.uv_layers.new(name='WovenUV')
+            for f in o.data.polygons:
+                nrm=f.normal;axis=max(range(3),key=lambda k:abs(nrm[k]))
+                for li in f.loop_indices:
+                    v=o.data.vertices[o.data.loops[li].vertex_index].co
+                    if axis==0:xy=(v.y/scale,v.z/scale)
+                    elif axis==1:xy=(v.x/scale,v.z/scale)
+                    else:xy=(v.x/scale,v.y/scale)
+                    uv.data[li].uv=xy
+            if m.name not in used:
+                nodes=m.node_tree.nodes;links=m.node_tree.links
+                tex=nodes.new('ShaderNodeTexImage');tex.image=image;tex.extension='REPEAT';tex.interpolation='Linear'
+                uvnode=nodes.new('ShaderNodeUVMap');uvnode.uv_map='WovenUV';links.new(uvnode.outputs['UV'],tex.inputs['Vector'])
+                nm=nodes.new('ShaderNodeNormalMap');nm.uv_map='WovenUV';nm.inputs['Strength'].default_value=.35 if kind in ('cloth','plain') else .19;links.new(tex.outputs['Color'],nm.inputs['Color']);links.new(nm.outputs['Normal'],nodes.get('Principled BSDF').inputs['Normal']);used[m.name]=True
     def combine(self):
         # One skinned mesh per material/slot rather than hundreds of draw calls.
         batches={}

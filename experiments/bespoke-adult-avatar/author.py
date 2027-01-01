@@ -15,7 +15,7 @@ def parse():
     p.add_argument('--lod',choices=['desktop','mobile','both'],default='desktop')
     p.add_argument('--render',default='front,threequarter');p.add_argument('--samples',type=int,default=28)
     p.add_argument('--resolution',type=int,default=760);p.add_argument('--threads',type=int,default=4)
-    p.add_argument('--engine',choices=['cycles','eevee'],default='cycles');p.add_argument('--no-blend',action='store_true')
+    p.add_argument('--engine',choices=['cycles','eevee'],default='cycles');p.add_argument('--no-blend',action='store_true');p.add_argument('--raw-high',action='store_true')
     return p.parse_args(sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else [])
 def reset():
     bpy.ops.object.select_all(action='SELECT');bpy.ops.object.delete(use_global=False)
@@ -39,11 +39,11 @@ def select_avatar(a):
     for o in a.meshes:o.select_set(True)
 def export(a,path):
     select_avatar(a)
-    bpy.ops.export_scene.gltf(filepath=str(path),export_format='GLB',use_selection=True,export_apply=False,export_yup=True,export_extras=True,export_normals=True,export_materials='EXPORT',export_animations=False)
+    bpy.ops.export_scene.gltf(filepath=str(path),export_format='GLB',use_selection=True,export_apply=False,export_yup=True,export_extras=True,export_normals=True,export_materials='EXPORT',export_vertex_color='MATERIAL',export_animations=False)
     bpy.ops.object.select_all(action='DESELECT')
 def add_floor():
     bpy.ops.mesh.primitive_plane_add(size=200,location=(0,0,-.001))
-    p=bpy.context.object;p.name='studio seamless floor';m=mat('matte warm greige studio','#D3D0CB',.78);p.data.materials.append(m);return p
+    p=bpy.context.object;p.name='studio seamless floor';m=mat('matte light neutral studio','#E5E1DC',.80);principled=m.node_tree.nodes.get('Principled BSDF');principled.inputs['Emission Color'].default_value=rgba('#C3C1BC');principled.inputs['Emission Strength'].default_value=.20;p.data.materials.append(m);return p
 def studio(args):
     scene=bpy.context.scene;scene.render.engine='CYCLES' if args.engine=='cycles' else 'BLENDER_EEVEE_NEXT'
     if args.engine=='cycles':
@@ -51,16 +51,16 @@ def studio(args):
         scene.render.threads_mode='FIXED';scene.render.threads=args.threads
     scene.render.resolution_x=args.resolution;scene.render.resolution_y=round(args.resolution*1.18);scene.render.resolution_percentage=100
     scene.render.image_settings.file_format='PNG';scene.render.film_transparent=False
-    scene.world.color=(.65,.65,.65);scene.world.use_nodes=True;bg=scene.world.node_tree.nodes.get('Background');bg.inputs['Color'].default_value=(.78,.81,.85,1);bg.inputs['Strength'].default_value=.32
-    scene.view_settings.view_transform='AgX';scene.view_settings.look='AgX - Medium High Contrast';scene.view_settings.exposure=.25
+    scene.world.color=(.65,.65,.65);scene.world.use_nodes=True;bg=scene.world.node_tree.nodes.get('Background');bg.inputs['Color'].default_value=(.78,.81,.85,1);bg.inputs['Strength'].default_value=.30
+    scene.view_settings.view_transform='AgX';scene.view_settings.look='AgX - Medium High Contrast';scene.view_settings.exposure=-.05
     add_floor()
     def area(name,location,power,size,color,target=(0,0,1)):
         d=bpy.data.lights.new(name,'AREA');d.energy=power;d.shape='DISK';d.size=size;d.color=color
         o=bpy.data.objects.new(name,d);scene.collection.objects.link(o);o.location=location;o.rotation_euler=(Vector(target)-o.location).to_track_quat('-Z','Y').to_euler();return o
-    area('key softbox',(-3.0,-4.0,4.6),450,3.8,(1,.90,.78))
-    area('fill softbox',(3.5,-2.5,2.4),300,3.4,(.83,.91,1))
-    area('warm hair rim',(1.6,2.5,4.0),500,2.7,(1,.86,.72))
-    area('front bounced light',(0,-4,.9),100,3.0,(1,.95,.88))
+    area('key softbox',(-3.0,-4.0,4.6),420,2.8,(1,.92,.82))
+    area('fill softbox',(3.5,-2.5,2.4),225,3.3,(.87,.95,1))
+    area('warm hair rim',(1.6,2.5,4.0),340,2.5,(1,.89,.80))
+    area('front bounced light',(0,-4,.9),55,3.0,(1,.95,.88))
     camData=bpy.data.cameras.new('portrait camera');camData.type='ORTHO';cam=bpy.data.objects.new('portrait camera',camData);scene.collection.objects.link(cam);scene.camera=cam
     return scene,cam
 def render(a,args,stem):
@@ -75,13 +75,15 @@ def render(a,args,stem):
         if close:
             target=Vector((0,-.004,1.675*(.963 if a.gender=='female' else 1)+.012));radius=2.3;cam.data.ortho_scale=.46;rise=.025
         else:
-            target=Vector((0,0,.94));radius=5;cam.data.ortho_scale=2.10;rise=.03
+            target=Vector((0,0,.94));radius=5;cam.data.ortho_scale=2.10;rise=.22
         cam.location=target+Vector((radius*sin(angle),-radius*cos(angle),rise));cam.rotation_euler=(target-cam.location).to_track_quat('-Z','Y').to_euler()
         scene.render.filepath=str(stem)+'-'+name+'.png';bpy.ops.render.render(write_still=True)
         print('RENDER',scene.render.filepath,flush=True)
 def make(args,gender,lod):
     reset();start=time.time();a=Author(gender,lod);body=Body(a);body.build();Portrait(a,body.head_z).head()
-    print('AUTHORED',gender,lod,len(a.meshes),'components',flush=True);a.combine();record=stats(a);record['seconds']=round(time.time()-start,2)
+    print('AUTHORED',gender,lod,len(a.meshes),'components',flush=True);a.combine();raw=stats(a);
+    if not args.raw_high:a.optimize()
+    a.palette(body.head_z);a.combine_physical();a.runtime_fabric();record=stats(a);record['rawTriangles']=raw['triangles'];record['seconds']=round(time.time()-start,2)
     out=Path(args.out);out.mkdir(parents=True,exist_ok=True);stem=out/(gender+'-'+lod)
     export(a,Path(str(stem)+'.glb'));(Path(str(stem)+'-metrics.json')).write_text(json.dumps(record,indent=2))
     if not args.no_blend:bpy.ops.wm.save_as_mainfile(filepath=str(stem)+'.blend',compress=True)

@@ -6,16 +6,16 @@ from mathutils import Vector, Matrix
 class Body:
     def __init__(self,a):
         self.a=a;self.f=a.gender=='female';self.h=.963 if self.f else 1.0;self.head_z=1.675*self.h
-        self.shoulder=.181 if self.f else .205;self.elbow=.316 if self.f else .335;self.wrist=.402 if self.f else .421
-        self.skin=a.material('skin warm clay','#DFA882' if self.f else '#D6A07A',.49,kind='skin')
-        self.cloth=a.material('jacket olive twill','#615B40',.80,kind='cloth')
-        self.clothLight=a.material('jacket raised edge','#71694A',.8,kind='cloth')
-        self.clothDark=a.material('jacket underside','#4E4A35',.86,kind='cloth')
+        self.shoulder=.169 if self.f else .188;self.elbow=.316 if self.f else .335;self.wrist=.402 if self.f else .421
+        self.skin=a.material('skin warm clay','#C99772' if self.f else '#C18A62',.49,kind='skin')
+        self.cloth=a.material('jacket olive twill','#4C4D35',.80,kind='cloth')
+        self.clothLight=a.material('jacket raised edge','#5B593E',.8,kind='cloth')
+        self.clothDark=a.material('jacket underside','#363728',.86,kind='cloth')
         self.seamMat=a.material('olive topstitch','#827456',.88,kind='cloth')
         self.seamDark=a.material('dark thread seam','#443E2D',.86,kind='cloth')
-        self.pants=a.material('cargo olive canvas','#676043',.82,kind='cloth')
-        self.pantsLight=a.material('cargo reinforced panel','#6F6546',.83,kind='cloth')
-        self.pantsDark=a.material('cargo fold shadow','#534C36',.84,kind='cloth')
+        self.pants=a.material('cargo olive canvas','#55523A',.82,kind='cloth')
+        self.pantsLight=a.material('cargo reinforced panel','#5A563C',.83,kind='cloth')
+        self.pantsDark=a.material('cargo fold shadow','#45422E',.84,kind='cloth')
         self.shirt=a.material('charcoal crop knit' if self.f else 'navy crew knit','#34383B' if self.f else '#263D59',.84,kind='cloth')
         self.shirtTrim=a.material('inner knit bound edge','#2B2E33' if self.f else '#263448',.84,kind='cloth')
         self.belt=a.material('dark worn belt','#413B2F',.68,kind='leather')
@@ -61,10 +61,10 @@ class Body:
             a.bone('hand'+suf,wrist,self.hand_point(s,.082),'forearm'+suf)
             lengths=[.073,.083,.077,.061];roots=[-.024,-.007,.010,.026]
             for j,(side,l) in enumerate(zip(roots,lengths)):
-                name=['index','middle','ring','little'][j]+suf;root=self.hand_point(s,.068,side,.001);joint=self.hand_point(s,.068+l*.57,side+.001*j,.008);end=self.hand_point(s,.068+l,side+.003*j,.019)
+                name=['index','middle','ring','little'][j]+suf;root=self.hand_point(s,.068,side,.001);joint=self.hand_point(s,.068+l*.57,side+(j-1.5)*.0006,.012);end=self.hand_point(s,.068+l*.94,side+(j-1.5)*.0014,.036)
                 a.bone(name+'.01',root,joint,'hand'+suf);a.bone(name+'.02',joint,end,name+'.01')
-            a.bone('thumb'+suf+'.01',self.hand_point(s,.027,-.031,0),self.hand_point(s,.059,-.052,.012),'hand'+suf);a.bone('thumb'+suf+'.02',self.hand_point(s,.059,-.052,.012),self.hand_point(s,.087,-.058,.025),'thumb'+suf+'.01')
-            hip=self.P(s*(.093 if self.f else .091),0,.89);knee=self.P(s*.097,-.011,.505);ankle=self.P(s*.112,.010,.158);a.bone('thigh'+suf,hip,knee,'pelvis');a.bone('shin'+suf,knee,ankle,'thigh'+suf);a.bone('foot'+suf,ankle,self.P(s*.112,-.137,.069),'shin'+suf)
+            a.bone('thumb'+suf+'.01',self.hand_point(s,.027,-.031,0),self.hand_point(s,.057,-.047,.014),'hand'+suf);a.bone('thumb'+suf+'.02',self.hand_point(s,.057,-.047,.014),self.hand_point(s,.085,-.049,.030),'thumb'+suf+'.01')
+            hip=self.P(s*(.093 if self.f else .091),0,.89);knee=self.P(s*.126,-.011,.505);ankle=self.P(s*.162,.010,.158);a.bone('thigh'+suf,hip,knee,'pelvis');a.bone('shin'+suf,knee,ankle,'thigh'+suf);a.bone('foot'+suf,ankle,self.P(s*.177,-.137,.069),'shin'+suf)
         a.armature()
     def torso_weight(self,v):
         z=v.z/self.h
@@ -91,8 +91,14 @@ class Body:
         return bind
     def leg_weight(self,v):
         s='.L' if v.x>0 else '.R';z=v.z/self.h
-        if z>.82:
-            t=smooth((.975-z)/.155);return {'pelvis':1-t,'thigh'+s:t}
+        if z>.72:
+            # Smooth pelvic saddle and left/right crossblend. A hard sign(x)
+            # assignment at shared crotch vertices created extreme stretching
+            # in a real walking deformation; the inner upper inseam remains
+            # pelvis-stabilized while the outer thighs move independently.
+            width=.073*smooth((z-.72)/.14)+.008
+            t=smooth((.975-z)/.20)*(1-.79*gauss(v.x,0,width))
+            left=smooth((v.x+width)/(2*width));return {'pelvis':1-t,'thigh.L':t*left,'thigh.R':t*(1-left)}
         if z>.44:
             t=smooth((.572-z)/.132);return {'thigh'+s:1-t,'shin'+s:t}
         if z>.18:return {'shin'+s:1}
@@ -107,10 +113,10 @@ class Body:
           (1.075,.118 if f else .145,.075,.006),
           (1.17,.131 if f else .158,.085,.003),
           (1.27,.158 if f else .177,.103 if f else .092,0),
-          (1.37,.169 if f else .197,.101 if f else .099,.004),
+          (1.37,.160 if f else .185,.101 if f else .099,.004),
           (1.445,self.shoulder,.072,.007),
           (1.49,.135 if f else .150,.058,.009),
-          (1.525,.054 if f else .067,.049,.007),
+          (1.525,.054 if f else .067,.049,.007),(1.551,.046 if f else .056,.049 if f else .054,.008),(1.581,.047 if f else .053,.051,.003),(1.600,.049 if f else .054,.054,-.004),
         ]
         def T(z,theta,delta=0,ripple=0):
             rx,ry,yc=interpolate(rows,z);x=sin(theta)*(rx+delta);y=yc-cos(theta)*(ry+delta)
@@ -121,10 +127,11 @@ class Body:
             y-=ripple*front*sin(theta*7+z*38)
             return self.P(x,y,z)
         self.torsoPoint=T
-        a.grid('anatomical torso and midriff',a.seg(32,21),a.seg(48,30),lambda u,v:T(lerp(.935,1.525,u),TAU*v),self.skin,self.torso_weight,'skin',loop=True,cap=True)
-        # Visible neck, gently sculpted sternocleidomastoid shape taper.
-        z0=1.486*self.h;z1=self.head_z-.081
-        a.sweep('natural neck',[(0,.008,z0),(0,.010,lerp(z0,z1,.38)),(0,-.008,z1)],[(.056 if f else .067,.059 if f else .064),(.045 if f else .060,.050 if f else .057),(.047 if f else .055,.053 if f else .058)],self.skin,lambda v:{'neck':1-smooth((v.z-z0)/(max(.001,z1-z0))), 'head':smooth((v.z-z0)/(max(.001,z1-z0)))},'skin',sides=a.seg(32,22),rows=a.seg(18,12),axis_hint=(0,-1,0))
+        def skinWeight(v):
+            z=v.z/self.h
+            if z<=1.48:return self.torso_weight(v)
+            q=smooth((z-1.48)/.055);r=smooth((z-1.55)/.047);return {'chest':1-q,'neck':q*(1-r),'head':q*r}
+        a.grid('continuous anatomical torso, shoulders and neck',a.seg(46,30),a.seg(52,34),lambda u,v:T(lerp(.935,1.600,u),TAU*v),self.skin,skinWeight,'skin',loop=True,cap=True)
         if f:
             # Deliberately subtle small midriff feature; not a graphic sticker.
             a.seam('navel shadow',[self.P(-.004,-.082,1.058),self.P(0,-.083,1.057),self.P(.004,-.082,1.058)],.00145,a.material('skin ambient warm','#B27B60',.72,kind='skin'),self.torso_weight,'skin')
@@ -213,8 +220,8 @@ class Body:
             # Smooth exposed forearm contour; shape radius shrinks naturally
             # from the elbow to wrist and merges under rolled sleeve.
             a.sweep('continuous forearm skin'+su,[sh.lerp(el,.80),el,el.lerp(wr,.33),el.lerp(wr,.69),wr],[(.043,.049),(.047,.043),(.046,.040),(.031,.033),(.024,.031)] if not self.f else [(.038,.040),(.040,.037),(.039,.035),(.026,.029),(.021,.025)],self.skin,bw,'skin',sides=a.seg(30,20),rows=a.seg(36,24),axis_hint=(0,-1,0),ripple=.012)
-            end=el.lerp(wr,.17);pts=[sh-Vector((s*.023,0,0)),sh,sh.lerp(el,.25),sh.lerp(el,.58),sh.lerp(el,.93),el,end]
-            radii=[(.062,.070),(.072,.076),(.069,.068),(.063,.057),(.058,.054),(.056,.053),(.055,.051)] if not self.f else [(.052,.061),(.062,.064),(.058,.059),(.053,.051),(.048,.047),(.047,.046),(.046,.045)]
+            end=el.lerp(wr,.17);pts=[sh-Vector((s*.087,0,.027*self.h)),sh-Vector((s*.040,0,.025*self.h)),sh.lerp(el,.20),sh.lerp(el,.50),sh.lerp(el,.93),el,end]
+            radii=[(.046,.043),(.061,.060),(.066,.062),(.061,.057),(.055,.052),(.055,.051),(.054,.050)] if not self.f else [(.040,.038),(.053,.053),(.058,.055),(.052,.050),(.048,.046),(.046,.044),(.045,.043)]
             sleeve=a.sweep('continuous tailored sleeve'+su,pts,radii,self.cloth,bw,'jacket',sides=a.seg(34,22),rows=a.seg(43,27),axis_hint=(0,-1,0),ripple=.057)
             # Wrinkled two-layer rolled cuff surrounds the exposed forearm.
             cp=[el.lerp(wr,t) for t in (.03,.07,.14,.20,.235)]
@@ -230,30 +237,65 @@ class Body:
             poly=[p+d*.035+t*.022,p+d*.051-t*.005,p+d*.018-t*.041,p-d*.035-t*.031,p-d*.042+t*.022]
             a.panel('flight sleeve reinforcement patch',poly,self.clothDark,bw,'jacket',.002)
             a.seam('sleeve patch edging',poly+[poly[0]],.0010,self.seamMat,bw,'jacket')
-            self.hands(s)
+            self.hands(s);self.weld_hand(s)
     def hands(self,s):
         a=self.a;su='.L' if s>0 else '.R';w,d,x,y=self.hand_basis(s);bw=self.hand_weight(s)
         # Palm continuously swells from wrist toward knuckles then tapers.
         coeff=.92 if self.f else 1
-        pts=[self.hand_point(s,t*coeff) for t in (0,.018,.039,.060,.078,.086)]
-        r=[(.022,.021),(.025,.026),(.016,.035),(.014,.036),(.012,.030),(.007,.026)]
+        pts=[self.hand_point(s,t*coeff) for t in (-.018,.009,.039,.060,.078,.086)]
+        r=[(.024,.029),(.024,.027),(.017,.034),(.015,.036),(.013,.030),(.007,.026)]
         a.sweep('sculpted palm and knuckles'+su,pts,[(a0*coeff,b0*coeff) for a0,b0 in r],self.skin,bw,'skin',sides=a.seg(30,20),rows=a.seg(28,18),axis_hint=y,ripple=.012)
         names=['index','middle','ring','little'];lengths=[.073,.083,.077,.061];roots=[-.024,-.007,.010,.026]
         for j,(name,side,length) in enumerate(zip(names,roots,lengths)):
             side*=coeff;length*=coeff;root=.068*coeff;radius=(.0079-j*.00085)*coeff
-            pts=[self.hand_point(s,root+length*t,side+(j-1.5)*.003*t*t, .001+.019*t*t) for t in (0,.17,.43,.66,.87,1)]
+            pts=[self.hand_point(s,root+length*t*(1-.06*t),side+(j-1.5)*.0011*t*t, .001+.039*t*t) for t in (0,.17,.43,.66,.87,1)]
             radii=[(radius*.92,radius),(radius,radius*.92),(radius*.88,radius*.88),(radius*.82,radius*.80),(radius*.69,radius*.73),(radius*.32,radius*.50)]
             def weight(v,root=root,length=length,n=name):
                 along=(v-w).dot(d);t=smooth((along-root-length*.37)/(length*.31));q=smooth((along-root)/.017);return {'hand'+su:1-q,n+su+'.01':q*(1-t),n+su+'.02':q*t}
             a.sweep('individually sculpted finger '+name+su,pts,radii,self.skin,weight,'skin',sides=a.seg(14,10),rows=a.seg(22,15),axis_hint=y)
             # Natural nail on the back of distal phalanx.
-            nailp=self.hand_point(s,root+length*.85,side+(j-1.5)*.003*.85**2,.001+.019*.85**2)-y*radius*.64
+            nailp=self.hand_point(s,root+length*.85*(1-.06*.85),side+(j-1.5)*.0011*.85**2,.001+.039*.85**2)-y*radius*.64
             poly=[nailp-d*length*.08-x*radius*.54,nailp-d*length*.08+x*radius*.54,nailp+d*length*.075+x*radius*.45,nailp+d*length*.12,nailp+d*length*.075-x*radius*.45]
             a.panel('natural fingernail',poly,self.nail,weight,'skin',.00055)
-        thumbPts=[self.hand_point(s,.026,-.025,.001),self.hand_point(s,.040,-.039,.005),self.hand_point(s,.059,-.052,.012),self.hand_point(s,.079,-.058,.022),self.hand_point(s,.089,-.057,.025)]
+        thumbPts=[self.hand_point(s,.026,-.025,.001),self.hand_point(s,.040,-.039,.005),self.hand_point(s,.057,-.047,.014),self.hand_point(s,.077,-.050,.027),self.hand_point(s,.085,-.049,.032)]
         def thumbWeight(v):
             t=(v-w).dot(d);q=smooth((t-.030)/.023);r=smooth((t-.057)/.025);return {'hand'+su:1-q,'thumb'+su+'.01':q*(1-r),'thumb'+su+'.02':q*r}
         a.sweep('sculpted offset thumb'+su,thumbPts,[(.011,.013),(.011,.010),(.010,.009),(.0078,.0088),(.0032,.005)],self.skin,thumbWeight,'skin',sides=a.seg(17,11),rows=a.seg(22,15),axis_hint=y)
+    def weld_hand(self,s):
+        a=self.a;su='.L' if s>0 else '.R'
+        parts=[o for o in a.meshes if o.name.endswith(su) and (o.name.startswith('continuous forearm skin') or o.name.startswith('sculpted palm') or o.name.startswith('individually sculpted finger') or o.name.startswith('sculpted offset thumb'))]
+        if len(parts)!=7:raise RuntimeError('Hand geometry selection mismatch '+str(len(parts)))
+        a.meshes=[o for o in a.meshes if o not in parts];bpy.ops.object.select_all(action='DESELECT')
+        for o in parts:o.select_set(True)
+        obj=parts[0];bpy.context.view_layer.objects.active=obj;bpy.ops.object.join()
+        obj.name='manifold forearm palm and five connected digits'+su
+        for mod in list(obj.modifiers):obj.modifiers.remove(mod)
+        for group in list(obj.vertex_groups):obj.vertex_groups.remove(group)
+        remesh=obj.modifiers.new('Connected natural finger web','REMESH');remesh.mode='VOXEL';remesh.voxel_size=.0025 if not a.mobile else .0030;remesh.use_smooth_shade=True
+        bpy.ops.object.modifier_apply(modifier=remesh.name)
+        smoothmod=obj.modifiers.new('Subtle anatomical skin smooth','SMOOTH');smoothmod.factor=.33;smoothmod.iterations=2;bpy.ops.object.modifier_apply(modifier=smoothmod.name)
+        # Weight groups are rebuilt anatomically after joining skin surfaces,
+        # including smoothly blended knuckles and finger joints.
+        groups={};w,d,x,y=self.hand_basis(s);coeff=.92 if self.f else 1
+        roots=[-.024,-.007,.010,.026];lens=[.073,.083,.077,.061];names=['index','middle','ring','little']
+        for v in obj.data.vertices:
+            delta=v.co-w;along=delta.dot(d);side=delta.dot(x)
+            if along<.018:
+                mix=smooth((along+.017)/.035);weights={'forearm'+su:1-mix,'hand'+su:mix}
+                if v.co.z/self.h>1.065:weights=self.arm_weight(s)(v.co)
+            elif side<-.029*coeff and along>.028*coeff and along<.098*coeff:
+                q=smooth((along-.026*coeff)/(.025*coeff));r=smooth((along-.052*coeff)/(.025*coeff));weights={'hand'+su:1-q,'thumb'+su+'.01':q*(1-r),'thumb'+su+'.02':q*r}
+            elif along>.057*coeff:
+                index=min(range(4),key=lambda j:abs(side-roots[j]*coeff));root=.068*coeff;length=lens[index]*coeff
+                t=smooth((along-root-length*.37)/(length*.31));q=smooth((along-root)/(.018*coeff));n=names[index];weights={'hand'+su:1-q,n+su+'.01':q*(1-t),n+su+'.02':q*t}
+            else:weights={'hand'+su:1}
+            for bn,weight in weights.items():
+                if weight<.0001:continue
+                if bn not in groups:groups[bn]=obj.vertex_groups.new(name=bn)
+                groups[bn].add([v.index],weight,'REPLACE')
+        mod=obj.modifiers.new('SKIN','ARMATURE');mod.object=a.arm;mod.use_deform_preserve_volume=True
+        for f in obj.data.polygons:f.use_smooth=True
+        obj['vk_slot']='hands';obj.select_set(False);a.meshes.append(obj)
     def trousers(self):
         a=self.a;f=self.f
         N=a.seg(28,18);count=2*N
@@ -264,14 +306,14 @@ class Body:
             # Seat fullness emphasized in rear half and front fly.
             y+=.005*max(0,-cos(t))*gauss(z,.915,.036)
             return self.P(x,y,z)
-        legRows=[(.175,.112,.050,.054,.010),(.213,.113,.056,.060,.014),(.258,.111,.064,.070,.015),(.34,.105,.071,.075,.017),(.44,.101,.067,.076,.010),(.505,.096,.072,.077,-.008),(.58,.094,.077,.087,-.004),(.68,.092,.088 if f else .084,.092,.006),(.78,.091,.093 if f else .088,.094,.009),(.836,.088,.089 if f else .084,.096,.011)]
-        if f:legRows[0]=(.198,.112,.048,.052,.010);legRows[1]=(.234,.113,.056,.060,.014)
+        legRows=[(.175,.162,.050,.054,.010),(.213,.159,.056,.060,.014),(.258,.154,.064,.070,.015),(.34,.144,.071,.075,.017),(.44,.134,.067,.076,.010),(.505,.126,.072,.077,-.008),(.58,.118,.081,.090,-.004),(.68,.111,.093 if f else .090,.096,.006),(.78,.101,.096 if f else .092,.098,.009),(.836,.093,.089 if f else .084,.096,.011)]
+        if f:legRows[0]=(.198,.162,.048,.052,.010);legRows[1]=(.234,.159,.056,.060,.014)
         bottom=legRows[0][0];self.pantsBottom=bottom
         def L(s,z,t,delta=0):
             cx,rx,ry,cy=interpolate(legRows,z)
             # Broad soft folds in cargo cloth, not a straight tube.
-            knee=.0045*gauss(z,.48,.055)*sin(z*96+2.5*t)
-            ankle=.005*gauss(z,bottom+.065,.05)*sin(z*135+3*t)
+            knee=(.0030+.0038*(1-max(0,cos(t))**2))*gauss(z,.48,.080)*sin(z*92+2.5*t)+.0016*gauss(z,.56,.052)*sin(z*55-5*t)
+            ankle=.0048*gauss(z,bottom+.065,.065)*sin(z*87+2.4*t)+.0025*gauss(z,bottom+.112,.034)*sin(z*64-3*t)
             upper=.0023*gauss(z,.79,.06)*sin(z*78+4*t)
             wrinkle=(knee+ankle+upper)+.0014*sin(5*t+z*36)
             return self.P(s*(cx+(rx+delta+wrinkle)*sin(t)),cy-(ry+delta+wrinkle*.8)*cos(t),z)
@@ -357,7 +399,7 @@ class Body:
             # Rounded reinforced knees, colour just a shade darker than canvas.
             def knee(u,v):
                 z=.500+.078*(2*u-1)
-                width=.76*(.82+.18*sin(pi*u));theta=width*(2*v-1)
+                width=.72*(.54+.46*sin(pi*u)**.50);theta=width*(2*v-1)
                 return L(s,z,theta,.0025)
             k=a.grid('curved reinforced knee shield',a.seg(16,10),a.seg(17,11),knee,self.pantsLight if not f else self.pantsDark,self.leg_weight,'bottoms')
             a.seam('knee patch border',[knee(0,j/10) for j in range(11)]+[knee(j/10,1) for j in range(1,11)]+[knee(1,1-j/10) for j in range(1,11)]+[knee(1-j/10,0) for j in range(1,11)],.0010,self.seamDark,self.leg_weight,'bottoms',rows=a.seg(64,40))
@@ -370,19 +412,19 @@ class Body:
     def shoes(self):
         a=self.a;f=self.f
         # A forefoot-shaped footprint: front longer and wider, heel rounded.
-        rows=[(.012,.066,.130,.058,-.020),(.023,.072,.138,.061,-.022),(.043,.072,.136,.061,-.023),(.055,.066,.124,.055,-.024),(.073,.064,.119,.051,-.022),(.092,.059,.100,.049,-.018),(.112,.049,.066,.045,-.005),(.146,.038,.033,.043,.006),(.158,.032,.031,.037,.006)]
-        footScale=.92 if f else 1
+        rows=[(.0015,.063,.124,.056,-.020),(.012,.066,.130,.058,-.020),(.023,.072,.138,.061,-.022),(.043,.072,.136,.061,-.023),(.055,.066,.124,.055,-.024),(.073,.064,.119,.051,-.022),(.092,.059,.100,.049,-.018),(.112,.049,.066,.045,-.005),(.146,.038,.033,.043,.006),(.158,.032,.031,.037,.006)]
+        footScale=1.05 if f else 1.13
         for s in (-1,1):
-            cx=s*.112
+            cx=s*.162
             def shoe(z,t,offset=0):
                 w,front,back,cy=interpolate(rows,z);co=cos(t);si=sin(t);w*=footScale;fr=(front if co>=0 else back)*footScale
                 # broad toe-box rather than ellipsoid shoe.
-                x=cx+(w+offset)*si*(.90+.13*max(0,co)-.17*max(0,-co));y=cy-(fr+offset)*co
+                lx=(w+offset)*(1 if si>=0 else -1)*abs(si)**.85*(.90+.13*max(0,co)-.17*max(0,-co));ly=cy-(fr+offset)*co;angle=s*.105;x=cx+lx*cos(angle)-ly*sin(angle);y=lx*sin(angle)+ly*cos(angle)
                 return self.P(x,y,z)
             bind='foot'+('.L' if s>0 else '.R')
             skinA=self.P(cx,.005,.146);skinB=self.P(cx,.011,self.pantsBottom+.020)
             a.sweep('visible ankle skin',[skinA,skinA.lerp(skinB,.55),skinB],[(.034,.033),(.032,.032),(.035,.034)],self.skin,self.leg_weight,'skin',sides=a.seg(26,17),rows=a.seg(12,8))
-            a.grid('chunky molded rubber outsole',a.seg(9,6),a.seg(56,34),lambda u,v:shoe(lerp(.012,.035,u),TAU*v,.002),self.outsole,bind,'shoes',loop=True,cap=True)
+            a.grid('chunky molded rubber outsole',a.seg(9,6),a.seg(56,34),lambda u,v:shoe(lerp(.0015,.035,u),TAU*v,.002),self.outsole,bind,'shoes',loop=True,cap=True)
             a.grid('sand sculpted midsole',a.seg(10,7),a.seg(56,34),lambda u,v:shoe(lerp(.032,.058,u),TAU*v,.0015),self.sole,bind,'shoes',loop=True)
             a.grid('original structured trainer upper mesh',a.seg(27,18),a.seg(56,34),lambda u,v:shoe(lerp(.058,.158,u),TAU*v),self.upper,bind,'shoes',loop=True)
             for zz in (.033,.050,.061):
