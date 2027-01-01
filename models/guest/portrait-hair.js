@@ -67,7 +67,7 @@ export function buildPortraitHair({B,scene,skinHead,hair,add,simple,style,bakeSo
  function crownPoint(u,v){
   const a=TAU*v,fr=Math.max(0,Math.cos(a)),side=Math.sin(a),rear=Math.max(0,-Math.cos(a)),nearPart=Math.exp(-(((side-part)/.15)**2))*fr;
   const hairline=shortGroom?(fade?-.016+.252*fr**.75-.115*rear+.021*nearPart:crop?-.030+.224*fr**.72-.122*rear+.011*Math.sin(a*13)*fr:slick?-.026+.288*fr**.72-.136*rear+.031*nearPart:0)
-    :isClassic?-.037+.265*fr**.70-.15*rear+.040*side*fr+.037*nearPart
+    :isClassic?(style==='classic'?-.014+.271*fr**.72-.134*rear+.044*side*fr+.044*nearPart:-.032+.267*fr**.72-.145*rear+.041*side*fr+.037*nearPart)
     :shortCurly?-.038+.285*fr**.75-.134*rear:pony?-.052+.30*fr**.74-.16*rear
     :-.061+.28*fr**.78-.13*rear+.032*nearPart+.038*side*fr;
   const y=mix(hairline,.474,u),[rx,rz,,cz]=ringProfile(y);
@@ -75,10 +75,10 @@ export function buildPortraitHair({B,scene,skinHead,hair,add,simple,style,bakeSo
   const skew=(isClassic?1.24:pony?.62:.63)*u+.30*Math.sin(a)*u;
   const ridge=(shortGroom?.004+.006*fr:isClassic?.009+.009*fr:.014+.012*fr+(curly||shortCurly?.010:0))*Math.cos(a*(shortGroom?(slick?14:17):isClassic?10:curly?9:11)+skew*(curly?7:5))*flow;
   const waveFront=Math.exp(-(((Math.sin(a)+.36)/.66)**2))*fr*flow;
-  const bulk=(shortGroom?(fade?.013:crop?.019:.025):isClassic?(style==='side part'?.022:.027):shortCurly?.045:.028)*flow*(.45+.55*fr)+(isClassic?.035:slick?.021:0)*waveFront-(isClassic?.024:slick?.016:0)*nearPart*flow;
-  const Y=y+(shortGroom?(fade?.019:crop?.023:.052):isClassic?(style==='side part'?.035:.059):shortCurly?.037:.035)*fr*flow*(.75+.40*Math.sin(a+.9))+(isClassic?.029*waveFront:slick?.014*waveFront:0)+(shortCurly?.045*u**1.3:0);
+  const bulk=(shortGroom?(fade?.013:crop?.019:.025):isClassic?(style==='side part'?.021:.022):shortCurly?.045:.028)*flow*(.45+.55*fr)+(isClassic?.043:slick?.021:0)*waveFront-(isClassic?.029:slick?.016:0)*nearPart*flow;
+  const Y=y+(shortGroom?(fade?.019:crop?.023:.052):isClassic?(style==='side part'?.035:.068):shortCurly?.037:.035)*fr*flow*(.75+.40*Math.sin(a+.9))+(isClassic?.029*waveFront:slick?.014*waveFront:0)+(shortCurly?.045*u**1.3:0);
   const shift=isClassic?-.031*fr*flow:slick?-.020*fr*flow:part*.08*fr*flow;
-  const closeFit=shortGroom?(fade?.965+.025*smooth(.20,.72,u):.982+.012*smooth(.24,.76,u)):1;
+  const closeFit=shortGroom?(fade?.965+.025*smooth(.20,.72,u):.982+.012*smooth(.24,.76,u)):isClassic?(style==='classic'?.955+.038*fr*flow:.975+.02*fr*flow):1;
   return [(rx*embedded*closeFit+ridge+bulk)*Math.sin(a)+shift,Y,cz+(rz*embedded*closeFit+ridge+bulk)*Math.cos(a)];
  }
  function smooth(a,b,x){let t=clamp((x-a)/(b-a));return t*t*(3-2*t);}
@@ -116,6 +116,14 @@ export function buildPortraitHair({B,scene,skinHead,hair,add,simple,style,bakeSo
   // crosses the eye or disconnects from the scalp.
   ribbon('crown',[[.122,.313,.248,.005,.003],[.024,.358,.323,.039,.020],[-.091,.373,.350,.048,.025],
     [-.207,.315,.324,.046,.023],[-.293,.219,.244,.027,.014],[-.322,.169,.171,.004,.003]],42);
+  if(style==='classic')for(let i=0;i<4;i++){
+    const t=i/3,v=.025+.017*t;
+    // Short tapered contour locks carve a believable asymmetrical front
+    // hairline. The root stays in the main swept crown; tips curve along
+    // the forehead without becoming dangling noodle shapes.
+    ribbon('crown',[onCrown(.30+.031*t,v,.004,.003,.012),onCrown(.25+.027*t,v-.035,.024,.013,-.005),
+      onCrown(.16+.04*t,v-.075,.022,.012,-.004),onCrown(.085+.03*t,v-.13,.015,.008,-.001),onCrown(.07+.02*t,v-.17,.003,.002,.009)],56+i);
+  }
  }else if(shortGroom){
   // Three stand-alone original short-hair sculpts, not the legacy tube
   // grooms. Rounded, tightly fitted side/nape volume, deliberately groomed
@@ -327,13 +335,15 @@ export function attachHairMotion(B,scene,mesh,style){
    positions[i+2]-=.010*w*Math.sin(Math.PI*u*.5);
   }
   B.VertexData.ComputeNormals(positions,indices,normals);
-  const morph=new B.MorphTarget('portrait-hair-lower-'+(sign<0?'left':'right'),0,scene);morph.setPositions(positions);morph.setNormals(normals);manager.addTarget(morph);targets.push(morph);
+  // Keep both GPU morph attributes live from the first frame, even at
+  // neutral, avoiding shader/VAO changes as sway crosses zero.
+  const morph=new B.MorphTarget('portrait-hair-lower-'+(sign<0?'left':'right'),.008,scene);morph.setPositions(positions);morph.setNormals(normals);manager.addTarget(morph);targets.push(morph);
  }
  mesh.morphTargetManager=manager;mesh.metadata={...(mesh.metadata||{}),lowerHairMotion:true,upperBindY:-.13};
  mesh.onDisposeObservable.addOnce(()=>manager.dispose());
  return {pose(time,walk,sprint,flight,lean,twist){
   if(!mesh.isEnabled())return;
   const flow=clamp(.075*Math.sin(time*1.1)+walk*(.46+.25*sprint)*Math.sin(time*5.1+twist*.8)+.25*lean+.16*flight*Math.cos(time*4.4),-.88,.88);
-  targets[0].influence=Math.max(0,-flow);targets[1].influence=Math.max(0,flow);
+  targets[0].influence=.008+Math.max(0,-flow);targets[1].influence=.008+Math.max(0,flow);
  }};
 }

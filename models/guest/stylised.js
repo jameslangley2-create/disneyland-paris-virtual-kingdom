@@ -11,7 +11,7 @@ import {portraitSkinColor,skinSurface} from "./portrait-materials.js?v=portrait-
 export {portraitSkinColor} from "./portrait-materials.js?v=portrait-quality-2";
 
 const compactPortrait=!!globalThis.window?.matchMedia?.("(pointer:coarse)")?.matches;
-export const [model]=await Promise.all([loadExplorer(new URL("./stylised.glb",import.meta.url)),prepareBakedPortraits({compact:compactPortrait})]);
+export const [model]=await Promise.all([loadExplorer(new URL("./stylised.glb?v=premium-body-1",import.meta.url)),prepareBakedPortraits({compact:compactPortrait})]);
 for(const name of ["head","torso","arm","sleeve","leg"]){
   if(!model[name]?.positions.length || !model[name].indices.length)throw Error("Missing avatar geometry: "+name);
 }
@@ -57,8 +57,8 @@ function finishPlayerClothing(p,a){
   // and is explicitly cleared when shorts/skirt expose the skin mesh.
   if(!p.denimTones)p.denimTones=new Map();
   for(const mesh of p.meshes)if(mesh.name==='avatar-thigh'){
-    if(!p.denimTones.has(mesh)){const v=mesh.getVerticesData(B.VertexBuffer.PositionKind),tone=new Float32Array(v.length/3*4),plain=new Float32Array(v.length/3*4).fill(1);for(let i=0;i<v.length;i+=3){const x=v[i],y=v[i+1],z=v[i+2],front=clamp(z/.145),side=clamp(Math.abs(x)/.16);const fold=.021*Math.sin(33*y+4*x)*Math.exp(-(((y+.56)/.085)**2));const shade=1-.047*g(x,y+.57,.17,.075)*(.45+.55*front)-.035*g(x,y+.97,.17,.055)-.034*side**8*Math.exp(-((z/.075)**2))+fold;tone.set([shade,shade*.998,shade*.995,1],i/3*4);}p.denimTones.set(mesh,{tone,plain});}
-    const paint=p.denimTones.get(mesh);mesh.setVerticesData(B.VertexBuffer.ColorKind,mesh.material===m.pants?paint.tone:paint.plain);
+    if(!p.denimTones.has(mesh)){const v=mesh.getVerticesData(B.VertexBuffer.PositionKind),tone=new Float32Array(v.length/3*4),plain=new Float32Array(v.length/3*4).fill(1);for(let i=0;i<v.length;i+=3){const x=v[i],y=v[i+1],z=v[i+2],front=clamp(z/.145),side=clamp(Math.abs(x)/.16);const fold=.021*Math.sin(33*y+4*x)*Math.exp(-(((y+.56)/.085)**2));const shade=1-.047*g(x,y+.57,.17,.075)*(.45+.55*front)-.035*g(x,y+.97,.17,.055)-.034*side**8*Math.exp(-((z/.075)**2))+fold;tone.set([shade,shade*.998,shade*.995,1],i/3*4);}p.denimTones.set(mesh,{tone,plain,painted:null});}
+    const paint=p.denimTones.get(mesh),wants=mesh.material===m.pants;if(paint.painted!==wants){mesh.setVerticesData(B.VertexBuffer.ColorKind,wants?paint.tone:paint.plain);paint.painted=wants;}
   }
   // Subtle sewn seam/occlusion pigment on the existing authored cloth
   // geometry. It follows the jacket and sleeves without additional meshes,
