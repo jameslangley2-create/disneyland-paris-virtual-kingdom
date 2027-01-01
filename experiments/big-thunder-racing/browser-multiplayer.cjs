@@ -26,8 +26,8 @@ const {chromium}=require('playwright'),fs=require('fs'),path=require('path'),ass
   await capture(desk,'desktop-start-grid');await capture(mob,'mobile-start-grid');
   for(const [pg,label] of [[desk,'desktop'],[mob,'mobile']]){
    await pg.waitForFunction(()=>__thunderQA.cars.size===2,{},{timeout:45000});
-   const looks=await pg.evaluate(()=>Array.from(__thunderQA.cars,([id,v])=>({id,parts:v.cart.avatar.getChildMeshes().filter(m=>m.isEnabled()).map(m=>m.name)})));
-   assert(looks.some(v=>v.parts.some(n=>n.includes('sorcerer-plush-crown'))&&v.parts.some(n=>n.includes('sorcerer-long-split-robe'))),label+' must see current approved sorcerer costume');
+   const looks=await pg.evaluate(()=>Array.from(__thunderQA.cars,([id,v])=>({id,parts:v.cart.avatar.getChildMeshes().filter(m=>m.isEnabled()).map(m=>m.name+'|'+(m.metadata?.fantasyStyle||''))})));
+   assert(looks.some(v=>v.parts.some(n=>(n.includes('sorcerer-plush-crown')||n.includes('|hat:fantasy pointed hat')))&&v.parts.some(n=>(n.includes('sorcerer-long-split-robe')||n.includes('|top:fantasy sorcerer tunic')))),label+' must see current approved sorcerer costume');
    assert(looks.some(v=>v.parts.some(n=>n.includes('avatar-fireworks-hat'))&&v.parts.some(n=>n.includes('vintage-tee-body'))),label+' must see VK hat and tee');
    console.log('REAL VK AVATAR EQUIPPED GEOMETRY',label,looks.map(v=>({id:v.id,parts:v.parts.length})));
   }
