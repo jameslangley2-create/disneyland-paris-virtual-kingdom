@@ -82,3 +82,6 @@ on a public branch or site without separate authorization. Music only starts at 
 on finish or exit, pauses in a hidden tab and respects mute/volume. Missing
 or blocked audio is silent; no commercial soundtrack is downloaded or
 reconstructed. The lab works without music.
+
+### Arcade-feel iteration 2 (private)
+The original 710-metre three-lap course layout and four checkpoint gates remain unchanged. This pass adds closer centered chase framing (with boost FOV), responsive steering and acceleration, stronger 36 m/s boost, denser layered sandstone formations and roadside parallax within the geometric clearance envelope, visible mine rails/wood sleepers, and corrected aspect-aware sky. No original commercial game code, scenery, track data, or music was reproduced. Authorized user-provided music remains local-only, optional, and excluded from Git and distribution.

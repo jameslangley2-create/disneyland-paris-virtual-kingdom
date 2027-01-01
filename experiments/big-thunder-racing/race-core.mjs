@@ -26,7 +26,7 @@ function castInput(race,r){
  const t=trackAt(r.distance),ahead=trackAt(r.distance+8);
  let target=0;for(const b of BOOSTS){const d=signedTrackDelta(b.s,r.distance);if(d>0&&d<23){target=b.lane;break;}}
  for(const p of race.racers)if(p!==r&&Math.abs(signedTrackDelta(p.distance,r.distance))<5&&Math.abs(p.lane-r.lane)<1.5)target=r.lane<=0?2.3:-2.3;
- const curve=Math.max(Math.abs(t.curvature),Math.abs(ahead.curvature)),desired=curve>.055?16:20+(r.id.charCodeAt(r.id.length-1)%5)*.45;
+ const curve=Math.max(Math.abs(t.curvature),Math.abs(ahead.curvature)),desired=curve>.055?18.9:24.4+(r.id.charCodeAt(r.id.length-1)%5)*.45;
  return {steer:clamp((target-r.lane)*.65+t.curvature*r.speed*r.speed*.012,-1,1),throttle:r.speed<desired?1:.35,brake:r.speed>desired+2?.5:0};
 }
 function integrate(race,r,dt){
@@ -34,19 +34,19 @@ function integrate(race,r,dt){
  const input=r.cast?castInput(race,r):r.online&&race.time-r.lastInput<.55?r.input:neutral();
  const t=trackAt(r.distance),v=r.speed,curve=t.curvature;
  r.boost=Math.max(0,r.boost-dt);r.scrape=Math.max(0,r.scrape-dt);r.collision=Math.max(0,r.collision-dt);
- const grip=1-Math.min(.38,Math.abs(curve)*v*.17),turn=4.4*input.steer*grip-(Math.abs(input.steer)<.1?r.lane*.48:0);
- r.lateral+=(turn-r.lateral)*Math.min(1,dt*5.6);
- const centrifugal=-curve*v*v*.055;
+ const grip=1-Math.min(.38,Math.abs(curve)*v*.17),turn=5.6*input.steer*grip-(Math.abs(input.steer)<.1?r.lane*.48:0);
+ r.lateral+=(turn-r.lateral)*Math.min(1,dt*7.6);
+ const centrifugal=-curve*v*v*.044;
  r.lane+=(r.lateral+centrifugal)*dt;
  let edge=false;const lim=HALF_WIDTH-1.03;
  if(Math.abs(r.lane)>lim){r.lane=Math.sign(r.lane)*lim;r.lateral*=.30;r.scrape=.30;edge=true;}
- let acceleration=8.8*input.throttle-15.5*input.brake-1.15-v*.034+Math.sin(t.pitch)*3.8;
+ let acceleration=11.3*input.throttle-18.4*input.brake-1.15-v*.034+Math.sin(t.pitch)*3.8;
  if(!r.online&&!r.cast)acceleration-=7;
- if(r.boost>0)acceleration+=8;
+ if(r.boost>0)acceleration+=11;
  if(edge)acceleration-=8.5;
- r.speed=clamp(v+acceleration*dt,0,r.boost>0?32:26.5);
+ r.speed=clamp(v+acceleration*dt,0,r.boost>0?36:29.5);
  const previous=r.distance;r.distance+=r.speed*dt;
- for(let i=0;i<BOOSTS.length;i++){const b=BOOSTS[i];if(signedTrackDelta(previous,b.s)<0&&signedTrackDelta(r.distance,b.s)>=0&&Math.abs(r.lane-b.lane)<1.30&&r.boostZone!==i){r.boost=1.6;r.boostZone=i;break;}}
+ for(let i=0;i<BOOSTS.length;i++){const b=BOOSTS[i];if(signedTrackDelta(previous,b.s)<0&&signedTrackDelta(r.distance,b.s)>=0&&Math.abs(r.lane-b.lane)<1.30&&r.boostZone!==i){r.boost=2.0;r.boostZone=i;break;}}
  if(r.boostZone>=0&&Math.abs(signedTrackDelta(r.distance,BOOSTS[r.boostZone].s))>12)r.boostZone=-1;
  while(r.checkpoint<LAPS*CHECKPOINTS.length){
   const target=Math.floor(r.checkpoint/CHECKPOINTS.length)*TRACK_LENGTH+CHECKPOINTS[r.checkpoint%CHECKPOINTS.length];

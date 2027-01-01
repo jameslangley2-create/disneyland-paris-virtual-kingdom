@@ -7,3 +7,8 @@
 @media(max-height:600px) and (orientation:landscape){.lobby{flex-direction:row;align-items:center;justify-content:space-around;gap:20px}.brand h1{font-size:clamp(2rem,6vw,4rem)}.board{max-height:92vh}.race-status{bottom:86px}.touch-controls button{height:58px;min-width:61px}.touch-controls button.go{height:69px}.touch-controls button.brake{height:52px}}@media(max-width:340px){.touch-controls button{min-width:57px}.touch-controls button.go{min-width:62px}.steering,.pedals{gap:6px}.race-top{left:7px;right:7px}}
 
 .music-settings{display:flex;justify-content:space-between;gap:10px}.music-settings label{display:flex;align-items:center;gap:4px}.music-settings input[type=checkbox]{width:17px;height:17px;min-height:0;margin:0}.music-settings input[type=range]{width:74px;padding:0;min-height:20px;background:transparent;border:0;margin:0}#music-enable{pointer-events:auto;cursor:pointer}
+
+/* Speed feedback remains secondary to the course itself: no blocking popups. */
+#race-hud.at-boost::before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 49%,#ffdc8634 80%,#ffd87364 100%);animation:boostpulse .38s ease-in-out infinite alternate}
+@keyframes boostpulse{from{opacity:.5}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){#race-hud.at-boost::before{animation:none}}

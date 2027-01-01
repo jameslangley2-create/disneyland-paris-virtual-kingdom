@@ -13,7 +13,7 @@ for(let k=0;k<9000&&r.phase==='racing';k++){
   inputRace(r,p.id,k+1,{steer:(lane-p.lane)*.8+c*p.speed*p.speed*.014,throttle:1,brake:Math.abs(c)>.09&&p.speed>19?.15:0});
  }
  stepRace(r);
- for(const p of r.racers){assert(Math.abs(p.lane)<=HALF_WIDTH-1.03+1e-8);assert(p.speed>=0&&p.speed<=32);assert(p.checkpoint<=12);}
+ for(const p of r.racers){assert(Math.abs(p.lane)<=HALF_WIDTH-1.03+1e-8);assert(p.speed>=0&&p.speed<=36);assert(p.checkpoint<=12);}
 }
 assert.equal(r.phase,'finished');assert(r.winner);assert(r.racers.every(p=>p.lap===3&&p.checkpoint===12&&p.finishTime>0));assert.equal(new Set(r.racers.map(p=>p.place)).size,2);
 const p=newRace('practice');addRacer(p,{id:'human',name:'Human'});addRacer(p,{id:'cast1',name:'Prospector',cast:true});setReady(p,'human',true);assert(startRace(p));for(let i=0;i<120;i++)stepRace(p);setConnection(p,'human',false);assert(!inputRace(p,'human',1,{throttle:1}));setConnection(p,'human',true);assert(inputRace(p,'human',1,{throttle:1}));

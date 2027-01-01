@@ -5,9 +5,9 @@ const TAU=Math.PI*2,clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const noise=(x,z)=>Math.sin(x*.137+z*.121)*.5+Math.sin(x*.061-z*.193)*.32+Math.cos(x*.279+z*.081)*.18;
 const interp=(a,b,t)=>a+(b-a)*t;
 const paint={
- sand:'#c58d5e',gravel:'#ad7751',rail:'#565457',iron:'#343b3b',wood:'#684330',woodlight:'#a67b49',wooddark:'#493322',
+ sand:'#d59a62',gravel:'#a96336',rail:'#55483c',iron:'#343b3b',wood:'#684330',woodlight:'#a67b49',wooddark:'#493322',
  cream:'#e9d0a0',ochre:'#a46a38',gold:'#c4a45d',teal:'#42675b',red:'#8f463a',roof:'#55413a',black:'#2f2925',window:'#273b3c',
- lamp:'#ffe0a1',leaf:'#697447',pine:'#436049',sage:'#829365',cactus:'#628a62',water:'#416f73',rock:'#b66d4b',tunnel:'#593a2b',quartz:'#a38abb',quartzlight:'#d7b9ed'
+ lamp:'#ffe0a1',leaf:'#697447',pine:'#436049',sage:'#829365',cactus:'#628a62',water:'#416f73',rock:'#bf6333',tunnel:'#4e3024',quartz:'#a38abb',quartzlight:'#d7b9ed'
 };
 export const pathProbes=Array.from({length:Math.ceil(TRACK_LENGTH/3)},(_,i)=>trackAt(i*TRACK_LENGTH/Math.ceil(TRACK_LENGTH/3)));
 function separation(x,z,skipS=null){
@@ -53,7 +53,7 @@ function geometry(B,scene,mat,parent,name,p,i,u=null,col=null){
  const m=new B.Mesh(name,scene);vd.applyToMesh(m);m.material=mat;m.parent=parent;m.isPickable=false;return m;
 }
 function batcher(B,scene,root,materials,compact){
- const batches=new Map(),boxSrc=B.VertexData.CreateBox({size:1}),sphereSrc=B.VertexData.CreateSphere({diameter:1,segments:5}),foliageSrc=B.VertexData.CreateIcoSphere({radius:.5,subdivisions:compact?1:2,flat:true}),cache=new Map(),V=B.Vector3,Q=B.Quaternion;
+ const batches=new Map(),boxSrc=B.VertexData.CreateBox({size:1}),sphereSrc=B.VertexData.CreateSphere({diameter:1,segments:5}),foliageSrc=B.VertexData.CreateIcoSphere({radius:.5,subdivisions:1,flat:true}),cache=new Map(),V=B.Vector3,Q=B.Quaternion;
  function cyl(n,top=1){const key=n+'/'+top;if(!cache.has(key))cache.set(key,B.VertexData.CreateCylinder({diameterTop:top,diameterBottom:1,height:1,tessellation:n}));return cache.get(key);}
  function add(key,src,x,y,z,sx,sy,sz,q=Q.Identity()){
   const b=batches.get(key)??{p:[],n:[],u:[],i:[]};batches.set(key,b);const base=b.p.length/3,mat=B.Matrix.FromQuaternionToRef(q,new B.Matrix()),v=new V(),n=new V(),tmp=new V();
@@ -80,23 +80,23 @@ function trackRibbon(B,scene,root,mat,name,lo,hi,raise=0,step=2.2,start=0,end=TR
 function makeTerrain(B,scene,root,mat,compact){
  const p=[],i=[],colors=[],uv=[],step=compact?4:3,nx=Math.ceil(184/step),nz=Math.ceil(264/step);
  for(let z=0;z<=nz;z++)for(let x=0;x<=nx;x++){let a=-92+x*step,b=-153+z*step,y=islandY(a,b);p.push(a,y,b);uv.push(a/13,b/13);
-  const s=noise(a,b),h=Math.sin(y*.92),sand=B.Color3.FromHexString(y>9?'#b26b4d':y>3?'#c48b5d':'#b49364');const f=.92+.13*s+.07*h;colors.push(sand.r*f,sand.g*f,sand.b*f,1);
+  const s=noise(a,b),h=Math.sin(y*.92),sand=B.Color3.FromHexString(y>9?'#b75f35':y>3?'#ce884b':'#bc9a60');const f=.92+.13*s+.07*h;colors.push(sand.r*f,sand.g*f,sand.b*f,1);
   if(x&&z){let j=z*(nx+1)+x;i.push(j-nx-2,j-nx-1,j-1,j-1,j-nx-1,j);}
  }
  return geometry(B,scene,mat,root,'Thunder island continuous terrain',p,i,uv,colors);
 }
 function rockStack(B,scene,root,mat,specs,compact){
  const p=[],i=[],col=[],uv=[],rand=rng(9137),n=compact?8:11;
- const shades=['#ae6446','#c37a50','#ce875a','#bd7350','#d09569','#b87552','#c68556','#aa6545'];
+ const shades=['#923d25','#c05e32','#dd8649','#ac4828','#e2a566','#ac552e','#ce7640','#853820'];
  for(const [x,z,y,rx,rz,height,seed] of specs){
-  const rings=compact?8:10,phase=seed*.78,rows=[];
-  const distort=Array.from({length:n},()=>.86+rand()*.23),driftX=Math.sin(seed*1.23)*rx*.20,driftZ=Math.cos(seed*.82)*rz*.17;
+  const rings=compact?8:9,phase=seed*.78,rows=[];
+  const distort=Array.from({length:n},()=>.74+rand()*.46),driftX=Math.sin(seed*1.23)*rx*.20,driftZ=Math.cos(seed*.82)*rz*.17;
   for(let k=0;k<=rings;k++){
-   const t=k/rings,shape=(1-.46*t-.12*t**5)*(1+.075*Math.sin(k*2.7+seed)),yy=y+t*height,row=[];
-   for(let j=0;j<n;j++){const a=TAU*j/n+phase,w=distort[j]*shape*(.94+.08*Math.sin(k*1.7+j*2.3));row.push([x+Math.cos(a)*rx*w+driftX*t,yy+Math.sin(a*3+k*1.7)*.19,z+Math.sin(a)*rz*w+driftZ*t]);}rows.push(row);
+   const t=k/rings,shape=(1-.42*t-.39*t**5)*(1+.13*Math.sin(k*2.7+seed)+.065*Math.cos(k*.91)),yy=y+t*height,row=[];
+   for(let j=0;j<n;j++){const a=TAU*j/n+phase,w=distort[j]*shape*(.94+.11*Math.sin(k*1.7+j*2.3));row.push([x+Math.cos(a)*rx*w+driftX*t,yy+Math.sin(a*3+k*1.7)*.34+Math.sin(a*5+seed)*.22*t,z+Math.sin(a)*rz*w+driftZ*t]);}rows.push(row);
   }
-  const face=(points,shade,f)=>{const base=p.length/3,c=B.Color3.FromHexString(shades[shade%shades.length]);for(let j=0;j<points.length;j++){const a=points[j];p.push(...a);col.push(c.r*f,c.g*f,c.b*f,1);uv.push(j%2,a[1]/3.4);}if(points.length===4)i.push(base,base+1,base+2,base+1,base+3,base+2);else i.push(base,base+1,base+2);};
-  for(let k=0;k<rings;k++)for(let j=0;j<n;j++){const f=.91+.11*Math.sin(j*1.27+seed)+.045*rand();face([rows[k][j],rows[k][(j+1)%n],rows[k+1][j],rows[k+1][(j+1)%n]],k+seed,f);}
+  const face=(points,shade,f)=>{const base=p.length/3,c=B.Color3.FromHexString(shades[shade%shades.length]);for(let j=0;j<points.length;j++){const a=points[j];p.push(...a);col.push(c.r*f,c.g*f,c.b*f,1);uv.push((a[0]+a[2])*.18,a[1]/3.4);}if(points.length===4)i.push(base,base+1,base+2,base+1,base+3,base+2);else i.push(base,base+1,base+2);};
+  for(let k=0;k<rings;k++)for(let j=0;j<n;j++){const f=.81+.20*Math.sin(j*1.27+seed)+.085*rand();face([rows[k][j],rows[k][(j+1)%n],rows[k+1][j],rows[k+1][(j+1)%n]],k+seed,f);}
   const top=rows[rings];for(let j=1;j<n-1;j++)face([top[0],top[j],top[j+1]],rings+seed,.99);
  }
  return geometry(B,scene,mat,root,'Bespoke stratified red sandstone mesas and spires',p,i,uv,col);
@@ -113,6 +113,8 @@ function tunnelGeometry(B,scene,root,mat,b,start,end,compact){
   for(const a of [left,right]){b.box('wooddark',a.x,a.y+2.25,a.z,.38,4.5,.42,t.yaw);b.box('gold',a.x,a.y+3.9,a.z,.49,.16,.46,t.yaw);}
   let prev=null;for(let j=0;j<=12;j++){const a=Math.PI-j*Math.PI/12,v=trackAt(Math.min(s,end),4.97*Math.cos(a)),q=[v.x,v.y+3+4.4*Math.sin(a),v.z];if(prev)b.rod('wooddark',prev,q,.21,6);prev=q;}
   const l=trackAt(Math.min(s,end),-3.95);if(Math.round(s)%3!==0){for(const side of [-1,1]){const q=trackAt(Math.min(s,end),side*5.20);for(let j=0;j<4;j++){const a=side*(.17+j*.06),h=.48+j*.16;b.rod(j%2?'quartz':'quartzlight',[q.x,q.y+.35+j*.13,q.z-.38+j*.25],[q.x+Math.cos(q.yaw)*a,q.y+.35+j*.13+h,q.z-.38+j*.25+.12],.09+j*.021,5);}}}b.pole('iron',l.x,l.y+3.42,l.z,.20,.14,6);b.sphere('lamp',l.x,l.y+3.15,l.z,.33,.48,.33);
+  const rr=trackAt(Math.min(s,end),3.95);b.pole('iron',rr.x,rr.y+3.42,rr.z,.20,.14,6);b.sphere('lamp',rr.x,rr.y+3.15,rr.z,.28,.42,.28);
+  for(const side of [-1,1]){const q=trackAt(Math.min(s,end),side*5.22);b.box('wooddark',q.x,q.y+.32,q.z,.36,.61,.85,t.yaw);b.box('woodlight',q.x,q.y+.66,q.z,.44,.07,.93,t.yaw);}
  }
  return m;
 }
@@ -156,12 +158,16 @@ export function buildThunderScenery(scene,{compact=false}={}){
  const terrainMat=makeMat(B,scene,'terrain','#ffffff',.02),rockMat=makeMat(B,scene,'sandstone','#ffffff',.025),tunnelMat=makeMat(B,scene,'mineshaft','#ffffff',.03,.11);
  // Authored micro-detail maps rather than featureless coloured surfaces.
  const dirt=texture(B,scene,'island-gravel-strata',compact?256:512,compact?256:512,(c,w,h)=>{const r=rng(945);c.fillStyle='#ddd2bd';c.fillRect(0,0,w,h);for(let j=0;j<w*h/7;j++){let x=r()*w,y=r()*h,k=.4+r()*3.6;c.fillStyle=r()<.46?'rgba(87,68,41,.20)':'rgba(255,244,214,.25)';c.fillRect(x,y,k,k*.64);}for(let j=0;j<35;j++){let x=r()*w,y=r()*h;c.fillStyle='rgba(120,91,61,.10)';c.beginPath();c.ellipse(x,y,10+r()*22,3+r()*8,r()*TAU,0,TAU);c.fill();}});if(dirt)terrainMat.diffuseTexture=dirt;
- const sandstone=texture(B,scene,'sandstone-sediment-grain',compact?128:256,compact?128:256,(c,w,h)=>{const r=rng(917);c.fillStyle='#e9d3b8';c.fillRect(0,0,w,h);for(let j=0;j<w*h/10;j++){c.fillStyle=r()<.5?'rgba(114,75,50,.18)':'rgba(255,241,213,.20)';c.fillRect(r()*w,r()*h,1+r()*2,1+r()*1.3);}for(let j=0;j<h;j+=5+r()*4){c.fillStyle='rgba(126,90,62,.12)';c.fillRect(0,j,w,.6+r()*1.5);}});if(sandstone)rockMat.diffuseTexture=sandstone;
+ const sandstone=texture(B,scene,'sandstone-sediment-grain',compact?256:512,compact?256:512,(c,w,h)=>{const r=rng(917);c.fillStyle='#e7c4a1';c.fillRect(0,0,w,h);
+ for(let j=0;j<w*h/10;j++){c.fillStyle=r()<.5?'rgba(111,48,22,.27)':'rgba(255,226,181,.26)';c.fillRect(r()*w,r()*h,1+r()*3,1+r()*1.5);}
+ for(let j=0;j<h;j+=8+r()*18){c.beginPath();c.moveTo(0,j);for(let x=0;x<=w;x+=8)c.lineTo(x,j+Math.sin(x*.09+j)*3+Math.sin(x*.025+j)*3);c.strokeStyle='rgba(107,43,24,.38)';c.lineWidth=.9+r()*2.5;c.stroke();c.translate(0,2);c.strokeStyle='rgba(255,227,177,.34)';c.lineWidth=.7;c.stroke();c.translate(0,-2);}
+ for(let k=0;k<45;k++){const x=r()*w,y=r()*h,h1=14+r()*h*.34;c.beginPath();c.moveTo(x,y);c.lineTo(x+8*(r()-.5),y+h1*.3);c.lineTo(x+9*(r()-.5),y+h1*.7);c.lineTo(x+14*(r()-.5),y+h1);c.strokeStyle='rgba(83,30,16,.33)';c.lineWidth=1+r()*2;c.stroke();}
+ });if(sandstone)rockMat.diffuseTexture=sandstone;
  for(const key of ['wood','woodlight','wooddark','roof','ochre','teal','red']){const tex=texture(B,scene,key+'-wood-grain',128,128,(c,w,h)=>{const r=rng(62);c.fillStyle='#e0d5bd';c.fillRect(0,0,w,h);for(let j=0;j<85;j++){c.strokeStyle=r()<.5?'rgba(77,48,35,.17)':'rgba(253,235,194,.19)';c.lineWidth=.35+r()*1.1;const y=r()*h;c.beginPath();c.moveTo(0,y);c.bezierCurveTo(w*.3,y+(r()-.5)*7,w*.7,y+(r()-.5)*7,w,y);c.stroke();}});if(tex)materials[key].diffuseTexture=tex;}
  makeTerrain(B,scene,root,terrainMat,compact);
  const water=B.MeshBuilder.CreateGround('Rivers of the Far West lake',{width:295,height:345,subdivisions:1},scene);water.position.set(0,-2.10,-15);water.material=materials.water;water.parent=root;water.isPickable=false;
  const waterTex=texture(B,scene,'lake-reflection',compact?128:256,compact?128:256,(c,w,h)=>{const r=rng(133);c.fillStyle='#91b0a8';c.fillRect(0,0,w,h);for(let y=0;y<h;y+=3){c.fillStyle='rgba(208,226,213,'+(.04+r()*.10)+')';c.fillRect(r()*w,y,w*(.12+r()*.5),1+r()*1.7);}});if(waterTex){waterTex.uScale=12;waterTex.vScale=16;materials.water.diffuseTexture=waterTex;}materials.water.specularColor.set(.27,.34,.36);
- const roadMat=makeMat(B,scene,'mine-course','#e8c29a',.035),roadTex=texture(B,scene,'dust-gravel',compact?256:512,compact?256:512,(c,w,h)=>{const r=rng(812);c.fillStyle='#b98b66';c.fillRect(0,0,w,h);for(let j=0;j<w*h/15;j++){let x=r()*w,y=r()*h,k=1+r()*2;c.fillStyle=r()<.5?'rgba(100,63,39,.22)':'rgba(250,215,157,.23)';c.fillRect(x,y,k,k*.65);}for(const x of [w*.24,w*.76]){let g=c.createLinearGradient(x-w*.08,0,x+w*.08,0);g.addColorStop(0,'#a27a5b00');g.addColorStop(.5,'#87624840');g.addColorStop(1,'#a27a5b00');c.fillStyle=g;c.fillRect(x-w*.08,0,w*.16,h);}});
+ const roadMat=makeMat(B,scene,'mine-course','#e8c29a',.035),roadTex=texture(B,scene,'dust-gravel',compact?256:512,compact?256:512,(c,w,h)=>{const r=rng(812);c.fillStyle='#bc8958';c.fillRect(0,0,w,h);for(let j=0;j<w*h/15;j++){let x=r()*w,y=r()*h,k=1+r()*2;c.fillStyle=r()<.5?'rgba(87,47,22,.34)':'rgba(250,215,157,.32)';c.fillRect(x,y,k,k*.65);}for(const x of [w*.24,w*.76]){let g=c.createLinearGradient(x-w*.08,0,x+w*.08,0);g.addColorStop(0,'#a27a5b00');g.addColorStop(.5,'#87624840');g.addColorStop(1,'#a27a5b00');c.fillStyle=g;c.fillRect(x-w*.08,0,w*.16,h);}});
  if(roadTex)roadMat.diffuseTexture=roadTex;
  trackRibbon(B,scene,root,materials.gravel,'Sculpted track shoulder',-5.10,5.10,-.065,compact?3:2);
  trackRibbon(B,scene,root,roadMat,'Winding 710 metre racing surface',-HALF_WIDTH,HALF_WIDTH,.035,compact?2.65:1.75);
@@ -173,10 +179,10 @@ export function buildThunderScenery(scene,{compact=false}={}){
  // Steel rails and sleepers are physical scenery, with unobstructed lanes.
  const rails=[];for(const off of [-3.98,3.98])rails.push(trackRibbon(B,scene,root,materials.rail,'Continuous shoulder rail '+off,off-.045,off+.045,.095,compact?3:1.9));
  // Sections of real mining rail bed, not sleepers covering the whole rally.
- for(const [a,z] of [[0,.075],[.28,.455],[.645,.725],[.864,.898]])for(const off of [-.62,.62])rails.push(trackRibbon(B,scene,root,materials.rail,'Exposed mine rail '+a+' '+off,off-.068,off+.068,.11,compact?3:1.9,a*TRACK_LENGTH,z*TRACK_LENGTH));
+ for(const [a,z] of [[0,.12],[.18,.46],[.645,.725],[.81,.898]])for(const off of [-.62,.62])rails.push(trackRibbon(B,scene,root,materials.rail,'Exposed mine rail '+a+' '+off,off-.078,off+.078,.13,compact?3:1.9,a*TRACK_LENGTH,z*TRACK_LENGTH));
  const mineRails=B.Mesh.MergeMeshes(rails,true,true);mineRails.name='Batched exposed mine and shoulder rails';mineRails.material=materials.rail;mineRails.parent=root;mineRails.isPickable=false;
  for(let s=0;s<TRACK_LENGTH;s+=compact?2.65:2.0){const t=trackAt(s);
-  const f=s/TRACK_LENGTH;if(bridgeAt(s)||f<.075||f>.28&&f<.455)b.box('woodlight',t.x,t.y+.052,t.z,bridgeAt(s)?8.75:2.8,.092,.21,t.yaw,t.pitch,t.bank);
+  const f=s/TRACK_LENGTH;if(bridgeAt(s)||f<.12||f>.18&&f<.46||f>.81&&f<.898)b.box('woodlight',t.x,t.y+.052,t.z,bridgeAt(s)?8.75:2.8,.11,.26,t.yaw,t.pitch,t.bank);
   if(bridgeAt(s)||t.y-islandY(t.x,t.z)>4.0){
    // Heavy wooden deck beneath the entire lane. Supports hug the sides and
    // are suppressed where another elevation of the track passes below.
@@ -212,6 +218,24 @@ export function buildThunderScenery(scene,{compact=false}={}){
  for(const [x,z,rx,rz,h,seed] of [[-108,-30,17,25,22,3],[-119,35,19,25,24,9],[-90,101,22,17,26,13],[-28,128,23,18,27,11],[37,126,24,20,23,4],[105,82,25,20,26,7],[120,12,23,25,20,8],[108,-56,23,25,21,6],[89,-121,24,16,18,10],[-94,-128,22,18,15,5]])specs.push([x,z,-2.6,rx,rz,h,seed]);
  // Small layered side boulders and larger both-sided canyon walls.
  for(let s=65;s<TRACK_LENGTH*.635;s+=compact?14:10){for(const side of [-1,1]){const a=trackAt(s,side*(8.5+rand()*3)),r=1.8+rand()*2.4;if(separation(a.x,a.z)<r+5.0||tunnelAt(s))continue;const ground=islandY(a.x,a.z);specs.push([a.x,a.z,ground-.5,r,r*(.75+rand()*.3),Math.max(4.3,Math.min(21,a.y-ground+2+rand()*6)),Math.floor(rand()*100)]);}}
+ // Immersive near sandstone walls with a continuous bluff rhythm on
+ // Copper Canyon and the mine approaches. A smaller radius check against
+ // the entire track excludes overpasses and neighbouring race segments.
+ for(const [start,end,sg] of [[.085,.17,1],[.13,.24,-1],[.23,.31,1],[.355,.417,1],[.45,.52,-1],[.52,.60,1],[.79,.85,-1]]){
+  for(let s=start*TRACK_LENGTH;s<end*TRACK_LENGTH;s+=compact?9.5:7.8){
+   const t=trackAt(s,sg*(8.1+rand()*2.4)),r=2.4+rand()*1.8,r2=r*(.80+rand()*.24),g=islandY(t.x,t.z);
+   if(separation(t.x,t.z)<Math.max(r,r2)*1.16+HALF_WIDTH+.75)continue;
+   const base=Math.min(g,t.y-.45),height=Math.max(8,t.y-base+6.5+rand()*9);
+   specs.push([t.x,t.z,base-.5,r,r2,height,Math.floor(rand()*130)]);
+   const q=trackAt(s,sg*(10.4+rand()*2));const r3=3.2+rand()*2.3;
+   if(separation(q.x,q.z)>r3*1.16+HALF_WIDTH+.75)specs.push([q.x,q.z,Math.min(g,q.y-1),r3,r3*.85,height+4.5+rand()*5,Math.floor(rand()*110)]);
+  }
+ }
+ // Recognisable boulder and angular shale ledges just outside each bend;
+ // lower foreground objects create actual motion parallax at racing speed.
+ for(let s=12;s<TRACK_LENGTH;s+=compact?6.5:4.6){if(tunnelAt(s)||bridgeAt(s))continue;const sg=rand()<.5?-1:1,t=trackAt(s,sg*(6.6+rand()*1.1)),r=.65+rand()*.95;
+  if(separation(t.x,t.z)>r*1.3+HALF_WIDTH+.65){const y=Math.min(islandY(t.x,t.z),t.y-.2);specs.push([t.x,t.z,y-.18,r,r*.66,.75+rand()*2.6,Math.floor(rand()*110)]);}
+ }
  rockStack(B,scene,root,rockMat,specs,compact);
  for(const [start,end] of [[.318,.358],[.419,.451]])tunnelGeometry(B,scene,root,tunnelMat,b,start*TRACK_LENGTH,end*TRACK_LENGTH,compact);
  // Flora: desert sage, prickly pear and twisted pines around the mountain,
@@ -252,6 +276,16 @@ export function buildThunderScenery(scene,{compact=false}={}){
  for(const [x,z] of [[-19,-82],[21,-29]])if(separation(x,z)>7){const y=islandY(x,z);for(const a of [-1,1])for(const c of [-1,1]){const xx=x+a*1.6,zz=z+c*1.6;b.box('wooddark',xx,y+3.1,zz,.31,6.2,.31);b.rod('woodlight',[xx,y+.3,zz],[x-a*1.6,y+5.8,zz],.12,5);}b.box('wooddark',x,y+6.1,z,3.8,.38,3.8);b.pole('woodlight',x,y+7.55,z,1.78,2.6,16);for(const h of [6.42,7.52,8.68])b.pole('iron',x,y+h,z,1.82,.11,16);b.pole('roof',x,y+9.05,z,2.0,.59,16,.12);}
  // Ore chute at the first mine mouth, with carved sandstone portal frame.
  for(const f of [.318,.419]){const s=f*TRACK_LENGTH;for(const side of [-1,1]){const t=trackAt(s,side*5.75);b.box('wooddark',t.x,t.y+2.1,t.z,.52,4.2,.55,t.yaw);b.box('woodlight',t.x,t.y+4.2,t.z,.70,.21,.70,t.yaw);}const t=trackAt(s);b.box('wooddark',t.x,t.y+7.13,t.z,10.9,.45,.48,t.yaw);}
+ // Old mine equipment and ore skips give each straight a distinct
+ // moving foreground silhouette while staying outside the driving width.
+ for(const [f,side] of [[.11,-1],[.20,1],[.29,-1],[.37,1],[.48,1],[.58,-1],[.74,1],[.84,-1],[.94,1]]){
+  const s=f*TRACK_LENGTH,t=trackAt(s,side*6.3);if(separation(t.x,t.z)<5.7||bridgeAt(s)||tunnelAt(s))continue;
+  const y=Math.min(t.y,islandY(t.x,t.z)),yaw=t.yaw;
+  b.box('wooddark',t.x,y+.37,t.z,1.3,.68,1.15,yaw);b.box('woodlight',t.x,y+.73,t.z,1.42,.09,1.25,yaw);
+  for(const sg of [-1,1]){b.box('iron',t.x+Math.cos(yaw)*sg*.47,y+.43,t.z-Math.sin(yaw)*sg*.47,.12,.66,1.21,yaw);}
+  b.pole('wooddark',t.x+Math.cos(yaw)*side*1.25,y+1.75,t.z-Math.sin(yaw)*side*1.25,.13,3.5,7);
+  b.sphere('lamp',t.x+Math.cos(yaw)*side*1.25,y+3.37,t.z-Math.sin(yaw)*side*1.25,.38,.46,.38);
+ }
  // Start/finish gate, pennants, station board, mine-company lamps.
  const gate=trackAt(0);for(const side of [-1,1]){const t=trackAt(0,side*5.2);b.box('wooddark',t.x,t.y+3.0,t.z,.54,6,.52,gate.yaw);b.box('woodlight',t.x,t.y+5.72,t.z,.69,.18,.69,gate.yaw);b.sphere('lamp',t.x,t.y+4.8,t.z,.41,.54,.42);}
  b.box('wooddark',gate.x,gate.y+5.9,gate.z,11.3,.72,.58,gate.yaw);b.box('gold',gate.x,gate.y+6.32,gate.z,11.65,.13,.65,gate.yaw);
