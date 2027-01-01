@@ -2,7 +2,7 @@
 // Scene geometry is built once; pieces are batched by material per scene,
 // with a handful of moving figures and effects retained as local nodes.
 import {createRideCharacterFactory} from "./characters.js?v=parisactor4";
-import {createSnowWhiteDetails} from "./details.js?v=heroscenes2";
+import {createSnowWhiteDetails} from "./details.js?v=overnight1";
 import {sections,laneX} from "./layout.js";
 export function buildSnowWhiteScenery(scene,root,{defer=false}={}){
   const B=BABYLON,V=B.Vector3,C=B.Color3,TAU=Math.PI*2,compact=!!globalThis.window?.matchMedia?.('(pointer: coarse)')?.matches;
@@ -318,16 +318,7 @@ export function buildSnowWhiteScenery(scene,root,{defer=false}={}){
       case "boarding":
       case "unload":{
         const unload=section.id==="unload";
-        for(const s of [-1,1]){
-          for(let z=-L/2+1;z<L/2;z+=2.1){
-            box(g,M.darkWood,s*2.8,.43,z,.15,.84,.15);box(g,M.brass,s*2.8,.86,z,.21,.10,.21);
-            box(g,M.cream,s*5.65,1.4,z,1.1,2.65,1.9);
-            box(g,M.darkWood,s*5.61,2.79,z,.20,.18,1.9);
-            lantern(g,s*5.40,2.48,z);
-          }
-          box(g,M.wood,s*2.8,.85,0,.13,.12,L-.5);box(g,M.wood,s*2.8,.36,0,.12,.08,L-.5);
-        }
-        for(let z=-L/2+1;z<L/2;z+=3.7)box(g,M.darkWood,0,4.87,z,12,.25,.24);
+        detail.stationArchitecture(g,L,unload);
         detail.stationMural(g,L);
         const title=node("station-facing-sign",g,0,3.75,L/2-.75);title.rotation.y=Math.PI;const label=sign(title,unload?"SORTIE\nFantasyland":"BLANCHE-NEIGE\nET LES SEPT NAINS",0,0,0,2.60,.68);if(label)label.rotation.y=Math.PI;
         break;

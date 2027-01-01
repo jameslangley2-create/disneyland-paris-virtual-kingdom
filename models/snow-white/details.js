@@ -1,6 +1,7 @@
 // Original dark-ride stage detail. Themed painted backgrounds, volumetric
 // set pieces and deliberately spotlit surfaces; no imported images/audio.
 import {createHeroScenicSurfaces,applyHeroSurface} from './hero-surfaces.js?v=1';
+import {createShowArchitecture} from './show-architecture.js?v=overnight1';
 const TAU=2*Math.PI,PI=Math.PI,clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),mix=(a,b,t)=>a+(b-a)*t;
 export function createSnowWhiteDetails(scene,api){
  const B=BABYLON,V=B.Vector3,C=B.Color3,{mat,M,mesh,box,ell,cylinder,poly,tube,beam,node,rock,rand,pick,textures,effects,lantern,shadowMat}=api,compact=!!globalThis.window?.matchMedia?.('(pointer: coarse)')?.matches,nseg=n=>compact?Math.max(6,Math.round(n*.65)):n;
@@ -578,6 +579,7 @@ export function createSnowWhiteDetails(scene,api){
  }
  function mirrorSet(g,L,figure){
   for(let s of [-1,1])stoneSide(g,L,s,[stoneC,stoneA,stoneC]);
+  atelier.barrel(g,L,"mirror");
   const n=node('ornate-mirror',g,-4.03,.27,1.12);n.rotation.y=PI/2;
   // Dark violet oval glass inside carved frame; subtle painted spirit.
   ell(n,woodDark,0,2.12,-.11,2.62,3.47,.23,0,24);
@@ -602,6 +604,7 @@ export function createSnowWhiteDetails(scene,api){
 
  function cauldronSet(g,L,figure,bird){
   for(let s of [-1,1])stoneSide(g,L,s,[stoneB,stoneC,stoneA]);
+  atelier.barrel(g,L,"cauldron");
   for(let z=-L/2+1;z<L/2;z+=3){
    for(let yy of [1.65,2.68]){
     box(g,woodDark,-5.12,yy,z,.48,.16,2.72);for(let i=0;i<4;i++){let zz=z-.88+i*.57,r=.11+rand()*.035,h=.33+rand()*.13;const v=crock(g,-4.98,yy+.10,zz,r,h,[bluePot,clay,pottery,M.greenGlow,M.violetGlow][Math.floor(rand()*5)],i%3!==1);box(v,woodEdge,.10,.13,.075,.038,.09,.085);}
@@ -628,11 +631,8 @@ export function createSnowWhiteDetails(scene,api){
  }
  function dungeonSet(g,L,arch){
   for(let s of [-1,1])stoneSide(g,L,s,[stoneC,stoneA,stoneB]);
-  for(let z=-L/2+.88;z<L/2;z+=2.37){arch(g,0,z,3.37,3.80,M.stone3);for(let s of [-1,1]){
-    box(g,voidM,s*5.27,1.40,z,.12,2.65,1.78);box(g,stoneC,s*4.85,2.25,z-1.01,.44,4.40,.32);
-    for(let j=-3;j<=3;j++)cylinder(g,M.iron,s*4.90,1.4,z+j*.235,.033,.033,2.69,0,0,8);
-    for(let y of [.40,2.35])box(g,M.iron,s*4.88,y,z,.07,.09,1.61);lantern(g,s*4.46,2.94,z,M.violetGlow);
-   }}
+  atelier.dungeon(g,L);
+  for(let z=-L/2+1.25;z<L/2-.8;z+=2.38)for(const side of [-1,1])lantern(g,side*4.46,2.94,z,M.violetGlow);
   const bone=mat('aged-bone','#c6bba0',.25,.09),boneShadow=mat('old-bone-shadow','#8f887d',.20,.08);
   for(let s of [-1,1])for(let z of [-2.6,2.3]){
    const n=node('dungeon-skeleton',g,s*4.38,.37,z);n.rotation.y=-s*PI/2;
@@ -918,7 +918,7 @@ export function createSnowWhiteDetails(scene,api){
   figure(win,'queen',0,1.13,.345,.80,-.15);
   for(let s of [-1,1]){const column=node('gothic-side-pier',n,s*2.10,0,.18);for(let j=0;j<10;j++)ashlar(column,stoneC,0,.25+j*.47,0,.51,.45,.47,.037);ashlar(column,stoneA,0,4.90,0,.77,.19,.65,.04);lantern(column,-s*.23,2.92,.36,M.violetGlow);}
   for(let z=-L/2+.9;z<L/2;z+=2.2){shrub(g,-4.65,.27,z,.75,[leafC,leafA,leafD]);detailRock(g,-4.1,.22,z);woodlandFlat(g,-4.75,.18,z,2.2,1.45,PI/2);}
-  arch(g,0,L/2-.58,3.40,4.05,M.stone2);
+  arch(g,0,L/2-.58,3.40,4.05,M.stone2);atelier.fortress(g,L,"queen-window");
  }
  function detailRock(g,x,y,z){rockShape(g,pick([stoneA,stoneC,moss]),x,y,z,.75,.54,.78,rand()*TAU);}
  function sculptBird(g,x,y,z,vulture=true,yaw=0){
@@ -940,10 +940,10 @@ export function createSnowWhiteDetails(scene,api){
   sculptBird(g,-1.38,3.86,-.79,true,PI*.70);sculptBird(g,1.15,4.04,-.49,true,-PI*.70);for(let s of [-1,1])taper(g,barkHi,[[s*3.9,3.58,.15],[s*2.6,4.25,.65],[s*1.7,4.51,.98]],[.13,.08,.01],12,.10);
   box(g,woodDark,0,.015,2.50,3.36,.093,4.0);for(let z=.62;z<4.60;z+=.26)box(g,woodLight,0,.060,z,3.34,.018,.038);
   for(let s of [-1,1]){for(let j=0;j<5;j++)ashlar(g,stoneC,s*2.1,.18+j*.64,4.0,.34,.52,.45,.035);tube(g,M.iron,[[s*1.62,.18,.95],[s*1.86,1.4,2.70],[s*2.1,2.8,4.31]],.043,8);}
-  arch(g,0,L/2-.65,3.4,4.35,M.stone2);
+  arch(g,0,L/2-.65,3.4,4.35,M.stone2);atelier.fortress(g,L,"vultures");
  }
  function boatSet(g,L,figure,arch){
-  for(let s of [-1,1])stoneSide(g,L,s,[stoneC,stoneA,stoneB]);
+  atelier.grotto(g,L,"boat");
   // Luminous underground water with narrow layered ripples; true hull
   // loft curved along the bow/stern and a visible carved gunwale.
   const water=mat('boat-cavern-water','#23506a',.49,.27);water.diffuseTexture=M.water.diffuseTexture;box(g,water,4.20,.044,0,3.0,.075,L-.25);
@@ -956,7 +956,7 @@ export function createSnowWhiteDetails(scene,api){
   figure(boat,'hag',0,.24,.10,.87,-2.03);const oar=node('wooden-oar',boat,-.47,.31,.18);oar.rotation.z=-.48;lineHook(oar,woodDark,0,0,0);
   taper(oar,woodLight,[[0,0,0],[-.60,.04,0],[-1.0,.08,0]],[.040,.036,.032],9,.03);ell(oar,woodLight,-1.13,.10,0,.37,.12,.066,0,12);
   effects.push({node:boat,run(t,reduce){boat.position.z=.60+(reduce?0:Math.sin(t*.6)*.55);boat.rotation.y=reduce?0:.08*Math.sin(t*.6);boat.rotation.z=reduce?0:.025*Math.sin(t*.7);}});
-  for(let z=-L/2+.82;z<L/2;z+=1.65){rockShape(g,stoneC,-4.5,.64,z,2.5,1.75,2.12,rand()*TAU);rockShape(g,pick([stoneB,stoneC,ore[0]]),5.31,1.45,z,1.55,3.38,2.21,rand()*TAU);reed(g,5.26,.20,z,.74,leafC);if(Math.floor(z)%2===0)lantern(g,4.80,2.80,z,M.blueGlow);}
+  for(let z=-L/2+.82;z<L/2;z+=1.65){reed(g,5.26,.20,z,.74,leafC);if(Math.floor(z)%2===0)lantern(g,4.80,2.80,z,M.blueGlow);}
   arch(g,0,L/2-.45,3.4,3.9);
  }
  function lineHook(p,m,x,y,z){tube(p,m,[[x,y,z],[x+.07,y+.03,z],[x+.11,y,z]],.02,6);}
@@ -968,18 +968,16 @@ export function createSnowWhiteDetails(scene,api){
  }
  function cliffSet(g,L,figure,arch){
   paintedWall(g,'cliff-forest-far',-1,L,'night');paintedWall(g,'cliff-forest-near',1,L,'night');
-  for(let z=-L/2+.56;z<L/2;z+=1.65)for(let s of [-1,1]){
-   rockShape(g,pick([stoneC,ore[0],stoneA]),s*(4.49+rand()*.58),1.35+rand()*.73,z,2.15+rand()*.85,2.45+rand()*1.3,2.21+rand()*.3,rand()*TAU);
-   rockShape(g,pick([stoneC,ore[1],moss]),s*(3.56+rand()*.57),.36,z+.23,1.25,.78,1.54,rand()*TAU);
-  }
+  atelier.grotto(g,L,"cliff");
   // Seven ledges and the witch atop the precipice, preserves existing
   // boulder choreography and fixed ride route. Crag layers hide blank wall.
   for(let i=0;i<7;i++){const z=-3.52+i*1.05,y=.35+i*.26;rockShape(g,pick([stoneA,stoneC,ore[0]]),3.83,y,z,2.10,.66,1.45,rand()*TAU);ashlar(g,stoneC,3.28,y+.31,z,.88,.10,.94,.032);figure(g,'dwarf'+i,3.21,y+.365,z,.53,-2.03);}
   rockShape(g,stoneC,3.92,2.87,3.29,1.49,.66,1.40,0);figure(g,'hag',3.91,3.10,3.17,.74,-2.08);
   const boulder=node('witch-boulder',g,3.0,3.28,3.18);rockShape(boulder,stoneA,0,0,0,1.48,1.43,1.21,.42);effects.push({node:boulder,run(t,reduce,local){boulder.rotation.z=reduce?0:.20*Math.sin(t*1.5);boulder.position.y=local>.75?3.28-(local-.75)*.45:3.28;}});
   for(let s of [-1,1]){for(let j=0;j<4;j++)reed(g,s*4.63,.10,-3.6+j*2.1,.57,leafC);web(g,s*4.90,4.62,3.40,.90,-s*PI/2);}
-  arch(g,0,L/2-.55,3.4,3.95,M.stone3);
+  arch(g,0,L/2-.55,3.4,3.95,M.stone3);atelier.fortress(g,L,"cliff");
  }
+ const atelier=createShowArchitecture(scene,{mat,M,mesh,box,ell,cylinder,tube,beam,node,raw,taper,ashlar,rockShape,ring,scenicShadow,compact,woodDark,woodLight,woodEdge,stoneA,stoneB,stoneC,ore,heroSurfaces,voidM,bark,barkLo,leafA,leafB,leafC,leafD,pottery,shadowMat});
  function stationMural(g,L){
   const n=node('storybook-station-panel',g,-5.42,1.88,.4);n.rotation.y=PI/2;
   box(n,woodDark,0,0,0,5.92,2.68,.21);box(n,woodEdge,0,0,.13,5.76,2.50,.07);
@@ -1015,5 +1013,5 @@ export function createSnowWhiteDetails(scene,api){
    }
   }
  }
- return {stationMural,queenWindowSet,vulturesSet,boatSet,appleSet,cliffSet,sculptBird,groundSet,transition,cottageSet,mineSet,hauntedTree,forestSet,mirrorSet,cauldronSet,dungeonSet,finaleSet,paintedWall,rockShape,reed,shrub,flower,web,stoneSide,spellBook};
+ return {stationArchitecture:atelier.station,stationMural,queenWindowSet,vulturesSet,boatSet,appleSet,cliffSet,sculptBird,groundSet,transition,cottageSet,mineSet,hauntedTree,forestSet,mirrorSet,cauldronSet,dungeonSet,finaleSet,paintedWall,rockShape,reed,shrub,flower,web,stoneSide,spellBook};
 }
