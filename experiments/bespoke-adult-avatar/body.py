@@ -453,7 +453,7 @@ class Body:
                 center=sum(verts[j*n:(j+1)*n],Vector((0,0,0)))/n;ci=len(verts);verts.append(center)
                 for k in range(n):faces.append((ci,j*n+k,j*n+(k+1)%n) if j==0 else (ci,j*n+(k+1)%n,j*n+k))
             a.mesh('solid continuous dark tread sole protected',verts,faces,self.outsoleBase,bind,'shoes')
-            a.grid('sand sculpted midsole',a.seg(10,7),a.seg(56,34),lambda u,v:shoe(lerp(.032,.058,u),TAU*v,.0015),self.sole,bind,'shoes',loop=True)
+            a.grid('sand sculpted midsole',a.seg(10,7),a.seg(56,34),lambda u,v:shoe(lerp(.033,.058,u),TAU*v,lerp(-.0035,.0015,smooth(u/.25))),self.sole,bind,'shoes',loop=True)
             a.grid('original structured trainer upper mesh',a.seg(27,18),a.seg(56,34),lambda u,v:shoe(lerp(.058,.158,u),TAU*v),self.upper,bind,'shoes',loop=True)
             for zz in ((.033,.050,.061) if not a.mobile else (.050,)):
                 a.seam('layered sole seam',[shoe(zz,TAU*k/32,.0021) for k in range(33)],.0016,self.outsole if zz<.04 else self.upperLight,bind,'shoes')
@@ -473,13 +473,15 @@ class Body:
                 # triangular plates after compact LOD reduction.
                 def sidepanel(u,v):
                     theta=side*lerp(1.00,2.45,v);lo=.061+.010*sin(pi*v)+.003*cos(pi*v);hi=.087+.027*gauss(v,.34,.30)-.007*v
-                    return shoe(lerp(lo,hi,u),theta,.0022)
-                pp=a.grid('curved stitch-bound side suede panel',a.seg(12,8),a.seg(26,16),sidepanel,self.upperDark,bind,'shoes');a.solid(pp,.0012)
-                for u in (.02,.98):a.seam('fine curved side panel seam',[sidepanel(u,i/22) for i in range(23)],.00085,self.upperLight,bind,'shoes',rows=a.seg(38,25))
-                for v in (.01,.99):a.seam('side panel turned seam',[sidepanel(i/8,v) for i in range(9)],.0007,self.upperLight,bind,'shoes')
+                    return shoe(lerp(lo,hi,u),theta,.0036)
+                pp=a.grid('curved stitch-bound side suede panel',a.seg(14,10),a.seg(32,21),sidepanel,self.upperDark,bind,'shoes');
+                if not a.mobile:a.solid(pp,.0008)
+                for u in ((.02,.98) if not a.mobile else (.98,)):a.seam('fine curved side panel seam',[sidepanel(u,i/22) for i in range(23)],.00085,self.upperLight,bind,'shoes',rows=a.seg(38,25))
+                for v in ((.01,.99) if not a.mobile else ()):a.seam('side panel turned seam',[sidepanel(i/8,v) for i in range(9)],.0007,self.upperLight,bind,'shoes')
                 def support(u,v):
-                    theta=side*lerp(1.16,1.91,v);lo=.064+.009*sin(pi*v);hi=.081+.026*gauss(v,.64,.29);return shoe(lerp(lo,hi,u),theta,.0035)
-                sp=a.grid('curved diagonal contrasting support overlay',a.seg(10,7),a.seg(19,12),support,self.upperLight,bind,'shoes');a.solid(sp,.0010)
+                    theta=side*lerp(1.16,1.91,v);lo=.064+.009*sin(pi*v);hi=.081+.026*gauss(v,.64,.29);return shoe(lerp(lo,hi,u),theta,.0042)
+                sp=a.grid('curved diagonal contrasting support overlay',a.seg(12,9),a.seg(24,17),support,self.upperLight,bind,'shoes');
+                if not a.mobile:a.solid(sp,.0007)
                 a.seam('support panel fine upper stitch',[support(.95,i/14) for i in range(15)],.00065,self.upperDark,bind,'shoes')
             def heel(u,v):
                 return shoe(lerp(.066,.134,u),lerp(2.25,4.03,v),.0035)
