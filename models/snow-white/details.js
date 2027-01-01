@@ -594,6 +594,7 @@ export function createSnowWhiteDetails(scene,api){
    paintedWall(g,'horror-forest-'+s,s,L,'night');
    for(let z=-L/2+.85;z<L/2;z+=2.55){
     const x=s*(3.30+rand()*.42),h=3.64+rand()*.64;woodlandFlat(g,s*4.63,.17,z-.30,2.24,1.40,-s*PI/2,(Math.floor(z)%2===0));hauntedTree(g,x,z,h,s>0?-PI*.66:PI*.66,rand()*TAU);
+    fern(g,s*2.78,.10,z+.34,.75,[leafA,leafD,leafC]);
     for(let i=0;i<5;i++){let xx=s*(2.25+rand()*1.1),zz=z+(rand()-.5)*1.9;reed(g,xx,.05,zz,.58+rand()*.57,pick([leafC,leafA,leafD]));if(i%2===0)rockShape(g,pick([stoneC,barkLo,moss]),s*(2.9+rand()*.85),.18,zz,.58+.4*rand(),.43,.79,rand()*TAU);}
     taper(g,barkLo,[[s*4.88,4.34,z-.35],[s*2.88,4.00,z+.05],[s*1.36,3.73,z+.35],[s*.44,3.88,z+.43]],[.19,.13,.078,.013],10,.20);
     // Restrained branch silhouettes and smaller hanging leaves at the
@@ -857,6 +858,16 @@ export function createSnowWhiteDetails(scene,api){
   for(const side of [-1,1])for(let j=0;j<6;j++){
     const z=-5.9+j*.65,x=side*(3.62+Math.abs(z+1)*.12);ashlar(g,stoneB,x,.55,z,.38,.39,.61,.028);
   }
+  // Volumetric woodland crown disguises the scenic-plane seam
+  // behind the bridge, keeping a clear space around the heroine.
+  for(const side of [-1,1]){
+   const crownY=4.92,zz=4.94;
+   taper(g,bark,[[side*5.58,4.28,zz],[side*4.30,4.72,zz-.08],[side*2.80,crownY,zz-.05],[side*1.24,5.05,zz+.06]],[.18,.13,.075,.012],14,.13);
+   for(let j=0;j<(compact?14:23);j++){
+    const f=j/(compact?13:22),x=side*(1.42+4.06*f),y=4.67+.26*Math.sin(f*PI)+.10*Math.sin(j*2.39),z=zz-.09+.23*Math.sin(j*2.4);
+    leaf(g,j%5===0?clothGold:j%3?leafD:leafB,[x,y,z],[side*.22+.20*Math.sin(j),.12,-.55],.13+(j%3)*.021,.39+(j%4)*.07,.022);
+   }
+  }
   // Low-cost dark canopy silhouettes, branching from the wing rather than
   // dangling into the car or obscuring the heroine.
   const canopyDark=mat('upper-woodland-dark-leaf','#25435e',.25,.025),canopyEdge=mat('upper-woodland-blue-leaf','#3c6285',.26,.035);
@@ -986,8 +997,25 @@ export function createSnowWhiteDetails(scene,api){
   atelier.grotto(g,L,"boat");
   // Luminous underground water with narrow layered ripples; true hull
   // loft curved along the bow/stern and a visible carved gunwale.
-  const water=mat('boat-cavern-water','#23506a',.49,.27);water.diffuseTexture=M.water.diffuseTexture;box(g,water,4.20,.044,0,3.0,.075,L-.25);
-  for(let i=0;i<32;i++){let x=4.2+(rand()-.5)*2.65,z=-L/2+rand()*L;box(g,i%4===0?M.blueGlow:leafC,x,.085,z,.19+rand()*.64,.008,.018+rand()*.037,(rand()-.5)*.20);}
+  const water=mat('boat-cavern-water','#a1c9d7',.26,.24),waterTex=heroSurfaces.water.albedo;
+  water.diffuseTexture=waterTex;water.emissiveTexture=waterTex;water.specularPower=72;water.backFaceCulling=false;water.twoSidedLighting=true;
+  const W=[],WI=[],WU=[],NC=compact?21:34;
+  for(let j=0;j<=NC;j++){
+   const t=j/NC,z=-L/2+.17+(L-.34)*t,cx=4.18+.12*Math.sin(t*TAU*1.4),w=1.43+.12*Math.sin(t*TAU*2.1);
+   W.push(cx-w,.078,z,cx+w,.078,z);WU.push(0,t*3.5,1,t*3.5);
+   if(j){const A=(j-1)*2,B=A+2;WI.push(A,B,A+1,A+1,B,B+1);}
+  }
+  const stream=raw(g,water,W,WI,WU);
+  effects.push({node:stream,run(t,reduce){waterTex.vOffset=reduce?0:(t*.022)%1;waterTex.uOffset=reduce?0:.016*Math.sin(t*.42);}});
+  const glint=mat('boat-silver-water-ribbon','#6f9fac',.32,.16);glint.alpha=.46;glint.backFaceCulling=false;glint.disableDepthWrite=true;
+  for(let j=0;j<17;j++){
+   const p=[],idx=[],uv=[],cx=3.13+rand()*2.10,z=-L/2+.38+rand()*(L-.76),l=.23+rand()*.62;
+   for(let k=0;k<7;k++){let t=k/6,x=cx+(t-.5)*l,zz=z+.035*Math.sin(t*TAU+j),w=.015*Math.sin(t*PI)+.005;p.push(x,.084,zz-w,x,.084,zz+w);uv.push(t,0,t,1);if(k){let A=(k-1)*2;idx.push(A,A+2,A+1,A+1,A+2,A+3);}}
+   raw(g,glint,p,idx,uv);
+  }
+  for(let z=-L/2+.48;z<L/2;z+=.68){
+   const pX=2.75+.09*Math.sin(z*1.6);rockShape(g,pick([stoneA,stoneB,moss]),pX,.08,z,.36,.16,.60,.20*Math.sin(z));
+  }
   const boat=node('carved-witch-boat',g,3.74,.20,.60),P=[],I=[],U=[],N=nseg(21),R=8;
   function section(t,r){const z=mix(-1.25,1.25,t),w=Math.max(.026,.57*Math.sin(t*PI)**.62),a=r*PI;return[w*Math.cos(a),.15-.28*Math.sin(a)+.10*Math.abs(t-.5)*2,z];}
   for(let j=0;j<=N;j++)for(let i=0;i<=R;i++){P.push(...section(j/N,i/R));U.push(i/R,j/N);if(j&&i){const A=(j-1)*(R+1)+i-1,b=A+1,c=A+R+1,d=c+1;I.push(A,b,c,b,d,c);}}
