@@ -2,6 +2,7 @@
 coordinate system, not glued-on primitive facial features."""
 from geometry import *
 from mathutils import Matrix
+from mathutils.bvhtree import BVHTree
 
 class Portrait:
     def __init__(self,a,head_z):
@@ -15,7 +16,7 @@ class Portrait:
           (-.004,.100 if self.f else .101,.080,.089,0),(.026,.100 if self.f else .104,.079,.096,0),
           (.055,.098 if self.f else .101,.081,.102,0),(.080,.099,.082,.103,0),
           (.106,.092,.074,.095,0),(.129,.068,.057,.073,0),(.145,.028,.021,.031,.003),(.150,.002,.002,.002,.003)]
-        self.skin=a.material('skin warm clay', '#C99772' if self.f else '#C18A62',.49,kind='skin')
+        self.skin=a.material('skin warm clay', '#B98567' if self.f else '#B17B53',.49,kind='skin')
         self.earInner=a.material('ear warm shadow','#BD7B65',.65,kind='skin')
         self.lip=a.material('lip upper','#A76152' if self.f else '#A77160',.5,kind='skin')
         self.lipLower=a.material('lip lower','#C27C68' if self.f else '#B9846E',.45,kind='skin')
@@ -26,7 +27,7 @@ class Portrait:
         self.irisInner=a.material('iris golden fibres','#54402A',.38)
         self.irisDeep=a.material('iris dark fibres','#493827',.35)
         self.pupil=a.material('pupil','#171917',.24)
-        self.lash=a.material('lid lash deep brown','#40302C' if self.f else '#5B3D32',.61)
+        self.lash=a.material('lid lash deep brown','#2A201C' if self.f else '#4A3228',.61)
         self.brows=a.material('brow dark warm','#3E2B20',.67,kind='hair')
         self.browStroke=a.material('brow strand warm','#61462E',.69,kind='hair')
         self.hair=a.material('hair dark chocolate','#2E241D',.62,kind='hair')
@@ -87,7 +88,7 @@ class Portrait:
                    [idx(i,low) for i in range(lo+1,hi)])
             inner=[]
             for v in outer:
-                p=verts[v];dx=(abs(p.x)-.043)/(.0255 if self.f else .0225);dz=(p.z-self.z-.028)/(.016 if self.f else .0135)
+                p=verts[v];dx=(abs(p.x)-.043)/(.027 if self.f else .0250);dz=(p.z-self.z-.028)/(.016 if self.f else .0135)
                 theta=math.atan2(dz,dx);u=cos(theta);x,z=self.eye_shape(sign,u,sin(theta)>=0)
                 inner.append(Vector((x,self.eye_surface_y(sign,x,z)-.00025,self.z+z)))
             prev=outer
@@ -123,10 +124,10 @@ class Portrait:
     def eye_shape(self,s,u,upper=True):
         # u=-1 outer corner / +1 inner corner? mirror local around centre.
         # Almond tilt: outer corner slightly higher, female more pronounced.
-        w=.0255 if self.f else .0225
+        w=.027 if self.f else .0250
         x=s*(.043+w*u)
         center=.028 + (.0034 if self.f else .0024)*u
-        amplitude=(.0112 if self.f else .0090) if upper else (.0080 if self.f else .0068)
+        amplitude=(.0122 if self.f else .0102) if upper else (.0087 if self.f else .0072)
         z=center+(1 if upper else -1)*amplitude*max(0,1-u*u)**.75
         return x,z
     def eye_surface_y(self,s,x,z):
@@ -143,10 +144,10 @@ class Portrait:
             a.grid('almond sclera '+str(s),a.seg(40,24),a.seg(15,10),sclera,self.eyeWhite,'head','eyes')
             # Set iris on convex eye with layered disc fibres and dark limbal ring.
             cx=s*.043;cz=.0295
-            irisR=.0117 if self.f else .0122
+            irisR=.0136 if self.f else .0132
             def disk(rad,offset,centerx=cx,centerz=cz):
                 def point(u,v):
-                    ang=TAU*v;x=centerx+u*rad*sin(ang);z=centerz+u*rad*cos(ang);u0=clamp((abs(x)-.043)/(.0255 if self.f else .0225),-1,1);_,lo=self.eye_shape(s,u0,False);_,hi=self.eye_shape(s,u0,True);z=clamp(z,lo+.00015,hi-.00015);return (x,self.eye_surface_y(s,x,z)-offset,self.z+z)
+                    ang=TAU*v;x=centerx+u*rad*sin(ang);z=centerz+u*rad*cos(ang);u0=clamp((abs(x)-.043)/(.027 if self.f else .0250),-1,1);_,lo=self.eye_shape(s,u0,False);_,hi=self.eye_shape(s,u0,True);z=clamp(z,lo+.00015,hi-.00015);return (x,self.eye_surface_y(s,x,z)-offset,self.z+z)
                 return point
             a.grid('iris limbal outer',a.seg(7,4),a.seg(40,24),disk(irisR,.00065),self.iris,'head','eyes',loop=True)
             a.grid('iris coloured ring',a.seg(6,4),a.seg(38,24),disk(irisR*.86,.0009),self.irisInner,'head','eyes',loop=True)
@@ -155,7 +156,7 @@ class Portrait:
             for k in range(a.seg(44,26)):
                 theta=TAU*k/a.seg(44,26);r1=irisR*.48;r2=irisR*(.78+.07*sin(k*2.21));width=.035+.018*sin(k*1.7)
                 for ang,r in [(theta-width,r1),(theta+width,r1),(theta+width*.6,r2),(theta-width*.6,r2)]:
-                    x=cx+r*sin(ang);z=cz+r*cos(ang);u0=clamp((abs(x)-.043)/(.0255 if self.f else .0225),-1,1);_,lo=self.eye_shape(s,u0,False);_,hi=self.eye_shape(s,u0,True);z=clamp(z,lo+.00015,hi-.00015);vs.append((x,self.eye_surface_y(s,x,z)-.00115,self.z+z))
+                    x=cx+r*sin(ang);z=cz+r*cos(ang);u0=clamp((abs(x)-.043)/(.027 if self.f else .0250),-1,1);_,lo=self.eye_shape(s,u0,False);_,hi=self.eye_shape(s,u0,True);z=clamp(z,lo+.00015,hi-.00015);vs.append((x,self.eye_surface_y(s,x,z)-.00115,self.z+z))
                 fs.append(tuple(range(len(vs)-4,len(vs))))
             a.mesh('fine radial iris pigment',vs,fs,self.irisDeep,'head','eyes')
             a.grid('pupil',a.seg(5,3),a.seg(32,22),disk(irisR*.49,.0014),self.pupil,'head','eyes',loop=True)
@@ -167,7 +168,7 @@ class Portrait:
             for upper in (True,False):
                 pts=[];r=[]
                 for i in range(15):
-                    u=i/14;xx,zz=self.eye_shape(s,u*2-1,upper);pts.append((xx,self.eye_surface_y(s,xx,zz)-.00135,self.z+zz));r.append((.0005+(sin(pi*u)**.65)*(.00165 if upper and self.f else .0010 if upper else .00023),.00035+(sin(pi*u)**.65)*(.00105 if upper else .0002)))
+                    u=i/14;xx,zz=self.eye_shape(s,u*2-1,upper);pts.append((xx,self.eye_surface_y(s,xx,zz)-.00135,self.z+zz));r.append((.0005+(sin(pi*u)**.65)*(.00230 if upper and self.f else .00145 if upper else .00032),.00035+(sin(pi*u)**.65)*(.00125 if upper else .0002)))
                 a.sweep('upper lash seam' if upper else 'subtle lower lid line',pts,r,self.lash if upper else self.skin,'head','eyes',sides=8,rows=a.seg(30,19),axis_hint=(0,-1,0))
                 if upper and self.f:
                     for j in range(4):
@@ -177,7 +178,7 @@ class Portrait:
             pts=[];r=[]
             for i in range(10):
                 u=i/9;xx=s*lerp(.018,.075,u);zz=.059+(.0095 if self.f else .007)*sin(pi*u*.95)+.003*(1-u)-.008*u*u
-                pts.append(self.xyz(xx,zz,.0022));thick=(.0039 if self.f else .0058)*(sin(pi*(.10+.86*u))**.65);r.append((.0016,thick))
+                pts.append(self.xyz(xx,zz,.0022));thick=(.0048 if self.f else .0063)*(sin(pi*(.10+.86*u))**.65);r.append((.0016,thick))
             a.sweep('sculpted taper brow '+str(s),pts,r,self.brows,'head','brows',sides=a.seg(14,8),rows=a.seg(32,20))
             if not a.mobile:
                 for i in range(9):
@@ -207,7 +208,7 @@ class Portrait:
             a.sweep('nostril underside',pts,[.0007,.00115,.0003],self.nostril,'head','face',sides=8,rows=9)
     def hairline(self,theta):
         front=cos(theta);side=abs(sin(theta))
-        if front>=0:return (.067+.020*front-.016*side-.014*sin(theta*2+1.1) if self.f else .074+.027*front-.014*side+.009*sin(theta*2-.8))-.0025*sin(theta*17+1.2)
+        if front>=0:return (.080+.023*front-.014*side-.010*sin(theta*2+1.1) if self.f else .074+.027*front-.014*side+.009*sin(theta*2-.8))-.0025*sin(theta*17+1.2)
         return -.039+.075*(1+front)**.7
     def hair_model(self):
         a=self.a
@@ -230,8 +231,9 @@ class Portrait:
                 p=cap(u,(th%TAU)/TAU);normal=Vector((p.x,p.y,p.z-self.z-.035)).normalized();p+=normal*.0024
                 pts.append((p.x,p.y,p.z-self.z))
             self.lock('surface-following hair layer %02d'%j,pts,.0108+(.0015*sin(j*2.2)),.0034,self.hairMid if j%5==1 else self.hair,axis=(sin(theta),-cos(theta),.45))
+        self.brushPaths=[]
         self.female_hair() if self.f else self.male_hair()
-        if not self.f:self.weld_male_hair()
+        self.weld_sculpted_hair()
     def grain(self,o,rows,cols,fn):
         if not o:return
         attr=o.data.attributes.new('HairFlow','FLOAT','POINT')
@@ -282,7 +284,7 @@ class Portrait:
             ([(-.042,.034,.149),(-.073,.055,.142),(-.088,.080,.100),(-.062,.103,.047)],.020,.012),
         ]
         for j,(pts,w,d) in enumerate(clumps):
-            self.lock('sculpted side-swept quiff',pts,w,d,self.hair,axis=(0,-1,.65))
+            self.lock('sculpted side-swept quiff',pts,w,d,self.hair,axis=(0,-1,.65));self.brushPaths.append((pts,w))
         # Secondary short pointed ends hug broad clumps rather than making
         # high contrast detached spikes or a repeated tube effect.
         accents=[[(.040,-.091,.121),(.004,-.102,.145),(-.028,-.095,.152),(-.063,-.081,.134),(-.082,-.084,.096)],
@@ -291,16 +293,16 @@ class Portrait:
                  [(.066,-.057,.113),(.089,-.058,.122),(.106,-.026,.119),(.113,.012,.097)],
                  [(-.087,-.030,.128),(-.105,-.030,.115),(-.117,-.018,.084)],
                  [(.077,.047,.132),(.095,.069,.117),(.086,.098,.070)]]
-        for j,pts in enumerate(accents):self.lock('short natural pointed gradient strand',pts,.012,.007,self.hair,axis=(0,-1,.4))
+        for j,pts in enumerate(accents):self.lock('short natural pointed gradient strand',pts,.012,.007,self.hair,axis=(0,-1,.4));self.brushPaths.append((pts,.012))
 
-    def weld_male_hair(self):
+    def weld_sculpted_hair(self):
         # The complete connected sculpt is voxel-unioned before topology
         # reduction. Intersections fuse smoothly into roots; no floating caps.
-        a=self.a;obs=[o for o in a.meshes if o['vk_slot']=='hair'];others=[o for o in a.meshes if o['vk_slot']!='hair'];bpy.ops.object.select_all(action='DESELECT')
+        a=self.a;keep=lambda o:self.f and ('tendril' in o.name or 'temple curl' in o.name);obs=[o for o in a.meshes if o['vk_slot']=='hair' and not keep(o)];others=[o for o in a.meshes if o['vk_slot']!='hair' or keep(o)];bpy.ops.object.select_all(action='DESELECT')
         target=obs[0]
         for o in obs:o.select_set(True)
         bpy.context.view_layer.objects.active=target;bpy.ops.object.join()
-        target.name='one connected swept hair sculpt';target.data.materials.clear();target.data.materials.append(self.hair)
+        target.name='one connected swept hair and bun sculpt' if self.f else 'one connected swept hair sculpt';target.data.materials.clear();target.data.materials.append(self.hair)
         for mod in list(target.modifiers):target.modifiers.remove(mod)
         mod=target.modifiers.new('Watertight integrated quiff','REMESH');mod.mode='VOXEL';mod.voxel_size=.00165 if not a.mobile else .0026;mod.use_smooth_shade=True
         bpy.ops.object.modifier_apply(modifier=mod.name)
@@ -310,6 +312,23 @@ class Portrait:
         arm=target.modifiers.new('SKIN','ARMATURE');arm.object=a.arm;arm.use_deform_preserve_volume=True
         a.meshes=others
         a.meshes.append(target);target.select_set(False)
+        self.brush_sculpt(target)
+    def brush_sculpt(self,target):
+        # Project small sculpted hair grain ribbons onto the actual unioned
+        # shell. Each ribbon follows a hand-shaped lock, never floats above it.
+        a=self.a;tree=BVHTree.FromObject(target,bpy.context.evaluated_depsgraph_get());base=Vector((0,0,self.z+.040));verts=[];faces=[]
+        for idx,(points,width) in enumerate(self.brushPaths):
+            points=[Vector((x,y,self.z+z)) for x,y,z in points]
+            for side in ((-.55,0,.55) if a.mobile else (-.67,-.32,.03,.38,.67)):
+                prev=None
+                for k in range(21):
+                    t=lerp(.14,.91,k/20);q=t*(len(points)-1);i=min(len(points)-2,int(q));v=q-i;p=Vector(catmull(points[max(0,i-1)][j],points[i][j],points[i+1][j],points[min(len(points)-1,i+2)][j],v) for j in range(3));rad=(p-base).normalized();direction=(points[i+1]-points[i]).normalized();lateral=rad.cross(direction).normalized();p+=lateral*width*side;ray=(p-base).normalized();hit,normal,face,distance=tree.ray_cast(base+ray*.48,-ray,.53)
+                    if hit is None:prev=None;continue
+                    # A three-point shallow raised ridge with narrower ends.
+                    tangent=direction-normal*direction.dot(normal);lat=normal.cross(tangent).normalized();w=.00115*sin(pi*(.10+.8*k/20));i0=len(verts);verts.extend([hit-lat*w+normal*.00016,hit+normal*.00064,hit+lat*w+normal*.00016])
+                    if prev is not None:faces.extend([(prev,prev+1,i0+1,i0),(prev+1,prev+2,i0+2,i0+1)])
+                    prev=i0
+        if verts:a.mesh('flowing sculpted fine hair grain',verts,faces,self.hairMid,'head','hair')
     def female_hair(self):
         a=self.a
         # Bowed side-part with broad, flattish locks swept into the bun.
@@ -319,7 +338,7 @@ class Portrait:
                 th=s*(.45+j*.27);z=self.hairline(th)+.007
                 p=self.pos(z,th);m=self.pos(lerp(z,.116,.47),th+s*.08)
                 pts=[(p.x+s*.007,p.y-.003,p.z-self.z),(m.x+s*.010,m.y+.001,m.z-self.z),(s*(.075-.005*j),.056,.143+.002*sin(j)),(s*(.03+.003*j),.093,.167),(s*.014,.114,.175)]
-                self.lock('swept bun feeder',pts,.0145,.008,self.hair if j%3 else self.hairMid,axis=(s*.75,-.3,.6))
+                self.lock('swept bun feeder',pts,.0145,.008,self.hair,axis=(s*.75,-.3,.6));self.brushPaths.append((pts,.0145))
         # Front asymmetric face-framing sweep gives a recognizable side part.
         sweeping=[
             ([(.036,-.084,.094),(.014,-.104,.129),(-.030,-.105,.121),(-.063,-.084,.090),(-.089,-.047,.053),(-.100,-.032,.017)],.021,.011,self.hairMid),
@@ -327,7 +346,8 @@ class Portrait:
             ([(.052,-.073,.143),(.026,-.084,.166),(-.014,-.078,.173),(-.060,-.046,.153),(-.092,-.007,.111),(-.097,.028,.088)],.021,.011,self.hairMid),
             ([(.043,-.078,.115),(.062,-.092,.106),(.081,-.070,.081),(.097,-.043,.039),(.101,-.031,-.005)],.017,.010,self.hair),
         ]
-        for j,(pts,w,d,m) in enumerate(sweeping):self.lock('asymmetric front sweep %02d'%j,pts,w,d,m,streak=True)
+        for j,(pts,w,d,m) in enumerate(sweeping):
+            pts=[(x,y,z+.014*gauss(x,0,.068)) for x,y,z in pts];self.lock('asymmetric front sweep %02d'%j,pts,w*.92,d*.80,self.hair,streak=False);self.brushPaths.append((pts,w))
         # Sculpted compact bun mass centered up/back; intertwined broad bands.
         ctr=Vector((.011,.106,.171));rx,ry,rz=.052,.047,.041
         def bun(u,v):
@@ -339,7 +359,7 @@ class Portrait:
             for k in range(7):
                 t=.17+pi*.86*k/6;ang=theta+.72*sin(t)+.55*t
                 pts.append((ctr.x+(rx+.002)*sin(t)*cos(ang),ctr.y+(ry+.004)*sin(t)*sin(ang),ctr.z+(rz+.006)*cos(t)))
-            self.lock('braided interlocking bun sweep',pts,.013,.008,self.hairMid if j%3==0 else self.hair,axis=(cos(theta),sin(theta),.3))
+            self.lock('braided interlocking bun sweep',pts,.013,.008,self.hair,axis=(cos(theta),sin(theta),.3));self.brushPaths.append((pts,.013))
         # Small handful of deliberate organic stray curls framing temples.
         for s in (-1,1):
             self.lock('soft face tendril',[(s*.087,-.036,.080),(s*.098,-.048,.045),(s*.100,-.053,.007),(s*.090,-.055,-.019),(s*.094,-.041,-.045)],.0055,.0031,self.hair,axis=(0,-1,0))

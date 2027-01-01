@@ -7,7 +7,7 @@ class Body:
     def __init__(self,a):
         self.a=a;self.f=a.gender=='female';self.h=.963 if self.f else 1.0;self.head_z=1.675*self.h
         self.shoulder=.169 if self.f else .188;self.elbow=.316 if self.f else .335;self.wrist=.402 if self.f else .421
-        self.skin=a.material('skin warm clay','#C99772' if self.f else '#C18A62',.49,kind='skin')
+        self.skin=a.material('skin warm clay','#B98567' if self.f else '#B17B53',.49,kind='skin')
         self.cloth=a.material('jacket olive twill','#4C4D35',.80,kind='cloth')
         self.clothLight=a.material('jacket raised edge','#5B593E',.8,kind='cloth')
         self.clothDark=a.material('jacket underside','#363728',.86,kind='cloth')

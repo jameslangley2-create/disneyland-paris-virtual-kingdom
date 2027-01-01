@@ -134,8 +134,8 @@ class Author:
                     nose=gauss(x,0,.031)*gauss(zr,-.012,.024)*front
                     temple=gauss(abs(x),.10,.027)*gauss(zr,.026,.047)
                     orbit=gauss(abs(x),.043,.026)*gauss(zr,.030,.021)*front
-                    co=1-.10*orbit-.035*temple
-                    rs=1+.04*cheek+.025*nose;gs=1-.055*cheek-.04*nose;bs=1-.075*cheek-.055*nose
+                    co=1-.19*orbit-.055*temple
+                    rs=1+.075*cheek+.040*nose;gs=1-.085*cheek-.060*nose;bs=1-.11*cheek-.085*nose
                 elif slot in ('skin','hands') and 'skin warm clay' in m.name:
                     co=.985+.017*sin(11*z+18*x)
                 val=(clamp(base[0]*co*rs),clamp(base[1]*co*gs),clamp(base[2]*co*bs),1)
