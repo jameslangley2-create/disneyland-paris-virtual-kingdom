@@ -3,7 +3,7 @@ const e=id=>document.getElementById(id);
 let supported=false;
 try{supported=!!globalThis.BABYLON?.Engine?.isSupported();}catch{}
 if(supported){
- try{await import('../../game.js?v=treasure-0047');}
+ try{await import('../../game.js?v=rides-rail-0048');}
  catch(error){
   console.error('Park initialization failed:',error);
   if(e('portal-login').dataset.portalMounted!=='1')await fallback('The 3D park could not start on this device. You can still use your account and the website.');
@@ -14,7 +14,7 @@ if(supported){
 }
 async function fallback(notice){
  const [{mountPortal},{createAccountController},{entryGateView},{parkNews}]=await Promise.all([
-  import('./portal.js?v=finale7'),import('../../online/account.js?v=treasure-hunt1'),import('../../online/entry-gate.js'),import('../../models/esplanade/park-news.js?v=treasure-0047')
+  import('./portal.js?v=finale7'),import('../../online/account.js?v=treasure-hunt1'),import('../../online/entry-gate.js'),import('../../models/esplanade/park-news.js?v=rides-rail-0048')
  ]);
  let account=null,loading=false,owner=null;
  e('splash-note').textContent=notice;
