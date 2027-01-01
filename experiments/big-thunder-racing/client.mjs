@@ -137,4 +137,4 @@ function frame(snap=false){
 }
 engine.runRenderLoop(frame);window.addEventListener('resize',()=>engine.resize());
 await scene.whenReadyAsync();show('loading',false);show('lobby',!(state&&state.phase!=='lobby'));
-window.__thunderQA={ready:true,scene,engine,scenery,frame, pause(){engine.stopRenderLoop(frame);},resume(){engine.runRenderLoop(frame);},get state(){return state;},get you(){return you;},get cars(){return cars;},get compact(){return compact;},get studio(){return studio;}}; // Local-only actual prototype QA
+window.__thunderQA={ready:true,scene,engine,scenery,frame, pause(){engine.stopRenderLoop(frame);},resume(){engine.runRenderLoop(frame);},get state(){return state;},get you(){return you;},get cars(){return cars;},get compact(){return compact;},get studio(){return studio;},get music(){return raceMusic.status;}}; // Local-only actual prototype QA

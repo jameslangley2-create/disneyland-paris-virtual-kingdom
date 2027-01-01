@@ -23,7 +23,7 @@ function appearance(a,index){
 const token=()=>randomBytes(24).toString('hex');
 export async function createThunderServer({babylonFile=process.env.BABYLON_JS,port=0,disconnectMs=2400}={}){
  if(!babylonFile)throw Error('Set BABYLON_JS to a local Babylon.js browser bundle');
- const babylon=await fs.readFile(babylonFile),rooms=new Map();
+ const babylon=await fs.readFile(babylonFile),rooms=new Map();let audioAvailable=false;try{await fs.access(path.join(root,'experiments/big-thunder-racing/authorized-race-music.mp3'));audioAvailable=true;}catch{}
  function create(code,mode){
   const r={code,race:newRace(mode),players:new Map(),host:null,lastActive:Date.now()};rooms.set(code,r);return r;
  }
@@ -52,7 +52,7 @@ export async function createThunderServer({babylonFile=process.env.BABYLON_JS,po
    if(url.pathname==='/'){res.writeHead(302,{Location:prefix});res.end();return;}
    if(url.pathname==='/babylon-local.js'){res.writeHead(200,{'Content-Type':'application/javascript','Cache-Control':'private, max-age=600'});res.end(babylon);return;}
    if(url.pathname.startsWith('/race/')){
-    if(req.method==='GET'&&url.pathname==='/race/capabilities'){reply(res,200,{multi:true,private:true});return;}
+    if(req.method==='GET'&&url.pathname==='/race/capabilities'){reply(res,200,{multi:true,private:true,audioAvailable});return;}
     if(req.method==='GET'&&url.pathname==='/race/state'){
      const r=roomOf(url.searchParams.get('room')),s=auth(req,r);
      reply(res,200,{...lobbyState(r),you:s.id});return;

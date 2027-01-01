@@ -74,9 +74,11 @@ required before opening Frontierland or publishing multiplayer.
 
 ## Optional race music
 
-The audio configuration is intentionally empty. A user-provided authorized
-file may be placed inside the lab and its relative path configured in
-\`race-audio-config.mjs\`. Music only starts at the green light, stops/reset
+The audio configuration is empty unless an authorized user-provided file
+is placed privately as `authorized-race-music.mp3`. The local server detects
+it; an explicitly authorized private static preview may opt in with
+`?authorizedAudio=1`. The file is ignored by Git and must never be placed
+on a public branch or site without separate authorization. Music only starts at the green light, stops/reset
 on finish or exit, pauses in a hidden tab and respects mute/volume. Missing
 or blocked audio is silent; no commercial soundtrack is downloaded or
 reconstructed. The lab works without music.

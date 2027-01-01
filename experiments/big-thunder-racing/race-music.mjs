@@ -12,5 +12,5 @@ export function createRaceMusic({source=null,volume=.65,muted=false,AudioCtor=gl
  function setVisible(value){visible=!!value;if(!visible){attempt++;audio?.pause();}else if(racing)tryPlay();}
  function setVolume(value){if(audio)audio.volume=clamp(value);}
  function setMuted(value){if(audio)audio.muted=!!value;}
- return {get configured(){return !!audio&&!failed;},get blocked(){return blocked;},setRacing,setVisible,setVolume,setMuted,tryPlay,stop(){racing=false;stop();}};
+ return {get configured(){return !!audio&&!failed;},get blocked(){return blocked;},get status(){return {configured:!!audio&&!failed,paused:audio?.paused??true,currentTime:audio?.currentTime??0,duration:Number.isFinite(audio?.duration)?audio.duration:null,readyState:audio?.readyState??0,muted:audio?.muted??false,volume:audio?.volume??0,error:audio?.error?.code??null,racing};},setRacing,setVisible,setVolume,setMuted,tryPlay,stop(){racing=false;stop();}};
 }

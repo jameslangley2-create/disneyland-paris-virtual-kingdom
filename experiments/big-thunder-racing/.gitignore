@@ -1,0 +1,5 @@
+# User-provided audio remains private, never committed to the public repository.
+/authorized-race-music.mp3
+/authorized-race-music.ogg
+/authorized-race-music.wav
+/private-audio-config.mjs
