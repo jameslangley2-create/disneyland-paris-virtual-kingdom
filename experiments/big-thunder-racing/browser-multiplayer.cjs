@@ -48,7 +48,7 @@ const {chromium}=require('playwright'),fs=require('fs'),path=require('path'),ass
    if(b.me.finishTime!==null&&held){await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});held=false;}
    await wait(120);
   }
-  await desk.keyboard.up('ArrowUp');await keySet(null);await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+  await desk.keyboard.up('ArrowUp');await keySet(null);if(held){await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});held=false;}
   const [a,b]=await Promise.all([info(desk),info(mob)]);assert.equal(a.racers.length,2);assert(a.racers.every(r=>r.finishTime!==null&&r.lap===3&&r.checkpoint===12));assert.deepEqual(a.racers.map(r=>[r.id,r.finishTime,r.place]),b.racers.map(r=>[r.id,r.finishTime,r.place]));assert(offlineObserved&&reconnected);assert(touchLog.includes('left')||touchLog.includes('right'));assert(captured.size>=4);if(process.env.EXPECT_AUTHORIZED_AUDIO==='1')assert(await mob.evaluate(()=>__thunderQA.music.paused&&__thunderQA.music.currentTime===0));
   await capture(desk,'desktop-final-results');await capture(mob,'mobile-final-results');assert.deepEqual(errors,[]);
   const evidence={winner:a.winner,results:a.racers.map(r=>({id:r.id,name:r.name,place:r.place,lap:r.lap,checkpoints:r.checkpoint,time:r.finishTime})),offlineObserved,reconnected,controls:'desktop key + mobile CDP multi-touch',captures:[...captured],elapsed:(Date.now()-start)/1000};fs.writeFileSync(path.join(out,'race-evidence.json'),JSON.stringify(evidence,null,2));console.log('PASS actual two-browser multiplayer race',evidence);
