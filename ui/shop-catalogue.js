@@ -1,8 +1,8 @@
-import {SIR_MICKEYS_ITEMS,sirMickeysCatalogue} from "../models/sir-mickeys/catalogue.js?v=1";
+import {SIR_MICKEYS_ITEMS,sirMickeysCatalogue} from "../models/sir-mickeys/catalogue.js?v=sorcerer2";
 import {anniversaryStock,anniversarySaleActive} from "../models/pins/anniversary.js?v=1";
 // Shop placement and existing merchandise; authoritative prices match the
 // previous stores and backend. Only the catalogue presentation changes.
-import {clothing,slots} from "../wardrobe.js?v=vintage1";
+import {clothing,slots} from "../wardrobe.js?v=sorcerer2";
 import {alphaTesterPin,ALPHA_TESTER_ON_SALE} from "../models/pins/alpha-tester.js?v=1";
 import {mainStreetPin,OPEN_EDITION_PIN_PRICE} from "../models/pins/main-street.js?v=1";
 import {buyableStock,isRetiredPin} from "../models/pins/buyable-collection.js?v=pin-retirement1";

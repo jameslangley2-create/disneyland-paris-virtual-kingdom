@@ -5,9 +5,9 @@ export const SIR_MICKEYS_ITEMS=Object.freeze({
  "sir-mickeys-royal-coat": ["outfitStyle","fantasy royal coat","Storytale Royal embroidered coat",220,"#294d72"],
  "sir-mickeys-royal-trousers": ["bottoms","fantasy ivory trousers","Storytale Royal ivory trousers",120,"#e8dbc0"],
  "sir-mickeys-royal-circlet": ["hat","fantasy royal circlet","Storytale Royal golden circlet",145],
- "sir-mickeys-sorcerer-tunic": ["outfitStyle","fantasy sorcerer tunic","Sorcerer Apprentice celestial tunic",210,"#33315f"],
- "sir-mickeys-sorcerer-trousers": ["bottoms","fantasy indigo trousers","Sorcerer Apprentice indigo trousers",120,"#303b68"],
- "sir-mickeys-sorcerer-hat": ["hat","fantasy pointed hat","Sorcerer Apprentice star hat",145],
+ "sir-mickeys-sorcerer-tunic": ["outfitStyle","fantasy sorcerer tunic","Sorcerer Apprentice red velvet robe",210,"#b02132"],
+ "sir-mickeys-sorcerer-trousers": ["bottoms","fantasy indigo trousers","Sorcerer Apprentice black trousers",120,"#303b4a"],
+ "sir-mickeys-sorcerer-hat": ["hat","fantasy pointed hat","Sorcerer Apprentice plush hat",500],
  "sir-mickeys-knight-tabard": ["outfitStyle","fantasy knight tabard","Carousel Knight heraldic tabard",195,"#8e293e"],
  "sir-mickeys-knight-trousers": ["bottoms","fantasy charcoal trousers","Carousel Knight charcoal trousers",125,"#454551"],
  "sir-mickeys-knight-helm": ["hat","fantasy knight helm","Carousel Knight open helm",135],
@@ -33,7 +33,7 @@ export const isFantasyHardHat=style=>["fantasy pointed hat","fantasy knight helm
 export const isFantasyTallHat=style=>style==="fantasy pointed hat";
 const descriptions=[
  ["Soft navy velvet, gilded embroidery and a short royal cape.","Ivory tailoring with subtle woven gold details.","An open gold circlet with a blue jewel; wears over your chosen hairstyle."],
- ["Midnight brocade, embroidered stars and a gold waist sash.","Indigo trousers with a fine celestial weave.","A bent, star-stitched wizard's hat with a gold-edged brim."],
+ ["Flowing red velvet robe with gathered bell sleeves, golden rope bow, costume gloves and golden shoes.","Soft black tailored trousers to wear beneath the red robe.","Royal-blue plush velvet, padded brim, silver embroidered crescent and three stars, with classic black rounded ears."],
  ["A ruby heraldic tabard with quilted sleeves, shield crest and belt.","Dark tailored trousers with stitched panel accents.","An open-faced costume helm, so your character's face is still visible."],
  ["Forest doublet with cream sleeves, embroidery and a laced front.","Warm russet cloth and fine stitched seams.","A soft green cap with a burgundy feather."],
  ["Lavender and rose brocade, pearly collar, floral gold trim and petal peplum.","Calf-length lavender silk with a soft folded hem and floral lace.","An open gold flower tiara, made to accompany your hairstyle."]
@@ -41,5 +41,5 @@ const descriptions=[
 export const sirMickeysCatalogue=()=>SIR_MICKEYS_SETS.flatMap((set,i)=>set.items.map((id,j)=>{
  const [slot,style,name,price,color]=SIR_MICKEYS_ITEMS[id];
  return {id,kind:"clothing",slot,style,name,price,color,detail:descriptions[i][j]+" Each item is sold separately. "+set.name+" three-piece collection: "+set.total+" Park Coins total.",
-  art:new URL("../guest/sir-mickeys/"+id+".webp?v=1",import.meta.url).href,detailArt:new URL("../guest/sir-mickeys/"+id+".webp?v=1",import.meta.url).href};
+  art:new URL("../guest/sir-mickeys/"+id+".webp?v=sorcerer2",import.meta.url).href,detailArt:new URL("../guest/sir-mickeys/"+id+".webp?v=sorcerer2",import.meta.url).href};
 }));
