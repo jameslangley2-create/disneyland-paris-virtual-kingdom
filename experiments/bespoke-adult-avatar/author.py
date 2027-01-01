@@ -1,0 +1,94 @@
+"""Build separately authored, rigged sample guests and export private models.
+Usage:
+ blender -b -t 4 -P experiments/bespoke-adult-avatar/author.py -- --out /tmp/vk-adult --gender male --lod desktop --render front,threequarter
+Model is a private prototype. No integration with existing wardrobe yet."""
+import bpy, os, sys, math, argparse, json, time
+from pathlib import Path
+sys.path.insert(0,str(Path(__file__).parent))
+from geometry import *
+from body import Body
+from head import Portrait
+
+def parse():
+    p=argparse.ArgumentParser()
+    p.add_argument('--out',required=True);p.add_argument('--gender',choices=['male','female','both'],default='both')
+    p.add_argument('--lod',choices=['desktop','mobile','both'],default='desktop')
+    p.add_argument('--render',default='front,threequarter');p.add_argument('--samples',type=int,default=28)
+    p.add_argument('--resolution',type=int,default=760);p.add_argument('--threads',type=int,default=4)
+    p.add_argument('--engine',choices=['cycles','eevee'],default='cycles');p.add_argument('--no-blend',action='store_true')
+    return p.parse_args(sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else [])
+def reset():
+    bpy.ops.object.select_all(action='SELECT');bpy.ops.object.delete(use_global=False)
+    for coll in list(bpy.data.collections):
+        if coll.name!='Collection':bpy.data.collections.remove(coll)
+    for datablocks in (bpy.data.meshes,bpy.data.armatures,bpy.data.materials,bpy.data.curves,bpy.data.images,bpy.data.cameras,bpy.data.lights):
+        for block in list(datablocks):
+            if block.users==0:datablocks.remove(block)
+def stats(a):
+    vs=tris=groups=0;slots={};rig=a.arm
+    for o in a.meshes:
+        data=o.data;data.calc_loop_triangles();n=len(data.vertices);t=len(data.loop_triangles);vs+=n;tris+=t;groups+=len(o.vertex_groups)
+        slot=o['vk_slot'];rec=slots.setdefault(slot,{'meshes':0,'vertices':0,'triangles':0});rec['meshes']+=1;rec['vertices']+=n;rec['triangles']+=t
+        for v in data.vertices:
+            total=sum(x.weight for x in v.groups)
+            if abs(total-1)>0.015:raise ValueError(f'Unbound or unnormalized mesh vertex {o.name} {v.index} {total}')
+    return {'gender':a.gender,'lod':a.lod,'vertices':vs,'triangles':tris,'skinnedMeshes':len(a.meshes),'bones':len(rig.data.bones),'slots':slots}
+def select_avatar(a):
+    bpy.ops.object.select_all(action='DESELECT')
+    a.arm.select_set(True);bpy.context.view_layer.objects.active=a.arm
+    for o in a.meshes:o.select_set(True)
+def export(a,path):
+    select_avatar(a)
+    bpy.ops.export_scene.gltf(filepath=str(path),export_format='GLB',use_selection=True,export_apply=False,export_yup=True,export_extras=True,export_normals=True,export_materials='EXPORT',export_animations=False)
+    bpy.ops.object.select_all(action='DESELECT')
+def add_floor():
+    bpy.ops.mesh.primitive_plane_add(size=200,location=(0,0,-.001))
+    p=bpy.context.object;p.name='studio seamless floor';m=mat('matte warm greige studio','#D3D0CB',.78);p.data.materials.append(m);return p
+def studio(args):
+    scene=bpy.context.scene;scene.render.engine='CYCLES' if args.engine=='cycles' else 'BLENDER_EEVEE_NEXT'
+    if args.engine=='cycles':
+        scene.cycles.device='CPU';scene.cycles.samples=args.samples;scene.cycles.use_denoising=False;scene.cycles.max_bounces=6;scene.cycles.diffuse_bounces=3;scene.cycles.glossy_bounces=3
+        scene.render.threads_mode='FIXED';scene.render.threads=args.threads
+    scene.render.resolution_x=args.resolution;scene.render.resolution_y=round(args.resolution*1.18);scene.render.resolution_percentage=100
+    scene.render.image_settings.file_format='PNG';scene.render.film_transparent=False
+    scene.world.color=(.65,.65,.65);scene.world.use_nodes=True;bg=scene.world.node_tree.nodes.get('Background');bg.inputs['Color'].default_value=(.78,.81,.85,1);bg.inputs['Strength'].default_value=.32
+    scene.view_settings.view_transform='AgX';scene.view_settings.look='AgX - Medium High Contrast';scene.view_settings.exposure=.25
+    add_floor()
+    def area(name,location,power,size,color,target=(0,0,1)):
+        d=bpy.data.lights.new(name,'AREA');d.energy=power;d.shape='DISK';d.size=size;d.color=color
+        o=bpy.data.objects.new(name,d);scene.collection.objects.link(o);o.location=location;o.rotation_euler=(Vector(target)-o.location).to_track_quat('-Z','Y').to_euler();return o
+    area('key softbox',(-3.0,-4.0,4.6),450,3.8,(1,.90,.78))
+    area('fill softbox',(3.5,-2.5,2.4),300,3.4,(.83,.91,1))
+    area('warm hair rim',(1.6,2.5,4.0),500,2.7,(1,.86,.72))
+    area('front bounced light',(0,-4,.9),100,3.0,(1,.95,.88))
+    camData=bpy.data.cameras.new('portrait camera');camData.type='ORTHO';cam=bpy.data.objects.new('portrait camera',camData);scene.collection.objects.link(cam);scene.camera=cam
+    return scene,cam
+def render(a,args,stem):
+    if not args.render:return
+    scene,cam=studio(args)
+    views={'front':0,'side':math.pi/2,'rear':math.pi,'threequarter':math.radians(35),'threequarter-other':math.radians(-35)}
+    for name in args.render.split(','):
+        if not name:continue
+        angle=views.get(name,math.radians(35))
+        close=name.startswith('head')
+        if close:angle=0 if name=='head-front' else math.pi/2 if name=='head-side' else math.radians(35)
+        if close:
+            target=Vector((0,-.004,1.675*(.963 if a.gender=='female' else 1)+.012));radius=2.3;cam.data.ortho_scale=.46;rise=.025
+        else:
+            target=Vector((0,0,.94));radius=5;cam.data.ortho_scale=2.10;rise=.03
+        cam.location=target+Vector((radius*sin(angle),-radius*cos(angle),rise));cam.rotation_euler=(target-cam.location).to_track_quat('-Z','Y').to_euler()
+        scene.render.filepath=str(stem)+'-'+name+'.png';bpy.ops.render.render(write_still=True)
+        print('RENDER',scene.render.filepath,flush=True)
+def make(args,gender,lod):
+    reset();start=time.time();a=Author(gender,lod);body=Body(a);body.build();Portrait(a,body.head_z).head()
+    print('AUTHORED',gender,lod,len(a.meshes),'components',flush=True);a.combine();record=stats(a);record['seconds']=round(time.time()-start,2)
+    out=Path(args.out);out.mkdir(parents=True,exist_ok=True);stem=out/(gender+'-'+lod)
+    export(a,Path(str(stem)+'.glb'));(Path(str(stem)+'-metrics.json')).write_text(json.dumps(record,indent=2))
+    if not args.no_blend:bpy.ops.wm.save_as_mainfile(filepath=str(stem)+'.blend',compress=True)
+    print('ASSET',json.dumps(record),flush=True)
+    render(a,args,stem)
+def main():
+    args=parse()
+    for gender in (['male','female'] if args.gender=='both' else [args.gender]):
+        for lod in (['desktop','mobile'] if args.lod=='both' else [args.lod]):make(args,gender,lod)
+if __name__=='__main__':main()

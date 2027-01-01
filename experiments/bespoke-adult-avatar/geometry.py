@@ -1,0 +1,126 @@
+"""Small, deterministic mesh authoring toolkit for original park guest models.
+Coordinate convention: metres, Z up, front=-Y, left=+X. No external assets."""
+import bpy, math
+from mathutils import Vector
+from math import sin, cos, pi, sqrt, exp
+TAU=2*pi
+def lerp(a,b,t): return a+(b-a)*t
+def clamp(x,a=0,b=1): return max(a,min(b,x))
+def smooth(t): t=clamp(t); return t*t*(3-2*t)
+def gauss(x,c,s): return exp(-((x-c)/s)**2)
+def catmull(p0,p1,p2,p3,t): return .5*((2*p1)+(-p0+p2)*t+(2*p0-5*p1+4*p2-p3)*t*t+(-p0+3*p1-3*p2+p3)*t*t*t)
+def interpolate(rows,x):
+    if x<=rows[0][0]:return tuple(rows[0][1:])
+    if x>=rows[-1][0]:return tuple(rows[-1][1:])
+    i=next(i for i in range(len(rows)-1) if rows[i][0]<=x<=rows[i+1][0])
+    t=(x-rows[i][0])/(rows[i+1][0]-rows[i][0]);a=rows[max(0,i-1)];b=rows[i];c=rows[i+1];d=rows[min(len(rows)-1,i+2)]
+    return tuple(catmull(a[k],b[k],c[k],d[k],t) for k in range(1,len(b)))
+def srgb(c):
+    c=c/255 if c>1 else c
+    return c/12.92 if c<=.04045 else ((c+.055)/1.055)**2.4
+def rgba(h):
+    h=h.lstrip('#');return tuple(srgb(int(h[i:i+2],16)/255) for i in (0,2,4))+(1,)
+def mat(name,h,rough=.55,metal=0,kind=None):
+    m=bpy.data.materials.new(name);m.diffuse_color=rgba(h);m.use_nodes=True;p=m.node_tree.nodes.get('Principled BSDF');p.inputs['Base Color'].default_value=rgba(h);p.inputs['Roughness'].default_value=rough;p.inputs['Metallic'].default_value=metal
+    if kind=='skin':
+        p.inputs['Subsurface Weight'].default_value=.075;p.inputs['Subsurface Radius'].default_value=(1,.44,.22)
+        p.inputs['Specular IOR Level'].default_value=.32
+    if kind=='hair':
+        p.inputs['Specular IOR Level'].default_value=.31
+        if 'Anisotropic' in p.inputs:p.inputs['Anisotropic'].default_value=.36
+    if kind in ('cloth','skin','hair','rubber','leather'):
+        n=m.node_tree.nodes;l=m.node_tree.links
+        tex=n.new('ShaderNodeTexNoise');tex.inputs['Scale'].default_value={'cloth':180,'skin':220,'hair':150,'rubber':165,'leather':135}[kind];tex.inputs['Detail'].default_value=2;tex.inputs['Roughness'].default_value=.68
+        bump=n.new('ShaderNodeBump');bump.inputs['Strength'].default_value={'cloth':.17,'skin':.035,'hair':.05,'rubber':.12,'leather':.12}[kind];bump.inputs['Distance'].default_value={'cloth':.0015,'skin':.0004,'hair':.0008,'rubber':.0015,'leather':.001}[kind];l.new(tex.outputs['Fac'],bump.inputs['Height']);l.new(bump.outputs['Normal'],p.inputs['Normal'])
+    return m
+class Author:
+    def __init__(self,gender,lod):
+        self.gender=gender;self.mobile=lod=='mobile';self.lod=lod;self.bones={};self.meshes=[];self.arm=None;self.materials={}
+        self.collection=bpy.data.collections.new('VK '+gender+' '+lod);bpy.context.scene.collection.children.link(self.collection)
+    def material(self,name,h,rough=.55,metal=0,kind=None):
+        if name not in self.materials:self.materials[name]=mat(self.gender+' '+name,h,rough,metal,kind)
+        return self.materials[name]
+    def seg(self,desktop,mobile=None):return (mobile if mobile is not None else max(6,round(desktop*.64))) if self.mobile else desktop
+    def bone(self,name,a,b,parent=None):
+        self.bones[name]=(Vector(a),Vector(b),parent)
+    def armature(self):
+        data=bpy.data.armatures.new(self.gender+' bespoke skeleton');o=bpy.data.objects.new(self.gender+' bespoke rig',data);self.collection.objects.link(o);bpy.context.view_layer.objects.active=o;o.select_set(True);bpy.ops.object.mode_set(mode='EDIT')
+        for name,(a,b,parent) in self.bones.items():
+            bone=data.edit_bones.new(name);bone.head=a;bone.tail=b
+            if parent:bone.parent=data.edit_bones[parent];bone.use_connect=(bone.parent.tail-bone.head).length<1e-5
+        bpy.ops.object.mode_set(mode='OBJECT');o.select_set(False);o.show_in_front=True;self.arm=o;return o
+    def mesh(self,name,verts,faces,material,bind='head',slot='body',smoothsh=True):
+        if not verts or not faces: return None
+        data=bpy.data.meshes.new(name);data.from_pydata([tuple(v) for v in verts],[],faces);data.update();o=bpy.data.objects.new(name,data);self.collection.objects.link(o);o.data.materials.append(material);o['vk_slot']=slot
+        for p in data.polygons:p.use_smooth=smoothsh
+        # Recalculate normals for coherent lofts, reversed routes, or mirrored details.
+        bpy.context.view_layer.objects.active=o;o.select_set(True);bpy.ops.object.mode_set(mode='EDIT');bpy.ops.mesh.select_all(action='SELECT');bpy.ops.mesh.normals_make_consistent(inside=False);bpy.ops.object.mode_set(mode='OBJECT');o.select_set(False)
+        if not self.arm:raise RuntimeError('Rig must exist before geometry')
+        o.parent=self.arm;modifier=o.modifiers.new('SKIN','ARMATURE');modifier.object=self.arm;modifier.use_deform_preserve_volume=True
+        groups={}
+        for i,v in enumerate(data.vertices):
+            w=bind(v.co) if callable(bind) else {bind:1}
+            total=sum(w.values())
+            for b,a in w.items():
+                if a<=.0001:continue
+                if b not in groups:groups[b]=o.vertex_groups.new(name=b)
+                groups[b].add([i],a/max(total,1e-8),'REPLACE')
+        self.meshes.append(o);return o
+    def grid(self,name,rows,cols,fn,mat,bind='head',slot='body',loop=False,cap=False):
+        verts=[];faces=[];count=cols if loop else cols+1
+        for i in range(rows+1):
+            for j in range(count):verts.append(fn(i/rows,j/cols))
+        for i in range(rows):
+            for j in range(cols):
+                a=i*count+j;b=i*count+(j+1)%count;c=(i+1)*count+(j+1)%count;d=(i+1)*count+j
+                faces.append((a,b,c,d))
+        if cap and loop:
+            faces.append(tuple(reversed(range(count))));faces.append(tuple(range(rows*count,(rows+1)*count)))
+        return self.mesh(name,verts,faces,mat,bind,slot)
+    def solid(self,o,thickness):
+        mod=o.modifiers.new('TAILORED EDGE','SOLIDIFY');mod.thickness=thickness;mod.offset=-1
+        # Flatten thickness now, including assigned weights; no unsupported GLTF modifier.
+        bpy.context.view_layer.objects.active=o;o.select_set(True);bpy.ops.object.modifier_move_up(modifier=mod.name);bpy.ops.object.modifier_apply(modifier=mod.name);o.select_set(False);return o
+    def ellipsoid(self,name,ctr,r,material,bind='head',slot='body',sides=None,rings=None,rotation=None):
+        n=sides or self.seg(24,16);m=rings or self.seg(14,9);center=Vector(ctr)
+        def f(u,v):
+            a=pi*u;b=TAU*v;v=Vector((r[0]*sin(a)*sin(b),r[1]*sin(a)*cos(b),r[2]*cos(a)))
+            if rotation:v=rotation@v
+            return center+v
+        return self.grid(name,m,n,f,material,bind,slot,loop=True)
+    def sweep(self,name,points,radii,mat,bind='head',slot='body',sides=None,rows=None,axis_hint=(0,-1,0),ripple=0):
+        """A continuous varying elliptical section along a smoothed 3D route."""
+        points=[Vector(p) for p in points];n=len(points);sides=sides or self.seg(16,10);rows=rows or max(5,(n-1)*self.seg(5,3));rr=[tuple(r) if isinstance(r,(tuple,list)) else (r,r) for r in radii];hint=Vector(axis_hint)
+        def sample(t):
+            t=clamp(t)*(n-1);i=min(n-2,int(t));f=t-i;a=points[max(i-1,0)];b=points[i];c=points[i+1];d=points[min(i+2,n-1)]
+            pos=Vector(catmull(a[k],b[k],c[k],d[k],f) for k in range(3))
+            rad=tuple(max(.00015,catmull(rr[max(i-1,0)][k],rr[i][k],rr[i+1][k],rr[min(i+2,n-1)][k],f)) for k in range(2))
+            return pos,rad
+        def f(u,v):
+            p,r=sample(u);p0,_=sample(u-.001);p1,_=sample(u+.001);t=(p1-p0).normalized();e=hint-t*hint.dot(t)
+            if e.length<.001:e=Vector((1,0,0))-t*t.x
+            if e.length<.001:e=Vector((0,0,1))-t*t.z
+            e.normalize();q=t.cross(e).normalized();a=TAU*v;w=1+ripple*(.45*sin(a*7+u*14)+.35*sin(a*3-u*11))
+            return p+e*(r[0]*cos(a)*w)+q*(r[1]*sin(a)*w)
+        return self.grid(name,rows,sides,f,mat,bind,slot,loop=True,cap=True)
+    def seam(self,name,points,r,mat,bind='head',slot='body',rows=None):
+        return self.sweep(name,points,[r]*len(points),mat,bind,slot,sides=self.seg(8,5),rows=rows or (len(points)-1)*self.seg(3,2))
+    def panel(self,name,points,mat,bind='head',slot='body',thickness=.0015):
+        # Convex authored polygon; visible edge is real geometry.
+        o=self.mesh(name,points,[tuple(range(len(points)))],mat,bind,slot)
+        return self.solid(o,thickness) if thickness else o
+    def combine(self):
+        # One skinned mesh per material/slot rather than hundreds of draw calls.
+        batches={}
+        for o in self.meshes:
+            if o.name not in bpy.data.objects:continue
+            batches.setdefault((o['vk_slot'],o.data.materials[0].name),[]).append(o)
+        result=[]
+        for (slot,material),obs in batches.items():
+            bpy.ops.object.select_all(action='DESELECT')
+            for o in obs:o.select_set(True)
+            target=obs[0];bpy.context.view_layer.objects.active=target
+            if len(obs)>1:bpy.ops.object.join()
+            target.name=slot+' | '+material;target['vk_slot']=slot;target.select_set(False);result.append(target)
+        self.meshes=result
+        return result
