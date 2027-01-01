@@ -102,8 +102,8 @@ import {room as lobbyRoom,roomSpawn,lobbyReturn,lobbyEntry,lobbyBlocks,lobbyEntr
 import { finishEsplanade } from "./esplanade-materials.js?v=iosfront1";
 import {getLanyardVisible,setLanyardVisible} from "./models/guest/rigged/actor.js?v=1";
 import {createExplorer,prepareClassic} from "./avatar.js?v=lanyard-utility1";
-import {parkNews,recentParkNews,phoebeReleaseDialogue} from "./models/esplanade/park-news.js?v=mobile-0058";
-import {pavilionClock,newsPoster,standards} from "./models/esplanade/details.js?v=mobile-0058";
+import {parkNews,recentParkNews,phoebeReleaseDialogue} from "./models/esplanade/park-news.js?v=looks-0059";
+import {pavilionClock,newsPoster,standards} from "./models/esplanade/details.js?v=looks-0059";
 import {amongFlowers} from "./models/esplanade/court.js";
 import {buildAdvertisingBoards,advertisingBlocks,advertisingCameraRadius} from "./models/esplanade/advertising.js?v=roof-portals1";
 import {buildFountain,fountainRadius} from "./models/esplanade/fontaine.js?v=arrival-hotel-0051";
@@ -139,7 +139,8 @@ import {createFireworksPortraitCache} from "./models/fireworks/portrait-cache-v6
 import {roomLabel,travelRule,freeMeetingPoint} from "./online/friend-travel.js?v=1";
 import {createSocialUI} from "./online/social-ui.js?v=park-community3";
 import {fetchPublicCharacter} from "./online/public-profile.js?v=lanyard-utility1";
-import {createCharacterProfile} from "./ui/character-profile.js?v=twilight1";
+import {openLookEditor} from "./ui/look-editor.js?v=looks59";
+import {createCharacterProfile} from "./ui/character-profile.js?v=looks59";
 import {FACE_PRESET_IDS,FACE_PRESET_LABELS,normalizeFacePreset} from "./models/guest/face-presets.js?v=1";
 import {createFacePresetPicker} from "./ui/face-preset-picker.js?v=1";
 import {renderShopCatalogue} from "./ui/emporium-shop.js?v=outfit-knight-0049";
@@ -419,13 +420,40 @@ function page(n){
   }
   focusPreview(!!studio&&n===0&&editorMode!=="wardrobe");
 }
-function openCreator(mode="both"){if(caseysChallengeActive())return;
+let lookEditor=null;
+function editLook(mode,slot){
+  const owner=onlineUserId;
+  const preview=(surface,look,close)=>{
+    if(!previewEngine)initAvatarPreview(surface);
+    if(!previewParts)return;
+    previewParts.apply(look);
+    const camera=previewScene.activeCamera,aspect=Math.max(.38,previewEngine.getAspectRatio(camera));
+    const tall=hasTallWearableHat(look.hat),long=["long","long curls","layered waves","ponytail"].includes(look.hairStyle);
+    camera.setTarget(new BABYLON.Vector3(0,close?(tall?2.78:long?2.5:2.67):tall?1.68:1.55,0));
+    camera.radius=close?Math.max(tall?2.34:long?2.15:look.hairStyle==="high curls"?1.95:1.74,1.48/aspect):Math.max(tall?6.12:5.6,2.35/aspect);
+    camera.beta=close?1.536:1.46;
+  };
+  lookEditor=openLookEditor({host:creator,state,mode,slot,appearance,shadeNames,preview,
+    async save(draft){
+      if(owner!==onlineUserId||accountSuspended)return false;
+      if(onlineMode)return onlineSaveLook(draft);
+      if(!saveAvatar(draft))return false;
+      Object.assign(state.avatar,draft);applyAvatarAppearance();return true;
+    },
+    close(){
+      lookEditor=null;disposeAvatarPreview();creator.classList.add("hidden");
+      if(worldEntered&&!accountSuspended)openCharacterProfile();
+    }
+  });
+}
+function openCreator(mode="both",slot){if(caseysChallengeActive())return;
   if(admissionScan)return;
   editing=!!state.avatar.starter;editorMode=editing?mode:"both";
   socialUI?.close();multiplayer?.update({visible:false});
   releaseAllControls();jumpQueued=false;
   el("touch-controls").classList.add("hidden");
   creator.classList.remove("hidden");
+  if(editing&&mode!=="both")return editLook(mode,slot);
   el("creator-name").value=state.avatar.name;
   if(facePicker){el("creator-face").value=normalizeFacePreset(state.avatar.face);facePicker.sync();}
   if(editing)refreshCloset();
@@ -1382,7 +1410,7 @@ function syncFavoritePins(){
 function initAvatarPreview(profileCanvas=null,remoteLook=null){
   const profileMode=!!profileCanvas;
   const lanyardMode=()=>!!lanyardEditor?.isOpen();
-  const profileIsOpen=()=>remoteLook?publicCharacterProfile?.isOpen():characterProfile?.isOpen()||lanyardMode();
+  const profileIsOpen=()=>creator.contains(profileCanvas)?!creator.classList.contains("hidden"):remoteLook?publicCharacterProfile?.isOpen():characterProfile?.isOpen()||lanyardMode();
   if(profileMode?!profileIsOpen():creator.classList.contains("hidden"))return;
   const canvas=profileCanvas||document.getElementById("creator-preview-canvas");
   if(!canvas||previewEngine||!BABYLON.Engine.isSupported())return;
@@ -1447,6 +1475,7 @@ window.addEventListener("resize",()=>{
   const fullProfile=characterProfile?.isOpen()||publicCharacterProfile?.isOpen()||lanyardEditor?.isOpen();
   previewEngine.setHardwareScalingLevel(1/(fullProfile?Math.max(.85,renderScale()):renderScale()));
   previewEngine.resize();
+  if(lookEditor){lookEditor.resize();return;}
   if(lanyardEditor?.isOpen()){const c=previewScene?.activeCamera;if(c){c.setTarget(new BABYLON.Vector3(0,2.18,0));c.radius=Math.max(2.65,1.3/Math.max(.38,previewEngine.getAspectRatio(c)));}}else if(fullProfile){const c=previewScene?.activeCamera,look=publicCharacterProfile?.isOpen()?publicCharacterProfileData?.avatar:state.avatar,tall=hasTallWearableHat(look?.hat);if(c){c.setTarget(new BABYLON.Vector3(0,tall?1.68:1.55,0));c.radius=Math.max(tall?6.12:5.6,(tall?2.35:2.15)/Math.max(.38,previewEngine.getAspectRatio(c)));}}else if(studio&&!framingFace)focusPreview(false);
 });
 try{const progress=JSON.parse(readSave("vk-progress")||"null");if(progress){if(Number.isFinite(progress.coins))state.coins=Math.max(0,progress.coins);if(Array.isArray(progress.ownedItems))state.ownedItems=progress.ownedItems.filter(x=>typeof x==="string");state.meetGreetings=greetingIds(progress.meetGreetings);if(Number.isInteger(progress.fireworksBest)&&progress.fireworksBest>=0&&progress.fireworksBest<=36000)state.fireworksBest=progress.fireworksBest;state.fireworksPlayed=progress.fireworksPlayed===true;state.fireworksProgress=normalizeProgress({...progress.fireworksProgress,best:state.fireworksBest,hasPlayed:state.fireworksPlayed});if(Number.isFinite(progress.esmeraldaVisitAt)&&progress.esmeraldaVisitAt>0)state.esmeraldaVisitAt=progress.esmeraldaVisitAt;if(Array.isArray(progress.discoveries))progress.discoveries.forEach(x=>{if(["castle","emporium"].includes(x))state.discoveries.add(x);});ui.coins.textContent=state.coins;updateQuest();}}catch(_){}
@@ -1590,8 +1619,8 @@ async function onlineEconomy(kind,id){
     return r;
   }catch(error){showToast("Online progress could not be updated. Please try again.");return null;}
 }
-async function onlineSaveLook(){
-  const avatar={...originalDetails,...state.avatar},displayed=[...state.displayedPins],active=state.activePin;
+async function onlineSaveLook(look=state.avatar){
+  const avatar={...originalDetails,...look},displayed=[...state.displayedPins],active=state.activePin;
   try{
     const result=await onlineCall(()=>account.saveProfile(avatar,displayed,active));
     // An older/mismatched backend must not silently replace a newly selected preset.
@@ -2650,7 +2679,7 @@ function discover(id,label){
   }
   state.discoveries.add(id);updateQuest();showToast("Discovery unlocked: "+label+" · +50 coins"+(state.discoveries.size===2?" · Esplanade hoodie unlocked":""));state.coins+=50;ui.coins.textContent=state.coins;saveProgress();
 }
-function saveAvatar(){if(onlineMode)return onlineSaveLook();try{localStorage.setItem(saveKey("vk-avatar"),JSON.stringify({...originalDetails,...state.avatar}));return true;}catch(_){return false;}}
+function saveAvatar(look=state.avatar){if(onlineMode)return onlineSaveLook(look);try{localStorage.setItem(saveKey("vk-avatar"),JSON.stringify({...originalDetails,...look}));return true;}catch(_){return false;}}
 function saveProgress(){if(onlineMode)return;try{localStorage.setItem(saveKey("vk-progress"),JSON.stringify({coins:state.coins,ownedItems:state.ownedItems,discoveries:[...state.discoveries],meetGreetings:[...state.meetGreetings],esmeraldaVisitAt:state.esmeraldaVisitAt,fireworksBest:state.fireworksBest,fireworksPlayed:state.fireworksPlayed,fireworksProgress:state.fireworksProgress}));}catch(_){}saveInventory();}
 function saveInventory(){if(onlineMode){onlineSaveLanyard();return;}try{localStorage.setItem(saveKey("vk-inventory"),JSON.stringify({pins:state.pins,displayedPins:state.displayedPins,favoritePins:state.favoritePins,tradeOfferPins:state.tradeOfferPins,activePin:state.activePin,items:state.inventoryItems}));}catch(_){}}
 
@@ -2819,7 +2848,7 @@ function openCharacterProfile(){if(caseysChallengeActive())return;
   if(!characterProfile)characterProfile=createCharacterProfile({
     host:el("game-shell"),onPreview:canvas=>initAvatarPreview(canvas),
     onClose:()=>{disposeAvatarPreview();releaseAllControls();jumpQueued=false;el("game-shell").classList.remove("profile-open");el("touch-controls").classList.remove("hidden");canvas.focus({preventScroll:true});},
-    onEdit:()=>openCreator("appearance"),onWardrobe:slot=>{openCreator("wardrobe");if(slot)el("wear-"+slot)?.focus();},onSettings:openGameSettings,onLanyardToggle:world.avatarParts?.setLanyard?()=>{setLanyardVisible(!getLanyardVisible());world.avatarParts.setLanyard?.(getLanyardVisible());previewParts?.setLanyard?.(getLanyardVisible());characterProfile.update(characterProfileData());}:null,
+    onEdit:()=>openCreator("appearance"),onWardrobe:slot=>openCreator("wardrobe",slot),onSettings:openGameSettings,onLanyardToggle:world.avatarParts?.setLanyard?()=>{setLanyardVisible(!getLanyardVisible());world.avatarParts.setLanyard?.(getLanyardVisible());previewParts?.setLanyard?.(getLanyardVisible());characterProfile.update(characterProfileData());}:null,
     onNavigate:type=>openPanel(type==="quests"?"quest":type==="character"?"avatar":type),
     renderPin:id=>pinById(id)?pinArtwork(pinById(id),"small"):""
   });

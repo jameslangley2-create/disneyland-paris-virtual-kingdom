@@ -30,7 +30,7 @@ function slotName(avatar,slot){
  return known?.[2]||title(key);
 }
 // Original vector illustrations, driven by known wardrobe mesh styles and safe RGB values.
-function thumb(slot,a,empty){
+export function thumb(slot,a,empty){
  const illustrated={head:a.hat==="round ears",top:a.outfitStyle==="vintage mickey tee",bottom:a.bottoms==="jeans",accessories:a.glasses==="square",lanyard:true,shoes:a.shoes==="trainers"&&a.outfitStyle!=="fantasy sorcerer tunic"};
  if(illustrated[slot]){
   const item=make("span","vkcp-item");
