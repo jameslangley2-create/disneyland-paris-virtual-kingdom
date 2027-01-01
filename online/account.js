@@ -434,6 +434,30 @@ export function createAccountController({
   if(!profile||!validToken(token))return Promise.reject(Error("invalid_safari_token"));
   return rpc("vk_jungle_v2_abort",{p_token:token},data=>{const a=unwrapRide(data);if(!a||!["aborted","already_completed","expired","invalid"].includes(a.status))throw Error("invalid_safari_abort");return {status:a.status};});
  }
+ function jungleSafariStart(){
+  if(!profile)return Promise.reject(Error("profile_required"));
+  return rpc("vk_jungle_safari_start",{},data=>{
+   const a=unwrapRide(data);if(!a||!["started","active","cooldown"].includes(a.status))throw Error("invalid_safari_start");
+   if(a.status==="cooldown"){if(!Number.isSafeInteger(a.remainingSeconds)||a.remainingSeconds<1||a.remainingSeconds>10)throw Error("invalid_safari_cooldown");return a;}
+   if(!validToken(a.token))throw Error("invalid_safari_start");
+   return {status:a.status,token:a.token};
+  });
+ }
+ function jungleSafariComplete(token,events,elapsedMs,score){
+  if(!profile||!validToken(token)||!Array.isArray(events)||events.length>80||!Number.isSafeInteger(elapsedMs)||!Number.isSafeInteger(score))return Promise.reject(Error("invalid_safari_replay"));
+  return rpc("vk_jungle_safari_complete",{p_token:token,p_events:events,p_elapsed:elapsedMs,p_score:score},data=>{
+   const a=unwrapRide(data);if(!a||!["completed","already_completed","too_early","expired","aborted","invalid"].includes(a.status))throw Error("invalid_safari_result");
+   if(["completed","already_completed"].includes(a.status)){
+    if(!Number.isSafeInteger(a.score)||![0,50,100,150,200].includes(a.coinsAwarded))throw Error("invalid_safari_reward");
+    return {status:a.status,score:a.score,coinsAwarded:a.coinsAwarded,profile:checkedProfile(a.profile)};
+   }
+   return a;
+  });
+ }
+ function jungleSafariAbort(token){
+  if(!profile||!validToken(token))return Promise.reject(Error("invalid_safari_token"));
+  return rpc("vk_jungle_safari_abort",{p_token:token},data=>{const a=unwrapRide(data);if(!a||!["aborted","invalid"].includes(a.status))throw Error("invalid_safari_abort");return a;});
+ }
  function jungleV2Leaderboard(){
   if(!profile)return Promise.reject(Error("profile_required"));
   return rpc("vk_jungle_v2_leaderboard",{},data=>{if(!Array.isArray(data)||data.length>20||data.some(r=>!Number.isSafeInteger(r.score)||r.score<1||r.score>83500||typeof r.nickname!=="string"||r.nickname.length>28))throw Error("invalid_safari_v2_leaderboard");return data.map(r=>({nickname:r.nickname,score:r.score}));});
@@ -480,7 +504,7 @@ export function createAccountController({
  const openLogin=()=>open('login'),openRegister=()=>open('register');
  function dispose(){disposed=true;resetState();subscription?.unsubscribe();dialog?.element.remove();trigger?.removeEventListener('click',openLogin);registerTrigger?.removeEventListener('click',openRegister);}
  trigger?.addEventListener('click',openLogin);registerTrigger?.addEventListener('click',openRegister);
- return {bootstrap,open,openLogin,openRegister,close,signOut,loadProfile,saveProfile,saveFavoritePins,saveTradeOfferPins,economy,visitFortune,visitDragon,caseysBuyFood,caseysChallengeProgress,caseysChallengeStart,caseysChallengeFinish,caseysChallengeAbort,rideStart,rideComplete,rideAbort,jungleStart,jungleComplete,jungleAbort,jungleLeaderboard,jungleV2Status,jungleV2Start,jungleV2Complete,jungleV2Abort,jungleV2Leaderboard,fireworksStart,fireworksComplete,fireworksAbort,fireworksLeaderboard,fireworksPerfectLeaderboard,fireworksProgress,fireworksV6,fireworksV7,fireworksChest,piratesTreasureProgress,piratesTreasureOpen,hiddenMickeyProgress,hiddenMickeyRecord,setLocked,dispose,
+ return {bootstrap,open,openLogin,openRegister,close,signOut,loadProfile,saveProfile,saveFavoritePins,saveTradeOfferPins,economy,visitFortune,visitDragon,caseysBuyFood,caseysChallengeProgress,caseysChallengeStart,caseysChallengeFinish,caseysChallengeAbort,rideStart,rideComplete,rideAbort,jungleStart,jungleComplete,jungleAbort,jungleLeaderboard,jungleV2Status,jungleV2Start,jungleV2Complete,jungleV2Abort,jungleV2Leaderboard,jungleSafariStart,jungleSafariComplete,jungleSafariAbort,fireworksStart,fireworksComplete,fireworksAbort,fireworksLeaderboard,fireworksPerfectLeaderboard,fireworksProgress,fireworksV6,fireworksV7,fireworksChest,piratesTreasureProgress,piratesTreasureOpen,hiddenMickeyProgress,hiddenMickeyRecord,setLocked,dispose,
   // For UI-less tests and custom embedding; same validation and restrictions.
   login:(email,password)=>submit('login',{email,password}),register:(email,password)=>submit('register',{email,password}),requestReset:email=>submit('reset',{email}),updatePassword:password=>submit('recovery',{password}),
   get message(){return message;},get client(){return client;},get session(){return recovery?null:session;},get profile(){return profile&&structuredClone(profile);},get configured(){return configured;},get status(){return status();}};

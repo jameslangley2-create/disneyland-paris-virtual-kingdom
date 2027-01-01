@@ -1,7 +1,6 @@
-import {buildSafariBoat} from "./boat.js";
-import {createSafariWorld} from "./world.js?v=12";
+import {createSafariWorld} from "./world.js?v=14";
 import {buildAnimal,smokePuff} from "./animals.js";
-import {cloneAsset,loadSafariAssets} from "./assets.js";
+import {loadSafariLook,makeSafariAvatar,prepareSafariStudio} from "./avatar-adapter.js";
 import {REWARD_CONFIG,medalForScore,readDemoSave,scoreShot,writeDemoSave} from "./rewards.js";
 import {ANIMALS,CHANNEL_HALF,ROUND_COUNT,SPAWNS,STEER_LIMIT,animalLife,clamp,pathFrame,sceneAt,shotRating,timingScore} from "./route.js";
 
@@ -25,7 +24,7 @@ function bumpSound(){
  osc.connect(gain);gain.connect(ctx.destination);osc.start();osc.stop(ctx.currentTime+.2);
 }
 
-export function startSkipperDemo(host){
+export async function startSkipperDemo(host,options={}){
  const params=new URLSearchParams(location.search);
  const debug=params.get("debug")==="1";
  const fast=params.get("fast")==="1";
@@ -123,24 +122,25 @@ export function startSkipperDemo(host){
  };
  if(debug)ui.debug.hidden=false;
 
- const world=createSafariWorld(canvas,{quality:Math.min(1.25,window.devicePixelRatio||1)});
- const boat=buildSafariBoat(world.scene);
- let assets={};
- window.safariAssetsReady=false;
+ const look=options.appearance||await loadSafariLook();
+ const studio=await prepareSafariStudio();
+ const world=createSafariWorld(canvas,{quality:Math.min(1.15,window.devicePixelRatio||1),look,studio,makeAvatar:(scene,actor,clean)=>makeSafariAvatar(scene,actor,clean,studio)});
+ const boat={root:new globalThis.BABYLON.TransformNode("safari-anchor",world.scene)};
+ window.safariAssetsReady=true;
  const keys=new Set();
  const pointer={x:innerWidth/2,y:innerHeight/2,down:false,drag:false,sx:0,sy:0,steer:0};
  const hold={left:false,right:false,fwd:false,back:false};
 
  const state={
   mode:"menu",round:0,u:0,lat:0,speed:0,fuel:REWARD_CONFIG.startFuel,film:REWARD_CONFIG.startFilm,
-  score:0,steerVisual:0,coop:false,paused:false,actors:[],album:[],best:new Map(),toastUntil:0,shotUntil:0
+  score:0,steerVisual:0,coop:false,paused:false,actors:[],album:[],best:new Map(),toastUntil:0,shotUntil:0,events:[],startedAt:0,rankedToken:null
  };
 
  function toast(text,ms=1800){ui.toast.textContent=text;state.toastUntil=performance.now()+ms;}
  function hud(name){return host.querySelector(`[data-hud="${name}"]`);}
 
  function clearActors(){
-  state.actors.forEach(actor=>{actor.animal.root.dispose();actor.smoke?.dispose();});
+  state.actors.forEach(actor=>{actor.animal.dispose();actor.smoke?.dispose();});
   state.actors=[];
  }
 
@@ -148,7 +148,7 @@ export function startSkipperDemo(host){
   clearActors();
   world.setRoundHazards(round);
   SPAWNS[round].forEach(spawn=>{
-   const animal=buildAnimal(world.scene,spawn.species,assets[spawn.species]);
+   const animal=buildAnimal(world.scene,spawn.species,{quality:world.quality,id:spawn.id});
    const frame=pathFrame(spawn.u);
    animal.root.position.set(frame.x+frame.nx*spawn.lat,0,frame.z+frame.nz*spawn.lat);
    animal.root.rotation.y=frame.yaw+(spawn.lat>0?Math.PI:0);
@@ -171,7 +171,13 @@ export function startSkipperDemo(host){
 
  function startCruise(){
   state.mode="play";state.round=0;state.u=0;state.lat=0;state.fuel=REWARD_CONFIG.startFuel;state.film=REWARD_CONFIG.startFilm;
-  state.score=0;state.album=[];state.best=new Map();state.paused=false;
+  state.score=0;state.album=[];state.best=new Map();state.paused=false;state.events=[];state.startedAt=performance.now();
+  if(options.ranked&&options.startRanked){
+   options.startRanked().then(receipt=>{
+    if(receipt?.status==="cooldown")toast("Please wait "+receipt.remainingSeconds+" seconds before a ranked safari.");
+    else if(receipt?.token)state.rankedToken=receipt.token;
+   }).catch(()=>toast("Ranked safari could not start. This cruise will not pay coins."));
+  }
   state.coop=host.querySelector("[data-act=coop]").checked;
   spawnRound(0);placeBoat();world.followCamera.snap=true;
   ui.menu.hidden=true;ui.end.hidden=true;ui.pause.hidden=true;ui.help.hidden=true;
@@ -187,7 +193,17 @@ export function startSkipperDemo(host){
   host.querySelector("[data-end=title]").textContent=reason==="fuel"?"Out of fuel":"Safari album";
   host.querySelector("[data-end=medal]").textContent=medal.name+" medal";
   host.querySelector("[data-end=total]").textContent=state.score.toLocaleString()+" points";
-  host.querySelector("[data-end=coins]").textContent=`${medal.coins} ${REWARD_CONFIG.currencyName} · shown only, wallet unchanged · best ${SAVE.best.toLocaleString()}`;
+  const coinsLine=host.querySelector("[data-end=coins]");
+  coinsLine.textContent=`${medal.coins} ${REWARD_CONFIG.currencyName} · best ${SAVE.best.toLocaleString()}`;
+  if(options.finishRanked&&state.rankedToken){
+   coinsLine.textContent="Confirming Park Coins…";
+   options.finishRanked({events:state.events,elapsedMs:Math.round(performance.now()-state.startedAt),score:state.score}).then(receipt=>{
+    if(receipt?.profile)coinsLine.textContent=`+${receipt.coinsAwarded||0} ${REWARD_CONFIG.currencyName} · verified and saved.`;
+    else coinsLine.textContent="No reward confirmation yet. The wallet was not changed.";
+   }).catch(()=>{coinsLine.textContent="No reward confirmation yet. The wallet was not changed.";});
+  }else if(!options.park){
+   coinsLine.textContent=`${medal.coins} ${REWARD_CONFIG.currencyName} · shown only, wallet unchanged · best ${SAVE.best.toLocaleString()}`;
+  }
   const album=host.querySelector("[data-end=album]");
   const shots=[...state.best.values()].sort((a,b)=>b.points-a.points);
   album.innerHTML=shots.length?shots.map(shot=>`<figure><img alt="${shot.name}" src="${shot.thumb}"><figcaption><strong>${shot.name}</strong><span>${shot.rating} · ${shot.points}</span></figcaption></figure>`).join(""):"<p class=\"note\">No animals photographed. Reverse, wait, and tap them before the smoke.</p>";
@@ -247,6 +263,7 @@ export function startSkipperDemo(host){
   const rating=shotRating(result.quality);
   actor.shot=true;actor.phase="shot";
   state.score+=result.points;
+  state.events.push({kind:"photo",species:actor.spawn.species,points:result.points,t:Math.round(performance.now()-state.startedAt)});
   const thumb=captureThumb(hit.p.x,hit.p.y);
   const record={id:actor.spawn.id,species:actor.spawn.species,name:info.name,rating,points:result.points,thumb};
   state.album.push(record);
@@ -400,12 +417,7 @@ export function startSkipperDemo(host){
 
  showMenu();
  placeBoat();
- loadSafariAssets(world.scene).then(loaded=>{
-  assets=loaded;
-  world.plantGlb(assets);
-  window.safariAssetsReady=true;
-  if(params.get("autostart")==="1")startCruise();
- }).catch(()=>{window.safariAssetsReady=true;if(params.get("autostart")==="1")startCruise();});
+ if(params.get("autostart")==="1")startCruise();
 
  window.safariDebug={
   state,shootNearest(){

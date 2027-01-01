@@ -1,40 +1,30 @@
-# Jungle Cruise Photo Safari Demo
+# Jungle Cruise Photo Safari
 
-Playable comparison mode built **alongside** the existing Jungle Cruise Photo Safari. The current ride, dock, gallery portal and `models/jungle-cruise/` files are unchanged.
+Approved photo-safari gameplay, now with park art, the player's avatar, and a dock launch.
 
 ## Launch
 
-Serve the repository over HTTP, then open:
+Standalone share page:
 
 ```
 http://localhost:8000/jungle-skipper-demo.html
 ```
 
-The published preview keeps the same page and root redirect.
+In the park, board the Jungle Cruise at the castle gallery dock. Add `?legacyJungle=1` to open the previous V2 safari instead. The old files stay in `models/jungle-cruise/`.
 
-Optional query flags:
+## Rewards
 
-- `?debug=1` finish shortcut
-- `?fast=1` quicker river for review
-- `?autostart=1` skip the menu
+Medals pay 50 / 100 / 150 / 200 Park Coins. Ranked park play uses `vk_jungle_safari_start` and `vk_jungle_safari_complete`: session token, 10-second cooldown, 30-minute expiry, one payout, score checked against the photo log. Apply `supabase/migrations/20270101213000_jungle_photo_safari.sql` before ranked coins can save. The standalone demo still shows the payout only.
 
-## What this demo is
+## Avatar
 
-A modern remake of the Virtual Magic Kingdom Jungle Cruise photo safari. The boat drifts forward. Steer left and right, accelerate (burns fuel), or reverse to hang back for a photograph. Fuel cans and film rolls float in the channel. Rocks sit in rotating patterns and cost fuel on impact.
+`avatar-adapter.js` seats the current park explorer. If the concept explorer module is present, the adapter can use it.
 
-Animals appear in fixed spots: toucan, monkey, hippo, elephant, hyena, flamingo, crocodile, lion, rhino and snake. Tap or click to shoot. Timing and centering set Oops / OK / Good / Great / Awesome. Round 2 is faster with new placements.
+## Co-op
+
+`coop.js` can host a steer/photo room over the park Supabase client, or BroadcastChannel on the standalone page. Room matchmaking UI is still a stub: the menu toggle splits local controls, and online rooms are not yet a finished lobby.
 
 ## Controls
 
-- Desktop: arrow keys or WASD to steer, reverse and accelerate. Mouse aims the viewfinder. Click or Space shoots.
-- Phone: hold the on-screen buttons or drag the river to steer. Tap an animal to shoot.
-
-## Stubbed
-
-- Coin rewards are shown only (50 / 100 / 150 / 200). The live Park Coin wallet is not written.
-- Co-op is a local stub: one player steers, the other photographs. Online rooms are not connected.
-- The park avatar is not reused.
-
-## Unchanged
-
-Existing Jungle Cruise entry: castle gallery → Jungle Cruise Dock → Photo Safari.
+- Desktop: arrows or WASD, mouse aim, click or Space to shoot.
+- Phone: hold steer buttons or drag, tap to shoot.
