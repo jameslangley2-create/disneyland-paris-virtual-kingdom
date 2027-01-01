@@ -1,10 +1,10 @@
 // Secure account-only polling transport. The legacy Realtime rollout stays
 // disabled; the database RPC binds every write to auth.uid() and returns only
 // canonical public profiles within the caller's active zone.
-import {normalizePublicCharacter} from "./public-profile.js?v=magic-authentic1";
+import {normalizePublicCharacter} from "./public-profile.js?v=peer-resident1";
 import {normalizeTrade,tradeArguments} from './trade-protocol.js?v=1';
 import {publicNickname} from './multiplayer.js?v=character-master1';
-import {normalizePeerAppearance,createPeerAvatar} from "./peer-avatar.js?v=magic-authentic1";
+import {normalizePeerAppearance,createPeerAvatar} from "./peer-avatar.js?v=peer-resident1";
 import {terraceSeatAt} from "../models/caseys/terrace-layout.js?v=caseystatue1";
 import {knownRoom,inSocialRoom,maxSocialY,socialGroundY,socialAvatarScale,peerBlocksStep,freeArrival} from "./social-rooms.js?v=station-immersion1";
 import {railroadSocialHeight,railroadWorldHeight} from '../models/railroad/station-layout.js?v=station-immersion1';
@@ -67,14 +67,20 @@ export function createSocialPresence({client,user,world,roomSync=false,timeoutMs
  const peers=new Map();let latest=null,desired=null,activeScene=null,generation=0,destroyed=false,nextAt=-Infinity,lastStatus='',lastData=null,lastSent=null,pendingWave=false,lastWave=-Infinity,lastSuccess=-Infinity,initialized=false;
  function emit(state){connected=state==='online';const status={state,zone:desired,peers:peers.size};const s=JSON.stringify(status);if(s!==lastStatus){lastStatus=s;try{onStatus(status);}catch(_){}}}
  function deliver(data){lastData=data;try{onData(data);}catch(_){}}
- function disposePeer(p){try{p.rig?.dispose();}catch(_){}p.rig=null;}
+ function disposePeer(p){try{p.rig?.dispose();}catch(_){}p.rig=null;p.lookPending=false;}
  function clearPeers(){favoriteFlight?.abort();favoriteFlight=null;nextFavoriteAt=-Infinity;for(const p of peers.values())disposePeer(p);peers.clear();}
  function clearVisible(){clearPeers();if(lastData)deliver({...lastData,transient:true,trade:null,trading:false,peers:[],messages:[],directory:[],friends:lastData.friends.map(f=>({...f,online:false}))});}
  function receive(data,t){
   const seen=new Set();
   for(const raw of data.peers){seen.add(raw.id);let p=peers.get(raw.id);if(!p){p={id:raw.id,nickname:raw.nickname,look:raw.look,position:{...raw.position},target:raw.position,yaw:raw.yaw,targetYaw:raw.yaw,rig:null,lastSeen:t,waveUntil:raw.wave?t+1650:0};peers.set(p.id,p);}else{
    p.nickname=raw.nickname;p.target={...raw.position};p.targetYaw=raw.yaw;p.lastSeen=t;
-   if(JSON.stringify(p.look)!==JSON.stringify(raw.look)){p.look=raw.look;if(p.rig)try{p.rig.applyLook(raw.look);}catch(error){disposePeer(p);p.retryAt=t+RETRY;}}
+   if(JSON.stringify(p.look)!==JSON.stringify(raw.look)){
+    p.look=raw.look;
+    // A world peer keeps only its current wardrobe. Queue appearance
+    // replacement alongside the existing one-avatar-per-frame build budget,
+    // instead of rebuilding an entire crowd during a heartbeat callback.
+    p.lookPending=!!p.rig;
+   }
    if(raw.wave)p.waveUntil=t+1650;
   }}
   for(const [id,p] of peers)if(!seen.has(id)){disposePeer(p);peers.delete(id);}
@@ -206,7 +212,11 @@ export function createSocialPresence({client,user,world,roomSync=false,timeoutMs
   for(const p of peers.values()){
    if(!visible.has(p)){disposePeer(p);continue;}
    if(p.rig&&typeof p.rig.highDetail==="boolean"&&p.rig.highDetail!==high.has(p)&&!built)disposePeer(p);
-   if(!p.rig){if(p.retryAt>t||built)continue;built=true;try{p.position={...p.target};p.yaw=p.targetYaw;p.rig=rigFactory(activeScene,p.look,()=>{if(!destroyed&&desired&&activeScene&&peers.get(p.id)===p&&p.rig&&now()-p.lastSeen<=TTL&&latest?.position)onPeer({id:p.id,nickname:p.nickname});},{highDetail:high.has(p),favoritePins:high.has(p)?p.favoritePins||[]:[],groundAt:(x,z)=>socialGroundY(desired,x,z)});p.rig.root.scaling?.setAll?.(socialAvatarScale(desired));}catch(error){console.warn("Peer avatar temporarily unavailable",error);p.retryAt=t+RETRY;continue;}}
+   if(p.rig&&p.lookPending&&!built){
+    built=true;
+    try{p.rig.applyLook(p.look);p.lookPending=false;}catch(error){disposePeer(p);p.retryAt=t+RETRY;continue;}
+   }
+   if(!p.rig){if(p.retryAt>t||built)continue;built=true;try{p.position={...p.target};p.yaw=p.targetYaw;p.rig=rigFactory(activeScene,p.look,()=>{if(!destroyed&&desired&&activeScene&&peers.get(p.id)===p&&p.rig&&now()-p.lastSeen<=TTL&&latest?.position)onPeer({id:p.id,nickname:p.nickname});},{highDetail:high.has(p),fixedAppearance:true,favoritePins:high.has(p)?p.favoritePins||[]:[],groundAt:(x,z)=>socialGroundY(desired,x,z)});p.rig.root.scaling?.setAll?.(socialAvatarScale(desired));}catch(error){console.warn("Peer avatar temporarily unavailable",error);p.retryAt=t+RETRY;continue;}}
    if(high.has(p))void refreshPeerFavorites(p,t);
    try{
    const dt=clamp(finite(frame.dt)?frame.dt:1/60,0,.1),d=Math.hypot(p.target.x-p.position.x,p.target.y-p.position.y,p.target.z-p.position.z);
