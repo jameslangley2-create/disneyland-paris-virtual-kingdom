@@ -230,12 +230,12 @@ export function buildPortraitHair({B,scene,skinHead,hair,add,simple,style,bakeSo
     const t=(i+.4)/count,a=.16+(-PI-.32)*t,s=Math.cos(a),back=Math.sin(a),turns=(bob?1.25:2.05)+.34*Math.sin(i*2.7),hand=i%3===0?-1:1,phase=i*1.91;
     const l=length*(.88+.17*Math.sin(i*2.1+.6))+.052*Math.sin(i),path=[],sections=bob?13:16;
     for(let j=0;j<=sections;j++){
-     const u=j/sections,arc=phase+hand*TAU*turns*u,reach=(.022+.066*Math.sin(PI*u)**.67)*smooth(0,.16,u);
+     const u=j/sections,arc=phase+hand*TAU*turns*u,reach=(.017+.047*Math.sin(PI*u)**.67)*smooth(0,.16,u);
      const R=.356+.075*Math.sin(PI*u)+.055*u+.024*Math.sin(u*8.3+i)-.064*(1-smooth(0,.21,u));
-     const tang=reach*Math.sin(arc),radial=reach*Math.cos(arc);
+     const tang=reach*.90*Math.sin(arc),radial=reach*.70*Math.cos(arc);
      const X=(R+radial)*s-tang*back,Z=(R+.081*u+radial)*back+tang*s-.085*u;
      const Y=.135-(l+.11)*u+.024*Math.sin(arc+1)*Math.sin(PI*u);
-     const w=(.034+.013*Math.sin(PI*u))*(1-.30*u);
+     const w=(.037+.012*Math.sin(PI*u))*(1-.29*u);
      path.push([X,Y,Z,j===0?.004:j===sections?.002:w,j===0?.004:j===sections?.003:w*.79]);
     }
     ribbon('fall',path,80+i);

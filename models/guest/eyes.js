@@ -1,5 +1,5 @@
 import {facePreset} from "./face-presets.js?v=2";
-import {skinSurface} from "./portrait-materials.js?v=1";
+import {skinSurface} from "./portrait-materials.js?v=portrait-quality-2";
 // A curved window over one painted iris per eye. The lids move over a fixed
 // eye-space UV field so neither the pupil nor the catchlights squash in a blink.
 const clamp=x=>Math.min(1,Math.max(0,x));
@@ -99,7 +99,7 @@ export function makeEyes({B,scene,skinHead,add,material}){
       flourish=false;
       wing.mesh.setEnabled(false);
       const scale=({small:.92,large:1.08})[a.eyeSize]||1;
-      const width=preset.eyeWidth*(feminine?1.018:1)*scale;
+      const width=preset.eyeWidth*(feminine?1.018:1)*scale*(preset.expression==='cheerful'?.976:.952);
       const lift=preset.eyeLift+(({soft:-.005,lifted:.006})[a.eyeShape]??0);
       const openness=preset.eyeOpen*((({soft:1.07,lifted:.95})[a.eyeShape])||1);
       const thick=({fine:.63,bold:1.22})[a.brows]||1;
@@ -124,7 +124,7 @@ export function makeEyes({B,scene,skinHead,add,material}){
         const outerTop=top+(.019+(preset.expression==='confident'?.005:0))*arcH,outerBottom=bottom-.014*arcH;
         upper.edgeNormals[i]=normalAt(x,outerTop);
         lower.edgeNormals[i]=normalAt(x,outerBottom);
-        const size=.258*scale*preset.iris*(feminine?1.03:1);
+        const size=.253*scale*preset.iris*(feminine?1.025:1);
         arc[i]={x,top,bottom,zt,zb,arcH,q,outerTop,outerBottom,
           zTop:depth(x,outerTop)-.001,zBottom:depth(x,outerBottom)-.001,
           line:(feminine?.0066:.0046)*arcH*(1+t*.44),
@@ -209,7 +209,7 @@ export function makeEyes({B,scene,skinHead,add,material}){
     if(a.eyes!==shade){shade=a.eyes;texture.update(eyeMap(shade));}
     const base=B.Color3.FromHexString(a.skin),tone=skinSurface(B,base,scene.imageProcessingConfiguration.toneMappingEnabled);
     lid.diffuseColor=tone.diffuse;lid.emissiveColor=tone.emissive;
-    const park=scene.imageProcessingConfiguration.toneMappingEnabled,energy=park?.76:.96;mat.diffuseColor.set(energy,energy,energy);mat.emissiveColor.set(park?.038:.026,park?.037:.025,park?.035:.024);
+    const park=scene.imageProcessingConfiguration.toneMappingEnabled,depthTone=clamp((.68-Math.max(base.r,base.g,base.b))/.44),energy=(park?.76:.935)-.037*depthTone;mat.diffuseColor.set(energy,energy,energy);mat.emissiveColor.set(park?.038:.026,park?.037:.025,park?.035:.024);
     const h=B.Color3.FromHexString(a.hair);brows.diffuseColor=h.scale(.83);liner.diffuseColor=B.Color3.Lerp(new B.Color3(.20,.13,.10),h,.35).scale(a.gender==="female"?.84:.93);
     const fitKey=[key,a.eyeSize,a.eyeShape,a.brows].join('/');
     if(fitKey!==lastFit){for(const e of pair)e.fit(a,depth);lastFit=fitKey;}

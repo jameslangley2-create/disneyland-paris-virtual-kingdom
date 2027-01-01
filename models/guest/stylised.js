@@ -3,12 +3,12 @@ export {fittingRoom,lightRoom,contactShadow} from "./fitting.js?v=complete-portr
 export {backCrest} from "./tailoring.js";
 import {tailor} from "./tailoring.js";
 export {curls,puff,hairChoices,groomedStyles} from "./hair.js?v=portrait7";
-import {makeEyes} from "./eyes.js?v=portrait-quality-1";
+import {makeEyes} from "./eyes.js?v=portrait-quality-2";
 import {facePreset,normalizeFacePreset} from "./face-presets.js?v=2";
 import {headTopology,sculptPresetPositions,sculptMouthLine} from "./sculpted-head.js?v=portrait-quality-1";
 import {prepareBakedPortraits} from "./portrait-baked.js?v=portrait-quality-0051";
-import {portraitSkinColor,skinSurface} from "./portrait-materials.js?v=1";
-export {portraitSkinColor} from "./portrait-materials.js?v=1";
+import {portraitSkinColor,skinSurface} from "./portrait-materials.js?v=portrait-quality-2";
+export {portraitSkinColor} from "./portrait-materials.js?v=portrait-quality-2";
 
 const compactPortrait=!!globalThis.window?.matchMedia?.("(pointer:coarse)")?.matches;
 export const [model]=await Promise.all([loadExplorer(new URL("./stylised.glb",import.meta.url)),prepareBakedPortraits({compact:compactPortrait})]);
@@ -330,7 +330,7 @@ export function createFace(api){
       const fuzz=beardMask*clamp((z+.06)/.085)*(1-lip)*
         (beard==="stubble"?.20:beard==="heavy stubble"?.43:beard==="full beard"?.86:beard==="short boxed beard"?.79:beard?.includes("moustache")?.85:.73)*
         (.92+.08*Math.sin(Math.sin(i*1245.64)*498));
-      const tipLight=.009*g(x,y+.053-preset.noseLength,.052,.041)*front;
+      const tipLight=(.010+.010*clamp((.68-Math.max(tint.r,tint.g,tint.b))/.44))*g(x,y+.053-preset.noseLength,.052,.041)*front;
       const tone=(ao+tipLight)*(1-.41*slit-.12*pit)*(1+.012*g(x,y+.055,.070,.040)*front);
       const j=i/3*4;
       const pigment=lip*(mouth>0?1:.80)*(a.gender==="female"?1.12:.88);
@@ -351,8 +351,9 @@ export function createFace(api){
     skin.specularColor.set(.014,.012,.011);
     inner.diffuseColor.set(neckTone.diffuse.r*.86,neckTone.diffuse.g*.79,neckTone.diffuse.b*.75);inner.emissiveColor=neckTone.emissive.scale(.72);
     nostrilMat.diffuseColor=faceTone.diffuse.multiply(new B.Color3(.70,.63,.61));nostrilMat.emissiveColor=faceTone.emissive.scale(.28);nostrilMat.backFaceCulling=false;
-    hair.specularColor.set(.23,.21,.18);hair.specularPower=48;
-    hair.diffuseColor.scaleInPlace(.94);hair.emissiveColor=hair.diffuseColor.scale(.112);
+    hair.specularColor.set(.255,.225,.192);hair.specularPower=46;
+    const hairLow=clamp((.50-Math.max(hair.diffuseColor.r,hair.diffuseColor.g,hair.diffuseColor.b))/.36);
+    hair.diffuseColor.scaleInPlace(.94+.065*hairLow);hair.emissiveColor=hair.diffuseColor.scale(.115+.035*hairLow);
     const key=[a.face,a.gender,a.nose].join("/");
     if(last!==key){sculpt(a);last=key;}
     const tone=[a.beard,a.hair,a.skin,a.gender,key].join("/");

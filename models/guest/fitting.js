@@ -69,10 +69,10 @@ export function fittingRoom(el,focus){
 // Soft contact on the studio floor. The surrounding gradient stays fixed
 // when the visitor rotates the model or changes the viewing angle.
 export function lightRoom(scene,hemi,key,rim,floor){
-  hemi.intensity=.53;
-  hemi.groundColor.set(.34,.30,.26);
-  key.intensity=.60;key.diffuse.set(1,.957,.91);
-  rim.intensity=.47;rim.diffuse.set(.79,.89,1);
+  hemi.intensity=.58;
+  hemi.groundColor.set(.37,.33,.30);
+  key.intensity=.61;key.diffuse.set(1,.963,.925);
+  rim.intensity=.52;rim.diffuse.set(.82,.91,1);
   softShadow(scene,floor);
 }
 

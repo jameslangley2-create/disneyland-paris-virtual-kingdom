@@ -318,11 +318,11 @@ function focusPreview(close){
   if(studio){
     if(close&&previewMotion)previewMotion.value="Idle";
     const aspect=previewEngine.getAspectRatio(camera);
-    camera.setTarget(new BABYLON.Vector3(0,close?(tallHat?2.78:longHair?2.50:2.674):previewMotion?.value==="Jump"?1.89:tallHat?1.68:1.56,0));
+    camera.setTarget(new BABYLON.Vector3(0,close?(tallHat?2.78:longHair?2.60:2.674):previewMotion?.value==="Jump"?1.89:tallHat?1.68:1.56,0));
     const hair=state.avatar.hairStyle==="high curls";
-    const closeRadius=tallHat?2.32:longHair?2.16:hair?1.91:1.69;
+    const closeRadius=tallHat?2.32:longHair?1.78:hair?1.83:1.47;
     const jump=previewMotion?.value==="Jump";
-    camera.radius=close?Math.max(closeRadius,1.48/aspect):Math.max(jump?6.64:tallHat?6.12:hair?5.77:5.56,2.7/aspect);
+    camera.radius=close?Math.max(closeRadius,1.48/aspect):Math.max(jump?6.64:tallHat?6.12:hair?5.65:5.28,2.7/aspect);
     camera.beta=close?1.536:1.438;
     return;
   }
