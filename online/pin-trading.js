@@ -1,6 +1,6 @@
 // One exchange per person. Only the server's next snapshot can change the
 // offer on screen. No local transfer, speculative confirmations or auto-retry.
-import {pinById,pinArtwork} from '../models/pins/catalogue.js?v=hidden-mickey-2019-v1';
+import {pinById,pinArtwork} from '../models/pins/catalogue.js?v=authentic-review1';
 import {isRetiredPin} from '../models/pins/buyable-collection.js?v=pin-retirement1';
 const eligible=id=>pinById(id)?.tradeable===true&&!isRetiredPin(id);
 const messages={

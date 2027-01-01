@@ -1,0 +1,452 @@
+{
+  "castle-holiday-pin": {
+    "name": "Fab 5",
+    "series": "Christmas 2016 · Disneyland Paris",
+    "sourceURL": "https://pinandpop.com/pins/19800/christmas-2016-fab-5",
+    "imageURL": "https://home-underground.nyc3.cdn.digitaloceanspaces.com/disney-pins/sm/27736_pinail.jpg",
+    "relationship": "Castle and festive characters",
+    "sourceSha256": "9da50e18f901037e2d13b495bd0bb76856b12cd7992dc1eb3943c15bbad986f9",
+    "sourceSize": [
+      225,
+      250
+    ],
+    "auditedThumbnailSize": [
+      225,
+      250
+    ],
+    "sourceCrop": [
+      4,
+      6,
+      221,
+      239
+    ],
+    "artworkSha256": "33eea201a41a323ac03926024e9946384f5abb76b62eb4df69fb0ad426ab765d",
+    "artworkSize": [
+      512,
+      512
+    ],
+    "mask": "manual trace",
+    "origin": "same audited Pin & Pop reference photograph",
+    "nativePixelLimit": 217
+  },
+  "disneyland-hotel-pin": {
+    "name": "Hotel Facade",
+    "series": "Disneyland Hotel (Paris) · 2024",
+    "sourceURL": "https://pinandpop.com/pins/77951/disneyland-hotel-paris-hotel-facade",
+    "imageURL": "https://home-underground.nyc3.cdn.digitaloceanspaces.com/disney-pins/lg/77951_Ap3e.jpg",
+    "relationship": "Direct location match",
+    "sourceSha256": "fd15c5b966803947df997a78394765467246f5f62dccf84a7b3c3af515ffff76",
+    "sourceSize": [
+      390,
+      325
+    ],
+    "auditedThumbnailSize": [
+      300,
+      250
+    ],
+    "sourceCrop": [
+      11,
+      103,
+      376,
+      302
+    ],
+    "artworkSha256": "a0646bcf1897342a124220349bfca68e1d6b2deb5a71f7e58b09ec59acfa5c16",
+    "artworkSize": [
+      512,
+      512
+    ],
+    "mask": "manual trace",
+    "origin": "same verified Pin & Pop reference photograph, higher resolution",
+    "nativePixelLimit": 199
+  },
+  "castle-pin": {
+    "name": "Soft Enamel Le Château de la Belle au Bois Dormant — Disneyland Paris Version",
+    "series": "Disneyland Paris · Open Edition",
+    "sourceURL": "https://pinandpop.com/pins/75100/disneyland-paris-pink-sleeping-beautys-castle-disneyland-paris",
+    "imageURL": "https://home-underground.nyc3.cdn.digitaloceanspaces.com/disney-pins/lg/75100_H3Ri.jpg",
+    "relationship": "Direct attraction match",
+    "sourceSha256": "4d0509a7d5fd764ddcabcdd445cf5bed968b722805ce3fc3bf2f4fc7d60a4fe9",
+    "sourceSize": [
+      706,
+      1000
+    ],
+    "auditedThumbnailSize": [
+      177,
+      250
+    ],
+    "sourceCrop": [
+      80,
+      39,
+      646,
+      923
+    ],
+    "artworkSha256": "cdfcb61e7c610e03e32e42e90427b29204b288a687164751c78464f2d8b8b0ad",
+    "artworkSize": [
+      512,
+      512
+    ],
+    "mask": "manual trace",
+    "origin": "same verified Pin & Pop reference photograph, higher resolution",
+    "nativePixelLimit": 566
+  },
+  "gifts-pin": {
+    "name": "Pooh and Piglet with castle present Jumbo",
+    "series": "Christmas 2019 · Disneyland Paris",
+    "sourceURL": "https://pinandpop.com/pins/72530/christmas-2019-pooh-and-piglet-with-castle-present-jumbo",
+    "imageURL": "https://home-underground.nyc3.cdn.digitaloceanspaces.com/disney-pins/lg/72530_FRjZ.jpg",
+    "relationship": "Castle/present theme; seasonal",
+    "sourceSha256": "acb1f56a6ae7a098529ae47ff9c296ade2500f04a9ac15020d2f9da78aff0a64",
+    "sourceSize": [
+      971,
+      1000
+    ],
+    "auditedThumbnailSize": [
+      243,
+      250
+    ],
+    "sourceCrop": [
+      234,
+      253,
+      731,
+      759
+    ],
+    "artworkSha256": "337e4138e5a8dc95f9c616cfa90fc4a2b029cf64bb775a0badddc031f0698b9a",
+    "artworkSize": [
+      512,
+      512
+    ],
+    "mask": "manual trace",
+    "origin": "same verified Pin & Pop reference photograph, higher resolution",
+    "nativePixelLimit": 497
+  },
+  "mouse-icon-pin": {
+    "name": "DLP Mickey Mouse Icon Spinner",
+    "series": "Disneyland Paris · Open Edition",
+    "sourceURL": "https://pinandpop.com/pins/8506/dlp-mickey-mouse-icon-spinner",
+    "imageURL": "https://home-underground.nyc3.cdn.digitaloceanspaces.com/disney-pins/sm/11552_pinail.jpg",
+    "relationship": "Mickey icon",
+    "sourceSha256": "787e01c09a188d1d4f098626a5d278ff3dd8cbb81b8a863a70a38b4f8b06cc0b",
+    "sourceSize": [
+      244,
+      250
+    ],
+    "auditedThumbnailSize": [
+      244,
+      250
+    ],
+    "sourceCrop": [
+      5,
+      5,
+      237,
+      244
+    ],
+    "artworkSha256": "e98d313b42e1e917e394d246a12466f661b97cb27ef8c300c0f0e76144f751a8",
+    "artworkSize": [
+      512,
+      512
+    ],
+    "mask": "manual trace",
+    "origin": "same audited Pin & Pop reference photograph",
+    "nativePixelLimit": 232
+  },
+  "fireworks-pin": {
+    "name": "Mickey Mouse",
+    "series": "Illuminations · Disneyland Paris 2017",
+    "sourceURL": "https://pinandpop.com/pins/7376/illuminations-mickey-mouse",
+    "imageURL": "https://home-underground.nyc3.cdn.digitaloceanspaces.com/disney-pins/lg/78640_iWdq.jpg",
+    "relationship": "Real Paris nighttime show",
+    "sourceSha256": "52178ecebeee9fcc5d63dd4d55a0fe85cd62184c42fef63213e9fe4a8c0f7e8f",
+    "sourceSize": [
+      1000,
+      1000
+    ],
+    "auditedThumbnailSize": [
+      250,
+      250
+    ],
+    "sourceCrop": [
+      228,
+      272,
+      748,
+      688
+    ],
+    "artworkSha256": "ee33410c704f3e92ab0c0665054d905b4d9003481ce5e5809410874e8a9a378d",
+    "artworkSize": [
+      512,
+      512
+    ],
+    "mask": "manual trace",
+    "origin": "same verified Pin & Pop reference photograph, higher resolution",
+    "nativePixelLimit": 416
+  },
+  "halloween-pin": {
+    "name": "Pumpkin Castle ONLY",
+    "series": "Halloween 2021 · DLP Halloween Booster Set",
+    "sourceURL": "https://pinandpop.com/pins/49407/halloween-2021-dlp-halloween-booster-set-pumpkin-castle-only",
+    "imageURL": "https://home-underground.nyc3.cdn.digitaloceanspaces.com/disney-pins/lg/49407_wlZp.jpg",
+    "relationship": "Direct Halloween castle match",
+    "sourceSha256": "eab810247a49043673cfb48c723f4af45f857449c8f0c86c8743d9dc3160e244",
+    "sourceSize": [
+      841,
+      1000
+    ],
+    "auditedThumbnailSize": [
+      210,
+      250
+    ],
+    "sourceCrop": [
+      56,
+      33,
+      789,
+      975
+    ],
+    "artworkSha256": "a45c5359b61f427e5e915764ff75e2a4e8ffd2e19043d99065e0b64a55c74f58",
+    "artworkSize": [
+      512,
+      512
+    ],
+    "mask": "manual trace",
+    "origin": "same verified Pin & Pop reference photograph, higher resolution",
+    "nativePixelLimit": 733
+  },
+  "fireworks-treasure-pin": {
+    "name": "Mickey Mouse with Skeleton Ghost",
+    "series": "Pirates of the Caribbean - Legend of the Golden Pins · Disneyland Paris",
+    "sourceURL": "https://pinandpop.com/pins/9158/pirates-of-the-caribbean-legend-of-the-golden-pins-mickey-mouse-with-skeleton-ghost",
+    "imageURL": "https://home-underground.nyc3.cdn.digitaloceanspaces.com/disney-pins/sm/31100_pinail.jpg",
+    "relationship": "Thematic treasure; retired reward",
+    "sourceSha256": "d2c6c5616a3626c7b2aaefe613b48b592f656cc1e09f11d4c66ebcc0c93f2ff9",
+    "sourceSize": [
+      259,
+      250
+    ],
+    "auditedThumbnailSize": [
+      259,
+      250
+    ],
+    "sourceCrop": [
+      24,
+      7,
+      239,
+      243
+    ],
+    "artworkSha256": "c20e83048b8d0a9344a7f5ab9a021e93c879b459a800762042753c23639b55c9",
+    "artworkSize": [
+      512,
+      512
+    ],
+    "mask": "manual trace",
+    "origin": "same audited Pin & Pop reference photograph",
+    "nativePixelLimit": 215
+  },
+  "castle-fireworks-game-pin": {
+    "name": "Mickey and Minnie with Castle and Fireworks",
+    "series": "Happily Ever After Fireworks Show · Disney Parks 2024",
+    "sourceURL": "https://pinandpop.com/pins/77740/happily-ever-after-fireworks-show-mickey-and-minnie",
+    "imageURL": "https://home-underground.nyc3.cdn.digitaloceanspaces.com/disney-pins/sm/77740_x0Za_pinail.jpg",
+    "relationship": "Thematic first-show reward",
+    "sourceSha256": "4b1a1cf9950c0234942dfe572bb82f9222547b45a284b438d7e8c63594d15b86",
+    "sourceSize": [
+      227,
+      250
+    ],
+    "auditedThumbnailSize": [
+      227,
+      250
+    ],
+    "sourceCrop": [
+      10,
+      6,
+      217,
+      230
+    ],
+    "artworkSha256": "34d989e0b1adfe7d5464a6ee5eb4f006d8c4e1dad4f5b43bbbaf9014b423b2cc",
+    "artworkSize": [
+      512,
+      512
+    ],
+    "mask": "manual trace",
+    "origin": "same audited Pin & Pop reference photograph",
+    "nativePixelLimit": 207
+  },
+  "character-master-pin": {
+    "name": "Mickey Mouse Family (Fab 5)",
+    "series": "Mickey & Friends · Disneyland Paris 2006",
+    "sourceURL": "https://pinandpop.com/pins/62120/mickey-mouse-family-fab-5",
+    "imageURL": "https://home-underground.nyc3.cdn.digitaloceanspaces.com/disney-pins/lg/95421_YDP1.jpg",
+    "relationship": "Theme match for meeting characters",
+    "sourceSha256": "851398e5976783dad204b117be39efdafe726d45429da5edac6aee5701dd94a6",
+    "sourceSize": [
+      1000,
+      788
+    ],
+    "auditedThumbnailSize": [
+      317,
+      250
+    ],
+    "sourceCrop": [
+      31,
+      63,
+      906,
+      675
+    ],
+    "artworkSha256": "bfabe7ac480b1f3d8e4ebd27a830af1a5bd6d2b7d7852a474e03fd3d4fc3d617",
+    "artworkSize": [
+      512,
+      512
+    ],
+    "mask": "manual trace",
+    "origin": "same verified Pin & Pop reference photograph, higher resolution",
+    "nativePixelLimit": 612
+  },
+  "fireworks-bronze-medal": {
+    "name": "Fireworks Remixed Bronze Pin",
+    "series": "Original VMK · 2007",
+    "sourceURL": "https://www.disneysonlineworlds.com/Fireworks_Remixed_Bronze_Pin",
+    "imageURL": null,
+    "relationship": "Direct original VMK tier",
+    "sourceSha256": "432febd34066e8682cb7da50f81cc342b9be806a1cb51f9defc9bba7e46bc382",
+    "sourceSize": [
+      108,
+      131
+    ],
+    "auditedThumbnailSize": [
+      108,
+      131
+    ],
+    "sourceCrop": [
+      26,
+      33,
+      82,
+      94
+    ],
+    "artworkSha256": "6eb706a983c2b757591fc510aed9c642e6e5d95e8d2616d5f5f3e94c4f1c94e8",
+    "artworkSize": [
+      512,
+      512
+    ],
+    "mask": "manual trace",
+    "origin": "exact saved review PDF, archive unavailable",
+    "nativePixelLimit": 56
+  },
+  "fireworks-silver-medal": {
+    "name": "Fireworks Remixed Silver Pin",
+    "series": "Original VMK · 2007",
+    "sourceURL": "https://www.disneysonlineworlds.com/Fireworks_Remixed_Silver_Pin",
+    "imageURL": null,
+    "relationship": "Direct original VMK tier",
+    "sourceSha256": "8375ca3276850df828f615b0d0fc4f97d0eb3ac1b49fbb3f797f5a78ac8e08ce",
+    "sourceSize": [
+      110,
+      133
+    ],
+    "auditedThumbnailSize": [
+      110,
+      133
+    ],
+    "sourceCrop": [
+      28,
+      34,
+      83,
+      96
+    ],
+    "artworkSha256": "f6ff8e335879a8bb6b8df28ec511e18bd4a07a190e16dcf4703659a9c8061073",
+    "artworkSize": [
+      512,
+      512
+    ],
+    "mask": "manual trace",
+    "origin": "exact saved review PDF, archive unavailable",
+    "nativePixelLimit": 55
+  },
+  "fireworks-gold-medal": {
+    "name": "Fireworks Remixed Gold Pin",
+    "series": "Original VMK · 2007",
+    "sourceURL": "https://www.disneysonlineworlds.com/Fireworks_Remixed_Gold_Pin",
+    "imageURL": null,
+    "relationship": "Direct original VMK tier",
+    "sourceSha256": "f980f199917b3012c193f30c69e3a1f7585e22a22ad0015a1f90da8a4a92495d",
+    "sourceSize": [
+      107,
+      132
+    ],
+    "auditedThumbnailSize": [
+      107,
+      132
+    ],
+    "sourceCrop": [
+      26,
+      34,
+      82,
+      96
+    ],
+    "artworkSha256": "e9a9d5ee3cafbbdb9070ea6681f22404b8aff84d2eacd16653dc36216e2adefd",
+    "artworkSize": [
+      512,
+      512
+    ],
+    "mask": "manual trace",
+    "origin": "exact saved review PDF, archive unavailable",
+    "nativePixelLimit": 56
+  },
+  "fireworks-champion-pin": {
+    "name": "Fireworks Magic",
+    "series": "Original VMK · Castle Fireworks",
+    "sourceURL": "https://www.disneysonlineworlds.com/Fireworks_magic",
+    "imageURL": null,
+    "relationship": "High achievement equivalent; decorative, no magic effect in VK",
+    "sourceSha256": "4fb7ab92ff628df0b2d19e0732daa2875ee9570f847ca19403f2e86eadaccfc8",
+    "sourceSize": [
+      107,
+      132
+    ],
+    "auditedThumbnailSize": [
+      107,
+      132
+    ],
+    "sourceCrop": [
+      21,
+      23,
+      86,
+      108
+    ],
+    "artworkSha256": "706beb71d63e5c7b89320733ff60912cc0e9bdbbd4ce1c625443cd87e243f237",
+    "artworkSize": [
+      512,
+      512
+    ],
+    "mask": "manual trace",
+    "origin": "exact saved review PDF, archive unavailable",
+    "nativePixelLimit": 65
+  },
+  "esmeralda-pin": {
+    "name": "NPC – Esmeralda the Fortuneteller",
+    "series": "Original VMK NPC pin",
+    "sourceURL": "https://www.vmklegacy.com/kb/items/932a48ca29",
+    "imageURL": null,
+    "relationship": "Exact VMK NPC reward",
+    "sourceSha256": "56ee3e1789aa350d60795749120d23b2849bddecf762fa36a5c9f9c287436071",
+    "sourceSize": [
+      64,
+      75
+    ],
+    "auditedThumbnailSize": [
+      64,
+      75
+    ],
+    "sourceCrop": [
+      0,
+      0,
+      64,
+      75
+    ],
+    "artworkSha256": "9af06c2dc30694c4c81f8a7a8587b230aa12c7236d7119aa6f2b3cdc420788be",
+    "artworkSize": [
+      512,
+      512
+    ],
+    "mask": "recovered audit alpha",
+    "origin": "exact saved review PDF, archive unavailable",
+    "nativePixelLimit": 64
+  }
+}

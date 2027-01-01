@@ -37,8 +37,9 @@ holes={
 LARGE={'castle-pin','disneyland-hotel-pin','gifts-pin','fireworks-pin','halloween-pin','character-master-pin'}
 VMK={'fireworks-bronze-medal','fireworks-silver-medal','fireworks-gold-medal','fireworks-champion-pin','esmeralda-pin'}
 refs={r[0]:r[1:] for r in json.loads((source/'replacements.json').read_text())};assert set(paths)==set(refs)
-urls=json.loads((source/'source-images.json').read_text());out.mkdir(parents=True,exist_ok=True);prov={}
+urls=json.loads((source/'source-images.json').read_text());out.mkdir(parents=True,exist_ok=True);only=set(sys.argv[3:]);prov=json.loads((out/'provenance.json').read_text()) if only and (out/'provenance.json').exists() else {}
 for id,points in paths.items():
+ if only and id not in only:continue
  thumbnail=source/f'real-{id}.jpg';base=Image.open(thumbnail);bw,bh=base.size;p=source/f'large-{id}.jpg' if id in LARGE else thumbnail;raw=p.read_bytes();img=Image.open(p).convert('RGBA');w,h=img.size;orig=img.getchannel('A')
  if id in LARGE:
   assert abs(w/h-bw/bh)<.015
@@ -60,6 +61,17 @@ for id,points in paths.items():
     for yy,xx in ((y-1,x),(y+1,x),(y,x-1),(y,x+1)):
      if 0<=yy<h and 0<=xx<w and paper[yy,xx] and not visited[yy,xx]:visited[yy,xx]=True;q.append((yy,xx))
    matte=np.asarray(mask).copy();matte[visited]=0;mask=Image.fromarray(matte)
+  if id=='gifts-pin':
+   # The approved Pooh/Piglet pin is photographed in its presentation box.
+   # Isolate the true metal shape, not its adjacent black felt backing. Any
+   # black felt connected to the outside of the traced mask can be removed;
+   # preserve dark enamel inside its painted metal border.
+   a=np.asarray(img.convert('RGB')).astype(np.int16);dark=a.max(axis=2)<56;matte=np.asarray(mask).copy();visited=dark&(matte<5);q=deque(map(tuple,np.argwhere(visited)))
+   while q:
+    y,x=q.popleft()
+    for yy,xx in ((y-1,x),(y+1,x),(y,x-1),(y,x+1)):
+     if 0<=yy<h and 0<=xx<w and dark[yy,xx] and not visited[yy,xx]:visited[yy,xx]=True;q.append((yy,xx))
+   matte[visited]=0;mask=Image.fromarray(matte)
   mask=mask.point(lambda x:0 if x<8 else x);img.putalpha(ImageChops.multiply(mask,orig))
  box=img.getchannel('A').getbbox();assert box;img=img.crop(box);a=img.getchannel('A');rgb=ImageEnhance.Contrast(img.convert('RGB')).enhance(1.025);rgb=rgb.filter(ImageFilter.UnsharpMask(radius=.65,percent=50,threshold=4));rgb.putalpha(a)
  factor=min(462/rgb.width,462/rgb.height);rgb=rgb.resize((round(rgb.width*factor),round(rgb.height*factor)),Image.Resampling.LANCZOS);final=Image.new('RGBA',(512,512));final.alpha_composite(rgb,((512-rgb.width)//2,(512-rgb.height)//2));dest=out/f'{id}.webp';final.save(dest,format='WEBP',quality=95,alpha_quality=100,method=4)

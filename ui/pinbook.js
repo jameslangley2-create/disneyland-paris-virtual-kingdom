@@ -1,7 +1,7 @@
 // The Pinbook is an inventory presentation only. Authoritative ownership,
 // lanyard and favourite persistence are provided by the live game controller.
-import {pinGuideEntries,AVAILABILITY} from '../models/pins/guide.js?v=hidden-mickey-2019-v1';
-import {pinArtwork} from '../models/pins/catalogue.js?v=hidden-mickey-2019-v1';
+import {pinGuideEntries,AVAILABILITY} from '../models/pins/guide.js?v=authentic-review1';
+import {pinArtwork} from '../models/pins/catalogue.js?v=authentic-review1';
 const categories=[
  ['main','Main Street U.S.A.','M18 84V38L50 14l32 24v46M12 84h76M28 84V50h12v34m20 0V50h12v34M50 14V4M42 26h16'],
  ['attractions','Attractions','M7 86 39 24l15 29 15-19 24 52ZM28 45l11-21 10 20M66 45l3-11 7 11'],
@@ -43,7 +43,7 @@ export function pinbookModel(entries,ownedIds,{category='main',filter='all',quer
  const globalSeries=new Map();
  for(const e of all){const s=globalSeries.get(e.series)||{total:0,owned:0};s.total++;s.owned+=Number(owned.has(e.id));globalSeries.set(e.series,s);}
  const current=groups.find(c=>c.id===category)||groups[0]||{id:category,pins:[],owned:0,total:0},terms=String(query).toLocaleLowerCase('en-GB').trim().split(/\s+/).filter(Boolean);
- const filtered=current.pins.filter(e=>(filter==='owned'?owned.has(e.id):filter==='missing'?!owned.has(e.id):true)&&terms.every(t=>[e.name,e.id,e.series,e.rarity,e.places?.join(' '),e.description].join(' ').toLocaleLowerCase('en-GB').includes(t)));
+ const filtered=current.pins.filter(e=>(filter==='owned'?owned.has(e.id):filter==='missing'?!owned.has(e.id):true)&&terms.every(t=>[e.name,e.id,e.series,e.rarity,e.artReference?.name,e.artReference?.series,e.places?.join(' '),e.description].join(' ').toLocaleLowerCase('en-GB').includes(t)));
  const size=Math.max(1,Math.min(20,Math.floor(Number(pageSize))||PINBOOK_PAGE_SIZE)),pageCount=Math.max(1,Math.ceil(filtered.length/size)),safePage=Math.max(0,Math.min(pageCount-1,Math.floor(Number(page))||0)),visible=filtered.slice(safePage*size,(safePage+1)*size),sections=[];
  for(const e of visible){let s=sections.find(v=>v.name===e.series);if(!s){const members=current.pins.filter(p=>p.series===e.series);s={name:e.series,items:[],owned:count(members),total:members.length,global:globalSeries.get(e.series)};sections.push(s);}s.items.push(e);}
  return {all,owned,groups,current,globalSeries,total:all.length,collected:owned.size,filtered,visible,sections,page:safePage,pageCount,size};
@@ -161,6 +161,8 @@ export function createPinbook({host,getState,getFavorites=()=>[],onToggleFavorit
    if(chosen.places.length)detailRow(dl,'Found at',chosen.places.join(' · '));
    if(chosen.prices.length)detailRow(dl,'Price',chosen.prices.map(p=>p.toLocaleString('en-GB')).join(' / ')+' Park Coins');
    if(chosen.release)detailRow(dl,'Release',chosen.release);
+   if(chosen.artReference){detailRow(dl,'Reference pin',chosen.artReference.name);detailRow(dl,'Original series',chosen.artReference.series);detailRow(dl,'Artwork context',chosen.artReference.relationship);}
+
    detail.append(dl,node('p','pb-hint',describeAvailability(chosen)));
    if(chosen.treasureEligible&&chosen.availability!=='reward')detail.append(node('p','pb-treasure','May also appear in an eligible Rare Pirates Treasure chest.'));
    const actions=node('div','pb-detail-actions');
