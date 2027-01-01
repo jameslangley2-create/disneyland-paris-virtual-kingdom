@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {RAILROAD_STATIONS,RAILROAD_ROUTES,railroadStation,railroadRoute,railroadDestinations,nearRailroadStation,railroadPavilionBlocks} from '../models/railroad/routes.js';
+import {RAILROAD_STATIONS,RAILROAD_ROUTES,railroadStation,railroadRoute,railroadDestinations,nearRailroadStation,railroadPavilionBlocks,railroadCameraRadius} from '../models/railroad/routes.js';
 import {createRailroadJourney,railroadTravelFrame} from '../models/railroad/journey.js';
 import {stationBlocks,stationPlazaBlocks} from '../models/fantasia-gardens/layout.js';
 import {townSquareBlocks} from '../models/town-square/layout.js';
@@ -8,10 +8,17 @@ import {smallWorldContains,smallWorldObstacleBlocks} from '../models/small-world
 import {importsExteriorBoxes} from '../models/small-world-imports/layout.js';
 import {boxBlocks} from '../park-collision.js';
 import {socialZone} from '../online/social-presence.js';
+import {arrivalCameraRadius} from '../models/admission/arrival-camera.js';
+import {fantasylandCameraRadius} from '../models/fantasyland/layout.js';
+import {HIDDEN_MICKEY_TARGETS} from '../models/hidden-mickey/targets.js';
 const main=railroadStation('main-street'),rear=railroadStation('fantasyland');
 assert.equal(RAILROAD_STATIONS.length,4);assert.equal(RAILROAD_ROUTES.length,2);assert(railroadRoute(main.id,rear.id)&&railroadRoute(rear.id,main.id));assert(!railroadRoute(main.id,'frontierland'));assert(!railroadDestinations(main.id).find(s=>s.id==='discoveryland').available);
 for(const p of [main.board,main.arrival]){assert(!stationBlocks(p.x,p.z)&&!stationPlazaBlocks(p.x,p.z)&&!townSquareBlocks(p.x,p.z)&&!townSquareStreetscapeBlocks(p.x,p.z));assert.equal(socialZone(p,true),'park');assert.equal(nearRailroadStation(p,main.zone,true).id,main.id);assert(!nearRailroadStation(p,main.zone,false));}
 for(const p of [rear.board,rear.arrival]){assert(smallWorldContains(p.x,p.z)&&!smallWorldObstacleBlocks(p.x,p.z)&&!railroadPavilionBlocks(p.x,p.z));assert(!importsExteriorBoxes.some(b=>boxBlocks(b,p.x,p.z)));assert.equal(socialZone(p,true),'park');assert.equal(nearRailroadStation(p,rear.zone,true).id,rear.id);}
+// Chosen nominal arrival viewpoints clear the existing station architecture
+// and the new pavilion on both sides of small joystick/orbit deviations.
+for(const d of [-.06,0,.06]){const a=1.5*Math.PI-main.arrival.yaw+d,b=1.5*Math.PI-rear.arrival.yaw+d;assert(arrivalCameraRadius(main.arrival.x,main.arrival.z,a,1.358,13)>=12.5);assert(Math.min(fantasylandCameraRadius(rear.arrival.x,rear.arrival.z,b,1.358,10),railroadCameraRadius(rear.arrival.x,rear.arrival.z,b,1.358,10))>=8);}
+for(const t of HIDDEN_MICKEY_TARGETS)assert(!railroadPavilionBlocks(t.surfaceAnchor[0],t.surfaceAnchor[2]),t.id+' must stay unobstructed');
 assert(railroadPavilionBlocks(rear.platform.x,rear.platform.z));assert(!nearRailroadStation(rear.arrival,main.zone,true));
 for(const route of RAILROAD_ROUTES){assert.equal(railroadTravelFrame(route,0).stage,'boarding');assert.equal(railroadTravelFrame(route,2).stage,'departing');assert.equal(railroadTravelFrame(route,7).stage,'tunnel');assert(railroadTravelFrame(route,route.travelSeconds).done);assert.equal(railroadTravelFrame(route,route.travelSeconds).fade,1);assert(railroadTravelFrame(route,2.3,true).done);}
 const micro=()=>new Promise(r=>setTimeout(r,0));
