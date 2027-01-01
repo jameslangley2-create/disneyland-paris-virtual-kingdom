@@ -360,3 +360,9 @@ replay directly after the result. Online rewards are validated server-side.
 The street-facing ground floor is taller relative to the authored guest avatar, while upper-floor forced perspective, building footprints, roof shapes and paths are preserved. Five Main Street shopfronts and the castle boutique use real 3D shelf merchandise and lit open-look portals to the playable rooms; Flora’s fashion display is scenic and keeps its doors closed. The product-specific displays include books, toys, candy jars, treats, fortune curios and seasonal gifts. Shop entry remains the existing E / tap interaction, not a walk through the collision boundary.
 
 Reference: [Disneyland Paris visual merchandise shop-window process](https://news.disneylandparis.com/en/a-christmas-makeover-for-the-shop-windows-on-main-street-u-s-a/?lang=en&page=).
+
+## Third-party character sources
+
+The work-in-progress concept explorer avatars on this branch start from **Theo** and **Mia** by [Charmotion](https://github.com/charmotion/free-3d-game-characters), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The original files are kept in `models/guest/concept/source/`.
+
+These models have been modified: clothing and hair were recoloured, Theo’s hood was removed, Theo’s head was scaled down and the body lengthened, and concept jacket, cargo, trainer, lanyard, pin, belt, and hair pieces were added. The current girl pass still has broken hair and clothing textures and is not a finished restyle. The live park on `main` does not use these files.

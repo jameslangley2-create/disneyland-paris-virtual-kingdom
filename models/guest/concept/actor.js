@@ -42,7 +42,9 @@ function loadContainer(scene, gender) {
 }
 
 function clipName(name) {
-  return name.match(/(Idle|Walk|Run)$/)?.[0] || name;
+  const hit = name.match(/(idle|walk|run)$/i);
+  if (!hit) return name;
+  return hit[0][0].toUpperCase() + hit[0].slice(1).toLowerCase();
 }
 
 export function attachConceptExplorer(scene, player, legacy, appearance) {
@@ -129,8 +131,8 @@ export function attachConceptExplorer(scene, player, legacy, appearance) {
       entry = container.instantiateModelsToScene((name) => "vk-concept-" + name, true, { doNotInstantiate: true });
       host = new BABYLON.TransformNode("concept-explorer", scene);
       host.parent = player;
-      // Authored at about 1.85 m. Park guests are framed at roughly 3 scene units.
-      host.scaling.setAll(1.62);
+      // Charmotion sources are 1 unit tall. Park guests are framed at roughly 3 scene units.
+      host.scaling.setAll(2.85);
       // Blender export faces +Z; the park player faces local -Z after the usual spawn turn.
       host.rotation.y = Math.PI;
       for (const node of entry.rootNodes) node.parent = host;

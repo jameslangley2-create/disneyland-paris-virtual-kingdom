@@ -1,5 +1,15 @@
 # Guest avatars
 
+## Concept explorer sources (branch work in progress)
+
+Boy and girl concept explorers on this branch start from Charmotion’s free **Theo** and **Mia** models, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), from [charmotion/free-3d-game-characters](https://github.com/charmotion/free-3d-game-characters). Credit: Theo and Mia by Charmotion.
+
+Modification note: clothing and hair textures were recoloured toward the olive explorer concept; Theo’s hood was removed; Theo’s head was scaled down and the body lengthened toward a less chibi silhouette; olive jacket, cargo, trainer, belt, lanyard, and pin pieces were added. The current girl pass still has broken hair and clothing textures. Rebuild with:
+
+```sh
+blender -b -t 2 --python-exit-code 1 -P models/guest/concept/restyle.py
+```
+
 Run the game from the repository root in a browser with WebGL enabled.
 
 ```sh
