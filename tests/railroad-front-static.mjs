@@ -11,6 +11,8 @@ import {buildHiddenMickeyMarkers,refreshHiddenMickeyMarkers,photoLineVisible,hid
 import {evaluatePhoto} from '../models/hidden-mickey/framing.js';
 import {arcadeBlocks} from '../models/main-street/arcade-layout.js';
 import {buildFantasylandRailroadStation} from '../models/railroad/stations.js';
+import {createRailroadJourney} from '../models/railroad/journey.js';
+import {railroadStation} from '../models/railroad/routes.js';
 const B=globalThis.BABYLON=createRequire(import.meta.url)(process.env.VKBABYLON||'babylonjs');
 const g={addColorStop(){}};const ctx=new Proxy({}, {get:(t,k)=>k==='measureText'?()=>({width:100}):k==='createLinearGradient'||k==='createRadialGradient'?()=>g:t[k]??(()=>{}),set:(t,k,v)=>(t[k]=v,true)});
 globalThis.OffscreenCanvas=class{constructor(w,h){this.width=w;this.height=h;}getContext(){return ctx;}};
@@ -47,5 +49,22 @@ for(const before of photos){const mark=hiddenMickeyMarkers(scene).find(m=>m.meta
 }
 assert.equal(arcadeBlocks(27.5,-23),false);assert.equal(arcadeBlocks(-27.5,-23),false);
 for(let cycle=0;cycle<2;cycle++){assert.equal(await stream.transitionTo(true,{via:'railroad'}),true);assert.deepEqual(count(),back);assert.equal(await stream.transitionTo(false,{via:'railroad'}),true);assert.deepEqual(count(),full);}
+// Combine the transport controller and actual owned-zone adapter. Cancel
+// after the destination has *already* built and the outgoing scopes are
+// disposed, before committing player coordinates; rollback must rebuild.
+const main=railroadStation('main-street'),fantasy=railroadStation('fantasyland');
+let position={...main.arrival},releaseTransfer,arrivedButNotCommitted=false,receipt=null,rideDisposed=0;
+const waitTask=()=>new Promise(resolve=>setTimeout(resolve,0));
+const j=createRailroadJourney({
+ getZone:()=>stream.loaded?'fantasyland':'main-street',canDepart:()=>true,snapshotOrigin:()=>({...position}),prepareRide:()=>({update(){},render(){},dispose(){rideDisposed++;}}),reduceMotion:()=>true,
+ activateZone:async(zone,context)=>{const ok=await stream.transitionTo(zone==='fantasyland',{via:'railroad'});if(context.reason==='arrival'&&zone==='fantasyland'&&ok){arrivedButNotCommitted=true;await new Promise(r=>releaseTransfer=r);}return ok;},
+ validateArrival:()=>true,placeArrival:station=>{position={...station.arrival};},restoreOrigin:(snapshot,zone)=>{position=zone==='main-street'?{...snapshot}:{...fantasy.arrival};},
+ onFinish:r=>{receipt=r;}
+});
+assert(await j.start(main.id,fantasy.id));for(let i=0;i<30;i++)j.tick(.1);
+for(let i=0;i<100&&!arrivedButNotCommitted;i++)await waitTask();assert(arrivedButNotCommitted&&stream.loaded&&owned.needsRestore());assert.equal(j.state.phase,'loading');assert.deepEqual(position,main.arrival);
+assert(j.cancel());releaseTransfer();for(let i=0;i<100&&j.active;i++)await waitTask();
+assert.equal(j.active,false);assert.equal(receipt.status,'cancelled');assert.equal(rideDisposed,1);assert(!stream.loaded&&!owned.needsRestore());assert.deepEqual(position,main.arrival);assert.deepEqual(count(),full);
+console.log('PASS transport cancellation after actual rear activation/static release rebuilds original front before restoring unchanged position');
 console.log('PASS actual three front static factories, exact resources over three return cycles, injected front rebuild failure retains rear, independent material/texture and both arcade Hidden Mickey sightlines preserved',JSON.stringify({full,rear:back,metrics,photos}));
 scene.dispose();eng.dispose();
