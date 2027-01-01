@@ -18,6 +18,16 @@ for(const name of ["head","torso","arm","sleeve","leg"]){
 
 const clamp=x=>Math.max(0,Math.min(1,x));
 const g=(x,y,w,h)=>Math.exp(-((x/w)**2+(y/h)**2));
+// Close-cropped temple and nape pigment on the actual sculpted scalp. A
+// smooth transition into the longer baked crown avoids a hard cap edge or
+// extra clipping meshes. The original skin and selected hair RGB remain.
+export function taperFadeCoverage(x,y,z){
+  const a=Math.abs(Math.atan2(x,z)),side=clamp((a-.78)/.48),gate=side*side*(3-2*side);
+  const front=Math.max(0,Math.cos(a)),rear=Math.max(0,-Math.cos(a));
+  const lower=-.104-.125*rear+.055*front,upper=.049-.095*rear+.224*front**.75;
+  const t=clamp((y-lower)/Math.max(.052,upper-lower)),f=t*t*(3-2*t);
+  return Math.min(.94,gate*f*.94);
+}
 const mouthLine=x=>{
   const t=Math.min(1,Math.abs(x)/.129);
   return -.18+.024*t*t+.002*Math.sin(5*t)**2-.009*x/.129*t;
@@ -351,6 +361,14 @@ export function createFace(api){
       colours[j]=tone*(1+.018*blush-.004*pigment-.009*coolUnderEye)*(1-fuzz)+hairTone[0]*fuzz;
       colours[j+1]=tone*(1-.021*blush-.018*socket-.123*pigment-.013*coolUnderEye)*(1-fuzz)+hairTone[1]*fuzz;
       colours[j+2]=tone*(1-.004*blush+.014*coolUnderEye-.013*socket-.097*pigment)*(1-fuzz)+hairTone[2]*fuzz;
+      // Blend a neutral very-short stubble layer with the chosen hair
+      // pigment only on the temple/back, never the forehead or eyes.
+      // Vertex colour lives on the same rigged skin, including hats and
+      // all face presets, and is removed when a different hairstyle is set.
+      if(a.hairStyle==="taper fade"){
+        const fade=taperFadeCoverage(x,y,z)*(.97+.03*Math.sin(i*79.13));
+        for(let c=0;c<3;c++)colours[j+c]=colours[j+c]*(1-fade)+hairTone[c]*fade;
+      }
       colours[j+3]=1;
     }
     head.updateVerticesData(C,colours);
@@ -370,7 +388,7 @@ export function createFace(api){
     hair.diffuseColor.scaleInPlace(.94+.065*hairLow);hair.emissiveColor=hair.diffuseColor.scale(.115+.035*hairLow);
     const key=[a.face,a.gender,a.nose].join("/");
     if(last!==key){sculpt(a);last=key;}
-    const tone=[a.beard,a.hair,a.skin,a.gender,key].join("/");
+    const tone=[a.beard,a.hair,a.skin,a.hairStyle,a.gender,key].join("/");
     if(lastTone!==tone){paint(a,tint);lastTone=tone;}
     eyes.apply(a,depth,key);groom(a,key);
   }
@@ -446,7 +464,7 @@ export function varsityDetail({loft,ball,surface,torsoRig,elbowPivots,frontAt,sh
   loft("collar-lining",[[2.304,.155,.135,0,0],[2.33,.149,.129,0,0],[2.338,.098,.082,0,0]],
     coatEdge,torsoRig,null,32,8);
   for(const h of [1.254,1.291]){
-    loft("waist-trim",[[h,.356,.223,0,0],[h+.012,.356,.223,0,0]],shirt,torsoRig,null,30,2);
+    loft("waist-trim",[[h,.369,.235,0,0],[h+.012,.369,.235,0,0]],shirt,torsoRig,null,30,2);
   }
   for(const [i,elbow] of elbowPivots.entries()){
     const side=i?1:-1;

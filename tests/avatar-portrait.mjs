@@ -49,6 +49,21 @@ for(const compact of [false,true]){
   assert.equal(seen.size,6,gender+' all six actual sculpts distinct');
  }
  p.apply(base);assert.equal(hashPositions(head),initial,'switching presets must be deterministic');
+ // Taper-fade pigment is applied only to the existing scalp. It must
+ // never stain the forehead/face, survive hat changes, or contaminate a
+ // different saved hairstyle. Repeat for all eight complexion swatches.
+ for(const skin of skins){
+  const a={...base,skin,hair:'#a3a9b4'};p.apply(a);const old=new Float32Array(head.getVerticesData(B.VertexBuffer.ColorKind));
+  p.apply({...a,hairStyle:'taper fade'});const fade=new Float32Array(head.getVerticesData(B.VertexBuffer.ColorKind));
+  const v=head.getVerticesData(P);let changed=0,front=0;
+  for(let i=0;i<v.length;i+=3){const j=i/3*4,amount=studio.taperFadeCoverage(v[i],v[i+1],v[i+2]);const diff=Math.abs(fade[j]-old[j])+Math.abs(fade[j+1]-old[j+1])+Math.abs(fade[j+2]-old[j+2]);
+   if(amount<1e-8){assert(diff<1e-7,'clean face stays exact');if(v[i+2]>.25)front++;}else if(amount>.35&&diff>.025)changed++;
+   assert(fade.slice(j,j+4).every(Number.isFinite));}
+  assert(changed>45&&front>50,'real scalp pigment follows side/nape');
+  p.apply({...a,hairStyle:'taper fade',hat:'pirate treasure hat'});assert.deepEqual(new Float32Array(head.getVerticesData(B.VertexBuffer.ColorKind)),fade,'hat switch cannot repaint scalp');
+  p.apply(a);assert.deepEqual(new Float32Array(head.getVerticesData(B.VertexBuffer.ColorKind)),old,'other hair restores base skin exactly');
+ }
+ p.apply(base);
  // Warm all lazy portrait styles, then ensure repeating selections reuse
  // mesh/material buffers rather than appending duplicates.
  for(const hairStyle of Object.keys(p.groups))p.apply({...base,hairStyle});
