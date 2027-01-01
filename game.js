@@ -1,4 +1,5 @@
 import {createShopGreeting} from "./ui/shop-greeting.js?v=1";
+import {createArrivalCinematic} from "./ui/cinematic/arrival.js?v=shuttle1";
 import {fullscreenOnEntry} from "./ui/portal/fullscreen.js";
 import {disneyVillageOpen,buildVillageClosure} from "./models/disney-village/closure.js?v=arrival-hotel-0051";
 import {entryStage,showEntryLoading,hideEntryLoading} from "./ui/portal/entry-loading.js?v=entry-click1";
@@ -265,6 +266,10 @@ function openGameSettings(){if(railroadUI?.isOpen||railroadJourney?.active)retur
 document.getElementById("open-settings").addEventListener("click",openGameSettings);
 document.getElementById("close-settings").addEventListener("click",()=>settings.close());
 document.getElementById("reset-settings").addEventListener("click",()=>fillSettings(defaults));
+document.getElementById("replay-arrival-cinematic")?.addEventListener("click",()=>{
+  settings.close();
+  if(worldEntered)arrivalCinematic?.replay();
+});
 document.getElementById("save-settings").addEventListener("click",()=>{
   for(const key of Object.keys(defaults)){
     if(key==="shadows"&&safeGraphics())continue;
@@ -468,6 +473,7 @@ function enterWorld(){
   el("touch-controls").classList.remove("hidden");
   canvas.focus({preventScroll:true});
   updateEntranceMusic(.05);
+  arrivalCinematic?.maybeStart();
 }
 let previewMotion=null;
 function setTurn(on){
@@ -1399,6 +1405,10 @@ try{world=await makeScene();}catch(error){sceneRecoveryError=error;console.error
 
 
 applySettings();
+let arrivalCinematic=null;
+try{arrivalCinematic=createArrivalCinematic({world,canvas,prefs,getUserId:()=>onlineUserId,studio:studioRequested,volume:()=>Number(prefs.musicVolume)/100});}
+catch(error){console.warn("Arrival cinematic unavailable",error);}
+if(arrivalCinematic&&new URLSearchParams(location.search).get("cinematic")==="1")window.__arrivalCinematic=arrivalCinematic;
 let previewEngine=null,previewScene=null,previewParts=null,lanyardEditor=null;
 function applyAvatarAppearance(){
   world.avatarParts.apply(state.avatar);
@@ -3450,7 +3460,7 @@ function syncDistrictTransition(){
  }
  return false;
 }
-const worldControlsAvailable=(ignoreRailroad=false)=>(ignoreRailroad||(!railroadJourney?.active&&!railroadUI?.isOpen))&&!hiddenMickey?.isOpen&&!fantasylandStreaming?.busy&&!caseysChallengeActive()&&!caseysEatQueued&&!caseysEating&&!caseysFoodPending&&!admissionScan&&!jungleUI?.isOpen()&&!piratesUI?.isOpen&&!fireworksUI?.isOpen()&&!snowWhiteSession&&!smallWorldSession&&!interaction&&!meetGreets?.active&&!previewEngine&&!settings.open&&!socialUI?.isOpen()&&!socialUI?.isTyping()&&!characterProfile?.isOpen()&&
+const worldControlsAvailable=(ignoreRailroad=false)=>(ignoreRailroad||(!railroadJourney?.active&&!railroadUI?.isOpen))&&!arrivalCinematic?.active&&!hiddenMickey?.isOpen&&!fantasylandStreaming?.busy&&!caseysChallengeActive()&&!caseysEatQueued&&!caseysEating&&!caseysFoodPending&&!admissionScan&&!jungleUI?.isOpen()&&!piratesUI?.isOpen&&!fireworksUI?.isOpen()&&!snowWhiteSession&&!smallWorldSession&&!interaction&&!meetGreets?.active&&!previewEngine&&!settings.open&&!socialUI?.isOpen()&&!socialUI?.isTyping()&&!characterProfile?.isOpen()&&
   el("splash-screen").classList.contains("splash-dismissed")&&
   creator.classList.contains("hidden")&&ui.panel.classList.contains("hidden");
 // Railroad transport is a scene-owning journey, not a new multiplayer room.
@@ -3816,6 +3826,8 @@ engine.runRenderLoop(()=>{
     }
   }
   if(canMove&&seated&&(inputLength>.04||jumpQueued))standUp();
+  if(arrivalCinematic?.active)arrivalCinematic.tick(dt);
+  else arrivalCinematic?.maybeStart();
   const startX=world.player.position.x,startZ=world.player.position.z;
   const oldFloor=galleryPortalReady()?castleGalleryFloorY(startX,startZ):railroadWalkingFloor(startX,startZ);
   advanceAdmissionScan(dt);
@@ -3860,6 +3872,7 @@ engine.runRenderLoop(()=>{
     }
   }
   const floor=galleryPortalReady()?castleGalleryFloorY(world.player.position.x,world.player.position.z):railroadWalkingFloor(world.player.position.x,world.player.position.z);
+  if(!arrivalCinematic?.active){
   if(floor!==oldFloor)world.player.position.y=Math.max(floor,world.player.position.y+floor-oldFloor);
   if(world.player.position.y<floor)world.player.position.y=floor;
   // Stepped surfaces maintain the avatar's ground plane. No airborne
@@ -3871,6 +3884,7 @@ engine.runRenderLoop(()=>{
     verticalVelocity+=gravity*dt;
     world.player.position.y=Math.max(floor,world.player.position.y+verticalVelocity*dt);
     if(world.player.position.y===floor)verticalVelocity=0;
+  }
   }
   const canEnter=!admissionScan&&admissionEligible()&&canMove;
   enterButton.classList.toggle("hidden",!canEnter);
@@ -3942,7 +3956,8 @@ engine.runRenderLoop(()=>{
   // Follow the translation without recalculating yaw or zoom from the
   // previous camera position. Drag and wheel input stay in control.
   const shopInside=activeShopRoom();
-  if(!interaction&&!meetGreets?.active&&shopInside){updateShopFollow(world.camera,shopInside.room,shopInside.config,p,engine.getRenderWidth()/Math.max(1,engine.getRenderHeight()));castleVistaLift=0;castleVistaActive=false;}
+  if(arrivalCinematic?.ownsCamera){castleVistaLift=0;castleVistaActive=false;}
+  else if(!interaction&&!meetGreets?.active&&shopInside){updateShopFollow(world.camera,shopInside.room,shopInside.config,p,engine.getRenderWidth()/Math.max(1,engine.getRenderHeight()));castleVistaLift=0;castleVistaActive=false;}
   else if(!interaction&&!meetGreets?.active){
     world.camera.target.set(p.x,p.y+(indoorRoom()?1.94:seated?1.22:1.5),p.z);
     // Apply the correct zone-specific camera clearance without relying on
@@ -4124,7 +4139,8 @@ engine.runRenderLoop(()=>{
   state.nearStore=nearby&&!seated&&!indoorRoom()?nearby.id:null;visitShopButton.classList.toggle("hidden",!state.nearStore);if(nearby)visitShopButton.innerHTML="VISIT "+nearby.name.toUpperCase()+" <span>✦</span>";
   const actualSpeed=caseysDoorTransfer?0:Math.hypot(p.x-startX,p.z-startZ)/Math.max(.001,dt);
   const parts=world.avatarParts;
-  if(parts.updatePose)parts.updatePose(dt,seated?0:actualSpeed,!seated&&(state.running||keys.has("shift")),p.y>floor+.04,turn,seated?.bench.height??null);
+  if(arrivalCinematic?.active)arrivalCinematic.tick(0);
+  else if(parts.updatePose)parts.updatePose(dt,seated?0:actualSpeed,!seated&&(state.running||keys.has("shift")),p.y>floor+.04,turn,seated?.bench.height??null);
   else {
     parts.phase=(parts.phase||0)+actualSpeed*dt*1.5;
     const step=Math.sin(parts.phase)*Math.min(.55,actualSpeed*.07);
