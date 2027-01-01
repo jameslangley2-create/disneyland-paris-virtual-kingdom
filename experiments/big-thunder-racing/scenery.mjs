@@ -88,7 +88,10 @@ function makeTerrain(B,scene,root,mat,compact){
 function rockStack(B,scene,root,mat,specs,compact){
  const p=[],i=[],col=[],uv=[],rand=rng(9137),n=compact?8:11;
  const shades=['#923d25','#c05e32','#dd8649','#ac4828','#e2a566','#ac552e','#ce7640','#853820'];
- for(const [x,z,y,rx,rz,height,seed] of specs){
+ for(const [x,z,y,rawRx,rawRz,height,seed] of specs){
+  // Keep the new faceted geometry out of all driving lanes even at
+  // its most eccentric ring and lateral summit drift.
+  const clear=separation(x,z)-HALF_WIDTH-.80,sc=Math.max(.06,Math.min(1,clear/(Math.max(rawRx,rawRz)*1.58))),rx=rawRx*sc,rz=rawRz*sc;
   const rings=compact?8:9,phase=seed*.78,rows=[];
   const distort=Array.from({length:n},()=>.74+rand()*.46),driftX=Math.sin(seed*1.23)*rx*.20,driftZ=Math.cos(seed*.82)*rz*.17;
   for(let k=0;k<=rings;k++){
