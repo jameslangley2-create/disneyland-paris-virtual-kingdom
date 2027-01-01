@@ -2060,7 +2060,7 @@ let magicUser=null,magicStatus=null,magicStatusLoading=false,magicStatusChecked=
 function magicCurrentUser(){return onlineMode&&!accountSuspended&&account?.session?.user?.id===onlineUserId?onlineUserId:null;}
 function resetMagicUser(user){if(magicUser===user)return;magicUser=user;magicEpoch++;magicStatus=null;magicStatusLoading=false;magicStatusChecked=false;magicLastStatusAt=-Infinity;magicCooldownAt=0;magicPollAt=0;magicPollPending=false;magicActionPending=false;magicDirector?.dispose();magicDirector=null;}
 function magicWorldSafe(casting=false){
- return !!(worldEntered&&magicCurrentUser()&&!document.hidden&&!graphicsContextLost&&!previewEngine&&!studioRequested&&!indoorRoom()&&!seated&&!interaction&&!meetGreets?.active&&!admissionScan&&!railroadJourney?.active&&!railroadUI?.isOpen&&!smallWorldSession&&!snowWhiteSession&&!jungleUI?.isOpen()&&!fireworksUI?.isOpen()&&!piratesUI?.isOpen&&!hiddenMickey?.isOpen&&!fantasylandStreaming?.busy&&!caseysChallengeActive()&&!caseysEatQueued&&!caseysEating&&!caseysFoodPending&&!settings.open&&(!casting||world.player.position.y<.15));
+ return !!(worldEntered&&magicCurrentUser()&&!document.hidden&&!graphicsContextLost&&!previewEngine&&!studioRequested&&!indoorRoom()&&!coveredCamera&&!seated&&!interaction&&!meetGreets?.active&&!admissionScan&&!railroadJourney?.active&&!railroadUI?.isOpen&&!smallWorldSession&&!snowWhiteSession&&!jungleUI?.isOpen()&&!fireworksUI?.isOpen()&&!piratesUI?.isOpen&&!hiddenMickey?.isOpen&&!fantasylandStreaming?.busy&&!caseysChallengeActive()&&!caseysEatQueued&&!caseysEating&&!caseysFoodPending&&!settings.open&&(!casting||world.player.position.y<.15));
 }
 function magicCooldownSeconds(){return Math.max(0,Math.ceil((magicCooldownAt-performance.now())/1000));}
 function applyMagicCooldown(data){if(data?.serverNow&&data?.cooldownUntil)magicCooldownAt=performance.now()+Math.max(0,Math.min(60000,Date.parse(data.cooldownUntil)-Date.parse(data.serverNow)));else if(data&&Object.hasOwn(data,"cooldownUntil"))magicCooldownAt=0;}
@@ -2094,7 +2094,7 @@ async function activateFireworksMagic(){
  const epoch=magicEpoch;magicActionPending=true;refreshMagicLanyardSection();
  try{const data=await onlineCall(()=>account.fireworksMagic.activate());if(epoch!==magicEpoch||user!==magicCurrentUser())return;applyMagicCooldown(data);
   if(data.status==="cast"){closePanel();releaseAllControls();if(magicWorldSafe())getMagicDirector().accept(data,{local:true,serverNow:data.serverNow});}
-  else if(data.status==="cooldown")showToast("Fireworks Magic recharges in "+magicCooldownSeconds()+"s.");else if(data.status==="not_available_here")showToast("Cast Fireworks Magic outdoors, outside rides and ranked games.");else showToast("Equip the earned Fireworks Magic pin in your Lanyard first.");
+  else if(data.status==="cooldown")showToast("Fireworks Magic recharges in "+magicCooldownSeconds()+"s.");else if(data.status==="not_available_here")showToast("Cast Fireworks Magic outdoors, outside rides and ranked games.");else if(data.status==="unavailable"){if(magicStatus)magicStatus={...magicStatus,enabled:false};showToast("Fireworks Magic is temporarily unavailable.");}else{if(magicStatus)magicStatus={...magicStatus,equipped:false};showToast("Equip the earned Fireworks Magic pin in your Lanyard first.");}
  }catch{if(epoch===magicEpoch)showToast("Fireworks Magic could not be cast. Please try again.");}
  finally{if(epoch===magicEpoch){magicActionPending=false;refreshMagicLanyardSection();}}
 }
@@ -2104,7 +2104,7 @@ function updateWorldMagic(){
  const t=performance.now();if(t-magicLastUIAt>250){magicLastUIAt=t;const section=ui.panelContent.querySelector("[data-magic-section]");if(section)updateMagicCooldown(section,magicLanyardView());}
  if(!safe||!magicStatus?.enabled||!multiplayer||magicPollPending||t<magicPollAt)return;const presence=multiplayer.getState();if(!["park","esplanade"].includes(presence?.zone)||!presence.peers)return;
  magicPollAt=t+1700;magicPollPending=true;const epoch=magicEpoch;
- account.fireworksMagic.nearby().then(data=>{if(epoch!==magicEpoch||user!==magicCurrentUser()||!magicWorldSafe())return;for(const ev of data.events)getMagicDirector().accept(ev,{serverNow:data.serverNow});}).catch(()=>{}).finally(()=>{if(epoch===magicEpoch)magicPollPending=false;});
+ account.fireworksMagic.nearby().then(data=>{if(epoch!==magicEpoch||user!==magicCurrentUser()||!magicWorldSafe())return;for(const ev of data.events)getMagicDirector().accept(ev,{serverNow:data.serverNow});}).catch(()=>{if(epoch===magicEpoch)magicPollAt=performance.now()+10000;}).finally(()=>{if(epoch===magicEpoch)magicPollPending=false;});
 }
 
 function atServiceHatch(p){

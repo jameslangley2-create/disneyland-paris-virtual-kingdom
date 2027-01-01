@@ -192,7 +192,7 @@ export function createAccountController({
   catch(e){error(e);return false;}
   finally{busy=false;notify();}
  }
- function rpc(name,args,extract){
+ function rpc(name,args,extract,{quiet=false}={}){
   if(!client||!session||recovery||transition||disposed)return Promise.reject(Error('account_required'));
   const c=client,owner=session.user.id,started=epoch;
   const current=()=>!disposed&&epoch===started&&session?.user?.id===owner&&!recovery;
@@ -217,7 +217,7 @@ export function createAccountController({
      if(!disposed&&!session){say(safeError(e));report(onError,safeError(e));}
      throw Error('account_deleted');
     }
-    if(current())error(e);throw Error(current()?'online_request_failed':'account_changed');
+    if(current()&&(!quiet||e?.code==='42501'&&e?.message==='Park account suspended'))error(e);throw Error(current()?'online_request_failed':'account_changed');
    }
   };
   const operation=queue.then(work);queue=operation.catch(()=>{});return operation;
