@@ -40,6 +40,30 @@ function along(track, tag) {
   return track.samples.find(s => s.tag === tag) || track.samples[0];
 }
 
+function carveCanyon(ground, track) {
+  const positions = ground.getVerticesData(BABYLON.VertexBuffer.PositionKind);
+  const indices = ground.getIndices();
+  const samples = track.samples.filter(s => s.tag === "bridge" || s.tag === "falls" || s.tag === "canyon");
+  for (let i = 0; i < positions.length; i += 3) {
+    const worldX = positions[i] + ground.position.x;
+    const worldZ = positions[i + 2] + ground.position.z;
+    let near = Infinity;
+    for (const sample of samples) {
+      const dist = Math.hypot(worldX - sample.x, worldZ - sample.z);
+      if (dist < near) near = dist;
+    }
+    if (near < 28) {
+      const t = Math.min(1, (28 - near) / 10);
+      positions[i + 1] = -5.2 * t;
+    }
+  }
+  ground.updateVerticesData(BABYLON.VertexBuffer.PositionKind, positions);
+  const normals = [];
+  BABYLON.VertexData.ComputeNormals(positions, indices, normals);
+  ground.updateVerticesData(BABYLON.VertexBuffer.NormalKind, normals);
+  ground.refreshBoundingInfo();
+}
+
 function yawOf(p) {
   return Math.atan2(p.tx, p.tz);
 }
@@ -65,8 +89,14 @@ export function buildWorld(scene, track, compact) {
   hemi.diffuse = new B.Color3(1, 0.86, 0.62);
   hemi.groundColor = new B.Color3(0.42, 0.2, 0.1);
   const sun = new B.DirectionalLight("sun", new B.Vector3(-0.35, -0.55, 0.55), scene);
-  sun.intensity = 0.85;
+  sun.intensity = 0.92;
   sun.diffuse = new B.Color3(1, 0.72, 0.42);
+  sun.shadowMinZ = 1;
+  sun.shadowMaxZ = 80;
+  const rim = new B.DirectionalLight("rim", new B.Vector3(0.55, -0.15, -0.7), scene);
+  rim.intensity = 0.38;
+  rim.diffuse = new B.Color3(1, 0.62, 0.32);
+  rim.specular = new B.Color3(1, 0.78, 0.45);
 
   paintSky(scene, track, size);
 
@@ -85,8 +115,14 @@ export function buildWorld(scene, track, compact) {
     }
   });
   const dirtTex = paint(scene, "dirt", size, (ctx, s) => {
-    ctx.fillStyle = "#c4844e";
+    ctx.fillStyle = "#b56a38";
     ctx.fillRect(0, 0, s, s);
+    for (let i = 0; i < 90; i++) {
+      ctx.fillStyle = i % 2 ? "rgba(92, 48, 24, 0.28)" : "rgba(168, 112, 58, 0.22)";
+      ctx.beginPath();
+      ctx.ellipse((i * 67) % s, (i * 39) % s, 18, 8, i, 0, Math.PI * 2);
+      ctx.fill();
+    }
     for (let i = 0; i < 700; i++) {
       ctx.fillStyle = i % 4 === 0 ? "rgba(92, 58, 28, 0.28)" : i % 4 === 1 ? "rgba(214, 164, 96, 0.28)" : "rgba(120, 78, 36, 0.16)";
       ctx.fillRect((i * 29) % s, (i * 53) % s, 5 + (i % 4), 3 + (i % 3));
@@ -107,8 +143,16 @@ export function buildWorld(scene, track, compact) {
     }
   });
   const roadTex = paint(scene, "road", size, (ctx, s) => {
-    ctx.fillStyle = "#8a4a2a";
+    ctx.fillStyle = "#7a4326";
     ctx.fillRect(0, 0, s, s);
+    ctx.strokeStyle = "rgba(42, 22, 12, 0.35)";
+    ctx.lineWidth = 7;
+    for (const x of [s * 0.28, s * 0.72]) {
+      ctx.beginPath();
+      ctx.moveTo(x, 0);
+      for (let y = 0; y < s; y += 18) ctx.lineTo(x + Math.sin(y * 0.08) * 6, y);
+      ctx.stroke();
+    }
     for (let i = 0; i < 90; i++) {
       ctx.strokeStyle = "rgba(60, 28, 14, 0.28)";
       ctx.beginPath();
@@ -190,10 +234,11 @@ export function buildWorld(scene, track, compact) {
   const reed = mat(scene, "reed", "#3f7a38");
   const scrub = mat(scene, "scrub", "#6d7a38");
 
-  const ground = B.MeshBuilder.CreateGround("ground", {width: 820, height: 820, subdivisions: 2}, scene);
+  const ground = B.MeshBuilder.CreateGround("ground", {width: 820, height: 820, subdivisions: compact ? 64 : 96, updatable: true}, scene);
   ground.material = dirt;
   ground.position.set(20, -0.08, 160);
   ground.isPickable = false;
+  carveCanyon(ground, track);
 
   ribbon(scene, track, sand, 0.02, 2.4);
   ribbon(scene, track, road, 0.06, 0);
@@ -207,12 +252,15 @@ export function buildWorld(scene, track, compact) {
   const cave = dressCave(scene, track, caveMat, wood, gold, crystal);
   const rubble = dressShortcut(scene, track, rockDark, wood);
   dressReturn(scene, track, wood, rock);
+  scatterGround(scene, track, rock, scrub, compact);
 
   const dust = makeDust(scene, compact);
+  const fallsAnim = dressFalls(scene, track, water, compact);
   const spray = makeSpray(scene, along(track, "falls"), compact);
 
   return {
-    rubble, cave, water, dust, spray, hemi, sun,
+    rubble, cave, water, dust, spray, hemi, sun, rim,
+    update(dt) { fallsAnim.update(dt); },
     setCave(inside) {
       hemi.intensity = inside ? 0.58 : 0.72;
       sun.intensity = inside ? 0.28 : 0.85;
@@ -410,19 +458,38 @@ function dressTown(scene, track, wood, plank, dark) {
 
 function mesa(scene, x, z, h, radius, _unused, seed, material) {
   const rock = material || scene.getMaterialByName("rock");
-  const layers = 6;
+  const layers = 5;
   for (let i = 0; i < layers; i++) {
     const t = i / (layers - 1);
-    const cyl = BABYLON.MeshBuilder.CreateCylinder("mesa", {
-      height: h / layers + 0.55,
-      diameterTop: radius * (1.55 - t * 0.85),
-      diameterBottom: radius * (1.85 - t * 0.7),
-      tessellation: 8
-    }, scene);
-    cyl.material = rock;
-    cyl.position.set(x + Math.sin(seed + i * 1.3) * 1.1, (h / layers) * i + h / layers / 2 - 0.2, z + Math.cos(seed * 0.7 + i) * 0.9);
-    cyl.rotation.y = seed + i * 0.35;
-    cyl.isPickable = false;
+    const chunk = BABYLON.MeshBuilder.CreatePolyhedron("mesa", {type: 1 + (i % 3), size: radius * (0.95 - t * 0.38)}, scene);
+    chunk.material = rock;
+    chunk.scaling.y = (h / layers) / Math.max(1, radius * 0.7);
+    chunk.scaling.x = 1.15 + (i % 2) * 0.12;
+    chunk.scaling.z = 0.92 + ((seed + i) % 3) * 0.08;
+    chunk.position.set(x + Math.sin(seed + i * 1.3) * 1.4, (h / layers) * i + h / layers / 2, z + Math.cos(seed * 0.7 + i) * 1.2);
+    chunk.rotation.y = seed + i * 0.55;
+    chunk.isPickable = false;
+  }
+}
+
+function scatterGround(scene, track, rock, scrub, compact) {
+  const step = compact ? 9 : 6;
+  for (let i = 0; i < track.samples.length; i += step) {
+    const p = track.samples[i];
+    if (p.cave || p.tag === "bridge" || p.tag === "falls") continue;
+    const side = i % 2 ? 1 : -1;
+    const rockMesh = BABYLON.MeshBuilder.CreatePolyhedron("ground-rock", {type: 2, size: 0.45 + (i % 3) * 0.18}, scene);
+    rockMesh.material = rock;
+    rockMesh.position.set(p.x + p.nx * (p.w + 1.6) * side, 0.2, p.z + p.nz * (p.w + 1.6) * side);
+    rockMesh.rotation.y = i;
+    rockMesh.isPickable = false;
+    if (i % (step * 2) === 0) {
+      const bush = BABYLON.MeshBuilder.CreateSphere("scrub", {diameter: 1.3, segments: 4}, scene);
+      bush.material = scrub;
+      bush.position.set(p.x - p.nx * (p.w + 2.8) * side, 0.32, p.z - p.nz * (p.w + 2.8) * side);
+      bush.scaling.y = 0.5;
+      bush.isPickable = false;
+    }
   }
 }
 
@@ -527,33 +594,123 @@ function fenceRun(scene, wood, p, side) {
 }
 
 function dressBridge(scene, track, plank, wood, water, rock) {
+  const rope = mat(scene, "rope", "#c4a46a");
+  const worn = mat(scene, "worn-plank", "#6a4328");
   const samples = track.samples.filter(s => s.tag === "bridge" || s.tag === "falls");
+  const fallsAt = along(track, "falls");
   samples.forEach((p, i) => {
     const yaw = yawOf(p);
-    box(scene, "deck", p.w * 2 + 0.8, 0.28, 2.6, plank, p.x, p.y + 0.16, p.z, yaw);
+    const deckW = p.w * 1.7;
+    for (let k = -3; k <= 3; k++) {
+      const shade = (i + k) % 3 === 0 ? worn : (i + k) % 2 ? plank : wood;
+      const plankMesh = box(scene, "deck", deckW, 0.12, 0.42, shade,
+        p.x + p.tx * k * 0.46, p.y + 0.2, p.z + p.tz * k * 0.46, yaw);
+      plankMesh.position.y += ((i + k) % 2) * 0.015;
+    }
+    box(scene, "deck-beam", 0.28, 0.28, 2.8, wood, p.x + p.nx * (deckW * 0.48), p.y - 0.02, p.z + p.nz * (deckW * 0.48), yaw);
+    box(scene, "deck-beam-r", 0.28, 0.28, 2.8, wood, p.x - p.nx * (deckW * 0.48), p.y - 0.02, p.z - p.nz * (deckW * 0.48), yaw);
+    const wallTop = p.y - 0.15;
+    const wallBottom = -5.1;
+    const wallH = wallTop - wallBottom;
+    box(scene, "canyon-wall-l", 2.2, wallH, 3.2, rock, p.x + p.nx * (p.w + 2.6), (wallTop + wallBottom) / 2, p.z + p.nz * (p.w + 2.6), yaw);
+    if (Math.hypot(p.x - fallsAt.x, p.z - fallsAt.z) > 16) {
+      box(scene, "canyon-wall-r", 2.2, wallH, 3.2, rock, p.x - p.nx * (p.w + 2.6), (wallTop + wallBottom) / 2, p.z - p.nz * (p.w + 2.6), yaw);
+    }
     if (i % 2 === 0) {
-      box(scene, "bridge-rail-l", 0.16, 1.05, 1.8, wood, p.x + p.nx * (p.w + 0.45), p.y + 1.05, p.z + p.nz * (p.w + 0.45), yaw);
-      box(scene, "bridge-rail-r", 0.16, 1.05, 1.8, wood, p.x - p.nx * (p.w + 0.45), p.y + 1.05, p.z - p.nz * (p.w + 0.45), yaw);
-      box(scene, "bridge-post", 0.2, Math.max(1.6, p.y + 0.3), 0.2, wood, p.x + p.nx * (p.w + 0.35), p.y / 2, p.z + p.nz * (p.w + 0.35));
-      box(scene, "bridge-post-r", 0.2, Math.max(1.6, p.y + 0.3), 0.2, wood, p.x - p.nx * (p.w + 0.35), p.y / 2, p.z - p.nz * (p.w + 0.35));
+      for (const side of [-1, 1]) {
+        const px = p.x + p.nx * (deckW * 0.5) * side;
+        const pz = p.z + p.nz * (deckW * 0.5) * side;
+        box(scene, "bridge-post", 0.2, 1.45, 0.2, wood, px, p.y + 0.95, pz);
+        box(scene, "bridge-rail", 0.08, 0.08, 2.5, rope, px, p.y + 1.42, pz, yaw);
+        box(scene, "bridge-rail-low", 0.07, 0.07, 2.5, rope, px, p.y + 1.05, pz, yaw);
+      }
+      const legH = Math.max(3.2, p.y + 4.4);
+      box(scene, "bridge-leg", 0.32, legH, 0.32, wood, p.x + p.nx * (deckW * 0.42), p.y - legH / 2 + 0.1, p.z + p.nz * (deckW * 0.42));
+      box(scene, "bridge-leg-r", 0.32, legH, 0.32, wood, p.x - p.nx * (deckW * 0.42), p.y - legH / 2 + 0.1, p.z - p.nz * (deckW * 0.42));
     }
   });
+  const mid = samples[Math.floor(samples.length / 2)] || along(track, "bridge");
+  const floor = BABYLON.MeshBuilder.CreateGround("canyon-floor", {width: 42, height: 70}, scene);
+  floor.material = rock;
+  floor.position.set(mid.x, -5.15, mid.z);
+  floor.isPickable = false;
+  void water;
+}
+
+function dressFalls(scene, track, water, compact) {
   const falls = along(track, "falls");
-  mesa(scene, falls.x - falls.nx * (falls.w + 16), falls.z - falls.nz * (falls.w + 16), 16, 8, null, 6, rock);
-  for (let i = 0; i < 5; i++) {
-    const sheet = BABYLON.MeshBuilder.CreateBox("falls", {width: 4.4, height: 13, depth: 0.35}, scene);
-    sheet.material = water;
+  const tex = paint(scene, "falls-tex", compact ? 128 : 256, (ctx, s) => {
+    const wash = ctx.createLinearGradient(0, 0, s, 0);
+    wash.addColorStop(0, "#1d8ea0");
+    wash.addColorStop(0.45, "#3ec4d4");
+    wash.addColorStop(1, "#187888");
+    ctx.fillStyle = wash;
+    ctx.fillRect(0, 0, s, s);
+    for (let i = 0; i < 28; i++) {
+      ctx.fillStyle = i % 2 ? "rgba(236, 252, 255, 0.55)" : "rgba(12, 84, 108, 0.28)";
+      ctx.fillRect((i * 11) % s, 0, 3 + (i % 3), s);
+    }
+    ctx.fillStyle = "rgba(255,255,255,0.28)";
+    for (let y = 0; y < s; y += 36) ctx.fillRect(0, y, s, 2);
+  });
+  const fallMat = texMat(scene, "falls-mat", tex, "#ffffff");
+  fallMat.emissiveColor = new BABYLON.Color3(0.16, 0.42, 0.46);
+  fallMat.alpha = 0.9;
+  const side = -1;
+  const cliffX = falls.x + falls.nx * (falls.w + 7.2) * side;
+  const cliffZ = falls.z + falls.nz * (falls.w + 7.2) * side;
+  const cliff = BABYLON.MeshBuilder.CreatePolyhedron("falls-cliff", {type: 2, size: 5.4}, scene);
+  cliff.material = scene.getMaterialByName("rock") || fallMat;
+  cliff.scaling.set(0.9, 1.35, 0.7);
+  cliff.position.set(
+    falls.x + falls.nx * (falls.w + 9.4) * side,
+    falls.y + 2.2,
+    falls.z + falls.nz * (falls.w + 9.4) * side
+  );
+  cliff.rotation.y = yawOf(falls);
+  cliff.isPickable = false;
+  for (let i = 0; i < 6; i++) {
+    const sheet = BABYLON.MeshBuilder.CreateBox("falls", {width: 1.85, height: 11.2, depth: 0.22}, scene);
+    sheet.material = fallMat;
     sheet.position.set(
-      falls.x + falls.nx * (falls.w + 3.2) + falls.tx * (i - 2) * 3.2,
-      falls.y + 1.4,
-      falls.z + falls.nz * (falls.w + 3.2) + falls.tz * (i - 2) * 3.2
+      falls.x + falls.nx * (falls.w + 2.8) * side + falls.tx * (i - 2.5) * 1.55,
+      falls.y - 1.2,
+      falls.z + falls.nz * (falls.w + 2.8) * side + falls.tz * (i - 2.5) * 1.55
     );
+    sheet.rotation.y = yawOf(falls) + Math.PI / 2;
     sheet.isPickable = false;
   }
-  const pool = BABYLON.MeshBuilder.CreateGround("pool", {width: 26, height: 16}, scene);
+  const lip = BABYLON.MeshBuilder.CreateBox("falls-lip", {width: 10.5, height: 0.45, depth: 1.1}, scene);
+  lip.material = fallMat;
+  lip.position.set(
+    falls.x + falls.nx * (falls.w + 4.2) * side,
+    falls.y + 3.3,
+    falls.z + falls.nz * (falls.w + 4.2) * side
+  );
+  lip.rotation.y = yawOf(falls) + Math.PI / 2;
+  lip.isPickable = false;
+  const foam = mat(scene, "foam", "#e8fbff", "#b7eef5");
+  foam.alpha = 0.8;
+  const foamMesh = BABYLON.MeshBuilder.CreateGround("foam", {width: 14, height: 7}, scene);
+  foamMesh.material = foam;
+  foamMesh.position.set(
+    falls.x + falls.nx * (falls.w + 6.4) * side,
+    -4.85,
+    falls.z + falls.nz * (falls.w + 6.4) * side
+  );
+  foamMesh.isPickable = false;
+  const pool = BABYLON.MeshBuilder.CreateGround("falls-pool", {width: 16, height: 10}, scene);
   pool.material = water;
-  pool.position.set(falls.x + falls.nx * (falls.w + 12), 0.04, falls.z + falls.nz * (falls.w + 12));
+  pool.position.set(foamMesh.position.x, -4.98, foamMesh.position.z);
   pool.isPickable = false;
+  let scroll = 0;
+  return {
+    update(dt) {
+      scroll = (scroll + dt * 0.7) % 1;
+      tex.vOffset = scroll;
+      foamMesh.position.y = -4.85 + Math.sin(scroll * Math.PI * 2) * 0.08;
+    }
+  };
 }
 
 function dressCanyon(scene, track, rock, rockDark) {
@@ -564,9 +721,10 @@ function dressCanyon(scene, track, rock, rockDark) {
   });
   const arch = along(track, "arch");
   const yaw = yawOf(arch);
-  box(scene, "arch-l", 4.6, 9.4, 5.2, rock, arch.x + arch.nx * (arch.w + 2.6), arch.y + 4.4, arch.z + arch.nz * (arch.w + 2.6), yaw);
-  box(scene, "arch-r", 4.6, 9.4, 5.2, rock, arch.x - arch.nx * (arch.w + 2.6), arch.y + 4.4, arch.z - arch.nz * (arch.w + 2.6), yaw);
-  box(scene, "arch-cap", arch.w * 2 + 11, 3.4, 5.6, rock, arch.x, arch.y + 8.8, arch.z, yaw);
+  box(scene, "arch-l", 5.2, 10.2, 6.2, rock, arch.x + arch.nx * (arch.w + 3.0), arch.y + 4.6, arch.z + arch.nz * (arch.w + 3.0), yaw);
+  box(scene, "arch-r", 5.2, 10.2, 6.2, rockDark, arch.x - arch.nx * (arch.w + 3.0), arch.y + 4.6, arch.z - arch.nz * (arch.w + 3.0), yaw);
+  box(scene, "arch-cap", arch.w * 2 + 12.4, 3.8, 6.6, rock, arch.x, arch.y + 9.4, arch.z, yaw);
+  box(scene, "arch-cap-low", arch.w * 2 + 8.2, 1.4, 5.4, rockDark, arch.x, arch.y + 7.2, arch.z, yaw);
   mesa(scene, arch.x + arch.tx * 10, arch.z + arch.tz * 10, 14, 6, null, 9, rockDark);
 }
 
@@ -605,9 +763,16 @@ function dressCave(scene, track, caveMat, wood, gold, crystal) {
     const yaw = yawOf(p);
     box(scene, "cave-floor", p.w * 2 + 1.2, 0.1, 3.6, caveMat, p.x, p.y + 0.12, p.z, yaw);
     if (i % 2) return;
-    box(scene, "cave-l", 1.6, 6.2, 3.6, caveMat, p.x + p.nx * (p.w + 1.2), p.y + 3.0, p.z + p.nz * (p.w + 1.2), yaw);
-    box(scene, "cave-r", 1.6, 6.2, 3.6, caveMat, p.x - p.nx * (p.w + 1.2), p.y + 3.0, p.z - p.nz * (p.w + 1.2), yaw);
-    box(scene, "cave-roof", p.w * 2 + 4, 1.0, 3.6, caveMat, p.x, p.y + 6.2, p.z, yaw);
+    const caveRock = scene.getMaterialByName("rock-dark") || caveMat;
+    box(scene, "cave-l", 1.8, 6.4, 3.6, caveRock, p.x + p.nx * (p.w + 1.3), p.y + 3.0, p.z + p.nz * (p.w + 1.3), yaw);
+    box(scene, "cave-r", 1.8, 6.4, 3.6, caveRock, p.x - p.nx * (p.w + 1.3), p.y + 3.0, p.z - p.nz * (p.w + 1.3), yaw);
+    box(scene, "cave-roof", p.w * 2 + 4.4, 1.2, 3.6, caveRock, p.x, p.y + 6.3, p.z, yaw);
+    if (i % 3 === 0) {
+      const hang = BABYLON.MeshBuilder.CreatePolyhedron("hang-rock", {type: 1, size: 0.7}, scene);
+      hang.material = caveRock;
+      hang.position.set(p.x + p.nx * 1.4, p.y + 5.2, p.z + p.nz * 1.4);
+      hang.isPickable = false;
+    }
     if (i % 4 === 0) {
       box(scene, "timber-l", 0.3, 5.5, 0.3, wood, p.x + p.nx * (p.w + 0.25), p.y + 2.75, p.z + p.nz * (p.w + 0.25));
       box(scene, "timber-r", 0.3, 5.5, 0.3, wood, p.x - p.nx * (p.w + 0.25), p.y + 2.75, p.z - p.nz * (p.w + 0.25));
@@ -708,12 +873,14 @@ function makeSpray(scene, falls, compact) {
     ctx.arc(s / 2, s / 2, s / 3, 0, Math.PI * 2);
     ctx.fill();
   });
-  ps.emitter = new BABYLON.Vector3(falls.x + falls.nx * (falls.w + 5), 0.5, falls.z + falls.nz * (falls.w + 5));
+  ps.emitter = new BABYLON.Vector3(falls.x - falls.nx * (falls.w + 6.4), -4.4, falls.z - falls.nz * (falls.w + 6.4));
   ps.minSize = 0.08;
   ps.maxSize = 0.3;
   ps.minLifeTime = 0.4;
   ps.maxLifeTime = 0.9;
-  ps.emitRate = compact ? 16 : 32;
+  ps.emitRate = compact ? 22 : 48;
+  ps.minSize = 0.12;
+  ps.maxSize = 0.42;
   ps.direction1 = new BABYLON.Vector3(-1, 2, -1);
   ps.direction2 = new BABYLON.Vector3(1, 4.2, 1);
   ps.color1 = new BABYLON.Color4(0.7, 0.95, 1, 0.55);
@@ -740,22 +907,32 @@ export function buildKartMesh(scene, color) {
   lamp.diffuseColor = B.Color3.FromHexString("#ffe6a0");
   lamp.emissiveColor = B.Color3.FromHexString("#c9a24a");
 
-  const floor = B.MeshBuilder.CreateBox("floor", {width: 1.5, height: 0.12, depth: 2.2}, scene);
+  const floor = B.MeshBuilder.CreateBox("floor", {width: 1.7, height: 0.16, depth: 2.45}, scene);
   floor.material = wood;
   floor.parent = root;
-  floor.position.y = 0.4;
-  const sideL = B.MeshBuilder.CreateBox("side-l", {width: 0.1, height: 0.7, depth: 2.2}, scene);
+  floor.position.y = 0.48;
+  const sideL = B.MeshBuilder.CreateBox("side-l", {width: 0.16, height: 1.12, depth: 2.5}, scene);
   const sideR = sideL.clone("side-r");
-  const nose = B.MeshBuilder.CreateBox("nose", {width: 1.5, height: 0.62, depth: 0.12}, scene);
+  const nose = B.MeshBuilder.CreateBox("nose", {width: 1.7, height: 1.02, depth: 0.16}, scene);
   const tail = nose.clone("tail");
   for (const part of [sideL, sideR, nose, tail]) {
     part.material = bodyMat;
     part.parent = root;
   }
-  sideL.position.set(-0.72, 0.74, 0);
-  sideR.position.set(0.72, 0.74, 0);
-  nose.position.set(0, 0.7, 1.08);
-  tail.position.set(0, 0.7, -1.08);
+  sideL.position.set(-0.84, 1.02, 0);
+  sideR.position.set(0.84, 1.02, 0);
+  nose.position.set(0, 0.96, 1.22);
+  tail.position.set(0, 0.96, -1.22);
+  const trim = B.MeshBuilder.CreateBox("wood-trim", {width: 1.86, height: 0.12, depth: 2.58}, scene);
+  trim.material = wood;
+  trim.parent = root;
+  trim.position.y = 1.52;
+  for (const [x, z] of [[-0.86, 1.18], [0.86, 1.18], [-0.86, -1.18], [0.86, -1.18]]) {
+    const bracket = B.MeshBuilder.CreateBox("bracket", {width: 0.18, height: 0.55, depth: 0.18}, scene);
+    bracket.material = metal;
+    bracket.parent = root;
+    bracket.position.set(x, 1.15, z);
+  }
   for (const y of [0.52, 0.98]) {
     const band = B.MeshBuilder.CreateBox("band", {width: 1.58, height: 0.07, depth: 2.26}, scene);
     band.material = metal;
@@ -776,10 +953,14 @@ export function buildKartMesh(scene, color) {
   back.material = dark;
   back.parent = root;
   back.position.set(0, 0.78, -0.52);
-  const lampMesh = B.MeshBuilder.CreateSphere("lamp", {diameter: 0.24}, scene);
+  const lampMesh = B.MeshBuilder.CreateSphere("lamp", {diameter: 0.32}, scene);
   lampMesh.material = lamp;
   lampMesh.parent = root;
-  lampMesh.position.set(0, 0.92, 1.16);
+  lampMesh.position.set(0, 1.18, 1.28);
+  const lampCap = B.MeshBuilder.CreateCylinder("lamp-cap", {height: 0.12, diameter: 0.28, tessellation: 8}, scene);
+  lampCap.material = metal;
+  lampCap.parent = root;
+  lampCap.position.set(0, 1.36, 1.28);
   const bumper = B.MeshBuilder.CreateBox("bumper", {width: 1.35, height: 0.1, depth: 0.12}, scene);
   bumper.material = metal;
   bumper.parent = root;
@@ -791,22 +972,36 @@ export function buildKartMesh(scene, color) {
     pipe.rotation.x = Math.PI / 2;
     pipe.position.set(x, 0.44, -1.2);
   }
-  for (const [x, z] of [[-0.84, 0.7], [0.84, 0.7], [-0.84, -0.7], [0.84, -0.7]]) {
-    const wheel = B.MeshBuilder.CreateCylinder("wheel", {height: 0.26, diameter: 0.74, tessellation: 10}, scene);
+  for (const [x, z] of [[-0.98, 0.78], [0.98, 0.78], [-0.98, -0.78], [0.98, -0.78]]) {
+    const wheel = B.MeshBuilder.CreateCylinder("wheel", {height: 0.32, diameter: 1.02, tessellation: 12}, scene);
     wheel.material = dark;
     wheel.parent = root;
     wheel.rotation.z = Math.PI / 2;
-    wheel.position.set(x, 0.37, z);
-    const hub = B.MeshBuilder.CreateCylinder("hub", {height: 0.28, diameter: 0.3, tessellation: 8}, scene);
+    wheel.position.set(x, 0.5, z);
+    const hub = B.MeshBuilder.CreateCylinder("hub", {height: 0.34, diameter: 0.38, tessellation: 8}, scene);
     hub.material = metal;
     hub.parent = root;
     hub.rotation.z = Math.PI / 2;
-    hub.position.set(x, 0.37, z);
+    hub.position.set(x, 0.5, z);
+  }
+  const flameMat = new B.StandardMaterial("boost-flame", scene);
+  flameMat.diffuseColor = B.Color3.FromHexString("#ffb24a");
+  flameMat.emissiveColor = B.Color3.FromHexString("#ff7a22");
+  flameMat.alpha = 0.85;
+  const flames = [];
+  for (const x of [-0.4, 0.4]) {
+    const flame = B.MeshBuilder.CreateCylinder("flame", {height: 0.7, diameterTop: 0.02, diameterBottom: 0.22, tessellation: 6}, scene);
+    flame.material = flameMat;
+    flame.parent = root;
+    flame.rotation.x = Math.PI / 2;
+    flame.position.set(x, 0.5, -1.55);
+    flame.setEnabled(false);
+    flames.push(flame);
   }
   const seatNode = new B.TransformNode("seat-node", scene);
   seatNode.parent = root;
-  seatNode.position.set(0, 0.42, -0.18);
-  return {root, seatNode};
+  seatNode.position.set(0, 0.62, -0.12);
+  return {root, seatNode, flames};
 }
 
 export function buildRivalDriver(scene, color, hat, look = {}) {

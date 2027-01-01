@@ -39,12 +39,21 @@ export function seatGuest(scene, seatNode, look, studioPack) {
       console.warn("Concept explorer overlay skipped", error);
     }
   }
-  seatNode.scaling.setAll(0.62);
-  seatNode.position.y = 0.02;
+  seatNode.scaling.setAll(1.08);
+  seatNode.position.y = 0.16;
   return rig;
 }
 
 export function poseDriver(rig, dt, kart) {
   if (!rig?.updatePose) return;
-  rig.updatePose(dt, 0, false, false, kart.steer || 0, 0.4);
+  const lean = (kart.steer || 0) * 0.55 + (kart.drift > 0 ? kart.driftDir * 0.35 : 0);
+  rig.updatePose(dt, Math.abs(kart.speed || 0), false, (kart.y || 0) > 0.45, lean, 0.72);
+  if (rig.root) {
+    rig.root.rotation.z = kart.drift > 0 ? -kart.driftDir * 0.18 : -(kart.steer || 0) * 0.08;
+    rig.root.rotation.x = kart.boost > 0 ? -0.08 : 0.04;
+  }
+  if (kart.finished && !rig._waved) {
+    rig._waved = true;
+    rig.wave?.();
+  }
 }
