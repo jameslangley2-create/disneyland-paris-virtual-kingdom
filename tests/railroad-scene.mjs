@@ -5,6 +5,7 @@ import {buildFantasylandRailroadStation} from '../models/railroad/stations.js';
 import {createRailroadRide,railroadRideDistance} from '../models/railroad/ride-scene.js';
 import {railroadRoute,railroadStation,railroadPavilionBlocks} from '../models/railroad/routes.js';
 import {railroadTravelFrame} from '../models/railroad/journey.js';
+import {createFantasylandStreaming} from '../models/fantasyland/zone-runtime.js';
 const B=globalThis.BABYLON=createRequire(import.meta.url)(process.env.VKBABYLON||'babylonjs');
 const originalFetch=globalThis.fetch;globalThis.fetch=async u=>{const url=new URL(u);if(url.protocol==='file:')return new Response(fs.readFileSync(fileURLToPath(url)));return originalFetch(u);};
 const {createExplorer}=await import('../avatar.js?v=vintage1');const studio=await import('../models/guest/stylised.js');
@@ -34,5 +35,22 @@ for(const compact of [true,false]){
   console.log(compact?'compact':'desktop',route.id,JSON.stringify({vertices:m.vertices,triangles:m.triangles,meshes:m.sceneMeshes,materials:m.materials,textures:m.textures,train:m.train.vertices}));
  }
 }
+// Exact explicit zone API and staged station ownership, including failure
+// during a later stage. No resources of an unrelated park mesh may change.
+const enabled=()=>keep.isEnabled(),ownedCounts=()=>Object.fromEntries(['meshes','materials','geometries','textures','transformNodes','lights'].map(k=>[k,baseline[k].length]));
+const original=ownedCounts(),events=[],room={root:null,buildStages:()=>[
+ {label:'rear root',build:()=>new B.TransformNode('rear-root',baseline)},
+ {label:'rail station',build:r=>buildFantasylandRailroadStation(baseline,r,{compact:true})}
+]};
+let fail=false;const stream=createFantasylandStreaming(baseline,room,{resume:()=>keep.setEnabled(true),suspend:()=>keep.setEnabled(false),hiddenCount:1},{
+ before:(rear,ctx)=>events.push(['before',rear,ctx.via]),after:(rear,loaded,ctx)=>events.push(['after',rear,loaded,ctx.via]),
+ validate:()=>{if(fail)throw Error('simulated real context failure')},failed:(err,rear,ctx)=>events.push(['failed',rear,ctx.via]),paint:()=>Promise.resolve()
+});
+const zoneContext={via:'railroad',paint:()=>Promise.resolve()};
+assert.equal(await stream.transitionTo(true,zoneContext),true);assert(stream.loaded&&!enabled());assert(ownedCounts().meshes>original.meshes);
+assert.equal(await stream.transitionTo(false,zoneContext),true);assert(!stream.loaded&&enabled());assert.deepEqual(ownedCounts(),original);
+fail=true;assert.equal(await stream.transitionTo(true,zoneContext),false);assert(!stream.loaded&&enabled());assert.deepEqual(ownedCounts(),original);
+assert(events.some(e=>e[0]==='failed'&&e[2]==='railroad'));
+console.log('PASS explicit Railroad destination context uses exact streamed station ownership with successful return and context-loss rollback');
 baseline.dispose();engine.dispose();
 console.log('PASS original station inside existing land, both rail routes and real articulating seated avatar, turning/lifecycle track, tunnel, bounded geometry and exact scene disposal.');

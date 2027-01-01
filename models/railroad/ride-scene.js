@@ -17,7 +17,7 @@ export function createRailroadRide(engine,{route,makeAvatar,compact=false,reduce
   const hemi=new B.HemisphericLight('railroad-daylight',B.Vector3.Up(),scene);hemi.intensity=.94;hemi.diffuse.set(.96,.95,.89);hemi.groundColor.set(.49,.50,.43);
   const sun=new B.DirectionalLight('railroad-sun',new B.Vector3(-.62,-.82,.52),scene);sun.intensity=.75;sun.diffuse=B.Color3.FromHexString('#ffe1ad');
   scene.imageProcessingConfiguration.toneMappingEnabled=true;scene.imageProcessingConfiguration.toneMappingType=B.ImageProcessingConfiguration.TONEMAPPING_ACES;scene.imageProcessingConfiguration.exposure=1.06;
-  const camera=new B.FreeCamera('railroad-follow-camera',new B.Vector3(6.7,4.2,-16.9),scene);camera.minZ=.06;camera.maxZ=145;camera.fov=compact?1.0:.86;scene.activeCamera=camera;
+  const camera=new B.FreeCamera('railroad-follow-camera',new B.Vector3(6.7,4.2,-16.9),scene);camera.minZ=.06;camera.maxZ=145;camera.fov=compact?1.08:.86;scene.activeCamera=camera;
   // Textured landscaped corridor with rails, timber sleepers, fastening
   // plates, gentle graded embankments and a short stone river crossing.
   box('grass',0,-.145,34,50,.29,126);
@@ -60,8 +60,8 @@ export function createRailroadRide(engine,{route,makeAvatar,compact=false,reduce
   }
   function flowers(x,z,n){for(let j=0;j<n;j++){const X=x+(r()-.5)*1.24,Z=z+(r()-.5)*1.8;ball('leaf',X,.14,Z,.105,.145,.095,3);ball(['rose','flower','lavender'][j%3],X,.27+r()*.06,Z,.072,.066,.072,4);}}
   for(const side of [-1,1]){
-   for(let z=1.5;z<55;z+=4.5){const x=side*(6.1+r()*2.0);tree(x,z,4.1+r()*3.45,(route.scenery==='woodland'||z>29||r()>.66)?'pine':'broad');}
-   for(let z=-9;z<59;z+=5.8){const x=side*(11.3+r()*5.5);tree(x,z,6.3+r()*5.0,r()>.34?'pine':'broad');}
+   for(let z=1.5;z<55;z+=4.5){const x=side*((side>0?13.2:6.1)+r()*2.0);tree(x,z,4.1+r()*3.45,(route.scenery==='woodland'||z>29||r()>.66)?'pine':'broad');}
+   for(let z=-9;z<59;z+=5.8){const x=side*((side>0?19.0:11.3)+r()*5.5);tree(x,z,6.3+r()*5.0,r()>.34?'pine':'broad');}
    for(let z=-.4;z<19;z+=2.05){const x=side*3.92;ball('hedge',x,.4,z,.68,.50,1.04,5);flowers(x-side*.12,z,compact?5:9);}
    // Low park fence keeps a clean train track view.
    for(let z=3;z<22;z+=2.2){box('woodDark',side*2.86,.33,z,.12,.66,.12);rod('wood',[side*2.86,.45,z],[side*2.86,.45,z+2.2],.048,6);rod('wood',[side*2.86,.22,z],[side*2.86,.22,z+2.2],.04,6);}
@@ -83,6 +83,7 @@ export function createRailroadRide(engine,{route,makeAvatar,compact=false,reduce
   // camera and passenger stay within the verified 7.24m interior clearance.
   for(let i=0;i<16;i++){const a=i*Math.PI/16,b=(i+1)*Math.PI/16,x0=tunnelR*Math.cos(a),x1=tunnelR*Math.cos(b),y0=spring+tunnelR*Math.sin(a),y1=spring+tunnelR*Math.sin(b);const o=poly('tunnelDark',[x0,y0,mouth,x1,y1,mouth,x1,y1,end,x0,y0,end],[0,1,2,0,2,3]);o.material.backFaceCulling=false;}
   for(const z of [mouth+.72,mouth+6,mouth+12,mouth+18,mouth+24]){arch(z===mouth+.72?'stone':'tunnel',0,spring,z,tunnelR,.19,.33,18);for(const s of [-1,1]){box('tunnel',s*(tunnelR+.10),spring/2,z,.20,spring,.36);box('black',s*(tunnelR-.18),2.15,z,.27,.38,.22);box('lamp',s*(tunnelR-.34),2.16,z,.075,.24,.14);}}
+  box('tunnelDark',0,2.72,end-.10,7.21,5.45,.25);
   arch('stone',0,spring,mouth-.08,tunnelR,.68,1.16,21);
   for(const s of [-1,1])box('brick',s*(tunnelR+.34),spring*.5,mouth,.68,spring,1.15);
   box('stone',0,5.93,mouth,9.32,.32,1.47);sign('RAILROAD','NEXT STATION',0,5.53,mouth-.76,3.03,.52,root,true);
@@ -102,8 +103,16 @@ export function createRailroadRide(engine,{route,makeAvatar,compact=false,reduce
    // Mild side-follow move; the camera and train both enter the actual arch.
    // No stutter/shake, and all reduced-motion cameras remain fixed.
    const reveal=frame.reduced?0:smooth((elapsed-1.05)/1.65),tunnel=frame.reduced?0:smooth((elapsed-5.9)/1.45),trainZ=train.root.position.z;
-   const sideX=mix(mix(6.6,7.5,reveal),2.15,tunnel),eyeY=mix(mix(4.6,5.0,reveal),3.22,tunnel),eyeZ=mix(mix(-7.2,-8.4,reveal),-9.2,tunnel);
-   camera.position.set(sideX,eyeY,trainZ+eyeZ);camera.setTarget(new B.Vector3(mix(0,-.04,tunnel),mix(2.0,2.25,tunnel),trainZ+mix(-2.9,-.95,reveal)-1.6*tunnel));camera.getViewMatrix(true);
+   const portrait=engine.getRenderWidth()<engine.getRenderHeight()*.85;
+   // Close portrait framing follows the real boarding guest instead of
+   // cropping them to the left edge. Pull back diagonally on departure to
+   // make the locomotive legible; keep clear of the trackside foliage.
+   const sideX=mix(mix(portrait?7.0:7.8,portrait?9.8:10.8,reveal),2.15,tunnel),
+     eyeY=mix(mix(portrait?4.5:4.9,portrait?5.75:6.2,reveal),3.22,tunnel),
+     eyeZ=mix(mix(portrait?-8.5:-9.0,portrait?-13.4:-12.8,reveal),-9.2,tunnel);
+   const aimZ=mix(mix(portrait?-5.95:-4.9,portrait?-1.85:-1.1,reveal),portrait?-3.9:-2.6,tunnel);
+   camera.fov=portrait?mix(mix(1.08,1.20,reveal),1.11,tunnel):.86;
+   camera.position.set(sideX,eyeY,trainZ+eyeZ);camera.setTarget(new B.Vector3(mix(portrait?.42:0,-.04,tunnel),mix(2.22,2.25,tunnel),trainZ+aimZ));camera.getViewMatrix(true);
    insideTunnel=camera.position.z>mouth;hemi.intensity=mix(.94,.32,smooth((camera.position.z-mouth+3)/7));sun.intensity=mix(.75,.12,smooth((camera.position.z-mouth+3)/7));
    // Local soft tunnel lantern fill, no expensive postprocess on phones.
   }

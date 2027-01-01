@@ -26,3 +26,7 @@
 @media(max-height:470px){.railroad-ticket{max-height:97%;padding:10px 16px}.railroad-crest{display:none}.railroad-ticket header p{margin:3px 0 9px}.railroad-destinations{gap:5px}.railroad-destinations button{padding:6px 10px;min-height:39px}.railroad-ticket footer{margin-top:8px;gap:5px}.railroad-ticket footer button{min-height:39px}.railroad-travel header{padding:4px 12px}}
 #game-shell.railroad-active > :is(.topbar,.toolbar,.mini-map-open,.mini-map-toggle,.touch-controls,.bench-action,.hotel-lobby-action,.park-guide-action,.visit-shop,.guest-services,.enter-park,.read-news,.music-toggle,.emporium-view,.vk-social-rail,.vk-social-panel,.vk-hidden-mickey-launch){display:none!important}
 #game-shell.railroad-active > #touch-controls{display:none!important}
+/* The initial tunnel fade stays black until the real streamed-land art
+   covers it. On that overlay the only visible control is safe cancellation. */
+.vk-railroad[data-phase=loading] .railroad-curtain{opacity:1}
+#game-shell:has(#castle-zone-loading:not(.hidden)) > .vk-railroad[data-phase=loading] .railroad-curtain{opacity:0}
