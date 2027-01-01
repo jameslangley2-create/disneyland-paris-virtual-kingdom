@@ -53,12 +53,12 @@ import {grantCharacterMaster,characterMasterJournal} from "./models/character-ma
 import {clothing,kits,owned,equip,buyClothing,slots} from "./wardrobe.js?v=outfit-knight-0049";
 import {parkBoundaryBlocks,buildParkBoundaryFences} from "./models/main-street/park-boundary.js?v=arrival2";
 import {buildParisCastle} from "./models/castle/castle.js?v=dragon-grotto1";
-import {buildFantasylandForecourt} from "./models/fantasyland/forecourt.js?v=paris-amber1";
+import {buildFantasylandForecourt} from "./models/fantasyland/forecourt.js?v=royal-gardens1";
 import {buildPiratesTreasureRoom,buildPiratesPortal} from "./models/pirates-treasure/room.js?v=chest-reveal1";
 import {piratesRoom,piratesSpawn,piratesReturn,piratesPortal,piratesChests,nearPiratesPortal,nearPiratesExit,piratesPortalBlocks,piratesRoomBlocks,nearestPiratesChest,piratesCameraRadius,drawPiratesMap} from "./models/pirates-treasure/layout.js?v=wide2";
 import {createPiratesTreasureUI} from "./ui/pirates-treasure.js?v=chest-reveal1";
 import {pirateHatThumb} from "./models/guest/pirate-treasure-hat-art.js?v=1";
-import {fantasylandBounds,snowWhiteBuilding,snowWhiteEntrance,snowWhiteReturn,nearSnowWhiteEntrance,fantasylandBlocks,fantasylandCameraRadius,castlePassageCameraRadius,fantasylandBuildings,fantasylandBeds,fantasylandGardenBeds,fantasylandBenches,fantasylandCarousel} from "./models/fantasyland/layout.js?v=boutique-paris-0050";
+import {fantasylandBounds,snowWhiteBuilding,snowWhiteEntrance,snowWhiteReturn,nearSnowWhiteEntrance,fantasylandBlocks,fantasylandCameraRadius,castlePassageCameraRadius,fantasylandBuildings,fantasylandBeds,fantasylandGardenBeds,fantasylandBenches,fantasylandCarousel} from "./models/fantasyland/layout.js?v=royal-gardens1";
 import {createSnowWhiteRideAsync} from "./models/snow-white/ride.js?v=overnight5";
 import {buildCastlePlaza} from "./models/castle/plaza.js?v=arrival-hotel-0051";
 import {castleApproachBlocks,castlePlazaBeds,castlePlazaBenches,castleBridge} from "./models/castle/plaza-layout.js?v=arrival-hotel-0051";

@@ -3,16 +3,18 @@
 // https://www.dlpguide.com/guidebook/disneyland-park/fantasyland/blanche-neige-et-les-sept-nains/
 // https://www.designingdisney.com/parks/disneyland-paris/disneyland-park/fantasyland/designing-fantasyland-seven-dwarfs-cottage-shop/
 // No reference photographs, illustrations or music are included.
-import {fantasylandBounds,fantasylandCarousel,fantasylandBuildings,fantasylandBeds,fantasylandGardenBeds,fantasylandFixtures,fantasylandBenches,snowWhiteBuilding,snowWhiteQueueRails} from './layout.js?v=vmkland1';
+import {fantasylandBounds,fantasylandCarousel,fantasylandBuildings,fantasylandBeds,fantasylandGardenBeds,fantasylandFixtures,fantasylandBenches,snowWhiteBuilding,snowWhiteQueueRails} from './layout.js?v=royal-gardens1';
 import {smallWorldConnection} from '../small-world/layout.js?v=wide2';
-import {buildFantasylandCarousel} from './carrousel.js?v=phase2-light';
+import {compactRod} from './carousel-mesh.js?v=royal-gardens1';
+import {buildFantasylandCarousel} from './carrousel.js?v=royal-gardens1';
 import {createStorybookPaving,drawHoneyGlass} from './art-surfaces.js?v=vmkland1';
-import {createStorybookGardens} from './garden-art.js?v=visualrefresh3';
+import {createStorybookGardens} from './garden-art.js?v=royal-gardens1';
 import {buildSnowWhiteExterior} from '../snow-white/exterior.js?v=paris-amber1';
 import {fantasylandRenderProfile,virtualTexture,uploadTypedGeometry} from './render-profile.js?v=vmkland2';
 import {buildSevenDwarfsCottage} from './cottage-exterior.js?v=vmkland1';
 import {buildExcalibur,buildStorybookWell,buildCourtBench,installCourtPracticalLights} from './court-landmarks.js?v=vmkland1';
-import {installCourtyardFinish} from './court-polish.js?v=phase2a';
+import {installCourtPromenades} from './court-promenades.js?v=royal-gardens1';
+import {installCourtyardFinish} from './court-polish.js?v=royal-gardens1';
 function builder(scene,root,prefix,colors,profile){
  const B=BABYLON,V=B.Vector3,Q=B.Quaternion,materials={},batches=new Map(),cache=new Map();
  const make=(key,value)=>{const [hex,gloss=.10,emissive=0]=Array.isArray(value)?value:[value],m=new B.StandardMaterial(prefix+key,scene);m.diffuseColor=B.Color3.FromHexString(hex);m.specularColor.set(gloss,gloss,gloss);m.specularPower=42;if(emissive)m.emissiveColor=m.diffuseColor.scale(emissive);return m;};
@@ -32,7 +34,7 @@ function builder(scene,root,prefix,colors,profile){
  function box(key,x,y,z,w,h,d,yaw=0){append(key,boxUnit,x,y,z,w,h,d,yaw?Q.RotationAxis(B.Axis.Y,yaw):zero);}
  function cylinder(key,x,y,z,r,h,n=14,top=1){append(key,cylinderSrc(n,top),x,y,z,2*r,h,2*r);}
  function sphere(key,x,y,z,r,sy=1){append(key,sphereUnit,x,y,z,2*r,2*r*sy,2*r);}
- function rod(key,a,b,r,n=6){const A=V.FromArray(a),D=V.FromArray(b).subtract(A),mid=A.add(D.scale(.5));append(key,cylinderSrc(n,1),mid.x,mid.y,mid.z,2*r,D.length(),2*r,Q.FromUnitVectorsToRef(V.Up(),D.normalizeToNew(),new Q()));}
+ function rod(key,a,b,r,n=6){const A=V.FromArray(a),D=V.FromArray(b).subtract(A),mid=A.add(D.scale(.5));const k='rod/'+n;if(profile.compact&&!cache.has(k))cache.set(k,compactRod(Math.min(n,6)));append(key,profile.compact?cache.get(k):cylinderSrc(n,1),mid.x,mid.y,mid.z,2*r,D.length(),2*r,Q.FromUnitVectorsToRef(V.Up(),D.normalizeToNew(),new Q()));}
  function arch(key,x,y,z,w,h,r=.07,yaw=0,n=24){if(profile.compact)n=Math.min(n,12);
   // Rectangular lower legs plus a softly arched crown; y = shoulder/spring.
   const p=t=>[x+Math.cos(yaw)*w*Math.cos(t),y+h*Math.sin(t),z-Math.sin(yaw)*w*Math.cos(t)];
@@ -62,7 +64,7 @@ export function buildFantasylandForecourt(scene,shadows,reduced=()=>false,option
  const B=BABYLON,root=new B.TransformNode('paris-fantasyland-forecourt',scene),profile=fantasylandRenderProfile(scene,options),compact=profile.compact;if(compact)shadows=null;
  const d=builder(scene,root,'fantasyland-',{stone:'#ad9e91',darkstone:'#79746b',castleAshlar:'#b5b3a7',castleCoping:'#d7c9b2',cream:'#e5d4ae',plaster:'#ebd3ad',gold:['#cbb06b',.30],iron:'#414b46',wood:'#63452e',walnut:'#3c2b25',lightwood:'#8f6c48',roof:'#3a625c',roof2:'#516e68',roof3:'#735341',redroof:'#814855',deepblue:'#365a72',dark:'#252e34',window:['#b89567',.18,.32],glow:['#e5b76a',.15,.33],leaf:'#467149',leaf2:'#648554',grass:'#6d9055',soil:'#725843',pink:'#ca9295',rose:'#b34b56',yellow:'#e2bb5f',ivory:'#fff1c8',purple:'#81708a'},profile);
  const {box,cylinder,sphere,rod,arch,ring,paint,plane,floor,surface}=d,PI=Math.PI;
- const garden=createStorybookGardens(scene,root,shadows,{compact,prefix:'court-storybook-gardens',compactCrowns:true});
+ const garden=createStorybookGardens(scene,root,shadows,{compact,prefix:'court-storybook-gardens',compactCrowns:true,formalCourt:true});
  let seed=419;const rnd=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};
  const tex=(name,draw)=>paint(name,512,512,draw).diffuseTexture;
  const stone=tex('limestone', (c,w,h)=>{c.fillStyle='#777c77';c.fillRect(0,0,w,h);for(let j=0;j<10;j++)for(let i=-1;i<6;i++){const x=i*85+(j%2)*42,y=j*51,l=Math.floor(177+rnd()*45);c.fillStyle='rgb('+l+','+(l-1)+','+(l-5)+')';c.fillRect(x+2,y+2,81,47);c.fillStyle='#f3e7d122';c.fillRect(x+3,y+3,79,2);c.fillStyle='#544f4329';c.fillRect(x+3,y+46,79,2);for(let k=0;k<10;k++){c.fillStyle='#716e5c15';c.fillRect(x+4+rnd()*76,y+5+rnd()*41,2+rnd()*3,1+rnd()*2);}}});
@@ -95,26 +97,7 @@ export function buildFantasylandForecourt(scene,shadows,reduced=()=>false,option
   c.save();c.beginPath();c.arc(0,0,376,0,PI*2);c.clip();let S=5346;const R=()=>((S=Math.imul(S,1664525)+1013904223)>>>0)/4294967296;
   for(let j=-48;j<48;j++)for(let i=-48;i<48;i++){const x=i*8+(j%2)*4,y=j*8;if(x*x+y*y>378*378)continue;c.fillStyle=R()<.46?'rgba(255,241,211,.075)':'rgba(92,65,66,.065)';c.fillRect(x+.5,y+.5,7,7);if(R()>.55){c.fillStyle='rgba(69,52,61,.11)';c.fillRect(x,y,7,.65);c.fillRect(x,y,.65,7);}}c.restore();
  });mosaic.diffuseTexture.hasAlpha=true;mosaic.useAlphaFromDiffuseTexture=true;floor('court-original-mosaic',0,-100.5,8.0,8.0,mosaic,.145);
- // Ground-level original inlay: a gently flared east promenade, without
- // curbs or extra obstacles. Its twin border lines signal the onward route.
- const guidePaving=paint('small-world-promenade-inlay',1024,256,(c,w,h)=>{
-  c.clearRect(0,0,w,h);c.fillStyle='#c6b69b55';c.fillRect(0,0,w,h);
-  for(const yy of [17,28,h-28,h-17]){c.strokeStyle=yy===28||yy===h-28?'#987d6777':'#ead7b699';c.lineWidth=3;c.beginPath();c.moveTo(0,yy);c.lineTo(w,yy);c.stroke();}
-  for(let i=0;i<12;i++){const x=i*w/12+w/24;c.fillStyle='#977e6355';c.beginPath();c.moveTo(x,23);c.lineTo(x+9,31);c.lineTo(x,39);c.lineTo(x-9,31);c.closePath();c.fill();c.beginPath();c.moveTo(x,h-23);c.lineTo(x+9,h-31);c.lineTo(x,h-39);c.lineTo(x-9,h-31);c.closePath();c.fill();}
- });guidePaving.diffuseTexture.hasAlpha=true;guidePaving.useAlphaFromDiffuseTexture=true;
- floor('small-world-promenade-inlay',-19.25,smallWorldConnection.z,23.5,9.0,guidePaving,.136);
- // Emphasise the blueprint carousel circulation loop using a flat, worn
- // radial paving border. Its inner clearing and all paths stay walkable.
- const loop=paint('lancelot-circulation-loop',768,768,(c,w,h)=>{
-  c.clearRect(0,0,w,h);c.translate(w/2,h/2);
-  c.strokeStyle='#c0b09766';c.lineWidth=108;c.beginPath();c.arc(0,0,306,0,PI*2);c.stroke();
-  for(const [r,col,width] of [[251,'#b49d80a0',5],[361,'#b49d80a0',5],[369,'#f1dfbd88',3]]){
-   c.strokeStyle=col;c.lineWidth=width;c.beginPath();c.arc(0,0,r,0,PI*2);c.stroke();
-  }
-  c.strokeStyle='#907b5e66';c.lineWidth=3;
-  for(let i=0;i<40;i++){const a=i*PI/20;c.beginPath();c.moveTo(275*Math.cos(a),275*Math.sin(a));c.lineTo(341*Math.cos(a),341*Math.sin(a));c.stroke();}
- });loop.diffuseTexture.hasAlpha=true;loop.useAlphaFromDiffuseTexture=true;floor('lancelot-circulation-loop',fantasylandCarousel.x,fantasylandCarousel.z,17.9,17.9,loop,.137);
-
+ const promenade=installCourtPromenades(scene,root,profile);
  // Bespoke Paris-faithful Snow White façade. Its timed Queen cameo uses
  // the real upper leaded window. Existing queue and ride positions stay fixed.
  buildSnowWhiteExterior(scene,root,shadows,{reduced,compact,lowMemory:compact});
@@ -137,6 +120,18 @@ export function buildFantasylandForecourt(scene,shadows,reduced=()=>false,option
   else buildExcalibur(d,q,compact);
  }
  for(const q of fantasylandGardenBeds)garden.islandBed(q);
+ // The new formal rose plots culminate in carved limestone flower urns.
+ // Shape follows a genuine urn profile (foot, ogee bowl, flutes, rolled
+ // rim); rose bouquets use the same botanical atlas and existing materials.
+ // Existing conservative garden collision encloses every centimetre.
+ function royalUrn(q){const along=q.halfW>=q.halfD,x=q.x-(along?q.halfW-.58:0),z=q.z-(along?0:q.halfD-.58);
+  box('stone',x,.44,z,.75,.20,.75);box('cream',x,.56,z,.68,.09,.68);cylinder('darkstone',x,.669,z,.235,.147,12,.80);cylinder('cream',x,.745,z,.223,.072,12,1.10);
+  const rings=[[.19,.78],[.22,.84],[.31,.91],[.40,1.015],[.49,1.15],[.48,1.22],[.49,1.25]],N=compact?12:24;
+  surface('stone',rings.length-1,N,(u,v)=>{const k=Math.min(rings.length-2,Math.floor(u*(rings.length-1))),t=u*(rings.length-1)-k,a=v*PI*2;const A=rings[k],C=rings[k+1],r=(A[0]+(C[0]-A[0])*t)*(1+.045*Math.sin(a*12)*Math.sin(u*PI)),y=A[1]+(C[1]-A[1])*t;return [x+r*Math.cos(a),y,z+r*Math.sin(a)];});
+  cylinder('cream',x,1.27,z,.50,.09,N,.98);cylinder('darkstone',x,1.32,z,.436,.035,N);sphere('leaf',x,1.38,z,.39,.30);garden.urnFlowers(x,z,1.46,.43);
+ }
+ for(const q of fantasylandGardenBeds.filter(b=>b.design==='rose'))royalUrn(q);
+
  for(const q of fantasylandFixtures.filter(q=>q.r<.5&&!q.id))garden.lamp(q.x,q.z);
  // Perimeter follows the expanded courtyard. Both walls and the Small
  // World district rails use the *same* opening coordinates.
@@ -211,10 +206,10 @@ export function buildFantasylandForecourt(scene,shadows,reduced=()=>false,option
  for(let x=F.minX-1.2;x<F.maxX+6.0;x+=compact?10.0:4.2){const i=Math.round((x-F.minX)/4.2);garden.woodland(x,F.minZ-5.8+(rnd()-.5)*1.8,7.0+rnd()*2.7,2.1+rnd()*.70,i%4===1?'conifer':'broadleaf');}
  // A sparser second layer with uneven height gives the skyline clear depth.
  for(let x=F.minX+1.7;!compact&&x<F.maxX+5;x+=8.2)garden.woodland(x,F.minZ-9.2+rnd()*1.5,8.0+rnd()*3.2,2.35+rnd()*.80,rnd()>.52?'conifer':'broadleaf');
- const phase2Finish=installCourtyardFinish(scene,root,d,profile,{bounds:F,beds:fantasylandBeds,gardenBeds:fantasylandGardenBeds,fixtures:fantasylandFixtures,carousel:fantasylandCarousel,connection:smallWorldConnection});
+ const phase2Finish=installCourtyardFinish(scene,root,d,profile,{bounds:F,beds:fantasylandBeds,gardenBeds:fantasylandGardenBeds,fixtures:fantasylandFixtures,carousel:fantasylandCarousel,connection:smallWorldConnection,formalGardens:true});
  const flora=garden.finish();
  const batches=d.finish();
  const practicalLights=compact?0:installCourtPracticalLights(scene,root,carousel,paving,compact);
  for(const m of root.getChildMeshes()){if(/-(stone|castleAshlar|roof|roof2|wood|plaster|redroof|roof3|cottageRoof|towerRoof|stucco|towerWall|excaliburRock)-batch$/.test(m.name))shadows?.addShadowCaster(m);}
- root.metadata={authored:true,castleRearCurtain:true,expandedCourt:fantasylandBounds,smallWorldOpening:smallWorldConnection,parisInspired:true,snowWhiteFacade:true,walkThroughCourtyard:true,lancelotScenery:true,courtyardBenches:2,storybookGarden:flora.metadata,phase2Finish,practicalLights,realParisCottage:true,compact,lowMemory:profile.lowMemory,staticBatches:batches};return root;
+ root.metadata={authored:true,castleRearCurtain:true,expandedCourt:fantasylandBounds,smallWorldOpening:smallWorldConnection,parisInspired:true,snowWhiteFacade:true,walkThroughCourtyard:true,lancelotScenery:true,courtyardBenches:2,storybookGarden:flora.metadata,phase2Finish,promenade:promenade.metadata,practicalLights,realParisCottage:true,compact,lowMemory:profile.lowMemory,staticBatches:batches};return root;
 }

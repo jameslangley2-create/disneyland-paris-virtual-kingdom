@@ -8,7 +8,7 @@ const TAU=Math.PI*2;
 const TILES=Object.freeze({warm:[0,0],shadow:[1,0],stone:[0,1],petals:[1,1]});
 const seeded=seed=>()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
 
-export function courtyardFinishPlan({bounds,beds,gardenBeds,fixtures,carousel,connection}){
+export function courtyardFinishPlan({bounds,beds,gardenBeds,fixtures,carousel,connection,formalGardens=false}){
  const lamps=[];
  for(const b of beds.slice(0,2)){const j=b.r-.33;lamps.push({x:b.x,z:b.z+j,bed:b,kind:'crown'});}
  // These lanterns sit at the short ends of existing flower islands beside
@@ -24,10 +24,14 @@ export function courtyardFinishPlan({bounds,beds,gardenBeds,fixtures,carousel,co
   posts.push({x:B.maxX+.10,z,side:'east'});
   if(z<connection.minZ-1.6||z>connection.maxZ+1.6)posts.push({x:B.minX-.10,z,side:'west'});
  }
+ // Four rose-garden lanterns, within each planted island; high enough to
+ // light pathways but do not create extra collision or obscure signs.
+ const formalLamps=(formalGardens?gardenBeds.filter(b=>b.design==='rose'):[]).map(b=>({x:b.x+(b.halfW>b.halfD?b.halfW-.42:0),z:b.z+(b.halfD>b.halfW?b.halfD-.42:0),bed:b,kind:'formal'}));
  const shadow=[...beds.filter(b=>b.id!=='sword').map(b=>({x:b.x,z:b.z,w:b.r*2+.40,d:b.r*2+.42})),...gardenBeds.map(b=>({x:b.x,z:b.z,w:b.halfW*2+.36,d:b.halfD*2+.40}))];
  const warm=[
   ...fixtures.filter(f=>!f.id).map(f=>({x:f.x,z:f.z,w:4.2,d:4.2})),
   ...lamps.map(f=>({x:f.x,z:f.z,w:2.65,d:2.65})),
+  ...formalLamps.map(f=>({x:f.x,z:f.z,w:4.6,d:4.6})),
   ...Array.from({length:4},(_,i)=>{const a=TAU*i/4+Math.PI/4,r=carousel.r+.32;return {x:carousel.x+r*Math.cos(a),z:carousel.z+r*Math.sin(a),w:4.50,d:3.80,yaw:a+Math.PI/2,carousel:true};})
  ];
  const scatter=[];
@@ -49,7 +53,7 @@ export function courtyardFinishPlan({bounds,beds,gardenBeds,fixtures,carousel,co
  for(let i=0;i<4;i++){const from=i*Math.PI/2+.14,to=(i+1)*Math.PI/2-.14;const N=Math.ceil((to-from)*ringR/.92);
   for(let j=0;j<N;j++){const p=a=>[carousel.x+ringR*Math.cos(a),carousel.z+ringR*Math.sin(a)];strips.push({a:p(from+(to-from)*j/N),b:p(from+(to-from)*(j+1)/N),width:.31});}
  }
- return {lamps,posts,shadow,warm,scatter,strips};
+ return {lamps,formalLamps,posts,shadow,warm,scatter,strips};
 }
 
 // Four tiny original texture cells. A compact build's single 224x224
@@ -93,6 +97,16 @@ function gardenLantern(d,p,compact){
  for(let i=0;i<(compact?4:6);i++){const a=TAU*i/(compact?4:6);rod('iron',[x+.095*Math.cos(a),1.00,z+.095*Math.sin(a)],[x+.108*Math.cos(a),1.17,z+.108*Math.sin(a)],.0125,5);}
  cylinder('iron',x,1.185,z,.132,.055,N);cylinder('iron',x,1.245,z,.122,.11,N,.25);cylinder('gold',x,1.322,z,.032,.062,N,.42);
 }
+function formalLantern(d,q,compact){
+ const {x,z}=q,{cylinder,rod,box}=d,N=compact?6:10;
+ cylinder('castleAshlar',x,.47,z,.23,.23,N,.86);cylinder('castleCoping',x,.60,z,.22,.07,N);
+ cylinder('iron',x,.78,z,.106,.33,N,.62);cylinder('iron',x,1.62,z,.058,1.56,N,.78);
+ for(const y of [1.08,2.30])cylinder('gold',x,y,z,.08,.035,N);cylinder('iron',x,2.42,z,.14,.16,N,1.4);
+ // Tapered hexagonal amber glass, decorative dark frame and crown.
+ cylinder('glow',x,2.68,z,.131,.35,N,1.26);cylinder('iron',x,2.50,z,.19,.075,N,.82);cylinder('iron',x,2.89,z,.22,.085,N);cylinder('iron',x,2.99,z,.18,.19,N,.18);cylinder('gold',x,3.12,z,.057,.076,N,.2);
+ for(let i=0;i<N;i++){const a=i*TAU/N;rod('iron',[x+.135*Math.cos(a),2.52,z+.135*Math.sin(a)],[x+.166*Math.cos(a),2.85,z+.166*Math.sin(a)],.013,5);}
+ for(const side of [-1,1]){const pts=[[x,2.36,z],[x+side*.13,2.33,z],[x+side*.19,2.40,z],[x+side*.16,2.47,z],[x+side*.10,2.46,z]];for(let j=0;j<pts.length-1;j++)rod('gold',pts[j],pts[j+1],.011,5);}
+}
 function curtainPilaster(d,p){
  // Polished stone supports on the existing wall line. This is deliberately
  // restrained masonry, not a new row of buildings or a gate obstacle.
@@ -112,6 +126,7 @@ export function installCourtyardFinish(scene,root,d,profile,data){
  const B=BABYLON,cart=courtyardFinishPlan(data),compact=profile.compact;
  d.materials.glow.diffuseColor.set(.98,.72,.35);d.materials.glow.emissiveColor.set(.88,.53,.20);
  for(const l of cart.lamps)gardenLantern(d,l,compact);
+ for(const l of cart.formalLamps)formalLantern(d,l,compact);
  for(const p of cart.posts)curtainPilaster(d,p);
  const atlas=virtualTexture(scene,'court-phase2-decal-atlas',compact?448:512,compact?448:512,drawCourtyardFinishAtlas,profile);
  atlas.hasAlpha=true;atlas.wrapU=atlas.wrapV=B.Texture.CLAMP_ADDRESSMODE;
@@ -142,7 +157,7 @@ export function installCourtyardFinish(scene,root,d,profile,data){
  }
  const mesh=new B.Mesh('court-phase2-batched-decal',scene);uploadTypedGeometry(B,mesh,p,n,u,i);
  mesh.material=mat;mesh.parent=root;mesh.isPickable=false;mesh.checkCollisions=false;mesh.receiveShadows=false;
- const metadata={authored:true,lamps:cart.lamps.length,wallPilasters:cart.posts.length,quads:p.length/12,atlasPixels:atlas.getSize().width*atlas.getSize().height,compact,addedLights:0};
+ const metadata={authored:true,lamps:cart.lamps.length,formalLamps:cart.formalLamps.length,wallPilasters:cart.posts.length,quads:p.length/12,atlasPixels:atlas.getSize().width*atlas.getSize().height,compact,addedLights:0};
  mesh.metadata=metadata;
  root.onDisposeObservable.addOnce(()=>{mat.dispose(false,false);atlas.dispose();});
  return metadata;

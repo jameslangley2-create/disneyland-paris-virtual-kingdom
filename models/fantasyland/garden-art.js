@@ -5,7 +5,7 @@ import {seeded,lampPoolMaterial} from './art-surfaces.js?v=vmkland1';
 import {botanicalTexture,botanicalSurfaceTexture} from './foliage-atlas.js?v=vmkland1';
 import {uploadTypedGeometry} from './render-profile.js?v=vmkland2';
 const PI=Math.PI,T=PI*2;
-export function createStorybookGardens(scene,parent,shadows,{compact=false,prefix='story-garden',seed=53193,compactCrowns=false}={}){
+export function createStorybookGardens(scene,parent,shadows,{compact=false,prefix='story-garden',seed=53193,compactCrowns=false,formalCourt=false}={}){
  const B=BABYLON,V=B.Vector3,Q=B.Quaternion,R=seeded(seed),root=new B.TransformNode(prefix,scene);root.parent=parent;
  const colors={foliage:'#ffffff',blossom:'#ffffff',leafCard:'#ffffff',pinkCard:'#ffffff',flower:'#ffffff',bark:'#ffffff',stone:'#ffffff',soil:'#60503c',iron:'#263e32',gold:'#b98b4c',glass:'#f9cd73',bulb:'#ffe9ba'};
  const mats={},groups=new Map(),counts={trees:0,flowers:0,curbs:0,lamps:0},cache=new Map(),TEX=[];
@@ -139,13 +139,18 @@ export function createStorybookGardens(scene,parent,shadows,{compact=false,prefi
   const N=Math.max(24,Math.ceil(T*Math.max(rx,rz)/.38));
   for(let i=0;i<N;i++){const a=i*T/N,b=(i+1)*T/N,rX=rx-.095,rZ=rz-.095,P=[x+rX*Math.cos(a),z+rZ*Math.sin(a)],Q=[x+rX*Math.cos(b),z+rZ*Math.sin(b)],dx=Q[0]-P[0],dz=Q[1]-P[1],L=Math.hypot(dx,dz);curbStone((P[0]+Q[0])*.5,(P[1]+Q[1])*.5,.233,dx/L,dz/L,L+.016,.19,i);}
   }
-  if(flowerRing){const M=Math.max(24,Math.ceil(T*Math.max(rx,rz)/(compact?.68:.15)));
-   for(let i=0;i<M;i++){const a=i*T/M,xx=x+(rx-.30)*Math.cos(a),zz=z+(rz-.30)*Math.sin(a);if(i%3===0)tuft(xx,.43,zz,.20,.14,.20);flower(xx,.61+R()*.065,zz,.083+R()*.047,2+(i+Math.floor(R()*2))%5);if(!compact&&i%2===0){const x2=x+(rx-.46)*Math.cos(a+.028),z2=z+(rz-.46)*Math.sin(a+.028);flower(x2,.65+R()*.06,z2,.067+R()*.037,1+i%5);}}}
+  if(flowerRing){const M=Math.max(24,Math.ceil(T*Math.max(rx,rz)/(formalCourt?(compact?.32:.16):compact?.68:.15)));
+   for(let i=0;i<M;i++){const a=i*T/M,xx=x+(rx-.30)*Math.cos(a),zz=z+(rz-.30)*Math.sin(a);if(i%3===0)tuft(xx,.43,zz,.20,.14,.20);if(formalCourt){const r=.16+R()*.035;foliageCard('pinkCard',xx,.68,zz,r*3.4,r*3.0,-a,-.30,.08,'#ffe7ee',true);foliageCard('pinkCard',xx,.72,zz,r*3.1,r*2.7,-a+PI/2,-.42,0,'#fff0ee',true);counts.flowers+=2;if(i%4===0)flower(xx,.66,zz,.14,2+i%5);}else flower(xx,.61+R()*.065,zz,.083+R()*.047,2+(i+Math.floor(R()*2))%5);if(!compact&&i%2===0){const x2=x+(rx-.46)*Math.cos(a+.028),z2=z+(rz-.46)*Math.sin(a+.028);flower(x2,.65+R()*.06,z2,.067+R()*.037,1+i%5);}}}
   if(treeKind==='pink')tree(x,z,.38,Math.min(4.35,2.35+Math.min(rx,rz)*.58),{pink:true,width:Math.min(rx,rz)*.88});
   else if(treeKind==='green')tree(x,z,.38,Math.min(5,2.8+Math.min(rx,rz)*.57),{width:Math.min(rx,rz)*.85});
   else if(treeKind==='topiary')topiary(x,z,.35,Math.min(2.9,2.18+Math.min(rx,rz)*.31),Math.min(rx,rz)*.60);
   else if(treeKind==='low')tuft(x,.60,z,Math.min(rx*.52,.60),.33,Math.min(rz*.52,.60));
  }
+ // A continuous herbaceous ribbon, with layered rose clusters rather than
+ // a lone small blossom every half metre. Existing botanical card atlas
+ // provides lace-like silhouette; actual sculpted flower accents punctuate
+ // the border. Designed for close walking cameras and compact WebGL.
+ function roseRibbon(A,C,index){const L=Math.hypot(C[0]-A[0],C[1]-A[1]),N=Math.max(1,Math.ceil(L/(compact?.34:.23)));for(let i=0;i<N;i++){const t=(i+.5)/N,X=A[0]+(C[0]-A[0])*t,Z=A[1]+(C[1]-A[1])*t,r=.16+R()*.035,h=.56+R()*.08;const yaw=Math.atan2(C[1]-A[1],-(C[0]-A[0]));foliageCard('pinkCard',X,h+.08,Z,r*3.4,r*3.0,yaw+(R()-.5)*.4,-.33,(R()-.5)*.20,'#ffe5eb',true);foliageCard('pinkCard',X,h+.10,Z,r*3.1,r*2.6,yaw+PI/2,-.51,.1,'#ffeff2',true);counts.flowers+=2;if(i%4===0)flower(X,h+.08,Z,.13+R()*.035,2+(i+index)%5);}}
  function islandBed(q){
   const {x,z,halfW:w,halfD:d}=q;shade(x,z,w*2+.75,d*2+.85);const radius=Math.min(.58,d*.59,w*.59),corners=[[w-radius,d-radius],[-w+radius,d-radius],[-w+radius,-d+radius],[w-radius,-d+radius]],P=[];
   // Rounded rectangle outline is contained in the conservative collision box.
@@ -155,9 +160,12 @@ export function createStorybookGardens(scene,parent,shadows,{compact=false,prefi
   // Cut pale cream curb stones encircle the island, giving a precise edge.
   const outline=P.map(([u,v])=>[x+u*.96,z+v*.92]);if(compact){const p=[],n=[],uv=[],idx=[];for(let j=0;j<outline.length;j++){const [X,Z]=outline[j],dx=X-x,dz=Z-z,L=Math.hypot(dx,dz),ix=X-dx/L*.16,iz=Z-dz/L*.16;const base=p.length/3;p.push(X,.115,Z,X,.31,Z,ix,.345,iz,ix,.17,iz);uv.push(0,0,0,1,1,1,1,0);const next=((j+1)%outline.length)*4;for(let k=0;k<4;k++){const a=base+k,b=base+(k+1)%4,c=next+k,d=next+(k+1)%4;idx.push(a,c,b,b,c,d);}}B.VertexData.ComputeNormals(p,idx,n);append('stone',{positions:p,normals:n,uvs:uv,indices:idx},0,0,0,1,1,1,identity,stoneColors[3]);counts.curbs++;}
   else for(let j=0;j<outline.length;j++){const A=outline[j],C=outline[(j+1)%outline.length],L=Math.hypot(C[0]-A[0],C[1]-A[1]);if(L<.02)continue;const N=Math.max(1,Math.round(L/.30)),dx=(C[0]-A[0])/L,dz=(C[1]-A[1])/L;for(let i=0;i<N;i++){const t=(i+.5)/N;curbStone(A[0]+(C[0]-A[0])*t,A[1]+(C[1]-A[1])*t,.225,dx,dz,L/N+.007,.17,j+i);}}
-  hedge(x,z,w-.39,d-.36,.36,.67);
+  const rose=formalCourt&&q.design==='rose';
+  hedge(x,z,Math.max(.22,w-.41),Math.max(.22,d-.38),.36,rose?.74:.67);
+  if(rose){const along=w>=d,L=along?w:d,W=along?d:w;const N=Math.max(2,Math.floor(L/1.8));for(let i=0;i<N;i++){const t=-L*.68+(i+.5)*L*1.36/N;topiary(x+(along?t:0),z+(along?0:t),.42,1.45+(i%2)*.30,Math.min(W*.48,.57));}}
+
   // Pink ribbon of bedding plants in front of the deep clipped green hedge.
-  const O=P.map(([u,v])=>[x+u*.86,z+v*.72]);for(let j=0;j<O.length;j++){const A=O[j],C=O[(j+1)%O.length],L=Math.hypot(C[0]-A[0],C[1]-A[1]),N=Math.max(1,Math.round(L/(compact?.65:.17)));for(let i=0;i<N;i++){const t=(i+.5)/N;const X=A[0]+(C[0]-A[0])*t,Z=A[1]+(C[1]-A[1])*t;flower(X,.60+R()*.08,Z,.088+R()*.05,1+(j+i)%5);if(!compact&&i%2===0){flower(X+(x-X)*.09,.65+R()*.07,Z+(z-Z)*.18,.074+R()*.045,2+(j+i)%5);}}}
+  const O=P.map(([u,v])=>[x+u*.86,z+v*.72]);for(let j=0;j<O.length;j++){const A=O[j],C=O[(j+1)%O.length],L=Math.hypot(C[0]-A[0],C[1]-A[1]);if(formalCourt){roseRibbon(A,C,j);continue;}const N=Math.max(1,Math.round(L/(compact?.65:.17)));for(let i=0;i<N;i++){const t=(i+.5)/N;const X=A[0]+(C[0]-A[0])*t,Z=A[1]+(C[1]-A[1])*t;flower(X,.60+R()*.08,Z,.088+R()*.05,1+(j+i)%5);if(!compact&&i%2===0){flower(X+(x-X)*.09,.65+R()*.07,Z+(z-Z)*.18,.074+R()*.045,2+(j+i)%5);}}}
   if(q.design==='blossom'&&d>=1.2){if(q.single)tree(x,z,.37,3.95,{pink:true,width:Math.min(1.58,d*.98)});else{tree(x-w*.36,z,.37,3.85,{pink:true,width:Math.min(1.55,d*.94)});tree(x+w*.36,z,.37,3.6,{pink:true,width:Math.min(1.45,d*.91)});}}
   if(q.design==='conifer'){topiary(x-w*.52,z,.35,2.3,Math.min(.70,d*.56));topiary(x+w*.52,z,.35,2.55,Math.min(.71,d*.56));}
  }
@@ -189,6 +197,11 @@ export function createStorybookGardens(scene,parent,shadows,{compact=false,prefi
    for(let k=0;k<(compact?1:3);k++){let a=k*PI/3+R()*.26;foliageCard('leafCard',X+(R()-.5)*.12,y+.54+(R()-.5)*.14,Z+(R()-.5)*.12,.93,1.03,a,-.22,(R()-.5)*.27);}
   }
  }
+ // Compact rose/cream geranium clusters for sculpted stone garden urns.
+ function urnFlowers(x,z,y,r=.45){
+  for(let i=0;i<8;i++){const a=i*T/8,rr=r*(.62+R()*.11),X=x+rr*Math.cos(a),Z=z+rr*Math.sin(a);foliageCard('pinkCard',X,y+.08+R()*.07,Z,.50,.45,a,-.40,.09,'#ffdee8',true);foliageCard('pinkCard',X,y+.16,Z,.44,.43,a+PI/2,-.25,-.12,'#fff1ec',true);counts.flowers+=2;}
+  for(let i=0;i<5;i++){const a=i*T/5,r1=r*.42;flower(x+r1*Math.cos(a),y+.25,z+r1*Math.sin(a),.15,2+i%5);}
+ }
  function finish(){
   let vertices=0,triangles=0,meshes=0,instanceCount=0;
   for(const [id,b] of instances){const m=new B.Mesh(prefix+'-instanced-crowns-'+id,scene);uploadTypedGeometry(B,m,compactCrown.positions,compactCrown.normals,compactCrown.uvs,compactCrown.indices);m.material=mats[b.key];m.parent=root;m.isPickable=false;m.receiveShadows=false;m.thinInstanceSetBuffer('matrix',Float32Array.from(b.matrices),16,true);m.thinInstanceRefreshBoundingInfo(true);instanceCount+=b.matrices.length/16;vertices+=m.getTotalVertices();triangles+=m.getTotalIndices()/3;meshes++;}instances.clear();
@@ -199,5 +212,5 @@ export function createStorybookGardens(scene,parent,shadows,{compact=false,prefi
   }groups.clear();cache.clear();root.metadata={authored:true,component:'storybook-gardens',compact,compactCrowns:compact&&compactCrowns,vertices,triangles,meshes,instanceCount,...counts};
   root.onDisposeObservable.addOnce(()=>{for(const m of Object.values(mats))m.dispose(false,false);glowPool?.dispose(false,false);shadeMat?.dispose(false,false);for(const t of TEX)t.dispose();});return root;
  }
- return {root,ovalBed,islandBed,tree,topiary,woodland,hedge,boundaryHedge,flower,lamp,finish};
+ return {root,ovalBed,islandBed,tree,topiary,woodland,hedge,boundaryHedge,flower,urnFlowers,lamp,finish};
 }

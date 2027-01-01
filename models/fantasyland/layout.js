@@ -37,6 +37,14 @@ export const fantasylandGardenBeds=Object.freeze([
  {id:'rear-story-garden-east',x:31.1,z:-128.6,halfW:5.1,halfD:1.60,design:'conifer'},
  {id:'rear-lancelot-west',x:-5.6,z:-129.25,halfW:3.18,halfD:.96,design:'hedge'},
  {id:'rear-lancelot-east',x:6.1,z:-129.25,halfW:3.18,halfD:.96,design:'hedge'},
+ // Formal planted ribbons fill the former empty peripheral courts without
+ // closing attraction approaches, the principal circulation loop or seam.
+ {id:'royal-rose-west',x:-18.5,z:-100.05,halfW:4.50,halfD:1.05,design:'rose'},
+ {id:'royal-rose-boutique',x:-23.4,z:-112.1,halfW:4.15,halfD:1.30,design:'rose'},
+ {id:'royal-rose-east',x:17.4,z:-118.65,halfW:2.85,halfD:1.15,design:'rose'},
+ {id:'royal-rose-cottage',x:33.9,z:-123.25,halfW:3.45,halfD:1.45,design:'rose'},
+ {id:'royal-rose-wall',x:38.25,z:-112.40,halfW:1.10,halfD:5.70,design:'rose'},
+
 ].map(Object.freeze));
 export const fantasylandCarousel=Object.freeze({x:0,z:-116.5,r:4.65});
 export const fantasylandBenches=Object.freeze([{id:"fantasy-court-east",x:8.2,z:-124.2,yaw:0,halfW:1.35,halfD:.48,height:.80,slots:[-.62,.62]},{id:"fantasy-court-west",x:-8.1,z:-112.0,yaw:Math.PI,halfW:1.35,halfD:.48,height:.80,slots:[-.62,.62]}]);
