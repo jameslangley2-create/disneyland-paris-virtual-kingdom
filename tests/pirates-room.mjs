@@ -1,13 +1,13 @@
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {piratesChests,piratesRoom,piratesSpawn,piratesReturn,piratesPortal,piratesPortalBlocks,nearPiratesPortal,nearPiratesExit,piratesRoomBlocks,nearestPiratesChest,piratesCameraRadius,piratesFloorRadius} from "../models/pirates-treasure/layout.js";
-import {fantasylandBlocks,castlePassage} from "../models/fantasyland/layout.js";
+import {castleGalleryBlocks,castleGalleryRoom} from "../models/castle/interior-layout.js";
 import {inSocialRoom,roomForWorld,peerBlocksStep,socialGroundY} from "../online/social-rooms.js";
 import {describePiratesReward,nextPiratesTime} from "../ui/pirates-treasure.js";
 assert.equal(piratesChests.length,5);assert.equal(new Set(piratesChests.map(c=>c.id)).size,5);
 assert.equal(piratesChests.map(c=>c.roman).join(","),"I,II,III,IV,V");assert.equal(piratesChests[0].x>piratesChests[4].x,true);
 assert(!piratesRoomBlocks(piratesSpawn.x,piratesSpawn.z));assert(nearPiratesExit(piratesSpawn.x,12.2));
-assert(nearPiratesPortal(piratesReturn.x,piratesReturn.z));assert(!fantasylandBlocks(piratesReturn.x,piratesReturn.z));assert(!piratesPortalBlocks(piratesReturn.x,piratesReturn.z));assert(piratesPortalBlocks(piratesPortal.x,piratesPortal.z));assert(piratesPortal.z<castlePassage.endZ);
+assert(nearPiratesPortal(piratesReturn.x,piratesReturn.z));assert(!castleGalleryBlocks(piratesReturn.x,piratesReturn.z));assert(!piratesPortalBlocks(piratesReturn.x,piratesReturn.z));assert(piratesPortalBlocks(piratesPortal.x,piratesPortal.z));assert(piratesPortal.x<castleGalleryRoom.x&&!nearPiratesPortal(9.3,-92.8));
 assert.equal(roomForWorld({pirates:{inside:true}}),"pirates-treasure-room");assert(inSocialRoom({...piratesSpawn,y:0},"pirates-treasure-room"));assert(!inSocialRoom({x:674,z:0,y:0},"pirates-treasure-room"));
 assert(peerBlocksStep({x:660,y:0,z:0},{x:661,y:0,z:0},{x:660.7,y:0,z:0}));assert.equal(socialGroundY("pirates-treasure-room",660,0),0);
 const reached=new Set();let queue=[[piratesSpawn.x,piratesSpawn.z]];const seen=new Set();

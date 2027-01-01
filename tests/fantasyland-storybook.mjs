@@ -9,7 +9,6 @@ import {boxBlocks,circleBlocks} from '../park-collision.js';
 const sirMickeysReserve=sirMickeysExterior;
 const targets=[
  ['Snow White door',snowWhiteEntrance],['Snow White return',snowWhiteReturn],
- ['Pirates return',piratesReturn],['Jungle return',dockReturn],
  ['Sword approach',{x:2.3,z:-100.5}],['carousel east',{x:5.7,z:-116.5}],['carousel west',{x:-5.7,z:-116.5}],['carousel rear',{x:0,z:-122}],
  ['Wishing well',{x:-9.3,z:-121.3}],['Sir Mickey door',sirMickeysEntry],['Sir Mickey return',sirMickeysReturn],['Sir Mickey approach',{x:-9,z:-124.2}],
  ['Small World seam',{x:smallWorldConnection.x,z:smallWorldConnection.z}],['Small World boarding',smallWorldBoarding],['Small World exit',smallWorldExit],['Imports entry',importsEntry],['Imports return',importsReturn],

@@ -1,9 +1,10 @@
 // Shared dock navigation. The guest moves over physical plank decks and
 // a small tropical landing; the surrounding water is scenic and blocked.
 import {boxBlocks,circleBlocks} from "../../park-collision.js?v=2";
-export const dock=Object.freeze({x:17,z:-95.5,halfW:2.20,halfD:.88});
-export const dockReturn=Object.freeze({x:17,z:-92.5});
-export const nearDock=(x,z)=>Math.abs(x-dock.x)<2.65&&z>dock.z+.95&&z<dock.z+3.7;
+import {galleryJunglePortal,galleryJungleReturn,nearGalleryJungle} from "../castle/gallery-portals.js?v=roof-portals1";
+export const dock=galleryJunglePortal;
+export const dockReturn=galleryJungleReturn;
+export const nearDock=nearGalleryJungle;
 export const dockBlocks=(x,z,pad=.34)=>boxBlocks(dock,x,z,pad);
 export const jungleDockRoom=Object.freeze({x:730,z:0,halfW:20,halfD:19,height:14});
 export const jungleDockId="jungle-cruise-dock";

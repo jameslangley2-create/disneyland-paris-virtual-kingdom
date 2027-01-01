@@ -1,6 +1,6 @@
 import {safePortalCanvasTexture,portalLettering} from "../fantasyland/portal-sign-texture.js?v=iosmemory1";
-import {dock,nearDock,dockBlocks,jungleDockRoom,jungleDockDecks,jungleDockBuildings,jungleDockStaff,jungleBoarding,jungleDockExit} from "./dock-layout.js?v=wide2";
-export {dock,nearDock,dockBlocks} from "./dock-layout.js?v=wide2";
+import {dock,nearDock,dockBlocks,jungleDockRoom,jungleDockDecks,jungleDockBuildings,jungleDockStaff,jungleBoarding,jungleDockExit} from "./dock-layout.js?v=roof-portals1";
+export {dock,nearDock,dockBlocks} from "./dock-layout.js?v=roof-portals1";
 import {safariCastLook,applySafariUniform} from "./dock-uniform.js?v=1";
 const TAU=Math.PI*2;
 const rngSeed=seed=>()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);

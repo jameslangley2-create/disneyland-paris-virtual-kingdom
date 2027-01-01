@@ -2,6 +2,7 @@
 // The existing game uses a flat player floor, so the scenic stair and central
 // gallery overlook are carefully rail-blocked, never represented as walkable.
 import {boxBlocks,circleBlocks} from '../../park-collision.js?v=2';
+import {galleryPortalBoxes,galleryPortalBlocks,galleryJunglePortal,galleryTreasurePortal} from './gallery-portals.js?v=roof-portals1';
 export const castleGalleryRoom={x:310,z:0,halfW:17,halfD:18,height:12.5};
 export const castleGallerySpawn={x:310,z:12.0};
 export const castleGalleryReturnFromCavern={x:322.4,z:-10.8};
@@ -29,7 +30,7 @@ export const dragonEnclosure={x:0,z:-7.60,halfW:11.9,halfD:7.15};
 export function castleGalleryBlocks(x,z,pad=.34){
  const u=x-castleGalleryRoom.x,v=z-castleGalleryRoom.z;
  if(!Number.isFinite(u)||!Number.isFinite(v)||Math.abs(u)>castleGalleryRoom.halfW-.65-pad||Math.abs(v)>castleGalleryRoom.halfD-.65-pad)return true;
- return (boxBlocks(galleryStair,u,v,pad)&&!galleryStairLane(x,z,pad))||((u-galleryOverlook.x)/(galleryOverlook.rx+pad))**2+((v-galleryOverlook.z)/(galleryOverlook.rz+pad))**2<1||galleryColumns.some(b=>circleBlocks(b,u,v,pad))||galleryLecterns.some(b=>boxBlocks(b,u,v,pad));
+ return galleryPortalBlocks(x,z,pad)||(boxBlocks(galleryStair,u,v,pad)&&!galleryStairLane(x,z,pad))||((u-galleryOverlook.x)/(galleryOverlook.rx+pad))**2+((v-galleryOverlook.z)/(galleryOverlook.rz+pad))**2<1||galleryColumns.some(b=>circleBlocks(b,u,v,pad))||galleryLecterns.some(b=>boxBlocks(b,u,v,pad));
 }
 export function dragonCavernBlocks(x,z,pad=.34){
  const u=x-dragonCavernRoom.x,v=z-dragonCavernRoom.z;
@@ -54,6 +55,7 @@ export function castleGalleryCameraRadius(x,z,alpha,desired=8.0){const u=x-castl
  let r=cameraRadius(castleGalleryRoom,x,z,alpha,desired);
  if(!galleryStairLane(x,z,.12))r=clipBoxRadius(u,v,dx,dz,galleryStair,r);
  for(const p of galleryColumns)r=clipCircleRadius(u,v,dx,dz,p,r);
+ for(const p of galleryPortalBoxes)r=clipBoxRadius(u,v,dx,dz,{...p,x:p.x-castleGalleryRoom.x,z:p.z-castleGalleryRoom.z},r);
  // View above the low balustrade is intentional; only stone columns/stairs
  // clip the camera, never the projected stained-glass light.
  return r;
@@ -66,7 +68,8 @@ function drawInteriorMap(canvas,p,zoom,mini,room,isCavern){const c=canvas.getCon
  const text=(s,x,z,size=12)=>{c.font='bold '+(mini?12:size)+'px sans-serif';c.textAlign='center';c.textBaseline='middle';c.strokeStyle='#242922';c.fillStyle='#fff1cc';c.lineWidth=2.2;const width=c.measureText(s).width,tx=Math.max(width/2+3,Math.min(w-width/2-3,sx(x))),ty=Math.max(8,Math.min(h-8,sy(z)));c.strokeText(s,tx,ty);c.fillText(s,tx,ty);};
  c.fillStyle=isCavern?'#263c39':'#4b3f48';c.fillRect(0,0,w,h);rect(0,0,room.halfW*2,room.halfD*2,isCavern?'#716e60':'#bba389');
  if(isCavern){rect(dragonEnclosure.x,dragonEnclosure.z,dragonEnclosure.halfW*2,dragonEnclosure.halfD*2,'#36564b');text(mini?'DRAGON':'DRAGON’S LAIR',0,-7.6,14);text(mini?'VIEWING':'VIEWING WALK',0,4.4,12);text(mini?'WEST EXIT':'WEST CASTLE EXIT',0,12.6,12);}
- else{rect(galleryStair.x,galleryStair.z,galleryStair.halfW*2,galleryStair.halfD*2,'#94816c');c.fillStyle='#655e5a';c.beginPath();c.ellipse(sx(galleryOverlook.x),sy(galleryOverlook.z),galleryOverlook.rx*scale,galleryOverlook.rz*scale,0,0,Math.PI*2);c.fill();for(const a of galleryColumns)dot(a.x,a.z,a.r,'#6e6358');for(const a of galleryLecterns)rect(a.x,a.z,a.halfW*2,a.halfD*2,'#755044');text('FIREWORKS STAIRS',0,-10.5,12);text('GALLERY',0,10.2,13);text(mini?'EXIT':'FANTASYLAND EXIT',11.1,-10.5,12);text('↓ DOWNSTAIRS',0,15.6,12);}
+ else{rect(galleryStair.x,galleryStair.z,galleryStair.halfW*2,galleryStair.halfD*2,'#94816c');c.fillStyle='#655e5a';c.beginPath();c.ellipse(sx(galleryOverlook.x),sy(galleryOverlook.z),galleryOverlook.rx*scale,galleryOverlook.rz*scale,0,0,Math.PI*2);c.fill();for(const a of galleryColumns)dot(a.x,a.z,a.r,'#6e6358');for(const a of galleryLecterns)rect(a.x,a.z,a.halfW*2,a.halfD*2,'#755044');for(const [p,label] of [[galleryJunglePortal,'JUNGLE CRUISE'],[galleryTreasurePortal,'TREASURE ROOM']]){rect(p.x-room.x,p.z,p.halfW*2,p.halfD*2,'#94754e');text(label,p.x-room.x,p.z+2.3,11);}
+ text('FIREWORKS STAIRS',0,-10.5,12);text('GALLERY',0,10.2,13);text(mini?'EXIT':'FANTASYLAND EXIT',11.1,-10.5,12);text('↓ DOWNSTAIRS',0,15.6,12);}
  dot(p.x-room.x,p.z-room.z,.50,'#f7dc8a');dot(p.x-room.x,p.z-room.z,.22,'#fff9df');
 }
 export const drawCastleGalleryMap=(canvas,p,zoom=1,mini=false)=>drawInteriorMap(canvas,p,zoom,mini,castleGalleryRoom,false);

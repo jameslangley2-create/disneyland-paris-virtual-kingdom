@@ -2,7 +2,7 @@ import {createPiratesSurfaceMaps,applyPiratesMap,buildPirateCavern} from "./hero
 import {createTreasureRevealEffects,treasureRevealFrame,treasureRevealKind} from "./reveal.js?v=1";
 import {isLowMemoryScene} from "../graphics/low-memory-textures.js?v=1";
 import {portalLettering} from "../fantasyland/portal-sign-texture.js?v=iosmemory1";
-import {piratesRoom,piratesChests,piratesFloorRadius,piratesPortal} from "./layout.js?v=wide2";
+import {piratesRoom,piratesChests,piratesFloorRadius,piratesPortal} from "./layout.js?v=roof-portals1";
 const TAU=Math.PI*2;
 const randFactory=(seed=427)=>()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
 

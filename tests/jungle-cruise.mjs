@@ -19,15 +19,11 @@ for(const seed of [1,2,3,1337,2147483646,...Array.from({length:100},(_,i)=>i*129
 assert.deepEqual([0,5999,6000,10000,14000].map(award),[0,25,50,75,100]);
 console.log('Jungle rules: 105 deterministic five-scene, three-round courses, steering and replay validation passed');
 const {dock,dockBlocks,nearDock}=await import('../models/jungle-cruise/dock.js');
-const {fantasylandBounds,fantasylandBlocks}=await import('../models/fantasyland/layout.js');
-const {piratesPortalBlocks}=await import('../models/pirates-treasure/layout.js');
-const {parkBoundaryBlocks}=await import('../models/main-street/park-boundary.js');
-const blocked=(x,z)=>dockBlocks(x,z)||fantasylandBlocks(x,z)||piratesPortalBlocks(x,z)||parkBoundaryBlocks(x,z,.34,true);
-assert(dockBlocks(dock.x,dock.z));const {dockReturn}=await import('../models/jungle-cruise/dock-layout.js');assert(nearDock(dockReturn.x,dockReturn.z));assert(!blocked(dockReturn.x,dockReturn.z));
-const q=[[0,-93]],seen=new Set(['0,-93']);let reachable=false;
-while(q.length){const[x,z]=q.shift();if(nearDock(x,z))reachable=true;for(const[dx,dz]of [[.5,0],[-.5,0],[0,.5],[0,-.5]]){const a=x+dx,b=z+dz,k=a+','+b;if(a< fantasylandBounds.minX||a>fantasylandBounds.maxX||b< fantasylandBounds.minZ||b> fantasylandBounds.maxZ||seen.has(k)||blocked(a,b))continue;seen.add(k);q.push([a,b]);}}
-assert(reachable,'Safari board reachable from castle passage without overlapping other attractions');
-console.log('Safari dock: physical footprint, approach and complete fantasyland route validated.');
+const {castleGalleryRoom,castleGallerySpawn,castleGalleryBlocks}=await import('../models/castle/interior-layout.js');
+assert(dockBlocks(dock.x,dock.z));const {dockReturn}=await import('../models/jungle-cruise/dock-layout.js');assert(nearDock(dockReturn.x,dockReturn.z));assert(!castleGalleryBlocks(dockReturn.x,dockReturn.z));
+const q=[[castleGallerySpawn.x,castleGallerySpawn.z]],seen=new Set();let reachable=false;
+for(let i=0;i<q.length;i++){const [x,z]=q[i],k=x+','+z;if(seen.has(k)||castleGalleryBlocks(x,z))continue;seen.add(k);if(nearDock(x,z))reachable=true;for(const [dx,dz] of [[.5,0],[-.5,0],[0,.5],[0,-.5]])q.push([x+dx,z+dz]);}
+assert(reachable,'Safari entrance reachable from upstairs Gallery');assert(!nearDock(17,-92.5),'old outdoor trigger removed');console.log('Safari dock: upstairs gallery route and former outdoor trigger removal validated.');
 {
  const s=321,c=challenge(s);const p=c.pickups[0];let lane=2;const events=[];
  while(lane!==p.lane){lane+=Math.sign(p.lane-lane);events.push({kind:'steer',lane,t:100+events.length*250});}

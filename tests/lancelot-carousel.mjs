@@ -26,8 +26,7 @@ const {standPosition}=await import('../park-collision.js');
 const {nearSnowWhiteEntrance,fantasylandCameraRadius}=await import('../models/fantasyland/layout.js');
 const blocked=(x,z)=>fantasylandBlocks(x,z)||piratesPortalBlocks(x,z)||dockBlocks(x,z);
 const queue=[[0,-92]],seen=new Set(['0,-92']);for(let i=0;i<queue.length;i++){const [x,z]=queue[i];for(const [dx,dz] of [[.25,0],[-.25,0],[0,.25],[0,-.25]]){const a=x+dx,b=z+dz,key=a+','+b;if(a< fantasylandBounds.minX||a>fantasylandBounds.maxX||b> fantasylandBounds.maxZ||b< fantasylandBounds.minZ||seen.has(key)||blocked(a,b))continue;seen.add(key);queue.push([a,b]);}}
-for(const p of [piratesReturn,dockReturn]){assert(!blocked(p.x,p.z));assert(seen.has(Math.round(p.x*4)/4+','+Math.round(p.z*4)/4));}
-assert(queue.some(([x,z])=>nearPiratesPortal(x,z)));assert(queue.some(([x,z])=>nearDock(x,z)));assert(queue.some(([x,z])=>nearSnowWhiteEntrance(x,z)));
+assert(!queue.some(([x,z])=>nearPiratesPortal(x,z)||nearDock(x,z)));assert(!piratesPortalBlocks(9.3,-95.5)&&!dockBlocks(17,-95.5));assert(queue.some(([x,z])=>nearSnowWhiteEntrance(x,z)));
 for(const b of fantasylandBenches)for(const slot of b.slots){const p=standPosition(b,slot);assert(!blocked(p.x,p.z));assert(seen.has(Math.round(p.x*4)/4+','+Math.round(p.z*4)/4));}
 assert(seen.has('0,-103'));assert(seen.has('6,-116.5'));assert(seen.has('-6,-116.5'));assert(fantasylandCameraRadius(0,-109.5,Math.PI*1.5,1.32,8)<3);
 console.log('PASS actual portal predicates, return coordinates, both benches, sword and both sides of pavilion, camera avoids enlarged radius; flood fill nodes:',seen.size);

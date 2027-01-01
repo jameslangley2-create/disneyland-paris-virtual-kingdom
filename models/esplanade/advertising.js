@@ -17,11 +17,11 @@ export const advertisingCampaigns=Object.freeze({
   }),
   piratesTreasure:Object.freeze({
     id:"pirates-treasure-room",
-    poster:new URL("./ads/pirates-treasure-room.webp?v=remixed-0036",import.meta.url).href,
+    poster:new URL("./ads/pirates-treasure-room.webp?v=roof-portals1",import.meta.url).href,
     pixelWidth:1672,pixelHeight:941,
     header:"PARK SPOTLIGHT",
     footer:"PIRATES TREASURE • DAILY CHALLENGE",
-    label:"Pirates Treasure Room — Earn your daily Castle Key at 4,660+ Fireworks points; find the portal beyond the castle",
+    label:"Pirates Treasure Room — Earn your daily Castle Key at 4,660+ Fireworks points; find the portal upstairs beside the Castle Fireworks staircase",
     ornament:"piratesChest",
     style:"timber"
   })

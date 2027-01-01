@@ -68,7 +68,7 @@
 <!-- bottom rich parchment panel -->
 <path d="M200 795L259 768H1413L1472 795L1417 834L1472 873L1403 886H269L200 873L255 834Z" fill="#9c6338" stroke="#57351e" stroke-width="6"/>
 <path d="M247 785Q836 767 1425 785L1408 870Q836 853 264 870Z" fill="url(#paper)" stroke="#e7bd79" stroke-width="7"/>
-<text x="836" y="842" font-family="DejaVu Serif,Georgia,serif" font-weight="bold" font-size="48" fill="#522f22" text-anchor="middle" textLength="1060" lengthAdjust="spacingAndGlyphs">FIND THE PORTAL BEYOND THE CASTLE</text>
+<text x="836" y="842" font-family="DejaVu Serif,Georgia,serif" font-weight="bold" font-size="48" fill="#522f22" text-anchor="middle" textLength="1060" lengthAdjust="spacingAndGlyphs">UPSTAIRS IN THE CASTLE GALLERY</text>
 <use xlink:href="#scroll" transform="translate(82 854)"/><use xlink:href="#scroll" transform="translate(1591 854) scale(-1 1)"/>
 <use xlink:href="#star" transform="translate(176 830) scale(.55)"/><use xlink:href="#star" transform="translate(1497 830) scale(.55)"/>
 </svg>

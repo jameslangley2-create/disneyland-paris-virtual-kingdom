@@ -40,7 +40,7 @@ const snapshot=()=>{const {world,engine,stream}=window.__zoneQA,s=world.scene;re
    await page.waitForFunction(()=>window.__zoneQA.stream.busy||window.__zoneQA.stream.loaded,{},{timeout:120000});await page.keyboard.up('w');
    await page.waitForFunction(()=>window.__zoneQA.stream.loaded&&!window.__zoneQA.stream.busy,{},{timeout:180000});await waitFrame();
    const rear=await page.evaluate(snapshot);assert(!rear.lost);assert(rear.vertices>baseline.vertices);console.log('rear crossing',i+1,{...rear,textureDetails:undefined});
-   const reachable=await page.evaluate(()=>{const q=window.__zoneQA;return [q.nearSnowWhiteEntrance(14.1,-107.3),!q.blocksWalking(14.1,-107.3),!q.blocksWalking(-31,-106),!q.blocksWalking(-64.5,-111.5),!!q.world.smallWorldRoom.root,!!q.world.pirates.portal,!!q.world.jungleDock.portal]});assert(reachable.every(Boolean),JSON.stringify(reachable));
+   const reachable=await page.evaluate(()=>{const q=window.__zoneQA;return [q.nearSnowWhiteEntrance(14.1,-107.3),!q.blocksWalking(14.1,-107.3),!q.blocksWalking(-31,-106),!q.blocksWalking(-64.5,-111.5),!!q.world.smallWorldRoom.root,!q.world.pirates.portal,!q.world.jungleDock.portal]});assert(reachable.every(Boolean),JSON.stringify(reachable));
    await place(0,-94);await waitFrame();if(!i&&!process.env.NO_SCREENSHOTS)await page.screenshot({path:path.join(artifact,'fantasyland-'+mode+'.png'),timeout:120000});
    // Walk across the existing shared district seam, without second loading.
    await place(-30.5,-106,0);await page.keyboard.down('w');await page.waitForFunction(()=>window.__zoneQA.world.player.position.x<-31,{},{timeout:120000});await page.keyboard.up('w');assert.equal(await page.evaluate(()=>window.__zoneQA.stream.busy),false);

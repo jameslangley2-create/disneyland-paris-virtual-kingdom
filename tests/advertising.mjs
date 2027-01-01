@@ -35,6 +35,6 @@ assert(code.includes("advertising=buildAdvertisingBoards(scene,shadows)"));
 assert(code.includes("world.advertising&&advertisingBlocks(x,z)"));
 assert(code.includes("advertisingCameraRadius(p.x,p.z,c.alpha,c.beta,20)"));
 const poster=readFileSync(new URL("../models/esplanade/ads/pirates-treasure-room.svg",import.meta.url),"utf8");
-for(const label of ["PIRATES TREASURE ROOM","EARN YOUR DAILY CASTLE KEY","30,000+","FIREWORKS POINTS","FIND THE PORTAL BEYOND THE CASTLE"])assert(poster.includes(label),label);
+for(const label of ["PIRATES TREASURE ROOM","EARN YOUR DAILY CASTLE KEY","4,660+","FIREWORKS POINTS","UPSTAIRS IN THE CASTLE GALLERY"])assert(poster.includes(label),label);
 assert.equal(advertisingCampaigns.piratesTreasure.ornament,"piratesChest");
 console.log("PASS two exterior campaign boards, independent visibility/collision, all playable paths clear, two-sided camera constraints and exact campaign wording");

@@ -2,7 +2,7 @@
 // story gallery and subterranean dragon cavern. The gallery entrance uses the supplied Remixed attraction artwork.
 import {mountFireworksSign} from './fireworks-sign.js?v=cutout2';
 import {makeGalleryArt} from './interior-art.js?v=2';
-import {castleGalleryRoom,dragonCavernRoom,galleryStair,galleryOverlook,galleryColumns,galleryLecterns,dragonEnclosure} from './interior-layout.js?v=hall1';
+import {castleGalleryRoom,dragonCavernRoom,galleryStair,galleryOverlook,galleryColumns,galleryLecterns,dragonEnclosure} from './interior-layout.js?v=roof-portals1';
 const rgb={ivory:'#e8dbc1',cream:'#d0b89a',stone:'#b4a092',gold:'#bda168',dark:'#4f4746',wood:'#72513f',iron:'#393d38',glass:'#e9e4ff',red:'#914d58'};
 function makeKit(scene,root,prefix,compact){
  const B=BABYLON,V=B.Vector3,Q=B.Quaternion,groups=new Map(),mats={},colors=new Map(),cyls=new Map(),unit=B.VertexData.CreateBox({size:1}),sphere=B.VertexData.CreateSphere({diameter:1,segments:compact?5:8}),zero=Q.Identity(),p=new V(),n=new V(),out=new V(),rot=new B.Matrix();
