@@ -7,7 +7,7 @@ import {smallWorldBounds,smallWorldConnection,smallWorldFacade,smallWorldWater,s
 import {buildImportsExterior} from "./models/small-world-imports/exterior.js?v=iosmemory1";
 import {buildImportsRoom} from "./models/small-world-imports/room.js?v=1";
 import {importsRoom,importsSpawn,importsReturn,nearImportsEntry,nearImportsExit,importsAttendant,importsBlocks,drawImportsMap,importsExterior} from "./models/small-world-imports/layout.js?v=1";
-import {captureFrontScenery,createFantasylandStreaming} from "./models/fantasyland/zone-runtime.js?v=staged2";
+import {captureFrontScenery,createFantasylandStreaming} from "./models/fantasyland/zone-runtime.js?v=railroad1";
 import {buildFantasylandPortalPreview,buildMainStreetPortalPreview} from "./models/fantasyland/portal-preview.js?v=castleviews1";
 import {loadShopRoom,unloadShopRoom,isolateShopMeshes,shopRenderScale} from "./models/shops/room-runtime.js?v=staged2";
 import {createCaseysChallenge} from "./models/caseys/challenge.js?v=1";
@@ -3338,7 +3338,7 @@ function resetRailPose(point,origin,restoreCamera=false){
  const p=world.player,c=world.camera;
  p.position.set(point.x,point.y??0,point.z);p.rotation.y=point.yaw??Math.PI;
  c.lowerRadiusLimit=restoreCamera?origin.lower:7;c.upperRadiusLimit=restoreCamera?origin.upper:20;c.lowerBetaLimit=restoreCamera?origin.lowerBeta:.55;c.upperBetaLimit=restoreCamera?origin.upperBeta:1.48;
- c.alpha=restoreCamera?origin.alpha:Math.PI/2;c.beta=restoreCamera?origin.beta:1.358;c.radius=restoreCamera?origin.radius:Math.max(7,Math.min(20,origin.desired||Number(prefs.distance)||13));
+ c.alpha=restoreCamera?origin.alpha:1.5*Math.PI-(point.yaw??Math.PI);c.beta=restoreCamera?origin.beta:1.358;c.radius=restoreCamera?origin.radius:Math.max(7,Math.min(20,origin.desired||Number(prefs.distance)||13));
  if(restoreCamera)c.target.copyFrom(origin.target);else c.target.set(point.x,1.5,point.z);
  c.inertialAlphaOffset=c.inertialBetaOffset=c.inertialRadiusOffset=0;c.getViewMatrix(true);
  coveredCamera=restoreCamera?origin.covered:null;landscapeBoom=restoreCamera?origin.landscape:null;castleVistaActive=false;castleVistaLift=0;
