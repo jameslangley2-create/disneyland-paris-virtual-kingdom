@@ -89,12 +89,16 @@ export function buildFantasylandForecourt(scene,shadows,reduced=()=>false,option
  const pavers=createStorybookPaving(scene,'court',compact,{warmth:.38,repeatU:fw/5.2,repeatV:fd/5.6});
  const paving=floor('fantasyland-court',(F.minX+F.maxX)/2,(F.minZ+F.maxZ)/2,fw+.4,fd+.18,pavers,.126);paving.receiveShadows=!compact;
  root.onDisposeObservable.addOnce(()=>pavers.dispose(false,true));
- const mosaic=paint('castle-courtyard-floral',768,768,(c,w,h)=>{c.clearRect(0,0,w,h);c.translate(w/2,h/2);for(const [r,fill] of [[378,'#9a6959'],[364,'#e0d0a9'],[345,'#79918c'],[330,'#c8b997'],[290,'#ece0be'],[279,'#b99c83']]){c.fillStyle=fill;c.beginPath();c.arc(0,0,r,0,PI*2);c.fill();}
-  for(let i=0;i<12;i++){c.save();c.rotate(i*PI/6);c.fillStyle=i%2?'#8b7562':'#557f7c';c.beginPath();c.moveTo(0,-267);c.quadraticCurveTo(43,-173,0,-65);c.quadraticCurveTo(-43,-173,0,-267);c.fill();c.fillStyle='#a85b68';c.beginPath();c.arc(0,-267,9,0,PI*2);c.fill();c.restore();}
+ const mosaic=paint('castle-courtyard-floral',768,768,(c,w,h)=>{c.clearRect(0,0,w,h);c.translate(w/2,h/2);// The authentic castle court uses slate fields and rose-sandstone geometric
+ // bands. An original walkable octagonal heraldic inset recalls that shape
+ // without adding the real attraction's steps or changing player collision.
+ const octagon=r=>{c.beginPath();for(let i=0;i<8;i++){const a=i*PI/4+PI/8,x=r*Math.cos(a),y=r*Math.sin(a);if(i===0)c.moveTo(x,y);else c.lineTo(x,y);}c.closePath();};
+ for(const [r,fill] of [[378,'#82736e'],[364,'#d2ab92'],[348,'#b7afa6'],[331,'#707c88'],[294,'#bfa397'],[281,'#919aa0']]){c.fillStyle=fill;octagon(r);c.fill();}
+  for(let i=0;i<12;i++){c.save();c.rotate(i*PI/6);c.fillStyle=i%2?'#ae8377':'#697b86';c.beginPath();c.moveTo(0,-267);c.quadraticCurveTo(43,-173,0,-65);c.quadraticCurveTo(-43,-173,0,-267);c.fill();c.fillStyle='#cbb092';c.beginPath();c.arc(0,-267,9,0,PI*2);c.fill();c.restore();}
   c.fillStyle='#af8b4f';c.beginPath();c.arc(0,0,48,0,PI*2);c.fill();c.fillStyle='#f0e0bd';c.beginPath();for(let i=0;i<12;i++){const a=i*PI/6,r=i%2?17:40;c.lineTo(Math.cos(a)*r,Math.sin(a)*r);}c.fill();
   // Worn little tesserae sit over the original floral motif. The compass
   // remains the same welcome landmark, but the surface is now actual stone.
-  c.save();c.beginPath();c.arc(0,0,376,0,PI*2);c.clip();let S=5346;const R=()=>((S=Math.imul(S,1664525)+1013904223)>>>0)/4294967296;
+  c.save();octagon(376);c.clip();let S=5346;const R=()=>((S=Math.imul(S,1664525)+1013904223)>>>0)/4294967296;
   for(let j=-48;j<48;j++)for(let i=-48;i<48;i++){const x=i*8+(j%2)*4,y=j*8;if(x*x+y*y>378*378)continue;c.fillStyle=R()<.46?'rgba(255,241,211,.075)':'rgba(92,65,66,.065)';c.fillRect(x+.5,y+.5,7,7);if(R()>.55){c.fillStyle='rgba(69,52,61,.11)';c.fillRect(x,y,7,.65);c.fillRect(x,y,.65,7);}}c.restore();
  });mosaic.diffuseTexture.hasAlpha=true;mosaic.useAlphaFromDiffuseTexture=true;floor('court-original-mosaic',0,-100.5,8.0,8.0,mosaic,.145);
  const promenade=installCourtPromenades(scene,root,profile);
