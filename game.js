@@ -1368,7 +1368,11 @@ function initAvatarPreview(profileCanvas=null,remoteLook=null){
   if(!canvas||previewEngine||!BABYLON.Engine.isSupported())return;
   try{
     previewEngine=new BABYLON.Engine(canvas,true,{preserveDrawingBuffer:false,stencil:true});
-    previewEngine.setHardwareScalingLevel(1/(profileMode?Math.max(.85,renderScale()):renderScale()));
+    // The isolated portrait stage is small and the park render loop is
+    // paused while it is open. Keep automatic previews crisp without
+    // overriding the visitor's explicit performance-resolution choice.
+    const selectedScale=renderScale(),previewScale=prefs.resolution==="auto"?Math.max(mobileGraphics?.88:.94,selectedScale):selectedScale;
+    previewEngine.setHardwareScalingLevel(1/(profileMode?Math.max(.85,selectedScale):previewScale));
     previewScene=new BABYLON.Scene(previewEngine);previewScene.shadowsEnabled=prefs.shadows&&!safeGraphics();
     previewScene.clearColor=(studio||profileMode)?new BABYLON.Color4(0,0,0,0):new BABYLON.Color4(.13,.19,.27,1);
     const hemi=new BABYLON.HemisphericLight("preview-hemi",new BABYLON.Vector3(0,1,0),previewScene);hemi.intensity=.61;hemi.groundColor=new BABYLON.Color3(.30,.27,.25);

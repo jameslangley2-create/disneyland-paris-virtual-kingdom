@@ -17,6 +17,9 @@ globalThis.OffscreenCanvas=class{constructor(w,h){this.width=w;this.height=h;}ge
 assert.deepEqual(FACE_PRESET_IDS,['oval','round','angular','heart','adventurer','charming']);
 assert.equal(new Set(Object.values(FACE_PRESET_LABELS)).size,6);
 for(const f of FACE_PRESET_IDS)assert.equal(normalizeFacePreset(f),f);assert.equal(normalizeFacePreset('invalid'),'oval');
+// Real skin pigment map must saturate highlights, not wrap Uint8
+// channels to zero and introduce cyan pixels in bright frontal lighting.
+for(const compact of [false,true])for(const freckles of [false,true]){const p=studio.skinPigmentPixels(freckles,compact),n=compact?256:512;assert.equal(p.length,n*n*4);for(let i=0;i<p.length;i+=4){assert(p[i]>=210&&p[i+1]>=210&&p[i+2]>=210,'skin pigment never wraps or saturates dark');assert.equal(p[i+3],255);}}
 const P=B.VertexBuffer.PositionKind,N=B.VertexBuffer.NormalKind;
 function hashPositions(m){return createHash('sha256').update(Buffer.from(new Float32Array(m.getVerticesData(P)).buffer)).digest('hex');}
 const base={...studio.defaults,name:'QA Guest',gender:'male',face:'oval',hairStyle:'classic',skin:'#f1c7a5',hair:'#503a32',eyes:'brown',beard:'none',glasses:'none',earrings:'none',freckles:'none',outfitStyle:'varsity',outfit:'#21395c',bottoms:'jeans',trousers:'#486987',shoes:'trainers',hat:'none'};

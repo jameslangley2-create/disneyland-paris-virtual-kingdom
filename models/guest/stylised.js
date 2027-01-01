@@ -381,7 +381,7 @@ export function createFace(api){
 const skinPixels=new Map();
 // Restrained pore and pigment variation on the original sculpt. Both
 // textures have skin grain; freckles remain an independent optional detail.
-function skinTexture(B,scene,freckles,compact=false){
+export function skinPigmentPixels(freckles,compact=false){
   const n=compact?256:512,key=(freckles?"freckles":"plain")+"-"+n;
   if(!skinPixels.has(key)){
     const pixels=new Uint8Array(4*n*n);
@@ -394,11 +394,18 @@ function skinTexture(B,scene,freckles,compact=false){
       const islands=(Math.sin(x*61+y*38)*Math.sin(y*85-x*47))*.75;
       const cheekColour=2.7*g(Math.abs(x)-.187,y+.042,.105,.075),softPatch=1.5*Math.sin(x*23+y*17)*Math.cos(y*15-x*21);
       const spot=freckles&&random()<(compact?.018:.012)*g(Math.abs(x)-.148,y+.038,.142,.038)?6+random()*24:0;
-      pixels.set([grain+islands+cheekColour*.21+softPatch-spot*.58,grain-islands*.4-cheekColour-softPatch*.25-spot,grain-islands*.8-cheekColour*.28-softPatch*.33-spot*1.08,255],4*i);
+      // Uint8Array wraps, it does not saturate: a bright 256 channel
+      // used to become zero, causing visible cyan speckles on the face.
+      const sat=v=>Math.round(Math.max(0,Math.min(255,v)));
+      pixels.set([sat(grain+islands+cheekColour*.21+softPatch-spot*.58),sat(grain-islands*.4-cheekColour-softPatch*.25-spot),sat(grain-islands*.8-cheekColour*.28-softPatch*.33-spot*1.08),255],4*i);
     }
     skinPixels.set(key,pixels);
   }
-  const t=B.RawTexture.CreateRGBATexture(skinPixels.get(key),n,n,scene,true,false,B.Texture.TRILINEAR_SAMPLINGMODE);
+  return skinPixels.get(key);
+}
+function skinTexture(B,scene,freckles,compact=false){
+  const n=compact?256:512,pixels=skinPigmentPixels(freckles,compact);
+  const t=B.RawTexture.CreateRGBATexture(pixels,n,n,scene,true,false,B.Texture.TRILINEAR_SAMPLINGMODE);
   t.name="guest-skin-"+(freckles?"freckles":"plain");t.wrapU=t.wrapV=B.Texture.CLAMP_ADDRESSMODE;return t;
 }
 
