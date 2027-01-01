@@ -12,7 +12,7 @@ The bottom composer and trading window send to the same filtered room chat. Chat
 
 ## Integration
 
-The browser files and the additive migration in [20270101014026_park_community.sql](../supabase/migrations/20270101014026_park_community.sql) belong together. The migration does not enable either pilot. Apply it in migration order to a test database for review. The authenticated RPC is named `vk_community`.
+The browser files and the additive migration in [20270101014026_park_community.sql](../supabase/migrations/20270101014026_park_community.sql) belong together. The release build owns the launcher and game cache version. Refresh those URLs with the next approved build. The migration does not enable either pilot. Apply it in migration order to a test database for review. The authenticated RPC is named `vk_community`.
 
 | Action | Scope |
 | --- | --- |

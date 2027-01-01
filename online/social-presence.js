@@ -3,7 +3,7 @@
 // canonical public profiles within the caller's active zone.
 import {normalizeTrade,tradeArguments} from './trade-protocol.js?v=1';
 import {publicNickname} from './multiplayer.js?v=character-master1';
-import {normalizePeerAppearance,createPeerAvatar} from "./peer-avatar.js?v=park-community1";
+import {normalizePeerAppearance,createPeerAvatar} from "./peer-avatar.js?v=outfit-knight-0049";
 import {terraceSeatAt} from "../models/caseys/terrace-layout.js?v=caseystatue1";
 import {knownRoom,inSocialRoom,maxSocialY,socialGroundY,socialAvatarScale,peerBlocksStep,freeArrival} from "./social-rooms.js?v=outfit-knight-0049";
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
