@@ -529,3 +529,19 @@
 
 /* Park entry uses the unchanged Fantasyland transition visual and real progress track. */
 .entry-zone-loading{z-index:100;--zone-progress:0%}
+
+/* Shopkeepers greet the visitor in the scene, independently of player chat. */
+.shop-greeting{
+ position:absolute;top:0;left:0;z-index:3;pointer-events:none;width:max-content;
+ max-width:min(235px,64vw);padding:8px 13px;white-space:normal;overflow-wrap:anywhere;
+ background:linear-gradient(#fffdf5,#ffedc3);border:2px solid #8e6224;border-radius:18px;
+ box-shadow:0 2px 6px #0004;color:#142440;text-align:center;font:700 14px/1.25 "DM Sans",sans-serif
+}
+.shop-greeting::after{content:"";position:absolute;left:var(--tail);bottom:-8px;width:12px;height:12px;
+ background:#ffedc3;border:solid #8e6224;border-width:0 2px 2px 0;transform:translateX(-50%) rotate(45deg)}
+#game-shell:is(.panel-open,.interacting,.profile-open,.meet-posing,.social-open)>.shop-greeting,
+#game-shell:has(#character-creator:not(.hidden),dialog[open])>.shop-greeting{display:none}
+.shop-greeting[data-side=left]::after,.shop-greeting[data-side=right]::after{bottom:auto;top:10px;background:#fff5d9}
+.shop-greeting[data-side=left]::after{left:auto;right:-8px;transform:rotate(-45deg)}
+.shop-greeting[data-side=right]::after{left:-8px;transform:rotate(135deg)}
+@media(max-width:380px){.shop-greeting{max-width:calc(50vw - 44px);padding:7px 9px;font-size:13px}}

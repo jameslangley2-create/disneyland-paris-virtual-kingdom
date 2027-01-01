@@ -1,3 +1,4 @@
+import {createShopGreeting} from "./ui/shop-greeting.js?v=1";
 import {fullscreenOnEntry} from "./ui/portal/fullscreen.js";
 import {disneyVillageOpen,buildVillageClosure} from "./models/disney-village/closure.js?v=arrival-hotel-0051";
 import {entryStage,showEntryLoading,hideEntryLoading} from "./ui/portal/entry-loading.js?v=entry-click1";
@@ -2125,7 +2126,9 @@ function prepareShopRoom(room,afterBuild){
  try{return loadShopRoom(world.scene,room,afterBuild);}
  catch(error){setShopGraphics(false);throw error;}
 }
+const shopGreeting=createShopGreeting(el("game-shell"));
 function beginShopFollow(room,id){
+ shopGreeting.enter(id);
  const p=world.player.position,spec=SHOP_FOLLOW[id];
  setShopGraphics(true);
  const cast=(world.parkGuides||[]).filter(g=>g[id]).flatMap(g=>g.root?.getChildMeshes?.()||g.meshes||[]);
@@ -2138,6 +2141,7 @@ function beginShopFollow(room,id){
  enterShopFollow(world.camera,room,spec,p,BABYLON.Camera.PERSPECTIVE_CAMERA,engine.getRenderWidth()/Math.max(1,engine.getRenderHeight()));syncShopMiniMap();
 }
 function endShopFollow(room){
+ shopGreeting.clear();
  leaveShopFollow(world.camera,room);
  room.restoreShopMeshes?.();room.restoreShopMeshes=null;
  syncShopMiniMap();
@@ -2320,7 +2324,6 @@ function toggleStorybook(){
     room.inside=true;room.root.setEnabled(true);world.scene.fogMode=BABYLON.Scene.FOGMODE_NONE;
     p.set(storySpawn.x,0,storySpawn.z);world.player.rotation.y=Math.PI;
     beginShopFollow(room,"storybook");
-    showToast("Welcome to The Storybook Store! Meet Clara at the counter.");
   }else{
     const b=room.cameraBackup;room.inside=false;room.root.setEnabled(false);
     for(const guide of (world.parkGuides||[]))if(guide.storybook)guide.root.setEnabled(false);
@@ -2379,7 +2382,7 @@ function toggleEmporium(){
   room.inside=true;room.root.setEnabled(true);el("game-shell").classList.add("emporium-room");world.scene.fogMode=BABYLON.Scene.FOGMODE_NONE;emporiumLighting(room,true);
   multiplayer?.update({visible:false});p.set(emporiumSpawn.x,0,emporiumSpawn.z);world.player.rotation.y=Math.PI;
   beginShopFollow(room,"emporium");
-  if(prefs.musicVolume!=="0")areaMusic.unlock(entranceMusicState());discover("emporium","Main Street Emporium");showToast("Welcome to the Shop of Fortunes!");
+  if(prefs.musicVolume!=="0")areaMusic.unlock(entranceMusicState());discover("emporium","Main Street Emporium");
  }else{
   const b=room.cameraBackup;room.inside=false;room.root.setEnabled(false);endShopFollow(room);emporiumLighting(room,false);el("game-shell").classList.remove("emporium-room");for(const g of world.parkGuides||[])if(g.emporium)g.root.setEnabled(false);
   p.set(emporiumEntry.x,0,emporiumEntry.z);if(b){c.lowerRadiusLimit=b.lower;c.upperRadiusLimit=b.upper;c.lowerBetaLimit=b.lowerBeta;c.upperBetaLimit=b.upperBeta;c.alpha=b.alpha;c.beta=b.beta;c.radius=b.radius;world.scene.fogMode=b.fogMode;world.player.rotation.y=b.rotation;}
@@ -2401,7 +2404,7 @@ function toggleBoutique(){
   room.cameraBackup={radius:c.radius,alpha:c.alpha,beta:c.beta,lower:c.lowerRadiusLimit,upper:c.upperRadiusLimit,lowerBeta:c.lowerBetaLimit,upperBeta:c.upperBetaLimit,fogMode:world.scene.fogMode,rotation:world.player.rotation.y};
   room.inside=true;room.root.setEnabled(true);world.scene.fogMode=BABYLON.Scene.FOGMODE_NONE;
   multiplayer?.update({visible:false});p.set(boutiqueSpawn.x,0,boutiqueSpawn.z);world.player.rotation.y=Math.PI;
-  beginShopFollow(room,"boutique");showToast("Welcome to La Boutique du Château · Christmas all year!");
+  beginShopFollow(room,"boutique");
  }else{
   const b=room.cameraBackup;room.inside=false;room.root.setEnabled(false);for(const g of world.parkGuides||[])if(g.boutique)g.root.setEnabled(false);
   endShopFollow(room);p.set(boutiqueReturn.x,0,boutiqueReturn.z);
@@ -2427,7 +2430,7 @@ function toggleNewShop(){
   room.cameraBackup={radius:c.radius,alpha:c.alpha,beta:c.beta,lower:c.lowerRadiusLimit,upper:c.upperRadiusLimit,lowerBeta:c.lowerBetaLimit,upperBeta:c.upperBetaLimit,fogMode:world.scene.fogMode,rotation:world.player.rotation.y};
   room.inside=true;room.root.setEnabled(true);world.scene.fogMode=BABYLON.Scene.FOGMODE_NONE;
   multiplayer?.update({visible:false});p.set(def.spawn.x,0,def.spawn.z);world.player.rotation.y=Math.PI;
-  beginShopFollow(room,id);if(id!=="imports")showToast("Welcome to "+def.name+"!");
+  beginShopFollow(room,id);
  }else{
   const b=room.cameraBackup;room.inside=false;room.root.setEnabled(false);for(const g of world.parkGuides||[])if(g[id])g.root.setEnabled(false);
   endShopFollow(room);p.set(def.returnPoint.x,0,def.returnPoint.z);
@@ -4123,6 +4126,7 @@ engine.runRenderLoop(()=>{
   const socialOpen=!!socialUI?.isOpen(),renderStart=performance.now();
   if(!coveredRidePreparation&&!document.hidden&&!graphicsContextLost&&renderStart>=nextWorldRenderAt){
     world.scene.render();
+    shopGreeting.update(world,canMove);
     const finished=performance.now(),cost=finished-renderStart;
     // Normal GPU-rendered gameplay retains its usual cadence. Under
     // software rendering or heavy load, yield a bounded duty-cycle gap.
