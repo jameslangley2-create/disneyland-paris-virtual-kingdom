@@ -1,10 +1,10 @@
 // Secure account-only polling transport. The legacy Realtime rollout stays
 // disabled; the database RPC binds every write to auth.uid() and returns only
 // canonical public profiles within the caller's active zone.
-import {normalizePublicCharacter} from "./public-profile.js?v=lanyard-utility1";
+import {normalizePublicCharacter} from "./public-profile.js?v=magic-authentic1";
 import {normalizeTrade,tradeArguments} from './trade-protocol.js?v=1';
 import {publicNickname} from './multiplayer.js?v=character-master1';
-import {normalizePeerAppearance,createPeerAvatar} from "./peer-avatar.js?v=park-community2";
+import {normalizePeerAppearance,createPeerAvatar} from "./peer-avatar.js?v=magic-authentic1";
 import {terraceSeatAt} from "../models/caseys/terrace-layout.js?v=caseystatue1";
 import {knownRoom,inSocialRoom,maxSocialY,socialGroundY,socialAvatarScale,peerBlocksStep,freeArrival} from "./social-rooms.js?v=station-immersion1";
 import {railroadSocialHeight,railroadWorldHeight} from '../models/railroad/station-layout.js?v=station-immersion1';
@@ -275,5 +275,6 @@ export function createSocialPresence({client,user,world,roomSync=false,timeoutMs
  function friendAction(id,op){if(!idOK(id)||!['request','accept','decline','remove','block','unblock'].includes(op))return Promise.resolve({status:'invalid'});return action('vk_social_friend',{p_player_id:id,p_action:op});}
  function reportMessage(id){if(!idOK(id))return Promise.resolve({status:'not_found'});return action('vk_social_report',{p_message_id:id});}
  function destroy({leave=false}={}){if(destroyed)return;destroyed=true;generation++;clearTimeout(heartbeatTimer);heartbeatTimer=null;retirePoll();clearPeers();lastData=null;if(leave&&client.auth?.getSession)client.auth.getSession().then(r=>{if(r?.data?.session?.user?.id===user.id)return client.rpc('vk_social_leave',{});}).catch(()=>{});emit('offline');}
- return {update,networkChanged,blocksMove,wave,destroy,tradeAction,sendChat,friendAction,reportMessage,getState:()=>({zone:desired,peers:peers.size,data:lastData,ready:initialized})};
+ function getMagicTarget(id){const p=peers.get(id);if(destroyed||!desired||!p?.rig||now()-p.lastSeen>TTL)return null;return {root:p.rig.root,pose:(elapsed,reduced)=>p.rig.magicPose?.(elapsed,reduced)};}
+ return {update,networkChanged,blocksMove,wave,destroy,tradeAction,sendChat,friendAction,reportMessage,getMagicTarget,getState:()=>({zone:desired,peers:peers.size,data:lastData,ready:initialized})};
 }

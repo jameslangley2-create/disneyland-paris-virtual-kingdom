@@ -1,7 +1,7 @@
 // Actual selected catalogue art, not decorative placeholder gems. One tiny
 // alpha texture atlas per lanyard, shared by five independently visible pins.
-import {pinById,pinArtwork} from '../pins/catalogue.js?v=outfit-knight-0049';
-import {normalizeLanyard} from '../pins/lanyard-selection.js?v=1';
+import {pinById,pinArtwork} from '../pins/catalogue.js?v=magic-authentic1';
+import {normalizeLanyard} from '../pins/lanyard-selection.js?v=magic-authentic1';
 const WIDTH=512,HEIGHT=128,TILE=96,PAD=3;
 const decoded=new Map(),MAX_CACHE=72;
 const validLocal=url=>{try{return new URL(url,location.href).origin===location.origin&&/^https?:$/.test(new URL(url,location.href).protocol);}catch{return false;}};

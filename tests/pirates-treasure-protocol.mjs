@@ -17,3 +17,12 @@ assert.deepEqual(normalizePiratesTreasureProgress({...p,keys:0,available:false,o
 assert.throws(()=>normalizePiratesTreasureProgress({...p,available:false}));
 assert.throws(()=>normalizePiratesTreasureProgress({...p,openedToday:true}));
 console.log('PASS exact ordinary pin pool, 1–5 chests, canonical tier receipt and daily progress validation');
+
+const v3={...p,keys:2,openings:[],dailyOpenLimit:2,dailyOpeningsUsed:0,dailyOpeningsRemaining:2,availableOpenings:2};
+assert.deepEqual(normalizePiratesTreasureProgress(v3),v3);
+const once={...v3,keys:1,opening:normal,openings:[normal],openedToday:true,dailyOpeningsUsed:1,dailyOpeningsRemaining:1,availableOpenings:1};
+assert.deepEqual(normalizePiratesTreasureProgress(once),once);
+const twice={...once,keys:5,available:false,opening:rare,openings:[normal,rare],dailyOpeningsUsed:2,dailyOpeningsRemaining:0,availableOpenings:0};
+assert.deepEqual(normalizePiratesTreasureProgress(twice),twice);
+for(const bad of [{...twice,available:true},{...twice,availableOpenings:1},{...twice,opening:normal},{...twice,openings:[normal,normal]},{...twice,dailyOpenLimit:3},{...twice,dailyOpeningsRemaining:1},{...twice,openings:[normal,null]},{...twice,openings:[normal,rare,ultra]}])assert.throws(()=>normalizePiratesTreasureProgress(bad));
+console.log('PASS V3 independent key and daily-slot counts, unique receipts, exact latest receipt, malformed progress rejected.');

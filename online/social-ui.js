@@ -1,5 +1,5 @@
-import {createPinTrading} from "./pin-trading.js?v=parkchat1";
-import {guestCard,createMyCard} from "./community.js?v=2";
+import {createPinTrading} from "./pin-trading.js?v=magic-authentic1";
+import {guestCard,createMyCard} from "./community.js?v=magic-authentic1";
 import {createSpeech} from "./speech.js?v=1";
 import {roomLabel} from "./friend-travel.js?v=1";
 // PostgreSQL validates free-text, room, rate limits, and block/report rules.

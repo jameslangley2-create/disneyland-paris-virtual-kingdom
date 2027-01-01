@@ -1,7 +1,8 @@
+import {createFireworksMagicTransport} from "./fireworks-magic-transport.js?v=magic1";
 import {normalizeHiddenMickeyReply,validHiddenMickeyId} from '../models/hidden-mickey/protocol.js?v=1';
-import {createFireworksV7Transport} from "./fireworks-v7-transport.js?v=finale7";
+import {createFireworksV7Transport} from "./fireworks-v7-transport.js?v=magic1";
 import {createFireworksV6Transport} from "./fireworks-v6-transport.js?v=remixed-0036";
-import {normalizePiratesTreasureProgress,normalizePiratesTreasureOpening,validPiratesChest} from "../models/pirates-treasure/protocol.js?v=treasure-hunt1";
+import {normalizePiratesTreasureProgress,normalizePiratesTreasureOpening,validPiratesChest} from "../models/pirates-treasure/protocol.js?v=two-chests1";
 // Account UI and authenticated API adapter. This module never reads or writes
 // the guest profile, invents currency, or imports local guest progress.
 import {onlineConfig,validateOnlineConfig} from './config.js?v=social-profile1';
@@ -193,7 +194,7 @@ export function createAccountController({
   catch(e){error(e);return false;}
   finally{busy=false;notify();}
  }
- function rpc(name,args,extract){
+ function rpc(name,args,extract,{quiet=false}={}){
   if(!client||!session||recovery||transition||disposed)return Promise.reject(Error('account_required'));
   const c=client,owner=session.user.id,started=epoch;
   const current=()=>!disposed&&epoch===started&&session?.user?.id===owner&&!recovery;
@@ -218,13 +219,14 @@ export function createAccountController({
      if(!disposed&&!session){say(safeError(e));report(onError,safeError(e));}
      throw Error('account_deleted');
     }
-    if(current())error(e);throw Error(current()?'online_request_failed':'account_changed');
+    if(current()&&(!quiet||e?.code==='42501'&&e?.message==='Park account suspended'))error(e);throw Error(current()?'online_request_failed':'account_changed');
    }
   };
   const operation=queue.then(work);queue=operation.catch(()=>{});return operation;
  }
  const fireworksV6=createFireworksV6Transport({rpc,enabled:()=>!!profile&&!!session&&!recovery&&!transition&&!disposed,validateProfile:checkedProfile});
  const fireworksV7=createFireworksV7Transport({rpc,enabled:()=>!!profile&&!!session&&!recovery&&!transition&&!disposed,validateProfile:checkedProfile});
+ const fireworksMagic=createFireworksMagicTransport({rpc,enabled:()=>!!profile&&!!session&&!recovery&&!transition&&!disposed});
  function loadProfile(){return rpc('vk_get_profile',{},checkedProfile);}
  function saveProfile(avatar,displayedPins,activePin){
   if(!profile)return Promise.reject(Error('profile_required'));
@@ -377,18 +379,21 @@ export function createAccountController({
  }
  function piratesTreasureProgress(){
   if(!profile)return Promise.reject(Error("profile_required"));
-  return rpc("vk_pirates_treasure_progress_v2",{},data=>normalizePiratesTreasureProgress(unwrapRide(data)));
+  return rpc("vk_pirates_treasure_progress_v3",{},data=>{const progress=normalizePiratesTreasureProgress(unwrapRide(data));if(progress.dailyOpenLimit!==2)throw Error("invalid_pirate_progress");return progress;});
  }
- function piratesTreasureOpen(chest){
-  if(!profile||!validPiratesChest(chest))return Promise.reject(Error("invalid_pirate_chest"));
-  return rpc("vk_pirates_treasure_open_v2",{p_chest:chest},data=>{
+ function piratesTreasureOpen(chest,day){
+  if(!profile||!validPiratesChest(chest)||typeof day!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(day))return Promise.reject(Error("invalid_pirate_chest"));
+  return rpc("vk_pirates_treasure_open_v3",{p_chest:chest,p_day:day},data=>{
    const a=unwrapRide(data);
-   if(!a||!["opened","already_opened","no_key","invalid"].includes(a.status))throw Error("invalid_pirate_open");
+   if(!a||!["opened","already_opened","no_key","daily_limit","day_changed","invalid"].includes(a.status))throw Error("invalid_pirate_open");
    const progress=normalizePiratesTreasureProgress(a.progress),reward=normalizePiratesTreasureOpening(a.reward);
+   if(progress.dailyOpenLimit!==2)throw Error("invalid_pirate_progress");
    if(["opened","already_opened"].includes(a.status)){
-    if(!reward||JSON.stringify(reward)!==JSON.stringify(progress.opening)||!progress.openedToday||a.status==="opened"&&reward.chestNumber!==chest)throw Error("invalid_pirate_receipt");
-   }else if(reward!==null)throw Error("invalid_pirate_receipt");
-   return {status:a.status,reward,progress,profile:checkedProfile(a.profile)};
+    if(!reward||reward.chestNumber!==chest||a.receiptDay!==day||day>progress.day||
+     (a.status==="opened"&&day!==progress.day)||
+     (day===progress.day&&!progress.openings.some(r=>JSON.stringify(r)===JSON.stringify(reward))))throw Error("invalid_pirate_receipt");
+   }else if(reward!==null||a.receiptDay!==null)throw Error("invalid_pirate_receipt");
+   return {status:a.status,reward,receiptDay:a.receiptDay,progress,profile:checkedProfile(a.profile)};
   });
  }
  function jungleStart(){
@@ -480,7 +485,7 @@ export function createAccountController({
  const openLogin=()=>open('login'),openRegister=()=>open('register');
  function dispose(){disposed=true;resetState();subscription?.unsubscribe();dialog?.element.remove();trigger?.removeEventListener('click',openLogin);registerTrigger?.removeEventListener('click',openRegister);}
  trigger?.addEventListener('click',openLogin);registerTrigger?.addEventListener('click',openRegister);
- return {bootstrap,open,openLogin,openRegister,close,signOut,loadProfile,saveProfile,saveFavoritePins,saveTradeOfferPins,economy,visitFortune,visitDragon,caseysBuyFood,caseysChallengeProgress,caseysChallengeStart,caseysChallengeFinish,caseysChallengeAbort,rideStart,rideComplete,rideAbort,jungleStart,jungleComplete,jungleAbort,jungleLeaderboard,jungleV2Status,jungleV2Start,jungleV2Complete,jungleV2Abort,jungleV2Leaderboard,fireworksStart,fireworksComplete,fireworksAbort,fireworksLeaderboard,fireworksPerfectLeaderboard,fireworksProgress,fireworksV6,fireworksV7,fireworksChest,piratesTreasureProgress,piratesTreasureOpen,hiddenMickeyProgress,hiddenMickeyRecord,setLocked,dispose,
+ return {bootstrap,open,openLogin,openRegister,close,signOut,loadProfile,saveProfile,saveFavoritePins,saveTradeOfferPins,economy,visitFortune,visitDragon,caseysBuyFood,caseysChallengeProgress,caseysChallengeStart,caseysChallengeFinish,caseysChallengeAbort,rideStart,rideComplete,rideAbort,jungleStart,jungleComplete,jungleAbort,jungleLeaderboard,jungleV2Status,jungleV2Start,jungleV2Complete,jungleV2Abort,jungleV2Leaderboard,fireworksStart,fireworksComplete,fireworksAbort,fireworksLeaderboard,fireworksPerfectLeaderboard,fireworksProgress,fireworksV6,fireworksV7,fireworksMagic,fireworksChest,piratesTreasureProgress,piratesTreasureOpen,hiddenMickeyProgress,hiddenMickeyRecord,setLocked,dispose,
   // For UI-less tests and custom embedding; same validation and restrictions.
   login:(email,password)=>submit('login',{email,password}),register:(email,password)=>submit('register',{email,password}),requestReset:email=>submit('reset',{email}),updatePassword:password=>submit('recovery',{password}),
   get message(){return message;},get client(){return client;},get session(){return recovery?null:session;},get profile(){return profile&&structuredClone(profile);},get configured(){return configured;},get status(){return status();}};

@@ -1,7 +1,7 @@
 // The Pinbook is an inventory presentation only. Authoritative ownership,
 // lanyard and favourite persistence are provided by the live game controller.
-import {pinGuideEntries,AVAILABILITY} from '../models/pins/guide.js?v=outfit-knight-0049';
-import {pinArtwork} from '../models/pins/catalogue.js?v=outfit-knight-0049';
+import {pinGuideEntries,AVAILABILITY} from '../models/pins/guide.js?v=magic-authentic1';
+import {pinArtwork} from '../models/pins/catalogue.js?v=magic-authentic1';
 const categories=[
  ['main','Main Street U.S.A.','M18 84V38L50 14l32 24v46M12 84h76M28 84V50h12v34m20 0V50h12v34M50 14V4M42 26h16'],
  ['attractions','Attractions','M7 86 39 24l15 29 15-19 24 52ZM28 45l11-21 10 20M66 45l3-11 7 11'],
@@ -132,7 +132,7 @@ export function createPinbook({host,getState,getFavorites=()=>[],onToggleFavorit
    const items=node('main','pb-items');items.append(node('h2','pb-category-heading','Items'),node('p','pb-subtle','Your non-pin souvenirs are kept separately from the collection.'));
    const value=getKeyCount(),known=Number.isFinite(value)?Math.max(0,Math.floor(value)):keys;
    const key=node('article','pb-item-card'),keyIcon=icon('M36 45a22 22 0 1 1 0-44 22 22 0 0 1 0 44Zm16-6 37 37-11 11-11-11-8 8-12-12 8-8-14-14');key.append(keyIcon);
-   const kt=node('div','');kt.append(node('h3','','Castle Keys'),node('strong','',Number.isFinite(known)?String(known):keyLoading?'Checking…':'Not available'),node('p','','Earn one key each day from ranked Castle Fireworks, Photo Safari, Snow White and Small World. Save extra keys for future daily openings at the Pirates Treasure Room.'));
+   const kt=node('div','');kt.append(node('h3','','Castle Keys'),node('strong','',Number.isFinite(known)?String(known):keyLoading?'Checking…':'Not available'),node('p','','Earn one key each day from ranked Castle Fireworks, Photo Safari, Snow White and Small World. Open up to two different chests per UK day, one key each, at the Pirates Treasure Room; save spare keys for future visits.'));
    key.append(kt);items.append(key);
    const other=Array.isArray(state.inventoryItems)?state.inventoryItems:[];for(const it of other){const label=typeof it==='string'?it:typeof it?.name==='string'?it.name:typeof it?.id==='string'?it.id:null;if(!label)continue;const row=node('article','pb-item-card');row.append(node('span','pb-item-mark','✧'),node('div','',label.replace(/-/g,' ')));items.append(row);}
    root.append(items);host.replaceChildren(root);return;

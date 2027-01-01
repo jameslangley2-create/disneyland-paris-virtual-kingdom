@@ -1,4 +1,4 @@
-import {normalizeLanyard} from "../models/pins/lanyard-selection.js?v=1";
+import {normalizeLanyard} from "../models/pins/lanyard-selection.js?v=magic-authentic1";
 // Account profile state is separate from guest localStorage. Only the
 // authenticated RPC result may set account coins and owned inventory.
 export function normalizeProfile(value,{validPin=()=>true,validClothing=()=>true}={}){
