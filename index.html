@@ -16,6 +16,7 @@
   <title>Disneyland Paris Virtual Kingdom</title>
   <link rel="preload" as="image" href="./ui/portal/welcome.webp">
   <link rel="stylesheet" href="./style.css?v=shophello1">
+  <link rel="stylesheet" href="./ui/portal/fullscreen.css?v=compact1">
   <link rel="stylesheet" href="./online/social.css?v=socialrecover1">
   <link rel="stylesheet" href="./online/pin-trading.css?v=2">
   <link rel="stylesheet" href="./online/community.css?v=2">
@@ -114,7 +115,7 @@
             </section>
           </div>
         </div>
-        <footer class="portal-footer"><span>Virtual Kingdom · 0.5 · Build 0059 · By WEEZYJIM</span><span>Unofficial fan project · No real-money purchases</span></footer>
+        <footer class="portal-footer"><span>Virtual Kingdom · 0.5 · Build 0060 · By WEEZYJIM</span><span>Unofficial fan project · No real-money purchases</span></footer>
         <small id="splash-note" class="portal-note" role="status"></small>
       </div>
       <dialog id="portal-dialog" class="portal-dialog" aria-labelledby="portal-dialog-title">
@@ -152,6 +153,10 @@
     <header class="topbar" aria-label="Park wallet">
       <div class="wallet"><span>✧</span><strong id="coin-count">250</strong><small>COINS</small></div>
     </header>
+    <div id="screen-tools" hidden>
+      <button type="button" id="screen-expand" aria-describedby="screen-hint"><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg>Full screen</button>
+      <span id="screen-hint" role="status"></span>
+    </div>
     <button id="mini-map-toggle" class="mini-map-toggle" type="button" aria-expanded="false" aria-controls="mini-map-open" aria-label="Show mini-map"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="m2 5 6-3 8 3 6-3v17l-6 3-8-3-6 3Z M8 2v17 M16 5v17"/></svg><span>Map</span></button>
     <button id="mini-map-open" class="mini-map-open hidden" type="button" aria-label="Open full zone map"><span class="mini-map-heading">CURRENT ZONE</span><canvas id="mini-map-canvas" width="180" height="180" aria-label="Mini map showing your position"></canvas><span class="mini-map-foot">OPEN MAP ↗</span></button>
     <nav class="toolbar" aria-label="Game menu">
@@ -275,6 +280,6 @@
     </div>
   </main>
   <script type="module" src="./online/active-player-count.js?v=1"></script>
-  <script type="module" src="./ui/portal/launch.js?v=socialrecover1"></script>
+  <script type="module" src="./ui/portal/launch.js?v=mobile0060"></script>
 </body>
 </html>

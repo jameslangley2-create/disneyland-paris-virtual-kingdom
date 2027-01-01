@@ -1,0 +1,6 @@
+#screen-tools{position:absolute;z-index:4;top:calc(14px + env(safe-area-inset-top));left:calc(12px + env(safe-area-inset-left));max-width:min(210px,55vw);pointer-events:none}
+#screen-tools[hidden],#game-shell:is(.interacting,.panel-open,.snow-white-riding,.meet-posing,.profile-open,.fireworks-open,.jungle-open,.social-open,.zone-loading,.railroad-open)>#screen-tools,
+#game-shell:has(#splash-screen:not(.splash-dismissed),#character-creator:not(.hidden),dialog[open])>#screen-tools{display:none}
+#screen-expand{display:flex;align-items:center;gap:7px;pointer-events:auto;touch-action:manipulation;min-height:44px;padding:8px 13px;border-radius:24px;border:1px solid #e8c77baa;background:#08192ad9;color:#fff3d2;font:700 13px system-ui;box-shadow:0 3px 10px #0003}
+#screen-expand svg{color:#ffda86}
+#screen-hint:not(:empty){display:block;margin-top:6px;background:#08192aef;color:white;border-radius:12px;padding:10px;font:14px/1.4 system-ui}
