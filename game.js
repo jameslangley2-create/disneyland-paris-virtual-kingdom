@@ -135,8 +135,8 @@ import {createFireworksPortraitCache} from "./models/fireworks/portrait-cache-v6
 import {createSocialUI} from "./online/social-ui.js?v=outfit-knight-0049";
 import {fetchPublicCharacter} from "./online/public-profile.js?v=outfit-knight-0049";
 import {createCharacterProfile} from "./ui/character-profile.js?v=outfit-knight-0049";
-import {FACE_PRESET_IDS,FACE_PRESET_LABELS,normalizeFacePreset} from "./models/guest/face-presets.js?v=1";
-import {createFacePresetPicker} from "./ui/face-preset-picker.js?v=1";
+import {FACE_PRESET_IDS,FACE_PRESET_LABELS,normalizeFacePreset,FACE_DETAIL_FIELDS,chooseCompleteFace} from "./models/guest/face-presets.js?v=complete-portrait-0051";
+import {createFacePresetPicker} from "./ui/face-preset-picker.js?v=complete-portrait-0051";
 import {renderShopCatalogue} from "./ui/emporium-shop.js?v=outfit-knight-0049";
 import {catalogueFor,shopForGuide,outdoorShopPoints,defaultShopTab} from "./ui/shop-catalogue.js?v=outfit-knight-0049";
 import {activePinIds,isRetiredPin} from "./models/pins/buyable-collection.js?v=pin-retirement1";
@@ -173,7 +173,7 @@ if(useGuest||avatarLab==="1"){
   let timer;
   try{
     const mod=await Promise.race([
-      useGuest?import("./models/guest/stylised.js?v=outfit-knight-0049")
+      useGuest?import("./models/guest/stylised.js?v=complete-portrait-0051")
               :import("./experiments/anatomical-avatar/anatomical.js"),
       new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error("Avatar loading timed out")),6000);})
     ]);
@@ -445,6 +445,7 @@ function setupCharacterCreator(){
   if(studio){
     const grid=el("looks").querySelector(".creator-grid");
     for(const [key,name] of Object.entries(studio.labels)){
+      if(FACE_DETAIL_FIELDS.includes(key))continue;
       const label=document.createElement("label"),select=document.createElement("select");
       select.id="creator-"+key;
       label.append(name,select);
@@ -477,10 +478,17 @@ function setupCharacterCreator(){
   const touched=new Set();
   for(const [key,values] of Object.entries(appearance)){
     const select=el("creator-"+(key==="hairStyle"?"hair-style":key));
+    if(!select)continue; // retained legacy appearance fields have no public selector
     select.innerHTML=values.map((v,i)=>'<option value="'+v+'">'+(key==="face"?FACE_PRESET_LABELS[v]:shadeNames[key]?.[i]||v[0].toUpperCase()+v.slice(1))+'</option>').join("");
     select.value=state.avatar[key];
     select.onchange=()=>{
-      state.avatar[key]=select.value;
+      if(key==="face"){
+        // Explicit user choice only. Leave all old modifiers untouched on
+        // opening or saving an existing character without a Face selection.
+        Object.assign(state.avatar,chooseCompleteFace(state.avatar,select.value));
+        // A simpler graphics fallback may later merge the preserved details.
+        for(const field of FACE_DETAIL_FIELDS)if(Object.hasOwn(originalDetails,field))originalDetails[field]=state.avatar[field];
+      }else state.avatar[key]=select.value;
       touched.add(key);
       if(studio&&key==="gender"&&!editing&&!touched.has("hairStyle")&&["curly","high curls"].includes(state.avatar.hairStyle)){
         state.avatar.hairStyle=select.value==="female"?"high curls":"curly";

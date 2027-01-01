@@ -39,3 +39,16 @@ export const FACE_PRESETS=Object.freeze({
    brow:.026,browArch:.025,browY:.137,browSlope:-.011,browInner:.005,browTail:.009,browAsym:.009,expression:'friendly'})
 });
 export const facePreset=value=>FACE_PRESETS[normalizeFacePreset(value)];
+
+// Hidden legacy cosmetic modifiers remain in saved/peer appearance. A
+// deliberate Face choice is an atomic new portrait, not a collection of
+// independent facial controls. Skin, eye colour, hair, beard, body and every
+// wardrobe slot remain independent. The Classic defaults match old fresh
+// account defaults; retained legacy profiles are never normalised on load.
+export const FACE_DETAIL_FIELDS=Object.freeze(['nose','eyeShape','eyeSize','brows','freckles','earrings']);
+const complete=freckles=>Object.freeze({nose:'classic',eyeShape:'almond',eyeSize:'medium',brows:'natural',freckles,earrings:'none'});
+export const FACE_DETAIL_PRESETS=Object.freeze({oval:complete('light'),round:complete('none'),angular:complete('none'),heart:complete('none'),adventurer:complete('light'),charming:complete('none')});
+export function chooseCompleteFace(look,id){
+  const face=normalizeFacePreset(id);
+  return {...look,face,...FACE_DETAIL_PRESETS[face]};
+}

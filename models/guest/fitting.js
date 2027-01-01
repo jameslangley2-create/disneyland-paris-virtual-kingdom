@@ -19,7 +19,7 @@ export function fittingRoom(el,focus){
     return b;
   });
   const get=id=>el("creator-"+id);
-  for(const id of ["nose","eyeShape","eyeSize","brows","eyes","beard","freckles","earrings"]){
+  for(const id of ["eyes","beard"]){
     features.append(get(id).parentElement);
   }
   const sets=[];
@@ -47,7 +47,6 @@ export function fittingRoom(el,focus){
   }
   const hair=get("hair-style").parentElement;
   hair.classList.add("guest-hairstyle");
-  hair.after(get("earrings").parentElement);
   const sync=()=>sets.forEach(update=>update());
   function choose(n){
     for(let i=0;i<buttons.length;i++)buttons[i].setAttribute("aria-pressed",String(i===n));

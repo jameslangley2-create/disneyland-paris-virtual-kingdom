@@ -1,6 +1,6 @@
 import {FACE_PRESET_IDS,FACE_PRESET_LABELS,normalizeFacePreset} from '../models/guest/face-presets.js?v=1';
 // A real select retains the existing creator/save flow. The visible control
-// cycles through complete, labelled authored faces; no legacy details reset.
+// cycles through complete, labelled authored faces; only deliberate user changes reset hidden cosmetic modifiers.
 export function createFacePresetPicker(select){
  if(!select||select.tagName!=='SELECT')throw new TypeError('Face preset select missing');
  const root=select.parentElement,previous=root.querySelector('[data-face-step="-1"]'),next=root.querySelector('[data-face-step="1"]'),label=root.querySelector('[data-face-name]'),counter=root.querySelector('[data-face-count]'),dots=root.querySelector('[data-face-dots]');
