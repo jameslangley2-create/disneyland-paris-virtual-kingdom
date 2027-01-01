@@ -43,4 +43,27 @@ for(const [width,height] of [[360,800],[390,844],[320,640],[1366,768]]){
  leaveShopFollow(c,room);assert.equal(c.fov,1.04);
 }
 console.log('PASS portrait and desktop entry projection: full back wall and small, visible avatar');
+// Current iPhone report: a wall-constrained third-person camera fills the
+// screen with a clipped torso. Compute an lateral fallback only for these
+// two actual rooms, preserving the user's preferred yaw, pitch and zoom.
+for(const [id,wallX,wallZ,yaw] of [['emporium',440,7.2,Math.PI/2],['imports',871.3,8.5,0]]){
+ const spec=SHOP_FOLLOW[id],room={},p=new B.Vector3(spec.layout.x,0,2.8);
+ c.minZ=1;c.fov=1.04;scene.getEngine().getRenderWidth=()=>390;scene.getEngine().getRenderHeight=()=>844;
+ enterShopFollow(c,room,spec,p,B.Camera.PERSPECTIVE_CAMERA,390/844);
+ c.alpha=yaw;c.beta=1.36;c.radius=4.9;updateShopFollow(c,room,spec,p,390/844);const desired=room.desiredRadius,desiredAlpha=room.desiredAlpha;
+ p.set(wallX,0,wallZ);updateShopFollow(c,room,spec,p,390/844);c.getViewMatrix(true);
+ assert(c.radius>=4.49&&Math.abs(c.beta-1.36)<.001);assert(Math.abs(c.alpha-yaw)>.25);assert.equal(c.minZ,.08);assert(c.position.x>spec.layout.x-spec.layout.halfW&&c.position.x<spec.layout.x+spec.layout.halfW);assert(c.position.z<spec.layout.z+spec.layout.halfD+spec.nearWallAssist.frontExtra);assert(c.position.y<spec.layout.height);
+ const matrix=c.getViewMatrix(true).multiply(c.getProjectionMatrix(true));
+ for(const y of [0,3.1]){const q=B.Vector3.TransformCoordinates(new B.Vector3(p.x,y,p.z),matrix);assert(Math.abs(q.y)<=1,'avatar cropped '+id+' '+y+' '+q.y);}
+ assert.equal(room.desiredRadius,desired);assert.equal(room.desiredAlpha,desiredAlpha);
+ // Many camera ticks at the wall must not turn the temporary raised pose
+ // into the user's preferred pitch or zoom. Then move into the open aisle.
+ for(let i=0;i<20;i++)updateShopFollow(c,room,spec,p,390/844);
+ assert.equal(room.desiredRadius,desired);assert.equal(room.desiredAlpha,desiredAlpha);
+ p.set(spec.layout.x,0,2.8);updateShopFollow(c,room,spec,p,390/844);assert(Math.abs(c.alpha-desiredAlpha)<.001);assert(Math.abs(c.beta-1.36)<.001);assert(Math.abs(c.radius-desired)<.001);
+ // Respect deliberately close zoom and a normal orbit in the open aisle.
+ c.radius=2.1;c.alpha=.85;c.beta=1.33;updateShopFollow(c,room,spec,p,390/844);assert.equal(c.radius,2.1);assert.equal(c.alpha,.85);assert.equal(c.beta,1.33);
+ leaveShopFollow(c,room);assert.equal(c.fov,1.04);assert.equal(c.minZ,1);assert.equal(room.lastCameraAlpha,undefined);
+ console.log('PASS '+id+' tight-wall full-body framing, preserved yaw/zoom/pitch and restored indoor clip plane');
+}
 scene.dispose();

@@ -97,7 +97,7 @@ import {storyRoom,storySpawn,storyBookseller,storyBlocks,storyCameraRadius,drawS
 import {storybookPin,purchaseStorybookPin} from "./models/storybook/attendant.js?v=price50";
 import {buildEmporiumRoom} from "./models/emporium/room.js?v=vmk2";
 import {emporiumRoom,emporiumEntry,emporiumSpawn,nearEmporiumEntry,emporiumBlocks,emporiumCameraRadius,drawEmporiumMap,esmeralda,emporiumKeeper} from "./models/emporium/layout.js?v=vmk2";
-import {SHOP_FOLLOW,enterShopFollow,updateShopFollow,leaveShopFollow} from "./models/shop-camera/follow.js?v=boutique-paris-0050";
+import {SHOP_FOLLOW,enterShopFollow,updateShopFollow,leaveShopFollow} from "./models/shop-camera/follow.js?v=iphone-shop1";
 import {fortunePin,claimGuestFortune,fortuneCopy} from "./models/emporium/fortune.js?v=economy1";
 import {claimGuestDragonVisit,dragonPin} from "./models/castle/dragon-visit.js?v=1";
 
@@ -109,8 +109,8 @@ import {room as lobbyRoom,roomSpawn,lobbyReturn,lobbyEntry,lobbyBlocks,lobbyEntr
 import { finishEsplanade } from "./esplanade-materials.js?v=iosfront1";
 import {getLanyardVisible,setLanyardVisible} from "./models/guest/rigged/actor.js?v=1";
 import {createExplorer,prepareClassic} from "./avatar.js?v=magic-authentic1";
-import {parkNews,recentParkNews,phoebeReleaseDialogue} from "./models/esplanade/park-news.js?v=chests0063";
-import {pavilionClock,newsPoster,standards} from "./models/esplanade/details.js?v=chests0063";
+import {parkNews,recentParkNews,phoebeReleaseDialogue} from "./models/esplanade/park-news.js?v=stability0064";
+import {pavilionClock,newsPoster,standards} from "./models/esplanade/details.js?v=stability0064";
 import {amongFlowers} from "./models/esplanade/court.js";
 import {buildAdvertisingBoards,advertisingBlocks,advertisingCameraRadius} from "./models/esplanade/advertising.js?v=roof-portals1";
 import {buildFountain,fountainRadius} from "./models/esplanade/fontaine.js?v=arrival-hotel-0051";
@@ -136,16 +136,16 @@ import {onlineConfig} from "./online/config.js?v=social-profile1";
 import {createAccountController} from "./online/account.js?v=two-chests1";
 import {settleRideReceipt} from "./online/ride-reward-client.js?v=1";
 import {localGuestPreviewAllowed,canEnterPark,entryGateView} from "./online/entry-gate.js?v=1";
-import {createSocialPresence,socialZone} from "./online/social-presence.js?v=magic-authentic1";
+import {createSocialPresence,socialZone} from "./online/social-presence.js?v=peer-resident1";
 import {buildHiddenMickeyMarkers} from "./models/hidden-mickey/markers.js?v=1";
 import {createHiddenMickeyPractice} from "./models/hidden-mickey/protocol.js?v=1";
 import {createHiddenMickeyCamera} from "./ui/hidden-mickey-camera.js?v=1";
 import {roomForWorld,socialGroundY} from "./online/social-rooms.js?v=station-immersion1";
-import {createPeerAvatar,normalizePeerAppearance} from "./online/peer-avatar.js?v=magic-authentic1";
+import {createPeerAvatar,normalizePeerAppearance} from "./online/peer-avatar.js?v=peer-resident1";
 import {createFireworksPortraitCache} from "./models/fireworks/portrait-cache-v6.js?v=remixed-0036";
 import {roomLabel,travelRule,freeMeetingPoint} from "./online/friend-travel.js?v=1";
-import {createSocialUI} from "./online/social-ui.js?v=magic-authentic1";
-import {fetchPublicCharacter} from "./online/public-profile.js?v=magic-authentic1";
+import {createSocialUI} from "./online/social-ui.js?v=chat-keyboard1";
+import {fetchPublicCharacter} from "./online/public-profile.js?v=peer-resident1";
 import {openLookEditor} from "./ui/look-editor.js?v=magic-authentic1";
 import {createCharacterProfile} from "./ui/character-profile.js?v=magic-authentic1";
 import {FACE_PRESET_IDS,FACE_PRESET_LABELS,normalizeFacePreset} from "./models/guest/face-presets.js?v=1";
@@ -1604,10 +1604,10 @@ function startOnlineWorld(){
       getPeerProfile:id=>onlineMode&&account?.session?.user?.id===onlineUserId?fetchPublicCharacter(account.client,id):Promise.resolve(null),
       viewCharacter:openPublicCharacterProfile,
       toast:showToast,
-      onTyping:()=>{releaseAllControls();jumpQueued=false;},
-      onLeaveComposer:()=>{releaseAllControls();jumpQueued=false;if(fireworksUI?.isSocialLobby())fireworksUI.focusLobby();else if(worldControlsAvailable())canvas.focus({preventScroll:true});},
+      onTyping:focused=>{releaseAllControls();jumpQueued=false;if(!focused)settleChatParkResize();},
+      onLeaveComposer:()=>{releaseAllControls();jumpQueued=false;settleChatParkResize();if(fireworksUI?.isSocialLobby())fireworksUI.focusLobby();else if(worldControlsAvailable())canvas.focus({preventScroll:true});},
       onOpen:()=>{if(railroadUI?.isOpen||railroadJourney?.active||fantasylandStreaming?.busy||jungleUI?.isOpen()||caseysChallengeActive()||admissionScan||settings.open||piratesUI?.isOpen||snowWhiteSession||smallWorldSession||(fireworksUI?.isOpen()&&!fireworksUI.isSocialLobby())||characterProfile?.isOpen()||!creator.classList.contains("hidden")||interaction||meetGreets?.active){return false;}hidePanel();releaseAllControls();jumpQueued=false;el("game-shell").classList.add("social-open");},
-      onClose:()=>{publicCharacterProfile?.close();el("game-shell").classList.remove("social-open");releaseAllControls();jumpQueued=false;if(fireworksUI?.isSocialLobby())fireworksUI.focusLobby();else if(!characterProfile?.isOpen()&&creator.classList.contains("hidden"))canvas.focus({preventScroll:true});}
+      onClose:()=>{publicCharacterProfile?.close();el("game-shell").classList.remove("social-open");releaseAllControls();jumpQueued=false;settleChatParkResize();if(fireworksUI?.isSocialLobby())fireworksUI.focusLobby();else if(!characterProfile?.isOpen()&&creator.classList.contains("hidden"))canvas.focus({preventScroll:true});}
     });
     socialUI.setEnabled(true);socialUI.setConnection({state:"connecting",zone:null});
     let profileRefresh=false;
@@ -2336,7 +2336,11 @@ function toggleHotelLobby(){
   if(seated&&!standUp())return;
   releaseAllControls();heading=null;verticalVelocity=0;seated=null;
   if(!lobby.inside){
-    if(!lobby.root){try{loadShopRoom(world.scene,lobby);}catch(error){console.warn('Hotel lobby room unavailable',error);showToast('The Disneyland Hotel lobby is temporarily unavailable.');return;}}
+    // Match the standard indoor framebuffer budget only in iPhone/recovered
+    // mode. The desktop lobby lighting and resolution remain untouched.
+    lobby.compactGraphics=safeGraphics();
+    if(!lobby.root){try{lobby.compactGraphics?prepareShopRoom(lobby):loadShopRoom(world.scene,lobby); }catch(error){console.warn('Hotel lobby room unavailable',error);showToast('The Disneyland Hotel lobby is temporarily unavailable.');return;}}
+    else if(lobby.compactGraphics)setShopGraphics(true);
     if(coveredCamera){c.lowerRadiusLimit=coveredCamera.lower;c.upperRadiusLimit=coveredCamera.upper;c.lowerBetaLimit=coveredCamera.lowerBeta;c.radius=coveredCamera.radius;c.beta=coveredCamera.beta;coveredCamera=null;}
     lobby.cameraBackup={radius:c.radius,alpha:c.alpha,beta:c.beta,lower:c.lowerRadiusLimit,upper:c.upperRadiusLimit,lowerBeta:c.lowerBetaLimit,upperBeta:c.upperBetaLimit,fogMode:world.scene.fogMode,rotation:world.player.rotation.y};
     lobby.inside=true;lobby.root.setEnabled(true);world.scene.fogMode=BABYLON.Scene.FOGMODE_NONE;
@@ -2353,7 +2357,7 @@ function toggleHotelLobby(){
     const b=lobby.cameraBackup;lobby.inside=false;lobby.root.setEnabled(false);
     lobby.restoreLobbyMeshes?.();lobby.restoreLobbyMeshes=null;
     for(const guide of (world.parkGuides||[]))if(guide.lobby)guide.root.setEnabled(false);
-    if(lobby.shopResources){releaseZoneTrackedGuides(world.scene,world.parkGuides,world.pendingParkGuides,g=>!!g.lobby);unloadShopRoom(world.scene,lobby);}
+    try{if(lobby.shopResources){releaseZoneTrackedGuides(world.scene,world.parkGuides,world.pendingParkGuides,g=>!!g.lobby);unloadShopRoom(world.scene,lobby);}}finally{if(lobby.compactGraphics)setShopGraphics(false);delete lobby.compactGraphics;}
     p.set(lobbyReturn.x,0,lobbyReturn.z);world.player.rotation.y=0;
     if(b){c.lowerRadiusLimit=b.lower;c.upperRadiusLimit=b.upper;c.lowerBetaLimit=b.lowerBeta;c.upperBetaLimit=b.upperBeta;c.alpha=b.alpha;c.beta=b.beta;c.radius=b.radius;world.scene.fogMode=b.fogMode;world.player.rotation.y=b.rotation;}
     lobby.cameraBackup=null;
@@ -4264,7 +4268,19 @@ engine.runRenderLoop(()=>{
 });
 engine.onContextLostObservable?.add(()=>{magicDirector?.dispose();magicDirector=null;railroadJourney?.cancel();hiddenMickey?.close({restoreFocus:false});graphicsRecovered=true;graphicsContextLost=true;multiplayer?.update({visible:false});if(el("loading")?.dataset.phase==="entry")hideEntryLoading();graphicsContextLossEpoch++;try{sessionStorage.setItem("vk-webgl-recovered","1");}catch(_){}releaseAllControls();});
 engine.onContextRestoredObservable?.add(()=>{graphicsRecovered=true;graphicsContextLost=false;world.scene.metadata={...(world.scene.metadata||{}),vkLowMemory:true};if(BABYLON.MaterialFlags)BABYLON.MaterialFlags.BumpTextureEnabled=false;setResolution();world.scene.shadowsEnabled=false;world.scene.markAllMaterialsAsDirty?.(BABYLON.Material.AllDirtyFlag);showToast("Graphics recovered in compatibility mode.");});
-window.addEventListener("resize",()=>{setResolution();engine.resize();previewEngine?.resize();});
+// Keyboard-only mobile layout resizes can fire repeatedly throughout the
+// animation. Keep the existing framebuffer until editing ends, but apply
+// width/orientation changes normally. The HUD still follows the viewport.
+let parkResizeWidth=window.innerWidth,parkResizeDeferred=false,parkResizeTimer=0;
+function resizeParkSurface(){clearTimeout(parkResizeTimer);parkResizeTimer=0;parkResizeDeferred=false;parkResizeWidth=window.innerWidth;setResolution();engine.resize();previewEngine?.resize();}
+function settleChatParkResize(){
+ if(!parkResizeDeferred)return;
+ clearTimeout(parkResizeTimer);parkResizeTimer=setTimeout(()=>{parkResizeTimer=0;if(parkResizeDeferred&&!socialUI?.isMobileComposerFocused?.())resizeParkSurface();},200);
+}
+window.addEventListener("resize",()=>{
+ if(Math.abs(window.innerWidth-parkResizeWidth)<2&&socialUI?.isMobileComposerFocused?.()){parkResizeDeferred=true;return;}
+ resizeParkSurface();
+});
 if(!preparedEntry)hideEntryLoading();
 // Never strand a guest behind the entry panel if first-frame initialization
 // itself fails. Boot errors are handled by launch.js; account errors by RPC.

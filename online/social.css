@@ -336,3 +336,37 @@
 #game-shell .toolbar :is(button[data-panel],.vk-social-launch):is(:hover,:focus-visible,:active,[aria-expanded=true]) {
  background:linear-gradient(#43acdf99,#0055a8aa);border-color:#a4ecff
 }
+
+/* Keep the *same* focused composer, text and Send button inside the visual
+   viewport. Only the lightweight HUD moves; the scene/canvas never resizes
+   in response to visualViewport events. Focus fallback covers fullscreen
+   WebViews which report no keyboard occlusion at all. */
+.vk-social-inline-done{flex:0 0 auto;min-width:44px;height:38px;border:1px solid #8dd7ff;border-radius:8px;background:#133c6c;color:white;font:750 12px system-ui,sans-serif;cursor:pointer;touch-action:manipulation}
+.vk-social-inline-done[hidden]{display:none!important}
+.vk-social.vk-chat-editing>.vk-social-preview.vk-social-inline{
+ position:absolute;z-index:5;left:calc(var(--vk-chat-left,0px) + var(--vk-chat-width,100%)/2);right:auto;transform:translateX(-50%);
+ width:min(560px,calc(var(--vk-chat-width,100%) - 16px));height:50px;padding:3px 5px;gap:5px;border-radius:12px;
+}
+.vk-social.vk-chat-editing[data-chat-anchor=measured]>.vk-social-preview.vk-social-inline{top:auto;bottom:calc(var(--vk-chat-bottom,0px) + 8px)}
+.vk-social.vk-chat-editing[data-chat-anchor=fallback]>.vk-social-preview.vk-social-inline{top:calc(var(--vk-chat-top,0px) + max(8px,env(safe-area-inset-top)));bottom:auto}
+.vk-social.vk-chat-editing .vk-social-preview .vk-inline-label,.vk-social.vk-chat-editing .vk-social-preview-status{display:none}
+.vk-social.vk-chat-editing .vk-social-inline-input{font-size:16px;min-width:0}
+.vk-social.vk-chat-editing>.vk-social-preview .vk-social-inline-send{height:40px;min-width:48px;border-radius:8px}
+.vk-social.vk-chat-editing>.vk-social-preview .vk-social-inline-done{min-width:44px;height:40px}
+.vk-social.vk-chat-editing[data-chat-anchor=fallback]>.vk-social-preview .vk-social-inline-feedback{top:calc(100% + 4px);bottom:auto}
+.vk-social.vk-chat-editing.is-open[data-mode=chat]>.vk-social-panel{
+ left:calc(var(--vk-chat-left,0px) + var(--vk-chat-width,100%)/2);right:auto;
+ transform:translateX(-50%);width:min(440px,calc(var(--vk-chat-width,100%) - 16px));max-height:none;
+ height:min(500px,max(0px,calc(var(--vk-chat-safe-height,100%) - 76px - env(safe-area-inset-top))));
+}
+.vk-social.vk-chat-editing.is-open[data-mode=chat][data-chat-anchor=measured]>.vk-social-panel{top:auto;bottom:calc(var(--vk-chat-bottom,0px) + 66px)}
+.vk-social.vk-chat-editing.is-open[data-mode=chat][data-chat-anchor=fallback]>.vk-social-panel{top:calc(var(--vk-chat-top,0px) + max(8px,env(safe-area-inset-top)) + 58px);bottom:auto}
+.vk-social.vk-chat-editing.is-open[data-mode=chat][data-chat-short=true]>.vk-social-panel{visibility:hidden;pointer-events:none}
+#game-shell:has(.vk-social.vk-chat-editing)>:is(.toolbar,#touch-controls,#screen-tools){visibility:hidden!important}
+#game-shell:has(.vk-social.vk-chat-editing[data-chat-anchor=fallback])>:is(.topbar,.mini-map-toggle,.mini-map-open){visibility:hidden!important}
+.vk-social.vk-chat-editing .vk-trade-chat form::before{display:none}
+.vk-social.vk-chat-editing.is-open[data-mode=chat]:has(>.vk-social-preview .vk-social-inline-feedback:not(:empty))>.vk-social-panel{
+ height:min(500px,max(0px,calc(var(--vk-chat-safe-height,100%) - 126px - env(safe-area-inset-top))));
+}
+.vk-social.vk-chat-editing.is-open[data-mode=chat][data-chat-anchor=measured]:has(>.vk-social-preview .vk-social-inline-feedback:not(:empty))>.vk-social-panel{bottom:calc(var(--vk-chat-bottom,0px) + 116px)}
+.vk-social.vk-chat-editing.is-open[data-mode=chat][data-chat-anchor=fallback]:has(>.vk-social-preview .vk-social-inline-feedback:not(:empty))>.vk-social-panel{top:calc(var(--vk-chat-top,0px) + max(8px,env(safe-area-inset-top)) + 108px)}
