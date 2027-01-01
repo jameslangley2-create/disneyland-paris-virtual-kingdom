@@ -38,6 +38,7 @@ const snapshot=()=>{const {world,engine,stream}=window.__zoneQA,s=world.scene;re
     await page.locator('#hotel-lobby-action').click();
     await page.waitForFunction(()=>window.__zoneQA.world.lobby.inside&&!!window.__zoneQA.world.lobby.root,{},{timeout:120000});await waitFrame();
     const hotel=await page.evaluate(snapshot);assert(hotel.vertices>preHotel.vertices);
+    await page.evaluate(()=>{const q=window.__zoneQA;q.releaseAllControls();q.world.player.position.set(160,0,8.25);q.world.player.rotation.y=0;});await waitFrame();
     await page.locator('#hotel-lobby-action').click();
     await page.waitForFunction(()=>!window.__zoneQA.world.lobby.inside&&!window.__zoneQA.world.lobby.root,{},{timeout:120000});await waitFrame();
     const left=await page.evaluate(snapshot);for(const k of ['meshes','geometries','materials','vertices','textureMiB'])assert.equal(left[k],preHotel[k],k+' compact lobby not released');assert(!left.lost);
@@ -80,7 +81,13 @@ const snapshot=()=>{const {world,engine,stream}=window.__zoneQA,s=world.scene;re
    await page.locator('#renderCanvas').focus();await page.keyboard.down('w');
    await page.waitForFunction(()=>window.__zoneQA.stream.busy||window.__zoneQA.stream.loaded,{},{timeout:120000});await page.keyboard.up('w');
    await page.waitForFunction(()=>window.__zoneQA.stream.loaded&&!window.__zoneQA.stream.busy,{},{timeout:180000});await waitFrame();
-   const rear=await page.evaluate(snapshot);assert(!rear.lost);assert(rear.vertices>baseline.vertices);console.log('rear crossing',i+1,{...rear,textureDetails:undefined});
+   const rear=await page.evaluate(snapshot);assert(!rear.lost);assert(await page.evaluate(()=>window.__zoneQA.world.fantasylandRoom.root?.getChildMeshes().length>0));
+   if(mode==='iphone'){
+    const scopes=await page.evaluate(()=>window.__zoneQA.world.frontStatic.metrics);
+    assert(!scopes.mainStreet.loaded&&!scopes.hotelExterior.loaded,'fully hidden original facades should release');
+    assert(rear.vertices<baseline.vertices,'rear should not retain hidden facade buffers');
+    assert(rear.textureMiB<baseline.textureMiB,'rear should release hidden graphic textures');
+   }console.log('rear crossing',i+1,{...rear,textureDetails:undefined});
    const reachable=await page.evaluate(()=>{const q=window.__zoneQA;return [q.nearSnowWhiteEntrance(14.1,-107.3),!q.blocksWalking(14.1,-107.3),!q.blocksWalking(-31,-106),!q.blocksWalking(-64.5,-111.5),!!q.world.smallWorldRoom.root,!q.world.pirates.portal,!q.world.jungleDock.portal]});assert(reachable.every(Boolean),JSON.stringify(reachable));
    await place(0,-94);await waitFrame();if(!i&&!process.env.NO_SCREENSHOTS)await page.screenshot({path:path.join(artifact,'fantasyland-'+mode+'.png'),timeout:120000});
    // Walk across the existing shared district seam, without second loading.
@@ -118,6 +125,16 @@ const snapshot=()=>{const {world,engine,stream}=window.__zoneQA,s=world.scene;re
    await waitFrame();
    assert(await page.evaluate(()=>__zoneQA.world.scene.getTransformNodeByName('fantasia-gardens')?.getChildMeshes().length>0));
    console.log('PASS arrival garden restored');
+  }
+  if(process.env.QA_COMBINED_EXIT==='1'&&mode==='iphone'){
+   // After the seam has released and rebuilt the front hotel and facades,
+   // exercise both updated real shop UI paths on the restored scene.
+   for(const room of [{key:'lobby',entry:[-33.2,57],id:'#hotel-lobby-action',x:160,z:8.25},{key:'emporium',entry:[11.7,7.8],id:'#emporium-action',x:440,z:7.2}]){
+    await place(...room.entry);await waitFrame();const button=page.locator(room.id);await button.waitFor({state:'visible'});await button.click();
+    await page.waitForFunction(key=>window.__zoneQA.world[key].inside,room.key);await waitFrame();assert(await button.isHidden(),'exit hidden at spawn');
+    await page.evaluate(({x,z})=>{const q=window.__zoneQA;q.releaseAllControls();q.world.player.position.set(x,0,z);q.world.player.rotation.y=Math.PI;},{x:room.x,z:room.z});await waitFrame();assert(await button.isHidden(),'exit hidden when facing away');
+    await page.evaluate(()=>window.__zoneQA.world.player.rotation.y=0);await button.waitFor({state:'visible'});await button.click();await page.waitForFunction(key=>!window.__zoneQA.world[key].inside,room.key);await waitFrame();assert(!(await page.evaluate(snapshot)).lost);console.log('PASS restored '+room.key+' directional exit after two land round trips');
+   }
   }
   assert.deepEqual(errors,[]);console.log('PASS actual '+mode+' '+(useWebKit?'WebKit':'Chromium')+' game land seam, whole-land continuous travel, reachable attractions, exact resident release and no context loss');
  }catch(e){console.error(e);await page.screenshot({path:path.join(artifact,'failure-'+mode+'.png'),timeout:20000}).catch(()=>{});process.exitCode=1;}finally{await browser.close();server.close();}

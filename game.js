@@ -85,7 +85,8 @@ import {createRailroadJourney} from "./models/railroad/journey.js?v=station-imme
 import {createRailroadRide} from "./models/railroad/ride-scene.js?v=station-immersion1";
 import {buildFantasylandRailroadStation} from "./models/railroad/stations.js?v=station-immersion1";
 import {createRailroadUI} from "./ui/railroad.js?v=station-immersion1";
-import {createFrontStaticLifecycle} from "./models/railroad/front-static-runtime.js?v=1";
+import {createFrontStaticLifecycle} from "./models/railroad/front-static-runtime.js?v=castle-stream2";
+import {prepareOpenShopfrontShared} from "./models/shopfront/display.js?v=motors1";
 import {buildTownSquare} from "./models/town-square/town-square.js?v=station-immersion2";
 import {buildTownSquareStreetscape,prepareTownSquareStreetscapeShared,townSquareStreetscapeBlocks,storybookStore,transportationCompany} from "./models/town-square/streetscape.js?v=railroad-shared1";
 import {buildStorybookRoom} from "./models/storybook/room.js?v=2";
@@ -105,8 +106,8 @@ import {room as lobbyRoom,roomSpawn,lobbyReturn,lobbyEntry,lobbyBlocks,lobbyEntr
 import { finishEsplanade } from "./esplanade-materials.js?v=iosfront1";
 import {getLanyardVisible,setLanyardVisible} from "./models/guest/rigged/actor.js?v=1";
 import {createExplorer,prepareClassic} from "./avatar.js?v=lanyard-utility1";
-import {parkNews,recentParkNews,phoebeReleaseDialogue} from "./models/esplanade/park-news.js?v=mobile0060";
-import {pavilionClock,newsPoster,standards} from "./models/esplanade/details.js?v=mobile0060";
+import {parkNews,recentParkNews,phoebeReleaseDialogue} from "./models/esplanade/park-news.js?v=mobile0061";
+import {pavilionClock,newsPoster,standards} from "./models/esplanade/details.js?v=mobile0061";
 import {amongFlowers} from "./models/esplanade/court.js";
 import {buildAdvertisingBoards,advertisingBlocks,advertisingCameraRadius} from "./models/esplanade/advertising.js?v=roof-portals1";
 import {buildFountain,fountainRadius} from "./models/esplanade/fontaine.js?v=arrival-hotel-0051";
@@ -159,6 +160,7 @@ import {meetHandlers,meetQueues} from "./models/meet-greets/queues.js?v=parismee
 import {gazebo as meetGazebo} from "./models/meet-greets/encounter-layout.js?v=parismeets1";
 import {guideLayout,guideBlocks,nearestGuide,guideDirections,guideInRange} from "./models/park-guides/layout.js?v=station-immersion1";
 
+import {facingRoomExit,roomExitPose} from "./models/shops/exit-prompt.js?v=door1";
 const newShopDefinitions={
   disneyCo:{name:"Disney & Co.",nearEntry:nearDisneyCoEntry,nearExit:nearDisneyCoExit,spawn:disneyCoSpawn,returnPoint:disneyCoReturn,blocks:disneyCoBlocks,map:drawDisneyCoMap,rootName:"disney-co-room",build:buildDisneyCoRoom},
   candy:{name:"Boardwalk Candy Palace",nearEntry:nearCandyEntry,nearExit:nearCandyExit,spawn:candySpawn,returnPoint:candyReturn,blocks:candyBlocks,map:drawCandyMap,rootName:"boardwalk-candy-room",build:buildCandyPalace},
@@ -731,11 +733,16 @@ async function makeScene() {
   const grass = mat(scene,"grass","#64866a"), paving = mat(scene,"paving","#c9c0ad"), stone = mat(scene,"castle-stone","#e8d9b8"), roof = mat(scene,"castle-roof","#3c527b"), roofLight = mat(scene,"roof-light","#536a91"), red = mat(scene,"shop-red","#9d5144"), cream = mat(scene,"shop-cream","#f0dfbd"), dark = mat(scene,"dark-wood","#503a32"), gold = mat(scene,"gold","#d6ad58"), skin = mat(scene,"avatar-skin","#d6a27e"), coat = mat(scene,"avatar-coat","#385b78");
   const turfDetail=makeDetailTextures(scene,"turf",{compact,repeatU:11,repeatV:11});grass.diffuseColor.set(1,1,1);grass.diffuseTexture=turfDetail.diffuse;grass.specularColor.set(.022,.027,.018);if(turfDetail.bump){grass.bumpTexture=turfDetail.bump;grass.bumpTexture.level=.32;}
   applySurface(paving,scene,"surface-mainstreet-stone","#c9c0ad","paving",5,9);
+  // These five maps belong solely to the emergency primitive scenery.
+  // Do not allocate them when the authored castle and shops succeeded.
+  let fallbackSurfaceReady=false;
+  function prepareFallbackSurfaces(){if(fallbackSurfaceReady)return;fallbackSurfaceReady=true;
   applySurface(stone,scene,"surface-castle-limestone","#e8d9b8","stone",3,3);
   applySurface(roof,scene,"surface-blue-slate","#3c527b","roof",3,3);
   applySurface(roofLight,scene,"surface-light-slate","#536a91","roof",3,3);
   applySurface(red,scene,"surface-painted-red","#9d5144","grain",2,2);
   applySurface(cream,scene,"surface-painted-cream","#f0dfbd","grain",2,2);
+  }
   const ground = BABYLON.MeshBuilder.CreateGround("park-ground",{width:220,height:220},scene); ground.material=grass;
   try{buildLandscapeGround(scene);buildLandscapeBelts(scene,"horizon",{compact,lowMemory:safeGraphics(),enhancedCanopies:true});}catch(error){console.warn("Distant landscape unavailable",error);}
   const plaza = BABYLON.MeshBuilder.CreateGround("plaza",{width:54,height:62},scene); plaza.position.y=.025; plaza.material=paving;
@@ -1036,7 +1043,8 @@ for(const side of [-1,1]){
     }
   }catch(error){console.warn("Fantasia Gardens fallback",error);}
   // Victorian hotel spans a real walk-through admission opening.
-  const hotelRoot=buildHotel(scene,shadows);hasHotel=!!hotelRoot;
+  const hotelFactory=()=>buildHotel(scene,shadows);
+  const hotelRoot=profile.staged?frontStatic.add("hotelExterior",hotelFactory,{onlyIfHidden:true,label:"Disneyland Hotel exterior",ready:()=>prepareHotel()}):hotelFactory();hasHotel=!!hotelRoot;
   // The hotel interior is an independent, walkable room in the same scene.
   // Desktop can cache it; compact devices allocate only while visited.
   // Its separate portal remains outside the park admission lanes.
@@ -1119,14 +1127,20 @@ for(const side of [-1,1]){
   // All decorative buildings and the two covered arcades share the walkable
   // outside world. No scene changes, teleporting or purchase required.
   try{
-    mainStreet=approach.add("mainStreet",()=>buildMainStreetFacades(scene,shadows,{enhancedArchitecture:true,richMaterials:true,architecturalLighting:true}));
+    mainStreet=approach.add("mainStreet",()=>{
+      const factory=()=>buildMainStreetFacades(scene,shadows,{enhancedArchitecture:true,richMaterials:true,architecturalLighting:true});
+      if(profile.staged)prepareOpenShopfrontShared(scene);
+      return profile.staged?frontStatic.add("mainStreet",factory,{onlyIfHidden:true,label:"Main Street facades",ready:root=>root.caseysHeroReady}):factory();
+    });
     approach.add("streetGround",()=>buildMainStreetGround(scene,paving,shadows,()=>prefs.motion||!!window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches,{detailedCrowns:true}));
     arcades=approach.add("arcades",()=>frontStatic.add("arcades",()=>buildMainStreetArcades(scene,shadows)));
     for(const mesh of scene.meshes.filter(m=>m.name==="main-street-kerb"&&m.position.z<20))mesh.dispose();
+    if(!scene.meshes.some(m=>m.material===kerbMat))kerbMat.dispose(false,true);
   }catch(error){
     console.warn("Paris Main Street detail fallback",error);
-    mainStreet?.dispose();frontStatic.remove("arcades");scene.getTransformNodeByName("paris-main-street-ground")?.dispose();
+    mainStreet?.dispose();frontStatic.remove("mainStreet");frontStatic.remove("arcades");scene.getTransformNodeByName("paris-main-street-ground")?.dispose();
     mainStreet=null;arcades=null;
+    prepareFallbackSurfaces();
     building(-17,22,12,13,"#d7b99a","#f0d7b7","CAFÉ");
     building(17,22,12,13,"#c18c70","#e9c8a5","ARCADE");
     building(-17,39,12,13,"#c7a47d","#f2dfc2","GIFTS");
@@ -1180,6 +1194,7 @@ for(const side of [-1,1]){
   if(mainStreet)try{buildParkBoundaryFences(scene,shadows,!!castlePlaza);}catch(error){console.warn("Park perimeter detail fallback",error);}
   // Retain the former small castle only as a fallback.
   if(!parisCastle){
+  prepareFallbackSurfaces();
   const castle = new BABYLON.TransformNode("castle",scene); castle.position.set(0,0,mainStreet?street.castleZ:-23);
   function box(name,w,h,d,x,y,z,material,parent=castle){const m=BABYLON.MeshBuilder.CreateBox(name,{width:w,height:h,depth:d},scene);m.position.set(x,y,z);m.material=material;m.parent=parent;return m;}
   function tower(x,z,r,h,material=roof){
@@ -1243,6 +1258,7 @@ for(const side of [-1,1]){
     }
   }
   if(!mainStreet){
+  prepareFallbackSurfaces();
   // Additional facade quoins and moulded horizontal bands.
   for(const x of [-17,17])for(const z of [22,39]){
     for(const side of [-1,1])for(let y=1.1;y<=10.4;y+=1.65){
@@ -1960,7 +1976,7 @@ function canPlayJungle(){
 function canUseJungleDock(){
  const p=world.player.position,room=world.jungleDock;
  if(!room||!state.gateOpened||!worldControlsAvailable()||seated)return false;
- if(room.inside)return nearJungleDockExit(p.x,p.z)||nearJungleBoarding(p.x,p.z);
+ if(room.inside)return atRoomExit("jungle-cruise-dock")||nearJungleBoarding(p.x,p.z);
  return !!room.portal&&galleryPortalReady()&&nearDock(p.x,p.z);
 }
 function jungleDockInteract(){
@@ -1975,7 +1991,7 @@ function toggleJungleDock(){
    if(!room.model){try{room.model=buildJungleDockRoom(world.scene,{
       makeAvatar:(sc,actor,look)=>createDetailedAvatar(sc,actor,look),
       onBoard:()=>{if(canPlayJungle())openJungle();else showToast("Walk to the marked gangway to board the safari.");},
-      onExit:()=>{if(world.jungleDock?.inside&&nearJungleDockExit(world.player.position.x,world.player.position.z))toggleJungleDock();},
+      onExit:()=>{if(world.jungleDock?.inside&&atRoomExit("jungle-cruise-dock"))toggleJungleDock();},
       onGuide:worker=>{if(world.jungleDock?.inside&&worldControlsAvailable()&&Math.hypot(world.player.position.x-worker.x,world.player.position.z-worker.z)<4.0)showToast(worker.name+": Welcome aboard! Cross the bridge and meet your safari boat.");}
     });}catch(error){world.scene.getTransformNodeByName("jungle-cruise-dock-room")?.dispose(false,true);console.warn("Safari dock room unavailable",error);showToast("The Jungle Cruise Dock is temporarily unavailable.");return;}}
    if(coveredCamera){c.lowerRadiusLimit=coveredCamera.lower;c.upperRadiusLimit=coveredCamera.upper;c.lowerBetaLimit=coveredCamera.lowerBeta;c.radius=coveredCamera.radius;c.beta=coveredCamera.beta;coveredCamera=null;}
@@ -1985,7 +2001,7 @@ function toggleJungleDock(){
    c.alpha=Math.PI/2;c.beta=.84;c.lowerRadiusLimit=1.2;c.upperRadiusLimit=12;c.lowerBetaLimit=.68;c.upperBetaLimit=1.58;room.desiredRadius=8.6;c.radius=jungleDockCameraRadius(p.x,p.z,c.alpha,c.beta,8.6);room.lastCameraRadius=c.radius;
    showToast("Welcome to the Jungle Cruise Dock. Cross the rope bridge to board your safari boat.");
  }else{
-   if(!nearJungleDockExit(p.x,p.z))return;
+   if(!atRoomExit("jungle-cruise-dock"))return;
    room.inside=false;room.model.enable(false);multiplayer?.update({visible:false});p.set(dockReturn.x,castleGalleryFloorY(dockReturn.x,dockReturn.z),dockReturn.z);
    const b=room.cameraBackup;if(b){c.lowerRadiusLimit=b.lower;c.upperRadiusLimit=b.upper;c.lowerBetaLimit=b.lowerBeta;c.upperBetaLimit=b.upperBeta;c.alpha=b.alpha;c.beta=b.beta;c.radius=b.radius;world.scene.fogMode=b.fogMode;world.player.rotation.y=b.rotation;}room.cameraBackup=null;
    restoreGalleryPortal(room,dockReturn);showToast("Back in the castle gallery.");
@@ -2069,14 +2085,14 @@ function ensurePiratesUI(){
 }
 function piratesAvailable(){const room=world.pirates,p=world.player.position;
  if(!room||!state.gateOpened||!worldControlsAvailable()||seated)return false;
- if(room.inside)return nearPiratesExit(p.x,p.z)||!!nearestPiratesChest(p);
+ if(room.inside)return atRoomExit("pirates-treasure-room")||!!nearestPiratesChest(p);
  return !!room.portal&&galleryPortalReady()&&nearPiratesPortal(p.x,p.z);
 }
 function piratesInteract(id){
  const room=world.pirates,p=world.player.position;
  if(!piratesAvailable())return;
  if(room.inside){
-   if(nearPiratesExit(p.x,p.z)&&id===undefined){togglePiratesRoom();return;}
+   if(atRoomExit("pirates-treasure-room")&&id===undefined){togglePiratesRoom();return;}
    const nearest=nearestPiratesChest(p);
    if(nearest&&(id===undefined||nearest.id===id))ensurePiratesUI().select(nearest.id);
    else if(id!==undefined)showToast("Move closer to that treasure chest.");
@@ -2087,7 +2103,7 @@ function togglePiratesRoom(){
  if(!room||!worldControlsAvailable()||seated)return;
  if(!room.inside){
    if(!room.portal||!state.gateOpened||!galleryPortalReady()||!nearPiratesPortal(p.x,p.z))return;
-   if(!room.model){try{room.model=buildPiratesTreasureRoom(world.scene,{compact:safeGraphics()||!!window.matchMedia?.("(pointer:coarse)")?.matches||engine.getCaps().maxTextureSize<2048,onChest:id=>piratesInteract(id),onExit:()=>{if(world.pirates?.inside&&nearPiratesExit(world.player.position.x,world.player.position.z))togglePiratesRoom();}});}
+   if(!room.model){try{room.model=buildPiratesTreasureRoom(world.scene,{compact:safeGraphics()||!!window.matchMedia?.("(pointer:coarse)")?.matches||engine.getCaps().maxTextureSize<2048,onChest:id=>piratesInteract(id),onExit:()=>{if(world.pirates?.inside&&atRoomExit("pirates-treasure-room"))togglePiratesRoom();}});}
      catch(error){world.scene.getTransformNodeByName("pirates-treasure-room")?.dispose(false,true);console.warn("Pirates Treasure Room unavailable",error);showToast("The Pirates Treasure Room is temporarily unavailable.");return;}}
    if(coveredCamera){c.lowerRadiusLimit=coveredCamera.lower;c.upperRadiusLimit=coveredCamera.upper;c.lowerBetaLimit=coveredCamera.lowerBeta;c.radius=coveredCamera.radius;c.beta=coveredCamera.beta;coveredCamera=null;}
    room.cameraBackup={radius:c.radius,alpha:c.alpha,beta:c.beta,lower:c.lowerRadiusLimit,upper:c.upperRadiusLimit,lowerBeta:c.lowerBetaLimit,upperBeta:c.upperBetaLimit,fogMode:world.scene.fogMode,rotation:world.player.rotation.y};
@@ -2096,7 +2112,7 @@ function togglePiratesRoom(){
    c.alpha=Math.PI/2;c.beta=1.35;c.lowerRadiusLimit=1.2;c.upperRadiusLimit=10;c.lowerBetaLimit=.85;c.upperBetaLimit=1.50;room.desiredRadius=7.8;c.radius=piratesCameraRadius(p.x,p.z,c.alpha,c.beta,7.8);room.lastCameraRadius=c.radius;
    ensurePiratesUI().enter();showToast("Choose one of five chests. One opening each day; spare keys are banked.");
  }else{
-   if(!nearPiratesExit(p.x,p.z)||piratesUI?.isBusy||!piratesUI?.exit())return;
+   if(!atRoomExit("pirates-treasure-room")||piratesUI?.isBusy||!piratesUI?.exit())return;
    room.inside=false;room.model.enable(false);
    if(safeGraphics()||window.matchMedia?.("(pointer:coarse)")?.matches||engine.getCaps().maxTextureSize<2048){
      if(room.model.dispose){try{room.model.dispose();room.model=null;}catch(error){console.warn("Treasure room cleanup deferred",error);}}
@@ -2252,9 +2268,11 @@ function toggleBench(){
 }
 benchButton.addEventListener("click",toggleBench);
 el("caseys-terrace-challenge")?.addEventListener("click",()=>{if(caseysAutoWalk){abortCaseysAutoWalk("Walk cancelled.");return;}launchCaseysChallenge(true);});
+// One predicate shared by prompt visibility, touch actions and E.
+function atRoomExit(id){return facingRoomExit(id,world.player.position,world.player.rotation.y);}
 function toggleHotelLobby(){
   const lobby=world.lobby,p=world.player.position,c=world.camera;
-  if(!lobby||world.castleTour?.active||world.caseys?.inside||world.storybook?.inside||world.emporium?.inside||!worldControlsAvailable()||(!lobby.inside&&!nearLobbyEntry(p.x,p.z)))return;
+  if(!lobby||world.castleTour?.active||world.caseys?.inside||world.storybook?.inside||world.emporium?.inside||!worldControlsAvailable()||(lobby.inside?!atRoomExit("hotel-lobby"):!nearLobbyEntry(p.x,p.z)))return;
   // A single rig and saved appearance are preserved; input state is reset
   // before the transition so a held joystick never moves the player on entry.
   if(seated&&!standUp())return;
@@ -2322,7 +2340,7 @@ function toggleCaseys(autoWalk=false){
 caseysButton?.addEventListener("click",toggleCaseys);
 function toggleStorybook(){
   const room=world.storybook,p=world.player.position,c=world.camera;
-  if(!room||world.castleTour?.active||world.lobby?.inside||world.caseys?.inside||world.emporium?.inside||!state.gateOpened||!worldControlsAvailable()||(!room.inside&&!nearStoryEntry(p.x,p.z)))return;
+  if(!room||world.castleTour?.active||world.lobby?.inside||world.caseys?.inside||world.emporium?.inside||!state.gateOpened||!worldControlsAvailable()||(room.inside?!atRoomExit("storybook"):!nearStoryEntry(p.x,p.z)))return;
   if(seated&&!standUp())return;
   releaseAllControls();jumpQueued=false;heading=null;verticalVelocity=0;seated=null;
   if(!room.inside){
@@ -2384,7 +2402,7 @@ function emporiumLighting(room,entering){
 }
 function toggleEmporium(){
  const room=world.emporium,p=world.player.position,c=world.camera;
- if(!room||world.castleTour?.active||world.lobby?.inside||world.caseys?.inside||world.storybook?.inside||!state.gateOpened||!worldControlsAvailable()||(!room.inside&&!nearEmporiumEntry(p.x,p.z)))return;
+ if(!room||world.castleTour?.active||world.lobby?.inside||world.caseys?.inside||world.storybook?.inside||!state.gateOpened||!worldControlsAvailable()||(room.inside?!atRoomExit("emporium"):!nearEmporiumEntry(p.x,p.z)))return;
  if(seated&&!standUp())return;
  releaseAllControls();jumpQueued=false;heading=null;verticalVelocity=0;seated=null;
  if(!room.inside){
@@ -2404,7 +2422,7 @@ function toggleEmporium(){
 }
 emporiumButton?.addEventListener("click",toggleEmporium);
 function canEnterBoutique(){
- const p=world.player.position;return !!world.boutique&&state.gateOpened&&worldControlsAvailable()&&!seated&&(world.boutique.inside||(!indoorRoom()&&nearBoutiqueEntry(p.x,p.z)));
+ const p=world.player.position;return !!world.boutique&&state.gateOpened&&worldControlsAvailable()&&!seated&&(world.boutique.inside?atRoomExit("boutique"):(!indoorRoom()&&nearBoutiqueEntry(p.x,p.z)));
 }
 function toggleBoutique(){
  const room=world.boutique,p=world.player.position,c=world.camera;
@@ -2429,7 +2447,7 @@ boutiqueButton.addEventListener("click",toggleBoutique);
 function availableNewShop(){
  const p=world.player.position;
  if(!state.gateOpened||!worldControlsAvailable()||seated)return null;
- for(const [id,def] of Object.entries(newShopDefinitions))if(world[id]&&(world[id].inside?(!["motors","imports","sirMickeys"].includes(id)||def.nearExit(p.x,p.z)):(!indoorRoom()&&(id!=="imports"||!!world.smallWorldRoom?.root)&&(id!=="sirMickeys"||!!world.fantasylandRoom?.root)&&def.nearEntry(p.x,p.z))))return {id,def,room:world[id]};
+ for(const [id,def] of Object.entries(newShopDefinitions))if(world[id]&&(world[id].inside?atRoomExit(id):(!indoorRoom()&&(id!=="imports"||!!world.smallWorldRoom?.root)&&(id!=="sirMickeys"||!!world.fantasylandRoom?.root)&&def.nearEntry(p.x,p.z))))return {id,def,room:world[id]};
  return null;
 }
 function toggleNewShop(){
@@ -2529,8 +2547,9 @@ function openFireworks(){
 fireworksButton.addEventListener("click",openFireworks);
 function currentCastlePortal(){
   const tour=world.castleTour;
-  return castleTourAction({active:tour?.active,available:!!tour,gateOpened:state.gateOpened,position:world.player.position,walkThrough:!!world.castleGroundFloor,
+  const destination=castleTourAction({active:tour?.active,available:!!tour,gateOpened:state.gateOpened,position:world.player.position,walkThrough:!!world.castleGroundFloor,
     otherIndoor:!!(world.jungleDock?.inside||world.pirates?.inside||world.lobby?.inside||world.caseys?.inside||world.storybook?.inside||world.emporium?.inside||world.boutique?.inside||world.disneyCo?.inside||world.candy?.inside||world.motors?.inside||world.imports?.inside||world.sirMickeys?.inside)});
+  return destination==="outdoor"&&!atRoomExit(tour.active==="gallery"?"castle-gallery":"castle-cavern")?null:destination;
 }
 function castleRoomCamera(tour){
   return tour.active==="gallery"?castleGalleryCameraRadius:dragonCavernCameraRadius;
@@ -2594,7 +2613,7 @@ function visitCastleRoom(destination){
   castlePortalButton?.classList.add("hidden");castleExitButton?.classList.add("hidden");canvas.focus({preventScroll:true});return true;
 }
 castlePortalButton?.addEventListener("click",()=>{const destination=currentCastlePortal();if(destination)visitCastleRoom(destination);});
-castleExitButton?.addEventListener("click",()=>{if(world.castleTour?.active)visitCastleRoom("outdoor");});
+castleExitButton?.addEventListener("click",()=>{if(currentCastlePortal()==="outdoor")visitCastleRoom("outdoor");});
 function readCastleStory(){
   if(!galleryPortalReady()||!worldControlsAvailable())return;
   const p=world.player.position,chapter=nearbyCastleStory(p.x,p.z);
@@ -2973,13 +2992,13 @@ function openPanel(type){if(railroadUI?.isOpen||railroadJourney?.active)return;i
     ui.panelContent.innerHTML='<p class="map-intro">Castle at the top, Esplanade below. Zoom in and drag to explore the park, including Disney Village, Fantasia Gardens, both arcades and the stone bridge.</p><div class="zone-map-wrap"><canvas id="zone-map-canvas" width="760" height="650" aria-label="Park-facing map showing your location"></canvas></div><div class="map-zoom-row"><label for="map-zoom">ZOOM</label><input id="map-zoom" type="range" min="1" max="3.5" step="0.05" value="1"><span id="map-zoom-value">100%</span><button type="button" id="map-fit" class="map-fit">FIT</button></div><div class="map-legend"><span><i class="legend-player"></i>You / heading</span><span><i class="legend-castle"></i>Castle</span><span><i class="legend-shop"></i>Shops</span><span><i class="legend-gate"></i>Gates</span><span><i class="legend-path"></i>Paths</span><span><i class="legend-meet"></i>Characters</span></div>';
     if(galleryPortalReady())ui.panelContent.querySelector(".map-intro").textContent="Explore the stained-glass gallery and read the four story lecterns. Jungle Cruise and the Pirates Treasure Room now flank the Fireworks staircase. Return downstairs to the castle hall or exit towards Fantasyland. The Dragon’s Lair has its own exterior entrance.";
     if(world.castleTour?.active==="cavern")ui.panelContent.querySelector(".map-intro").textContent="View the dragon from the safe viewing path. Return through the entrance to the western castle path.";
-    if(world.lobby?.inside)ui.panelContent.querySelector(".map-intro").textContent="Explore the royal library, reception and chandelier. Use Return to Gardens at any moment to exit the hotel. The park admission gates are outside.";
+    if(world.lobby?.inside)ui.panelContent.querySelector(".map-intro").textContent="Explore the royal library, reception and chandelier. Face the lobby exit door to return to Gardens. The park admission gates are outside.";
     if(world.caseys?.inside)ui.panelContent.querySelector(".map-intro").textContent="Visit the ballpark counter and enjoy the dining room. Approach and face the exit to return to Main Street.";
-    if(world.storybook?.inside)ui.panelContent.querySelector(".map-intro").textContent="Explore the Victorian bookshelves, gallery and counter. Return to Town Square at any time.";
-    if(world.emporium?.inside)ui.panelContent.querySelector(".map-intro").textContent="Visit Margot’s merchandise counter or Esmeralda’s fortune booth. Return to Main Street at any time.";
+    if(world.storybook?.inside)ui.panelContent.querySelector(".map-intro").textContent="Explore the Victorian bookshelves, gallery and counter. Face the exit door to return to Town Square.";
+    if(world.emporium?.inside)ui.panelContent.querySelector(".map-intro").textContent="Visit Margot’s merchandise counter or Esmeralda’s fortune booth. Face the exit door to return to Main Street.";
     const zoom=document.getElementById("map-zoom"),canvas=document.getElementById("zone-map-canvas"),fit=document.getElementById("map-fit");
     if(world.boutique?.inside)ui.panelContent.querySelector(".map-intro").textContent="Browse festive souvenirs and return to the castle passage.";
-    if(world.disneyCo?.inside||world.candy?.inside||world.motors?.inside)ui.panelContent.querySelector(".map-intro").textContent="Visit the merchandise counter or explore the room. Use Return to Main Street to exit.";
+    if(world.disneyCo?.inside||world.candy?.inside||world.motors?.inside)ui.panelContent.querySelector(".map-intro").textContent="Visit the merchandise counter or explore the room. Face the exit door to return to Main Street.";
     if(world.sirMickeys?.inside)ui.panelContent.querySelector(".map-intro").textContent="Discover five royal tailoring collections. Speak to Léon behind the counter to browse clothing, and approach the exit to return to Fantasyland.";
     if(indoorRoom()){zoom.max="1.4";fit.textContent="RESET";canvas.classList.add("indoor-map");ui.panelContent.querySelector(".map-legend").innerHTML='<span><i class="legend-player"></i>You</span>';}
     const repaint=()=>{drawZoneMap(canvas,state.mapZoom,false);};
@@ -3406,7 +3425,7 @@ if(world.fantasylandRoom){
   suspend:()=>{if(world.approach?.staged)captured=capture();owned?.suspend();return captured.suspend();},get hiddenCount(){return captured.hiddenCount;},
   releaseOwned:()=>{owned?.releaseOwned();captured.pruneDisposed();},needsRestore:()=>owned?.needsRestore(),
   prepareResume:args=>owned?.prepareResume(args),rollbackPrepared:()=>owned?.rollbackPrepared(),
-  resume(){captured.resume();owned?.resume((id,root)=>{if(id==="arcades"||id==="streetscape")world[id]=root;});}
+  resume(){captured.resume();owned?.resume((id,root)=>{if(id==="arcades"||id==="streetscape"||id==="mainStreet")world[id]=root;});}
  };
  const syncPortalVistas=rear=>{world.fantasylandRoom.preview?.setEnabled(!rear);world.fantasylandRoom.mainStreetPreview?.setEnabled(rear);};
  fantasylandStreaming=createFantasylandStreaming(world.scene,world.fantasylandRoom,front,{
@@ -3511,21 +3530,18 @@ function resetRailPose(point,origin,restoreCamera=false){
 // presence scene are restored together. A busy room can refuse the exit.
 function leaveForFriend(room){
  const exits={
-  emporium:[toggleEmporium],boutique:[toggleBoutique],storybook:[toggleStorybook],
-  "hotel-lobby":[toggleHotelLobby],"candy-palace":[toggleNewShop],"disney-co":[toggleNewShop],
-  caseys:[toggleCaseys,caseysExitGoals[0]],
-  motors:[toggleNewShop,{x:motorsRoom.x,z:10}],
-  "sir-mickeys":[toggleNewShop,{x:sirMickeysRoom.x,z:10}],
-  "small-world-imports":[toggleNewShop,{x:importsRoom.x,z:9}],
-  "castle-gallery":[()=>visitCastleRoom("outdoor"),{x:castleGalleryRoom.x,z:15.5}],
-  "castle-cavern":[()=>visitCastleRoom("outdoor"),{x:dragonCavernRoom.x,z:13}],
-  "jungle-cruise-dock":[toggleJungleDock,jungleDockExit],
-  "pirates-treasure-room":[togglePiratesRoom,piratesExit]
+  emporium:[toggleEmporium,roomExitPose("emporium")],boutique:[toggleBoutique,roomExitPose("boutique")],storybook:[toggleStorybook,roomExitPose("storybook")],
+  "hotel-lobby":[toggleHotelLobby,roomExitPose("hotel-lobby")],"candy-palace":[toggleNewShop,roomExitPose("candy")],"disney-co":[toggleNewShop,roomExitPose("disneyCo")],
+  caseys:[toggleCaseys,roomExitPose("caseys")],motors:[toggleNewShop,roomExitPose("motors")],
+  "sir-mickeys":[toggleNewShop,roomExitPose("sirMickeys")],"small-world-imports":[toggleNewShop,roomExitPose("imports")],
+  "castle-gallery":[()=>visitCastleRoom("outdoor"),roomExitPose("castle-gallery")],
+  "castle-cavern":[()=>visitCastleRoom("outdoor"),roomExitPose("castle-cavern")],
+  "jungle-cruise-dock":[toggleJungleDock,roomExitPose("jungle-cruise-dock")],"pirates-treasure-room":[togglePiratesRoom,roomExitPose("pirates-treasure-room")]
  };
  const [exit,point]=exits[room]||[];
  if(!exit)return false;
  const actor=world.player,previous=actor.position.clone(),yaw=actor.rotation.y;
- if(point){actor.position.set(point.x,0,point.z);actor.rotation.y=0;}
+ if(point){actor.position.set(point.x,0,point.z);actor.rotation.y=point.yaw??0;}
  exit();
  if((room==='jungle-cruise-dock'||room==='pirates-treasure-room')&&world.castleTour?.active==='gallery'&&!world.jungleDock?.inside&&!world.pirates?.inside){
   return visitCastleRoom('outdoor');
@@ -3678,10 +3694,10 @@ window.addEventListener("keydown",e=>{
     const castleDestination=currentCastlePortal();if(castleDestination){e.preventDefault();visitCastleRoom(castleDestination);return;}
     if(world.castleTour?.active){if(world.castleTour.active==="gallery"&&nearbyCastleStory(world.player.position.x,world.player.position.z)){e.preventDefault();readCastleStory();}return;}
     if(indoorRoom()&&nearbyParkGuide()){e.preventDefault();talkToParkGuide();return;}
-    if(world.emporium&&state.gateOpened&&(world.emporium.inside||nearEmporiumEntry(world.player.position.x,world.player.position.z))){e.preventDefault();toggleEmporium();return;}
-    if(world.storybook&&state.gateOpened&&(world.storybook.inside||nearStoryEntry(world.player.position.x,world.player.position.z))){e.preventDefault();toggleStorybook();return;}
+    if(world.emporium&&state.gateOpened&&(world.emporium.inside?atRoomExit("emporium"):nearEmporiumEntry(world.player.position.x,world.player.position.z))){e.preventDefault();toggleEmporium();return;}
+    if(world.storybook&&state.gateOpened&&(world.storybook.inside?atRoomExit("storybook"):nearStoryEntry(world.player.position.x,world.player.position.z))){e.preventDefault();toggleStorybook();return;}
     if(world.caseys&&state.gateOpened&&(world.caseys.inside?facingCaseysExit(world.player.position.x,world.player.position.z,world.player.rotation.y):nearCaseysEntry(world.player.position.x,world.player.position.z))){e.preventDefault();toggleCaseys();return;}
-    if(world.lobby&&(world.lobby.inside||nearLobbyEntry(world.player.position.x,world.player.position.z))){toggleHotelLobby();return;}
+    if(world.lobby&&(world.lobby.inside?atRoomExit("hotel-lobby"):nearLobbyEntry(world.player.position.x,world.player.position.z))){toggleHotelLobby();return;}
     if(seated||nearbySeat()){toggleBench();return;}
     if(atServiceHatch(world.player.position)){talkToHost();return;}
     if(nearbyParkGuide()){e.preventDefault();talkToParkGuide();return;}
@@ -3899,10 +3915,10 @@ engine.runRenderLoop(()=>{
   enterButton.classList.toggle("hidden",!canEnter);
   if(canEnter)enterButton.textContent=world.admission?"SCAN PARK PASS · FREE ENTRY":"ENTER DISNEYLAND PARK";
   if(lobbyButton){
-    const inLobby=!!world.lobby?.inside,canLobby=!!world.lobby&&!world.castleTour?.active&&!world.caseys?.inside&&!world.storybook?.inside&&!world.emporium?.inside&&canMove&&(inLobby||nearLobbyEntry(world.player.position.x,world.player.position.z));
+    const inLobby=!!world.lobby?.inside,canLobby=!!world.lobby&&!world.castleTour?.active&&!world.caseys?.inside&&!world.storybook?.inside&&!world.emporium?.inside&&canMove&&(inLobby?atRoomExit("hotel-lobby"):nearLobbyEntry(world.player.position.x,world.player.position.z));
     lobbyButton.classList.toggle("hidden",!canLobby);lobbyButton.classList.toggle("inside-lobby",inLobby);
     const lobbyKey=nearbyParkGuide()?"":" · E";
-    const label=inLobby?(nearLobbyExit(world.player.position.x,world.player.position.z)?"EXIT TO GARDENS"+lobbyKey:"RETURN TO GARDENS"+lobbyKey):"ENTER HOTEL LOBBY · E";
+    const label=inLobby?"RETURN TO GARDENS"+lobbyKey:"ENTER HOTEL LOBBY · E";
     if(lobbyButton.textContent!==label)lobbyButton.textContent=label;
   }
   if(caseysButton){
@@ -3913,13 +3929,13 @@ engine.runRenderLoop(()=>{
     if(caseysButton.textContent!==label)caseysButton.textContent=label;
   }
   if(storyButton){
-    const inside=!!world.storybook?.inside,canStory=!!world.storybook&&!world.castleTour?.active&&!world.lobby?.inside&&!world.caseys?.inside&&!world.emporium?.inside&&state.gateOpened&&canMove&&(inside||nearStoryEntry(world.player.position.x,world.player.position.z));
+    const inside=!!world.storybook?.inside,canStory=!!world.storybook&&!world.castleTour?.active&&!world.lobby?.inside&&!world.caseys?.inside&&!world.emporium?.inside&&state.gateOpened&&canMove&&(inside?atRoomExit("storybook"):nearStoryEntry(world.player.position.x,world.player.position.z));
     storyButton.classList.toggle("hidden",!canStory);storyButton.classList.toggle("inside-lobby",inside);
     const label=inside?"RETURN TO TOWN SQUARE"+(nearbyParkGuide()?"":" · E"):"ENTER THE STORYBOOK STORE · E";
     if(storyButton.textContent!==label)storyButton.textContent=label;
   }
   if(emporiumButton){
-   const inside=!!world.emporium?.inside,available=!!world.emporium&&!world.castleTour?.active&&!world.lobby?.inside&&!world.caseys?.inside&&!world.storybook?.inside&&state.gateOpened&&canMove&&(inside||nearEmporiumEntry(world.player.position.x,world.player.position.z));
+   const inside=!!world.emporium?.inside,available=!!world.emporium&&!world.castleTour?.active&&!world.lobby?.inside&&!world.caseys?.inside&&!world.storybook?.inside&&state.gateOpened&&canMove&&(inside?atRoomExit("emporium"):nearEmporiumEntry(world.player.position.x,world.player.position.z));
    emporiumButton.classList.toggle("hidden",!available);emporiumButton.classList.toggle("inside-lobby",inside);
    const label=inside?"RETURN TO MAIN STREET"+(nearbyParkGuide()?"":" · E"):"ENTER EMPORIUM · E";if(emporiumButton.textContent!==label)emporiumButton.textContent=label;
    if(inside)world.emporium.root?.update(dt,!!prefs.motion||!!window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches);
@@ -3927,7 +3943,7 @@ engine.runRenderLoop(()=>{
   if(castlePortalButton&&castleExitButton){
     const tour=world.castleTour,destination=canMove&&!seated?currentCastlePortal():null;
     castlePortalButton.classList.toggle("hidden",!destination);
-    castleExitButton.classList.toggle("hidden",!tour?.active||!canMove||!!world.jungleDock?.inside||!!world.pirates?.inside);
+    castleExitButton.classList.add("hidden");
     if(tour?.active)castleExitButton.textContent=tour.active==="cavern"?"EXIT CAVERN":"RETURN DOWNSTAIRS";
     if(destination){
       const label=destination==="cavern"?"ENTER THE DRAGON’S LAIR":destination==="outdoor"?(tour.active==="cavern"?"RETURN TO WEST CASTLE PATH":nearCastleGalleryRearExit(world.player.position.x,world.player.position.z)?"EXIT TO FANTASYLAND":"DOWNSTAIRS TO CASTLE HALL"):world.castleGroundFloor?"CLIMB STAIRS TO CASTLE GALLERY":"ENTER CASTLE GALLERY";
@@ -3945,12 +3961,12 @@ engine.runRenderLoop(()=>{
   if(!smallWorldButton.classList.contains("hidden")){const label="BOARD IT’S A SMALL WORLD"+(window.matchMedia?.("(pointer: coarse)")?.matches?"":" · E");if(smallWorldButton.textContent!==label)smallWorldButton.textContent=label;}
   snowWhiteButton.classList.toggle("hidden",!canBoardSnowWhite());
   if(jungleButton){const available=canUseJungleDock();jungleButton.classList.toggle("hidden",!available);
-    if(available){const p=world.player.position;const label=world.jungleDock.inside?(nearJungleDockExit(p.x,p.z)?"RETURN TO CASTLE GALLERY":"BOARD JUNGLE CRUISE SAFARI"):"ENTER JUNGLE CRUISE DOCK";jungleButton.textContent=label+(window.matchMedia?.("(pointer: coarse)")?.matches?"":" · E");}}
+    if(available){const p=world.player.position;const label=world.jungleDock.inside?(atRoomExit("jungle-cruise-dock")?"RETURN TO CASTLE GALLERY":"BOARD JUNGLE CRUISE SAFARI"):"ENTER JUNGLE CRUISE DOCK";jungleButton.textContent=label+(window.matchMedia?.("(pointer: coarse)")?.matches?"":" · E");}}
   if(world.jungleDock?.inside)world.jungleDock.model.update(dt,world.player.position,!!prefs.motion||!!window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches);
-  if(piratesButton){const available=piratesAvailable(),room=world.pirates;piratesButton.classList.toggle("hidden",!available);if(available){const chest=room.inside?nearestPiratesChest(world.player.position):null;piratesButton.textContent=(room.inside?(nearPiratesExit(world.player.position.x,world.player.position.z)?"RETURN TO CASTLE GALLERY":"OPEN TREASURE CHEST "+chest?.roman):"ENTER PIRATES TREASURE ROOM")+(window.matchMedia?.("(pointer: coarse)")?.matches?"":" · E");}}
+  if(piratesButton){const available=piratesAvailable(),room=world.pirates;piratesButton.classList.toggle("hidden",!available);if(available){const chest=room.inside?nearestPiratesChest(world.player.position):null;piratesButton.textContent=(room.inside?(atRoomExit("pirates-treasure-room")?"RETURN TO CASTLE GALLERY":"OPEN TREASURE CHEST "+chest?.roman):"ENTER PIRATES TREASURE ROOM")+(window.matchMedia?.("(pointer: coarse)")?.matches?"":" · E");}}
   if(world.pirates?.inside){world.pirates.model.update(dt);piratesUI?.tick();}
   const boutiqueInside=!!world.boutique?.inside,boutiqueAvailable=canEnterBoutique();boutiqueButton.classList.toggle("hidden",!boutiqueAvailable);boutiqueButton.classList.toggle("inside-lobby",boutiqueInside);
-  if(boutiqueAvailable)boutiqueButton.textContent=boutiqueInside?(nearBoutiqueExit(world.player.position.x,world.player.position.z)?"EXIT TO CASTLE PASSAGE":"RETURN TO CASTLE PASSAGE")+(nearbyParkGuide()?"":" · E"):"ENTER LA BOUTIQUE DU CHÂTEAU · E";
+  if(boutiqueAvailable)boutiqueButton.textContent=boutiqueInside?"RETURN TO CASTLE PASSAGE"+(nearbyParkGuide()?"":" · E"):"ENTER LA BOUTIQUE DU CHÂTEAU · E";
   fireworksButton.classList.toggle("hidden",!canPlayFireworks());
   if(inputLength>.04&&canPlayFireworks()&&atFireworksDoor(world.player.position.x,world.player.position.z)){openFireworks();return;}
   const newShop=availableNewShop();newShopButton.classList.toggle("hidden",!newShop);newShopButton.classList.toggle("inside-lobby",!!newShop?.room.inside);
