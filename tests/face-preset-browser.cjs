@@ -14,7 +14,7 @@ const server=http.createServer((req,res)=>{let p=path.join(root,decodeURICompone
   await page.waitForFunction(()=>!!window.__qaFace,{},{timeout:180000});console.log('Game initialized',await page.evaluate(()=>!!window.__qaFace.studio));
   await page.locator('#portal-play').click({timeout:30000});await page.locator('#character-creator:not(.hidden)').waitFor({timeout:30000});await page.waitForFunction(()=>!!window.__qaFace.previewScene,{},{timeout:90000});
   assert.equal(await page.locator('#creator-hair-style').inputValue(),'classic');
-  assert.equal(await page.locator('#creator-earrings').inputValue(),'none');
+  for(const field of ['nose','eyeShape','eyeSize','brows','freckles','earrings'])assert.equal(await page.locator('#creator-'+field).count(),0);
   assert.equal(await page.locator('#creator-skin').inputValue(),'#f1c7a5');
   await page.waitForFunction(()=>window.__qaFace.previewScene?.getFrameId()>3,{},{timeout:120000});
   const classicMesh=await page.evaluate(()=>window.__qaFace.previewScene.meshes.filter(m=>m.isEnabled()&&m.metadata?.bakedByBlender).map(m=>({name:m.name,lod:m.metadata.lod,vertices:m.getTotalVertices()})));
@@ -30,7 +30,7 @@ const server=http.createServer((req,res)=>{let p=path.join(root,decodeURICompone
   await page.locator('#creator-hair-style').selectOption('long curls');
   const lookBefore=await page.evaluate(()=>({...window.__qaFace.state.avatar}));
   await next.click();const lookAfter=await page.evaluate(()=>({...window.__qaFace.state.avatar}));
-  delete lookBefore.face;delete lookAfter.face;assert.deepEqual(lookBefore,lookAfter);
+  for(const field of ['face','nose','eyeShape','eyeSize','brows','freckles','earrings']){delete lookBefore[field];delete lookAfter[field];}assert.deepEqual(lookBefore,lookAfter);assert.deepEqual(await page.evaluate(()=>Object.fromEntries(['nose','eyeShape','eyeSize','brows','freckles','earrings'].map(k=>[k,__qaFace.state.avatar[k]]))),{nose:'classic',eyeShape:'almond',eyeSize:'medium',brows:'natural',freckles:'light',earrings:'none'});
   await page.locator('#creator-hair-style').selectOption('layered waves');
   await page.locator('#creator-hair-style').selectOption('long');await page.locator('#creator-hair-style').selectOption('long curls');await prev.click();
   await page.waitForFunction(()=>window.__qaFace.previewScene?.getFrameId()>3,{},{timeout:120000});await page.waitForTimeout(1800);
