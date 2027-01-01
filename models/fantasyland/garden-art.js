@@ -173,7 +173,7 @@ export function createStorybookGardens(scene,parent,shadows,{compact=false,prefi
   else for(let j=0;j<outline.length;j++){const A=outline[j],C=outline[(j+1)%outline.length],L=Math.hypot(C[0]-A[0],C[1]-A[1]);if(L<.02)continue;const N=Math.max(1,Math.round(L/.30)),dx=(C[0]-A[0])/L,dz=(C[1]-A[1])/L;for(let i=0;i<N;i++){const t=(i+.5)/N;curbStone(A[0]+(C[0]-A[0])*t,A[1]+(C[1]-A[1])*t,.225,dx,dz,L/N+.007,.17,j+i);}}
   const rose=formalCourt&&q.design==='rose';
   hedge(x,z,Math.max(.22,w-.41),Math.max(.22,d-.38),.36,rose?.74:.67);
-  if(rose){const along=w>=d,L=along?w:d,W=along?d:w;const N=Math.max(2,Math.floor(L/1.8));for(let i=0;i<N;i++){const t=-L*.68+(i+.5)*L*1.36/N;topiary(x+(along?t:0),z+(along?0:t),.42,1.45+(i%2)*.30,Math.min(W*.48,.57));}}
+  if(rose){const along=w>=d,L=along?w:d,W=along?d:w;const N=Math.max(2,Math.floor(L/1.8));for(let i=0;i<N;i++){const t=-L*.68+(i+.5)*L*1.36/N;if(q.tree&&Math.abs(t)<.90)continue;topiary(x+(along?t:0),z+(along?0:t),.42,1.45+(i%2)*.30,Math.min(W*.48,.57));}if(q.tree)tree(x,z,.38,3.9,{pink:true,width:Math.min(1.45,W*1.25)});}
 
   // Pink ribbon of bedding plants in front of the deep clipped green hedge.
   const O=P.map(([u,v])=>[x+u*.86,z+v*.72]);for(let j=0;j<O.length;j++){const A=O[j],C=O[(j+1)%O.length],L=Math.hypot(C[0]-A[0],C[1]-A[1]);if(formalCourt){roseRibbon(A,C,j);continue;}const N=Math.max(1,Math.round(L/(compact?.65:.17)));for(let i=0;i<N;i++){const t=(i+.5)/N;const X=A[0]+(C[0]-A[0])*t,Z=A[1]+(C[1]-A[1])*t;flower(X,.60+R()*.08,Z,.088+R()*.05,1+(j+i)%5);if(!compact&&i%2===0){flower(X+(x-X)*.09,.65+R()*.07,Z+(z-Z)*.18,.074+R()*.045,2+(j+i)%5);}}}
