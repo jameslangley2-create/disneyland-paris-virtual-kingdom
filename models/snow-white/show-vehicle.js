@@ -23,6 +23,7 @@ export function buildSnowWhiteShowVehicle(scene,cart,S){
   t.name='snow-car-atelier-'+name;t.wrapU=t.wrapV=B.Texture.WRAP_ADDRESSMODE;t.uScale=t.vScale=name==='leather'?1.25:2.0;S.textures.push(t);m.diffuseTexture=t;t.metadata={snowCarFinish:true};
  }
  function rounded(m,x,y,z,w,h,d,b=.035){
+  if(compact&&Math.max(w,h,d)<.12)return box(cart,m,x,y,z,w,h,d);
   const P=[],I=[],U=[],norm=[],col=[],half=[w/2,h/2,d/2],r=Math.min(b,...half.map(q=>q*.66)),core=half.map(q=>q-r);
   for(let a=0;a<3;a++)for(const side of [-1,1]){
    const u=(a+1)%3,v=(a+2)%3,idx=P.length/3,rr=[-half[u],-core[u],core[u],half[u]],cc=[-half[v],-core[v],core[v],half[v]];

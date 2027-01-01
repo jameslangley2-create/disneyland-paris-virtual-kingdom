@@ -1,7 +1,7 @@
 // Original dark-ride stage detail. Themed painted backgrounds, volumetric
 // set pieces and deliberately spotlit surfaces; no imported images/audio.
 import {createHeroScenicSurfaces,applyHeroSurface} from './hero-surfaces.js?v=3';
-import {createShowArchitecture} from './show-architecture.js?v=overnight2';
+import {createShowArchitecture} from './show-architecture.js?v=overnight3';
 const TAU=2*Math.PI,PI=Math.PI,clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),mix=(a,b,t)=>a+(b-a)*t;
 export function createSnowWhiteDetails(scene,api){
  const B=BABYLON,V=B.Vector3,C=B.Color3,{mat,M,mesh,box,ell,cylinder,poly,tube,beam,node,rock,rand,pick,textures,effects,lantern,shadowMat}=api,compact=!!globalThis.window?.matchMedia?.('(pointer: coarse)')?.matches,nseg=n=>compact?Math.max(6,Math.round(n*.65)):n;
@@ -593,7 +593,7 @@ export function createSnowWhiteDetails(scene,api){
   for(let s of [-1,1]){
    paintedWall(g,'horror-forest-'+s,s,L,'night');
    for(let z=-L/2+.85;z<L/2;z+=2.55){
-    const x=s*(3.78+rand()*.52),h=3.64+rand()*.64;woodlandFlat(g,s*4.63,.17,z-.30,2.24,1.40,-s*PI/2,(Math.floor(z)%2===0));hauntedTree(g,x,z,h,s>0?-PI*.55:PI*.55,rand()*TAU);
+    const x=s*(3.30+rand()*.42),h=3.64+rand()*.64;woodlandFlat(g,s*4.63,.17,z-.30,2.24,1.40,-s*PI/2,(Math.floor(z)%2===0));hauntedTree(g,x,z,h,s>0?-PI*.66:PI*.66,rand()*TAU);
     for(let i=0;i<5;i++){let xx=s*(2.25+rand()*1.1),zz=z+(rand()-.5)*1.9;reed(g,xx,.05,zz,.58+rand()*.57,pick([leafC,leafA,leafD]));if(i%2===0)rockShape(g,pick([stoneC,barkLo,moss]),s*(2.9+rand()*.85),.18,zz,.58+.4*rand(),.43,.79,rand()*TAU);}
     taper(g,barkLo,[[s*4.88,4.34,z-.35],[s*2.88,4.00,z+.05],[s*1.36,3.73,z+.35],[s*.44,3.88,z+.43]],[.19,.13,.078,.013],10,.20);
     // Restrained branch silhouettes and smaller hanging leaves at the
@@ -639,7 +639,7 @@ export function createSnowWhiteDetails(scene,api){
  }
  function mirrorSet(g,L,figure){
   for(let s of [-1,1])stoneSide(g,L,s,[stoneC,stoneA,stoneC]);
-  atelier.barrel(g,L,"mirror");
+  atelier.barrel(g,L,"mirror");for(const end of [-1,1])atelier.vaultPortal(g,end*(L/2-.29));
   const n=node('ornate-mirror',g,-4.03,.27,1.12);n.rotation.y=PI/2;
   // Dark violet oval glass inside carved frame; subtle painted spirit.
   ell(n,woodDark,0,2.12,-.11,2.62,3.47,.23,0,24);
@@ -664,7 +664,7 @@ export function createSnowWhiteDetails(scene,api){
 
  function cauldronSet(g,L,figure,bird){
   for(let s of [-1,1])stoneSide(g,L,s,[stoneB,stoneC,stoneA]);
-  atelier.barrel(g,L,"cauldron");
+  atelier.barrel(g,L,"cauldron");for(const end of [-1,1])atelier.vaultPortal(g,end*(L/2-.29));
   for(let z=-L/2+1;z<L/2;z+=3){
    for(let yy of [1.65,2.68]){
     box(g,woodDark,-5.12,yy,z,.48,.16,2.72);for(let i=0;i<4;i++){let zz=z-.88+i*.57,r=.11+rand()*.035,h=.33+rand()*.13;const v=crock(g,-4.98,yy+.10,zz,r,h,[bluePot,clay,pottery,M.greenGlow,M.violetGlow][Math.floor(rand()*5)],i%3!==1);box(v,woodEdge,.10,.13,.075,.038,.09,.085);}
@@ -695,7 +695,7 @@ export function createSnowWhiteDetails(scene,api){
   for(let z=-L/2+1.25;z<L/2-.8;z+=2.38)for(const side of [-1,1])lantern(g,side*4.46,2.94,z,M.violetGlow);
   const bone=mat('aged-bone','#c6bba0',.25,.09),boneShadow=mat('old-bone-shadow','#8f887d',.20,.08);
   for(let s of [-1,1])for(let z of [-2.6,2.3]){
-   const n=node('dungeon-skeleton',g,s*4.38,.37,z);n.rotation.y=-s*PI/2;
+   const n=node('dungeon-skeleton',g,s*(z>0?3.10:4.38),.37,z>0?2.89:z);n.rotation.y=-s*PI/2;
    const head=node('skull',n,0,1.42,.13);ell(head,bone,0,.08,0,.34,.43,.32,0,13);ell(head,bone,0,-.10,.035,.28,.22,.24,0,12);
    for(let s of [-1,1]){ell(head,voidM,s*.079,.073,.142,.11,.13,.034,0,9);ell(head,boneShadow,s*.079,.134,.155,.117,.038,.035,0,8);}
    poly(head,voidM,0,-.028,.157,.077,.084,.032);box(head,voidM,0,-.12,.150,.17,.067,.022);for(let i=0;i<5;i++)box(head,bone,(i-2)*.033,-.12,.17,.024,.053,.025);
@@ -976,8 +976,8 @@ export function createSnowWhiteDetails(scene,api){
  function vulturesSet(g,L,arch){
   nightCanopy(g,L,'vultures');
   for(let s of [-1,1]){paintedWall(g,'vultures-'+s,s,L,'night');hauntedTree(g,s*4.33,-2.9,4.15,-s*PI/2,rand()*TAU);for(let j=0;j<6;j++){const z=-L/2+.5+rand()*L;rockShape(g,pick([stoneC,barkLo,stoneA]),s*(3.50+rand()*1.34),.44+rand()*.7,z,1.35,1.24,1.39,rand()*TAU);woodlandFlat(g,s*4.80,.12,z,1.28,.88,-s*PI/2,j%2===0);}}
-  taper(g,bark,[[-4.85,3.32,-1.80],[-2.15,3.84,-.80],[.8,4.04,-.55],[4.55,3.42,.05]],[.29,.23,.18,.11],18,.17);
-  sculptBird(g,-1.38,3.86,-.79,true,PI*.70);sculptBird(g,1.15,4.04,-.49,true,-PI*.70);for(let s of [-1,1])taper(g,barkHi,[[s*3.9,3.58,.15],[s*2.6,4.25,.65],[s*1.7,4.51,.98]],[.13,.08,.01],12,.10);
+  taper(g,bark,[[-4.85,3.28,-1.80],[-2.15,3.47,-.80],[.8,3.62,-.55],[4.55,3.39,.05]],[.29,.23,.18,.11],18,.17);
+  sculptBird(g,-.72,3.58,-.69,true,PI*.78);sculptBird(g,.77,3.62,-.55,true,-PI*.78);for(let s of [-1,1])taper(g,barkHi,[[s*3.9,3.58,.15],[s*2.6,4.25,.65],[s*1.7,4.51,.98]],[.13,.08,.01],12,.10);
   box(g,woodDark,0,.015,2.50,3.36,.093,4.0);for(let z=.62;z<4.60;z+=.26)box(g,woodLight,0,.060,z,3.34,.018,.038);
   for(let s of [-1,1]){for(let j=0;j<5;j++)ashlar(g,stoneC,s*2.1,.18+j*.64,4.0,.34,.52,.45,.035);tube(g,M.iron,[[s*1.62,.18,.95],[s*1.86,1.4,2.70],[s*2.1,2.8,4.31]],.043,8);}
   arch(g,0,L/2-.65,3.4,4.35,M.stone2);atelier.fortress(g,L,"vultures");
@@ -1062,5 +1062,5 @@ export function createSnowWhiteDetails(scene,api){
    }
   }
  }
- return {vehicleSurface:heroSurfaces,stationArchitecture:atelier.station,stationMural,queenWindowSet,vulturesSet,boatSet,appleSet,cliffSet,sculptBird,groundSet,transition,cottageSet,mineSet,hauntedTree,forestSet,mirrorSet,cauldronSet,dungeonSet,finaleSet,paintedWall,rockShape,reed,shrub,flower,web,stoneSide,spellBook};
+ return {vehicleSurface:heroSurfaces,portalArch:atelier.portalArch,stationArchitecture:atelier.station,stationMural,queenWindowSet,vulturesSet,boatSet,appleSet,cliffSet,sculptBird,groundSet,transition,cottageSet,mineSet,hauntedTree,forestSet,mirrorSet,cauldronSet,dungeonSet,finaleSet,paintedWall,rockShape,reed,shrub,flower,web,stoneSide,spellBook};
 }

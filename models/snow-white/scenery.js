@@ -2,7 +2,7 @@
 // Scene geometry is built once; pieces are batched by material per scene,
 // with a handful of moving figures and effects retained as local nodes.
 import {createRideCharacterFactory} from "./characters.js?v=parisactor4";
-import {createSnowWhiteDetails} from "./details.js?v=overnight2";
+import {createSnowWhiteDetails} from "./details.js?v=overnight3";
 import {sections,laneX} from "./layout.js";
 export function buildSnowWhiteScenery(scene,root,{defer=false}={}){
   const B=BABYLON,V=B.Vector3,C=B.Color3,TAU=Math.PI*2,compact=!!globalThis.window?.matchMedia?.('(pointer: coarse)')?.matches;
@@ -95,9 +95,7 @@ export function buildSnowWhiteScenery(scene,root,{defer=false}={}){
     }
   }
   function arch(g,x,z,w=3.4,h=3.65,m=M.stone2){
-    const r=w/2,th=.4,y=h-r;
-    for(const s of [-1,1])for(let i=0;i<Math.ceil(y/.48);i++)box(g,i%3===0?M.stone:m,x+s*(r+.22),(i+.5)*y/Math.ceil(y/.48),z,.46,y/Math.ceil(y/.48)-.014,.65);
-    for(let i=0;i<14;i++){const a=i*Math.PI/13;box(g,i%4===0?M.stone:m,x+(r+.22)*Math.cos(a),y+(r+.22)*Math.sin(a),z,.48,.39,.65,0,a-Math.PI/2);}
+    detail.portalArch(g,x,z,w,h,m);
   }
   function wall(g,x,z,w,h,d,m=M.stone,rows=6){
     box(g,M.mortar,x,h/2,z,w,h,d);
@@ -108,8 +106,21 @@ export function buildSnowWhiteScenery(scene,root,{defer=false}={}){
     }
   }
   function lantern(g,x,y,z,c=M.warm){
-    box(g,M.iron,x,y,z,.28,.43,.27);box(g,c,x,y,z+.145,.19,.30,.02);box(g,c,x+.145,y,z,.02,.30,.19);
-    cylinder(g,M.iron,x,y+.26,z,.08,.22,.14,0,0,8);cylinder(g,M.iron,x,y-.26,z,.19,.08,.12,0,0,8);
+    const n=node('show-forged-lantern',g,x,y,z);
+    box(n,c,0,0,0,.185,.305,.185);
+    box(n,M.iron,0,.172,0,.281,.043,.281);box(n,M.iron,0,-.170,0,.275,.047,.275);
+    for(const sx of [-1,1])for(const sz of [-1,1]){
+      box(n,M.iron,sx*.119,0,sz*.119,.037,.333,.037);
+      if(!compact)box(n,M.brass,sx*.119,-.153,sz*.119,.043,.038,.043);
+    }
+    cylinder(n,M.iron,0,.223,0,.072,.214,.102,0,0,8);
+    cylinder(n,M.iron,0,-.220,0,.197,.081,.105,0,0,8);
+    cylinder(n,M.brass,0,.300,0,.038,.070,.054,0,0,compact?6:9);
+    if(!compact)ell(n,M.brass,0,.342,0,.065,.075,.065,0,7);
+    for(const s of [-1,1]){
+      if(!compact)box(n,M.iron,s*.134,.034,0,.021,.028,.247);
+      box(n,M.iron,0,.034,s*.134,.247,.028,.021);
+    }
   }
   function glowGems(g,x,z,count=10,mixColor=[M.blueGlow,M.greenGlow,M.roseGlow,M.violetGlow]){
     for(let i=0;i<count;i++){const y=.24+rand()*.9;poly(g,pick(mixColor),x+(rand()-.5)*1.5,y,z+(rand()-.5)*1.6,.15+rand()*.24,.3+rand()*.55,.18+rand()*.27,rand()*TAU);}
@@ -218,14 +229,14 @@ export function buildSnowWhiteScenery(scene,root,{defer=false}={}){
     const id=section.id,right=["queen-window","vultures","boat","cliff"].includes(id)?1:-1;
     const heroZ=({finale:3.2,cauldron:2.5,cottage:2.5,'queen-window':1.28,vultures:-.60,boat:.65,cliff:2.4})[id]??.8;
     const heroX=id==='finale'?-.40:id==='vultures'?-.1:id==='boat'?3.74:right*3.58,
-      heroY=({finale:4.03,'queen-window':2.85,vultures:3.78,boat:1.30,cliff:2.76,dungeon:1.44})[id]??1.53;
+      heroY=({finale:4.03,'queen-window':2.85,vultures:3.48,boat:1.30,cliff:2.76,dungeon:1.44})[id]??1.53;
     function point([x,y,z]){return new V(laneX(section.lane)+x*dir,y,mid+z*dir);}
     function spot(name,p,target,colour,intensity,angle=.52,range=9){
       const source=point(p),targetV=point(target),l=new B.SpotLight("snow-"+name+"-"+id,source,targetV.subtract(source).normalize(),Math.PI*angle,4,scene);
       l.diffuse=C.FromHexString(colour);l.intensity=intensity;l.range=range;localLights.push(l);lights.push(l);return l;
     }
     const keyLight=spot("key",[-right*.35,id==="finale"?4.95:3.70,heroZ-(id==="finale"?5.5:4.2)],[heroX,heroY,heroZ],key,({finale:2.45,cottage:1.86,mirror:2.04,'queen-window':2.18,vultures:2.25,cliff:2.35,dungeon:2.05,boat:2.18,forest:2.02,apple:2.15,boarding:2.04,unload:2.04})[id]??1.76,id==='finale'?.43:id==='cottage'?.58:.70,12.4);
-    const flood=new B.PointLight("snow-fill-"+id,point([-right*2.1,2.65,heroZ+2.1]),scene);flood.diffuse=C.FromHexString(fill);flood.intensity=({cottage:.56,finale:1.05,boarding:.76,unload:.71,'queen-window':.67,vultures:.73,mirror:.68,dungeon:.73,cauldron:.68,boat:.81,forest:.67,apple:.64,cliff:.76})[id]??.55;flood.range=11.0;localLights.push(flood);lights.push(flood);
+    const flood=new B.PointLight("snow-fill-"+id,point([-right*2.1,id==='finale'?3.70:2.65,heroZ+2.1]),scene);flood.diffuse=C.FromHexString(fill);flood.intensity=({cottage:.56,finale:1.05,boarding:.76,unload:.71,'queen-window':.67,vultures:.73,mirror:.68,dungeon:.73,cauldron:.68,boat:.81,forest:.67,apple:.64,cliff:.76})[id]??.55;flood.range=11.0;localLights.push(flood);lights.push(flood);
     // Focus the cottage's elevated heroine separately from the musicians.
     // The amber light grazes the plaster and illuminates her face; a cobalt
     // rim preserves contrast with the blue woodland window behind her.

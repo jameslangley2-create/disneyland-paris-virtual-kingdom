@@ -152,7 +152,7 @@ export function createShowArchitecture(scene,kit){
     // Slightly deep cross beam moulding below the continuous vault.
     curvedTrim(g,ribStone,arch,.40,.54,z-.14);curvedTrim(g,oldMortar,arch,.48,.18,z+.16);
     for(const s of [-1,1]){
-      box(g,sootStone,s*5.50,1.56,z,.37,3.07,.58);
+      for(let j=0;j<6;j++)ashlar(g,j%3?sootStone:ribStone,s*5.50,.27+j*.47,z,.57,.455,.37,.03,-s*P/2);
       for(const [y,w,h] of [[.26,.61,.20],[.53,.47,.11],[2.84,.53,.15],[3.03,.69,.18]])box(g,ribStone,s*5.48,y,z,w,h,.68);
     }
   }
@@ -176,8 +176,27 @@ export function createShowArchitecture(scene,kit){
    quadMesh(n,stone,quads);return n;
  }
  function polyFinial(g,x,y,z){const tip=new B.Mesh('atelier-iron-finial',scene);const vd=new B.VertexData();vd.positions=[x-.04,y-.09,z-.035,x+.04,y-.09,z-.035,x+.04,y-.09,z+.035,x-.04,y-.09,z+.035,x,y+.10,z];vd.indices=[0,1,4,1,2,4,2,3,4,3,0,4,0,3,2,0,2,1];vd.normals=[];B.VertexData.ComputeNormals(vd.positions,vd.indices,vd.normals);vd.uvs=[0,0,1,0,1,1,0,1,.5,.5];vd.applyToMesh(tip);tip.parent=g;tip.material=ironEdge;tip.isPickable=false;}
- function prisonCell(g,s,z){
-  const n=node('atelier-dungeon-cell-frame',g,s*4.92,0,z);n.rotation.y=-s*P/2;
+ function vaultPortal(g,z){
+  const n=node('atelier-vault-portal',g,0,0,z),rx=1.83,ry=1.55,sy=2.31;
+  gateArch(n,0,sy,0,rx,ry,.34,ribStone,0);
+  for(const s of [-1,1]){
+   for(let row=0;row<6;row++)ashlar(n,row%3?sootStone:ribStone,s*2.02,.2+row*.39,0,.36,.376,.46,.022);
+   box(n,sootStone,s*1.81,1.135,0,.16,2.26,.32);box(n,ribStone,s*2.02,2.30,0,.49,.17,.58);
+  }
+  const q=[];
+  for(let j=0;j<16;j++){
+   const a=-1.82+j*(3.64/16),b=a+3.64/16,bot=x=>sy+.3+(ry+.03)*Math.sqrt(Math.max(0,1-(x/(rx+.28))**2)),t=4.94;
+   q.push({p:[[a,bot(a),0],[b,bot(b),0],[b,t,0],[a,t,0]],uv:[[a*.65,bot(a)*.45],[b*.65,bot(b)*.45],[b*.65,t*.45],[a*.65,t*.45]],c:Array(4).fill(.74+.09*rnd(j,8))});
+  }
+  quadMesh(n,sootStone,q);
+ }
+ function portalArch(g,x,z,w,h,m){
+  const r=w*.5,sy=h-r;gateArch(g,x,sy,z,r,r,.65,m===M.stone3?sootStone:ribStone,0);
+  const rows=Math.ceil(sy/.43);
+  for(const side of [-1,1])for(let j=0;j<rows;j++)ashlar(g,j%3?(m===M.stone3?sootStone:ribStone):stoneA,x+side*(r+.22),(j+.5)*sy/rows,z,.44,sy/rows-.012,.65,.025);
+ }
+ function prisonCell(g,s,z,offset=4.92){
+  const n=node('atelier-dungeon-cell-frame',g,s*offset,0,z);n.rotation.y=-s*P/2;
   // Frame set outside cast sculptures. Black recessed opening remains
   // behind lattice, as opposed to painting bars onto a wall.
   box(n,voidM,0,1.39,-.20,1.72,2.65,.14);
@@ -199,7 +218,8 @@ export function createShowArchitecture(scene,kit){
  }
  function dungeon(g,L){
    barrel(g,L,'dungeon');
-   for(const s of [-1,1])for(let z=-L/2+1.25;z<L/2-.8;z+=2.38)prisonCell(g,s,z);
+   for(const s of [-1,1])for(let z=-L/2+1.25;z<L/2-.8;z+=2.38)prisonCell(g,s,z,z>2.1&&z<3.6?3.55:4.92);
+   for(const end of [-1,1])vaultPortal(g,end*(L/2-.29));
  }
  // Authored dimensional continuous rocky wall with jagged seam planes:
  // unlike scattered boulders it reads as one geological mass. Broad
@@ -228,11 +248,16 @@ export function createShowArchitecture(scene,kit){
  function grotto(g,L,id){
    for(const s of [-1,1]){
     rockWall(g,L,id,s);
-    // Narrow ledges are embedded in the shell, rather than separate
-    // glacier-shaped objects floating over the dark floor.
+    // Angular, discontinuous outcrops partially embedded in the rock
+    // shell instead of horizontal green pipes.
     for(let j=0;j<(id==='boat'?4:5);j++){
-     const y=.46+j*.80,z=-L/2+(j*.618%1)*L;
-     taper(g,j%2?mossRock:cliffRock,[[s*5.10,y,-L/2+.19],[s*4.81,y+.14,-L/4],[s*4.93,y-.10,0],[s*4.84,y+.19,L/4],[s*5.13,y-.07,L/2-.19]],[.14,.20,.14,.21,.11],9,.17);
+     const y=.48+j*.77,offset=(j*.618%1)*.81;
+     for(let z=-L/2+.38+offset;z<L/2-.28;z+=1.15+.63*rnd(j,z,s)){
+      if(rnd(j,z,4+s)<.26)continue;
+      const base=id==='boat'?(s>0?5.21:4.68):(s>0?4.69:4.83),w=.21+.20*rnd(j,z,1),h=.11+.12*rnd(j,z,2),d=.77+.62*rnd(j,z,3),yy=y+.11*Math.sin(z*.93+j),xx=s*(base-.10-.16*rnd(j,z,6));
+      const A=[xx+s*w*.5,yy-h*.5,z-d*.5],B=[xx-s*w*.53,yy-h*.24,z-d*.44],C=[xx-s*w*.46,yy+h*.09,z+d*.42],D=[xx+s*w*.5,yy+h*.52,z+d*.5],E=[xx+s*w*.40,yy+h*.63,z-d*.46],F=[xx-s*w*.32,yy+h*.30,z-d*.37],G=[xx-s*w*.39,yy+h*.43,z+d*.34],H=[xx+s*w*.45,yy-h*.36,z+d*.48],q=[[A,B,F,E],[B,C,G,F],[C,H,D,G],[E,F,G,D],[A,H,C,B]];
+      quadMesh(g,j%3?(id==='boat'?dampRock:cliffRock):mossRock,q.map((p,k)=>({p,uv:p.map(q=>[q[2]*.45,q[1]*.65]),c:Array(4).fill(.65+.10*k)})));
+     }
     }
     for(let z=-L/2+.65;z<L/2-.4;z+=1.85){
       const x=s*(4.81+.37*rnd(z,s)),len=.66+.91*rnd(z,2,s);
@@ -261,10 +286,10 @@ export function createShowArchitecture(scene,kit){
    for(let k=0;k<7;k++)box(n,k%2?sootStone:ribStone,s*2.28,.18+k*.345,-.20,.49,.333,.64);
    box(n,ribStone,s*2.25,.14,-.18,.68,.22,.80);
    box(n,ribStone,s*2.24,2.54,-.20,.64,.29,.76);
-   box(n,sootStone,s*3.03,2.09,-.10,.76,4.08,.85);
+   for(let j=0;j<9;j++)ashlar(n,j%3?sootStone:ribStone,s*3.03,.24+j*.445,-.10,.76,.43,.85,.025);
    for(let k=0;k<2;k++)box(n,ribStone,s*3.03,3.92+k*.20,-.08,.92+k*.12,.15,1.02);
    for(let j=0;j<3;j++)box(n,sootStone,s*3.03+(j-1)*.30,4.44,-.13,.21,.52,.72);
   }
  }
- return {station,barrel,dungeon,grotto,fortress,gateArch,curvedTrim};
+ return {station,barrel,dungeon,grotto,fortress,gateArch,curvedTrim,vaultPortal,portalArch};
 }

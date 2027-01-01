@@ -1,7 +1,7 @@
 import {SNOW_WHITE_DURATION,SNOW_WHITE_ORIGIN,trackLength,sections,sampleSnowWhite,railSamples} from "./layout.js";
-import {buildSnowWhiteScenery} from "./scenery.js?v=overnight2";
+import {buildSnowWhiteScenery} from "./scenery.js?v=overnight3";
 import {buildSnowTransitions} from "./transitions.js?v=1";
-import {buildSnowWhiteShowVehicle} from "./show-vehicle.js?v=overnight2";
+import {buildSnowWhiteShowVehicle} from "./show-vehicle.js?v=overnight3";
 export {SNOW_WHITE_DURATION,SNOW_WHITE_ORIGIN,sections,sampleSnowWhite,trackLength};
 
 // Construction takes place only when the player boards. Synchronous
