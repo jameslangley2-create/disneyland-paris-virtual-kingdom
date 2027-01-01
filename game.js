@@ -3256,8 +3256,8 @@ if(world.fantasylandRoom){
  fantasylandTwilight=createFantasylandTwilight(world.scene,{compact:safeGraphics()||!!window.matchMedia?.("(pointer: coarse)")?.matches||engine.getCaps().maxTextureSize<2048});
  const captured=captureFrontScenery(world.scene,world.player,[world.parisCastle,world.castleGroundFloor,world.fantasylandRoom.preview,world.fantasylandRoom.mainStreetPreview]),owned=world.frontStatic;
  const front={
-  suspend:()=>captured.suspend(),get hiddenCount(){return captured.hiddenCount;},
-  releaseOwned:()=>owned?.releaseOwned(),needsRestore:()=>owned?.needsRestore(),
+  suspend:()=>{owned?.suspend();return captured.suspend();},get hiddenCount(){return captured.hiddenCount;},
+  releaseOwned:()=>{owned?.releaseOwned();captured.pruneDisposed();},needsRestore:()=>owned?.needsRestore(),
   prepareResume:args=>owned?.prepareResume(args),rollbackPrepared:()=>owned?.rollbackPrepared(),
   resume(){captured.resume();owned?.resume((id,root)=>{if(id==="arcades"||id==="streetscape")world[id]=root;});}
  };
