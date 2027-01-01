@@ -1,0 +1,9 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>VK private park handoff fixture</title><style>
+body{margin:0;background:#142033;color:#ffe7b0;font:16px system-ui;display:grid;min-height:100vh;place-content:center;padding:24px}main{max-width:420px;background:#23344c;border:1px solid #caa16b;border-radius:14px;padding:24px}h1{font-family:Georgia}button{display:block;background:#e7bb70;color:#302315;border:none;padding:14px 18px;border-radius:8px;font-weight:800;width:100%;margin-top:12px}</style>
+<main><h1>Virtual Kingdom</h1><p>Private park-to-race handoff test. This is an original test fixture, not the live park or an authenticated profile.</p><p id="look">Test Guest · equipped VK Sorcerer hat and robe</p><button id="start-imported">Enter calibration race</button><button id="start-original">Enter original practice</button></main>
+<script type="module">
+import {prepareParkRaceLaunch} from './park-race-launch.mjs';
+const appearance={name:'Test Guest',gender:'female',face:'oval',skin:'#d6a27e',hair:'#a8753e',hairStyle:'long curls',eyes:'green',outfit:'#b02132',outfitStyle:'fantasy sorcerer tunic',hat:'fantasy pointed hat',bottoms:'fantasy indigo trousers',build:'slim',eyeSize:'large',freckles:'light',coins:9999,accountId:'FIXTURE_ONLY_NOT_TRANSFERRED'};
+function launch(courseId){const r=prepareParkRaceLaunch({storage:sessionStorage,appearance,location,courseId});location.assign(r.href);}
+document.querySelector('#start-imported').onclick=()=>launch('synthetic-calibration');document.querySelector('#start-original').onclick=()=>launch('fallback');
+</script></html>

@@ -6,12 +6,14 @@
 <main id="lobby" class="lobby hidden">
  <div class="brand"><span>VIRTUAL KINGDOM · PRIVATE PLAYTEST</span><h1>BIG THUNDER<br><em>MOUNTAIN</em></h1><div class="brand-ribbon">MINE CART RALLY</div></div>
  <section id="join" class="board">
-  <p class="eyebrow">THE WILDEST RALLY IN THE WEST</p>
-  <p>Three laps through the red-rock island, mines and timber trestles. Race real friends in a private local room, or practise with Cast drivers.</p>
+  <p class="eyebrow" id="course-label">THE WILDEST RALLY IN THE WEST</p>
+  <p id="course-intro">Three laps through the red-rock island, mines and timber trestles. Steer into curves, brake for tight bends and line up with boost strips.</p>
   <div class="existing-avatar"><span>RACING AS</span><strong id="racer-name">Park Guest</strong><small id="racer-source">Virtual Kingdom avatar</small></div>
+  <label hidden>Private test course<select id="course-selector"></select></label>
   <label>Private room code<input id="room-code" type="text" maxlength="16" value="THUNDER" autocomplete="off" autocapitalize="characters"></label>
   <button id="join-multi" class="gold">PLAY MULTIPLAYER</button>
   <button id="join-practice" class="secondary">SOLO WITH CAST</button>
+  <button id="return-to-park" class="quiet hidden">Return to park</button>
   <div id="music-settings" class="music-settings hidden"><label><input id="music-mute" type="checkbox"> Mute race music</label><label>Volume <input id="music-volume" type="range" min="0" max="100" step="5" value="65"></label></div>
   <div class="small">Offline practice available · No park rewards or account connection.</div>
  </section>

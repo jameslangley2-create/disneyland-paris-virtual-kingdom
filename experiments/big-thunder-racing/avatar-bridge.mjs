@@ -19,7 +19,7 @@ export function writeRaceAvatarHandoff(storage,appearance,now=Date.now()){
  const look=appearanceForRace(appearance);storage.setItem(RACE_AVATAR_KEY,JSON.stringify({v:1,createdAt:now,appearance:look}));return look;
 }
 export function readRaceAvatar({session,local,now=Date.now()}={}){
- try{const h=JSON.parse(session?.getItem(RACE_AVATAR_KEY)||'null');if(h?.v===1&&Number.isFinite(h.createdAt)&&h.createdAt<=now+1000&&now-h.createdAt<30*60*1000&&typeof h.appearance==='object')return {look:appearanceForRace(h.appearance),source:'park-handoff'};}catch{}
+ try{const h=JSON.parse(session?.getItem(RACE_AVATAR_KEY)||'null');if((h?.v===1||h?.v===2)&&Number.isFinite(h.createdAt)&&h.createdAt<=now+1000&&now-h.createdAt<30*60*1000&&typeof h.appearance==='object')return {look:appearanceForRace(h.appearance),source:'park-handoff',handoff:h.v===2?{v:2,returnPath:h.returnPath}:null};}catch{}
  try{const a=JSON.parse(local?.getItem('vk-avatar')||'null');if(a&&typeof a==='object'&&!Array.isArray(a))return {look:appearanceForRace(a),source:'saved-guest'};}catch{}
  return {look:{...defaultLook},source:'standalone-preview'};
 }

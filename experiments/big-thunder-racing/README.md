@@ -100,3 +100,50 @@ cannot read live VK localStorage across origins. Existing outfit, hat, face,
 hair, shoes, skin and facial details are preserved on real full VK drivers;
 local Cast remain lightweight. Approved Build0049 avatar model dependencies
 were reused verbatim from cfd5def52ca87543815b2f9eb6256cc9afaf5a59.
+
+## Owner-local imported-course engine (original calibration, not PS1)
+The original fallback route still works. The private route selector can also
+load the wholly original synthetic figure-eight GLB fixture. The fixture has
+a banked road, measured elevation, tunnel and true vertically-separated bridge
+crossing. It is intentionally a technical calibration scene, not a commercial
+Big Thunder replica or an attraction expansion.
+
+The same immutable course configuration is compiled on the loopback authority
+and browser from exact GLB+manifest bytes; no client-supplied position, time,
+checkpoint or geometry can change race state. The manifest SHA and embedded GLB
+SHA must match; a multiplayer room is locked to one course fingerprint.
+Selected static road triangles are decoded into a spatial index; every route
+sample, shoulder and midpoint is checked against actual surface altitude and
+transverse bank. The closest correct elevation selects the proper bridge level.
+The browser uses the official matching Babylon glTF loader, then ray-checks its
+actual loaded road mesh against the authority before enabling play. External
+mesh/texture URLs and compressed decoder-dependent geometry are rejected.
+
+Run locally with matching Babylon 9.40 core and glTF loader bundles:
+```
+BABYLON_JS=/local/babylon.js BABYLON_LOADERS_JS=/local/babylonjs.loaders.js node experiments/big-thunder-racing/server.mjs
+```
+Open the printed loopback URL. Choose Original calibration course (or append
+?course=synthetic-calibration). The source-only synthetic fixture can be
+regenerated with Python synthetic-course/generate.py. No commercial disc/files
+or soundtrack in source. For a future owner-supplied exact level, configure
+VK_PRIVATE_COURSE_MANIFEST, VK_PRIVATE_COURSE_GLB and VK_PRIVATE_COURSE_ID using
+an access-controlled local folder; explicitly validate the chosen road nodes,
+route alignment, true start/checkpoint positions and branch geometry first.
+The server exposes only the reviewed byte pair over loopback. No public assets.
+The manifest schema is vk-race-course-v1, with id/name, cyclic LH points,
+width, originIndex/reverse, laps, strictly ordered checkpoint fractions ending
+at 1, contiguous section ranges, optional boost fractions/lanes, reviewed
+roadNodes, exact GLB SHA256, and provenance. Optional handling fields are
+bounded and immutable across server/client. A commercial game file is never
+fetched, nor does this package contain the original PS1 course.
+
+Arcade skill balance: neutral gas no longer pilots the perfect line. More
+lateral drift at speed, physical steering and sustained wall scrub reward
+steering through bends, braking, and boost line timing. Cast pace is fixed by
+driver ID and course geometry, never race ranking. Run skill-balance.test.mjs
+for deterministic gas-only vs digital competent driver trials across seeds.
+The existing equipped VK avatar is unchanged. Private park-handoff.html
+demonstrates same-origin appearance-only launch/return; no production account
+queries, credentials, inventory, wallet, or park state copied. Existing
+user-provided audio is optional and unchanged; no music in source.
