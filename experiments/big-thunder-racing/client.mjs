@@ -1,6 +1,7 @@
 import {trackAt,TRACK_LENGTH,LAPS,sectionAt} from './track.mjs';
 import {buildThunderScenery} from './scenery.mjs';
 import {buildMineCart,defaultLook} from './cart.mjs';
+import {newRace,addRacer,setReady,startRace,inputRace,stepRace,snapshot,TICK} from './race-core.mjs';
 const B=BABYLON,$=id=>document.getElementById(id),show=(id,yes)=>$(id).classList.toggle('hidden',!yes),compact=matchMedia('(pointer: coarse)').matches||innerWidth<600;
 const engine=new B.Engine($('world'),true,{preserveDrawingBuffer:true,stencil:true,antialias:true,adaptToDeviceRatio:false});
 if(compact)engine.setHardwareScalingLevel(1.25);
@@ -16,6 +17,8 @@ $('nickname').value=String(savedLook.name||'Park Guest').slice(0,18);
 if([...$('look-skin').options].some(o=>o.value===savedLook.skin))$('look-skin').value=savedLook.skin;
 if([...$('look-colour').options].some(o=>o.value===savedLook.outfit))$('look-colour').value=savedLook.outfit;
 let hero=buildMineCart(scene,0,savedLook,studio,compact),cars=new Map(),state=null,you=null,key=null,room=null,seq=0,polling=false,sending=false,lastSeen=0,leaving=false,raceActive=false,lookYaw=0,resultShown=false,lastPos=null;
+let localRace=null,localSeq=0,localLast=performance.now(),localAcc=0;const networkAvailable=!!window.__thunderLocalServer;
+if(!networkAvailable){$('join-multi').disabled=true;$('join-multi').textContent='MULTIPLAYER · LOCAL SERVER ONLY';$('room-code').disabled=true;}
 const active={left:false,right:false,go:false,brake:false};
 function input(){return {steer:+active.right-+active.left,throttle:+active.go,brake:+active.brake};}
 function release(){for(const k of Object.keys(active))active[k]=false;document.querySelectorAll('[data-control]').forEach(b=>b.classList.remove('held'));}
@@ -50,6 +53,12 @@ function results(){
  $('standings').replaceChildren();for(const r of [...state.racers].sort((a,b)=>a.place-b.place)){const row=document.createElement('div');row.className='stand-row';const p=document.createElement('strong');p.textContent=placeText(r.place);const b=document.createElement('b');b.textContent=r.name+(r.cast?' · Cast':'');const t=document.createElement('span');t.textContent=timeText(r.finishTime);row.append(p,b,t);$('standings').append(row);}
  $('rematch').disabled=state.phase!=='finished'||state.host!==you;$('rematch').textContent=state.phase!=='finished'?'RACE FINISHING':state.host===you?'REMATCH':'WAITING FOR HOST';
 }
+function localSnapshot(){return {...snapshot(localRace),room:'PRACTICE',host:you};}
+function makeLocalPractice(){
+ localRace=newRace('practice');you='local-guest';room='PRACTICE';key=null;localSeq=0;addRacer(localRace,{id:you,name:$('nickname').value.trim().slice(0,18)||'Park Guest',appearance:{...savedLook,skin:$('look-skin').value,outfit:$('look-colour').value}});
+ for(let i=0;i<3;i++)addRacer(localRace,{id:'cast-'+i,name:['Prospector Joe','Casey','Arthur'][i],appearance:{...defaultLook,outfit:['#9d4738','#527158','#ad8042'][i]},cast:true});
+ localLast=performance.now();localAcc=0;accept(localSnapshot());msg('');
+}
 function accept(data){
  state={...data,you};lastSeen=performance.now();if(state.room)room=state.room;
  const me=state.racers?.find(r=>r.id===you);if(me&&Number.isFinite(me.inputSeq))seq=Math.max(seq,me.inputSeq+1);
@@ -64,22 +73,24 @@ function accept(data){
  updateSession();
 }
 async function join(mode){
+ if(mode==='practice'){makeLocalPractice();return;}if(!networkAvailable){msg('Multiplayer requires the private local race server. Solo with Cast works offline.');return;}
  $('join-multi').disabled=$('join-practice').disabled=true;msg('Joining private race…');
  try{const data=await api('join',{room:$('room-code').value,name:$('nickname').value,mode,appearance:{...savedLook,skin:$('look-skin').value,outfit:$('look-colour').value}},false);key=data.key;you=data.you;room=data.room;seq=0;msg('');accept(data);}
  catch(e){msg(e.message);}finally{$('join-multi').disabled=$('join-practice').disabled=false;}
 }
 $('join-multi').addEventListener('click',()=>join('multi'));$('join-practice').addEventListener('click',()=>join('practice'));
-$('ready').addEventListener('click',async()=>{try{const me=state.racers.find(r=>r.id===you);accept(await api('ready',{room,ready:!me.ready}));msg('');}catch(e){msg(e.message);}});
-$('start').addEventListener('click',async()=>{try{accept(await api('start',{room}));msg('');}catch(e){msg(e.message);}});
-$('rematch').addEventListener('click',async()=>{try{accept(await api('rematch',{room}));}catch(e){msg(e.message);}});
+$('ready').addEventListener('click',async()=>{try{const me=state.racers.find(r=>r.id===you);if(localRace){setReady(localRace,you,!me.ready);accept(localSnapshot());}else accept(await api('ready',{room,ready:!me.ready}));msg('');}catch(e){msg(e.message);}});
+$('start').addEventListener('click',async()=>{try{if(localRace){if(!startRace(localRace))throw Error('Ready first');accept(localSnapshot());}else accept(await api('start',{room}));msg('');}catch(e){msg(e.message);}});
+$('rematch').addEventListener('click',async()=>{try{if(localRace)makeLocalPractice();else accept(await api('rematch',{room}));}catch(e){msg(e.message);}});
 async function leave(){
  if(leaving)return;leaving=true;release();try{if(key&&room)await api('leave',{room});}catch{}
- key=room=you=state=null;seq=0;raceActive=false;updateSession();for(const v of cars.values())v.cart.dispose();cars.clear();show('lobby',true);show('join',true);show('room',false);show('race-hud',false);show('results',false);msg('');leaving=false;lastPos=null;
+ key=room=you=state=null;localRace=null;seq=0;raceActive=false;updateSession();for(const v of cars.values())v.cart.dispose();cars.clear();show('lobby',true);show('join',true);show('room',false);show('race-hud',false);show('results',false);msg('');leaving=false;lastPos=null;
 }
 $('leave').addEventListener('click',leave);$('exit-race').addEventListener('click',leave);$('result-leave').addEventListener('click',leave);
+setInterval(()=>{if(!localRace)return;const now=performance.now();localAcc=Math.min(.18,localAcc+(now-localLast)/1000);localLast=now;while(localAcc>=TICK){localAcc-=TICK;if(localRace.phase==='countdown'||localRace.phase==='racing')inputRace(localRace,you,localSeq++,input());stepRace(localRace,TICK);}accept(localSnapshot());},80);
 setInterval(async()=>{if(!key||polling||leaving)return;polling=true;try{accept(await api('state?room='+encodeURIComponent(room)));show('connection',false);}catch{if(performance.now()-lastSeen>900){show('connection',true);release();}}finally{polling=false;}},80);
 setInterval(async()=>{if(!key||!raceActive||sending||leaving)return;sending=true;try{await api('input',{room,seq:seq++,input:input()});}catch{}finally{sending=false;}},50);
-try{const s=JSON.parse(sessionStorage.getItem('vk-thunder-private')||'null');if(s?.key&&s?.room&&s?.you){key=s.key;room=s.room;you=s.you;seq=s.seq||0;accept(await api('resume',{room}));}}catch{key=room=you=state=null;updateSession();}
+try{const s=JSON.parse(sessionStorage.getItem('vk-thunder-private')||'null');if(networkAvailable&&s?.key&&s?.room&&s?.you){key=s.key;room=s.room;you=s.you;seq=s.seq||0;accept(await api('resume',{room}));}}catch{key=room=you=state=null;updateSession();}
 function cameraFollow(t,dt,immediate=false){
  const a=trackAt(t.distance-6.8,t.lane*.60),b=trackAt(t.distance+9.5,t.lane*.25),q=trackAt(t.distance,t.lane);
  const desired=new B.Vector3(a.x,a.y+4.10,a.z),target=new B.Vector3(b.x,b.y+1.20,b.z),f=immediate?1:1-Math.exp(-dt*9);
@@ -111,4 +122,4 @@ function frame(){
 }
 engine.runRenderLoop(frame);window.addEventListener('resize',()=>engine.resize());
 await scene.whenReadyAsync();show('loading',false);show('lobby',!(state&&state.phase!=='lobby'));
-window.__thunderQA={ready:true,scene,engine,scenery,get state(){return state;},get you(){return you;},get cars(){return cars;},get compact(){return compact;},get studio(){return studio;}}; // Local-only actual prototype QA
+window.__thunderQA={ready:true,scene,engine,scenery,frame, pause(){engine.stopRenderLoop(frame);},resume(){engine.runRenderLoop(frame);},get state(){return state;},get you(){return you;},get cars(){return cars;},get compact(){return compact;},get studio(){return studio;}}; // Local-only actual prototype QA

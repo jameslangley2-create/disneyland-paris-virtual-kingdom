@@ -65,35 +65,32 @@ function batcher(B,scene,root,materials){
 function trackRibbon(B,scene,root,mat,name,lo,hi,raise=0,step=2.2){
  const p=[],i=[],u=[],n=Math.ceil(TRACK_LENGTH/step);
  for(let j=0;j<=n;j++){const s=TRACK_LENGTH*j/n;for(const off of [lo,hi]){const t=trackAt(s,off);p.push(t.x,t.y+raise,t.z);u.push(off===lo?0:1,s/6);}
- if(j){let a=(j-1)*2;i.push(a,a+2,a+1,a+1,a+2,a+3);}}
+ if(j){let a=(j-1)*2;i.push(a,a+1,a+2,a+1,a+3,a+2);}}
  return geometry(B,scene,mat,root,name,p,i,u);
 }
 function makeTerrain(B,scene,root,mat,compact){
  const p=[],i=[],colors=[],step=compact?4:3,nx=Math.ceil(184/step),nz=Math.ceil(264/step);
  for(let z=0;z<=nz;z++)for(let x=0;x<=nx;x++){let a=-92+x*step,b=-153+z*step,y=islandY(a,b);p.push(a,y,b);
   const s=noise(a,b),h=Math.sin(y*.92),sand=B.Color3.FromHexString(y>9?'#b26b4d':y>3?'#c48b5d':'#b49364');const f=.86+.13*s+.06*h;colors.push(sand.r*f,sand.g*f,sand.b*f,1);
-  if(x&&z){let j=z*(nx+1)+x;i.push(j-nx-2,j-1,j-nx-1,j-1,j,j-nx-1);}
+  if(x&&z){let j=z*(nx+1)+x;i.push(j-nx-2,j-nx-1,j-1,j-1,j-nx-1,j);}
  }
  return geometry(B,scene,mat,root,'Thunder island continuous terrain',p,i,null,colors);
 }
 function rockStack(B,scene,root,mat,specs,compact){
- const p=[],i=[],col=[],rand=rng(9137),n=compact?7:10;
- // Layers have individual edge chips and alternating sediment colours.
- const shades=['#9b5137','#bd7150','#ca8459','#ac6041','#d08b62','#af5f42','#c17950','#9d543a'];
+ const p=[],i=[],col=[],rand=rng(9137),n=compact?8:11;
+ const shades=['#a55b3e','#c37a50','#ce8a5b','#b76b49','#d59a6b','#b46d4b','#cd8b5a','#a85f40'];
  for(const [x,z,y,rx,rz,height,seed] of specs){
-  const rings=compact?7:9,phase=seed*.78,base=p.length/3;
-  const distort=Array.from({length:n},()=>.84+rand()*.24),driftX=Math.sin(seed*1.23)*rx*.19,driftZ=Math.cos(seed*.82)*rz*.19;
+  const rings=compact?8:10,phase=seed*.78,rows=[];
+  const distort=Array.from({length:n},()=>.86+rand()*.23),driftX=Math.sin(seed*1.23)*rx*.20,driftZ=Math.cos(seed*.82)*rz*.17;
   for(let k=0;k<=rings;k++){
-   const t=k/rings,s=(1-.64*t)*(1+.095*Math.sin(k*2.7+seed)),yy=y+t*height;
-   for(let j=0;j<n;j++){
-    const a=TAU*j/n+phase,w=distort[j]*s*(.93+.09*Math.sin(k*1.4+j*2.3));p.push(x+Math.cos(a)*rx*w+driftX*t,yy+(j===0&&k===rings?.23:Math.sin(a*3+k*1.7)*.19),z+Math.sin(a)*rz*w+driftZ*t);
-    const c=B.Color3.FromHexString(shades[(k+seed)%shades.length]),f=.88+.12*Math.sin(j*1.27+seed)+.07*rand();col.push(c.r*f,c.g*f,c.b*f,1);
-   }
+   const t=k/rings,shape=(1-.46*t-.12*t**5)*(1+.075*Math.sin(k*2.7+seed)),yy=y+t*height,row=[];
+   for(let j=0;j<n;j++){const a=TAU*j/n+phase,w=distort[j]*shape*(.94+.08*Math.sin(k*1.7+j*2.3));row.push([x+Math.cos(a)*rx*w+driftX*t,yy+Math.sin(a*3+k*1.7)*.19,z+Math.sin(a)*rz*w+driftZ*t]);}rows.push(row);
   }
-  for(let k=0;k<rings;k++)for(let j=0;j<n;j++){const a=base+k*n+j,b=base+k*n+(j+1)%n,c=a+n,d=b+n;i.push(a,c,b,b,c,d);}
-  const top=base+rings*n;for(let j=1;j<n-1;j++)i.push(top,top+j,top+j+1);
+  const face=(points,shade,f)=>{const base=p.length/3,c=B.Color3.FromHexString(shades[shade%shades.length]);for(const a of points){p.push(...a);col.push(c.r*f,c.g*f,c.b*f,1);}if(points.length===4)i.push(base,base+1,base+2,base+1,base+3,base+2);else i.push(base,base+1,base+2);};
+  for(let k=0;k<rings;k++)for(let j=0;j<n;j++){const f=.91+.11*Math.sin(j*1.27+seed)+.045*rand();face([rows[k][j],rows[k][(j+1)%n],rows[k+1][j],rows[k+1][(j+1)%n]],k+seed,f);}
+  const top=rows[rings];for(let j=1;j<n-1;j++)face([top[0],top[j],top[j+1]],rings+seed,.99);
  }
- return geometry(B,scene,mat,root,'Bespoke stratified red sandstone spires',p,i,null,col);
+ return geometry(B,scene,mat,root,'Bespoke stratified red sandstone mesas and spires',p,i,null,col);
 }
 function tunnelGeometry(B,scene,root,mat,b,start,end,compact){
  const p=[],i=[],col=[],r=compact?12:18,n=Math.ceil((end-start)/2),shades=['#77503b','#634332','#8b5d42','#573a2c'];
@@ -141,7 +138,7 @@ function signAtlas(B,scene,root,signs,compact){
   const tw=w/2,th=h/4;
   names.forEach((name,k)=>{let x=(k%2)*tw,y=(k>>1)*th;c.fillStyle='#573a28';c.fillRect(x,y,tw,th);c.strokeStyle='#c59d62';c.lineWidth=th*.055;c.strokeRect(x+th*.08,y+th*.08,tw-th*.16,th*.84);c.fillStyle='#ffe2a8';c.font='bold '+Math.floor(th*.28)+'px Georgia';c.textAlign='center';c.textBaseline='middle';c.fillText(name,x+tw/2,y+th/2,tw-th*.22);});
  });if(tex)m.diffuseTexture=tex;m.backFaceCulling=false;
- const p=[],i=[],u=[];for(const s of signs){const [x,y,z]=s.x,c=Math.cos(s.yaw),sin=Math.sin(s.yaw),a=p.length/3;for(const [xx,yy] of [[-s.w/2,-.28],[s.w/2,-.28],[s.w/2,.28],[-s.w/2,.28]])p.push(x+xx*c,y+yy,z-xx*sin);i.push(a,a+1,a+2,a,a+2,a+3);const col=s.idx%2,row=s.idx>>1,du=.003,dv=.003;u.push(col*.5+du,1-(row+1)*.25+dv,(col+1)*.5-du,1-(row+1)*.25+dv,(col+1)*.5-du,1-row*.25-dv,col*.5+du,1-row*.25-dv);}
+ const p=[],i=[],u=[];for(const s of signs){const [x,y,z]=s.x,c=-Math.cos(s.yaw),sin=-Math.sin(s.yaw),a=p.length/3;for(const [xx,yy] of [[-s.w/2,-.28],[s.w/2,-.28],[s.w/2,.28],[-s.w/2,.28]])p.push(x+xx*c,y+yy,z-xx*sin);i.push(a,a+1,a+2,a,a+2,a+3);const col=s.idx%2,row=s.idx>>1,du=.003,dv=.003;u.push(col*.5+du,1-(row+1)*.25+dv,(col+1)*.5-du,1-(row+1)*.25+dv,(col+1)*.5-du,1-row*.25-dv,col*.5+du,1-row*.25-dv);}
  geometry(B,scene,m,root,'Original painted mining town signs',p,i,u);
 }
 export function buildThunderScenery(scene,{compact=false}={}){
@@ -180,13 +177,13 @@ export function buildThunderScenery(scene,{compact=false}={}){
  const specs=[];
  for(let z=-121;z<103;z+=12)for(let x=-78;x<79;x+=12){const xx=x+(rand()-.5)*6,zz=z+(rand()-.5)*6,rr=2.3+rand()*5.4,ground=islandY(xx,zz);
   if(ground<-1.5||separation(xx,zz)<rr+6.5||rand()<.22)continue;
-  const h=5+rand()*15+(ground>12?8:0);specs.push([xx,zz,ground-.6,rr,rr*(.65+rand()*.55),h,Math.floor(rand()*100)]);
+  const h=4.5+rand()*11+(ground>12?5:0);specs.push([xx,zz,ground-.6,rr,rr*(.65+rand()*.55),h,Math.floor(rand()*100)]);
  }
  // The tall silhouette on the north/east ridge is made from overlapping
  // tapered rock spires. Placement keeps each racing lane and sightline open.
  for(const [x,z,r,h] of [[70,73,7,26],[73,20,7,30],[-41,57,7,28],[-42,18,6.5,25],[4,43,6.5,23],[9,20,6.8,24],[-5,-29,5,19],[-71,-56,7,19],[63,-81,6,18]])if(separation(x,z)>r+6)specs.push([x,z,islandY(x,z)-1,r,r*.75,h,Math.floor(rand()*100)]);
  // Small layered side boulders and larger both-sided canyon walls.
- for(let s=65;s<TRACK_LENGTH*.635;s+=compact?14:10){for(const side of [-1,1]){const a=trackAt(s,side*(8.5+rand()*3)),r=1.8+rand()*2.4;if(separation(a.x,a.z)<r+5.0||tunnelAt(s))continue;const ground=islandY(a.x,a.z);specs.push([a.x,a.z,ground-.5,r,r*(.75+rand()*.3),Math.max(4.3,a.y-ground+3+rand()*7),Math.floor(rand()*100)]);}}
+ for(let s=65;s<TRACK_LENGTH*.635;s+=compact?14:10){for(const side of [-1,1]){const a=trackAt(s,side*(8.5+rand()*3)),r=1.8+rand()*2.4;if(separation(a.x,a.z)<r+5.0||tunnelAt(s))continue;const ground=islandY(a.x,a.z);specs.push([a.x,a.z,ground-.5,r,r*(.75+rand()*.3),Math.max(4.3,Math.min(21,a.y-ground+2+rand()*6)),Math.floor(rand()*100)]);}}
  rockStack(B,scene,root,rockMat,specs,compact);
  for(const [start,end] of [[.318,.358],[.419,.451]])tunnelGeometry(B,scene,root,tunnelMat,b,start*TRACK_LENGTH,end*TRACK_LENGTH,compact);
  // Flora: desert sage, prickly pear and twisted pines around the mountain,

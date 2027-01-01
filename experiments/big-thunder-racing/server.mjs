@@ -52,6 +52,7 @@ export async function createThunderServer({babylonFile=process.env.BABYLON_JS,po
    if(url.pathname==='/'){res.writeHead(302,{Location:prefix});res.end();return;}
    if(url.pathname==='/babylon-local.js'){res.writeHead(200,{'Content-Type':'application/javascript','Cache-Control':'private, max-age=600'});res.end(babylon);return;}
    if(url.pathname.startsWith('/race/')){
+    if(req.method==='GET'&&url.pathname==='/race/capabilities'){reply(res,200,{multi:true,private:true});return;}
     if(req.method==='GET'&&url.pathname==='/race/state'){
      const r=roomOf(url.searchParams.get('room')),s=auth(req,r);
      reply(res,200,{...lobbyState(r),you:s.id});return;

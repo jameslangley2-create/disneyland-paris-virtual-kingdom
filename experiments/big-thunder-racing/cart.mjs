@@ -13,7 +13,7 @@ export function buildMineCart(scene,index,appearance,studio,compact=false){
  const cyl=(n,k,x,y,z,r,h,axis='y',parent=root,dynamic=false,top=1)=>{const m=attach(B.MeshBuilder.CreateCylinder(n,{diameterTop:r*2*top,diameterBottom:r*2,height:h,tessellation:compact?10:16},scene),k,x,y,z,parent,dynamic);if(axis==='x')m.rotation.z=Math.PI/2;if(axis==='z')m.rotation.x=Math.PI/2;return m;};
  const torus=(n,k,x,y,z,r,t,axis='x',parent=root,dynamic=false)=>{const m=attach(B.MeshBuilder.CreateTorus(n,{diameter:r*2,thickness:t,tessellation:compact?12:20},scene),k,x,y,z,parent,dynamic);if(axis==='x')m.rotation.z=Math.PI/2;else if(axis==='z')m.rotation.x=Math.PI/2;return m;};
  const sphere=(n,k,x,y,z,w,h,d)=>{const m=attach(B.MeshBuilder.CreateSphere(n,{diameter:1,segments:compact?6:10},scene),k,x,y,z);m.scaling.set(w,h,d);return m;};
- function wedge(n,k,y0,y1,x0,x1,z0,z1){const p=[-x0,y0,-z0,x0,y0,-z0,x0,y0,z0,-x0,y0,z0,-x1,y1,-z1,x1,y1,-z1,x1,y1,z1,-x1,y1,z1],idx=[0,3,2,0,2,1,4,5,6,4,6,7,0,1,5,0,5,4,1,2,6,1,6,5,2,3,7,2,7,6,3,0,4,3,4,7],normal=[];B.VertexData.ComputeNormals(p,idx,normal);const m=new B.Mesh(n,scene),v=new B.VertexData();Object.assign(v,{positions:p,indices:idx,normals:normal});v.applyToMesh(m);return attach(m,k);}
+ function wedge(n,k,y0,y1,x0,x1,z0,z1){const p=[-x0,y0,-z0,x0,y0,-z0,x0,y0,z0,-x0,y0,z0,-x1,y1,-z1,x1,y1,-z1,x1,y1,z1,-x1,y1,z1],idx=[0,3,2,0,2,1,4,5,6,4,6,7,0,1,5,0,5,4,1,2,6,1,6,5,2,3,7,2,7,6,3,0,4,3,4,7],normal=[];B.VertexData.ComputeNormals(p,idx,normal);const m=new B.Mesh(n,scene),v=new B.VertexData();Object.assign(v,{positions:p,indices:idx,normals:normal,uvs:[0,0,1,0,1,1,0,1,0,0,1,0,1,1,0,1]});v.applyToMesh(m);return attach(m,k);}
  wedge('tapered black iron underframe',iron,.28,.50,.70,.83,1.13,1.38);
  wedge('tapered painted cart bed',paint,.50,.70,.73,.86,1.25,1.40);
  box('oak footwell',woodDark,0,.64,0,1.57,.12,2.42);
@@ -53,12 +53,12 @@ export function buildMineCart(scene,index,appearance,studio,compact=false){
  catch{}
  // Merge the fixed cart geometry down to shared material batches before
  // creating the actual avatar; animated wheels/steering remain independent.
- const byMat=new Map();for(const mesh of staticMeshes){if(!byMat.has(mesh.material))byMat.set(mesh.material,[]);byMat.get(mesh.material).push(mesh);}
- for(const [material,meshes] of byMat){if(meshes.length>1){const merged=B.Mesh.MergeMeshes(meshes,true,true,undefined,false,true);if(merged){merged.material=material;merged.parent=root;merged.isPickable=false;}}}
- const avatar=new B.TransformNode('seated individual VK racer',scene);avatar.parent=root;avatar.position.set(0,0,-.46);const scale=.65;avatar.scaling.setAll(scale);
+ const byMat=new Map();for(const mesh of staticMeshes){const key=mesh.material.name+'|'+mesh.getVerticesDataKinds().sort().join(',');if(!byMat.has(key))byMat.set(key,[]);byMat.get(key).push(mesh);}
+ for(const meshes of byMat.values()){const material=meshes[0].material;if(meshes.length>1){const merged=B.Mesh.MergeMeshes(meshes,true,true,undefined,false,true);if(merged){merged.material=material;merged.parent=root;merged.isPickable=false;}}}
+ const avatar=new B.TransformNode('seated individual VK racer',scene);avatar.parent=root;avatar.position.set(0,0,-.46);const scale=.72;avatar.scaling.setAll(scale);
  const look={...defaultLook,...appearance};let rig=null;
  try{rig=createExplorer(scene,avatar,look,compact,studio,{lanyard:false});}catch(error){for(const n of avatar.getChildren())n.dispose(false,true);console.warn('Private cart fallback avatar',error);rig=createExplorer(scene,avatar,look,true,null,{lanyard:false});}
- const seatHeight=.79/scale;let poseTimer=1,spin=0;
+ const seatHeight=.91/scale;let poseTimer=1,spin=0;
  const update=(t,speed,steer,dt)=>{
   root.position.set(t.x,t.y+.11,t.z);root.rotation.set(t.pitch,t.yaw,t.bank+.035*steer);
   spin+=speed*dt/.39;for(const w of wheels)w.rotation.x=spin;
