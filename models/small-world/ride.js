@@ -1,5 +1,5 @@
 import {SMALL_WORLD_CHAPTERS,SMALL_WORLD_DURATION,sampleSmallWorld} from "./ride-layout.js?v=sw5";
-import {createSmallWorldMaterials,createBatchFactory,buildSmallWorldChapter,buildSmallWorldBoat,smallWorldMuralURL} from "./ride-scenery.js?v=sw6";
+import {createSmallWorldMaterials,createBatchFactory,buildSmallWorldChapter,buildSmallWorldBoat,smallWorldMuralURL} from "./ride-scenery.js?v=sw7hero";
 export {SMALL_WORLD_CHAPTERS,SMALL_WORLD_DURATION,sampleSmallWorld};
 
 // One independent scene in the SAME engine/context as the park. No second
@@ -34,7 +34,7 @@ export function createSmallWorldRide(engine,{compact=false,reducedMotion=false,B
    unloading:[[1,.93,.80],[.27,.37,.48],[.45,.83,1]]
   };
   function applyWash(id){const [keyColour,bounce,accentColour]=washes[id];key.diffuse.set(...keyColour);hemi.groundColor.set(...bounce);if(accent)accent.diffuse.set(...accentColour);mat?.water?.setColor3?.("wash",new B.Color3(...accentColour));hemi.intensity=id==="finale"?1.12:1.055;}
-  const mat=createSmallWorldMaterials(B,scene);batch=createBatchFactory(B,scene,mat,compact);boat=buildSmallWorldBoat(B,scene,batch);
+  const mat=createSmallWorldMaterials(B,scene,compact);batch=createBatchFactory(B,scene,mat,compact);boat=buildSmallWorldBoat(B,scene,batch);
   camera=new B.FreeCamera("small-world-passenger-camera",new B.Vector3(0,1.8,-16),scene);camera.minZ=.045;camera.maxZ=55;scene.activeCamera=camera;
   function replaceRoom(next){if(room){room.dispose();room=null;}index=next;applyWash(SMALL_WORLD_CHAPTERS[next].id);room=buildSmallWorldChapter(B,scene,batch,SMALL_WORLD_CHAPTERS[next],compact);nextBackdrop=null;if(typeof Image==="function"&&next+1<SMALL_WORLD_CHAPTERS.length){nextBackdrop=new Image();nextBackdrop.decoding="async";nextBackdrop.src=smallWorldMuralURL(SMALL_WORLD_CHAPTERS[next+1].id);}}
   function place(){

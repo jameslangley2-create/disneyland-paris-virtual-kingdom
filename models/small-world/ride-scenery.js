@@ -1,29 +1,15 @@
 // Original low-draw-call geometric show sets for the Small World river.
+import {createHeroFinishAtlas,finishRegion,finishUV} from "./ride-hero-materials.js?v=hero1";
 const TAU=Math.PI*2,PI=Math.PI;
 const colours={night:"#191732",navy:"#23375a",blue:"#4c9fc1",sky:"#a2dff0",aqua:"#65c5ce",sea:"#398b9f",teal:"#498c87",mint:"#b6dfc1",cream:"#fff0cf",ivory:"#fff7e6",gold:"#dfb35c",ochre:"#ae794b",yellow:"#f6cb65",coral:"#e27778",rose:"#e4a1b7",pink:"#f6b8c8",red:"#c75b67",lilac:"#bdacd9",purple:"#8b6eb3",forest:"#47785a",green:"#80b678",turquoise:"#53b8a7",wood:"#90684f",black:"#282635",silver:"#dce5eb"};
 function pick(a,i){return a[((i%a.length)+a.length)%a.length];}
 function seeded(seed){return()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);}
 function shade(hex,n){let h=colours[hex]||hex;const v=parseInt(h.slice(1),16),rgb=[v>>16&255,v>>8&255,v&255].map(x=>Math.min(255,Math.max(0,Math.round(x*n))).toString(16).padStart(2,"0"));return "#"+rgb.join("");}
-export function createSmallWorldMaterials(B,scene){
+export function createSmallWorldMaterials(B,scene,compact=false){
  const make=(name,emissive,spec=.10)=>{const m=new B.StandardMaterial("small-world-ride-"+name,scene);m.diffuseColor.set(1,1,1);m.specularColor.set(spec,spec,spec);m.specularPower=48;m.emissiveColor.set(emissive,emissive,emissive);m.backFaceCulling=false;return m;};
- const painted=make("painted-wood",.025),pattern=make("painted-folk-pattern",.018,.10);
- // A hand-drawn decorative atlas shared by the whole ride. One small
- // 256-square local texture, no remote fetch. Its embroidery and scallops
- // tint naturally through vertex-coloured facades and stage bases.
- if(typeof document!=="undefined"){
-  try{const tex=new B.DynamicTexture("sw-folk-ornament",{width:256,height:256},scene,true),c=tex.getContext();
-   const back=c.createLinearGradient(0,0,256,256);back.addColorStop(0,"#fffce8");back.addColorStop(.5,"#f4e5c8");back.addColorStop(1,"#fff7db");c.fillStyle=back;c.fillRect(0,0,256,256);
-   for(let j=-1;j<5;j++)for(let i=-1;i<5;i++){const X=i*64+(j%2)*32+32,Y=j*64+32;c.save();c.translate(X,Y);c.strokeStyle="#b88a58";c.lineWidth=1.65;
-    c.beginPath();c.moveTo(0,-29);c.bezierCurveTo(18,-21,21,-13,29,0);c.bezierCurveTo(21,13,18,21,0,29);c.bezierCurveTo(-18,21,-21,13,-29,0);c.bezierCurveTo(-21,-13,-18,-21,0,-29);c.stroke();
-    c.fillStyle="rgba(158,108,139,.17)";for(let k=0;k<6;k++){const a=k*TAU/6;c.beginPath();c.ellipse(12*Math.cos(a),12*Math.sin(a),11,6,a,0,TAU);c.fill();c.stroke();}
-    c.fillStyle="#c19d65";c.beginPath();c.arc(0,0,3.6,0,TAU);c.fill();c.strokeStyle="#e2be84";c.lineWidth=1;
-    for(const a of [0,PI/2,PI,3*PI/2]){c.beginPath();c.moveTo(15*Math.cos(a),15*Math.sin(a));c.quadraticCurveTo(23*Math.cos(a+.27),23*Math.sin(a+.27),27*Math.cos(a),27*Math.sin(a));c.stroke();}
-    c.restore();
-   }
-   c.strokeStyle="#b58b57";c.lineWidth=2;for(const y of [5,251]){c.beginPath();c.moveTo(0,y);c.lineTo(256,y);c.stroke();}
-   tex.update();tex.wrapU=tex.wrapV=B.Texture.WRAP_ADDRESSMODE;pattern.diffuseTexture=tex;pattern.specularColor.set(.08,.07,.06);
-  }catch(error){console.warn("Small World decorative texture fallback",error);}
- }
+ const painted=make("painted-wood",.025),pattern=make("painted-folk-pattern",.022,.10),hero=make("artisan-scenic-finish",.028,.14);
+ // All ornamental and scenic finishes reference one shared atlas.
+ if(typeof document!=="undefined"){try{const tex=createHeroFinishAtlas(B,scene,compact);pattern.diffuseTexture=hero.diffuseTexture=tex;}catch(error){console.warn("Small World decorative texture fallback",error);}}
  // Animated light reflected in a deep water channel, without a reflection
  // render target or an extra texture. The shader uses only position, painted
  // vertex colour, time and a per-chapter theatrical tint.
@@ -52,7 +38,7 @@ export function createSmallWorldMaterials(B,scene){
   }
  `},{attributes:["position","color"],uniforms:["worldViewProjection","world","time","wash"]});water.backFaceCulling=false;water.setFloat("time",0);water.setColor3("wash",new B.Color3(.50,.65,1));}
  catch(error){water=make("water",.025,.50);}
- return {solid:painted,pattern,glow:make("illuminated-ornament",.12,.20),water,shell:make("theatre-shell",.043,.03)};
+ return {solid:painted,pattern,hero,glow:make("illuminated-ornament",.12,.20),water,shell:make("theatre-shell",.043,.03)};
 }
 // One mesh per material group (and moving pivot), with real coloured 3D
 // surfaces. Shared vertex data avoids creating separate Babylon objects for
@@ -71,13 +57,13 @@ export function createBatchFactory(B,scene,materials,compact){
   const groups=new Map();
   function append(k,src,p,s,q=ident,mode="solid"){
    if(!src?.positions?.length||!src.indices?.length)return;
-   let g=groups.get(mode);if(!g)groups.set(mode,g={positions:[],normals:[],colors:[],uvs:[],indices:[]});
+   const batchMode=finishRegion[mode]&&mode!=="pattern"?"hero":mode;let g=groups.get(batchMode);if(!g)groups.set(batchMode,g={positions:[],normals:[],colors:[],uvs:[],indices:[]});
    const h=colour(k),base=g.positions.length/3;B.Matrix.FromQuaternionToRef(q,m);
    for(let j=0;j<src.positions.length;j+=3){
     v.set(src.positions[j]*s[0],src.positions[j+1]*s[1],src.positions[j+2]*s[2]);V.TransformNormalToRef(v,m,w);
     g.positions.push(p[0]+w.x,p[1]+w.y,p[2]+w.z);
     v.set(src.normals[j]/s[0],src.normals[j+1]/s[1],src.normals[j+2]/s[2]);V.TransformNormalToRef(v,m,normal);normal.normalize();g.normals.push(normal.x,normal.y,normal.z);
-    const tint=mode==='solid'?.96+.04*Math.max(0,normal.y):1;g.colors.push(h.r*tint,h.g*tint,h.b*tint,1);g.uvs.push(src.uvs?.[j/3*2]??.5+src.positions[j]*.2,src.uvs?.[j/3*2+1]??.5+src.positions[j+1]*.2);
+    const tint=mode==='solid'?.96+.04*Math.max(0,normal.y):1;g.colors.push(h.r*tint,h.g*tint,h.b*tint,1);g.uvs.push(...finishUV(mode,src.uvs?.[j/3*2]??.5+src.positions[j]*.2,src.uvs?.[j/3*2+1]??.5+src.positions[j+1]*.2));
    }for(const i of src.indices)g.indices.push(base+i);
   }
   const box=(k,x,y,z,wx,hy,dz,a=0,mode="solid")=>append(k,unit,[x,y,z],[wx,hy,dz],typeof a==="number"?yaw(a):a,mode);
@@ -94,10 +80,10 @@ export function createBatchFactory(B,scene,materials,compact){
   // Explicit extrusion of cut-paper show silhouettes (concave fan shapes
   // use a central point). Distinct bevels are authored as nested silhouettes.
   function relief(k,x,y,z,points,depth=.09,a=0,mode="solid"){
-   const positions=[],indices=[],normals=[],center=points.reduce((s,p)=>[s[0]+p[0]/points.length,s[1]+p[1]/points.length],[0,0]);
-   for(const side of [-1,1]){const off=positions.length/3;positions.push(center[0],center[1],side*depth/2);for(const p of points)positions.push(p[0],p[1],side*depth/2);for(let i=0;i<points.length;i++){const q=off+1+i,r=off+1+(i+1)%points.length;indices.push(off,side===1?r:q,side===1?q:r);}}
-   for(let i=0;i<points.length;i++){const p=points[i],q=points[(i+1)%points.length],off=positions.length/3;positions.push(p[0],p[1],-depth/2,p[0],p[1],depth/2,q[0],q[1],depth/2,q[0],q[1],-depth/2);indices.push(off,off+1,off+2,off,off+2,off+3);}
-   B.VertexData.ComputeNormals(positions,indices,normals);append(k,{positions,indices,normals},[x,y,z],[1,1,1],yaw(a),mode);
+   const positions=[],indices=[],normals=[],uvs=[],xmin=Math.min(...points.map(p=>p[0])),xmax=Math.max(...points.map(p=>p[0])),ymin=Math.min(...points.map(p=>p[1])),ymax=Math.max(...points.map(p=>p[1])),uv=(p)=>[(p[0]-xmin)/(xmax-xmin||1),(p[1]-ymin)/(ymax-ymin||1)],center=points.reduce((s,p)=>[s[0]+p[0]/points.length,s[1]+p[1]/points.length],[0,0]);
+   for(const side of [-1,1]){const off=positions.length/3;positions.push(center[0],center[1],side*depth/2);uvs.push(...uv(center));for(const p of points){positions.push(p[0],p[1],side*depth/2);uvs.push(...uv(p));}for(let i=0;i<points.length;i++){const q=off+1+i,r=off+1+(i+1)%points.length;indices.push(off,side===1?r:q,side===1?q:r);}}
+   for(let i=0;i<points.length;i++){const p=points[i],q=points[(i+1)%points.length],off=positions.length/3;positions.push(p[0],p[1],-depth/2,p[0],p[1],depth/2,q[0],q[1],depth/2,q[0],q[1],-depth/2);indices.push(off,off+1,off+2,off,off+2,off+3);uvs.push(0,0,0,1,1,1,1,0);}
+   B.VertexData.ComputeNormals(positions,indices,normals);append(k,{positions,indices,normals,uvs},[x,y,z],[1,1,1],yaw(a),mode);
   }
   const star=(k,x,y,z,r,n=8,inner=.45,a=0,mode="solid")=>relief(k,x,y,z,Array.from({length:n*2},(_,i)=>{const t=PI/2+i*PI/n,d=i%2?r*inner:r;return [Math.cos(t)*d,Math.sin(t)*d];}),.09,a,mode);
   const diamond=(k,x,y,z,w,h,a=0,mode="solid")=>relief(k,x,y,z,[[0,h/2],[w/2,0],[0,-h/2],[-w/2,0]],.09,a,mode);
@@ -107,8 +93,11 @@ export function createBatchFactory(B,scene,materials,compact){
    for(let j=1;j<profile.length;j++)for(let i=0;i<n;i++){let a=(j-1)*n+i,c=(j-1)*n+(i+1)%n,b=a+n,d=c+n;indices.push(a,c,b,c,d,b);}
    B.VertexData.ComputeNormals(positions,indices,normals);append(k,{positions,indices,normals,uvs},[x,y,z],[1,1,1],ident,mode);
   }
+  function panel(k,points,mode="solid",uvs=[0,0,1,0,1,1,0,1]){
+   const positions=points.flat(),indices=[0,1,2,0,2,3],normals=[];B.VertexData.ComputeNormals(positions,indices,normals);append(k,{positions,indices,normals,uvs},[0,0,0],[1,1,1],ident,mode);
+  }
   function finish(){const output=[];for(const [mode,g] of groups){if(!g.indices.length)continue;const mesh=new B.Mesh("small-world-"+name+"-"+mode,scene);const data=new B.VertexData();data.positions=new Float32Array(g.positions);data.normals=new Float32Array(g.normals);data.colors=new Float32Array(g.colors);data.uvs=new Float32Array(g.uvs);data.indices=(g.positions.length/3>65535?new Uint32Array(g.indices):new Uint16Array(g.indices));data.applyToMesh(mesh);mesh.parent=root;mesh.material=materials[mode];mesh.isPickable=false;mesh.useVertexColors=true;mesh.hasVertexAlpha=false;output.push(mesh);}groups.clear();return output;}
-  return {box,ell,ellSmooth,cyl,rod,tube,ring,relief,star,diamond,lathe,finish};
+  return {box,ell,ellSmooth,cyl,rod,tube,ring,relief,star,diamond,lathe,panel,finish};
  }
  return batch;
 }
