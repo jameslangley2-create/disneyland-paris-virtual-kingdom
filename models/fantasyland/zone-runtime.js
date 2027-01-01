@@ -29,47 +29,57 @@ export function captureFrontScenery(scene,player,sharedRoots=[]){
  };
 }
 export function createFantasylandStreaming(scene,room,front,{before=()=>{},after=()=>{},failed=()=>{},paint=()=>Promise.resolve(),onSuspended=()=>{},onProgress=()=>{},onLoaded=()=>{},onUnloaded=()=>{},validate=()=>{},decide=desiredFantasylandZone,minimumMs=0,now=()=>performance.now(),delay=ms=>new Promise(r=>setTimeout(r,ms))}={}){
- let busy=false,transition=null,generation=0,disposed=false;
- function unload(){
+ let busy=false,transition=null,generation=0,disposed=false,target=null;
+ function unload(context={}){
   // Remove rear allocations before restoring front scenery. If one hook
   // fails, still release the other resources and leave the front usable.
-  try{unloadShopRoom(scene,room);}finally{front.resume();onUnloaded();}
+  try{unloadShopRoom(scene,room);}finally{front.resume();onUnloaded(context);}
  }
  function update(z,indoors=false){
   if(disposed)return null;
   const wanted=decide(z,!!room.root,indoors);
   if(busy||wanted===!!room.root)return transition;
-  busy=true;const started=now(),id=++generation;
-  const guard=()=>{if(disposed||id!==generation){const e=Error('Land transition cancelled');e.name='AbortError';throw e;}if(wanted)validate();};
+  return run(wanted,{});
+ }
+ function transitionTo(wanted,context={}){
+  if(disposed)return Promise.resolve(false);
+  wanted=!!wanted;
+  if(busy)return target===wanted?transition:Promise.resolve(false);
+  if(wanted===!!room.root)return Promise.resolve(true);
+  return run(wanted,context);
+ }
+ function run(wanted,context){
+  busy=true;target=wanted;const transferPaint=context.paint||paint;const started=now(),id=++generation;
+  const guard=()=>{if(disposed||id!==generation){const e=Error('Land transition cancelled');e.name='AbortError';throw e;}if(wanted)validate(context);};
   // Start in a microtask so even a synchronously failing hook cannot leave
   // a stale transition or busy flag. Movement waits for the painted overlay.
   transition=Promise.resolve().then(async()=>{
    try{
-    before(wanted);await paint();guard();
+    before(wanted,context);await transferPaint();guard();
     if(wanted){
-     front.suspend();onSuspended();await paint();guard();
-     if(typeof room.buildStages==='function')await loadStagedShopRoom(scene,room,{paint,validate:guard,progress:onProgress});
+     front.suspend();onSuspended(context);await transferPaint();guard();
+     if(typeof room.buildStages==='function')await loadStagedShopRoom(scene,room,{paint:transferPaint,validate:guard,progress:info=>onProgress(info,context)});
      else loadShopRoom(scene,room);
-     guard();onLoaded(room.root);
-    }else unload();
-    await paint();guard();
-    const min=typeof minimumMs==='function'?minimumMs(wanted):minimumMs,remaining=min-(now()-started);
+     guard();onLoaded(room.root,context);
+    }else unload(context);
+    await transferPaint();guard();
+    const min=typeof minimumMs==='function'?minimumMs(wanted,context):minimumMs,remaining=min-(now()-started);
     if(remaining>0)await delay(remaining);
     // A lost WebGL context during the minimum loading-screen delay must not
     // expose half-rebuilt scenery. Roll back to the safe shared castle seam.
-    guard();
+    guard();return true;
    }catch(error){
     if(id===generation&&!disposed){
-     if(wanted)try{unload();}catch(cleanup){console.warn('Castle land rollback cleanup',cleanup);}
-     failed(error,wanted);
-    }
+     if(wanted)try{unload(context);}catch(cleanup){console.warn('Castle land rollback cleanup',cleanup);}
+     failed(error,wanted,context);
+    }return false;
    }finally{
-    if(id===generation&&!disposed){busy=false;transition=null;after(wanted,!!room.root);}
+    if(id===generation&&!disposed){busy=false;transition=null;target=null;after(wanted,!!room.root,context);}
    }
   });
   return transition;
  }
- return {update,get busy(){return busy;},get loaded(){return !!room.root;},get hiddenCount(){return front.hiddenCount;},dispose(){
+ return {update,transitionTo,get busy(){return busy;},get loaded(){return !!room.root;},get hiddenCount(){return front.hiddenCount;},dispose(){
   if(disposed)return;disposed=true;generation++;busy=false;transition=null;unload();
  }};
 }

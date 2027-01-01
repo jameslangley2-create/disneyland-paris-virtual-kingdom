@@ -1,0 +1,28 @@
+.vk-railroad{position:absolute;inset:0;z-index:74;font-family:Georgia,serif;color:#fff0cd;display:grid;place-items:center;isolation:isolate;--rail-fade:0;touch-action:none}
+.vk-railroad.hidden{display:none}
+.railroad-curtain{position:absolute;inset:0;background:#060a0e;opacity:var(--rail-fade);pointer-events:none;z-index:-1}
+.vk-railroad[data-phase=select] .railroad-curtain{background:rgba(4,18,29,.69);opacity:1}
+.railroad-ticket{width:min(91%,440px);max-height:90%;overflow:auto;box-sizing:border-box;padding:clamp(15px,3vw,25px);border:3px double #caab65;background:linear-gradient(145deg,#183c38,#0b212d 78%);box-shadow:0 12px 50px #0009,inset 0 0 0 5px #142f35;border-radius:18px;text-align:center}
+.railroad-ticket header h2,.railroad-travel h2{font-size:clamp(22px,5vw,34px);margin:.28em 0 .2em;font-weight:700;text-shadow:0 2px 2px #000a}
+.railroad-ticket header p{margin:.2em 0 1.2em;font-family:system-ui;font-size:14px;color:#dccaa5}
+.railroad-crest{display:block;font-size:35px;color:#ebcd86;line-height:1.1}
+.railroad-ticket header small,.railroad-travel header small{font-family:system-ui;font-weight:700;letter-spacing:.13em;font-size:11px;color:#dfbd75}
+.railroad-destinations{display:grid;gap:9px}
+.railroad-destinations button,.railroad-ticket footer button,.railroad-travel button{border:1px solid #d5b56d;border-radius:11px;color:#fff0cf;background:#254c49;cursor:pointer}
+.railroad-destinations button{display:flex;justify-content:space-between;align-items:center;padding:14px 12px;gap:6px;text-align:left;min-height:54px}
+.railroad-destinations button strong{font-family:Georgia,serif;font-size:17px}.railroad-destinations button small{font:600 11px system-ui}
+.railroad-destinations button:not(:disabled){background:linear-gradient(#3b675c,#22463e);box-shadow:0 3px 0 #b48b40}.railroad-destinations button:disabled{opacity:.48;cursor:default}
+.railroad-ticket footer{display:grid;gap:10px;margin-top:18px;font-family:system-ui;color:#d7c49c}
+.railroad-ticket footer button{min-height:44px;background:#172d38;font:600 14px system-ui}
+.railroad-travel{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:space-between;align-items:center;padding:max(12px,env(safe-area-inset-top)) 12px max(14px,env(safe-area-inset-bottom));box-sizing:border-box;pointer-events:none}
+.railroad-travel header{padding:8px 16px 11px;min-width:min(65%,270px);text-align:center;background:linear-gradient(#081a2cdb,#0b1d28b8);border:1px solid #b69a64;border-radius:12px;box-shadow:0 4px 18px #0004}
+.railroad-travel h2{font-size:clamp(18px,4.5vw,25px);margin:.25em 0}.railroad-travel p{font:600 13px system-ui;margin:4px 0 7px;color:#e9dbba}
+.railroad-travel progress{display:block;width:100%;height:5px;accent-color:#d6b66c}
+.railroad-travel button{font:600 13px system-ui;padding:11px 15px;min-height:44px;background:#081d2eeb;pointer-events:auto}
+.railroad-travel button:disabled{opacity:.5;cursor:default}
+.vk-railroad[data-phase=select] .railroad-travel,.vk-railroad:not([data-phase=select]) .railroad-ticket,.vk-railroad[data-phase=loading] .railroad-travel header{display:none}
+.castle-zone-loading[data-railroad=true] .castle-loading-promo{display:none}
+.railroad-active #railroad-action{visibility:hidden}
+@media(max-height:470px){.railroad-ticket{max-height:97%;padding:10px 16px}.railroad-crest{display:none}.railroad-ticket header p{margin:3px 0 9px}.railroad-destinations{gap:5px}.railroad-destinations button{padding:6px 10px;min-height:39px}.railroad-ticket footer{margin-top:8px;gap:5px}.railroad-ticket footer button{min-height:39px}.railroad-travel header{padding:4px 12px}}
+#game-shell.railroad-active > :is(.topbar,.toolbar,.mini-map-open,.mini-map-toggle,.touch-controls,.bench-action,.hotel-lobby-action,.park-guide-action,.visit-shop,.guest-services,.enter-park,.read-news,.music-toggle,.emporium-view,.vk-social-rail,.vk-social-panel,.vk-hidden-mickey-launch){display:none!important}
+#game-shell.railroad-active > #touch-controls{display:none!important}
