@@ -208,7 +208,8 @@ class Author:
                     if hit is not None:blocked+=(1-clamp(dist/radius))**.65
                 ao=blocked/samples;accum+=ao;occ_count+=ao>.04
                 col=tuple(attr.data[v.index].color);shade=max(.52,1-strength*ao);attr.data[v.index].color=(col[0]*shade,col[1]*shade,col[2]*shade*(1-.014*ao),col[3])
-            summary[slot]={'meanContact':round(accum/max(1,len(m.vertices)),4),'contactVertices':occ_count,'vertices':len(m.vertices)}
+            rec=summary.setdefault(slot,{'contactSum':0.,'contactVertices':0,'vertices':0});rec['contactSum']+=accum;rec['contactVertices']+=occ_count;rec['vertices']+=len(m.vertices)
+        for rec in summary.values():rec['meanContact']=round(rec.pop('contactSum')/max(1,rec['vertices']),4)
         return summary
     def runtime_fabric(self):
         """Bake an original seamless woven-fibre normal tile into the
