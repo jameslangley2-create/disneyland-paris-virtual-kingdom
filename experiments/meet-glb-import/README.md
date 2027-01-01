@@ -1,0 +1,30 @@
+# Mickey / Minnie imported mascot visual staging plan — awaiting user files
+
+**Source-only planning.** No model has been downloaded, fetched from Sketchfab, reconstructed from its viewer, or inserted into the live game. James is expected to provide the authorized downloaded files. The existing Mickey, Minnie and Donald procedural costume rigs remain intact. Do not publish from this plan.
+
+## Current exact route
+
+The existing encounter path is `models/meet-greets/meet-greets.js` → `buildMeetGreets(scene,onPick)` → `buildCostumeActor(scene,g,mats)` from `models/meet-greets/costume-models.js`. Actors are constructed synchronously as `{...g,root,meshes,updatePose,poseJoints}`. `createMeetGreets` stores the same actor objects in an array and `byId` map; `updatePose(dt,{photo,mode,time,capture,reduceMotion,player})` drives idle and Classic/Wave/Dance, and the photo code deterministically freezes the selected pose on capture. Clicking a mascot mesh uses the existing `ActionManager` `onPick(g)`.
+
+`encounter-layout.js` fixes Mickey’s Town Square location `(18.45,19.95)`, photo position `(16.55,19.95)`, and height 3.6 world units; Minnie is `(-18.45,19.95)`, photo `(-16.55,19.95)`, height 3.8. Donald remains unchanged. Existing actor collision radius, Cast check-in, roped route, camera, once-only greeting claim, 100 Park Coin reward and Character Master collection must stay independent of the new visual. No server or economy change is needed.
+
+## Intake gate when James supplies the files
+
+1. Preserve original filenames, source page links, author names, exact license/version and required attribution. A user-provided authorized CC BY asset can be adapted under its actual license only after that specific file and attribution are verified. Do not assume unrelated assets are included or fetch anything from a protected viewer.
+2. Use `inspect-meet-glb.cjs authorized-file.glb` for SHA-256, embedded/external reference check, mesh/triangle/material/image/skin/animation summary. If a provided `.gltf` plus companion texture files or `.blend` is supplied instead, import the authorized local package in Blender and make a self-contained GLB. Never resolve an external URI or download missing textures.
+3. Inspect actual Blender rest pose and front/side/rear renders; determine real height/scale, front axis, footprint, material appearance, texture dimensions, and whether bones/weights/animations exist. Character models may be static. Do **not** claim they wave or dance if the provided model has no usable rig or the joints have not been tested.
+4. Keep original asset as a private provenance source, author separate mobile and desktop GLBs if needed. Aim at ≤35k triangles for compact visible mascot and ≤75k desktop unless actual FPS/shape tests justify otherwise; pack texture atlases, reduce excessive materials, keep silhouette/face/ears intact, and test real skin deformation. Preserve the author attribution in project credits and asset provenance.
+
+## Proposed private adapter integration
+
+- Build the original actor synchronously as the reliable fallback, ensuring existing encounter availability is never delayed by a missing GLB. Start optional local `SceneLoader.LoadAssetContainerAsync` only when authorized descriptor exists and near the same zone/encounter. Resolve only local packaged paths. The currently shipped game uses an authored geometry path, so add a matching version-pinned Babylon glTF loader only to the staged import route; avoid replacing the general avatar engine.
+- Preserve actor object identity, position/rotation, height, collision and queue. Attach a dedicated `visualRoot` below the existing actor root; normalize imported bounds to the existing 3.6/3.8 world-unit character heights and floor contact (our adult guest prototype uses physical metres and required a world-scale ratio; do not assume one GLB metre equals one existing game unit). Align actual front axis with the existing +Z pose. Validate the new silhouette stays inside the safe queue/photo-pad envelope and revise framing only if necessary.
+- After the imported mesh/material/rig is successfully staged and tested, atomically switch visible meshes, reattach the **existing** encounter pick handler to real imported meshes, and update the actor's `meshes` property. Restore the procedural visual on any exception. Do not replace `g.id`, root, photo positions, `updatePose` call contract, quest state or reward authority.
+- Wrap the actor's existing `updatePose` interface with explicit mapped animation names for Idle, Classic, Wave and Dance. For usable supplied clips, deterministic `goToFrame` on photo capture/reduced motion is the path. For rigged but unanimated files author the missing motions in Blender and test actual skeleton deformation; for static meshes retain a still Classic pose or the original procedural actor until rigging is approved. No stretched head or detached ear/limb shortcuts. Test every pose from real park camera angles.
+- Remove all imported meshes, skeletons, animation groups, textures/materials and pending loads when the actor or scene is disposed. Cache templates per scene; reject duplicate loads and preserve shared asset data across clones when applicable. Keep Donald and all non-character NPCs unchanged.
+
+## Release gates (not yet performed)
+
+1. Validated authorized models displayed in an isolated actual Babylon viewer, matched source front/side/rear and portrait/mobile screenshots; actual draw/triangle and asset-size evidence.
+2. Actual local synthetic account visits both correct queues, checks in, follows the middle mark, greets each character, chooses Classic/Wave/Dance, captures actual PNG using photo camera, and returns to previous position/controls. Verify no reward duplication, same existing online greeting RPC contract, and existing Donald still works. Reduced-motion and failure fallback tested.
+3. Multiple guests/mobile performance and physical iPhone Safari smoke where possible; provenance/CC attribution verified and James approves the actual screenshots. Keep all updates private until root coordinates an approved release.
