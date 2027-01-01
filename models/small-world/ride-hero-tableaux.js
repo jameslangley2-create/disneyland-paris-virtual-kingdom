@@ -8,8 +8,8 @@ const GOLD='#d9b76d',CREAM='#f2e3be',IVORY='#fff5df',WOOD='#886348',SHADOW='#554
 const arc=(w,h,n=8)=>{const r=w/2,b=-h/2,s=h/2-r;return [[-r,b],[r,b],[r,s],...Array.from({length:n},(_,i)=>[r*Math.cos((i+1)*PI/n),s+r*Math.sin((i+1)*PI/n)])];};
 function band(g,k,x,y,z,w,h=.09,d=.09){g.box(k,x,y,z,w,h,d);}
 function arch(g,x,y,z,w,h,trim=CREAM,inner='#31465f',glazed=true){
- g.relief(trim,x,y,z,arc(w,h,10),.12);
- g.relief(inner,x,y-.018,z+.075,arc(w*.73,h*.80,10),.045);
+ g.relief(trim,x,y,z,arc(w,h,9),.12);
+ g.relief(inner,x,y-.018,z+.075,arc(w*.73,h*.80,9),.045);
  if(glazed){
   band(g,GOLD,x,y-.02,z+.106,w*.65,.043,.035);
   g.box(GOLD,x,y-.02,z+.108,.036,h*.65,.044);
@@ -36,7 +36,7 @@ function door(g,x,y,z,w,h,colour='#694d4f',trim=CREAM){
  g.ell(GOLD,x+w*.22,y+h*.46,z+.14,.046,.047,.031,0,'glow');
 }
 function flower(g,x,y,z,r,k='#dc7794',petal=6){
- g.relief(k,x,y,z,Array.from({length:petal*4},(_,i)=>{const t=i*TAU/(petal*4),f=r*(.76+.24*Math.cos(t*petal));return [Math.cos(t)*f,Math.sin(t)*f];}),.10);
+ g.relief(k,x,y,z,Array.from({length:petal*(r<.23?3:4)},(_,i)=>{const t=i*TAU/(petal*(r<.23?3:4)),f=r*(.76+.24*Math.cos(t*petal));return [Math.cos(t)*f,Math.sin(t)*f];}),.10);
  g.star(CREAM,x,y,z+.065,r*.38,petal,.57);g.ell(GOLD,x,y,z+.10,r*.17,r*.18,.05);
 }
 function foliage(g,x,y,z,r,k='#65946b'){
@@ -45,7 +45,7 @@ function foliage(g,x,y,z,r,k='#65946b'){
 }
 function flowerTrough(g,x,z,w,y=.6,palette=['#de7290','#f3cc78','#f9e8d3']){
  g.box(WOOD,x,y,z,w,.23,.33,0,'timber');band(g,GOLD,x,y+.10,z+.19,w+.08,.07,.08);
- const n=Math.max(3,Math.round(w/.40));for(let i=0;i<n;i++){const X=x-w*.46+i*w*.92/(n-1),Y=y+.23+.12*(i%3);g.rod('#577b4d',[X,y+.13,z],[X,Y,z],.025,5);flower(g,X,Y,z+.045,.15,pick(palette,i),5);}
+ const n=Math.max(2,Math.round(w/.56));for(let i=0;i<n;i++){const X=x-w*.46+i*w*.92/(n-1),Y=y+.23+.12*(i%3);g.rod('#577b4d',[X,y+.13,z],[X,Y,z],.025,5);flower(g,X,Y,z+.045,.15,pick(palette,i),5);}
 }
 function gabledRoof(g,x,eave,z,w,depth,rise,k='#596e90',trim=CREAM){
  const d=depth*.5+.10,W=w*.5+.15,Z0=z-d,Z1=z+d;
@@ -264,6 +264,8 @@ export function buildHeroTableau({g,r,theme,aspect,compact,motions,node,batch,le
  const deck=theme==='finale'?'#eee2ca':theme==='africa'?'#b89158':theme==='oceania'?'#71a9ae':theme==='asia'?'#c77d82':theme==='europe'?'#b8a7cc':theme==='north-america'?'#819fa8':'#d08e9b';
  theatreDeck(g,deck,compact,theme);
  const view=aspect%3;
+ const subjects={boarding:['global friendship clock','painted welcome village','ornamental station arch'],europe:['Alpine chalet and mountains','Dutch windmill and gables','Paris lattice tower and boulevards'],asia:['curved palace pagodas','domed ornamental palace','mountain garden and lantern gate'],africa:['stratified temple and pyramids','painted village and acacias','savannah wildlife theatre'],'latin-america':['painted colonial festival','stepped temple and mountains','flower plaza and mountain village'],'north-america':['Art Deco skyline and bridge','mountain woodland village','Main Street porch architecture'],oceania:['harbour sails and canoes','island village and mountains','dimensional coral reef and waves'],finale:['ivory palace and rotating globe','ivory palace and rainbow medallion','ivory palace and rotating globe'],unloading:['global farewell clock','painted farewell village','ornamental station arch']};
+ r.metadata={heroTableau:true,theme,aspect,subject:theme==='finale'?subjects.finale[aspect%2]:subjects[theme][view]};
  if(theme==='boarding'||theme==='unloading'){
   if(view===0){grandClock(g,0,-.63,3.48,4.16,compact);for(const s of [-1,1]){pagoda(g,s*3.15,-.75,1.78,3.25,'#a8c8ce','#7b96b1',compact);flowerTrough(g,s*2.85,.76,1.63,.79,['#d889a1','#f0d38a','#f3e7cd']);}}
   else if(view===1){for(const s of [-1,1])house(g,s*2.37,-.57,3.09,3.34,'#c4cbd4','#6f9ea6','french',compact);g.ring(GOLD,0,2.23,.22,1.04,1.50,.075,'xy',0,PI,compact?9:15);rosette(g,0,2.3,.26,.37,GOLD,CREAM,8);}

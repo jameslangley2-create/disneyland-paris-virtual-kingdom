@@ -1,0 +1,222 @@
+{
+  "source_commit": "a4453d40d0a6d01672e786cdc8dca4d2b09128d7",
+  "notes": "Original stage panorama rows; no aspect distortion on screen: UV crops recover the source row aspect per side wall.",
+  "murals": {
+    "europe": {
+      "source": "atlas-europe-asia-africa.png",
+      "source_sha256": "2249aea9837a1d65888e094f9fadb9958a26b28752780fac19b40571d5255411",
+      "crop": [
+        0,
+        0,
+        2172,
+        241
+      ],
+      "source_aspect": 9.01245,
+      "variants": {
+        "compact": {
+          "filename": "europe-compact.webp",
+          "width": 1536,
+          "height": 256,
+          "bytes": 135740,
+          "sha256": "220ba4ed782748721076b8ed4c1347537068a878dbbdac51b445268fd83ff60c"
+        },
+        "desktop": {
+          "filename": "europe-desktop.webp",
+          "width": 2048,
+          "height": 256,
+          "bytes": 220602,
+          "sha256": "2f47e2910b88d23c44dcd2c14e3bf8bbc6c8920937eb27045093cce648652227"
+        }
+      }
+    },
+    "asia": {
+      "source": "atlas-europe-asia-africa.png",
+      "source_sha256": "2249aea9837a1d65888e094f9fadb9958a26b28752780fac19b40571d5255411",
+      "crop": [
+        0,
+        242,
+        2172,
+        481
+      ],
+      "source_aspect": 9.08787,
+      "variants": {
+        "compact": {
+          "filename": "asia-compact.webp",
+          "width": 1536,
+          "height": 256,
+          "bytes": 136392,
+          "sha256": "227b627dd151b98afc2471c574ad1ca35e592ecce6fc2785a5d7a2fbda11ecae"
+        },
+        "desktop": {
+          "filename": "asia-desktop.webp",
+          "width": 2048,
+          "height": 256,
+          "bytes": 222438,
+          "sha256": "4282b9a4cb2c59b56126f5c841c1312974bc09d4f3a6d1ac1deaf7474037a228"
+        }
+      }
+    },
+    "africa": {
+      "source": "atlas-europe-asia-africa.png",
+      "source_sha256": "2249aea9837a1d65888e094f9fadb9958a26b28752780fac19b40571d5255411",
+      "crop": [
+        0,
+        483,
+        2172,
+        724
+      ],
+      "source_aspect": 9.01245,
+      "variants": {
+        "compact": {
+          "filename": "africa-compact.webp",
+          "width": 1536,
+          "height": 256,
+          "bytes": 133954,
+          "sha256": "fba59b91cc91b805e5b374061c80941454a27bee6d08c86007c66ddb32c40586"
+        },
+        "desktop": {
+          "filename": "africa-desktop.webp",
+          "width": 2048,
+          "height": 256,
+          "bytes": 219102,
+          "sha256": "ab68325e085823b1192f0e803a2c284b123ee4472260a6b8eecb015955efc911"
+        }
+      }
+    },
+    "latin-america": {
+      "source": "atlas-americas-oceania.png",
+      "source_sha256": "b99b64ca019324c56ab113ebfcc8c4855b65c6b56d2f4508d65e2a7adae1bf88",
+      "crop": [
+        0,
+        0,
+        1774,
+        294
+      ],
+      "source_aspect": 6.03401,
+      "variants": {
+        "compact": {
+          "filename": "latin-america-compact.webp",
+          "width": 1536,
+          "height": 256,
+          "bytes": 132660,
+          "sha256": "e2763510bce782e3edc3affc26438ca247223686605efc08ba2925d49e747fc3"
+        },
+        "desktop": {
+          "filename": "latin-america-desktop.webp",
+          "width": 2048,
+          "height": 256,
+          "bytes": 217494,
+          "sha256": "d6c5decf56ee1e684b9ec4e107abc1258cf0f54906d67a26a0aee73f155a6c70"
+        }
+      }
+    },
+    "north-america": {
+      "source": "atlas-americas-oceania.png",
+      "source_sha256": "b99b64ca019324c56ab113ebfcc8c4855b65c6b56d2f4508d65e2a7adae1bf88",
+      "crop": [
+        0,
+        295,
+        1774,
+        589
+      ],
+      "source_aspect": 6.03401,
+      "variants": {
+        "compact": {
+          "filename": "north-america-compact.webp",
+          "width": 1536,
+          "height": 256,
+          "bytes": 124542,
+          "sha256": "8d959d7a2a6c6b5c17471601a660e72ca10c61b025f422a5dd514d4e8ea17635"
+        },
+        "desktop": {
+          "filename": "north-america-desktop.webp",
+          "width": 2048,
+          "height": 256,
+          "bytes": 198806,
+          "sha256": "1d42b08fd639a699251fc01f74fe8b5c03ef951a17a617263df38c27b24a6cef"
+        }
+      }
+    },
+    "oceania": {
+      "source": "atlas-americas-oceania.png",
+      "source_sha256": "b99b64ca019324c56ab113ebfcc8c4855b65c6b56d2f4508d65e2a7adae1bf88",
+      "crop": [
+        0,
+        591,
+        1774,
+        887
+      ],
+      "source_aspect": 5.99324,
+      "variants": {
+        "compact": {
+          "filename": "oceania-compact.webp",
+          "width": 1536,
+          "height": 256,
+          "bytes": 123050,
+          "sha256": "d5801e4eddaa64852be7de22c329ba096a51b14e137cf7d50b31cadbbd32fde5"
+        },
+        "desktop": {
+          "filename": "oceania-desktop.webp",
+          "width": 2048,
+          "height": 256,
+          "bytes": 198366,
+          "sha256": "a0842ad874cb539c8a0205600ae8a73aa51b5ab1a8f04408fc17e66f99499d86"
+        }
+      }
+    },
+    "welcome": {
+      "source": "atlas-welcome-finale.png",
+      "source_sha256": "b3e80624be630e7d53f52b9f3e33ee0e18af3a5df8ff51cd79bb79cbec7d56fa",
+      "crop": [
+        0,
+        0,
+        2172,
+        360
+      ],
+      "source_aspect": 6.03333,
+      "variants": {
+        "compact": {
+          "filename": "welcome-compact.webp",
+          "width": 1536,
+          "height": 256,
+          "bytes": 106572,
+          "sha256": "3f906e5616482552548740432af79e4fe80336421138f70aee3ef76ff195506c"
+        },
+        "desktop": {
+          "filename": "welcome-desktop.webp",
+          "width": 2048,
+          "height": 256,
+          "bytes": 168654,
+          "sha256": "906660eb5e97b3ce6be04aa3a19f0a9e466308c85ad1bd2b24f6e160ad54b97a"
+        }
+      }
+    },
+    "finale": {
+      "source": "atlas-welcome-finale.png",
+      "source_sha256": "b3e80624be630e7d53f52b9f3e33ee0e18af3a5df8ff51cd79bb79cbec7d56fa",
+      "crop": [
+        0,
+        362,
+        2172,
+        724
+      ],
+      "source_aspect": 6.0,
+      "variants": {
+        "compact": {
+          "filename": "finale-compact.webp",
+          "width": 1536,
+          "height": 256,
+          "bytes": 103546,
+          "sha256": "21e98c6ba2c43438bd4acbf92681837d70ce7efad7f96c9563a19f222d1cff6e"
+        },
+        "desktop": {
+          "filename": "finale-desktop.webp",
+          "width": 2048,
+          "height": 256,
+          "bytes": 165022,
+          "sha256": "882ccce27559933b12e1a7d49de55f3fadb6cadb91784171f2494db6413d4af6"
+        }
+      }
+    }
+  }
+}

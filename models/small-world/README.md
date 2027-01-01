@@ -38,7 +38,7 @@ The first-person view sits inside an actual 3D pastel boat; tap the left and
 right controls or drag the game canvas to look around. Escape or **Exit Ride**
 returns to the park at the accessible exit corridor `(-65.8, -132.65)`.
 Finishing takes 3 minutes 47 seconds (a condensed virtual adaptation). No
-account writes, points, pins, keys, fees or leaderboards are introduced.
+new points, pins, fees or leaderboards are introduced here; the existing verified first daily completion key is handled by the park game, never by the scenery. Aborted rides earn no key.
 
 The nine chapters are welcome aboard, Europe, Asia, Africa, Latin America,
 North America, Oceania, the all-white celebration finale and unload. Original
@@ -101,10 +101,13 @@ articulated foreground figures and animated rear chorus. Rooms have layered
 stage trim, colored overhead ornaments, procedural moving water reflections,
 regional costumes, illuminated decorations and original landmark-inspired sets.
 Exactly one room's mural texture is resident at a time, and the geometric set
-remains available without the artwork if it fails to load. No ride music,
-extracted theme-park assets or rewards are included.
+remains available without the artwork if it fails to load. No ride music or extracted theme-park assets are included. Reward logic is maintained separately by the park game.
 
 NullEngine regression: nine chapters, 227 seconds, compact peak 126,319 vertices
 / 103 meshes; desktop 265,201 / 143; complete disposal and replay. Browser
 fixture tests assert two or fewer active textures and less than 2.1 MiB of
 estimated texture residency. Physical iPhone Safari testing remains necessary.
+
+### Scenic hero overhaul
+
+See [HERO-RIDE.md](HERO-RIDE.md) for the new authored national scene models, refreshed theatrical surround, proportionate panorama source crops, character finish, profile budgets and regression instructions.
