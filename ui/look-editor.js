@@ -1,4 +1,4 @@
-import {thumb} from './character-profile.js?v=looks59';
+import {thumb} from './character-profile.js?v=magic-authentic1';
 import {clothing,owned,equip} from '../wardrobe.js?v=outfit-knight-0049';
 import {FACE_PRESET_LABELS} from '../models/guest/face-presets.js?v=1';
 

@@ -1,3 +1,4 @@
+import {fireworksMagicPin,fireworksMagicPinArt} from "./fireworks-magic.js?v=magic-authentic1";
 import {mickeyKnightPin,mickeyKnightPinArt} from './medieval-magic.js?v=outfit-knight-0049';
 import {hiddenMickeyPinsById,hiddenMickeyPinArt} from './hidden-mickey-2019.js?v=1';
 import {anniversaryPinsById,anniversaryPinArt} from "./anniversary.js?v=1";
@@ -9,7 +10,7 @@ import {hotelPin} from '../hotel-lobby/reception.js?v=1';
 import {caseysPin,caseysPinArt} from '../caseys/attendant.js?v=price50';
 import {storybookPin,storybookPinArt} from '../storybook/attendant.js?v=price50';
 import {fortunePin,fortuneArt} from '../emporium/fortune.js?v=economy1';
-import {dragonPin,dragonArt} from '../castle/dragon-visit.js?v=1';
+import {dragonPin} from '../castle/dragon-visit.js?v=1';
 import {buyablePinsById,buyablePinArt} from './buyable-collection.js?v=pin-retirement1';
 import {alphaTesterPin,alphaTesterArt} from './alpha-tester.js?v=1';
 import {mainStreetPin,mainStreetPinArt,OPEN_EDITION_PIN_PRICE} from './main-street.js?v=card2';
@@ -18,6 +19,7 @@ const safariPinURL=new URL("./jungle-cruise-pin.webp?v=1",import.meta.url).href;
 const caseysChallengePin=Object.freeze({id:"caseys-challenge-pin",name:"Casey’s Hot Dog Champion",subtitle:"Casey’s Corner · 15 completed challenge hot dogs",series:"Main Street Games",rarity:"Game Exclusive",tradeable:false,release:"Casey’s Hot Dog Challenge",source:"Player-supplied pin artwork",acquisition:{kind:"game",location:"Casey’s Corner",unlock:"Successfully complete 15 Hot Dog Challenges (five perfect bites before three misses in each challenge). Each challenge hot dog costs 50 Park Coins. No ordinary meals count."}});
 const caseysChallengeURL=new URL("./caseys-challenge.webp?v=1",import.meta.url).href;
 export const pinCatalog=Object.freeze({
+ [fireworksMagicPin.id]:fireworksMagicPin,
  [mickeyKnightPin.id]:mickeyKnightPin,
  ...anniversaryPinsById,
  ...hiddenMickeyPinsById,
@@ -37,7 +39,7 @@ export const pinCatalog=Object.freeze({
  [caseysPin.id]:caseysPin,
  [storybookPin.id]:storybookPin,
  [fortunePin.id]:{...fortunePin,acquisition:{kind:"visit",location:"The Emporium · Esmeralda",unlock:"Receive your first fortune from Esmeralda; also awards 50 Park Coins."}},
- [dragonPin.id]:{...dragonPin,acquisition:{kind:"visit",location:"Sleeping Beauty Castle · Dragon grotto",unlock:"Visit the dragon grotto. The first visit awards 100 Park Coins and this pin. Later visits every 12 hours award 50 Park Coins and a 10% chance of the pin if you do not already own it."}},
+ [dragonPin.id]:{...dragonPin,source:"Original VMK artwork · Maleficent the Dragon",artwork:"./vmk-archive/maleficent-the-dragon.jpg",acquisition:{kind:"visit",location:"Sleeping Beauty Castle · Dragon grotto",unlock:"Visit the dragon grotto. The first visit awards 100 Park Coins and this pin. Later visits every 12 hours award 50 Park Coins and a 10% chance of the pin if you do not already own it."}},
  "castle-pin":{id:"castle-pin",name:"Sleeping Beauty Castle",subtitle:"Disneyland Paris · Park Icon",series:"Park Icons",rarity:"Open Edition",glyph:"🏰",shape:"shield",colors:["#f8dc91","#b67b35","#3e6a9d"],tradeable:true,release:"Core Collection"},
  "cafe-pin":{id:"cafe-pin",name:"Café Belle",subtitle:"Main Street · Dining",series:"Main Street Memories",rarity:"Open Edition",glyph:"☕",shape:"round",colors:["#f4d28b","#a95b43","#f8e8c7"],tradeable:true,release:"Core Collection"},
  "arcade-pin":{id:"arcade-pin",name:"Discovery Arcade",subtitle:"Main Street · Attraction",series:"Main Street Memories",rarity:"Limited Release",glyph:"🎠",shape:"star",colors:["#f8d77d","#9a4f63","#4d6598"],tradeable:true,release:"Launch Celebration"},
@@ -51,12 +53,13 @@ export const pinCatalog=Object.freeze({
 export function pinById(id){return Object.hasOwn(pinCatalog,id)?pinCatalog[id]:null;}
 let artSequence=0;
 export function pinArtwork(pin,size=""){
+ if(pin.id===fireworksMagicPin.id)return fireworksMagicPinArt(size);
  if(pin.id===mickeyKnightPin.id)return mickeyKnightPinArt(size);
  if(Object.hasOwn(hiddenMickeyPinsById,pin.id))return hiddenMickeyPinArt(pin,size);
  if(Object.hasOwn(anniversaryPinsById,pin.id))return anniversaryPinArt(pin,size);
  if(Object.hasOwn(buyablePinsById,pin.id))return buyablePinArt(pin,size);
  if(pin.id===alphaTesterPin.id)return alphaTesterArt(size);
- if(pin.id===dragonPin.id){const uid="dragon-card-"+(++artSequence);return '<div class="pin-art '+(size==="small"?"small":"")+'"><svg viewBox="0 0 100 100" role="img" aria-label="Dragon\'s Lair collectible enamel pin"><rect x="2" y="2" width="96" height="96" rx="8" fill="#173226" stroke="#e7c56a" stroke-width="3"/>'+dragonArt+'</svg></div>';}
+ if(pin.id===dragonPin.id)return buyablePinArt(pinCatalog[dragonPin.id],size);
  if(pin.id===mainStreetPin.id)return mainStreetPinArt(size);
  if(pin.id===safariPin.id){const uid="safari-card-"+(++artSequence);return '<div class="pin-art '+(size==="small"?"small":"")+'"><svg viewBox="0 0 100 100" role="img" aria-label="Jungle Cruise collectible enamel pin"><defs><radialGradient id="'+uid+'"><stop stop-color="#dcf9e8"/><stop offset=".30" stop-color="#70c5dd"/><stop offset=".63" stop-color="#367cb6"/><stop offset="1" stop-color="#193662"/></radialGradient></defs><rect x="2" y="2" width="96" height="96" rx="7" fill="url(#'+uid+')" stroke="#eed079" stroke-width="3"/><path d="M50 6L55 36L81 19L64 44L96 50L65 55L82 81L55 65L50 95L45 65L18 81L35 55L5 50L36 44L19 19L45 36Z" fill="#e7ffff" opacity=".24"/><image href="'+safariPinURL+'" x="9" y="9" width="82" height="82" preserveAspectRatio="xMidYMid meet"/></svg></div>';}
  if(pin.id===caseysChallengePin.id){const uid="caseys-challenge-card-"+(++artSequence);return '<div class="pin-art '+(size==="small"?"small":"")+'"><svg viewBox="0 0 100 100" role="img" aria-label="Casey’s Hot Dog Champion collectible enamel pin"><defs><radialGradient id="'+uid+'"><stop stop-color="#dcf9e8"/><stop offset=".30" stop-color="#70c5dd"/><stop offset=".63" stop-color="#367cb6"/><stop offset="1" stop-color="#193662"/></radialGradient></defs><rect x="2" y="2" width="96" height="96" rx="7" fill="url(#'+uid+')" stroke="#eed079" stroke-width="3"/><path d="M50 6L55 36L81 19L64 44L96 50L65 55L82 81L55 65L50 95L45 65L18 81L35 55L5 50L36 44L19 19L45 36Z" fill="#e7ffff" opacity=".24"/><image href="'+caseysChallengeURL+'" x="8" y="8" width="84" height="84" preserveAspectRatio="xMidYMid meet"/></svg></div>';}

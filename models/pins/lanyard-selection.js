@@ -1,6 +1,6 @@
 // Separate visual favourites and explicit trade offers. The full owned
 // collection stays in the private Pinbook; old displayedPins are not offers.
-import {pinById} from './catalogue.js?v=outfit-knight-0049';
+import {pinById} from './catalogue.js?v=magic-authentic1';
 import {isRetiredPin} from './buyable-collection.js?v=pin-retirement1';
 export const LANYARD_LIMITS=Object.freeze({favorites:5,offers:15});
 export const wearablePin=id=>typeof id==='string'&&!!pinById(id)&&!isRetiredPin(id);

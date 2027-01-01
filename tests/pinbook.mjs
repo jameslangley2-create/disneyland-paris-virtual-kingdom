@@ -8,7 +8,7 @@ const owned=known.filter((_,i)=>i%2===0),duplicates=[...owned,owned[0],'bogus-id
 assert.equal(m.total,ids.length);assert.equal(m.collected,owned.length);assert.equal(m.groups.reduce((n,c)=>n+c.total,0),ids.length);assert.equal(m.groups.reduce((n,c)=>n+c.owned,0),owned.length);
 assert.equal([...m.globalSeries.values()].reduce((n,v)=>n+v.total,0),ids.length);assert.equal([...m.globalSeries.values()].reduce((n,v)=>n+v.owned,0),owned.length);
 const allCategorized=[];
-assert.equal(m.groups.find(c=>c.id==='magic')?.total,7);assert(m.groups.find(c=>c.id==='magic').pins.every(e=>e.series==='2019 Hidden Mickey · Disney Short Films'));
+const magic=m.groups.find(c=>c.id==='magic');assert.equal(magic?.total,9);assert.equal(magic.pins.filter(e=>e.series==='2019 Hidden Mickey · Disney Short Films').length,7);assert.equal(magic.pins.filter(e=>e.series==='Kingdom Magic'&&e.id==='fireworks-magic-pin'&&e.availability==='reward').length,1);
 for(const category of PINBOOK_CATEGORIES.filter(c=>m.groups.some(g=>g.id===c.id))){
  const a=pinbookModel(entries,owned,{category:category.id});assert(a.current.total>0,category.id);
  allCategorized.push(...a.current.pins.map(e=>e.id));

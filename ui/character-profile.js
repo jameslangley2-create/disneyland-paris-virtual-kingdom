@@ -1,4 +1,4 @@
-import {makeTradeOfferBoard} from "./lanyard-editor.js?v=1";
+import {makeTradeOfferBoard} from "./lanyard-editor.js?v=magic-authentic1";
 // Game-facing profile presentation: state stays in game.js, and all actions delegate.
 import { clothing } from "../wardrobe.js?v=outfit-knight-0049";
 import {PIRATE_HAT_ART} from "../models/guest/pirate-treasure-hat-art.js?v=1";

@@ -1,6 +1,7 @@
+import {applyFireworksMagicPose} from "../models/magic/fireworks-magic.js?v=magic1";
 // Only cosmetic, allowlisted fields leave the authenticated profile.
 // No private identifiers, external assets, mesh URLs, or account data enter a rig.
-import {createExplorer} from "../avatar.js?v=lanyard-utility1";
+import {createExplorer} from "../avatar.js?v=magic-authentic1";
 import {clothing} from "../wardrobe.js?v=outfit-knight-0049";
 import {FACE_PRESET_IDS,normalizeFacePreset} from "../models/guest/face-presets.js?v=1";
 const options={
@@ -72,5 +73,5 @@ export function createPeerAvatar(scene,appearance,onPick,{studio=null,highDetail
  }
  function dispose(){if(disposed)return;disposed=true;clear();root.dispose(false,false);}
  function setFavoritePins(ids){favoritePins=Array.isArray(ids)?ids.slice(0,5):[];parts?.setLanyardPins?.(favoritePins);}
- return {root,applyLook,step,dispose,highDetail,setFavoritePins};
+ return {root,applyLook,step,magicPose:(elapsed,reduced)=>{if(!disposed&&parts)applyFireworksMagicPose(parts,elapsed,reduced);},dispose,highDetail,setFavoritePins};
 }
