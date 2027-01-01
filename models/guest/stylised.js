@@ -59,14 +59,18 @@ function finishPlayerClothing(p,a){
     p.fabricTones=true;
     for(const mesh of p.meshes){
       const body=mesh.name==="avatar-tailored-jacket",sleeve=mesh.name==="avatar-upper-arm";
-      if(!body&&!sleeve)continue;
+      const hand=/^avatar-(palm|thenar|thumb|finger|knuckle|nail)$/.test(mesh.name);
+      if(!body&&!sleeve&&!hand)continue;
       const v=mesh.getVerticesData(B.VertexBuffer.PositionKind),colours=new Float32Array(v.length/3*4);
       for(let i=0;i<v.length;i+=3){
         const x=v[i],y=v[i+1],z=v[i+2],u=Math.abs(x);
-        const fold=body? .014*Math.sin(y*53+x*17)*g(x,y-1.46,.32,.17):.022*Math.sin(54*y+13*z)*g(x,y+.53,.19,.19);
-        const shade=body?1-.068*g(u-.39,y-1.94,.12,.23)-.047*g(u-.28,y-1.38,.12,.13)-.022*g(u-.23,y-2.23,.17,.11)+fold
-          :1-.046*g(x,y+.39,.19,.18)-.028*g(x,y+.79,.17,.11)+fold;
-        const j=i/3*4;colours[j]=shade;colours[j+1]=shade*.997;colours[j+2]=shade*.992;colours[j+3]=1;
+        // Art-directed broad cloth compression & gathered seams; use
+        // skin pigment only on welded hand pieces. No extra draw calls.
+        const fold=body?.018*Math.sin(y*43+x*15)*g(x,y-1.46,.32,.17):.021*Math.sin(49*y+13*z)*g(x,y+.53,.19,.19);
+        const shade=hand?1-.035*g(z,y+.10,.055,.040)-.018*g(x,y+.01,.042,.022)+.012*g(x,y+.069,.045,.042)
+          :body?1-.079*g(u-.39,y-1.94,.12,.23)-.055*g(u-.28,y-1.38,.12,.13)-.037*g(u-.23,y-2.23,.17,.11)-.024*g(u-.30,y-1.72,.068,.125)+fold
+          :1-.059*g(x,y+.39,.19,.18)-.034*g(x,y+.79,.17,.11)-.017*g(z,y+.55,.105,.064)+fold;
+        const j=i/3*4;colours[j]=shade;colours[j+1]=shade*(hand?.984:.997);colours[j+2]=shade*(hand?.979:.992);colours[j+3]=1;
       }
       mesh.setVerticesData(B.VertexBuffer.ColorKind,colours);
     }
@@ -88,20 +92,20 @@ export function fitBody(p,a){
   // A relaxed, human-looking silhouette: modestly closer shoulder seams,
   // slimmer sleeve/trouser volume and less wide square mannequin hips.
   // Never change bone lengths, seat solver or ankle contact in Y/Z.
-  const width=Math.max(hips*.994,chest*(female?.949:1))*(real?.945:1);
+  const width=Math.max(hips*.994,chest*(female?.949:1))*(real?.951:1);
   p.torsoRig.scaling.set(width,1,(.97+(chest-1)*.64)*(real?.965:1));
   p.hips.scaling.set(hips*(female?1.036:.971)*(real?.948:1),1,(female?1.046:.97)*(real?.976:1));
   p.hips.position.y=.019;
-  p.neck.scaling.set((female?(real?.678:.693):(real?.735:.767))/width,female?1.048:1.026,female?(real?.688:.706):(real?.753:.790));
+  p.neck.scaling.set((female?(real?.695:.693):(real?.756:.767))/width,female?1.048:1.026,female?(real?.688:.706):(real?.753:.790));
   p.neck.position.y=-.028;
   p.head.scaling.set(female?(real?.641:.652):(real?.652:.667),
     female?(real?.633:.626):(real?.641:.630),real?.626:.642);
   // Slightly more mature cartoon head-to-body proportion; all existing
   // hats, eyes, hair and earrings remain in the same common head rig.
-  p.head.scaling.scaleInPlace(.955);
+  p.head.scaling.scaleInPlace(real?.965:.955);
   p.armPivots.forEach((arm,i)=>{
-    arm.position.set((i?1:-1)*(female?(real?.339:.344):(real?.375:.386))*width,2.123,0);
-    arm.scaling.set(limb*(female?.854:1)*(real?.918:1),1,limb*(female?.898:1)*(real?.941:1));
+    arm.position.set((i?1:-1)*(female?(real?.337:.344):(real?.372:.386))*width,2.123,0);
+    arm.scaling.set(limb*(female?.854:1)*(real?.902:1),1,limb*(female?.898:1)*(real?.930:1));
   });
   p.legPivots.forEach((leg,i)=>{
     leg.position.x=(i?1:-1)*(real?.145:.151)*hips*(female?1.025:1);
@@ -122,6 +126,8 @@ export function fitBody(p,a){
   p.root.metadata={stylised:true,detailPass:real?5:4};
   finishPlayerClothing(p,a);
   const outdoors=p.root.getScene().imageProcessingConfiguration.toneMappingEnabled;
+  const nailTone=skinSurface(BABYLON,BABYLON.Color3.FromHexString(a.skin),outdoors,true);
+  p.materials.nails.diffuseColor=nailTone.diffuse.scale(1.055);p.materials.nails.emissiveColor=nailTone.emissive;
   p.fill.intensity=outdoors?(real?.65:.82):(real?.39:.31);
   if(!outdoors)p.fill.direction.set(.06,.13,1);
   if(outdoors){
@@ -390,7 +396,7 @@ function skinTexture(B,scene,freckles,compact=false){
     skinPixels.set(key,pixels);
   }
   const t=B.RawTexture.CreateRGBATexture(skinPixels.get(key),n,n,scene,true,false,B.Texture.TRILINEAR_SAMPLINGMODE);
-  t.name="guest-skin-"+key;t.wrapU=t.wrapV=B.Texture.CLAMP_ADDRESSMODE;return t;
+  t.name="guest-skin-"+(freckles?"freckles":"plain");t.wrapU=t.wrapV=B.Texture.CLAMP_ADDRESSMODE;return t;
 }
 
 // Very fine original pore normal texture, neutral to all skin shades.

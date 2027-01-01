@@ -717,18 +717,21 @@ export function createExplorer(scene, player, appearance, simple = false, studio
     // Thumb leads the hand, with the palm facing in toward the thigh.
     const wrist=node("wrist",e,side*.035,-.41,.014);
     wrists.push(wrist);
-    loft("palm",[[-.162,.022,.054,0,0],[-.144,.039,.082,0,0],[-.101,.048,.086,0,.003],[-.068,.046,.076,0,.002],[-.022,.044,.059,0,0],[.018,.05,.056,0,0]],skin,wrist,null,24,18);
-    ball("thenar",-side*.023,-.079,.044,.069,.115,.089,skin,wrist,12);
+    loft("palm",studio?[[-.162,.026,.057,0,0],[-.144,.042,.082,0,0],[-.104,.049,.084,0,.003],[-.068,.046,.073,0,.002],[-.022,.043,.059,0,0],[.018,.05,.056,0,0]]:[[-.162,.022,.054,0,0],[-.144,.039,.082,0,0],[-.101,.048,.086,0,.003],[-.068,.046,.076,0,.002],[-.022,.044,.059,0,0],[.018,.05,.056,0,0]],skin,wrist,studio?(x,y,z,angle)=>{
+      const fullness=.0035*Math.sin(angle*2)*Math.exp(-(((y+.089)/.054)**2));
+      return[x+Math.cos(angle)*fullness,y,z+Math.sin(angle)*fullness];
+    }:null,24,18);
+    ball("thenar",-side*.022,-.080,.042,.064,.112,.084,skin,wrist,12);
     sweep("thumb",[[-side*.014,-.047,.046,.027],[-side*.038,-.076,.082,.031],[-side*.049,-.106,.101,.024],[-side*.056,-.138,.105,.022],[-side*.063,-.152,.098,.016],[-side*.065,-.16,.096,.003]],skin,wrist,12);
     const grip=node("grip",wrist,0,-.136,0);
     grips.push(grip);
     for(let f=0;f<4;f++){
-      const z=.06-f*.04,r=.021-f*.001,length=[.135,.147,.138,.108][f];
+      const z=.060-f*.04,r=.0215-f*.0011,length=[.135,.147,.138,.108][f];
       const bend=.041+f*.012;
       const finger=(u,c,w)=>[-side*bend*c,-length*u,z+(1.6-f)*.004*u,r*w];
-      sweep("finger",[finger(-.19,0,.91),finger(.09,0,1.03),finger(.34,.09,.96),
-        finger(.46,.17,1),finger(.68,.46,.85),finger(.76,.58,.88),finger(.95,.93,.77),finger(1,1,.17)],skin,grip,12);
-      ball("knuckle",side*.026,-.129,z,.036,.047,2*r,skin,wrist,10);
+      sweep("finger",[finger(-.19,0,.94),finger(.09,0,1.01),finger(.34,.09,.91),
+        finger(.46,.17,.98),finger(.68,.46,.80),finger(.76,.58,.85),finger(.95,.93,.70),finger(1,1,.17)],skin,grip,12);
+      ball("knuckle",side*.024,-.130,z,.032,.042,1.89*r,skin,wrist,10);
       const nail=ball("nail",side*(r*.69-bend*.79),-.866*length,z,.008,.031,.024,nails,grip,10);
       nail.rotation.z=-side*Math.atan2(1.52*bend,length);
     }
