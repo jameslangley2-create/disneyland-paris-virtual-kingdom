@@ -22,7 +22,7 @@ async function show({gender='male',kind='full',angle=Math.PI/2+.10,pose='idle',b
  if(pose==='wave'){a.wave();for(let i=0;i<14;i++)a.updatePose(.035,0,false,false);}
  const product=['hat','robe','trousers'].includes(kind);scene.clearColor=product?new B.Color4(0,0,0,0):new B.Color4(.080,.114,.183,1);
  if(kind==='hat')for(const m of a.meshes)if(m.metadata?.fantasyStyle!=='hat:fantasy pointed hat')hide(m);
- if(kind==='robe')for(const m of a.meshes)if(under(m,a.head))hide(m);
+ if(kind==='robe')for(const m of a.meshes)if(under(m,a.head)||under(m,a.neck)||m===a.neck||m.name==="avatar-neck")hide(m);
  if(kind==='trousers')for(const m of a.meshes)if(!(m===a.hips||m.name==='avatar-thigh'||m.name==='avatar-trouser-crease'))hide(m);
  let min=new V(Infinity,Infinity,Infinity),max=new V(-Infinity,-Infinity,-Infinity),n=0,tris=0;
  for(const m of a.meshes.filter(m=>m.isEnabled()&&m.getTotalVertices())){m.computeWorldMatrix(true);const b=m.getBoundingInfo().boundingBox;min=B.Vector3.Minimize(min,b.minimumWorld);max=B.Vector3.Maximize(max,b.maximumWorld);n++;tris+=m.getTotalIndices()/3;}

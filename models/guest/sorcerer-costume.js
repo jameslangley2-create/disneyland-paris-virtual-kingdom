@@ -10,20 +10,21 @@ function fineCord(surface,simple,name,points,r,material,parent,radial=7){
   return p.map((x,j)=>x+r*(e[j]*Math.cos(angle)+f[j]*Math.sin(angle)));},material,parent,true,true);
 }
 export const SORCERER_HAT_PRICE=500;
-export const hatProfile=[[.313,.411,.388,0,-.010],[.370,.435,.409,0,-.010],[.420,.424,.400,.001,-.013],[.520,.373,.351,-.007,-.016],[.650,.310,.288,-.031,-.020],[.790,.248,.224,-.068,-.026],[.925,.181,.158,-.106,-.037],[1.045,.128,.112,-.149,-.046],[1.145,.082,.075,-.193,-.056],[1.225,.045,.045,-.227,-.058],[1.268,.026,.028,-.251,-.057],[1.282,.002,.002,-.265,-.055]];
+const liftHat=y=>y<=.37?y:.37+(y-.37)*1.18;
+export const hatProfile=[[.313,.411,.388,0,-.010],[.370,.435,.409,0,-.010],[.420,.424,.400,.001,-.013],[.520,.373,.351,.007,-.016],[.650,.310,.288,.031,-.020],[.790,.248,.224,.068,-.026],[.925,.181,.158,.106,-.037],[1.045,.128,.112,.149,-.046],[1.145,.082,.075,.193,-.056],[1.225,.045,.045,.227,-.058],[1.260,.027,.028,.247,-.057],[1.277,.023,.024,.252,-.055],[1.291,.007,.009,.254,-.054],[1.293,.002,.002,.254,-.054]].map(([y,...v])=>[liftHat(y),...v]);
 function section(y){let i=0;while(i<hatProfile.length-2&&y>hatProfile[i+1][0])i++;const a=hatProfile[i],b=hatProfile[i+1],t=clamp((y-a[0])/(b[0]-a[0]),0,1);return a.slice(1).map((x,j)=>lerp(x,b[j+1],t));}
 function foldAt(a,y){return 1+.015*Math.cos(a*4+y*16)+.018*Math.cos(a*7-y*10)+.019*Math.sin(a*3+y*21)*Math.exp(-(((y-.50)/.22)**2));}
 export function makeSorcererHat({simple,skinHead,surface,loft,ball,polygon,starPoints,mat,weave}){
  const cord=(...args)=>fineCord(surface,simple,...args);
- const velvet=weave('wizard-royal-velvet','#104cc4','#2363db','velvet'),brim=weave('wizard-padded-velvet','#124ac0','#3979ef','velvet'),seamBlue=mat('wizard-velvet-seam','#133d9a',.10,36),
-  silver=weave('wizard-silver-embroidery','#d5d8e4','#f0f2fa','stripe'),silverRim=mat('wizard-silver-thread','#eef1fa',.22,62),ears=weave('wizard-black-plush','#10131c','#252b35','velvet');
- velvet.specularColor.set(.21,.31,.60);velvet.specularPower=34;velvet.emissiveColor.set(.019,.037,.115);
- brim.specularColor.set(.23,.34,.64);brim.specularPower=30;brim.emissiveColor.set(.021,.037,.115);
- ears.specularColor.set(.12,.13,.16);ears.specularPower=26;
+ const velvet=weave('wizard-royal-velvet','#104cc4','#2363db','plush'),brim=weave('wizard-padded-velvet','#124ac0','#3979ef','plush'),seamBlue=mat('wizard-velvet-seam','#133d9a',.10,36),
+  silver=weave('wizard-silver-embroidery','#d5d8e4','#f0f2fa','stripe'),silverRim=mat('wizard-silver-thread','#eef1fa',.22,62),ears=weave('wizard-black-plush','#10131c','#252b35','plush');
+ velvet.specularColor.set(.13,.22,.44);velvet.specularPower=26;velvet.emissiveColor.set(.019,.037,.115);
+ brim.specularColor.set(.15,.24,.44);brim.specularPower=24;brim.emissiveColor.set(.021,.037,.115);
+ ears.specularColor.set(.035,.04,.053);ears.specularPower=18;
  // Smooth but slightly crumpled cone, padded brim is a full rounded toroidal
  // volume with inward underside and subtle seam, rather than a flat disc.
  loft('sorcerer-plush-crown',hatProfile,velvet,skinHead,(x,y,z,a,rx,rz)=>{const [, ,cx,cz]=section(y),f=foldAt(a,y);return[cx+(x-cx)*f,y,cz+(z-cz)*f];},48,40);
- const brimPoint=(u,v)=>{const a=v*TAU,b=u*TAU,r=.473+.111*Math.cos(b),shape=1+.025*Math.sin(a*3)+.018*Math.cos(a*2);return[r*Math.sin(a)*shape,.303+.076*Math.sin(b)+.012*Math.cos(a),r*.91*Math.cos(a)*shape-.011];};
+ const brimPoint=(u,v)=>{const a=v*TAU,b=u*TAU,r=.473+.111*Math.cos(b),shape=1+.025*Math.sin(a*3)+.018*Math.cos(a*2);return[r*Math.sin(a)*shape,.310+.096*Math.sin(b)+.012*Math.cos(a),r*.91*Math.cos(a)*shape-.011];};
  surface('sorcerer-padded-brim',simple?14:24,simple?36:64,brimPoint,brim,skinHead,true,true);
  cord('sorcerer-brim-seam',Array.from({length:simple?37:65},(_,i)=>brimPoint(.86,i/(simple?36:64))),.004,seamBlue,skinHead,5);
  // Rounded plush discs have a slight outward splay and attach to the crown,
@@ -33,17 +34,17 @@ export function makeSorcererHat({simple,skinHead,surface,loft,ball,polygon,starP
  const ring=(name,outline)=>cord(name,[...outline,outline[0]].map(([x,y])=>[x,y,front(x,y,.014)]),.0055,silverRim,skinHead,5);
  // Original reference arrangement: one large crescent open toward upper
  // right, three individually embroidered five-point stars on velvet.
- for(const [x,y,r] of [[-.133,.988,.059],[.095,.686,.080],[-.188,.488,.063]]){
+ for(const [x,y,r] of [[.133,liftHat(.988),.059],[-.095,liftHat(.686),.080],[.232,liftHat(.465),.060]]){
   const shape=starPoints(x,y,r);polygon('sorcerer-embroidered-star',silver,shape,skinHead,(x,y)=>front(x,y));ring('sorcerer-star-thread',shape);
  }
- const center=[-.013,.587],R=.155,r=.137,offset=.076,phi=.62,delta=Math.acos((R*R+offset*offset-r*r)/(2*R*offset)),a0=phi+delta,a1=phi+TAU-delta;
+ const center=[.013,liftHat(.587)],R=.165,r=.145,offset=.076,phi=Math.PI-.62,delta=Math.acos((R*R+offset*offset-r*r)/(2*R*offset)),a0=phi+delta,a1=phi+TAU-delta;
  const moon=(u,v,extra=.011)=>{const a=lerp(a0,a1,v),c=Math.cos(a-phi),d=offset*c+Math.sqrt(Math.max(0,r*r-offset*offset*(1-c*c))),rr=lerp(d,R,u),x=center[0]+rr*Math.cos(a),y=center[1]+rr*Math.sin(a);return[x,y,front(x,y,extra)];};
  surface('sorcerer-embroidered-crescent',simple?4:6,simple?34:52,(u,v)=>moon(u,v),silver,skinHead,false,true);
  for(const side of [0,1])cord('sorcerer-crescent-thread',Array.from({length:simple?35:53},(_,i)=>moon(side,i/(simple?34:52),.016)),.0055,silverRim,skinHead,5);
 }
 export function makeSorcererRobe({simple,host,legs,armPivots,elbowPivots,meshes,loft,surface,ball,node,frontAt,mat,weave}){
  const cord=(...args)=>fineCord(surface,simple,...args);
- const red=weave('wizard-red-velvet','#ad1123','#e12b31','velvet'),rim=mat('wizard-red-fold','#840e1e',.12,42),gold=mat('wizard-golden-rope','#dca73b',.21,54),lightGold=mat('wizard-rope-highlight','#f4ca64',.25,60),glove=mat('wizard-ivory-glove','#fff7e7',.06,32),shoe=weave('wizard-gold-shoe','#df9a21','#f4c24e','velvet'),shoeSole=mat('wizard-gold-sole','#a36b17',.04,32);
+ const red=weave('wizard-red-velvet','#ad1123','#e12b31','plush'),rim=mat('wizard-red-fold','#840e1e',.12,42),gold=mat('wizard-golden-rope','#dca73b',.21,54),lightGold=mat('wizard-rope-highlight','#f4ca64',.25,60),glove=mat('wizard-ivory-glove','#fff7e7',.06,32),shoe=weave('wizard-gold-shoe','#df9a21','#f4c24e','plush'),shoeSole=mat('wizard-gold-sole','#a36b17',.04,32);
  red.specularColor.set(.17,.07,.07);red.specularPower=31;red.emissiveColor.set(.060,.004,.006);
  // Soft low neckline with crossed lapel edges. The base shirt is already
  // rigged to upper body; the embellishments move with that same rig.
@@ -82,8 +83,8 @@ export function makeSorcererRobe({simple,host,legs,armPivots,elbowPivots,meshes,
  const footHosts=[...new Set(meshes.filter(x=>x.name==='avatar-shoe-sole').map(x=>x.parent))];
  for(const foot of footHosts){
   loft('sorcerer-rounded-gold-sole',[[-.744,.005,.005,0,.100],[-.738,.154,.247,0,.108],[-.719,.171,.275,0,.114],[-.698,.170,.272,0,.114],[-.687,.162,.261,0,.113]],shoeSole,foot,null,32,10);
-  loft('sorcerer-rounded-gold-shoe',[[-.709,.161,.260,0,.114],[-.67,.168,.269,0,.113],[-.625,.162,.257,0,.111],[-.584,.139,.219,0,.085],[-.541,.120,.151,0,.025],[-.495,.112,.115,0,-.004],[-.474,.102,.105,0,-.007],[-.467,.099,.101,0,-.007]],shoe,foot,(x,y,z,a)=>[x,y+.004*Math.sin(a*5),z],34,20);
-  loft('sorcerer-soft-shoe-collar',[[-.483,.113,.113,0,-.004],[-.472,.118,.117,0,-.004],[-.459,.113,.112,0,-.004]],shoeSole,foot,null,28,5);
+  loft('sorcerer-rounded-gold-shoe',[[-.709,.161,.260,0,.114],[-.67,.168,.269,0,.113],[-.625,.162,.257,0,.111],[-.584,.139,.219,0,.085],[-.541,.120,.151,0,.025],[-.525,.112,.115,0,-.004],[-.506,.102,.105,0,-.007],[-.499,.099,.101,0,-.007]],shoe,foot,(x,y,z,a)=>[x,y+.004*Math.sin(a*5),z],34,20);
+  loft('sorcerer-soft-shoe-collar',[[-.515,.113,.113,0,-.004],[-.504,.118,.117,0,-.004],[-.491,.113,.112,0,-.004]],shoeSole,foot,null,28,5);
  }
  return{rig,glove,footHosts};
 }

@@ -37,13 +37,13 @@ export function createFantasyCollection(api){
  }
  function weave(name,base,accent,pattern="velvet"){
   if(palette.has(name))return palette.get(name);
-  const q=mat(name,"#ffffff",pattern==="velvet"?.025:.045),N=simple?96:128,H=N,C=hex(base),A=hex(accent),pixels=new Uint8Array(N*H*4);
+  const q=mat(name,"#ffffff",["velvet","plush"].includes(pattern)?.025:.045),N=simple?96:128,H=N,C=hex(base),A=hex(accent),pixels=new Uint8Array(N*H*4);
   for(let j=0;j<H;j++)for(let i=0;i<N;i++){
    const u=i/N,v=j/H,a=TAU*u,b=TAU*v;
    const diamond=Math.max(0,Math.cos(a*8+b*8)-.94)+Math.max(0,Math.cos(a*8-b*8)-.94);
    const stripe=Math.max(0,Math.cos(a*12)-.955);
    const floral=Math.max(0,Math.cos(a*5+b*4)*Math.cos(a*5-b*4)-.74);
-   const factor=pattern==="quilt"?Math.min(.9,diamond*7):pattern==="stripe"?Math.min(.62,stripe*14):pattern==="brocade"?Math.min(.58,floral*2.5+diamond*3.1):Math.min(.26,diamond*2.6);
+   const factor=pattern==="plush"?.10+.055*Math.sin(i*2.71+j*3.13)+.034*Math.cos(i*1.43-j*2.22):pattern==="quilt"?Math.min(.9,diamond*7):pattern==="stripe"?Math.min(.62,stripe*14):pattern==="brocade"?Math.min(.58,floral*2.5+diamond*3.1):Math.min(.26,diamond*2.6);
    const c=B.Color3.Lerp(C,A,factor),grain=.975+.021*Math.sin(i*1.57)*Math.cos(j*1.57)+.009*Math.sin(i*3.31+j*5.21);
    pixels.set([Math.round(c.r*255*grain),Math.round(c.g*255*grain),Math.round(c.b*255*grain),255],(j*N+i)*4);
   }
@@ -53,7 +53,7 @@ export function createFantasyCollection(api){
  const gold=()=>mat("gilded-braid","#d8ad56",.27,65),amber=()=>mat("antique-brass","#aa7539",.19,58),
   pearl=()=>mat("pearl","#f4e4c5",.11,60),cream=()=>weave("linen","#eddfbf","#d2b98f","stripe"),ink=()=>mat("ink","#293243"),
   royal=()=>weave("royal-velvet","#294d72","#456d90","velvet"),royalEdge=()=>mat("royal-edge","#1e345a"),
-  sorcerer=()=>weave("wizard-red-velvet","#ad1123","#e12b31","velvet"),sorcererEdge=()=>mat("wizard-red-fold","#840e1e",.12,42),
+  sorcerer=()=>weave("wizard-red-velvet","#ad1123","#e12b31","plush"),sorcererEdge=()=>mat("wizard-red-fold","#840e1e",.12,42),
   knight=()=>weave("ruby-tabard","#8e293e","#bc5a69","brocade"),knightEdge=()=>mat("ruby-edge","#642536"),
   quilt=()=>weave("quilted-mail","#a2a7ad","#d1c9b6","quilt"),leather=()=>mat("leather","#533a31",.10),
   forest=()=>weave("tailor-fabric","#426747","#73946a","brocade"),forestEdge=()=>mat("forest-edge","#2d493b"),
@@ -244,7 +244,7 @@ export function createFantasyCollection(api){
  const skirtColor=()=>weave("lavender-lustre","#b49ac5","#d7b5d7","brocade");
  function bottom(style){
   const fabric=style==="fantasy ivory trousers"?weave("ivory-trouser","#e8dbc0","#d5bb84","stripe"):
-    style==="fantasy indigo trousers"?weave("wizard-black-underlayer","#161a24","#2b303a","velvet"):
+    style==="fantasy indigo trousers"?weave("wizard-black-underlayer","#161a24","#2b303a","plush"):
     style==="fantasy charcoal trousers"?weave("charcoal-trouser","#454551","#717584","quilt"):
     style==="fantasy russet trousers"?weave("russet-trouser","#885945","#c38368","stripe"):mat("rose-stockings","#594661");
   setM(hips,style==="fantasy lavender skirt"?skirtColor():fabric);

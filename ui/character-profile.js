@@ -23,6 +23,7 @@ function icon(name,cls="vkcp-icon"){
  const e=document.createElementNS(NS,"svg");e.setAttribute("viewBox","0 0 100 100");e.setAttribute("class",cls);e.setAttribute("aria-hidden","true");e.setAttribute("fill","currentColor");e.setAttribute("stroke","currentColor");e.innerHTML=PATHS[name]||"";return e;
 }
 function slotName(avatar,slot){
+ if(slot==="shoes"&&avatar.outfitStyle==="fantasy sorcerer tunic")return "Golden costume shoes (robe)";
  const key=avatar[slot];
  if(!key||key==="none")return "Not equipped";
  const known=Object.values(clothing).find(c=>c[0]===slot&&c[1]===key);
@@ -33,7 +34,7 @@ function thumb(slot,a,empty){
  const wardrobeSlot={head:"hat",top:"outfitStyle",bottom:"bottoms",shoes:"shoes"}[slot];
  const specific=wardrobeSlot&&Object.entries(clothing).find(([_,c])=>c[0]===wardrobeSlot&&c[1]===a[wardrobeSlot])?.[0];
  if(specific&&(specific.startsWith("motors-")||specific.startsWith("sir-mickeys-")||specific==="sorcerer-fleece")){
-  const img=document.createElement("img");img.className="vkcp-thumb";img.src=specific==="sorcerer-fleece"?"models/guest/sorcerer-fleece/merch-front.webp":specific.startsWith("sir-mickeys-")?"models/guest/sir-mickeys/"+specific+".webp":"models/guest/motors/"+specific+".webp";img.alt=clothing[specific][2];img.style.objectFit="contain";return img;
+  const img=document.createElement("img");img.className="vkcp-thumb";img.src=specific==="sorcerer-fleece"?"models/guest/sorcerer-fleece/merch-front.webp":specific.startsWith("sir-mickeys-")?"models/guest/sir-mickeys/"+specific+".webp?v=sorcerer2":"models/guest/motors/"+specific+".webp";img.alt=clothing[specific][2];img.style.objectFit="contain";return img;
  }
 
  const svg=document.createElementNS(NS,"svg");svg.setAttribute("viewBox","0 0 110 100");svg.setAttribute("class","vkcp-thumb");svg.setAttribute("aria-hidden","true");
@@ -56,7 +57,7 @@ function thumb(slot,a,empty){
  p=skirt?`<path d="M32 14h46l21 75H11Z" fill="${pants}"/><path d="M32 14h46v7H32Z" fill="#292738"/><path d="M41 22 34 88M64 22l7 66" stroke="#eee" stroke-opacity=".2"/>`:`<path d="M24 11h62l7 ${hem-11}H61l-6-47-6 47H17Z" fill="${pants}" stroke="#c4cbd6" stroke-opacity=".5"/><path d="M24 19h62M55 20v15M26 26q13 0 13-7M84 26q-13 0-13-7" stroke="#eee" stroke-opacity=".4" fill="none" stroke-width="2"/>`;
  if(bottom==="cargo trousers")p+='<rect x="21" y="42" width="16" height="18" rx="2" fill="#77704b"/><rect x="73" y="42" width="16" height="18" rx="2" fill="#77704b"/>';
  }else if(slot==="shoes"){
- const c=shoe==="high tops"?"#b42d40":shoe==="boots"?"#866645":"#e6e3db",h=shoe==="trainers"?48:20;
+ const c=a.outfitStyle==="fantasy sorcerer tunic"?"#e6ac39":shoe==="high tops"?"#b42d40":shoe==="boots"?"#866645":"#e6e3db",h=shoe==="trainers"?48:20;
  p=`<path d="M37 ${h}h37L83 58 101 68v15H9V71l16-12Z" fill="${c}" stroke="#f9d9ab" stroke-opacity=".5"/><path d="M9 74q52 9 92 0v11H9Z" fill="#eae5d9"/><path d="M40 35h30m-34 9h37m-40 9h43" stroke="#f5eedb" stroke-width="3" opacity="${shoe==="trainers"?.35:1}"/><path d="M10 86h90" stroke="#999188" stroke-width="3"/>`;
  }else if(slot==="face"){
  p=`<path d="M37 70v25h36V70" fill="${skin}"/><ellipse cx="55" cy="48" rx="31" ry="40" fill="${skin}"/><ellipse cx="22" cy="51" rx="6" ry="9" fill="${skin}"/><ellipse cx="88" cy="51" rx="6" ry="9" fill="${skin}"/>`;

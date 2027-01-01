@@ -33,7 +33,7 @@ export const isFantasyHardHat=style=>["fantasy pointed hat","fantasy knight helm
 export const isFantasyTallHat=style=>style==="fantasy pointed hat";
 const descriptions=[
  ["Soft navy velvet, gilded embroidery and a short royal cape.","Ivory tailoring with subtle woven gold details.","An open gold circlet with a blue jewel; wears over your chosen hairstyle."],
- ["Flowing red velvet robe with gathered bell sleeves, golden rope bow, costume gloves and golden shoes.","Soft black tailored trousers to wear beneath the red robe.","Royal-blue plush velvet, padded brim, silver embroidered crescent and three stars, with classic black rounded ears."],
+ ["Flowing red velvet robe with gathered bell sleeves, golden rope bow, costume gloves and golden shoes. Black trousers pictured are sold separately.","Soft black tailored trousers to wear beneath the red robe.","Royal-blue plush velvet, padded brim, silver embroidered crescent and three stars, with classic black rounded ears."],
  ["A ruby heraldic tabard with quilted sleeves, shield crest and belt.","Dark tailored trousers with stitched panel accents.","An open-faced costume helm, so your character's face is still visible."],
  ["Forest doublet with cream sleeves, embroidery and a laced front.","Warm russet cloth and fine stitched seams.","A soft green cap with a burgundy feather."],
  ["Lavender and rose brocade, pearly collar, floral gold trim and petal peplum.","Calf-length lavender silk with a soft folded hem and floral lace.","An open gold flower tiara, made to accompany your hairstyle."]
