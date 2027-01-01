@@ -12,6 +12,7 @@ export const sirMickeysAttendant=Object.freeze({id:'sir-mickeys-clerk',name:'Lé
  directions:'Explore our royal, knightly, magical and fairy-tale collections. Each garment can be bought and worn separately. Browse our Pins tab for Mickey Knight, 200 Park Coins.',
  moreLabel:'Browse Shop',more:'Discover our finest embroidered costumes, accessories and collectible enamel pin.'});
 export const sirMickeysFixtures=Object.freeze([
+ {id:'carousel-display',x:0,z:1.0,halfW:1.76,halfD:1.76},
  {id:'counter',x:0,z:-7.1,halfW:4.25,halfD:.78},
  {id:'royal-display',x:-8.0,z:-5.4,halfW:2.0,halfD:1.1},
  {id:'sorcerer-display',x:8.0,z:-5.4,halfW:2.0,halfD:1.1},
@@ -35,6 +36,17 @@ export function sirMickeysCameraRadius(x,z,alpha,desired){
  const u=x-sirMickeysRoom.x,v=z,dx=Math.cos(alpha),dz=Math.sin(alpha),m=.55;let limit=desired;
  if(Math.abs(dx)>.001)limit=Math.min(limit,(dx>0?sirMickeysRoom.halfW-m-u:-sirMickeysRoom.halfW+m-u)/dx);
  if(Math.abs(dz)>.001)limit=Math.min(limit,(dz>0?sirMickeysRoom.halfD-m-v:-sirMickeysRoom.halfD+m-v)/dz);
+ // The new central carousel rises above the normal follow camera.
+ // Shorten only an orbit arm that would cross that specific display.
+ // Existing wall limits, maximum zoom and all other fixtures are unchanged.
+ const b=sirMickeysFixtures[0],guard=.24;
+ let lo=0,hi=Infinity,hit=true;
+ for(const [p,d,c,h] of [[u,dx,b.x,b.halfW+guard],[v,dz,b.z,b.halfD+guard]]){
+  if(Math.abs(d)<.001){if(p<c-h||p>c+h)hit=false;continue;}
+  const a=(c-h-p)/d,q=(c+h-p)/d;lo=Math.max(lo,Math.min(a,q));hi=Math.min(hi,Math.max(a,q));
+ }
+ if(hit&&hi>=lo&&lo>.05)limit=Math.min(limit,lo);
+
  return Math.max(1,Math.min(15,limit));
 }
 export function drawSirMickeysMap(canvas,p,zoom=1,mini=false){

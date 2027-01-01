@@ -3,7 +3,7 @@
 // Keep these envelopes in sync with vk_private.social_valid_position.
 import {castleGalleryFloorY} from '../models/castle/interior-layout.js?v=hall1';
 import {rooftopFloor} from '../models/fireworks/lobby-layout.js?v=walk1';
-import {sirMickeysRoom} from '../models/sir-mickeys/layout.js?v=outfit-knight-0049';
+import {sirMickeysRoom} from '../models/sir-mickeys/layout.js?v=boutique-paris-0050';
 import {importsRoom} from '../models/small-world-imports/layout.js?v=1';
 import {motorsRoom} from '../models/motors/layout.js?v=motors1';
 import {jungleDockWalks} from '../models/jungle-cruise/dock-layout.js?v=wide2';

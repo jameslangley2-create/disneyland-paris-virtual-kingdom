@@ -6,7 +6,7 @@ import {emporiumRoom,emporiumCameraRadius} from "../emporium/layout.js?v=vmk2";
 import {boutiqueRoom,boutiqueCameraRadius} from "../castle-boutique/layout.js?v=hall1";
 import {disneyCoRoom,disneyCoCameraRadius} from "../disney-co/layout.js?v=1";
 import {importsRoom,importsCameraRadius} from '../small-world-imports/layout.js?v=1';
-import {sirMickeysRoom,sirMickeysCameraRadius} from "../sir-mickeys/layout.js?v=1";
+import {sirMickeysRoom,sirMickeysCameraRadius} from "../sir-mickeys/layout.js?v=boutique-paris-0050";
 import {motorsRoom,motorsCameraRadius} from "../motors/layout.js?v=motors1";
 import {candyRoom,candyCameraRadius} from "../candy-palace/layout.js?v=1";
 const config=(layout,bound,desired,max=desired)=>Object.freeze({layout,bound,desired,max});

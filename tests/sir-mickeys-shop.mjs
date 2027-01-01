@@ -8,6 +8,7 @@ import {buildSirMickeysRoom} from '../models/sir-mickeys/room.js';
 import {fantasylandBlocks,fantasylandBuildings} from '../models/fantasyland/layout.js';
 import {SHOP_FOLLOW,shopFollowRadius,SHOP_TARGET_Y} from '../models/shop-camera/follow.js';
 import {SIR_MICKEYS_ITEMS,sirMickeysCatalogue} from '../models/sir-mickeys/catalogue.js';
+import {pinById} from "../models/pins/catalogue.js";
 import {roomForWorld,inSocialRoom} from '../online/social-rooms.js';
 import {shopForGuide,catalogueFor,stores,defaultShopTab} from '../ui/shop-catalogue.js';
 import {loadShopRoom,unloadShopRoom,isolateShopMeshes} from '../models/shops/room-runtime.js';
@@ -29,6 +30,12 @@ assert.deepEqual(SHOP_FOLLOW.sirMickeys.layout,sirMickeysRoom);
 assert.equal(SHOP_FOLLOW.sirMickeys.bound(920,0,Math.PI,12),sirMickeysCameraRadius(920,0,Math.PI,12));
 for(const beta of [1.08,1.25,1.40,1.7])for(const z of [-5,0,6.8]){const r=shopFollowRadius(SHOP_FOLLOW.sirMickeys,{x:920,y:0,z},Math.PI/2,beta);assert(SHOP_TARGET_Y+r*Math.cos(beta)<5.4,"camera below canopy");}
 for(const f of sirMickeysFixtures)assert(sirMickeysBlocks(920+f.x,f.z),f.id+' collision');
+// Carousel obstacle is local to the center: walking and camera orbit retain
+// unobstructed passage either side; the camera cannot clip across the horse.
+assert(sirMickeysBlocks(920,1));assert(!sirMickeysBlocks(923.1,1));
+assert(sirMickeysCameraRadius(923.1,1,Math.PI,12)<1.5);
+assert(sirMickeysCameraRadius(923.1,1,0,12)>8);
+
 const todo=[[0,7]],seen=new Set(['0,7']);let counter=false,exit=false,left=false,right=false;
 while(todo.length){const [x,z]=todo.shift();
  if(Math.abs(x)<1&&z<=-5&&Math.hypot(x,z-sirMickeysAttendant.z)<sirMickeysAttendant.range)counter=true;
@@ -42,9 +49,9 @@ while(outside.length){const [x,z]=outside.shift();if(nearSirMickeysEntry(x,z)){r
 }
 assert(reach,'castle/Fantasyland walk reaches Boutique');
 assert.equal(defaultShopTab('sirMickeys'),'clothing');assert.equal(defaultShopTab('emporium'),'pins');assert.equal(shopForGuide(sirMickeysAttendant),'sirMickeys');assert.equal(stores.sirMickeys.name,'Sir Mickey’s Boutique');
-const c=catalogueFor('sirMickeys',()=>null,null);assert.equal(c.items.length,15);
+const c=catalogueFor('sirMickeys',pinById,null);assert.equal(c.items.length,16);assert.equal(c.items.filter(i=>i.kind==='clothing').length,15);const knight=c.items.find(i=>i.id==='medieval-magic-mickey-knight-pin');assert(knight&&knight.kind==='pin'&&knight.price===200);
 for(const [key,store] of Object.entries(stores))if(key!=='sirMickeys')assert(!catalogueFor(key,()=>null,null).items.some(i=>i.id.startsWith('sir-mickeys-')),key+' excludes exclusive premium stock');
-for(const i of c.items){assert.equal(i.price,SIR_MICKEYS_ITEMS[i.id][3]);assert.equal(i.kind,'clothing');const u=new URL(i.art);u.search='';const buf=await readFile(u);assert.equal(buf.subarray(8,12).toString(),'WEBP');assert((await stat(u)).size<50000);}
+for(const i of c.items.filter(i=>i.kind==='clothing')){assert.equal(i.price,SIR_MICKEYS_ITEMS[i.id][3]);assert.equal(i.kind,'clothing');const u=new URL(i.art);u.search='';const buf=await readFile(u);assert.equal(buf.subarray(8,12).toString(),'WEBP');assert((await stat(u)).size<50000);}
 drawSirMickeysMap(new OffscreenCanvas(400,250),{x:920,z:7});
 for(const mobile of [true,false]){
  globalThis.window={matchMedia:()=>({matches:mobile}),addEventListener(){},removeEventListener(){}};
@@ -60,7 +67,7 @@ for(const mobile of [true,false]){
   const r=loadShopRoom(scene,room);assert(r);r.setEnabled(true);
   if(mobile)assert(scene.textures.every(t=>{const q=t.getSize();return q.width<=256&&q.height<=256;}),"all boutique textures are <=256px");
   assert(sunlight.excludedMeshes.some(m=>r.getChildMeshes().includes(m)),"outdoor light excluded indoors");
-  assert(r.metadata.stats.triangles<110000&&r.metadata.stats.vertices<150000&&r.metadata.stats.batches<40);
+  assert(r.metadata.stats.triangles<110000&&r.metadata.stats.vertices<150000&&r.metadata.stats.batches<40,JSON.stringify(r.metadata.stats));
   for(const m of [...r.getChildMeshes(),...ext.getChildMeshes()]){
    const v=m.getVerticesData(B.VertexBuffer.PositionKind),n=m.getVerticesData(B.VertexBuffer.NormalKind);
    assert(v.every(Number.isFinite)&&n.every(Number.isFinite),m.name);

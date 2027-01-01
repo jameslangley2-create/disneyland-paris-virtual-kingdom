@@ -2,7 +2,7 @@
 // +x is the guest's LEFT when walking toward Fantasyland (-z).
 import {groundHallBlocks,hallHalfWidth,onDragonWestPath,galleryStairSolid,merlinDisplays} from '../castle/ground-layout.js?v=hall1';
 import {smallWorldContains,smallWorldObstacleBlocks} from '../small-world/layout.js?v=wide2';
-import {sirMickeysExterior} from '../sir-mickeys/layout.js?v=1';
+import {sirMickeysExterior} from '../sir-mickeys/layout.js?v=boutique-paris-0050';
 import {importsExteriorBoxes} from '../small-world-imports/layout.js?v=1';
 import {boxBlocks,circleBlocks} from '../../park-collision.js?v=2';
 export const fantasylandBounds=Object.freeze({minX:-31,maxX:40,minZ:-132,maxZ:-91});
