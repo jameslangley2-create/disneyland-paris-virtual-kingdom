@@ -66,6 +66,7 @@ const server=http.createServer(async(req,res)=>{
  const read=()=>runFixture(()=>rpc('vk_pirates_treasure_progress_v2'));
  const wallet=()=>runFixture(()=>rpc('vk_get_profile'));
  const before=await wallet();assert.equal((await read()).keys,0);
+ if(process.env.QA_SMALL_WORLD_ONLY!=='1'){
  // Real Guest Services dialogue launches the authenticated journal after
  // restoring the ordinary park camera; it must not hand out milestones.
  await place(-20.1,113);await page.locator('#guest-services').waitFor({state:'visible'});await page.locator('#guest-services').click();
@@ -74,6 +75,7 @@ const server=http.createServer(async(req,res)=>{
  await page.screenshot({path:path.join(artifacts,'phoebe-hidden-mickey-journal-mobile.png'),timeout:120000});
  await page.locator('.hm-raise').click();await page.getByRole('button',{name:'Lower camera and return to park'}).click();await page.waitForFunction(()=>__qaFace.worldControlsAvailable());
  assert.equal((await runFixture(()=>rpc('vk_hidden_mickey_progress'))).count,0);console.log('PASS actual Phoebe dialogue and authenticated photo journal, no false discovery');
+ }
  async function prepareMark(id){
   return page.evaluate(async id=>{
    const q=window.__qaFace,mod=await import('/models/hidden-mickey/markers.js?v=1'),geom=await import('/models/hidden-mickey/framing.js?v=1'),B=BABYLON;
@@ -131,18 +133,28 @@ const server=http.createServer(async(req,res)=>{
   console.log('PASS full Main Street arcade approach has no souvenir prompt or purchase interception');await context.close();return;
  }
  await place(0,-87.75);await page.locator('#renderCanvas').focus();await page.keyboard.down('w');await page.waitForFunction(()=>__qaFace.stream.busy||__qaFace.stream.loaded,{},{timeout:180000});await page.keyboard.up('w');await page.waitForFunction(()=>__qaFace.stream.loaded&&!__qaFace.stream.busy,{},{timeout:180000});
+ const originalScenes=await page.evaluate(()=>__qaFace.engine.scenes.length);
  await place(-42.7,-132.65);await page.waitForFunction(()=>__qaFace.canBoardSmallWorld());await page.locator('#small-world-action').click();await page.waitForFunction(()=>__qaFace.sw?.phase==='riding'&&__qaFace.sw?.token,{},{timeout:120000});
- const aborted=await page.evaluate(()=>__qaFace.sw.token);await page.locator('#small-world-exit').click();await page.waitForFunction(()=>!__qaFace.sw&&__qaFace.worldControlsAvailable());
- await new Promise(r=>setTimeout(r,1500));await serial;assert.equal((await read()).keys,0);assert.equal((await wallet()).coins,before.coins);
+ const aborted=await page.evaluate(()=>__qaFace.sw.token);assert.equal(await page.evaluate(()=>__qaFace.engine.scenes.length),originalScenes+1);await page.locator('#small-world-exit').click();await page.waitForFunction(()=>!__qaFace.sw&&__qaFace.worldControlsAvailable());
+ await new Promise(r=>setTimeout(r,1500));await serial;assert.equal(await page.evaluate(()=>__qaFace.engine.scenes.length),originalScenes);assert.deepEqual(await page.evaluate(()=>[__qaFace.world.player.position.x,__qaFace.world.player.position.z]),[-65.8,-132.65]);assert.equal((await read()).keys,0);assert.equal((await wallet()).coins,before.coins);
  await runFixture(async()=>{await db.exec('reset role');try{assert.equal((await db.query('select status from vk_private.ride_attempts where token=$1',[aborted])).rows[0].status,'aborted');}finally{await become(A);}});
  console.log('PASS actual Small World abort grants no key or coins');
  await new Promise(r=>setTimeout(r,10500));
  await place(-42.7,-132.65);await page.waitForFunction(()=>__qaFace.canBoardSmallWorld());await page.locator('#small-world-action').click();await page.waitForFunction(()=>__qaFace.sw?.phase==='riding'&&__qaFace.sw?.token);const completed=await page.evaluate(()=>__qaFace.sw.token);assert.notEqual(completed,aborted);
+ if(process.env.QA_SMALL_WORLD_ONLY==='1'){
+  await page.evaluate(async()=>{const q=__qaFace,r=q.sw.ride;while(r.pose().elapsed<34)r.update(.12);r.lookAt(-.65);for(let i=0;i<10;i++)r.update(.02);q.updateSmallWorld(0);await r.ready();r.render();});
+  assert(await page.evaluate(()=>__qaFace.sw.ride.chapterMetrics.heroTableaux.length===6));
+  await page.screenshot({path:path.join(artifacts,'small-world-authenticated-hero-europe-mobile.png'),timeout:120000});
+  await page.evaluate(async()=>{const q=__qaFace,r=q.sw.ride;while(r.pose().elapsed<197)r.update(.12);r.lookAt(.9);for(let i=0;i<10;i++)r.update(.02);q.updateSmallWorld(0);await r.ready();r.render();});
+  await page.screenshot({path:path.join(artifacts,'small-world-authenticated-hero-finale-mobile.png'),timeout:120000});
+ }
  ageRide='small-world';await page.evaluate(()=>{const q=__qaFace,r=q.sw.ride;while(!r.pose().finished)r.update(.12);q.updateSmallWorld(0);});await page.waitForFunction(()=>!__qaFace.sw);
  for(let i=0;i<30;i++){if((await read()).keys===1)break;await new Promise(r=>setTimeout(r,400));}
  assert.equal((await read()).keys,1);assert((await read()).earnedToday['small-world']);assert.equal((await wallet()).coins,before.coins);
  assert.equal((await runFixture(()=>rpc('vk_ride_complete',['small-world',completed]))).status,'already_completed');assert.equal((await read()).keys,1);
- console.log('PASS actual Small World full verified receipt, 1 key, no coins, idempotent');
+ assert.equal(await page.evaluate(()=>__qaFace.engine.scenes.length),originalScenes);assert.deepEqual(await page.evaluate(()=>[__qaFace.world.player.position.x,__qaFace.world.player.position.z]),[-65.8,-132.65]);
+ console.log('PASS actual Small World full verified receipt, 1 key, no coins, idempotent, exact return and scene disposal');
+ if(process.env.QA_SMALL_WORLD_ONLY==='1'){assert.deepEqual(errors,[]);await context.close();return;}
  await new Promise(r=>setTimeout(r,10500));
  await place(14.1,-107.3);await page.waitForFunction(()=>__qaFace.canBoardSnowWhite());await page.locator('#snow-white-action').click();await page.waitForFunction(()=>__qaFace.snow?.phase==='riding'&&__qaFace.snow?.token,{},{timeout:180000});
  ageRide='snow-white';await page.evaluate(()=>{const q=__qaFace;for(let i=0;i<1700&&q.snow?.phase==='riding';i++)q.updateSnowWhite(.1);});await page.waitForFunction(()=>!__qaFace.snow,{},{timeout:90000});

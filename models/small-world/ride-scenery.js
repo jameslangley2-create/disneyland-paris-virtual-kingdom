@@ -244,18 +244,23 @@ function pagoda(g,x,z,w,h,k){g.box(k,x,h*.43,z,w*.7,h*.86,1.45);for(let i=0;i<3;
  g.rod("gold",[x,h*.43+1.75,z],[x,h*.43+2.38,z],.035,7);g.ell("yellow",x,h*.43+2.4,z,.10);}
 function trellis(g,x,z,w,h,k){for(const s of [-1,1])pillar(g,x+s*w*.5,0,z,h,k,.17);g.ring("gold",x,h,z,w*.5,w*.36,.075,"xy",0,PI,18);g.ring(k,x,h,z,w*.44,w*.30,.065,"xy",0,PI,18);for(let i=0;i<7;i++){const a=i*PI/6;petals(g,"rose",x+w*.5*Math.cos(a),h+w*.36*Math.sin(a),z+.11,.16);}}
 function giraffe(g,x,z,s,c="yellow"){
- for(const x2 of [-.28,.28])for(const z2 of [-.21,.21]){g.cyl("ochre",x+x2*s,.43*s,z+z2*s,.073*s,.86*s,.85,8);g.ell("black",x+x2*s,.08*s,z+z2*s,.10*s,.08*s,.13*s);}
- g.ell(c,x,1*s,z,.49*s,.32*s,.34*s);g.rod(c,[x+.34*s,1.1*s,z],[x+.58*s,2.17*s,z],.135*s,10);g.ell(c,x+.65*s,2.23*s,z,.24*s,.16*s,.145*s);
- for(const t of [-1,1]){g.ell("black",x+.77*s,2.25*s,z+t*.115*s,.035*s,.045*s,.024*s);g.rod("ochre",[x+.62*s,2.35*s,z+t*.075*s],[x+.62*s,2.51*s,z+t*.075*s],.032*s,6);g.ell("ochre",x+.54*s,2.31*s,z+t*.16*s,.08*s,.035*s,.09*s);}
- for(let i=0;i<9;i++){const a=i*TAU/9;g.ell("ochre",x+.34*s*Math.cos(a),1*s+.19*s*Math.sin(a),z+.30*s,.10*s,.065*s,.035*s);}
+ for(const X of [-.28,.28])for(const Z of [-.21,.21]){g.rod("ochre",[x+X*s,.11*s,z+Z*s],[x+(X+.035)*s,.82*s,z+Z*s],.072*s,7);g.ell("black",x+X*s,.085*s,z+Z*s,.095*s,.075*s,.12*s);}
+ g.ell(c,x,1*s,z,.49*s,.32*s,.34*s);const N=[[x+.30*s,1.11*s,z],[x+.39*s,1.40*s,z],[x+.48*s,1.77*s,z],[x+.55*s,2.13*s,z]];for(let j=0;j<N.length-1;j++)g.rod(c,N[j],N[j+1],(.15-j*.026)*s,8);
+ g.ell(c,x+.65*s,2.20*s,z,.23*s,.17*s,.15*s);g.ell("cream",x+.82*s,2.145*s,z,.123*s,.095*s,.14*s);
+ for(const q of [-1,1]){g.ell("black",x+.72*s,2.24*s,z+q*.133*s,.040*s,.045*s,.027*s);g.ell("ivory",x+.72*s,2.255*s,z+q*.154*s,.014*s,.015*s,.009*s);g.rod("ochre",[x+.59*s,2.32*s,z+q*.074*s],[x+.59*s,2.52*s,z+q*.074*s],.031*s,6);g.ell("ochre",x+.51*s,2.30*s,z+q*.173*s,.095*s,.040*s,.11*s);}
+ for(let j=0;j<4;j++)g.ell("ochre",x+(.36+j*.058)*s,(1.28+j*.235)*s,z+.125*s,.071*s,.09*s,.027*s);
+ for(let i=0;i<10;i++){const a=i*TAU/10;g.relief("ochre",x+.33*s*Math.cos(a),(1+.19*Math.sin(a))*s,z+.30*s,[[ -.08*s,-.04*s],[-.03*s,-.08*s],[.08*s,-.035*s],[.07*s,.05*s],[-.025*s,.075*s]],.045*s);}
+ g.tube("ochre",[[x-.42*s,1.01*s,z],[x-.61*s,.79*s,z],[x-.64*s,.58*s,z]],.033*s,5);g.ell("wood",x-.63*s,.55*s,z,.064*s,.098*s,.060*s);
 }
 function elephant(g,x,z,s){
- for(const x2 of [-.34,.34])for(const z2 of [-.28,.28])g.cyl("blue",x+x2*s,.34*s,z+z2*s,.13*s,.67*s,.9,10);
+ for(const X of [-.34,.34])for(const Z of [-.28,.28])g.cyl("blue",x+X*s,.34*s,z+Z*s,.13*s,.67*s,.9,10);
  g.ell("blue",x,.82*s,z,.60*s,.43*s,.40*s);g.ell("blue",x+.52*s,.86*s,z,.38*s,.32*s,.31*s);
- for(const sgn of [-1,1]){g.ell("aqua",x+.34*s,.94*s,z+sgn*.31*s,.22*s,.30*s,.09*s);g.ell("black",x+.65*s,.97*s,z+sgn*.25*s,.04*s,.055*s,.035*s);}
- g.tube("blue",[[x+.77*s,.78*s,z],[x+.96*s,.53*s,z],[x+1.13*s,.52*s,z],[x+1.20*s,.69*s,z]],.105*s,9);g.box("coral",x,.99*s,z,.64*s,.10*s,.61*s);g.box("gold",x,1.06*s,z,.54*s,.07*s,.56*s);
+ for(const q of [-1,1]){g.ell("aqua",x+.34*s,.94*s,z+q*.31*s,.22*s,.30*s,.09*s);g.ell("rose",x+.34*s,.94*s,z+q*.375*s,.14*s,.22*s,.031*s);g.ell("black",x+.65*s,.97*s,z+q*.25*s,.04*s,.055*s,.035*s);g.ell("ivory",x+.66*s,.988*s,z+q*.276*s,.012*s,.014*s,.009*s);g.rod("ivory",[x+.78*s,.72*s,z+q*.15*s],[x+.95*s,.63*s,z+q*.16*s],.029*s,5);}
+ g.tube("blue",[[x+.77*s,.78*s,z],[x+.96*s,.53*s,z],[x+1.13*s,.52*s,z],[x+1.20*s,.69*s,z]],.105*s,9);g.ell("aqua",x+1.20*s,.705*s,z,.065*s,.07*s,.065*s);
+ g.box("coral",x,.99*s,z,.64*s,.10*s,.61*s,0,"pattern");g.box("gold",x,1.06*s,z,.54*s,.07*s,.56*s);g.relief("gold",x,.96*s,z+.345*s,[[ -.30*s,.03*s],[.30*s,.03*s],[.23*s,-.21*s],[0,-.28*s],[-.25*s,-.21*s]],.065*s,0,"pattern");g.star("cream",x,.86*s,z+.39*s,.11*s,6,.54);
 }
-function fish(g,x,y,z,s,k){g.ell(k,x,y,z,.29*s,.15*s,.11*s);g.relief("gold",x-.36*s,y,z,[[-.17*s,-.16*s],[.12*s,0],[-.17*s,.17*s]],.08);g.ell("black",x+.16*s,y+.03*s,z+.091*s,.025*s,.028*s,.025*s);g.ell("ivory",x+.15*s,y+.04*s,z+.112*s,.01*s,.012*s,.012*s);}
+function fish(g,x,y,z,s,k){g.ell(k,x,y,z,.29*s,.15*s,.11*s);g.relief("gold",x-.36*s,y,z,[[-.17*s,-.16*s],[.12*s,0],[-.17*s,.17*s]],.08*s);g.relief("cream",x,y+.10*s,z,[[ -.15*s,0],[0,.14*s],[.14*s,0]],.045*s);g.relief("gold",x-.04*s,y,z+.105*s,[[ -.13*s,-.04*s],[0,.09*s],[.11*s,-.05*s],[-.02*s,-.10*s]],.045*s);g.ell("black",x+.16*s,y+.03*s,z+.091*s,.025*s,.028*s,.025*s);g.ell("ivory",x+.15*s,y+.04*s,z+.112*s,.01*s,.012*s,.012*s);}
+
 function sail(g,x,z,s,k){
  g.lathe("wood",x,.22,z,[[.50,0],[.84,.20],[.94,.36]],1.4,.46,16);
  g.rod("gold",[x,.6,z],[x,2.2*s,z],.045,6);g.relief(k,x+.36*s,1.44*s,z,[[ -.32*s,-.77*s],[-.32*s,.77*s],[.63*s,-.65*s]],.085);g.relief("cream",x-.29*s,1.47*s,z,[[.25*s,.67*s],[.25*s,-.63*s],[-.52*s,-.53*s]],.07);}
@@ -275,7 +280,7 @@ function stageScene(B,scene,root,batch,side,Z,theme,part,compact,motions){
  const {r,g,finish}=createStage(B,scene,root,batch,side,8.3,Z,theme+"-scenery");
  // New dimensional scene pieces borrow only the existing animal performers
  // and motion API. All character rigs, chorus and boat route remain intact.
- buildHeroTableau({r,g,theme,aspect:side>0?part+1:part,compact,motions,batch,
+ buildHeroTableau({r,g,theme,aspect:side>0?part+1:part,side,part,compact,motions,batch,
   node:(parent,name,x,y,z,yaw=0)=>node(B,scene,parent,name,x,y,z,yaw),
   legacy:{giraffe,elephant,fish}});
  finish();
@@ -389,6 +394,9 @@ function finaleCarousel(B,scene,root,batch,side,compact,motions){
   p.ell(skin,x-.39,1.10,z,.073,.09,.07);p.ell(skin,x+.39,1.10,z,.073,.09,.07);
   p.ell("black",x-.10,1.37,z+.21,.034,.047,.021);p.ell("black",x+.10,1.37,z+.21,.034,.047,.021);
  }
+ // Original rotating figures remain; miniature gilded horses now fill
+ // the spare spaces around them on the same moving scenic platform.
+ for(let j=0;j<(compact?2:3);j++){const N=compact?4:6,a=(j*2+.5)*TAU/N,x=1.38*Math.cos(a),z=1.38*Math.sin(a),u=Math.cos(a),v=Math.sin(a),A=t=>[x+u*t,z+v*t];p.ell("ivory",x,.70,z,.32,.20,.21,a);for(const q of [-1,1]){const [X,Z]=A(q*.20);p.rod("cream",[X,.64,Z],[X+v*.10,.28,Z-u*.10],.055,6);p.ell("gold",X+v*.10,.28,Z-u*.10,.073,.055,.071);}const [X,Z]=A(.26),[XX,ZZ]=A(.40);p.rod("ivory",[X,.77,Z],[XX,1.04,ZZ],.11,8);p.ell("ivory",XX,1.10,ZZ,.17,.12,.13,a);p.ell("gold",x,.85,z,.20,.07,.16,a);p.rod("gold",[x,.27,z],[x,3.27,z],.034,6);}
  p.finish();motions.push({node:moving,kind:"globe",speed:.12*side});
 }
 
