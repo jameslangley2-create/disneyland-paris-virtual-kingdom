@@ -24,7 +24,7 @@ function shim(canvas,opts){
 const token='abc00000-0000-4000-8000-000000000001';
 const game=await createSafariGame(fixture,{appearance:look,studio:null,quality:.65,seed:42,now:()=>wall,autoFrame:false,worldFactory:shim,parkSession:{
  start:async()=>{starts++;return {status:'started',token,seed:1,protocol:2,durationMs:720000};},
- finish:async(t,events,elapsed)=>{settles++;assert.equal(t,token);const r=replay(1,events,elapsed);assert.equal(r.status,'completed');official={status:'completed',score:r.score,elapsedMs:r.t,captured:r.captured,photosTaken:r.photosTaken,firstPinAwarded:true,coinsAwarded:r.score>=26000?100:25};return official;},
+ finish:async(t,events,elapsed)=>{settles++;assert.equal(t,token);const r=replay(1,events,elapsed);assert.equal(r.status,'completed');official={status:'completed',score:r.score,elapsedMs:r.t,captured:r.captured,photosTaken:r.photosTaken,firstPinAwarded:true,coinsAwarded:r.score>=26000?200:50};return official;},
  abort:async t=>{assert.equal(t,token);aborts++;return {status:'aborted'};},
  leaderboard:async()=>[{nickname:"New skipper",score:83500}],legacyLeaderboard:async()=>[{nickname:"Classic skipper",score:45000}],exit:()=>{exits++;}
 }});

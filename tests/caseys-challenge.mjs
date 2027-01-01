@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {biteMarker,evaluateCaseysBites,CASEYS_TARGET,CASEYS_STRIKES,CASEYS_BITE_DELAY,CASEYS_LIMIT,CASEYS_GOAL,CASEYS_CHALLENGE_COST} from '../models/caseys/challenge.js';
-assert.equal(CASEYS_GOAL,15);assert.equal(CASEYS_CHALLENGE_COST,100);
+assert.equal(CASEYS_GOAL,15);assert.equal(CASEYS_CHALLENGE_COST,50);
 for(const seed of [1,7,42,111,1000000,999998]){
  const hit=(r,i,want)=>{let t=r.start;for(;t<=r.start+2500;t++){const {marker,center}=biteMarker(seed,i,r.perfect,t,r.start);if((Math.abs(marker-center)<=105)===want)return {t};}throw Error('no timing window');};
  let bites=[],round=evaluateCaseysBites(seed,bites);

@@ -49,7 +49,7 @@ while(outside.length){const [x,z]=outside.shift();if(nearSirMickeysEntry(x,z)){r
 }
 assert(reach,'castle/Fantasyland walk reaches Boutique');
 assert.equal(defaultShopTab('sirMickeys'),'clothing');assert.equal(defaultShopTab('emporium'),'pins');assert.equal(shopForGuide(sirMickeysAttendant),'sirMickeys');assert.equal(stores.sirMickeys.name,'Sir Mickey’s Boutique');
-const c=catalogueFor('sirMickeys',pinById,null);assert.equal(c.items.length,16);assert.equal(c.items.filter(i=>i.kind==='clothing').length,15);const knight=c.items.find(i=>i.id==='medieval-magic-mickey-knight-pin');assert(knight&&knight.kind==='pin'&&knight.price===200);
+const c=catalogueFor('sirMickeys',pinById,null);assert.equal(c.items.length,16);assert.equal(c.items.filter(i=>i.kind==='clothing').length,15);const knight=c.items.find(i=>i.id==='medieval-magic-mickey-knight-pin');assert(knight&&knight.kind==='pin'&&knight.price===150);
 for(const [key,store] of Object.entries(stores))if(key!=='sirMickeys')assert(!catalogueFor(key,()=>null,null).items.some(i=>i.id.startsWith('sir-mickeys-')),key+' excludes exclusive premium stock');
 for(const i of c.items.filter(i=>i.kind==='clothing')){assert.equal(i.price,SIR_MICKEYS_ITEMS[i.id][3]);assert.equal(i.kind,'clothing');const u=new URL(i.art);u.search='';const buf=await readFile(u);assert.equal(buf.subarray(8,12).toString(),'WEBP');assert((await stat(u)).size<50000);}
 drawSirMickeysMap(new OffscreenCanvas(400,250),{x:920,z:7});

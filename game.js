@@ -93,7 +93,8 @@ import {storybookPin,purchaseStorybookPin} from "./models/storybook/attendant.js
 import {buildEmporiumRoom} from "./models/emporium/room.js?v=vmk2";
 import {emporiumRoom,emporiumEntry,emporiumSpawn,nearEmporiumEntry,emporiumBlocks,emporiumCameraRadius,drawEmporiumMap,esmeralda,emporiumKeeper} from "./models/emporium/layout.js?v=vmk2";
 import {SHOP_FOLLOW,enterShopFollow,updateShopFollow,leaveShopFollow} from "./models/shop-camera/follow.js?v=boutique-paris-0050";
-import {fortunePin,claimGuestFortune,fortuneCopy} from "./models/emporium/fortune.js?v=1";
+import {fortunePin,claimGuestFortune,fortuneCopy} from "./models/emporium/fortune.js?v=economy1";
+import {claimGuestDragonVisit,dragonPin} from "./models/castle/dragon-visit.js?v=1";
 
 const nearStoryEntry=(x,z)=>Math.abs(x-storybookStore.entry.x)<1.7&&Math.abs(z-storybookStore.entry.z)<1.9;
 import {townSquare,bandstand,flagGarden,cityHall,hallApproach,townSquareBlocks} from "./models/town-square/layout.js?v=station-immersion2";
@@ -282,7 +283,7 @@ const ui = {
   panelContent: document.getElementById("panel-content"),
   toast: document.getElementById("toast")
 };
-const state = { mapZoom:1,mapPan:null, coins: 250, fireworksPlayed:false,fireworksBest:0,fireworksProgress:normalizeProgress(),esmeraldaVisitAt:null, discoveries: new Set(), meetGreetings: new Set(), pins: [], displayedPins: [], favoritePins: [], tradeOfferPins: [], activePin: null, inventoryItems: [], purchased: false, ownedItems: [], activeShop: "emporium", nearStore: null, near: null, toastTimer: 0, moveX: 0, moveZ: 0, running: false, gateOpened: false, avatar: { face:"oval",eyes:"hazel",starter:null,name: "Park Guest", gender:"male", skin: "#f1c7a5", hair: "#503a32", outfit: "#385b78", trousers: "#303b4a", hairStyle: "classic", outfitStyle:"varsity", hat:"none", glasses:"none", beard:"none", bottoms:"jeans", shoes:"trainers" } };
+const state = { mapZoom:1,mapPan:null, coins: 250, fireworksPlayed:false,fireworksBest:0,fireworksProgress:normalizeProgress(),esmeraldaVisitAt:null,dragonVisitAt:null,snowWhiteRideDay:null,smallWorldRideDay:null, discoveries: new Set(), meetGreetings: new Set(), pins: [], displayedPins: [], favoritePins: [], tradeOfferPins: [], activePin: null, inventoryItems: [], purchased: false, ownedItems: [], activeShop: "emporium", nearStore: null, near: null, toastTimer: 0, moveX: 0, moveZ: 0, running: false, gateOpened: false, avatar: { face:"oval",eyes:"hazel",starter:null,name: "Park Guest", gender:"male", skin: "#f1c7a5", hair: "#503a32", outfit: "#385b78", trousers: "#303b4a", hairStyle: "classic", outfitStyle:"varsity", hat:"none", glasses:"none", beard:"none", bottoms:"jeans", shoes:"trainers" } };
 
 const hairStyles=["classic","long","bun","spiky","curly","crop","bob","ponytail","side part","twin buns","curly bob","long curls"];
 const appearance={
@@ -1479,7 +1480,7 @@ window.addEventListener("resize",()=>{
   if(lookEditor){lookEditor.resize();return;}
   if(lanyardEditor?.isOpen()){const c=previewScene?.activeCamera;if(c){c.setTarget(new BABYLON.Vector3(0,2.18,0));c.radius=Math.max(2.65,1.3/Math.max(.38,previewEngine.getAspectRatio(c)));}}else if(fullProfile){const c=previewScene?.activeCamera,look=publicCharacterProfile?.isOpen()?publicCharacterProfileData?.avatar:state.avatar,tall=hasTallWearableHat(look?.hat);if(c){c.setTarget(new BABYLON.Vector3(0,tall?1.68:1.55,0));c.radius=Math.max(tall?6.12:5.6,(tall?2.35:2.15)/Math.max(.38,previewEngine.getAspectRatio(c)));}}else if(studio&&!framingFace)focusPreview(false);
 });
-try{const progress=JSON.parse(readSave("vk-progress")||"null");if(progress){if(Number.isFinite(progress.coins))state.coins=Math.max(0,progress.coins);if(Array.isArray(progress.ownedItems))state.ownedItems=progress.ownedItems.filter(x=>typeof x==="string");state.meetGreetings=greetingIds(progress.meetGreetings);if(Number.isInteger(progress.fireworksBest)&&progress.fireworksBest>=0&&progress.fireworksBest<=36000)state.fireworksBest=progress.fireworksBest;state.fireworksPlayed=progress.fireworksPlayed===true;state.fireworksProgress=normalizeProgress({...progress.fireworksProgress,best:state.fireworksBest,hasPlayed:state.fireworksPlayed});if(Number.isFinite(progress.esmeraldaVisitAt)&&progress.esmeraldaVisitAt>0)state.esmeraldaVisitAt=progress.esmeraldaVisitAt;if(Array.isArray(progress.discoveries))progress.discoveries.forEach(x=>{if(["castle","emporium"].includes(x))state.discoveries.add(x);});ui.coins.textContent=state.coins;updateQuest();}}catch(_){}
+try{const progress=JSON.parse(readSave("vk-progress")||"null");if(progress){if(Number.isFinite(progress.coins))state.coins=Math.max(0,progress.coins);if(Array.isArray(progress.ownedItems))state.ownedItems=progress.ownedItems.filter(x=>typeof x==="string");state.meetGreetings=greetingIds(progress.meetGreetings);if(Number.isInteger(progress.fireworksBest)&&progress.fireworksBest>=0&&progress.fireworksBest<=36000)state.fireworksBest=progress.fireworksBest;state.fireworksPlayed=progress.fireworksPlayed===true;state.fireworksProgress=normalizeProgress({...progress.fireworksProgress,best:state.fireworksBest,hasPlayed:state.fireworksPlayed});if(Number.isFinite(progress.esmeraldaVisitAt)&&progress.esmeraldaVisitAt>0)state.esmeraldaVisitAt=progress.esmeraldaVisitAt;if(Number.isFinite(progress.dragonVisitAt)&&progress.dragonVisitAt>0)state.dragonVisitAt=progress.dragonVisitAt;if(typeof progress.snowWhiteRideDay==="string")state.snowWhiteRideDay=progress.snowWhiteRideDay;if(typeof progress.smallWorldRideDay==="string")state.smallWorldRideDay=progress.smallWorldRideDay;if(Array.isArray(progress.discoveries))progress.discoveries.forEach(x=>{if(["castle","emporium"].includes(x))state.discoveries.add(x);});ui.coins.textContent=state.coins;updateQuest();}}catch(_){}
 // An explicitly empty lanyard is a valid saved choice, not an old save.
 let hasSavedPins=false,hasSavedFavorites=false;
 try{
@@ -1794,7 +1795,7 @@ async function finishSnowWhite(){
  const s=snowWhiteSession;if(s?.phase!=="riding")return;s.phase="finishing";restoreSnowWhite(s);
  let success=false,keyAwarded=false;
  try{
-  if(!s.online&&!onlineMode){state.coins+=50;ui.coins.textContent=state.coins;saveProgress();success=true;}
+  if(!s.online&&!onlineMode){const day=londonDay();const coins=state.snowWhiteRideDay===day?50:100;state.snowWhiteRideDay=day;state.coins+=coins;ui.coins.textContent=state.coins;saveProgress();success=true;s.guestCoins=coins;}
   else if(s.online&&s.userId===onlineUserId&&s.token){
    for(let attempt=0;attempt<3;attempt++){
     try{
@@ -1808,7 +1809,7 @@ async function finishSnowWhite(){
   }
  }catch(error){console.warn("Snow White reward not confirmed",error);}
  finally{if(snowWhiteSession===s)snowWhiteSession=null;}
- showToast(success?("Snow White adventure complete! +50 COINS"+(keyAwarded?" · +1 Castle Key":"")):"Ride complete, but the online reward could not be confirmed.");
+ showToast(success?("Snow White adventure complete!"+(s.guestCoins?" +"+s.guestCoins+" COINS":"")+(keyAwarded?" · +1 Castle Key":"")):"Ride complete, but the online reward could not be confirmed.");
 }
 snowWhiteButton.addEventListener("click",startSnowWhite);snowWhiteExit.addEventListener("click",abortSnowWhite);
 
@@ -1851,13 +1852,14 @@ function leaveSmallWorld(completed=false,error=false){
   void settleRideReceipt({complete:()=>onlineCall(()=>account.rideComplete(s.token,"small-world")),applyProfile:profile=>acceptProfile(profile),isCurrent:()=>onlineMode&&onlineUserId===s.userId&&!accountSuspended})
    .then(r=>{
     if(onlineMode&&onlineUserId===s.userId){
-     if(r.status==="completed")showToast(r.keyAwarded?"Small World complete! +1 Castle Key":"Au revoir! Welcome back to Fantasyland.");
+     if(r.status==="completed")showToast("Small World complete!"+(r.keyAwarded?" · +1 Castle Key":""));
      else if(r.status!=="abandoned")showToast("Ride complete. Your online key could not be confirmed.");
     }
    }).finally(()=>{smallWorldRewardPending=false;});
  }else{
   if(s.token&&s.online&&s.userId===onlineUserId)void onlineCall(()=>account.rideAbort(s.token,"small-world")).catch(()=>{});
   if(error)showToast("Small World is temporarily unavailable. You're back in Fantasyland.");
+  else if(completed&&!s.online){const day=londonDay();const coins=state.smallWorldRideDay===day?50:150;state.smallWorldRideDay=day;state.coins+=coins;ui.coins.textContent=state.coins;saveProgress();showToast("Small World complete! +"+coins+" COINS");}
   else if(completed)showToast(s.online?"Au revoir! Welcome back to Fantasyland. No online key was confirmed.":"Au revoir! Welcome back to Fantasyland.");
  }
 }
@@ -1865,7 +1867,7 @@ async function startSmallWorld(){
  if(smallWorldSession||!canBoardSmallWorld())return;
  const c=world.camera,s={phase:"starting",ride:null,position:world.player.position.clone(),yaw:world.player.rotation.y,camAlpha:c.alpha,camBeta:c.beta,camRadius:c.radius,detached:false,pointer:null,online:onlineMode,userId:onlineUserId,token:null};
  smallWorldSession=s;releaseAllControls();jumpQueued=false;smallWorldButton.disabled=true;smallWorldButton.classList.add("hidden");
- el("small-world-scene").textContent="Preparing your boat…";el("small-world-subtitle").textContent="Free boat ride · Fantasyland";el("small-world-progress").value=0;el("small-world-clock").textContent=rideClock(SMALL_WORLD_DURATION);
+ el("small-world-scene").textContent="Preparing your boat…";el("small-world-subtitle").textContent="Boat ride · 50 coins, or 150 on your first ride today";el("small-world-progress").value=0;el("small-world-clock").textContent=rideClock(SMALL_WORLD_DURATION);
  smallWorldCurtain.style.opacity="1";smallWorldCurtain.classList.remove("hidden");smallWorldHUD.classList.remove("hidden");el("game-shell").classList.add("small-world-riding");
  multiplayer?.update({visible:false});smallWorldExitButton.focus({preventScroll:true});
  try{
@@ -2576,6 +2578,7 @@ function visitCastleRoom(destination){
     c.lowerRadiusLimit=1.2;c.upperRadiusLimit=8;c.lowerBetaLimit=.86;c.upperBetaLimit=1.78;c.alpha=Math.PI/2;c.beta=1.35;
     room.desiredRadius=6.2;c.radius=castleRoomCamera(tour)(p.x,p.z,c.alpha,room.desiredRadius);room.lastCameraRadius=c.radius;
     showToast(destination==="gallery"?"La Galerie de la Belle au Bois Dormant":"La Tanière du Dragon · Watch from behind the rail");
+    if(destination==="cavern")void claimDragonVisit();
   }
   c.target.set(p.x,p.y+(tour.active?1.94:1.5),p.z);c.inertialAlphaOffset=0;c.inertialBetaOffset=0;c.inertialRadiusOffset=0;c.getViewMatrix(true);
   castlePortalButton?.classList.add("hidden");castleExitButton?.classList.add("hidden");canvas.focus({preventScroll:true});return true;
@@ -2683,7 +2686,7 @@ function discover(id,label){
   state.discoveries.add(id);updateQuest();showToast("Discovery unlocked: "+label+" · +50 coins"+(state.discoveries.size===2?" · Esplanade hoodie unlocked":""));state.coins+=50;ui.coins.textContent=state.coins;saveProgress();
 }
 function saveAvatar(look=state.avatar){if(onlineMode)return onlineSaveLook(look);try{localStorage.setItem(saveKey("vk-avatar"),JSON.stringify({...originalDetails,...look}));return true;}catch(_){return false;}}
-function saveProgress(){if(onlineMode)return;try{localStorage.setItem(saveKey("vk-progress"),JSON.stringify({coins:state.coins,ownedItems:state.ownedItems,discoveries:[...state.discoveries],meetGreetings:[...state.meetGreetings],esmeraldaVisitAt:state.esmeraldaVisitAt,fireworksBest:state.fireworksBest,fireworksPlayed:state.fireworksPlayed,fireworksProgress:state.fireworksProgress}));}catch(_){}saveInventory();}
+function saveProgress(){if(onlineMode)return;try{localStorage.setItem(saveKey("vk-progress"),JSON.stringify({coins:state.coins,ownedItems:state.ownedItems,discoveries:[...state.discoveries],meetGreetings:[...state.meetGreetings],esmeraldaVisitAt:state.esmeraldaVisitAt,dragonVisitAt:state.dragonVisitAt,snowWhiteRideDay:state.snowWhiteRideDay,smallWorldRideDay:state.smallWorldRideDay,fireworksBest:state.fireworksBest,fireworksPlayed:state.fireworksPlayed,fireworksProgress:state.fireworksProgress}));}catch(_){}saveInventory();}
 function saveInventory(){if(onlineMode){onlineSaveLanyard();return;}try{localStorage.setItem(saveKey("vk-inventory"),JSON.stringify({pins:state.pins,displayedPins:state.displayedPins,favoritePins:state.favoritePins,tradeOfferPins:state.tradeOfferPins,activePin:state.activePin,items:state.inventoryItems}));}catch(_){}}
 
 // Illustrated park-facing plan, with a moving local minimap and a fit/zoom/pan overview.
@@ -3027,7 +3030,7 @@ function showCaseysMenu(message=""){
  ui.panelTitle.textContent="Casey’s Corner · Menu";
  ui.panelContent.innerHTML=renderCaseysMenu({coins:state.coins,pending:caseysFoodPending,message});
  ui.panelContent.querySelector("#caseys-buy-hot-dog")?.addEventListener("click",buyCaseysFood);
- const challenge=document.createElement("button");challenge.type="button";challenge.className="pin-action";challenge.id="caseys-challenge-menu";challenge.textContent="Hot Dog Challenge · 100 coins";challenge.disabled=caseysFoodPending;challenge.addEventListener("click",launchCaseysChallenge);ui.panelContent.querySelector("section")?.append(challenge);
+ const challenge=document.createElement("button");challenge.type="button";challenge.className="pin-action";challenge.id="caseys-challenge-menu";challenge.textContent="Hot Dog Challenge · 50 coins";challenge.disabled=caseysFoodPending;challenge.addEventListener("click",launchCaseysChallenge);ui.panelContent.querySelector("section")?.append(challenge);
 }
 async function buyCaseysFood(){
  const a=interaction;if(caseysFoodPending||!world.caseys?.inside||!a?.guide?.caseys||a.closing||!a.ready||!guideInRange(a.guide,world.player.position,state.gateOpened))return;
@@ -3037,7 +3040,7 @@ async function buyCaseysFood(){
   else {r=purchaseGuestHotDog(state);ui.coins.textContent=state.coins;saveProgress();}
   caseysFoodPending=false;
   if(r.status==="purchased"||r.status==="already_purchased"){caseysEatQueued=true;leaveInteraction();showToast("Classic Hot Dog · Enjoy your meal!");}
-  else if(interaction===a&&!a.closing)showCaseysMenu(r.status==="insufficient"?"You need 100 Park Coins.":"This order is unavailable.");
+  else if(interaction===a&&!a.closing)showCaseysMenu(r.status==="insufficient"?"You need 50 Park Coins.":"This order is unavailable.");
  }catch(_){caseysFoodPending=false;if(interaction===a&&!a.closing)showCaseysMenu("Order not confirmed. Select Buy & eat again to check this same order without a second charge.");}
 }
 function updateCaseysEating(dt){
@@ -3157,10 +3160,23 @@ function showReplies(index=0){
   conversation.classList.remove("hidden");
   (replyAvailable(replies[index])?replies[index]:replies.find(replyAvailable))?.focus({preventScroll:true});
 }
+function londonDay(now=Date.now()){return new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/London",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(now));}
+let dragonVisitPending=false;
+async function claimDragonVisit(){
+ if(dragonVisitPending)return;dragonVisitPending=true;
+ try{
+  let result;
+  if(onlineMode){result=await onlineCall(()=>account.visitDragon());if(!result?.profile||!acceptProfile(result.profile))throw Error("dragon visit unavailable");}
+  else{result=claimGuestDragonVisit(state);if(result.status!=="cooldown"){ui.coins.textContent=state.coins;saveProgress();}}
+  if(result.status==="first")showToast("Dragon’s Lair pin + "+(result.coinsAwarded??result.coins)+" Park Coins!");
+  else if(result.status==="returned")showToast("Dragon grotto · +"+(result.coinsAwarded??result.coins)+" Park Coins"+(result.pinAwarded?" · Dragon’s Lair pin":""));
+ }catch(_){showToast("The dragon is resting. Your visit reward could not be confirmed.");}
+ finally{dragonVisitPending=false;}
+}
 let fortunePending=false;
 function refreshFortuneOffer(){
  const offer=byId("hotel-pin-offer");if(!offer)return;
- offer.classList.remove("hidden");offer.innerHTML=pinArtwork(fortunePin,"small")+'<div><strong>Esmeralda’s Fortune</strong><small>First visit · 40 Park Coins & exclusive pin</small><small>Return every 12 hours · 20 Park Coins</small></div>';
+ offer.classList.remove("hidden");offer.innerHTML=pinArtwork(fortunePin,"small")+'<div><strong>Esmeralda’s Fortune</strong><small>First visit · 50 Park Coins & exclusive pin</small><small>Return every 12 hours · 50 Park Coins, 5% chance of a common pin</small></div>';
  replies[1].textContent="Read my fortune";replies[1].disabled=false;
 }
 async function readEsmeraldaFortune(){
@@ -3172,7 +3188,7 @@ async function readEsmeraldaFortune(){
   if(onlineMode){result=await onlineCall(()=>account.visitFortune());if(!result?.profile||!acceptProfile(result.profile))throw Error("fortune unavailable");}
   else{result=claimGuestFortune(state);if(result.status!=="cooldown"){ui.coins.textContent=state.coins;saveProgress();}}
   if(interaction===a&&!a.closing){byId("line").textContent=fortuneCopy(result);refreshFortuneOffer();}
-  if(result.status==="first")showToast("Esmeralda’s pin + 40 Park Coins!");else if(result.status==="returned")showToast("Fortune reward · +20 Park Coins");
+  if(result.status==="first")showToast("Esmeralda’s pin + 50 Park Coins!");else if(result.status==="returned")showToast("Fortune reward · +50 Park Coins"+(result.bonusPin?" · common pin":""));
  }catch(_){if(interaction===a&&!a.closing)byId("line").textContent="My crystal is resting. Please try again in a moment.";}
  finally{fortunePending=false;if(interaction===a&&!a.closing)replies[1].disabled=false;}
 }

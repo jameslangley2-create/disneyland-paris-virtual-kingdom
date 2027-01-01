@@ -40,9 +40,9 @@ await root.query("update vk_private.jungle_v2_runs set seed=$1,started_at=clock_
 const before=(await rpc(a,'vk_get_profile')).coins;
 const outs=await Promise.all([rpc(a,'vk_jungle_v2_complete',[r.token,JSON.stringify(x.events),x.t]),rpc(b,'vk_jungle_v2_complete',[r.token,JSON.stringify(x.events),x.t]),rpc(c,'vk_jungle_v2_complete',[r.token,JSON.stringify(x.events),x.t])]);
 assert.deepEqual(outs.slice(0,2).map(o=>o.status).sort(),['already_completed','completed']);assert.equal(outs[2].status,'invalid');
-for(const o of outs.slice(0,2)){assert.equal(o.score,83500);assert.equal(o.coinsAwarded,100);assert.equal(o.profile.coins,before+100);assert.equal(o.profile.pins.filter(id=>id==='jungle-cruise-safari-pin').length,1);}
+for(const o of outs.slice(0,2)){assert.equal(o.score,83500);assert.equal(o.coinsAwarded,200);assert.equal(o.profile.coins,before+200);assert.equal(o.profile.pins.filter(id=>id==='jungle-cruise-safari-pin').length,1);}
 assert.equal((await root.query("select count(*)::int n from vk_private.jungle_v2_runs where status='completed'")).rows[0].n,1);
-assert.equal((await root.query("select sum(coins_awarded)::int n from vk_private.jungle_v2_runs where status='completed'")).rows[0].n,100);
+assert.equal((await root.query("select sum(coins_awarded)::int n from vk_private.jungle_v2_runs where status='completed'")).rows[0].n,200);
 assert.equal((await rpc(a,'vk_jungle_v2_leaderboard'))[0].score,83500);
 assert.equal((await rpc(c,'vk_jungle_abort',[legacy.token])).status,'aborted');
 await root.query("update vk_private.jungle_v2_runs set ended_at=clock_timestamp()-interval '11 seconds' where user_id=$1",[A]);

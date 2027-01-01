@@ -12,6 +12,7 @@ create function realtime.topic() returns text language sql stable as $$select cu
 grant usage on schema realtime to anon,authenticated;`);
 for(const f of fs.readdirSync(base).filter(n=>n.endsWith('.sql')&&n<migrationName).sort())await db.exec(fs.readFileSync(new URL(f,base),'utf8'));console.log('baseline applied');
 await db.exec(fs.readFileSync(new URL(migrationName,base),'utf8')); console.log('MIGRATION COMPILED');
+await db.exec(fs.readFileSync(new URL('20270101190000_economy_rebalance.sql',base),'utf8'));
 for(const seed of [1,9,31773,2147483646,...Array.from({length:20},(_,i)=>7231*i+87)]){
 const ch=makeChallenge(seed),perfect=ch.filter(s=>!s.finale||s===ch.find(x=>x.round===s.round&&x.finale)).map(s=>s.finale?{kind:'finale',t:s.target,type:0}:{kind:'hit',id:s.id,t:s.target,type:s.type});
 const novice=perfect.filter((_,i)=>i%5!==0).map((e,i)=>({...e,t:e.t+(i%7-3)*120})).sort((a,b)=>a.t-b.t);

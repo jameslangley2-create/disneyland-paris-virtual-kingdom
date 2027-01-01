@@ -32,21 +32,21 @@ const save=look=>rpc('vk_save_profile',[JSON.stringify(look),[],null]);
 const sync=(zone,p={x:920,y:0,z:6.8})=>rpc('vk_social_sync',[zone,JSON.stringify(p),0,false]);
 const buy=id=>rpc('vk_economy_action',['buy_clothing',id]);
 const expected=[
- ['sir-mickeys-royal-coat','outfitStyle','fantasy royal coat',220,'#294d72'],
- ['sir-mickeys-royal-trousers','bottoms','fantasy ivory trousers',120,'#e8dbc0'],
- ['sir-mickeys-royal-circlet','hat','fantasy royal circlet',145,null],
- ['sir-mickeys-sorcerer-tunic','outfitStyle','fantasy sorcerer tunic',210,'#b02132'],
- ['sir-mickeys-sorcerer-trousers','bottoms','fantasy indigo trousers',120,'#303b4a'],
- ['sir-mickeys-sorcerer-hat','hat','fantasy pointed hat',500,null],
- ['sir-mickeys-knight-tabard','outfitStyle','fantasy knight tabard',195,'#8e293e'],
- ['sir-mickeys-knight-trousers','bottoms','fantasy charcoal trousers',125,'#454551'],
- ['sir-mickeys-knight-helm','hat','fantasy knight helm',135,null],
- ['sir-mickeys-tailor-doublet','outfitStyle','fantasy tailor doublet',175,'#426747'],
- ['sir-mickeys-tailor-trousers','bottoms','fantasy russet trousers',110,'#885945'],
- ['sir-mickeys-tailor-cap','hat','fantasy feather cap',100,null],
- ['sir-mickeys-rose-jacket','outfitStyle','fantasy rose jacket',220,'#b48ba9'],
+ ['sir-mickeys-royal-coat','outfitStyle','fantasy royal coat',150,'#294d72'],
+ ['sir-mickeys-royal-trousers','bottoms','fantasy ivory trousers',150,'#e8dbc0'],
+ ['sir-mickeys-royal-circlet','hat','fantasy royal circlet',150,null],
+ ['sir-mickeys-sorcerer-tunic','outfitStyle','fantasy sorcerer tunic',500,'#b02132'],
+ ['sir-mickeys-sorcerer-trousers','bottoms','fantasy indigo trousers',400,'#303b4a'],
+ ['sir-mickeys-sorcerer-hat','hat','fantasy pointed hat',700,null],
+ ['sir-mickeys-knight-tabard','outfitStyle','fantasy knight tabard',150,'#8e293e'],
+ ['sir-mickeys-knight-trousers','bottoms','fantasy charcoal trousers',150,'#454551'],
+ ['sir-mickeys-knight-helm','hat','fantasy knight helm',150,null],
+ ['sir-mickeys-tailor-doublet','outfitStyle','fantasy tailor doublet',150,'#426747'],
+ ['sir-mickeys-tailor-trousers','bottoms','fantasy russet trousers',150,'#885945'],
+ ['sir-mickeys-tailor-cap','hat','fantasy feather cap',150,null],
+ ['sir-mickeys-rose-jacket','outfitStyle','fantasy rose jacket',150,'#b48ba9'],
  ['sir-mickeys-rose-skirt','bottoms','fantasy lavender skirt',150,'#b49ac5'],
- ['sir-mickeys-rose-tiara','hat','fantasy rose tiara',145,null]
+ ['sir-mickeys-rose-tiara','hat','fantasy rose tiara',150,null]
 ];
 try {
  await db.exec('update vk_private.online_settings set social_enabled=true');
@@ -68,6 +68,7 @@ try {
  await impersonate(C);let oldHat=await buy('sir-mickeys-sorcerer-hat');assert.equal(oldHat.status,'purchased');assert.equal(oldHat.profile.coins,0);
  await save({...oldHat.profile.avatar,hat:'fantasy pointed hat'});await db.exec('reset role');const previousHatOwner=await first('select * from vk_private.profiles where user_id=$1',[C]);
  await apply(find('_sorcerer_costume_refresh.sql'));assert.deepEqual(await first('select * from vk_private.profiles where user_id=$1',[C]),previousHatOwner);
+ await apply(find('_economy_rebalance.sql'));
  await impersonate(C);const already=await buy('sir-mickeys-sorcerer-hat');assert.equal(already.status,'owned');assert.equal(already.profile.coins,0);assert.equal(already.profile.avatar.hat,'fantasy pointed hat');
  await db.exec('reset role');await db.query('update vk_private.profiles set coins=499 where user_id=$1',[B]);await impersonate(B);const insufficient=await buy('sir-mickeys-sorcerer-hat');assert.notEqual(insufficient.status,'purchased');assert.equal((await rpc('vk_get_profile')).coins,499);await db.exec('reset role');
  for(const [id,slot,style,price,color] of expected)assert.deepEqual(await first('select id,slot,style,price,color,kit from vk_private.clothing_catalog where id=$1',[id]),{id,slot,style,price,color,kit:null});
