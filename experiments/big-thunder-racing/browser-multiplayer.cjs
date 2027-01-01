@@ -13,9 +13,9 @@ const {chromium}=require('playwright'),fs=require('fs'),path=require('path'),ass
   for(const [label,opts] of modes){
    const ctx=await browser.newContext(opts);contexts.push(ctx);const page=await ctx.newPage();pages.push(page);
    page.on('pageerror',e=>{errors.push(label+': '+e.message);console.error('PAGE',e.message);});page.on('crash',()=>errors.push(label+' page crash'));page.on('requestfailed',r=>{if(!r.url().includes('/race/'))console.log(label,'REQ',r.url().slice(-80));});
-   await page.goto(app.url,{waitUntil:'commit'});await page.waitForFunction(()=>window.__thunderQA?.ready===true,{},{timeout:180000});await page.evaluate(()=>{__thunderQA.pause();__thunderQA.frame(true);});
+   await page.addInitScript(({name,look})=>sessionStorage.setItem('vk-race-avatar-v1',JSON.stringify({v:1,createdAt:Date.now(),appearance:{name,...look}})),{name:label==='desktop'?'Alice':'Bob',look:label==='desktop'?{gender:'female',face:'oval',hairStyle:'long curls',hair:'#a8753e',eyes:'green',outfit:'#b02132',outfitStyle:'fantasy sorcerer tunic',hat:'fantasy pointed hat',bottoms:'fantasy indigo trousers',build:'slim',eyeSize:'large',eyeShape:'soft',freckles:'light',earrings:'studs'}:{gender:'male',hat:'fireworks champion hat',hairStyle:'classic',outfitStyle:'vintage mickey tee',outfit:'#efefdf'}});await page.goto(app.url,{waitUntil:'commit'});await page.waitForFunction(()=>window.__thunderQA?.ready===true,{},{timeout:180000});await page.evaluate(()=>{__thunderQA.pause();__thunderQA.frame(true);});
    assert(await page.evaluate(()=>!!__thunderQA.studio&&__thunderQA.engine.webGLVersion===2));if(process.env.EXPECT_AUTHORIZED_AUDIO==='1')assert(await page.evaluate(()=>__thunderQA.music.configured&&__thunderQA.music.paused&&__thunderQA.music.currentTime===0));console.log('READY',label,await page.evaluate(()=>__thunderQA.scene.meshes.length));
-   await page.locator('#nickname').fill(label==='desktop'?'Alice':'Bob');await page.locator('#room-code').fill('THUNDER-QA');await page.locator('#join-multi').click();await page.waitForFunction(()=>__thunderQA.state?.phase==='lobby');
+   assert.equal(await page.locator('#racer-name').textContent(),label==='desktop'?'Alice':'Bob');assert.equal(await page.evaluate(()=>__thunderQA.avatarSource),'park-handoff');assert.equal(await page.locator('#look-colour,#look-skin,#nickname').count(),0);await page.locator('#room-code').fill('THUNDER-QA');await page.locator('#join-multi').click();await page.waitForFunction(()=>__thunderQA.state?.phase==='lobby');
   }
   const [desk,mob]=pages,info=page=>page.evaluate(()=>{const q=__thunderQA,s=q.state;return {...s,you:q.you,me:s.racers.find(r=>r.id===q.you)};});
   await Promise.all(pages.map(p=>p.waitForFunction(()=>__thunderQA.state.racers.length===2)));
@@ -24,6 +24,13 @@ const {chromium}=require('playwright'),fs=require('fs'),path=require('path'),ass
   await capture(desk,'desktop-lobby-two-real');await capture(mob,'mobile-lobby-two-real');
   await desk.locator('#ready').click();await mob.locator('#ready').click();await desk.waitForFunction(()=>__thunderQA.state.racers.every(r=>r.ready));await desk.locator('#start').click();await Promise.all(pages.map(p=>p.waitForFunction(()=>__thunderQA.state.phase==='countdown'||__thunderQA.state.phase==='racing')));
   await capture(desk,'desktop-start-grid');await capture(mob,'mobile-start-grid');
+  for(const [pg,label] of [[desk,'desktop'],[mob,'mobile']]){
+   await pg.waitForFunction(()=>__thunderQA.cars.size===2,{},{timeout:45000});
+   const looks=await pg.evaluate(()=>Array.from(__thunderQA.cars,([id,v])=>({id,parts:v.cart.avatar.getChildMeshes().filter(m=>m.isEnabled()).map(m=>m.name)})));
+   assert(looks.some(v=>v.parts.some(n=>n.includes('sorcerer-plush-crown'))&&v.parts.some(n=>n.includes('sorcerer-long-split-robe'))),label+' must see current approved sorcerer costume');
+   assert(looks.some(v=>v.parts.some(n=>n.includes('avatar-fireworks-hat'))&&v.parts.some(n=>n.includes('vintage-tee-body'))),label+' must see VK hat and tee');
+   console.log('REAL VK AVATAR EQUIPPED GEOMETRY',label,looks.map(v=>({id:v.id,parts:v.parts.length})));
+  }
   await Promise.all(pages.map(p=>p.waitForFunction(()=>__thunderQA.state.phase==='racing')));if(process.env.EXPECT_AUTHORIZED_AUDIO==='1'){await mob.waitForFunction(()=>__thunderQA.music.configured&&!__thunderQA.music.paused&&__thunderQA.music.currentTime>.1,{},{timeout:15000});const audio=await mob.evaluate(()=>__thunderQA.music);assert(audio.duration>166&&audio.duration<168&&audio.readyState>=2&&!audio.muted&&audio.volume>0);console.log('PRIVATE AUTHORIZED AUDIO PLAYING',audio);fs.writeFileSync(path.join(out,'authorized-audio-state.json'),JSON.stringify(audio));}
   const cdp=await contexts[1].newCDPSession(mob),centers={};for(const k of ['go','brake','left','right']){const b=await mob.locator('[data-control='+k+']').boundingBox();centers[k]={x:b.x+b.width/2,y:b.y+b.height/2,id:{go:1,brake:2,left:3,right:4}[k]};}
   let dkey=null,mkey=null,held=false,throttle=true;

@@ -1,0 +1,14 @@
+import assert from 'node:assert/strict';
+import {RACE_AVATAR_KEY,defaultLook,appearanceForRace,readRaceAvatar,writeRaceAvatarHandoff} from './avatar-bridge.mjs';
+const memory=()=>{const map=new Map();return {getItem:k=>map.get(k)??null,setItem:(k,v)=>map.set(k,v)}};
+const session=memory(),local=memory(),now=1000000;
+const fixture={...defaultLook,name:'Alice',gender:'female',face:'oval',hairStyle:'long curls',hair:'#a8753e',eyes:'green',outfit:'#b02132',outfitStyle:'fantasy sorcerer tunic',hat:'fantasy pointed hat',bottoms:'fantasy indigo trousers',build:'slim',eyeSize:'large',eyeShape:'soft',freckles:'light',earrings:'studs',lanyardVisible:true,coins:5000,accountId:'never',email:'never',pins:['never'],authToken:'never'};
+const cleaned=writeRaceAvatarHandoff(session,fixture,now);
+for(const k of Object.keys(fixture))if(!['coins','accountId','email','pins','authToken'].includes(k))assert.deepEqual(cleaned[k],fixture[k],k);
+for(const k of ['coins','accountId','email','pins','authToken'])assert(!Object.hasOwn(cleaned,k));
+assert.equal(JSON.parse(session.getItem(RACE_AVATAR_KEY)).v,1);
+const read=readRaceAvatar({session,local,now:now+10});assert.equal(read.source,'park-handoff');assert.deepEqual(read.look,cleaned);
+local.setItem('vk-avatar',JSON.stringify({...fixture,name:'Bob',hat:'fireworks champion hat'}));const stale=readRaceAvatar({session,local,now:now+31*60*1000});assert.equal(stale.source,'saved-guest');assert.equal(stale.look.name,'Bob');assert.equal(stale.look.hat,'fireworks champion hat');
+assert.equal(readRaceAvatar({session:memory(),local:memory()}).source,'standalone-preview');
+const bad=appearanceForRace({name:'<bad>\x00',skin:'javascript:bad',hat:'<script>',email:'no'});assert.equal(bad.name,'bad');assert.equal(bad.skin,defaultLook.skin);assert.equal(bad.hat,'none');assert(!Object.hasOwn(bad,'email'));
+console.log('PASS real park handoff, saved guest fallback, no separate look, cosmetic field preservation; no private profile fields');

@@ -85,3 +85,18 @@ reconstructed. The lab works without music.
 
 ### Arcade-feel iteration 2 (private)
 The original 710-metre three-lap course layout and four checkpoint gates remain unchanged. This pass adds closer centered chase framing (with boost FOV), responsive steering and acceleration, stronger 36 m/s boost, denser layered sandstone formations and roadside parallax within the geometric clearance envelope, visible mine rails/wood sleepers, and corrected aspect-aware sky. No original commercial game code, scenery, track data, or music was reproduced. Authorized user-provided music remains local-only, optional, and excluded from Git and distribution.
+
+### Existing VK driver appearance (private source integration)
+The standalone preview no longer presents skin, jacket, or character-choice
+selectors. It uses the existing saved guest look (vk-avatar) or a short-lived
+same-origin park session handoff exported by avatar-bridge.mjs. A future approved
+park launch can call writeRaceAvatarHandoff(sessionStorage, state.avatar) before
+navigating to the private race route on the same origin. Logged-in park profiles
+must supply that already-authorized appearance from their running game process;
+no account/profile RPC, credentials, wallet, or inventory is read by this lab.
+Separate-origin owner-only Sites preview uses an explicitly labelled default
+preview look unless a synthetic QA/safe appearance fixture is supplied. It
+cannot read live VK localStorage across origins. Existing outfit, hat, face,
+hair, shoes, skin and facial details are preserved on real full VK drivers;
+local Cast remain lightweight. Approved Build0049 avatar model dependencies
+were reused verbatim from cfd5def52ca87543815b2f9eb6256cc9afaf5a59.

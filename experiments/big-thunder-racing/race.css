@@ -12,3 +12,7 @@
 #race-hud.at-boost::before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 49%,#ffdc8634 80%,#ffd87364 100%);animation:boostpulse .38s ease-in-out infinite alternate}
 @keyframes boostpulse{from{opacity:.5}to{opacity:1}}
 @media(prefers-reduced-motion:reduce){#race-hud.at-boost::before{animation:none}}
+
+.existing-avatar{margin:10px 0 13px;padding:12px 14px;background:#30251ce8;border:1px solid #aa8456;border-radius:8px;display:grid;gap:3px}
+.existing-avatar span{color:#f3c886;font-size:.62rem;letter-spacing:.16em;font-weight:900}
+.existing-avatar strong{font:800 1.36rem Georgia;color:#fff1c8}.existing-avatar small{color:#c9b391;font-size:.72rem;line-height:1.3}

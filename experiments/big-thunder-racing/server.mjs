@@ -6,6 +6,7 @@ import path from 'node:path';
 import {randomBytes} from 'node:crypto';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 import {newRace,addRacer,setReady,setConnection,startRace,inputRace,stepRace,snapshot,TICK,MAX_RACERS} from './race-core.mjs';
+import {appearanceForRace} from './avatar-bridge.mjs';
 const self=fileURLToPath(import.meta.url),root=path.resolve(path.dirname(self),'../..'),prefix='/experiments/big-thunder-racing/';
 const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json','.glb':'model/gltf-binary','.png':'image/png','.webp':'image/webp','.jpg':'image/jpeg','.jpeg':'image/jpeg','.svg':'image/svg+xml','.woff2':'font/woff2','.ogg':'audio/ogg','.mp3':'audio/mpeg','.wav':'audio/wav'};
 const bad=(code,msg)=>Object.assign(Error(msg),{code});
@@ -13,13 +14,7 @@ const codeOf=s=>String(s??'').trim().toUpperCase().replace(/[^A-Z0-9-]/g,'').sli
 const text=s=>String(s??'').replace(/[\x00-\x1f\x7f<>]/g,'').trim().slice(0,18);
 const castNames=['Casey','Arthur','Léon','Phoebe','Conductor','Esmeralda'];
 const colours=['#7f573b','#e4b994','#c89f7e','#9a654e','#f1c7a5'];
-function appearance(a,index){
- const out={gender:'male',face:'oval',skin:colours[index%colours.length],hair:'#503a32',hairStyle:'classic',eyes:'hazel',outfit:'#385b78',outfitStyle:'varsity',trousers:'#303b4a',hat:'none',glasses:'none',beard:'none',bottoms:'jeans',shoes:'trainers'};
- if(!a||typeof a!=='object')return out;
- for(const k of ['skin','hair','outfit','trousers'])if(typeof a[k]==='string'&&/^#[0-9a-f]{6}$/i.test(a[k]))out[k]=a[k];
- for(const k of ['gender','face','hairStyle','eyes','outfitStyle','hat','glasses','beard','bottoms','shoes','build','eyeShape','brows','nose','earrings'])if(typeof a[k]==='string'&&/^[a-z0-9 -]{1,36}$/i.test(a[k]))out[k]=a[k];
- return out;
-}
+function appearance(a,index){return appearanceForRace(a,{skin:colours[index%colours.length]});}
 const token=()=>randomBytes(24).toString('hex');
 export async function createThunderServer({babylonFile=process.env.BABYLON_JS,port=0,disconnectMs=2400}={}){
  if(!babylonFile)throw Error('Set BABYLON_JS to a local Babylon.js browser bundle');

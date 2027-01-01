@@ -1,8 +1,9 @@
 // Original mine-cart racer, not a repurposed PS1 vehicle model. The live
 // park's articulated guest rig sits in the seat and holds the steering wheel.
-import {createExplorer} from '../../avatar.js?v=vintage1';
+import {createExplorer} from '../../avatar.js?v=race-avatar49';
 export const cartColours=['#385d79','#9d4738','#527158','#ad8042','#815b7e','#717e8e','#b3673e','#547675'];
-export const defaultLook={name:'Park Guest',face:'oval',eyes:'hazel',gender:'male',skin:'#f1c7a5',hair:'#503a32',outfit:'#385b78',trousers:'#303b4a',hairStyle:'classic',outfitStyle:'varsity',hat:'none',glasses:'none',beard:'none',bottoms:'jeans',shoes:'trainers'};
+export {defaultLook} from './avatar-bridge.mjs';
+import {defaultLook,appearanceForRace} from './avatar-bridge.mjs';
 export function buildMineCart(scene,index,appearance,studio,compact=false,cast=false){
  const B=BABYLON,root=new B.TransformNode('bespoke mine cart '+index,scene),V=B.Vector3,created=[];
  const mat=(n,hex,shine=.08,emissive=0)=>{const m=new B.StandardMaterial('cart-'+index+'-'+n,scene);m.diffuseColor=B.Color3.FromHexString(hex);m.specularColor.set(shine,shine,shine);m.specularPower=46;if(emissive)m.emissiveColor=m.diffuseColor.scale(emissive);created.push(m);return m;};
@@ -70,7 +71,7 @@ export function buildMineCart(scene,index,appearance,studio,compact=false,cast=f
  // Soft contact patch belongs to the vehicle, not a runtime shadow map.
  try{const tex=new B.DynamicTexture('cart contact shadow '+index,{width:64,height:64},scene,false),c=tex.getContext(),g=c.createRadialGradient(32,32,5,32,32,31);g.addColorStop(0,'rgba(29,19,12,.66)');g.addColorStop(.6,'rgba(29,19,12,.39)');g.addColorStop(1,'rgba(31,22,16,0)');c.fillStyle=g;c.fillRect(0,0,64,64);tex.hasAlpha=true;tex.update();const shadow=mat('contact-shadow','#ffffff',0);shadow.diffuseTexture=tex;shadow.useAlphaFromDiffuseTexture=true;shadow.disableLighting=true;shadow.zOffset=-1;const q=attach(B.MeshBuilder.CreateGround('cart contact patch',{width:2.55,height:3.45},scene),shadow,0,-.055,0,root,true);q.alphaIndex=1;}catch{}
  const avatar=new B.TransformNode('seated individual VK racer',scene);avatar.parent=root;avatar.position.set(0,0,-.46);const scale=.72;avatar.scaling.setAll(scale);
- const look={...defaultLook,...appearance};let rig=null;
+ const look=appearanceForRace(appearance);let rig=null;
  if(cast){
   // Cast-only lightweight stylised drivers. Human entrants always use the
   // full current VK rig, preserving their individual avatar and clothing.
@@ -80,7 +81,7 @@ export function buildMineCart(scene,index,appearance,studio,compact=false,cast=f
   for(const side of [-1,1]){bust('cast ear',skin,side*.31,2.37,.045,.15,.20,.13);bust('cast eye',eye,side*.145,2.42,.32,.07,.075,.038);bust('cast sleeve',linen,side*.44,1.73,.14,.27,.55,.28);bust('cast arm',skin,side*.39,1.61,.48,.22,.25,.62);}
   bust('cast nose',skin,0,2.31,.37,.16,.17,.18);bust('cast lap',dark,0,1.19,.23,.70,.42,.7);
   rig={updatePose(){},syncPoseJoints(){}};
- }else{try{rig=createExplorer(scene,avatar,look,compact,studio,{lanyard:false});}catch(error){for(const n of avatar.getChildren())n.dispose(false,true);console.warn('Private cart fallback avatar',error);rig=createExplorer(scene,avatar,look,true,null,{lanyard:false});}}
+ }else{try{rig=createExplorer(scene,avatar,look,compact,studio,{lanyard:look.lanyardVisible===true});}catch(error){for(const n of avatar.getChildren())n.dispose(false,true);console.warn('Private cart fallback avatar',error);rig=createExplorer(scene,avatar,look,true,null,{lanyard:look.lanyardVisible===true});}}
  const seatHeight=.91/scale;let poseTimer=1,spin=0;
  const update=(t,speed,steer,dt)=>{
   root.position.set(t.x,t.y+.11,t.z);root.rotation.set(t.pitch,t.yaw,t.bank+.035*steer);

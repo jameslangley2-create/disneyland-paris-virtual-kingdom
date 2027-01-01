@@ -5,8 +5,8 @@ const post=async(path,obj,key,expected=200)=>{let r=await fetch(host+'/race/'+pa
 const state=async(key)=>{let r=await fetch(host+'/race/state?room=TEST-99',{headers:{Authorization:'Bearer '+key}});assert.equal(r.status,200);return r.json();};
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 try{
- const a=await post('join',{room:'TEST-99',name:'Alice',mode:'multi',appearance:{skin:'#123456',evil:'secret'}});const b=await post('join',{room:'TEST-99',name:'Bob',mode:'multi'});
- assert.notEqual(a.key,b.key);assert.equal(b.racers.length,2);assert.equal(b.racers[0].appearance.skin,'#123456');assert(!('evil' in b.racers[0].appearance));assert(!('key' in b.racers[0]));
+ const a=await post('join',{room:'TEST-99',name:'Alice',mode:'multi',appearance:{skin:'#123456',evil:'secret',email:'private',accountId:'private',hat:'fantasy pointed hat',outfitStyle:'fantasy sorcerer tunic',eyeSize:'large',freckles:'light',lanyardVisible:true}});const b=await post('join',{room:'TEST-99',name:'Bob',mode:'multi'});
+ assert.notEqual(a.key,b.key);assert.equal(b.racers.length,2);assert.equal(b.racers[0].appearance.skin,'#123456');assert(!('evil' in b.racers[0].appearance));assert(!('email' in b.racers[0].appearance));assert(!('accountId' in b.racers[0].appearance));assert.equal(b.racers[0].appearance.hat,'fantasy pointed hat');assert.equal(b.racers[0].appearance.outfitStyle,'fantasy sorcerer tunic');assert.equal(b.racers[0].appearance.eyeSize,'large');assert.equal(b.racers[0].appearance.freckles,'light');assert.equal(b.racers[0].appearance.lanyardVisible,true);assert(!('key' in b.racers[0]));
  await post('start',{room:'TEST-99'},a.key,409);await post('ready',{room:'TEST-99',ready:true},a.key);await post('ready',{room:'TEST-99',ready:true},b.key);await post('start',{room:'TEST-99'},b.key,403);await post('start',{room:'TEST-99'},a.key);
  assert.equal((await state(a.key)).phase,'countdown');assert.equal((await state(b.key)).racers.length,2);
  let seq=0;for(let i=0;i<38;i++){await post('input',{room:'TEST-99',seq:seq,input:{throttle:1,distance:999999}},a.key);await post('input',{room:'TEST-99',seq:seq++,input:{throttle:1,steer:.1}},b.key);await wait(100);}

@@ -1,6 +1,7 @@
 import {trackAt,TRACK_LENGTH,LAPS,sectionAt} from './track.mjs';
 import {buildThunderScenery} from './scenery.mjs';
 import {buildMineCart,defaultLook} from './cart.mjs';
+import {readRaceAvatar,appearanceForRace} from './avatar-bridge.mjs';
 import {newRace,addRacer,setReady,startRace,inputRace,stepRace,snapshot,TICK} from './race-core.mjs';
 import {raceMusicSource} from './race-audio-config.mjs';
 import {createRaceMusic} from './race-music.mjs';
@@ -19,11 +20,12 @@ function paintSky(){if(skyTex){skyTex.dispose();sky?.dispose();}try{const w=comp
 for(let j=0;j<5;j++){const x=w*(.1+j*.235),y=hh*(.21+.11*Math.sin(j*3.2+1)),rx=w*(.14+.018*Math.sin(j)),ry=hh*.018;for(let k=0;k<5;k++){g.save();g.translate(x+rx*(k-2)*.39,y+ry*Math.cos(k*1.9));g.scale(rx,ry*(.8+.4*Math.cos(k)));const q=g.createRadialGradient(0,0,0,0,0,1);q.addColorStop(0,'rgba(255,248,228,.55)');q.addColorStop(.50,'rgba(255,248,228,.23)');q.addColorStop(1,'rgba(255,248,228,0)');g.fillStyle=q;g.fillRect(-1,-1,2,2);g.restore();}}tex.update();sky=new B.Layer('original desert sky horizon',null,scene,true);sky.texture=tex;sky.color=new B.Color4(1,1,1,1);}catch{}}
 paintSky();
 const scenery=buildThunderScenery(scene,{compact});
-let studio=null;try{studio=await import('../../models/guest/stylised.js?v=vintage1');}catch(error){console.warn('Avatar studio unavailable; existing park compatibility rig used',error);}
-let savedLook=defaultLook;try{const a=JSON.parse(localStorage.getItem('vk-avatar')||'null');if(a&&typeof a==='object')savedLook={...defaultLook,...a};}catch{}
-$('nickname').value=String(savedLook.name||'Park Guest').slice(0,18);
-if([...$('look-skin').options].some(o=>o.value===savedLook.skin))$('look-skin').value=savedLook.skin;
-if([...$('look-colour').options].some(o=>o.value===savedLook.outfit))$('look-colour').value=savedLook.outfit;
+let studio=null;try{studio=await import('../../models/guest/stylised.js?v=race-avatar49');}catch(error){console.warn('Avatar studio unavailable; existing park compatibility rig used',error);}
+// Do not offer a separate character selector. The preview is using the
+// actual saved VK look when the same-origin park has supplied one.
+const loadedAvatar=readRaceAvatar({session:sessionStorage,local:localStorage}),savedLook=loadedAvatar.look;
+$('racer-name').textContent=savedLook.name;
+$('racer-source').textContent=loadedAvatar.source==='standalone-preview'?'Standalone preview avatar · your existing VK look will be used when entering from the park.':'Your existing Virtual Kingdom avatar';
 let hero=buildMineCart(scene,0,savedLook,studio,compact),cars=new Map(),state=null,you=null,key=null,room=null,seq=0,polling=false,sending=false,lastSeen=0,leaving=false,raceActive=false,lookYaw=0,resultShown=false,lastPos=null;
 let localRace=null,localSeq=0,localLast=performance.now(),localAcc=0;const networkAvailable=!!window.__thunderLocalServer;
 if(!networkAvailable){$('join-multi').disabled=true;$('join-multi').textContent='MULTIPLAYER · LOCAL SERVER ONLY';$('room-code').disabled=true;}
@@ -70,7 +72,7 @@ function results(){
 }
 function localSnapshot(){return {...snapshot(localRace),room:'PRACTICE',host:you};}
 function makeLocalPractice(){
- localRace=newRace('practice');you='local-guest';room='PRACTICE';key=null;localSeq=0;addRacer(localRace,{id:you,name:$('nickname').value.trim().slice(0,18)||'Park Guest',appearance:{...savedLook,skin:$('look-skin').value,outfit:$('look-colour').value}});
+ localRace=newRace('practice');you='local-guest';room='PRACTICE';key=null;localSeq=0;addRacer(localRace,{id:you,name:savedLook.name,appearance:appearanceForRace(savedLook)});
  for(let i=0;i<3;i++)addRacer(localRace,{id:'cast-'+i,name:['Casey','Arthur','Léon'][i],appearance:{...defaultLook,skin:['#d5a17d','#a87551','#f1c7a5'][i],hair:['#322721','#686260','#b78145'][i],outfit:['#9d4738','#527158','#ad8042'][i]},cast:true});
  localLast=performance.now();localAcc=0;accept(localSnapshot());msg('');
 }
@@ -90,7 +92,7 @@ function accept(data){
 async function join(mode){
  if(mode==='practice'){makeLocalPractice();return;}if(!networkAvailable){msg('Multiplayer requires the private local race server. Solo with Cast works offline.');return;}
  $('join-multi').disabled=$('join-practice').disabled=true;msg('Joining private race…');
- try{const data=await api('join',{room:$('room-code').value,name:$('nickname').value,mode,appearance:{...savedLook,skin:$('look-skin').value,outfit:$('look-colour').value}},false);key=data.key;you=data.you;room=data.room;seq=0;msg('');accept(data);}
+ try{const data=await api('join',{room:$('room-code').value,name:savedLook.name,mode,appearance:appearanceForRace(savedLook)},false);key=data.key;you=data.you;room=data.room;seq=0;msg('');accept(data);}
  catch(e){msg(e.message);}finally{$('join-multi').disabled=$('join-practice').disabled=false;}
 }
 $('join-multi').addEventListener('click',()=>join('multi'));$('join-practice').addEventListener('click',()=>join('practice'));
@@ -106,12 +108,12 @@ setInterval(()=>{if(!localRace)return;const now=performance.now();localAcc=Math.
 setInterval(async()=>{if(!key||polling||leaving)return;polling=true;try{accept(await api('state?room='+encodeURIComponent(room)));show('connection',false);}catch{if(performance.now()-lastSeen>900){show('connection',true);release();}}finally{polling=false;}},80);
 setInterval(async()=>{if(!key||!raceActive||sending||leaving)return;sending=true;try{await api('input',{room,seq:seq++,input:input()});}catch{}finally{sending=false;}},50);
 try{const s=JSON.parse(sessionStorage.getItem('vk-thunder-private')||'null');if(networkAvailable&&s?.key&&s?.room&&s?.you){key=s.key;room=s.room;you=s.you;seq=s.seq||0;accept(await api('resume',{room}));}}catch{key=room=you=state=null;updateSession();}
-function cameraFollow(t,dt,immediate=false,speed=0,boost=false){
+function cameraFollow(t,dt,immediate=false,speed=0,boost=false,look=null){
  // Direction comes from the cart, not from an unrelated curve ahead. The
  // cart stays centred in the lower third while a slight predictive look
  // gives a clear view of the oncoming bend. Spring only in world-space.
- const q=trackAt(t.distance,t.lane),back=compact?5.75:5.3, a=trackAt(t.distance-back,t.lane*.88),heading=trackAt(t.distance+2.2,t.lane*.92);
- const desired=new B.Vector3(a.x,a.y+(compact?2.80:2.55),a.z),target=new B.Vector3(q.x+(heading.x-q.x)*.72,q.y+(compact?1.42:1.59),q.z+(heading.z-q.z)*.72);
+ const tall=['fantasy pointed hat','fireworks champion hat','pirate tricorn'].includes(look?.hat),q=trackAt(t.distance,t.lane),back=(compact?5.75:5.3)+(tall?.65:0), a=trackAt(t.distance-back,t.lane*.88),heading=trackAt(t.distance+2.2,t.lane*.92);
+ const desired=new B.Vector3(a.x,a.y+(compact?2.80:2.55)+(tall?.36:0),a.z),target=new B.Vector3(q.x+(heading.x-q.x)*.72,q.y+(compact?1.42:1.59)+(tall?.26:0),q.z+(heading.z-q.z)*.72);
  const f=immediate?1:1-Math.exp(-dt*15),g=immediate?1:1-Math.exp(-dt*21);
  cam.position=B.Vector3.Lerp(cam.position,desired,f);cam.setTarget(B.Vector3.Lerp(cam.getTarget(),target,g));
  const wanted=(compact?1.17:1.04)+(Math.min(1,speed/34)*.055)+(boost?.065:0);cam.fov+=(wanted-cam.fov)*(immediate?1:1-Math.exp(-dt*5));
@@ -137,11 +139,11 @@ function frame(snap=false){
    if(snap||Math.abs(goal-v.distance)>18||prevPhase==='lobby'||prevPhase==='join'){v.distance=goal;v.lane=r.lane;}else{v.distance+=(goal-v.distance)*blend;v.lane+=(r.lane-v.lane)*blend;}
    const local=me?.id===r.id,t=trackAt(v.distance,v.lane),m=me?trackAt(me.distance,me.lane):t,visible=local||Math.hypot(t.x-m.x,t.y-m.y,t.z-m.z)<(compact?90:145);
    v.cart.root.setEnabled(visible);if(visible)v.cart.update(t,r.speed,local?input().steer:(r.lane-v.lane)*1.4,dt);
-   if(local){cameraFollow(v,dt,snap||prevPhase==='lobby'||prevPhase==='join'||lastPos===null,r.speed,r.boost>0);lastPos=v.distance;if(dust){const behind=trackAt(v.distance-1.45,v.lane);dust.emitter.set(behind.x,behind.y+.20,behind.z);dust.direction1.set(-Math.sin(t.yaw)*2,.25,-Math.cos(t.yaw)*2);dust.direction2.set(-Math.sin(t.yaw)*4,.9,-Math.cos(t.yaw)*4);dust.emitRate=phase==='racing'?Math.round(Math.min(compact?65:125,r.speed*(r.boost>0?5.8:3.1))):0;}}
+   if(local){cameraFollow(v,dt,snap||prevPhase==='lobby'||prevPhase==='join'||lastPos===null,r.speed,r.boost>0,r.appearance);lastPos=v.distance;if(dust){const behind=trackAt(v.distance-1.45,v.lane);dust.emitter.set(behind.x,behind.y+.20,behind.z);dust.direction1.set(-Math.sin(t.yaw)*2,.25,-Math.cos(t.yaw)*2);dust.direction2.set(-Math.sin(t.yaw)*4,.9,-Math.cos(t.yaw)*4);dust.emitRate=phase==='racing'?Math.round(Math.min(compact?65:125,r.speed*(r.boost>0?5.8:3.1))):0;}}
   }
  }
  prevPhase=phase;scene.render();
 }
 engine.runRenderLoop(frame);let resizeTimer;window.addEventListener('resize',()=>{engine.resize();clearTimeout(resizeTimer);resizeTimer=setTimeout(paintSky,150);});
 await scene.whenReadyAsync();show('loading',false);show('lobby',!(state&&state.phase!=='lobby'));
-window.__thunderQA={ready:true,scene,engine,scenery,frame, pause(){engine.stopRenderLoop(frame);},resume(){engine.runRenderLoop(frame);},get state(){return state;},get you(){return you;},get cars(){return cars;},get compact(){return compact;},get studio(){return studio;},get music(){return raceMusic.status;}}; // Local-only actual prototype QA
+window.__thunderQA={ready:true,scene,engine,scenery,frame, pause(){engine.stopRenderLoop(frame);},resume(){engine.runRenderLoop(frame);},get state(){return state;},get you(){return you;},get cars(){return cars;},get compact(){return compact;},get studio(){return studio;},get avatarSource(){return loadedAvatar.source;},get avatarLook(){return {...savedLook};},get music(){return raceMusic.status;}}; // Local-only actual prototype QA
