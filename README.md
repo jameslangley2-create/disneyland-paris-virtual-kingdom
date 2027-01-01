@@ -115,6 +115,8 @@ python -m http.server 8000
 
 Then visit http://localhost:8000.
 
+Arrival cinematic preview (localhost guest lab): http://localhost:8000/?guestLab=1&cinematic=1
+
 ## Deploy with GitHub Pages
 
 1. Open repository Settings → Pages.
