@@ -1,4 +1,4 @@
-import {createSafariWorld} from "./world.js?v=58";
+import {createSafariWorld} from "./world.js?v=59";
 
 import {buildAnimal,smokePuff} from "./animals.js?v=33";
 import {loadSafariLook,makeSafariAvatar,prepareSafariStudio} from "./avatar-adapter.js";
@@ -462,7 +462,9 @@ export async function startSkipperDemo(host,options={}){
   const back=keys.has("ArrowDown")||keys.has("KeyS")||hold.back;
   const steer=(right?1:0)-(left?1:0);
   state.steerVisual=steer;
-  state.lat=clamp(state.lat+steer*dt*3.4,-STEER_LIMIT,STEER_LIMIT);
+  // pathFrame's normal points screen-left at the river start, so a right
+  // steer has to decrease lat for the boat to move toward screen-right.
+  state.lat=clamp(state.lat-steer*dt*3.4,-STEER_LIMIT,STEER_LIMIT);
   const drift=fast?.08:state.round===0?.0165:.023;
   const pace=back?-0.012:fwd?(fast?.12:.034):drift;
   state.u=clamp(state.u+pace*dt,0,1.001);

@@ -26,10 +26,12 @@ export function createSafariWorld(canvas,{quality=1,look=null,studio=null,makeAv
 
  const camera=new B.FreeCamera("safari-cam",new B.Vector3(0,8,-14),scene);
  camera.minZ=.15;camera.maxZ=460;
- // Portrait phones keep a narrow horizontal view with the default vertical FOV,
- // which cropped both banks. Lock the horizontal field so the river stays framed.
- if(coarse){camera.fovMode=B.Camera.FOVMODE_HORIZONTAL_FIXED;camera.fov=1.18;}
- else camera.fov=.84;
+ camera.fov=.84;
+ const portraitView=()=>{
+  const w=canvas.clientWidth||engine.getRenderWidth()||1;
+  const h=canvas.clientHeight||engine.getRenderHeight()||1;
+  return h>w;
+ };
  const sun=new B.DirectionalLight("jungle-sun",new B.Vector3(-.32,-1,.26),scene);
  sun.position.set(36,74,-18);sun.intensity=1.15;sun.diffuse=new B.Color3(1,.94,.8);
  const hemi=new B.HemisphericLight("jungle-fill",new B.Vector3(0,1,0),scene);
@@ -446,17 +448,36 @@ export function createSafariWorld(canvas,{quality=1,look=null,studio=null,makeAv
   kit.update?.(time*1000,state);
   if(state?.boat){
    const yaw=state.boat.root.rotation.y;
-   boat.update({x:state.boat.root.position.x,y:.02,z:state.boat.root.position.z,heading:yaw-Math.PI/2,steer:(state.steerVisual||0)*100,throttle:state.throttle||0,vx:1.2,vz:0},time*1000,dt);
+   boat.update({x:state.boat.root.position.x,y:.02,z:state.boat.root.position.z,heading:yaw-Math.PI/2,steer:-(state.steerVisual||0)*100,throttle:state.throttle||0,vx:1.2,vz:0},time*1000,dt);
   }
   hazardMeshes.forEach(item=>item.actor.update?.(time*1000));
   pickupMeshes.forEach(item=>{if(!item.taken)item.actor.update?.(time*1000);});
  }
 
  function followCamera(boatRoot,yaw=boatRoot.rotation.y){
-  const back=coarse?9.4:9.2,height=coarse?16.8:8.4;
+  // Portrait phones used a high overhead camera and a locked horizontal FOV,
+  // which shrank the boat to a speck. Use the desktop chase framing there.
+  const portrait=portraitView();
+  const chase=portrait||!coarse;
+  if(chase){camera.fovMode=B.Camera.FOVMODE_VERTICAL_FIXED;camera.fov=.84;}
+  else{camera.fovMode=B.Camera.FOVMODE_HORIZONTAL_FIXED;camera.fov=1.18;}
+  const back=chase?9.2:9.4,height=chase?8.4:16.8;
   applyWaterTheme(followCamera.u??0);
-  const target=boatRoot.position.add(new B.Vector3(Math.sin(yaw)*(coarse?2.2:5.4),coarse?.08:.38,Math.cos(yaw)*(coarse?2.2:5.4)));
+  let look=chase?5.4:2.2;
   const desired=new B.Vector3(boatRoot.position.x-Math.sin(yaw)*back,height,boatRoot.position.z-Math.cos(yaw)*back);
+  // After the boat clears the Tiki bridge, the chase camera can still sit
+  // behind the deck and cover the lower view. Lift the camera so it looks
+  // over the span until the follow point has cleared the bridge.
+  if(chase){
+   const bridge=pathFrame(0.075);
+   const boatAlong=(boatRoot.position.x-bridge.x)*bridge.tx+(boatRoot.position.z-bridge.z)*bridge.tz;
+   const camAlong=(desired.x-bridge.x)*bridge.tx+(desired.z-bridge.z)*bridge.tz;
+   if(boatAlong>1.2&&camAlong<1.2){
+    desired.y=14.2;
+    look=1.6;
+   }
+  }
+  const target=boatRoot.position.add(new B.Vector3(Math.sin(yaw)*look,chase?.38:.08,Math.cos(yaw)*look));
   const snap=followCamera.snap;followCamera.snap=false;
   camera.position=snap?desired.clone():B.Vector3.Lerp(camera.position,desired,.16);
   camera.setTarget(snap?target.clone():B.Vector3.Lerp(camera.getTarget()||target,target,.22));
