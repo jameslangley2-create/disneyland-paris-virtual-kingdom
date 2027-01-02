@@ -257,6 +257,8 @@ export function createSafariWorld(canvas,{quality=1,look=null,studio=null,makeAv
     plantAt(u,side,CHANNEL_HALF+.78+rng()*.55,(coarse?.96:.88)+rng()*.26,"grass");
     plantAt(u+(rng()-.5)*step,side,CHANNEL_HALF+1.55+rng()*1.3,(coarse?1.00:.92)+rng()*.26,"grass");
     plantAt(u,side,CHANNEL_HALF+2.9+rng()*1.8,(coarse?1.02:.94)+rng()*.26,"grass");
+    plantAt(u+(rng()-.5)*step*.5,side,CHANNEL_HALF+2.15+rng()*.8,(coarse?1.08:1.00)+rng()*.22,"grass");
+    plantAt(u,side,CHANNEL_HALF+3.7+rng()*1.1,(coarse?1.02:.96)+rng()*.2,"grass");
     plantAt(u,side,CHANNEL_HALF+4.6+rng()*2.0,(coarse?.96:.88)+rng()*.24,"grass");
     plantAt(u+(rng()-.5)*step,side,CHANNEL_HALF+6.2+rng()*1.8,(coarse?.90:.84)+rng()*.22,"grass");
     if(tick%2===0){

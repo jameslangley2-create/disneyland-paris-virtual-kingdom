@@ -1,6 +1,6 @@
-import {createSafariWorld} from "./world.js?v=57";
+import {createSafariWorld} from "./world.js?v=58";
 
-import {buildAnimal,smokePuff} from "./animals.js?v=31";
+import {buildAnimal,smokePuff} from "./animals.js?v=32";
 import {loadSafariLook,makeSafariAvatar,prepareSafariStudio} from "./avatar-adapter.js";
 import {REWARD_CONFIG,medalForScore,readDemoSave,scoreShot,writeDemoSave} from "./rewards.js";
 import {ANIMALS,CHANNEL_HALF,ROUND_COUNT,SPAWNS,STEER_LIMIT,animalLife,clamp,pathFrame,sceneAt,shotRating,timingScore} from "./route.js?v=17";

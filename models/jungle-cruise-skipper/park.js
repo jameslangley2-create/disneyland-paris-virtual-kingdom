@@ -1,6 +1,6 @@
 // Park adapter: the Jungle Cruise dock opens this overlay instead of the
 // previous V2 safari. The old modules stay in models/jungle-cruise/.
-import {startSkipperDemo} from "./game.js?v=57";
+import {startSkipperDemo} from "./game.js?v=58";
 
 export function createPhotoSafariPark({host,appearance,ranked,start,finish,abort,client,onOpen,onClose}){
  const root=document.createElement("section");
