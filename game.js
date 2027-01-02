@@ -2021,7 +2021,7 @@ async function openJungle(){
   if(!canPlayJungle())return;
   const onOpen=()=>{releaseAllControls();jumpQueued=false;heading=null;verticalVelocity=0;multiplayer?.update({visible:false});el("game-shell").classList.add("jungle-open");};
   const onClose=()=>{el("game-shell").classList.remove("jungle-open");releaseAllControls();canvas.focus({preventScroll:true});};
-  if(mode?.enabled){
+  if(new URLSearchParams(location.search).get("legacyJungle")==="1"&&mode?.enabled){
    const {createJungleCruiseV2}=await import("./models/jungle-cruise/live-v2.js?v=arrival-hotel-0051");
    if(!canPlayJungle())return;
    if(!jungleV2UI)jungleV2UI=createJungleCruiseV2({host:el("game-shell"),ranked:()=>onlineMode,
@@ -2030,6 +2030,15 @@ async function openJungle(){
     start:()=>onlineCall(()=>account.jungleV2Start()),
     finish:async(token,events,elapsed)=>{const r=await onlineCall(()=>account.jungleV2Complete(token,events,elapsed));if(r.profile)acceptProfile(r.profile);return r;},
     abort:token=>onlineCall(()=>account.jungleV2Abort(token)),leaderboard:()=>onlineCall(()=>account.jungleV2Leaderboard()),legacyLeaderboard:()=>onlineCall(()=>account.jungleLeaderboard()),onOpen,onClose
+   });
+   jungleUI=jungleV2UI;
+  }else if(mode?.enabled!==false){
+   const {createPhotoSafariPark}=await import("./models/jungle-cruise-skipper/park.js?v=safari-prod34");
+   if(!canPlayJungle())return;
+   if(!jungleV2UI)jungleV2UI=createPhotoSafariPark({host:el("game-shell"),appearance:()=>({...state.avatar,lanyardVisible:getLanyardVisible()}),ranked:()=>onlineMode,client:account?.client||null,
+    start:()=>onlineCall(()=>account.jungleSafariStart()),
+    finish:async(token,events,elapsedMs,score)=>{const r=await onlineCall(()=>account.jungleSafariComplete(token,events,elapsedMs,score));if(r.profile)acceptProfile(r.profile);return r;},
+    abort:token=>onlineCall(()=>account.jungleSafariAbort(token)),onOpen,onClose
    });
    jungleUI=jungleV2UI;
   }else{
