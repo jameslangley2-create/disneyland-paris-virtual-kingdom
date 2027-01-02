@@ -24,7 +24,7 @@ import {planCaseysWalk,stepCaseysWalk,clearCaseysSegment,caseysTerraceRoutes} fr
 import {anniversaryDialogue} from "./models/pins/anniversary.js?v=1";
 import {mountPortal} from "./ui/portal/portal.js?v=build0068";
 import {createJungleCruise} from "./models/jungle-cruise/game.js?v=treasure-hunt1";
-import {buildJunglePortal,buildJungleDockRoom} from "./models/jungle-cruise/dock.js?v=roof-portals1";
+import {buildJunglePortal,buildJungleDockRoom} from "./models/jungle-cruise/dock.js?v=build0069";
 import {nearDock,dockReturn,jungleDockRoom,jungleDockSpawn,jungleDockExit,jungleRoomBlocks,jungleDockCameraRadius,nearJungleDockExit,nearJungleBoarding,drawJungleDockMap} from "./models/jungle-cruise/dock-layout.js?v=roof-portals1";
 import {buildStationPlaza} from "./models/admission/station-plaza.js?v=arrival2";
 import {arrivalCameraZone,arrivalCameraRadius,arrivalCameraProfile,arrivalCameraFramingLimit,easeArrivalBoom} from "./models/admission/arrival-camera.js?v=station-immersion2";
@@ -109,8 +109,8 @@ import {room as lobbyRoom,roomSpawn,lobbyReturn,lobbyEntry,lobbyBlocks,lobbyEntr
 import { finishEsplanade } from "./esplanade-materials.js?v=iosfront1";
 import {getLanyardVisible,setLanyardVisible} from "./models/guest/rigged/actor.js?v=1";
 import {createExplorer,prepareClassic} from "./avatar.js?v=welcome0067";
-import {parkNews,recentParkNews,phoebeReleaseDialogue} from "./models/esplanade/park-news.js?v=build0068";
-import {pavilionClock,newsPoster,standards} from "./models/esplanade/details.js?v=build0068";
+import {parkNews,recentParkNews,phoebeReleaseDialogue} from "./models/esplanade/park-news.js?v=build0069";
+import {pavilionClock,newsPoster,standards} from "./models/esplanade/details.js?v=build0069";
 import {amongFlowers} from "./models/esplanade/court.js";
 import {buildAdvertisingBoards,advertisingBlocks,advertisingCameraRadius} from "./models/esplanade/advertising.js?v=roof-portals1";
 import {buildFountain,fountainRadius} from "./models/esplanade/fontaine.js?v=arrival-hotel-0051";
@@ -2001,15 +2001,17 @@ function toggleJungleDock(){
       onGuide:worker=>{if(world.jungleDock?.inside&&worldControlsAvailable()&&Math.hypot(world.player.position.x-worker.x,world.player.position.z-worker.z)<4.0)showToast(worker.name+": Welcome aboard! Cross the bridge and meet your safari boat.");}
     });}catch(error){world.scene.getTransformNodeByName("jungle-cruise-dock-room")?.dispose(false,true);console.warn("Safari dock room unavailable",error);showToast("The Jungle Cruise Dock is temporarily unavailable.");return;}}
    if(coveredCamera){c.lowerRadiusLimit=coveredCamera.lower;c.upperRadiusLimit=coveredCamera.upper;c.lowerBetaLimit=coveredCamera.lowerBeta;c.radius=coveredCamera.radius;c.beta=coveredCamera.beta;coveredCamera=null;}
-   room.cameraBackup={radius:c.radius,alpha:c.alpha,beta:c.beta,lower:c.lowerRadiusLimit,upper:c.upperRadiusLimit,lowerBeta:c.lowerBetaLimit,upperBeta:c.upperBetaLimit,fogMode:world.scene.fogMode,rotation:world.player.rotation.y};
+   room.cameraBackup={radius:c.radius,alpha:c.alpha,beta:c.beta,lower:c.lowerRadiusLimit,upper:c.upperRadiusLimit,lowerBeta:c.lowerBetaLimit,upperBeta:c.upperBetaLimit,fogMode:world.scene.fogMode,rotation:world.player.rotation.y,fov:c.fov};
    suspendGalleryPortal(room);room.inside=true;room.model.enable(true);world.scene.fogMode=BABYLON.Scene.FOGMODE_NONE;multiplayer?.update({visible:false});
    p.set(jungleDockSpawn.x,0,jungleDockSpawn.z);world.player.rotation.y=Math.PI;
-   c.alpha=Math.PI/2;c.beta=.84;c.lowerRadiusLimit=1.2;c.upperRadiusLimit=12;c.lowerBetaLimit=.68;c.upperBetaLimit=1.58;room.desiredRadius=8.6;c.radius=jungleDockCameraRadius(p.x,p.z,c.alpha,c.beta,8.6);room.lastCameraRadius=c.radius;
+   // A slightly lower entrance eye-line reveals the expedition roofs and
+   // riverboat beyond the bridge rather than cropping both from portrait.
+   c.alpha=Math.PI/2+.16;c.beta=1.16;c.fov=engine.getAspectRatio(c)<1?1.15:c.fov;c.lowerRadiusLimit=1.2;c.upperRadiusLimit=12;c.lowerBetaLimit=.68;c.upperBetaLimit=1.58;room.desiredRadius=9;c.radius=jungleDockCameraRadius(p.x,p.z,c.alpha,c.beta,9);room.lastCameraRadius=c.radius;
    showToast("Welcome to the Jungle Cruise Dock. Cross the rope bridge to board your safari boat.");
  }else{
    if(!atRoomExit("jungle-cruise-dock"))return;
    room.inside=false;room.model.enable(false);multiplayer?.update({visible:false});p.set(dockReturn.x,castleGalleryFloorY(dockReturn.x,dockReturn.z),dockReturn.z);
-   const b=room.cameraBackup;if(b){c.lowerRadiusLimit=b.lower;c.upperRadiusLimit=b.upper;c.lowerBetaLimit=b.lowerBeta;c.upperBetaLimit=b.upperBeta;c.alpha=b.alpha;c.beta=b.beta;c.radius=b.radius;world.scene.fogMode=b.fogMode;world.player.rotation.y=b.rotation;}room.cameraBackup=null;
+   const b=room.cameraBackup;if(b){c.lowerRadiusLimit=b.lower;c.upperRadiusLimit=b.upper;c.lowerBetaLimit=b.lowerBeta;c.upperBetaLimit=b.upperBeta;c.alpha=b.alpha;c.beta=b.beta;c.radius=b.radius;c.fov=b.fov??c.fov;world.scene.fogMode=b.fogMode;world.player.rotation.y=b.rotation;}room.cameraBackup=null;
    restoreGalleryPortal(room,dockReturn);showToast("Back in the castle gallery.");
  }
  releaseAllControls();jumpQueued=false;heading=null;verticalVelocity=0;

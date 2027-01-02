@@ -2,6 +2,9 @@ import {safePortalCanvasTexture,portalLettering} from "../fantasyland/portal-sig
 import {dock,nearDock,dockBlocks,jungleDockRoom,jungleDockDecks,jungleDockBuildings,jungleDockStaff,jungleBoarding,jungleDockExit} from "./dock-layout.js?v=roof-portals1";
 export {dock,nearDock,dockBlocks} from "./dock-layout.js?v=roof-portals1";
 import {safariCastLook,applySafariUniform} from "./dock-uniform.js?v=1";
+import {buildRefinedDockArchitecture} from "./dock-architecture-refined.js?v=build0069";
+import {buildDockedSafariLaunch} from "./dock-boat-refined.js?v=build0069";
+import {buildDockBanksRefined} from "./dock-banks-refined.js?v=build0069";
 const TAU=Math.PI*2;
 const rngSeed=seed=>()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
 function toolkit(scene,root,{portalLowMemory=false}={}){
@@ -92,33 +95,28 @@ export function buildJungleDockRoom(scene,{makeAvatar,onBoard=()=>{},onExit=()=>
  // Lake surface and warm stone/sand banks. Low islands are scenic perimeter,
  // separated from walking surfaces by the same water collision as the bridge.
  const skyTexture=t.texture("sunset-dock-skydome",512,512,(c,w,h)=>{
-   const grad=c.createLinearGradient(0,0,0,h);grad.addColorStop(0,"#6f99b0");grad.addColorStop(.33,"#9fc0b9");grad.addColorStop(.50,"#e5a173");grad.addColorStop(.59,"#f7bd81");grad.addColorStop(.73,"#7ca8a5");grad.addColorStop(1,"#517f89");c.fillStyle=grad;c.fillRect(0,0,w,h);
+   const grad=c.createLinearGradient(0,0,0,h);grad.addColorStop(0,"#496884");grad.addColorStop(.25,"#8ba4a0");grad.addColorStop(.43,"#cc8d86");grad.addColorStop(.50,"#ffc28c");grad.addColorStop(.57,"#f0b778");grad.addColorStop(.72,"#7cbbb0");grad.addColorStop(1,"#527e80");c.fillStyle=grad;c.fillRect(0,0,w,h);
+   const r=rngSeed(671);for(let i=0;i<55;i++){const x=r()*w,y=h*(.31+r()*.20),rx=25+r()*100,ry=3+r()*12;const g=c.createRadialGradient(x,y,0,x,y,rx);g.addColorStop(0,i%3?"#ffd89660":"#b8748050");g.addColorStop(1,"#e6b68b00");c.save();c.translate(x,y);c.scale(1,ry/rx);c.translate(-x,-y);c.fillStyle=g;c.fillRect(x-rx,y-rx,rx*2,rx*2);c.restore();}
  });
  const skyMat=new B.StandardMaterial("jungle-dock-tropical-sky",scene);skyMat.disableLighting=true;if(skyTexture)skyMat.emissiveTexture=skyTexture;else skyMat.emissiveColor=B.Color3.FromHexString("#735983");skyMat.backFaceCulling=false;skyMat.specularColor=B.Color3.Black();
  const sky=add(M.CreateSphere("jungle-dock-skydome",{diameter:110,segments:24,sideOrientation:B.Mesh.DOUBLESIDE},scene),0,1,0,skyMat,root,false);sky.infiniteDistance=false;sky.isPickable=false;
+ // A seamless painted water material with elongated refracted bands and
+ // soft caustics. It is rendered as actual water geometry, not a backdrop.
+ const lagoon=t.texture("refined-lagoon-surface",512,512,(c,w,h)=>{
+  const image=c.createImageData(w,h),pix=image.data;
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+   const u=x/w*TAU,v=y/h*TAU,warp=.34*Math.sin(u*2+v)+.23*Math.sin(u*3-v*2);
+   const broad=.5+.5*Math.sin(v*3+Math.sin(u*2+v)*.8),ripple=Math.sin(v*21+Math.sin(u*5+v*2)*1.6+warp),fine=Math.sin(v*37+Math.sin(u*7-v*3)*1.2),caustic=Math.pow(Math.max(0,ripple*.72+fine*.28),8)*.44;
+   const tone=broad*.27+(.5+.5*ripple)*.10+caustic,i=(y*w+x)*4;
+   pix[i]=Math.round(22+tone*73);pix[i+1]=Math.round(98+tone*94);pix[i+2]=Math.round(93+tone*76);pix[i+3]=255;
+  }c.putImageData(image,0,0);
+ });
+ if(lagoon){t.waterTex?.dispose();t.waterTex=lagoon;lagoon.wrapU=lagoon.wrapV=B.Texture.WRAP_ADDRESSMODE;lagoon.uScale=3;lagoon.vScale=4;water.diffuseTexture=lagoon;water.diffuseColor.set(.79,.96,.92);water.emissiveColor.set(.018,.044,.042);water.specularColor.set(.29,.40,.37);water.specularPower=68;}
  add(M.CreateGround("jungle-lagoon",{width:58,height:52},scene),0,-.54,0,water,root,false);
- function island(x,z,rx,rz,h=.55){
-  const n=cyl("tropical-bank",x,-.49,z,h*1.9,2,2,sand,32);n.scaling.set(rx,1,rz);
-  for(let i=0;i<15;i++){const a=i*TAU/15;const r=.94+.04*rng();const q=add(M.CreatePolyhedron("bank-rock",{type:1,size:1},scene),x+Math.cos(a)*rx*r,-.43,z+Math.sin(a)*rz*r,rock[i%3]);q.scaling.set(.62+rng()*.48,.45+rng()*.26,.55+rng()*.44);q.rotation.y=rng()*TAU;}
- }
- island(0,12.3,10.2,5.45,.53);island(-17.7,-1,5.8,17.8,.7);island(19.2,-7.5,4.7,12,.66);island(0,-19.5,17.4,5.0,.70);
- const bankGreen=t.mat("jungle-bank-grass","#557c35",.16,.04);
- for(const [x,z,rx,rz] of [[-17.9,-.8,5.22,16.8],[19.3,-7.6,4.1,11.0],[0,-19.5,16.5,4.4]]){
-  const g=cyl("green-bank-top",x,.193,z,.07,2,2,bankGreen,40);g.scaling.set(rx,1,rz);
- }
-
  // Explicit sand surface matching playable landing; timber bridge starts at
  // its north lip. A broad bench-like dock is not a menu or painted backdrop.
  box("arrival-sand",0,-.09,12.2,19,.18,9,sand);
- function plankDeck(name,x,z,w,d,{slats=true,posts=true}={}){
-  box(name+"-foundation",x,-.19,z,w,.24,d,dark);
-  const count=Math.ceil(d/.42);for(let i=0;i<count;i++){const depth=d/count,sag=name==="rope-bridge"?-.065*Math.sin(Math.PI*(i+.5)/count):0;box(name+"-plank",x,-.018+sag,z-d/2+(i+.5)*depth,w-.02,.15,depth-.028,wood);}
-  for(const side of [-1,1]){box(name+"-rim",x+side*(w/2-.11),-.08,z,.22,.22,d,trim);}
-  if(posts)for(const sx of [-1,1])for(let j=0;j<Math.ceil(d/3);j++){
-    const zz=z-d/2+.45+j*3;box(name+"-support",x+sx*(w/2-.36),-.60,zz,.36,1.14,.36,dark);beam(name+"-brace",[x+sx*(w/2-.36),-.98,zz],[x+sx*(w/2-1.4),-.22,zz],.21,.2,dark);
-  }
- }
- for(const d of jungleDockDecks){if(d.id==="landing")continue;plankDeck(d.id,d.x-jungleDockRoom.x,d.z,d.halfW*2,d.halfD*2);}
+ buildRefinedDockArchitecture(t,root,jungleDockDecks,jungleDockBuildings);
  // Main rope bridge: four actual bamboo posts and hand-knotted, sagged
  // handrails/netting, plus a level walkable plank surface for avatar physics.
  for(const s of [-1,1]){
@@ -138,112 +136,10 @@ export function buildJungleDockRoom(scene,{makeAvatar,onBoard=()=>{},onExit=()=>
  }
  railSegment(-11.02,2.52,-2.18,2.52);railSegment(2.18,2.52,11.02,2.52);railSegment(-11.02,2.52,-11.02,-6.70);railSegment(11.02,2.52,11.02,-.20);railSegment(11.02,-2.50,11.02,-6.70);
  railSegment(-8.55,-13.15,8.55,-13.15);railSegment(-9.42,8.1,-2.13,8.1);railSegment(2.13,8.1,9.42,8.1);
- // Twin period timber buildings and tower. Informed by the VMK dock's
- // golden timber frames, dark shutters, criss-cross balcony rails, hip
- // roofs and hanging jungle vines, re-authored as fully dimensional scenery.
- function hut(b,{tower=false,title,subtitle}){
-  const x=b.x-jungleDockRoom.x,z=b.z,w=b.halfW*2,d=b.halfD*2,H=tower?7.55:6.8,front=z+b.halfD;
-  box("hut-plinth",x,.15,z,w+.10,.30,d+.10,dark);
-  box("hut-lower-wall",x,1.92,z,w-.16,3.45,d-.16,wood);
-  box("hut-upper-wall",x,4.92,z,w-.16,2.56,d-.16,dark);
-  for(const side of [-1,1]){
-   for(const q of [-1,1]){
-    box("hut-corner-post",x+side*(w/2-.14),H*.5,z+q*(d/2-.13),.28,H,.27,trim);
-    box("hut-base-trim",x+side*(w/2-.10),.28,z,.16,.24,d,trim);
-   }
-   for(let j=0;j<3;j++){
-    const zz=z-d*.30+j*d*.30;
-    box("hut-side-window-frame",x+side*w/2,4.93,zz,.16,1.70,1.34,trim);box("hut-side-window",x+side*(w/2+.09),4.93,zz,.08,1.49,1.10,glass);
-    for(const q of [-1,1])box("hut-side-window-sash",x+side*(w/2+.15),4.93,zz+q*.55,.07,1.56,.075,trim);
-    box("hut-side-crossbar",x+side*(w/2+.15),4.93,zz,.07,.075,1.19,trim);
-   }
-  }
-  for(const y of [.37,3.27,6.24]){box("hut-facade-rail",x,y,front+.03,w,.18,.21,trim);for(const side of [-1,1])box("hut-side-rail",x+side*(w/2),y,z,.18,.16,d,trim);}
-  // Timber lower door and open-looking shutters (no hidden enterable interior).
-  for(const q of [-1,1]){
-    const xx=x+q*w*.27;
-    box("lower-shutter-frame",xx,1.88,front+.03,w*.31,1.72,.17,trim);
-    box("lower-shutter",xx,1.88,front+.14,w*.27,1.52,.08,glass);
-    for(const i of [-1,0,1])box("lower-window-mullion",xx+i*w*.09,1.88,front+.20,.065,1.54,.10,trim);
-    for(const y of [1.42,2.10])box("lower-window-rail",xx,y,front+.21,w*.28,.08,.10,trim);
-  }
-  box("office-door",x,1.20,front+.10,w*.17,2.34,.14,dark);
-  box("office-door-beading",x,1.20,front+.19,w*.145,2.17,.05,green);
-  const shutter=t.mat("shutter-"+b.id,"#754236",.03,.025),shutterEdge=t.mat("shutter-slat-"+b.id,"#5c322b",.025,.02);
-  for(const q of [-1,1]){
-   const xx=x+q*w*.39;
-   box("upper-shutter-panel",xx,4.91,front+.20,.59,1.88,.12,shutter);
-   for(let j=0;j<10;j++){const sl=box("upper-shutter-slat",xx,4.12+j*.165,front+.278,.54,.083,.066,shutterEdge);sl.rotation.x=.16;}
-   for(const y of [4.0,5.78])box("upper-shutter-edging",xx,y,front+.281,.60,.075,.066,trim);
-  }
-  // Golden upper balcony and X-braces.
-  box("balcony-deck",x,3.26,front+.30,w,.28,.62,wood);
-  for(let j=0;j<4;j++){let xa=x-w/2+j*w/4,xb=xa+w/4;
-   box("upper-window",xa+w/8,4.95,front+.08,w/4-.19,2.18,.13,glass);
-   box("upper-window-mullion",xa+w/8,4.95,front+.15,.08,2.28,.1,trim);
-   box("upper-window-cross",xa+w/8,4.95,front+.15,w/4-.14,.10,.10,trim);
-   box("balcony-post",xa+.10,3.80,front+.59,.10,1.02,.12,trim);
-   beam("balcony-x-brace",[xa+.12,3.35,front+.59],[xb-.1,4.19,front+.59],.075,.07,trim);
-   beam("balcony-x-brace",[xb-.10,3.35,front+.59],[xa+.12,4.19,front+.59],.075,.07,trim);
-  }
-  for(const y of [3.39,4.22])box("balcony-rail",x,y,front+.57,w,.11,.11,trim);
-  if(tower){
-   box("watch-tower-top",x,6.70,z,w-.65,1.55,d-.56,green);
-   for(const side of [-1,1])for(const q of [-1,1])box("tower-upper-post",x+side*(w/2-.36),6.80,z+q*(d/2-.30),.19,1.80,.19,trim);
-   hipRoof(x,7.55,z,w+.66,d+.67,1.58);
-  }else{
-   hipRoof(x,6.37,z,w+.85,d+.84,2.32);
-   // Secondary raised dormer over period ticket office.
-   box("roof-dormer-base",x,7.25,front-1.03,2.10,1.1,1.10,wood);
-   box("roof-dormer-window",x,7.25,front-.43,1.42,.70,.10,glass);
-   hipRoof(x,7.86,front-.90,2.4,1.45,.72);
-  }
-  const porchY=3.04;
-  for(const q of [-1,1]){const px=x+q*(w/2-.18);box("porch-pillar",px,1.57,front+.45,.22,3.14,.22,trim);beam("porch-brace",[px,2.46,front+.45],[px-q*.56,3.07,front+.45],.14,.14,trim);lantern(px-q*.11,2.58,front+.65,.8);}
-  box("porch-eave",x,3.15,front+.43,w+.23,.18,1.12,dark);sign("hut-"+b.id,title,subtitle,x,2.68,front+1.09,w*.79,.80);
-  // Overgrowth drapes from the thatched hips and roof edge in uneven
-  // strands, as in a period jungle outpost. Small sculpted leaves are batched.
-  for(const s of [-1,1]){
-   const baseY=tower?7.53:6.36;
-   const path=Array.from({length:22},(_,j)=>{let u=j/21;return[x+s*(w*.39+.09*Math.sin(j*.9)),baseY+(1-u)*(tower?.95:1.28)-.22*u,front-.82+u*.98];});
-   tube("roof-creeping-vine",path,.036,leaf[0]);
-   for(let j=0;j<path.length;j++){const [vx,vy,vz]=path[j],l=ball("roof-pothos-leaf",vx+.14*Math.sin(j*1.1),vy+.02,vz,.27,.17,.32,leaf[j%4]);l.rotation.y=Math.sin(j)*.8;l.rotation.z=s*.4;}
-  }
-  // Climbing vines. Each small leaf is a real low-poly mesh with paired
-  // strands descending the frame, keeping windows/signboards readable.
-  for(const q of [-1,1]){
-    const px=x+q*(w*.42);
-    tube("hut-vine",Array.from({length:20},(_,i)=>[px+.14*Math.sin(i*.68),6.6-i*.26,front+.23]),.028,leaf[0]);
-    for(let i=0;i<18;i++){const f=ball("vine-leaf",px+.22*Math.sin(i*.9),6.6-i*.28,front+.25,.21,.33,.075,leaf[i%3]);f.rotation.z=Math.sin(i*.9)*.72;}
-  }
- }
- hut(jungleDockBuildings[0],{title:"Jungle Cruise",subtitle:"EXPEDITION DISPATCH"});
- hut(jungleDockBuildings[1],{tower:true,title:"Photo Safari",subtitle:"SKIPPERS & SUPPLIES"});
- // Wharf supplies and ticket-board sign just off the crossing.
- crate(-8.8,1.45,1.12);barrel(-8.0,1.48,.88,red);barrel(9.6,-5.85,1.25,red);crate(10.2,-5.85,.68);
- for(const x of [-9.3,9.3])lantern(x,0,1.5,1.05);
  // Actual gangway and safari river launch. Its hull uses longitudinal
  // section rings rather than a box, with sculpted prow, transom and canopy.
  const boat=new B.TransformNode("jungle-safari-boat",scene);boat.parent=root;boat.position.set(13.52,-.33,-1.0);
- const boatWood=t.mat("boat-hull","#785034"),boatTrim=t.mat("boat-cream","#ead9b2"),boatGreen=t.mat("boat-green","#45684e");
- const hullP=[],hullU=[],hullI=[],sections=[[-4.6,.12,.3],[-3.5,1.02,.65],[-1.4,1.36,.84],[1.4,1.42,.82],[3.5,1.28,.76],[4.3,1.08,.62]],levels=[0,.28,.63,1];
- for(const side of [-1,1])for(let i=0;i<sections.length;i++)for(let j=0;j<levels.length;j++){const [z,w,h]=sections[i],l=levels[j];hullP.push(side*w*(.34+.66*l),-.40+h*l,z);hullU.push(i/(sections.length-1),l);}
- let n=sections.length*levels.length;for(let s=0;s<2;s++)for(let i=0;i<sections.length-1;i++)for(let j=0;j<levels.length-1;j++){let a=s*n+i*levels.length+j,b=a+levels.length;hullI.push(a,a+1,b,a+1,b+1,b);}
- mesh("boat-shaped-hull",hullP,hullI,hullU,boatWood,boat,false);
- for(const side of [-1,1]){
-  tube("boat-gunwale",sections.map(([z,w,h])=>[side*w,h-.36,z]),.085,boatTrim,boat,false);
-  tube("boat-waterline",sections.map(([z,w,h])=>[side*w*.77,-.15+h*.48,z]),.042,boatGreen,boat,false);
- }
- box("boat-deck",0,.40,0,2.37,.10,6.66,wood,boat,false);
- for(const zz of [-2.15,-.85,.45,1.75]){box("boat-passenger-seat",0,.68,zz,2.12,.16,.45,boatGreen,boat,false);for(const x of [-.82,.82])box("seat-leg",x,.50,zz,.12,.30,.3,dark,boat,false);}
- for(const x of [-.94,.94])for(const z of [-3.0,3.02])cyl("boat-canopy-post",x,1.61,z,2.43,.095,.08,iron,10,boat,false);
- for(let j=0;j<10;j++){const z=-3.2+j*.67;const m=j%2?boatGreen:ivory;
-  const pts=[],uv=[],ind=[];for(let k=0;k<=8;k++){const a=Math.PI*k/8,x=Math.cos(a)*1.48,y=2.77+.42*Math.sin(a);pts.push(x,y,z-.337,x,y,z+.337);uv.push(k/8,0,k/8,1);if(k<8){let a=k*2;ind.push(a,a+1,a+2,a+1,a+3,a+2);}}mesh("boat-canopy-stripe",pts,ind,uv,m,boat,false);
- }
- box("skipper-console",0,.83,-3.04,.96,.78,.63,boatWood,boat,false);
- const wheel=M.CreateTorus("jungle-skippers-wheel",{diameter:.5,thickness:.055,tessellation:16},scene);add(wheel,0,1.31,-2.65,iron,boat,false).rotation.x=Math.PI/2;
- for(const a of [0,Math.PI/2]){const p=box("wheel-spoke",0,1.31,-2.65,.44,.05,.045,iron,boat,false);p.rotation.z=a;}
- const buoy=M.CreateTorus("jungle-life-ring",{diameter:.60,thickness:.12,tessellation:20},scene);add(buoy,-1.36,.87,1.5,ivory,boat,false).rotation.z=Math.PI/2;
+ buildDockedSafariLaunch(scene,boat);
  sign("boat-marquise","Jungle Cruise","BOARD HERE",0,2.49,3.13,2.36,.61,boat,onBoard);sign("boarding-board","Board Safari","Click or press E",10.30,2.06,-3.5,2.45,.76,root,onBoard);box("board-sign-post",10.3,.80,-3.5,.19,1.60,.20,dark);
  const hit=box("boat-boarding-pick",13.5,1.08,-1.0,2.55,2.25,8.10,glass,root,false);hit.visibility=0;hit.isPickable=true;hit.actionManager=new B.ActionManager(scene);hit.actionManager.registerAction(new B.ExecuteCodeAction(B.ActionManager.OnPickTrigger,onBoard));
  // The VMK-style landing remains an open jungle approach. Use two
@@ -258,63 +154,8 @@ export function buildJungleDockRoom(scene,{makeAvatar,onBoard=()=>{},onExit=()=>
  const exitWelcome=sign("arrival-name","Jungle Cruise","WELCOME TO THE DOCK",3.4,1.60,15.38,2.81,.78);exitWelcome.rotation.y=0;exitWelcome.position.z=15.27;
  sign("landing-directions","Jungle Cruise","CROSS THE ROPE BRIDGE", -5.6,1.88,10.60,2.94,.86,root);
  box("landing-direction-post",-5.6,.72,10.6,.20,1.44,.21,dark);
- // Lush palms, leaf clusters, fern beds and colourful flowers. Foliage is
- // generated mesh geometry, batched by material and limited to scenic banks.
- function palm(x,z,h,leanX,leanZ,scale=1){
-  const top=[x+leanX,h,z+leanZ];let prior=[x,0,z];
-  const steps=8;for(let i=1;i<=steps;i++){const u=i/steps,next=[x+leanX*u*u,h*u,z+leanZ*u*u];beam("palm-trunk",prior,next,(.36-.17*u)*scale,(.35-.16*u)*scale,bark);
-   if(i%2===0){const ring=cyl("palm-bark-ring",next[0],next[1],next[2],.055*scale,.41*scale,.37*scale,earth,10);ring.rotation.z=-leanX*.065;}prior=next;}
-  for(let i=0;i<11;i++){
-   const a=i*TAU/11+rng()*.12,len=(3.1+rng()*1.6)*scale,spread=(.92+rng()*.25)*scale,dx=Math.cos(a),dz=Math.sin(a);
-   const pts=[],uv=[],idx=[],steps=10;
-   for(let j=0;j<=steps;j++){const u=j/steps,xx=top[0]+dx*len*u,zz=top[2]+dz*len*u,yy=h+Math.sin(Math.PI*u)*(.84*scale)-u*u*(1.46*scale),ww=spread*.31*Math.sin(Math.PI*u)**.83*(1-u*.34);
-    for(const side of [-1,1]){pts.push(xx-dz*ww*side,yy-.19*ww,zz+dx*ww*side);uv.push((side+1)/2,u);}if(j<steps){const k=j*2;idx.push(k,k+1,k+2,k+1,k+3,k+2);}
-   }mesh("curved-palm-frond",pts,idx,uv,leaf[i%4]);
-   // Ribbed smaller leaflets on outer fronds, for the distinctive tropical silhouette.
-   for(let j=1;j<9;j++){let u=j/10,xx=top[0]+dx*len*u,zz=top[2]+dz*len*u,yy=h+Math.sin(Math.PI*u)*(.84*scale)-u*u*(1.46*scale);
-    for(const side of [-1,1]){
-     const ww=spread*Math.sin(Math.PI*u)*1.05,ex=xx-dz*ww*side+dx*.18*scale,ez=zz+dx*ww*side+dz*.18*scale;
-     const positions=[xx,yy-.05,zz,xx-dz*ww*.42*side+dx*.18,yy-.12,zz+dx*ww*.38*side+dz*.13,ex,yy-.43,ez,xx-dz*ww*.42*side-dx*.12,yy-.13,zz+dx*ww*.37*side-dz*.09];
-     mesh("palm-leaflet",positions,[0,1,2,0,2,3],[.5,0,0,.4,.5,1,1,.4],leaf[(i+j)%4]);
-    }
-   }
-  }
-  for(let j=0;j<4;j++){let a=j*TAU/4;ball("palm-coconut",top[0]+Math.cos(a)*.24,top[1]-.19,top[2]+Math.sin(a)*.24,.34,.38,.34,earth);}
- }
- for(const [x,z,h,lx,lz,scale] of [
-  [-15.3,9.2,6.8,-.8,.6,1.04],[-18.3,4.3,8.2,.9,-.45,1.08],[-16.3,-2.8,7.4,.5,.4,.92],[-18.0,-10.0,9.0,.8,1.0,1.06],[-14.6,-17.4,7.8,.25,.65,1.0],
-  [16.5,9.1,6.5,-.65,1.25,1.07],[19.7,3.9,8.8,-.8,.7,1.06],[19.6,-1.7,7.5,-1.0,.20,.95],[16.7,-10.4,9.1,-.55,1.13,1.18],[13.8,-16.7,7.3,.65,.7,.95],
-  [-10.5,-18.8,8.1,-.55,.9,.97],[-4.9,-20.0,9.5,.35,.85,1.1],[1.1,-21.0,7.7,.75,.57,1.0],[7.1,-18.8,9.4,-.45,.5,1.07],
-  [-10.0,14.1,4.9,-.9,-.25,.82],[10.4,14.6,5.7,.70,-.52,.86],[-13.6,16.6,7.1,.8,-.45,.96],[13.4,17.5,6.2,-.4,-.55,.92]
- ])palm(x,z,h,lx,lz,scale);
- function plant(x,z,size){
-  for(let j=0;j<7;j++){const a=j*TAU/7+rng()*.5,L=size*(.7+rng()*.44),H=size*(.55+rng()*.55),dx=Math.cos(a),dz=Math.sin(a),wx=-dz*.27*size,wz=dx*.27*size;
-   mesh("tropical-ground-leaf",[x,.02,z,x+dx*L*.45+wx,H*.85,z+dz*L*.45+wz,x+dx*L,H*.32,z+dz*L,x+dx*L*.45-wx,H*.9,z+dz*L*.45-wz],[0,1,2,0,2,3],[.5,0,0,.55,.5,1,1,.55],leaf[j%4]);
-  }
- }
- const pink=t.mat("tropical-flower","#c75c89",.05),yellow=t.mat("tropical-gold-flower","#edbe56",.08);
- for(let i=0;i<95;i++){
-  const side=i%2?-1:1,x=side*(12.2+rng()*9),z=-17+rng()*34;if(Math.abs(z)<6&&side>0)continue;
-  const sz=.55+rng()*1.35;plant(x,z,sz);if(i%5===0){ball("tropical-bloom",x,.61,z,.22,.34,.22,i%2?pink:yellow);ball("tropical-bloom",x+.23,.46,z+.17,.19,.26,.18,i%2?pink:yellow);}
- }
- for(let i=0;i<33;i++){const x=-16+rng()*32,z=-17-rng()*6;plant(x,z,.8+rng()*1.5);}
- for(const s of [-1,1])for(let i=0;i<9;i++){let x=s*(8.9+rng()*1.2),z=10+rng()*6.3;plant(x,z,.53+rng()*.60);}
- // Dense fern and rounded shrub clusters hug rocky river banks.
- // Terrain remains nonwalkable away from the marked landing/bridge.
- for(const side of [-1,1])for(let j=0;j<18;j++){
-   const x=side*(13.6+1.1*rng()),z=-16+j*1.85;
-   if(side>0&&z>-6&&z<6)continue;const h=.52+rng()*.36;
-   for(let k=0;k<4;k++){const a=k*TAU/4;const q=add(M.CreateIcoSphere("riverbank-shrub-lobe",{radius:1,subdivisions:1,flat:true},scene),x+.46*Math.cos(a),h,z+.54*Math.sin(a),leaf[(j+k)%4]);q.scaling.set(.73+rng()*.43,.50+rng()*.37,.67+rng()*.42);q.rotation.y=rng()*TAU;plant(x+.50*Math.cos(a),z+.54*Math.sin(a),.85);}
- }
- for(const side of [-1,1])for(let i=0;i<10;i++){
-  const x=side*(9.42+rng()*.68),z=8.8+i*.77;plant(x,z,.75+rng()*.42);
-  const q=add(M.CreateIcoSphere("landing-shrub",{radius:1,subdivisions:1,flat:true},scene),x,.4,z,leaf[i%4]);q.scaling.set(.53,.41,.55);
- }
- // Low background jungle canopy and rocky cliffs break the distant horizon.
- for(let i=0;i<30;i++){
-  const x=-23+i*1.65,z=-23-rng()*2.5,y=2.5+rng()*2.8;
-  for(let j=0;j<3;j++){const q=add(M.CreateIcoSphere("jungle-canopy-lobe",{radius:1,subdivisions:2,flat:true},scene),x+(rng()-.5)*2,y+j*.8,z+(rng()-.5)*1.6,leaf[(i+j)%4]);q.scaling.set(1.9+rng()*1.4,2.4+rng()*1.4,1.6+rng()*.8);q.rotation.y=rng()*TAU;}
- }
+ // Irregular layered banks and tropical canopy retain the existing walkable deck footprints.
+ buildDockBanksRefined(t,root,{compact:!!globalThis.matchMedia?.("(pointer:coarse)")?.matches});
  t.flush();
  // Authentic cartoon cast models wearing coordinated safari field jackets,
  // safari hats, muted khaki trousers, boots, name badge and red neckerchief.
@@ -333,7 +174,7 @@ export function buildJungleDockRoom(scene,{makeAvatar,onBoard=()=>{},onExit=()=>
   }catch(error){actor.dispose(false,true);console.warn("Safari dock worker unavailable",def.id,error);}
  }
  const sunset=new B.DirectionalLight("jungle-dock-warm-key",new V(-.6,-.65,.55),scene);
- sunset.diffuse=B.Color3.FromHexString("#ffcf90");sunset.specular=B.Color3.FromHexString("#ddb17a");sunset.intensity=.38;
+ sunset.diffuse=B.Color3.FromHexString("#ffcf90");sunset.specular=B.Color3.FromHexString("#ddb17a");sunset.intensity=.48;
  sunset.includedOnlyMeshes=root.getChildMeshes().filter(m=>m!==sky);sunset.setEnabled(false);
  let enabled=false;
  function enable(on){enabled=on;root.setEnabled(on);sunset.setEnabled(on);for(const w of workers){w.parts.fill?.setEnabled(on);if(!on){w.close=false;w.cooldown=0;}}}
