@@ -1,7 +1,7 @@
-import {HIDDEN_MICKEY_TOTAL,HIDDEN_MICKEY_IDS,HIDDEN_MICKEY_REWARDS} from '../models/hidden-mickey/targets.js?v=1';
+import {HIDDEN_MICKEY_TOTAL,HIDDEN_MICKEY_IDS,HIDDEN_MICKEY_REWARDS} from '../models/hidden-mickey/targets.js?v=2';
 import {PHOTO_FOV,photoDirection,choosePhoto} from '../models/hidden-mickey/framing.js?v=1';
-import {hiddenMickeyMarkers,refreshHiddenMickeyMarkers,photoLineVisible} from '../models/hidden-mickey/markers.js?v=1';
-import {normalizeHiddenMickeyReply} from '../models/hidden-mickey/protocol.js?v=1';
+import {hiddenMickeyMarkers,refreshHiddenMickeyMarkers,photoLineVisible} from '../models/hidden-mickey/markers.js?v=2';
+import {normalizeHiddenMickeyReply} from '../models/hidden-mickey/protocol.js?v=2';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const v3=a=>new BABYLON.Vector3(...a);
 const asArray=v=>[v.x,v.y,v.z];

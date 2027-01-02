@@ -28,7 +28,7 @@ const server=http.createServer((req,res)=>{
  const qInfo=()=>page.evaluate(()=>({cam:__hmQA.world.scene.activeCamera?.name,markCount:__hmQA.world.scene.meshes.filter(m=>m.metadata?.hiddenMickey&&m.isEnabled()).length,count:__hmQA.hiddenMickey.progress?.count,actorVisible:__hmQA.world.player.getChildMeshes().some(m=>m.isVisible),parkControls:__hmQA.worldControlsAvailable(),lost:!!__hmQA.engine._contextWasLost}));
  async function prepareMark(id){
   return page.evaluate(async id=>{
-   const q=window.__hmQA,mod=await import('/models/hidden-mickey/markers.js?v=1'),geom=await import('/models/hidden-mickey/framing.js?v=1'),B=BABYLON;
+   const q=window.__hmQA,mod=await import('/models/hidden-mickey/markers.js?v=2'),geom=await import('/models/hidden-mickey/framing.js?v=1'),B=BABYLON;
    const mesh=mod.hiddenMickeyMarkers(q.world.scene).find(m=>m.metadata.id===id);if(!mesh)throw Error('Missing active mark '+id);
    mod.refreshHiddenMickeyMarkers(q.world.scene,new B.Vector3(...mesh.metadata.target.anchor),q.world.player);
    q.state.gateOpened=true;q.releaseAllControls();

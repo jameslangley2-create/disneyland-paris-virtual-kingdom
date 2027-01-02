@@ -1,4 +1,4 @@
-import {HIDDEN_MICKEY_TARGETS} from './targets.js?v=1';
+import {HIDDEN_MICKEY_TARGETS} from './targets.js?v=2';
 // An original low-relief three-circle motif in six existing architectural
 // material families. No billboards, UI sprites, glowing hotspots, or labels.
 // Tiny vertex-colour variation and a beveled edge read as an aged inlay.

@@ -67,7 +67,13 @@ await db.query("update vk_private.treasure_bonus_awards set earned_day=earned_da
 await as(0);assert.equal((await treasure()).dailyEarnedCount,1);assert.equal((await completeRide('snow-white',0,151)).keyAwarded,true);let next=await rpc('vk_pirates_treasure_open_v2',[4]);assert.equal(next.status,'opened');assert.notEqual(next.reward.pinId,chestPin);
 console.log('PASS all 4 source keys, old Fireworks projection, 1 chest per London day, shared receipts, legacy sanitization, no duplicate owned pins, bonus debit and rollover/DST');
 await as(3);assert.equal((await rpc('vk_hidden_mickey_record',['hm00'])).status,'invalid');assert.equal((await rpc('vk_hidden_mickey_record',['hm01'])).status,'not_near');
-await reset();const targets=(await db.query('select * from vk_private.hidden_mickey_targets order by id')).rows;
+await reset();
+// The historical treasure mechanics above remain tested at their original
+// migration. Apply the current data-only target relocation before comparing
+// against today's client or asserting the full-photo quest.
+const relocation=new URL('20270102143500_hidden_mickey_accessibility.sql',base);
+if(fs.existsSync(relocation))await db.exec(fs.readFileSync(relocation,'utf8'));
+const targets=(await db.query('select * from vk_private.hidden_mickey_targets order by id')).rows;
 assert.equal(targets.length,20);
 assert.equal(new Set(targets.map(t=>t.id)).size,20);
 assert.equal(new Set(targets.map(t=>JSON.stringify([t.zone,t.x,t.z]))).size,20);

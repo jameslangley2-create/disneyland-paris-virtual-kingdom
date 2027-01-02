@@ -1,4 +1,4 @@
-import {HIDDEN_MICKEY_IDS,HIDDEN_MICKEY_TOTAL,HIDDEN_MICKEY_REWARDS} from './targets.js?v=1';
+import {HIDDEN_MICKEY_IDS,HIDDEN_MICKEY_TOTAL,HIDDEN_MICKEY_REWARDS} from './targets.js?v=2';
 const IDS=new Set(HIDDEN_MICKEY_IDS),PINS=new Set(HIDDEN_MICKEY_REWARDS.map(r=>r.pinId));
 export const validHiddenMickeyId=id=>IDS.has(id);
 const statuses=new Set(['progress','found','already_found','invalid','not_near','unavailable','disabled']);

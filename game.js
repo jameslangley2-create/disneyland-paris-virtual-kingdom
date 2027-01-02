@@ -110,8 +110,8 @@ import {room as lobbyRoom,roomSpawn,lobbyReturn,lobbyEntry,lobbyBlocks,lobbyEntr
 import { finishEsplanade } from "./esplanade-materials.js?v=newsrear1";
 import {getLanyardVisible,setLanyardVisible} from "./models/guest/rigged/actor.js?v=1";
 import {createExplorer,prepareClassic} from "./avatar.js?v=welcome0067";
-import {parkNews,recentParkNews,phoebeReleaseDialogue} from "./models/esplanade/park-news.js?v=build0071";
-import {pavilionClock,newsPoster,standards} from "./models/esplanade/details.js?v=build0071";
+import {parkNews,recentParkNews,phoebeReleaseDialogue} from "./models/esplanade/park-news.js?v=build0072";
+import {pavilionClock,newsPoster,standards} from "./models/esplanade/details.js?v=build0072";
 import {amongFlowers} from "./models/esplanade/court.js";
 import {buildAdvertisingBoards,advertisingBlocks,advertisingCameraRadius} from "./models/esplanade/advertising.js?v=roof-portals1";
 import {buildFountain,fountainRadius} from "./models/esplanade/fontaine.js?v=arrival-hotel-0051";
@@ -134,13 +134,13 @@ import {renderCaseysMenu,purchaseGuestHotDog,createCaseysEating} from "./models/
 import {caseysPin,caseysAttendant,purchaseCaseysPin} from "./models/caseys/attendant.js?v=caseysfood1";
 import {createWorldMusic,inMusicArea} from "./audio/room-music.js?v=station-immersion1";
 import {onlineConfig} from "./online/config.js?v=social-profile1";
-import {createAccountController} from "./online/account.js?v=build0068";
+import {createAccountController} from "./online/account.js?v=hm-access2";
 import {settleRideReceipt} from "./online/ride-reward-client.js?v=1";
 import {localGuestPreviewAllowed,canEnterPark,entryGateView} from "./online/entry-gate.js?v=1";
 import {createSocialPresence,socialZone} from "./online/social-presence.js?v=welcome0067";
-import {buildHiddenMickeyMarkers} from "./models/hidden-mickey/markers.js?v=1";
-import {createHiddenMickeyPractice} from "./models/hidden-mickey/protocol.js?v=1";
-import {createHiddenMickeyCamera} from "./ui/hidden-mickey-camera.js?v=1";
+import {buildHiddenMickeyMarkers} from "./models/hidden-mickey/markers.js?v=2";
+import {createHiddenMickeyPractice} from "./models/hidden-mickey/protocol.js?v=2";
+import {createHiddenMickeyCamera} from "./ui/hidden-mickey-camera.js?v=2";
 import {roomForWorld,socialGroundY} from "./online/social-rooms.js?v=station-immersion1";
 import {createPeerAvatar,normalizePeerAppearance} from "./online/peer-avatar.js?v=welcome0067";
 import {createFireworksPortraitCache} from "./models/fireworks/portrait-cache-v6.js?v=remixed-0036";
