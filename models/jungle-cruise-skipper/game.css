@@ -99,3 +99,25 @@
 #skipper-root .skipper-menu,#skipper-root .end-panel,#skipper-root .pause-panel,#skipper-root .help-panel{box-sizing:border-box;width:min(620px,calc(100% - 24px));max-height:min(82dvh,760px)}
 #skipper-root .album img{height:auto;aspect-ratio:8 / 5;object-fit:contain}
 @media(max-width:480px){#skipper-root .skipper-menu,#skipper-root .end-panel,#skipper-root .pause-panel,#skipper-root .help-panel{padding:16px}}
+
+/* Original roof-free Jungle Cruise sign, distinct sizes for menu, album
+   and the existing compact play strip. Nothing enlarges the HUD bounds. */
+#skipper-root .skipper-brand{display:flex;align-items:center;gap:9px;min-width:0}
+#skipper-root .skipper-brand-logo{display:block;width:auto;height:35px;max-width:95px;object-fit:contain;flex-shrink:0;filter:drop-shadow(0 2px 4px #0008)}
+#skipper-root .skipper-brand h1{font-size:16px;line-height:1.08;margin:1px 0 0}
+#skipper-root .skipper-menu h2.skipper-menu-title{margin:0 auto 6px;text-align:center}
+#skipper-root .skipper-menu-logo{display:block;width:min(100%,380px);height:auto;max-height:162px;object-fit:contain;margin:0 auto;filter:drop-shadow(0 4px 8px #0009)}
+#skipper-root .skipper-menu-kicker{text-align:center;letter-spacing:.12em}
+#skipper-root .skipper-results-brand{display:flex;justify-content:center;margin:0 0 8px}
+#skipper-root .skipper-results-logo{width:min(100%,200px);height:auto;max-height:85px;object-fit:contain;filter:drop-shadow(0 3px 6px #0007)}
+@media(max-width:480px){
+ #skipper-root .skipper-brand{gap:6px}
+ #skipper-root .skipper-brand-logo{height:31px;max-width:79px}
+ #skipper-root .skipper-brand h1{font-size:15px}
+ #skipper-root .skipper-menu-logo{max-height:138px}
+ #skipper-root .skipper-results-logo{max-height:65px;width:min(100%,155px)}
+}
+@media(max-height:480px){
+ #skipper-root .skipper-menu-logo{max-height:80px}
+ #skipper-root .skipper-results-logo{max-height:46px}
+}

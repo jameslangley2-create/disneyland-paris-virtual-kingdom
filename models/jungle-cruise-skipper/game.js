@@ -10,6 +10,8 @@ import {PHOTO_FRAME_WIDTH,PHOTO_FRAME_ASPECT,cameraTiming,gradePhoto} from "./ph
 import {rankedPhotoPoints} from "./ranked-projection.js?v=build0068";
 
 const SAVE=readDemoSave();
+const SAFARI_LOGO=new URL("./jungle-cruise-logo.webp?v=build0070",import.meta.url).href;
+const logoMarkup=(cls,alt="World-famous Jungle Cruise Tours")=>`<img class="${cls}" src="${SAFARI_LOGO}" alt="${alt}" width="960" height="408" decoding="async">`;
 
 function audioCtx(){
  try{return audioCtx.ctx||(audioCtx.ctx=new (window.AudioContext||window.webkitAudioContext)());}catch{return null;}
@@ -36,8 +38,8 @@ export async function startSkipperDemo(host,options={}){
  host.innerHTML=`
   <canvas id="skipper-canvas" aria-label="Jungle Cruise Photo Safari river"></canvas>
   <div class="skipper-ui">
-   <header class="skipper-top">
-    <div><small>VIRTUAL KINGDOM · JUNGLE CRUISE</small><h1>Jungle Cruise Photo Safari</h1></div>
+   <header class="skipper-top" hidden>
+    <div class="skipper-brand">${logoMarkup("skipper-brand-logo","")}<div><small>VIRTUAL KINGDOM</small><h1>Photo Safari</h1></div></div>
     <div class="skipper-top-actions">
      <button type="button" data-act="pause">Pause</button>
     </div>
@@ -57,8 +59,8 @@ export async function startSkipperDemo(host,options={}){
    <p class="shot-banner" data-hud="shot" hidden></p>
    <p class="skipper-toast" data-hud="toast" role="status"></p>
    <div class="skipper-menu">
-    <p class="kicker">PLAYTEST · ALONGSIDE THE EXISTING SAFARI</p>
-    <h2>Photo safari</h2>
+    <h2 class="skipper-menu-title">${logoMarkup("skipper-menu-logo")}</h2>
+    <p class="kicker skipper-menu-kicker">${options.ranked?"VIRTUAL KINGDOM · PHOTO SAFARI":"PRIVATE PRACTICE · NO LIVE REWARDS"}</p>
     <p>The boat drifts downriver on its own. Steer around rocks, reverse to hang back for a shot, aim the camera frame and photograph wildlife before it disappears. Fuel and film float in the channel. Two rounds: the second is faster, with new animal spots.</p>
     <p class="note">${options.ranked?"Ranked medals: Gold 100 · Silver 75 · Bronze 50 Park Coins. Completion alone earns 0.":"Practice only · Gold 100 · Silver 75 · Bronze 50 · Finish 0. Your wallet does not change."}</p>
     <div class="coop-lobby" hidden>
@@ -89,6 +91,7 @@ export async function startSkipperDemo(host,options={}){
     <button type="button" data-act="right" aria-label="Steer right">▶</button>
    </div>
    <div class="end-panel" hidden>
+    <div class="skipper-results-brand">${logoMarkup("skipper-results-logo")}</div>
     <h2 data-end="title">Safari album</h2>
     <p class="medal" data-end="medal"></p>
     <p class="end-total" data-end="total"></p>
@@ -131,6 +134,7 @@ export async function startSkipperDemo(host,options={}){
  const canvas=host.querySelector("#skipper-canvas");
  const ui={
   menu:host.querySelector(".skipper-menu"),
+  top:host.querySelector(".skipper-top"),
   hud:host.querySelector(".safari-hud"),
   controls:host.querySelector(".skipper-controls"),
   end:host.querySelector(".end-panel"),
@@ -198,7 +202,7 @@ export async function startSkipperDemo(host,options={}){
  }
 
  function showMenu(){
-  state.mode="menu";state.paused=false;pointer.id=null;pointer.down=false;
+  state.mode="menu";state.paused=false;pointer.id=null;pointer.down=false;ui.top.hidden=true;
   host.querySelector("[data-act=pause]").hidden=true;ui.shot.hidden=true;ui.flash.hidden=true;ui.toast.textContent="";
   ui.menu.hidden=false;ui.hud.hidden=true;ui.controls.hidden=true;ui.end.hidden=true;ui.pause.hidden=true;ui.help.hidden=true;ui.finder.hidden=true;ui.coop.hidden=true;
   host.querySelectorAll("[data-act=park]").forEach(button=>{button.hidden=!options.park;});
@@ -224,7 +228,7 @@ export async function startSkipperDemo(host,options={}){
   }
   starting=false;
   if(options.signal?.aborted)return;
-  state.mode="play";pointer.id=null;pointer.down=false;state.round=0;state.u=0;state.lat=0;state.fuel=REWARD_CONFIG.startFuel;state.film=REWARD_CONFIG.startFilm;
+  state.mode="play";ui.top.hidden=false;pointer.id=null;pointer.down=false;state.round=0;state.u=0;state.lat=0;state.fuel=REWARD_CONFIG.startFuel;state.film=REWARD_CONFIG.startFilm;
   state.score=0;state.tick=0;state.lastPhotoTick=-1;state.transitionTick=-1;state.lastControl={steer:0,pace:0};state.rankedToken=token;state.rankedAspect=aspect;pendingReplay=null;host.querySelector("[data-act=verify]").hidden=true;state.album=[];state.best=new Map();state.paused=false;state.events=[];state.startedAt=performance.now();
   state.coop=state.role==="steer"||state.role==="photo";
   spawnRound(0);placeBoat();world.followCamera.snap=true;
@@ -261,7 +265,7 @@ export async function startSkipperDemo(host,options={}){
   finally{submitting=false;}
  }
  function endCruise(reason){
-  state.mode="end";host.querySelector("[data-act=pause]").hidden=true;ui.shot.hidden=true;ui.flash.hidden=true;ui.toast.textContent="";ui.pause.hidden=true;
+  state.mode="end";ui.top.hidden=true;host.querySelector("[data-act=pause]").hidden=true;ui.shot.hidden=true;ui.flash.hidden=true;ui.toast.textContent="";ui.pause.hidden=true;
   const medal=medalForScore(state.score);
   SAVE.cruises+=1;SAVE.best=Math.max(SAVE.best,state.score);writeDemoSave(SAVE);
   ui.hud.hidden=true;ui.controls.hidden=true;ui.finder.hidden=true;ui.end.hidden=false;ui.coop.hidden=true;

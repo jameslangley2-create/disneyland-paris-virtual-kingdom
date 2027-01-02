@@ -24,7 +24,7 @@ import {planCaseysWalk,stepCaseysWalk,clearCaseysSegment,caseysTerraceRoutes} fr
 import {anniversaryDialogue} from "./models/pins/anniversary.js?v=1";
 import {mountPortal} from "./ui/portal/portal.js?v=build0068";
 import {createJungleCruise} from "./models/jungle-cruise/game.js?v=treasure-hunt1";
-import {buildJunglePortal,buildJungleDockRoom} from "./models/jungle-cruise/dock.js?v=build0069";
+import {buildJunglePortal,buildJungleDockRoom} from "./models/jungle-cruise/dock.js?v=build0070";
 import {nearDock,dockReturn,jungleDockRoom,jungleDockSpawn,jungleDockExit,jungleRoomBlocks,jungleDockCameraRadius,nearJungleDockExit,nearJungleBoarding,drawJungleDockMap} from "./models/jungle-cruise/dock-layout.js?v=roof-portals1";
 import {buildStationPlaza} from "./models/admission/station-plaza.js?v=arrival2";
 import {arrivalCameraZone,arrivalCameraRadius,arrivalCameraProfile,arrivalCameraFramingLimit,easeArrivalBoom} from "./models/admission/arrival-camera.js?v=station-immersion2";
@@ -109,8 +109,8 @@ import {room as lobbyRoom,roomSpawn,lobbyReturn,lobbyEntry,lobbyBlocks,lobbyEntr
 import { finishEsplanade } from "./esplanade-materials.js?v=iosfront1";
 import {getLanyardVisible,setLanyardVisible} from "./models/guest/rigged/actor.js?v=1";
 import {createExplorer,prepareClassic} from "./avatar.js?v=welcome0067";
-import {parkNews,recentParkNews,phoebeReleaseDialogue} from "./models/esplanade/park-news.js?v=build0069";
-import {pavilionClock,newsPoster,standards} from "./models/esplanade/details.js?v=build0069";
+import {parkNews,recentParkNews,phoebeReleaseDialogue} from "./models/esplanade/park-news.js?v=build0070";
+import {pavilionClock,newsPoster,standards} from "./models/esplanade/details.js?v=build0070";
 import {amongFlowers} from "./models/esplanade/court.js";
 import {buildAdvertisingBoards,advertisingBlocks,advertisingCameraRadius} from "./models/esplanade/advertising.js?v=roof-portals1";
 import {buildFountain,fountainRadius} from "./models/esplanade/fontaine.js?v=arrival-hotel-0051";
@@ -2029,7 +2029,7 @@ async function openJungle(){
   const onOpen=()=>{releaseAllControls();jumpQueued=false;heading=null;verticalVelocity=0;multiplayer?.update({visible:false});el("game-shell").classList.add("jungle-open");};
   const onClose=()=>{el("game-shell").classList.remove("jungle-open");releaseAllControls();canvas.focus({preventScroll:true});};
   if(preview||v3?.enabled){
-   const {createPhotoSafariPark}=await import("./models/jungle-cruise-skipper/park.js?v=build0068");
+   const {createPhotoSafariPark}=await import("./models/jungle-cruise-skipper/park.js?v=build0070");
    if(!canPlayJungle())return;
    if(!jungleV3UI)jungleV3UI=createPhotoSafariPark({host:el("game-shell"),appearance:()=>({...state.avatar,lanyardVisible:getLanyardVisible()}),
     ranked:()=>onlineMode&&!preview&&v3?.enabled,client:account?.client||null,

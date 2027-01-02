@@ -5,6 +5,7 @@ import {safariCastLook,applySafariUniform} from "./dock-uniform.js?v=1";
 import {buildRefinedDockArchitecture} from "./dock-architecture-refined.js?v=build0069";
 import {buildDockedSafariLaunch} from "./dock-boat-refined.js?v=build0069";
 import {buildDockBanksRefined} from "./dock-banks-refined.js?v=build0069";
+import {buildRefinedJunglePortal} from "./portal-refined.js?v=build0070";
 const TAU=Math.PI*2;
 const rngSeed=seed=>()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
 function toolkit(scene,root,{portalLowMemory=false}={}){
@@ -66,23 +67,7 @@ function toolkit(scene,root,{portalLowMemory=false}={}){
 }
 // Decorated temporary Fantasyland entrance, distinct from the actual room.
 export function buildJunglePortal(scene,onEnter=()=>{},{lowMemory=false}={}){
- const B=BABYLON,root=new B.TransformNode("jungle-cruise-dock",scene);root.position.set(dock.x,0,dock.z);
- const t=toolkit(scene,root,{portalLowMemory:lowMemory}),{box,cyl,ball,beam,tube,sign,lantern,hipRoof,dark,wood,trim,greens,green,leaf,rope,iron,brass}=t;
- box("portal-interior",0,1.68,0,3.15,3.10,.25,green);
- for(const side of [-1,1]){
-  const x=side*1.74;cyl("portal-bamboo-post",x,1.72,0,3.44,.31,.25,wood,10);
-  box("portal-foot",x,.11,0,.61,.22,.69,dark);
-  for(let i=0;i<4;i++)cyl("portal-lashing",x,2.81+i*.063,0,.045,.35,.35,rope,12);
-  beam("portal-angle-brace",[x,2.72,0],[side*1.2,3.30,0],.15,.18,trim);
-  lantern(x,2.06,.54,.72);
-  for(let i=0;i<4;i++){const a=i*Math.PI/3;ball("portal-tropical-leaf",x+side*.16+Math.cos(a)*.18,.28+i*.11,.43,.38,.65,.12,leaf[i%3]).rotation.z=side*.45;}
- }
- box("portal-roof-beam",0,3.42,0,4.15,.20,.62,dark);hipRoof(0,3.53,0,4.30,1.78,.78);
- sign("portal-name","Jungle Cruise","ENTER THE DOCK",0,3.08,.34,3.62,.80,root,onEnter);
- const seal=cyl("portal-compass",0,1.54,.20,.12,1.33,1.33,brass,32);seal.rotation.x=Math.PI/2;
- const wheel=cyl("portal-compass-center",0,1.54,.29,.12,1.13,1.13,green,32);wheel.rotation.x=Math.PI/2;
- for(const a of [0,Math.PI/2,Math.PI,Math.PI*1.5]){const p=box("portal-compass-arrow",Math.cos(a)*.26,1.54+Math.sin(a)*.26,.38,.52,.065,.045,brass);p.rotation.z=a;}
- t.flush();return root;
+ return buildRefinedJunglePortal(scene,onEnter,{lowMemory});
 }
 // Backward-compatible exported builder for prototype integration/tests.
 export const buildJungleDock=buildJunglePortal;
