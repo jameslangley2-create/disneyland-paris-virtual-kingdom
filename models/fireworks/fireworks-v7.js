@@ -276,7 +276,7 @@ export function createCastleFireworksV4({
     if(lobbyTried){drawLobbyFallback();return;}
     lobbyTried=true;lobbyLoading=true;const serial=++lobbySerial;
     try{
-      const {createFireworksLobbyScene}=await import("./lobby-scene.js?v=walk1");
+      const {createFireworksLobbyScene}=await import("./lobby-scene.js?v=rooftop0065");
       if(serial!==lobbySerial||!opened||menu.hidden)return;
       lobbyScene=createFireworksLobbyScene(lobbyCanvas);
       softwareGraphics=/swiftshader|llvmpipe|software/i.test(lobbyScene?.engine?.getGlInfo?.().renderer||"");if(softwareGraphics)preloadCachedNightBackdrops(window.innerWidth,window.innerHeight);
