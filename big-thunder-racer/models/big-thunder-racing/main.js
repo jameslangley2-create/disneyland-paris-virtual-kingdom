@@ -62,13 +62,13 @@ export async function startRace(root) {
   const input = bindInput(hud);
   if (net) wireLobby(hud, net, race);
 
-  if (params.get("shot") === "race") teleport(player.kart, track, 0.46);
+  if (params.get("shot") === "race" || params.get("shot") === "boost") teleport(player.kart, track, 0.46);
   if (params.get("shot") === "cave") teleport(player.kart, track, 0.74);
   if (params.get("shot") === "canyon") {
     const canyon = track.samples.find(s => s.tag === "arch") || track.samples.find(s => s.tag === "canyon");
     teleport(player.kart, track, Math.max(0, canyon.s / track.length - 0.012));
   }
-  if (params.get("shot") === "race" || params.get("shot") === "cave" || params.get("shot") === "bridge" || params.get("shot") === "canyon") {
+  if (params.get("shot") === "race" || params.get("shot") === "boost" || params.get("shot") === "cave" || params.get("shot") === "bridge" || params.get("shot") === "canyon") {
     race.phase = "race";
     race.count = 0;
     audio.start();
@@ -215,6 +215,7 @@ export async function startRace(root) {
     for (const view of views) syncView(view, dt);
     poseDriver(guest, dt, player.kart);
     for (const rig of remoteLooks.values()) poseDriver(rig.rig, dt, rig.kart);
+    if (params.get("shot") === "boost") player.kart.boost = 2;
     followCamera(dt);
     const near = track.nearest(player.kart.x, player.kart.z, player.kart.hint);
     world.setCave(!!near.sample.cave);
@@ -548,8 +549,9 @@ export async function startRace(root) {
     const caveView = params.get("shot") === "cave";
     const bridgeView = params.get("shot") === "bridge";
     const finishView = race.phase === "results" || player.kart.finished;
-    const back = finishView ? 9.2 : gridView ? 6.4 : caveView ? 4.6 : bridgeView ? 9.4 : 7.6;
-    const height = finishView ? 4.4 : gridView ? 2.35 : caveView ? 2.2 : bridgeView ? 5.6 : 3.55;
+    const boostPull = k.boost > 0 ? 1.1 : 0;
+    const back = (finishView ? 9.2 : gridView ? (compact ? 11.2 : 10.2) : caveView ? 4.6 : bridgeView ? 9.4 : (compact ? 11.4 : 10.4)) + boostPull;
+    const height = finishView ? 4.4 : gridView ? (compact ? 4.3 : 3.9) : caveView ? 2.2 : bridgeView ? 5.6 : (compact ? 4.8 : 4.5);
     const tx = k.x - Math.sin(k.yaw) * back;
     const tz = k.z - Math.cos(k.yaw) * back;
     const ty = k.y + height;
@@ -557,9 +559,9 @@ export async function startRace(root) {
     camera.position.x += (tx - camera.position.x) * blend;
     camera.position.y += (ty - camera.position.y) * blend;
     camera.position.z += (tz - camera.position.z) * blend;
-    const look = gridView ? 16 : caveView ? 10 : 8;
-    camera.setTarget(new B.Vector3(k.x + Math.sin(k.yaw) * look, k.y + (gridView ? 2.4 : bridgeView ? 0.2 : 1.2), k.z + Math.cos(k.yaw) * look));
-    camera.fov = gridView ? 0.82 : (k.boost > 0 ? 1.02 : 0.9);
+    const look = gridView ? 18 : caveView ? 10 : 11;
+    camera.setTarget(new B.Vector3(k.x + Math.sin(k.yaw) * look, k.y + (gridView ? 1.7 : bridgeView ? 0.2 : 1.15), k.z + Math.cos(k.yaw) * look));
+    camera.fov = gridView ? 0.88 : (k.boost > 0 ? 1.02 : 0.92);
   }
 }
 
@@ -742,7 +744,7 @@ function readPlayerInput(input, params) {
   if (Math.abs(input.touch.steer) > 0.08) steer = input.touch.steer;
   if (input.touch.hop) hop = true;
   if (input.touch.fire) fire = true;
-  if (["grid", "race", "cave", "bridge", "canyon"].includes(params.get("shot"))) {
+  if (["grid", "race", "boost", "cave", "bridge", "canyon"].includes(params.get("shot"))) {
     return {throttle: 0, brake: 1, steer: 0, hop: false, fire: false, seq: 0};
   }
   return {throttle, brake, steer, hop, fire, seq: (readPlayerInput.seq = (readPlayerInput.seq || 0) + 1)};
