@@ -110,8 +110,8 @@ import {room as lobbyRoom,roomSpawn,lobbyReturn,lobbyEntry,lobbyBlocks,lobbyEntr
 import { finishEsplanade } from "./esplanade-materials.js?v=newsrear1";
 import {getLanyardVisible,setLanyardVisible} from "./models/guest/rigged/actor.js?v=1";
 import {createExplorer,prepareClassic} from "./avatar.js?v=welcome0067";
-import {parkNews,recentParkNews,phoebeReleaseDialogue} from "./models/esplanade/park-news.js?v=build0072";
-import {pavilionClock,newsPoster,standards} from "./models/esplanade/details.js?v=build0072";
+import {parkNews,recentParkNews,phoebeReleaseDialogue} from "./models/esplanade/park-news.js?v=build0073";
+import {pavilionClock,newsPoster,standards} from "./models/esplanade/details.js?v=build0073";
 import {amongFlowers} from "./models/esplanade/court.js";
 import {buildAdvertisingBoards,advertisingBlocks,advertisingCameraRadius} from "./models/esplanade/advertising.js?v=roof-portals1";
 import {buildFountain,fountainRadius} from "./models/esplanade/fontaine.js?v=arrival-hotel-0051";
@@ -134,7 +134,8 @@ import {renderCaseysMenu,purchaseGuestHotDog,createCaseysEating} from "./models/
 import {caseysPin,caseysAttendant,purchaseCaseysPin} from "./models/caseys/attendant.js?v=caseysfood1";
 import {createWorldMusic,inMusicArea} from "./audio/room-music.js?v=station-immersion1";
 import {onlineConfig} from "./online/config.js?v=social-profile1";
-import {createAccountController} from "./online/account.js?v=hm-access2";
+import {createAccountController} from "./online/account.js?v=build0073";
+import {chooseJungleSafariRoute} from "./models/jungle-cruise-skipper-v4/routing.js?v=build0073";
 import {settleRideReceipt} from "./online/ride-reward-client.js?v=1";
 import {localGuestPreviewAllowed,canEnterPark,entryGateView} from "./online/entry-gate.js?v=1";
 import {createSocialPresence,socialZone} from "./online/social-presence.js?v=welcome0067";
@@ -1953,7 +1954,7 @@ const parkGuideButton=document.getElementById("park-guide-action");
 const benchButton=document.getElementById("bench-action");
 const piratesButton=document.getElementById("pirates-action");
 const jungleButton=document.getElementById("jungle-action");
-let jungleUI=null,jungleV3UI=null,jungleV2UI=null,jungleLegacyUI=null,jungleSelecting=false,jungleMedalRateVersion=1;
+let jungleUI=null,jungleV4UI=null,jungleV3UI=null,jungleV2UI=null,jungleLegacyUI=null,jungleSelecting=false,jungleMedalRateVersion=1;
 // Nested attractions retain the parent Gallery context for safe same-floor
 // returns while only the active room participates in rendering and presence.
 function galleryPortalReady(){return world.castleTour?.active==="gallery"&&!!world.castleTour.gallery?.root.isEnabled()&&!world.jungleDock?.inside&&!world.pirates?.inside;}
@@ -2017,23 +2018,36 @@ async function openJungle(){
  if(jungleSelecting||!canPlayJungle())return;
  jungleSelecting=true;
  try{
-  const preview=(["127.0.0.1","localhost"].includes(location.hostname)&&new URLSearchParams(location.search).get("skipperPreview")==="1");
-  const v3=onlineMode?await onlineCall(()=>account.jungleV3Status()).catch(()=>({enabled:false})):{enabled:false};
-  const mode=onlineMode?await onlineCall(()=>account.jungleV2Status()):{enabled:true};
+  const localPreview=["127.0.0.1","localhost"].includes(location.hostname),params=new URLSearchParams(location.search);
+  const previewV4=localPreview&&params.get("skipperV4Preview")==="1";
+  const previewV3=localPreview&&params.get("skipperPreview")==="1";
+  const route=await chooseJungleSafariRoute({onlineMode,previewV4,previewV3,
+    v4Status:()=>onlineCall(()=>account.jungleV4Status()),
+    v3Status:()=>onlineCall(()=>account.jungleV3Status()),
+    v2Status:()=>onlineCall(()=>account.jungleV2Status())});
   if(!canPlayJungle())return;
   const onOpen=()=>{releaseAllControls();jumpQueued=false;heading=null;verticalVelocity=0;multiplayer?.update({visible:false});el("game-shell").classList.add("jungle-open");};
   const onClose=()=>{el("game-shell").classList.remove("jungle-open");releaseAllControls();canvas.focus({preventScroll:true});};
-  if(preview||v3?.enabled){
+  if(route.version===4){
+   const {createPhotoSafariPark}=await import("./models/jungle-cruise-skipper-v4/park.js?v=build0073");
+   if(!canPlayJungle())return;
+   if(!jungleV4UI)jungleV4UI=createPhotoSafariPark({host:el("game-shell"),appearance:()=>({...state.avatar,lanyardVisible:getLanyardVisible()}),
+    ranked:()=>onlineMode&&!previewV4,client:account?.client||null,
+    start:aspect=>onlineCall(()=>account.jungleV4Start(aspect)),
+    finish:async(token,events,ticks)=>{const r=await onlineCall(()=>account.jungleV4Complete(token,events,ticks));if(r.profile)acceptProfile(r.profile);return r;},
+    abort:token=>onlineCall(()=>account.jungleV4Abort(token)),onOpen,onClose});
+   jungleUI=jungleV4UI;
+  }else if(route.version===3){
    const {createPhotoSafariPark}=await import("./models/jungle-cruise-skipper/park.js?v=build0070");
    if(!canPlayJungle())return;
    if(!jungleV3UI)jungleV3UI=createPhotoSafariPark({host:el("game-shell"),appearance:()=>({...state.avatar,lanyardVisible:getLanyardVisible()}),
-    ranked:()=>onlineMode&&!preview&&v3?.enabled,client:account?.client||null,
+    ranked:()=>onlineMode&&!previewV3,client:account?.client||null,
     start:aspect=>onlineCall(()=>account.jungleV3Start(aspect)),
     finish:async(token,events,ticks)=>{const r=await onlineCall(()=>account.jungleV3Complete(token,events,ticks));if(r.profile)acceptProfile(r.profile);return r;},
     abort:token=>onlineCall(()=>account.jungleV3Abort(token)),onOpen,onClose});
    jungleUI=jungleV3UI;
-  }else if(mode?.enabled){
-   jungleMedalRateVersion=mode.medalRateVersion??1;
+  }else if(route.version===2){
+   jungleMedalRateVersion=route.medalRateVersion??1;
    const {createJungleCruiseV2}=await import("./models/jungle-cruise/live-v2.js?v=build0068");
    if(!canPlayJungle())return;
    if(!jungleV2UI)jungleV2UI=createJungleCruiseV2({host:el("game-shell"),ranked:()=>onlineMode,medalRateVersion:()=>jungleMedalRateVersion,
@@ -2052,7 +2066,7 @@ async function openJungle(){
    });
    jungleUI=jungleLegacyUI;
   }
-  jungleUI.open();
+  await jungleUI.open();
  }catch(error){console.warn("Jungle Cruise availability",error);showToast("The Jungle Cruise service is unavailable. Please try again.");}
  finally{jungleSelecting=false;}
 }

@@ -1,0 +1,173 @@
+#skipper-v4-root{color-scheme:dark;overflow:hidden;background:#102018;font-family:Georgia,"Times New Roman",serif;color:#f4e6c4;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+#skipper-v4-root #skipper-v4-canvas{touch-action:none}
+#skipper-v4-root [hidden]{display:none!important}
+#skipper-v4-root,#skipper-v4-root #skipper-v4-canvas{width:100%;height:100%;display:block}
+#skipper-v4-root .skipper-ui{position:absolute;inset:0;pointer-events:none}
+#skipper-v4-root .skipper-ui button,#skipper-v4-root .skipper-menu,#skipper-v4-root .safari-hud,#skipper-v4-root .end-panel,#skipper-v4-root .pause-panel,#skipper-v4-root .help-panel,#skipper-v4-root .debug-bar,#skipper-v4-root .skipper-controls,#skipper-v4-root .skipper-top,#skipper-v4-root .coop-toggle,#skipper-v4-root .coop-lobby,#skipper-v4-root .coop-join,#skipper-v4-root .coop-join input{pointer-events:auto}
+#skipper-v4-root .skipper-top{position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:flex-start;padding:calc(12px + env(safe-area-inset-top)) 16px 12px;background:linear-gradient(#102018cc,transparent)}
+#skipper-v4-root .skipper-top small{letter-spacing:.16em;color:#d7c48a;font:11px/1.2 system-ui,sans-serif}
+#skipper-v4-root .skipper-top h1{margin:2px 0 0;font-size:22px;font-weight:normal}
+#skipper-v4-root .skipper-ui button{border:1px solid #d7c48a;background:#1b3328ee;color:#f4e6c4;border-radius:999px;padding:10px 16px;min-height:44px;font:600 13px system-ui,sans-serif;cursor:pointer;touch-action:manipulation}
+#skipper-v4-root .skipper-ui button:hover{background:#2b4a38}
+#skipper-v4-root .safari-hud{position:absolute;top:68px;left:12px;right:16px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;max-width:calc(100vw - 28px)}
+#skipper-v4-root .safari-hud>div{background:#13261dcc;border:1px solid #cbb57a55;border-radius:10px;padding:8px 10px}
+#skipper-v4-root .safari-hud small{display:block;font:10px system-ui,sans-serif;letter-spacing:.14em;color:#d7c48a}
+#skipper-v4-root .safari-hud strong{font-size:18px}
+#skipper-v4-root .meter{display:block;height:6px;margin-top:6px;background:#0d1a14;border-radius:99px;overflow:hidden}
+#skipper-v4-root .meter b{display:block;height:100%;width:72%;background:linear-gradient(90deg,#c45a3a,#e2c56a,#7dbe6a)}
+#skipper-v4-root .skipper-toast{position:absolute;left:50%;bottom:108px;transform:translateX(-50%);margin:0;min-height:1.2em;padding:8px 14px;background:#102018cc;border-radius:999px;font:14px system-ui,sans-serif}
+#skipper-v4-root .shot-banner{position:absolute;left:50%;top:148px;transform:translateX(-50%);margin:0;padding:8px 16px;background:#1b3328ee;border:1px solid #e2c56a;border-radius:999px;font:700 15px system-ui,sans-serif}
+#skipper-v4-root .skipper-menu,#skipper-v4-root .end-panel,#skipper-v4-root .pause-panel,#skipper-v4-root .help-panel{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(620px,92vw);max-height:min(82vh,760px);overflow:auto;background:#14281eee;border:1px solid #d7c48a88;border-radius:18px;padding:22px 22px 18px;box-shadow:0 18px 50px #0008}
+#skipper-v4-root .skipper-menu h2,#skipper-v4-root .end-panel h2,#skipper-v4-root .pause-panel h2,#skipper-v4-root .help-panel h2{margin:.2em 0 .4em;font-weight:normal}
+#skipper-v4-root .kicker{margin:0;letter-spacing:.16em;font:11px system-ui,sans-serif;color:#d7c48a}
+#skipper-v4-root .note{font:13px/1.45 system-ui,sans-serif;color:#d5c7a4}
+#skipper-v4-root .skipper-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+#skipper-v4-root .coop-toggle,#skipper-v4-root .coop-join{display:flex;gap:8px;align-items:center;margin-top:10px;font:13px system-ui,sans-serif}
+#skipper-v4-root .coop-lobby{margin-top:14px;padding-top:10px;border-top:1px solid #d7c48a44}
+#skipper-v4-root .coop-join input{width:5.5em;min-height:40px;border-radius:8px;border:1px solid #d7c48a;background:#102018;color:#f4e6c4;padding:6px 8px;font:700 16px system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase}
+#skipper-v4-root .skipper-controls{position:absolute;left:0;right:0;bottom:calc(12px + env(safe-area-inset-bottom));display:flex;justify-content:center;gap:10px;padding:0 10px}
+#skipper-v4-root .skipper-controls button{min-width:72px;min-height:56px;font-size:18px;touch-action:none}
+#skipper-v4-root .help-panel ul{margin:8px 0 0;padding-left:18px;font:14px/1.45 system-ui,sans-serif}
+#skipper-v4-root .viewfinder{position:absolute;width:92px;height:92px;margin:-46px 0 0 -46px;border:2px solid #f4e6c4cc;border-radius:8px;pointer-events:none;box-shadow:inset 0 0 0 1px #10201866}
+#skipper-v4-root .viewfinder.locked{border-color:#ff5a4a;box-shadow:inset 0 0 0 1px #10201866,0 0 16px #ff5a4a88}
+#skipper-v4-root .viewfinder i{position:absolute;width:14px;height:14px;border:2px solid currentColor}
+#skipper-v4-root .viewfinder i:nth-child(1){left:-2px;top:-2px;border-right:0;border-bottom:0}
+#skipper-v4-root .viewfinder i:nth-child(2){right:-2px;top:-2px;border-left:0;border-bottom:0}
+#skipper-v4-root .viewfinder i:nth-child(3){left:-2px;bottom:-2px;border-right:0;border-top:0}
+#skipper-v4-root .viewfinder i:nth-child(4){right:-2px;bottom:-2px;border-left:0;border-top:0}
+#skipper-v4-root .viewfinder span{position:absolute;left:50%;top:calc(100% + 6px);transform:translateX(-50%);white-space:nowrap;font:12px system-ui,sans-serif;color:#ffe9c8}
+#skipper-v4-root .shutter-flash{position:absolute;inset:0;background:#fff;opacity:.78;pointer-events:none}
+#skipper-v4-root .coop-banner{position:absolute;top:132px;left:50%;transform:translateX(-50%);background:#8d2f24ee;color:#ffe9c8;padding:8px 14px;border-radius:999px;font:700 12px system-ui,sans-serif;letter-spacing:.04em}
+#skipper-v4-root .medal{margin:0;font-size:28px;color:#e2c56a}
+#skipper-v4-root .end-total{font-size:22px;margin:.2em 0}
+#skipper-v4-root .album{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-top:12px}
+#skipper-v4-root .album figure{margin:0;background:#1c3328;border:1px solid #cbb57a44;border-radius:12px;overflow:hidden}
+#skipper-v4-root .album img{display:block;width:100%;height:110px;object-fit:cover;background:#0d1a14}
+#skipper-v4-root .album figcaption{padding:8px;font:12px system-ui,sans-serif}
+#skipper-v4-root .album strong,#skipper-v4-root .album span{display:block}
+#skipper-v4-root .debug-bar{position:absolute;right:12px;bottom:84px}
+@media (max-width:720px){
+#skipper-v4-root .safari-hud{grid-template-columns:repeat(3,minmax(0,1fr));top:62px}
+#skipper-v4-root .skipper-top h1{font-size:18px}
+#skipper-v4-root .viewfinder{width:78px;height:78px;margin:-39px 0 0 -39px}
+#skipper-v4-root .skipper-controls button{min-width:64px}
+}
+
+/* Scenic play: one compact instrument strip instead of a two-row wall. */
+#skipper-v4-root .skipper-top{padding:calc(8px + env(safe-area-inset-top)) 12px 6px;align-items:center;background:linear-gradient(#0c1c17e6,transparent)}
+#skipper-v4-root .skipper-top small{font-size:9px;letter-spacing:.13em}
+#skipper-v4-root .skipper-top h1{font-size:19px;line-height:1.1}
+#skipper-v4-root .skipper-top-actions button{min-height:40px;padding:7px 13px}
+#skipper-v4-root .safari-hud{top:calc(56px + env(safe-area-inset-top));grid-template-columns:.72fr 1.6fr 1fr .67fr 1fr;gap:4px;left:9px;right:9px;max-width:560px;margin:auto}
+#skipper-v4-root .safari-hud>div{padding:5px 6px 4px;border-radius:6px;background:#0b1c18dc;box-shadow:0 3px 12px #0003}
+#skipper-v4-root .safari-hud small{font-size:8px;letter-spacing:.09em}
+#skipper-v4-root .safari-hud strong{font-size:14px;line-height:1;white-space:nowrap}
+#skipper-v4-root .meter{height:3px;margin-top:3px}
+#skipper-v4-root .shot-banner{top:calc(112px + env(safe-area-inset-top));font-size:12px}
+#skipper-v4-root .skipper-toast{bottom:calc(70px + env(safe-area-inset-bottom));font-size:12px;max-width:90%;white-space:normal;text-align:center}
+#skipper-v4-root .skipper-toast:empty{display:none}
+#skipper-v4-root .skipper-controls{justify-content:space-between;gap:7px;padding:0 15px}
+#skipper-v4-root .skipper-controls button{min-width:54px;min-height:49px;padding:5px 12px;border-radius:13px;background:linear-gradient(#233e32db,#0a2018eb);box-shadow:0 3px 10px #0005;font-size:17px}
+#skipper-v4-root .skipper-controls button:active{background:#a38e50;color:#162a1f}
+#skipper-v4-root .viewfinder{border-color:#f0d8a288;box-shadow:none}
+#skipper-v4-root .viewfinder:not(.locked) span{display:none}
+#skipper-v4-root .viewfinder.locked{border-color:#f4b96c}
+@media(max-width:480px){
+#skipper-v4-root .skipper-top h1{font-size:16px}
+#skipper-v4-root .safari-hud{top:calc(53px + env(safe-area-inset-top))}
+#skipper-v4-root .safari-hud>div{padding:5px}
+#skipper-v4-root .safari-hud strong{font-size:12px}
+#skipper-v4-root .safari-hud small{font-size:8px}
+#skipper-v4-root .skipper-controls button{min-width:53px;min-height:48px}
+}
+
+#skipper-v4-root .viewfinder.touch-idle{opacity:0}
+
+@media(min-width:721px){#skipper-v4-root .skipper-controls{max-width:320px;margin:auto;justify-content:center;gap:10px}#skipper-v4-root .skipper-controls button{min-width:64px}}
+/* Actual photographic rectangle, not an object-targeting crosshair. */
+#skipper-v4-root .viewfinder{box-sizing:border-box;margin:0;border:1px solid #f3e3bf8c;border-radius:2px;box-shadow:none;color:#ecd5a0;opacity:.8;transition:opacity .1s,border-color .1s}
+#skipper-v4-root .viewfinder i{width:13px;height:13px;border-width:2px}
+#skipper-v4-root .viewfinder.locked{color:#a7e8a3;border-color:#a7e8a3c9;box-shadow:0 0 10px #a7e8a321}
+#skipper-v4-root .viewfinder.partial{color:#ffd083;border-color:#ffd0839c}
+#skipper-v4-root .viewfinder.aiming,#skipper-v4-root .viewfinder.firing{opacity:1}
+#skipper-v4-root .viewfinder.firing{border-color:white;color:white}
+#skipper-v4-root .viewfinder.partial span,#skipper-v4-root .viewfinder.locked span{display:block;background:#122820c9;padding:2px 6px;border-radius:3px}
+#skipper-v4-root .viewfinder:not(.locked):not(.partial) span{display:none}
+#skipper-v4-root .shutter-flash{opacity:.48}
+/* Preserve the photographed image's entire aspect ratio in the album.
+   Scoped border-box prevents small portrait modal edges being clipped. */
+#skipper-v4-root .skipper-menu,#skipper-v4-root .end-panel,#skipper-v4-root .pause-panel,#skipper-v4-root .help-panel{box-sizing:border-box;width:min(620px,calc(100% - 24px));max-height:min(82dvh,760px)}
+#skipper-v4-root .album img{height:auto;aspect-ratio:8 / 5;object-fit:contain}
+@media(max-width:480px){#skipper-v4-root .skipper-menu,#skipper-v4-root .end-panel,#skipper-v4-root .pause-panel,#skipper-v4-root .help-panel{padding:16px}}
+
+/* Original roof-free Jungle Cruise sign, distinct sizes for menu, album
+   and the existing compact play strip. Nothing enlarges the HUD bounds. */
+#skipper-v4-root .skipper-brand{display:flex;align-items:center;gap:9px;min-width:0}
+#skipper-v4-root .skipper-brand-logo{display:block;width:auto;height:35px;max-width:95px;object-fit:contain;flex-shrink:0;filter:drop-shadow(0 2px 4px #0008)}
+#skipper-v4-root .skipper-brand h1{font-size:16px;line-height:1.08;margin:1px 0 0}
+#skipper-v4-root .skipper-menu h2.skipper-menu-title{margin:0 auto 6px;text-align:center}
+#skipper-v4-root .skipper-menu-logo{display:block;width:min(100%,380px);height:auto;max-height:162px;object-fit:contain;margin:0 auto;filter:drop-shadow(0 4px 8px #0009)}
+#skipper-v4-root .skipper-menu-kicker{text-align:center;letter-spacing:.12em}
+#skipper-v4-root .skipper-results-brand{display:flex;justify-content:center;margin:0 0 8px}
+#skipper-v4-root .skipper-results-logo{width:min(100%,200px);height:auto;max-height:85px;object-fit:contain;filter:drop-shadow(0 3px 6px #0007)}
+@media(max-width:480px){
+ #skipper-v4-root .skipper-brand{gap:6px}
+ #skipper-v4-root .skipper-brand-logo{height:31px;max-width:79px}
+ #skipper-v4-root .skipper-brand h1{font-size:15px}
+ #skipper-v4-root .skipper-menu-logo{max-height:138px}
+ #skipper-v4-root .skipper-results-logo{max-height:65px;width:min(100%,155px)}
+}
+@media(max-height:480px){
+ #skipper-v4-root .skipper-menu-logo{max-height:80px}
+ #skipper-v4-root .skipper-results-logo{max-height:46px}
+}
+
+/* Independent two-axis boat joystick. Only its circular hit area intercepts
+   touch: the rest of the lower river remains available for drag-to-photo. */
+#skipper-v4-root .skipper-controls{
+ left:calc(14px + env(safe-area-inset-left));right:auto;
+ bottom:calc(15px + env(safe-area-inset-bottom));width:auto;max-width:none;
+ padding:0;margin:0;pointer-events:none;justify-content:flex-start;gap:0
+}
+#skipper-v4-root .boat-joystick-wrap{display:grid;justify-items:center;gap:4px;pointer-events:none}
+#skipper-v4-root .boat-joystick{
+ --stick-size:112px;position:relative;width:var(--stick-size);height:var(--stick-size);
+ box-sizing:border-box;border:1px solid #d7c48a99;border-radius:50%;pointer-events:auto;
+ touch-action:none;cursor:grab;background:radial-gradient(circle,#203b31c2 0%,#102a20d4 52%,#0b1c18b5 100%);
+ box-shadow:0 4px 14px #0006,inset 0 0 12px #050e0b55;-webkit-tap-highlight-color:transparent
+}
+#skipper-v4-root .boat-joystick.is-held{cursor:grabbing;border-color:#f2d587}
+#skipper-v4-root .boat-joystick-guide{position:absolute;font:9px/1 system-ui,sans-serif;color:#e5cb89aa;pointer-events:none}
+#skipper-v4-root .guide-up{left:50%;top:7px;transform:translateX(-50%)}
+#skipper-v4-root .guide-down{left:50%;bottom:7px;transform:translateX(-50%)}
+#skipper-v4-root .guide-left{top:50%;left:7px;transform:translateY(-50%)}
+#skipper-v4-root .guide-right{top:50%;right:7px;transform:translateY(-50%)}
+#skipper-v4-root .boat-joystick-thumb{
+ position:absolute;left:calc(50% - 19px);top:calc(50% - 19px);width:38px;height:38px;
+ box-sizing:border-box;border-radius:50%;border:1px solid #fff0bd;background:radial-gradient(circle at 34% 28%,#fff1c2,#d1ac5f 70%,#8b6d38);
+ box-shadow:0 3px 10px #0008;pointer-events:none;will-change:transform
+}
+#skipper-v4-root .boat-control-caption{font:700 8px/1 system-ui,sans-serif;letter-spacing:.17em;color:#f0dca5;text-shadow:0 1px 3px #000}
+#skipper-v4-root .skipper-toast{bottom:calc(22px + env(safe-area-inset-bottom));left:calc(50% + 52px);max-width:calc(100% - 148px);width:max-content}
+#skipper-v4-root .skipper-impact{
+ position:absolute;z-index:2;left:50%;top:calc(156px + env(safe-area-inset-top));transform:translateX(-50%);
+ max-width:calc(100% - 24px);width:max-content;box-sizing:border-box;margin:0;padding:7px 13px;
+ border-radius:8px;border:1px solid #f2bb80;background:#4e251ce8;color:#ffe0b5;
+ font:700 12px/1.2 system-ui,sans-serif;text-align:center;pointer-events:none
+}
+@media(max-width:350px),(max-height:460px){
+ #skipper-v4-root .boat-joystick{--stick-size:96px}
+ #skipper-v4-root .boat-joystick-thumb{left:calc(50% - 16px);top:calc(50% - 16px);width:32px;height:32px}
+ #skipper-v4-root .skipper-toast{left:calc(50% + 44px);max-width:calc(100% - 120px)}
+ #skipper-v4-root .skipper-impact{top:calc(143px + env(safe-area-inset-top))}
+}
+#skipper-v4-root .safari-crossing{position:absolute;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at 50% 45%,#b6d5b6,#819d86 70%,#63806b);transition:opacity .08s linear}
+
+/* CSS chevrons avoid platform emoji rendering on mobile. */
+#skipper-v4-root .boat-joystick-guide{width:0;height:0;font-size:0;border:4px solid transparent}
+#skipper-v4-root .guide-up{border-bottom:5px solid #e5cb89bb;border-top:0}
+#skipper-v4-root .guide-down{border-top:5px solid #e5cb89bb;border-bottom:0}
+#skipper-v4-root .guide-left{border-right:5px solid #e5cb89bb;border-left:0}
+#skipper-v4-root .guide-right{border-left:5px solid #e5cb89bb;border-right:0}
+
+#skipper-v4-root .skipper-medal-targets{font-size:12px;color:#d7c48a;margin-top:-4px}
