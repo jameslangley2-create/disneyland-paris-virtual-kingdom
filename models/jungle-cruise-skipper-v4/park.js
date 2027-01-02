@@ -1,8 +1,8 @@
 // Park adapter: the Jungle Cruise dock opens this overlay instead of the
 // previous V2 safari. The old modules stay in models/jungle-cruise/.
-import {startSkipperDemo} from "./game.js?v=build0073";
+import {startSkipperDemo} from "./game.js?v=build0074";
 
-export function createPhotoSafariPark({host,appearance,ranked,start,finish,abort,client,onOpen,onClose}){
+export function createPhotoSafariPark({host,appearance,ranked,start,finish,abort,leaderboard,client,onOpen,onClose}){
  const root=document.createElement("section");
  root.className="jc-v2-overlay";
  root.hidden=true;
@@ -36,11 +36,14 @@ export function createPhotoSafariPark({host,appearance,ranked,start,finish,abort
    appearance:appearance?.(),
    ranked:!!ranked?.(),
    client,
+   leaderboard:ranked?.()?leaderboard:null,
    startRanked:async aspect=>{
     if(!ranked?.())return {status:"practice"};
     const receipt=await start(aspect);
-    if(opening.signal.aborted){if(receipt?.token)await abort?.(receipt.token);return {status:"practice"};}
-    if(receipt?.status==="active"&&receipt.token){await abort?.(receipt.token);return {status:"busy"};}
+    if(opening.signal.aborted){if(receipt?.status==="started"&&receipt.token)await abort?.(receipt.token);return {status:"practice"};}
+    // An active token may belong to another cached tab. Never cancel it
+    // merely because a fresh board/controller was opened.
+    if(receipt?.status==="active")return {status:"busy"};
     if(receipt?.status==="started")session=receipt;
     return receipt;
    },

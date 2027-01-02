@@ -171,3 +171,122 @@
 #skipper-v4-root .guide-right{border-left:5px solid #e5cb89bb;border-right:0}
 
 #skipper-v4-root .skipper-medal-targets{font-size:12px;color:#d7c48a;margin-top:-4px}
+
+/* Explorer camera: the sight is still the exact photographic crop. The
+   centre mark and live hint are visual only, and never intercept touches. */
+#skipper-v4-root .finder-centre{position:absolute;left:50%;top:50%;width:12px;height:12px;transform:translate(-50%,-50%);opacity:.8}
+#skipper-v4-root .finder-centre:before,#skipper-v4-root .finder-centre:after{content:"";position:absolute;background:currentColor;border-radius:2px}
+#skipper-v4-root .finder-centre:before{width:12px;height:1px;left:0;top:5.5px}
+#skipper-v4-root .finder-centre:after{width:1px;height:12px;left:5.5px;top:0}
+#skipper-v4-root .viewfinder span{max-width:min(250px,86vw);text-align:center;white-space:nowrap;font-size:10px;letter-spacing:.01em}
+#skipper-v4-root .viewfinder.seeking span,#skipper-v4-root .viewfinder.empty-film span{display:block;background:#102018e6;border:1px solid #d7c48a55;border-radius:4px;padding:3px 5px}
+#skipper-v4-root .viewfinder.empty-film{color:#ffc19c;border-color:#e0a38a}
+#skipper-v4-root .viewfinder.locked span,#skipper-v4-root .viewfinder.partial span{padding:3px 6px}
+#skipper-v4-root .shot-banner.has-photo{display:flex;gap:8px;align-items:center;padding:5px 12px 5px 5px;border-radius:8px;max-width:calc(100% - 24px);background:#14291eec;box-shadow:0 4px 12px #0007;pointer-events:none}
+#skipper-v4-root .safari-shot-photo{width:61px;min-width:61px;aspect-ratio:8/5;border:1px solid #e4ca89;border-radius:3px;overflow:hidden;background:#15291f}
+#skipper-v4-root .safari-shot-photo img{display:block;width:100%;height:100%;object-fit:contain}
+#skipper-v4-root .safari-shot-photo .field-photo-missing{font-size:8px;padding:2px}
+#skipper-v4-root .safari-shot-details{font:600 12px/1.45 system-ui,sans-serif}
+
+/* Vintage field scrapbook. Matte paper, archival corners and brass-like
+   page tabs complement the green/brass Safari UI outside this panel. */
+#skipper-v4-root .end-panel{width:min(700px,calc(100% - 20px));max-height:min(90dvh,820px)}
+#skipper-v4-root .end-panel h2{margin:.1em 0 .2em}
+#skipper-v4-root .end-panel .medal,#skipper-v4-root .end-panel .end-total{line-height:1.1}
+#skipper-v4-root .end-panel [data-end=coins]{margin:5px 0 8px}
+#skipper-v4-root .field-journal{display:block;box-sizing:border-box;margin-top:10px;padding:13px 15px 12px;border:1px solid #b39b64;border-radius:6px 14px 14px 6px;background:linear-gradient(90deg,#d5c09b 0%,#e4d0a7 4%,#f3e4c5 14%,#ebd9b7 100%);color:#382f21;box-shadow:inset 4px 0 #6b4d3455,inset 0 1px #fff7d6,0 5px 14px #0004}
+#skipper-v4-root .field-journal-mast{display:flex;justify-content:space-between;align-items:center;gap:8px}
+#skipper-v4-root .field-eyebrow{font:700 9px/1.2 system-ui,sans-serif;letter-spacing:.13em;color:#786746}
+#skipper-v4-root .field-journal h3{font:700 21px/1.05 Georgia,serif;margin:3px 0 0;color:#493a26}
+#skipper-v4-root .field-stamp{flex:none;padding:4px 6px;font:700 9px/1.2 system-ui,sans-serif;letter-spacing:.08em;border:1px dashed #9e5e47;color:#934d34;border-radius:3px;transform:rotate(-3deg)}
+#skipper-v4-root .field-summary{margin:5px 0 9px;font:11px/1.4 system-ui,sans-serif;color:#655337}
+#skipper-v4-root .field-modes{display:flex;gap:4px;margin-bottom:8px}
+#skipper-v4-root .field-modes button{min-height:30px;padding:4px 11px;border:1px solid #b59b68;border-radius:5px;background:#dbc697;color:#584528;font-size:11px}
+#skipper-v4-root .field-modes button.is-selected{background:#7a6240;color:#fff0cc;border-color:#775e3e}
+#skipper-v4-root .field-page{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(112px,.7fr);align-items:center;gap:14px;padding:8px 5px 8px;border-top:1px solid #99805b55;border-bottom:1px solid #99805b55}
+#skipper-v4-root .field-photo-mount{position:relative;background:#fff6df;border:1px solid #a89673;padding:7px 7px 14px;box-shadow:2px 3px 5px #4e3b272e;transform:rotate(-1deg)}
+#skipper-v4-root .field-photo-mount:before,#skipper-v4-root .field-photo-mount:after{content:"";width:24px;height:14px;position:absolute;background:#9e8147aa;z-index:1;pointer-events:none}
+#skipper-v4-root .field-photo-mount:before{top:-3px;left:-5px;transform:rotate(-38deg)}
+#skipper-v4-root .field-photo-mount:after{bottom:-3px;right:-5px;transform:rotate(-38deg)}
+#skipper-v4-root .field-photo{width:100%;aspect-ratio:8/5;background:#172a21;overflow:hidden}
+#skipper-v4-root .field-photo img,#skipper-v4-root .field-contact-photo img,#skipper-v4-root .field-thumb-photo img{display:block;width:100%;height:100%;aspect-ratio:auto;object-fit:contain;border-radius:0;background:#192c23}
+#skipper-v4-root .field-note h4{font:700 24px/1.05 Georgia,serif;margin:5px 0 10px;color:#493a26}
+#skipper-v4-root .field-photo-facts{display:flex;flex-wrap:wrap;gap:5px 8px;align-items:center}
+#skipper-v4-root .field-rating{font:700 11px/1.2 system-ui,sans-serif;letter-spacing:.025em;background:#325943;color:#fff3d4;border:1px solid #42674a;padding:4px 7px;border-radius:3px}
+#skipper-v4-root .field-points{font:700 17px/1 Georgia,serif;color:#70512e}
+#skipper-v4-root .field-nav{margin:8px 0 5px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+#skipper-v4-root .field-nav button{min-width:90px;min-height:34px;padding:5px 10px;border:1px solid #9a8152;background:linear-gradient(#e5d1a7,#c8aa73);color:#574224;font-size:11px;border-radius:5px}
+#skipper-v4-root .field-nav button:disabled{opacity:.44;cursor:default}
+#skipper-v4-root .field-page-number{font:700 11px system-ui,sans-serif;color:#6b5635;white-space:nowrap}
+#skipper-v4-root .field-filmstrip{position:relative;display:flex;gap:5px;overflow-x:auto;padding:3px 1px 4px;scrollbar-width:thin;overscroll-behavior:contain}
+#skipper-v4-root .field-thumb{min-width:53px;width:53px;min-height:37px;flex:none;padding:2px;border:1px solid #a88c5f;background:#e6d6b4;border-radius:3px}
+#skipper-v4-root .field-thumb[aria-current=true]{outline:2px solid #896734;outline-offset:-1px}
+#skipper-v4-root .field-thumb-photo{aspect-ratio:8/5;overflow:hidden}
+#skipper-v4-root .field-contact-sheet{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:8px}
+#skipper-v4-root .field-contact-card{display:block;min-width:0;padding:5px;background:#fff4da;border:1px solid #ad976f;border-radius:3px;color:#4d3b21;text-align:left;box-shadow:1px 2px 4px #5b482c2b}
+#skipper-v4-root .field-contact-card strong,#skipper-v4-root .field-contact-card small{display:block;margin:4px 0 0;white-space:normal;color:inherit}
+#skipper-v4-root .field-contact-card small{font-size:10px;color:#765a34}
+#skipper-v4-root .field-contact-photo{aspect-ratio:8/5;overflow:hidden}
+#skipper-v4-root .field-photo-missing{display:grid;place-items:center;text-align:center;width:100%;height:100%;font:11px system-ui,sans-serif;color:#f3e4c5;padding:4px;box-sizing:border-box;background:#293e31}
+#skipper-v4-root .field-journal-empty{font:13px/1.45 system-ui,sans-serif;color:#655337;margin:12px 0 3px}
+@media(max-width:480px){
+ #skipper-v4-root .end-panel{padding:12px 12px 14px}
+ #skipper-v4-root .end-panel .skipper-results-brand{margin-bottom:3px}
+ #skipper-v4-root .end-panel .skipper-results-logo{max-height:51px}
+ #skipper-v4-root .end-panel .medal{font-size:23px}
+ #skipper-v4-root .end-panel .end-total{font-size:19px}
+ #skipper-v4-root .field-journal{padding:10px 11px 9px;margin-top:8px}
+ #skipper-v4-root .field-journal h3{font-size:18px}
+ #skipper-v4-root .field-page{grid-template-columns:minmax(0,1fr);gap:7px;padding:6px 6px}
+ #skipper-v4-root .field-photo-mount{width:min(100%,220px);box-sizing:border-box;justify-self:center;padding:5px 5px 8px}
+ #skipper-v4-root .field-note{display:grid;grid-template-columns:1fr auto;align-items:center;gap:2px 8px}
+ #skipper-v4-root .field-note .field-eyebrow{grid-column:1 / -1}
+ #skipper-v4-root .field-note h4{font-size:19px;margin:0}
+ #skipper-v4-root .field-photo-facts{justify-content:flex-end}
+ #skipper-v4-root .field-points{font-size:15px}
+ #skipper-v4-root .field-summary{font-size:10px}
+ #skipper-v4-root .field-nav button{min-width:82px}
+ #skipper-v4-root .field-contact-sheet{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:350px){#skipper-v4-root .field-stamp{font-size:8px;padding:3px}#skipper-v4-root .field-journal h3{font-size:16px}#skipper-v4-root .field-photo-mount{width:min(100%,180px)}#skipper-v4-root .field-photo-facts{gap:4px}}
+
+#skipper-v4-root .viewfinder span{left:var(--hint-x,50%)}
+#skipper-v4-root .viewfinder.hint-above span{top:auto;bottom:calc(100% + 6px)}
+
+#skipper-v4-root .viewfinder.seeking:not(.locked):not(.partial) span,#skipper-v4-root .viewfinder.empty-film:not(.locked):not(.partial) span{display:block}
+#skipper-v4-root .field-nav button{min-height:40px}
+#skipper-v4-root .field-modes button{min-height:36px}
+@media(prefers-reduced-motion:no-preference){
+ #skipper-v4-root .field-page{animation:safari-field-page-in .18s ease-out both}
+ @keyframes safari-field-page-in{from{opacity:.6;transform:perspective(500px) rotateY(-3deg)}to{opacity:1;transform:none}}
+}
+
+/* Override the generic pill-button skin inside the paper photographic
+   album only; contact prints and filmstrip remain rectangular, readable. */
+#skipper-v4-root .field-journal button.field-contact-card{padding:5px;min-height:0;border:1px solid #ad976f;border-radius:4px;background:#fff4da;color:#4d3b21;box-shadow:1px 2px 4px #5b482c2b}
+#skipper-v4-root .field-journal button.field-contact-card:hover{background:#f3e4c6}
+#skipper-v4-root .field-journal button.field-thumb{min-width:53px;width:53px;min-height:37px;padding:2px;border-radius:3px;border:1px solid #a88c5f;background:#e6d6b4;color:#4d3b21;box-shadow:none}
+#skipper-v4-root .field-journal button.field-thumb:hover{background:#fff1d3}
+#skipper-v4-root .shot-banner.has-photo{width:max-content}
+#skipper-v4-root .field-nav button:disabled{opacity:.42;background:#d7c499;color:#69583c;box-shadow:none}
+@media(min-width:721px){
+ #skipper-v4-root .end-panel{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:14px;row-gap:3px;padding:15px 20px}
+ #skipper-v4-root .end-panel .skipper-results-brand{grid-column:1/-1;margin:0}
+ #skipper-v4-root .end-panel .skipper-results-logo{max-height:62px}
+ #skipper-v4-root .end-panel [data-end=title]{grid-column:1;margin:1px 0}
+ #skipper-v4-root .end-panel [data-end=medal]{grid-column:2;text-align:right;align-self:end;font-size:23px}
+ #skipper-v4-root .end-panel [data-end=total]{grid-column:1;margin:0;font-size:21px}
+ #skipper-v4-root .end-panel [data-end=coins]{grid-column:2;text-align:right;align-self:center;font-size:11px;margin:0}
+ #skipper-v4-root .end-panel>.field-journal,#skipper-v4-root .end-panel>.skipper-actions{grid-column:1/-1}
+ #skipper-v4-root .field-page{grid-template-columns:minmax(0,1fr) minmax(112px,.8fr)}
+ #skipper-v4-root .field-photo-mount{width:min(100%,276px);box-sizing:border-box;justify-self:center}
+ #skipper-v4-root .field-journal{margin-top:7px}
+ #skipper-v4-root .end-panel>.skipper-actions{margin-top:5px}
+}
+@media(max-width:350px){
+ #skipper-v4-root .end-panel .skipper-results-logo{max-height:43px}
+ #skipper-v4-root .end-panel .end-total{font-size:17px}
+ #skipper-v4-root .end-panel .medal{font-size:21px}
+ #skipper-v4-root .field-photo-mount{width:min(100%,160px)}
+ #skipper-v4-root .field-summary{margin:4px 0 5px}
+}

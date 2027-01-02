@@ -1,16 +1,19 @@
-import {CRUISE,sailingTick,resetSailing} from "./cruise-physics.js?v=build0073";
-import {createSafariWorld} from "./world.js?v=build0073";
+import {installSafariLeaderboard} from "./safari-leaderboard.js?v=build0074";
+import {CRUISE,sailingTick,resetSailing} from "./cruise-physics.js?v=build0074";
+import {createSafariWorld} from "./world.js?v=build0074";
 
-import {buildAnimal,smokePuff} from "./animals.js?v=build0073";
-import {loadSafariLook,makeSafariAvatar,prepareSafariStudio} from "./avatar-adapter.js?v=build0073";
-import {REWARD_CONFIG,medalForScore,readDemoSave,writeDemoSave} from "./rewards.js?v=build0073";
-import {ANIMALS,SPAWNS,animalLife,clamp,pathFrame,sceneAt} from "./route.js?v=build0073";
-import {createSafariCoop,makeRoomCode,normalizeRoomCode} from "./coop.js?v=build0073";
-import {photoFrameAt,projectAnimalBounds,pickPhotoCandidate} from "./photo-framing.js?v=build0073";
-import {PHOTO_FRAME_WIDTH,PHOTO_FRAME_ASPECT,cameraTiming,gradePhoto} from "./photo-rules.js?v=build0073";
-import {rankedPhotoPoints} from "./ranked-projection.js?v=build0073";
+import {buildAnimal,smokePuff} from "./animals.js?v=build0074";
+import {loadSafariLook,makeSafariAvatar,prepareSafariStudio} from "./avatar-adapter.js?v=build0074";
+import {REWARD_CONFIG,medalForScore,readDemoSave,writeDemoSave} from "./rewards.js?v=build0074";
+import {ANIMALS,SPAWNS,animalLife,clamp,pathFrame,sceneAt} from "./route.js?v=build0074";
+import {createSafariCoop,makeRoomCode,normalizeRoomCode} from "./coop.js?v=build0074";
+import {photoFrameAt,projectAnimalBounds,pickPhotoCandidate} from "./photo-framing.js?v=build0074";
+import {PHOTO_FRAME_WIDTH,PHOTO_FRAME_ASPECT,cameraTiming,gradePhoto} from "./photo-rules.js?v=build0074";
+import {rankedPhotoPoints} from "./ranked-projection.js?v=build0074";
 
-import {bindBoatJoystick} from "./boat-input.js?v=build0073";
+import {bindBoatJoystick} from "./boat-input.js?v=build0074";
+
+import {createSafariAlbum,updateSafariShotCard} from "./safari-album.js?v=build0074";
 
 const SAVE=readDemoSave();
 const SAFARI_LOGO=new URL("../jungle-cruise-skipper/jungle-cruise-logo.webp?v=build0070",import.meta.url).href;
@@ -57,10 +60,11 @@ export async function startSkipperDemo(host,options={}){
    </section>
    <div class="viewfinder" data-hud="finder" hidden>
     <i></i><i></i><i></i><i></i>
+    <b class="finder-centre" aria-hidden="true"></b>
     <span data-hud="finder-label"></span>
    </div>
    <div class="shutter-flash" data-hud="flash" hidden></div>
-   <p class="shot-banner" data-hud="shot" hidden></p>
+   <p class="shot-banner" data-hud="shot" role="status" hidden></p>
    <p class="skipper-toast" data-hud="toast" role="status"></p>
    <p class="skipper-impact" data-hud="impact" hidden role="status"></p>
    <div class="skipper-menu">
@@ -161,7 +165,9 @@ export async function startSkipperDemo(host,options={}){
  };
  if(debug)ui.debug.hidden=false;
 
+ const journal=createSafariAlbum(host.querySelector("[data-end=album]"));
  const listenerScope=new AbortController();
+ const board=options.ranked?installSafariLeaderboard(host,{load:options.leaderboard,signal:listenerScope.signal}):null;
  const listen=(element,type,callback)=>element.addEventListener(type,callback,{signal:listenerScope.signal});
  const look=options.appearance||await loadSafariLook();
  const studio=await prepareSafariStudio();
@@ -225,6 +231,7 @@ export async function startSkipperDemo(host,options={}){
  }
 
  function showMenu(){
+  journal.clear();state.album=[];state.best.clear();ui.shot.replaceChildren();ui.shot.classList.remove("has-photo");
   state.mode="menu";state.paused=false;resetSailing(state);state.crossingUntil=0;clearControls();hideImpact();ui.top.hidden=true;
   host.querySelector("[data-act=pause]").hidden=true;ui.shot.hidden=true;ui.flash.hidden=true;ui.toast.textContent="";
   ui.menu.hidden=false;ui.hud.hidden=true;ui.controls.hidden=true;ui.end.hidden=true;ui.pause.hidden=true;ui.help.hidden=true;ui.finder.hidden=true;ui.coop.hidden=true;
@@ -236,7 +243,7 @@ export async function startSkipperDemo(host,options={}){
   if(starting||submitting||state.mode==="play")return;
   if(state.rankedToken&&pendingReplay){toast("Verify the completed expedition or return to the park.");return;}
   starting=true;
-  let token=null,aspect=null;
+  let token=null,aspect=null,fuelRateVersion=2;
   if(options.ranked&&options.startRanked&&state.role==="solo"){
    const r=canvas.getBoundingClientRect();aspect=r.width/r.height;
    try{
@@ -246,13 +253,13 @@ export async function startSkipperDemo(host,options={}){
      toast(receipt?.status==="cooldown"?"Please wait "+receipt.remainingSeconds+" seconds before a ranked safari.":receipt?.status==="busy"?"Another safari is still active. Finish it first.":"Ranked safari unavailable. Try again.",2400);
      starting=false;return;
     }
-    token=receipt.token;aspect=receipt.aspect;
+    token=receipt.token;aspect=receipt.aspect;fuelRateVersion=receipt.fuelRateVersion===2?2:1;
    }catch{toast("Ranked safari could not start. Please try again.",2400);starting=false;return;}
   }
   starting=false;
   if(options.signal?.aborted)return;
   clearControls();hideImpact();if(host.contains(document.activeElement))document.activeElement.blur();state.mode="play";state.crossingUntil=0;ui.top.hidden=false;state.round=0;state.u=0;state.lat=0;state.fuel=CRUISE.startFuel;state.film=CRUISE.startFilm;
-  state.score=0;state.tick=0;state.lastPhotoTick=-1;state.transitionTick=-1;state.lastControl={steer:0,pace:0};state.rankedToken=token;state.rankedAspect=aspect;pendingReplay=null;host.querySelector("[data-act=verify]").hidden=true;state.album=[];state.best=new Map();state.paused=false;state.events=[];state.startedAt=performance.now();
+  journal.clear();state.score=0;state.tick=0;state.lastPhotoTick=-1;state.transitionTick=-1;state.lastControl={steer:0,pace:0};state.rankedToken=token;state.rankedAspect=aspect;state.fuelRateVersion=fuelRateVersion;pendingReplay=null;host.querySelector("[data-act=verify]").hidden=true;state.album=[];state.best=new Map();state.paused=false;state.events=[];state.startedAt=performance.now();
   resetSailing(state);
   state.coop=state.role==="steer"||state.role==="photo";
   spawnRound(0);placeBoat();world.followCamera.snap=true;
@@ -303,9 +310,7 @@ export async function startSkipperDemo(host,options={}){
   coinsLine.textContent=`${medal.coins} ${REWARD_CONFIG.currencyName} · best ${SAVE.best.toLocaleString()}`;
   if(options.finishRanked&&state.rankedToken)confirmRanked({events:state.events,ticks:state.tick});
   else coinsLine.textContent=`Practice · ${state.score>0?medal.coins:0} coin medal estimate · wallet unchanged`;
-  const album=host.querySelector("[data-end=album]");
-  const shots=[...state.best.values()].sort((a,b)=>b.points-a.points);
-  album.innerHTML=shots.length?shots.map(shot=>`<figure><img alt="${shot.name}" src="${shot.thumb}"><figcaption><strong>${shot.name}</strong><span>${shot.rating} · ${shot.points}</span></figcaption></figure>`).join(""):"<p class=\"note\">No animals photographed. Frame the animals before they disappear.</p>";
+  journal.setRecords([...state.best.values()],state.album.length);
  }
 
  function captureThumb(frame){
@@ -341,15 +346,30 @@ export async function startSkipperDemo(host,options={}){
   const frame=cameraFrame();if(!frame)return;const rect=host.getBoundingClientRect();
   ui.finder.style.left=`${frame.left-rect.left}px`;ui.finder.style.top=`${frame.top-rect.top}px`;
   ui.finder.style.width=`${frame.width}px`;ui.finder.style.height=`${frame.height}px`;
+  const centre=ui.finder.querySelector(".finder-centre");
+  centre.style.left=`${frame.aimX-frame.left}px`;centre.style.top=`${frame.aimY-frame.top}px`;
+  const edge=Math.min(115,rect.width/2);
+  ui.finder.style.setProperty("--hint-x",`${clamp(frame.left+frame.width/2,rect.left+edge,rect.right-edge)-frame.left}px`);
+  ui.finder.classList.toggle("hint-above",frame.bottom>rect.bottom-34);
   ui.finder.classList.toggle("aiming",pointer.down);
   const now=performance.now();if(!force&&now-lastAim<110)return;lastAim=now;
   const hit=aimTarget(frame,false);
   const good=!!hit&&hit.quality>=.86&&hit.coverage>=.9;
   ui.finder.classList.toggle("locked",good);
   ui.finder.classList.toggle("partial",!!hit&&!good);
-  hud("finder-label").textContent=hit?ANIMALS[hit.actor.spawn.species].name:"";
+  // A live framing hint uses cheap projected geometry, never promises
+  // shutter points: exact occlusion and timing are independently evaluated.
+  const label=hud("finder-label");
+  const hint=state.film<=0?"Out of film":hit?(good?"Centred · good framing":"Reframe · fit the animal"):(pointer.down?"Find wildlife":"");
+  label.textContent=hit&&state.film>0?ANIMALS[hit.actor.spawn.species].name+" · "+hint:hint;
+  ui.finder.classList.toggle("seeking",!hit&&pointer.down&&state.film>0);
+  ui.finder.classList.toggle("empty-film",state.film<=0);
  }
- function shotBanner(text){ui.shot.hidden=false;ui.shot.textContent=text;state.shotUntil=performance.now()+1300;}
+ function shotBanner(text,shot=null){
+  ui.shot.hidden=false;ui.shot.classList.toggle("has-photo",!!shot);
+  updateSafariShotCard(ui.shot,{text,shot});
+  state.shotUntil=performance.now()+(shot?1800:1300);
+ }
  function shoot(x,y){
   if(state.mode!=="play"||state.paused||state.role==="steer")return;
   if(state.film<=0){toast("Out of film. Steer over a film roll.");return;}
@@ -392,7 +412,7 @@ export async function startSkipperDemo(host,options={}){
   state.album.push(record);
   const prev=state.best.get(actor.spawn.species);
   if(!prev||record.points>prev.points)state.best.set(actor.spawn.species,record);
-  shotBanner(`${record.rating} · ${record.name} · +${record.points}`);
+  shotBanner(`${record.rating} · ${record.name} · +${record.points}`,record);
   if(state.role==="photo")coop?.send({kind:"photo",id:actor.spawn.id,points:result.points,rating:record.rating,film:state.film,score:state.score,thumb,name:info.name,species:actor.spawn.species});
  }
  function updateActors(dt){
@@ -479,7 +499,7 @@ export async function startSkipperDemo(host,options={}){
    state.album.push(record);
    const prev=state.best.get(actor.spawn.species);
    if(!prev||record.points>prev.points)state.best.set(actor.spawn.species,record);
-   ui.shot.hidden=false;ui.shot.textContent=`${record.rating} · ${record.name} · ${record.points}`;state.shotUntil=performance.now()+1100;
+   shotBanner(`${record.rating} · ${record.name} · +${record.points}`,record);
   }else if(packet.kind==="end"&&state.role==="photo"&&state.mode==="play"){
    state.score=packet.score||state.score;
    if(Array.isArray(packet.album)){
@@ -707,7 +727,7 @@ export async function startSkipperDemo(host,options={}){
  function dispose(){
   if(disposed)return;
   disposed=true;rendering=false;simulating=false;clearInterval(simTimer);clearTimeout(verifyTimer);
-  clearControls();listenerScope.abort();coop?.close();coop=null;clearActors();
+  journal.dispose();clearControls();listenerScope.abort();coop?.close();coop=null;clearActors();
   world.engine.stopRenderLoop();world.dispose();
   if(!options.park)delete window.safariDebug;
  }

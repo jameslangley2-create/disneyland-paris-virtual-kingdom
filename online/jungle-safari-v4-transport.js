@@ -23,6 +23,11 @@ export function checkedJungleV4Start(value){
  }
  return {status:a.status};
 }
+export function checkedJungleV4CurrentStart(value){
+ const a=one(value),result=checkedJungleV4Start(value);
+ if(result.token){if(a.fuelRateVersion!==1&&a.fuelRateVersion!==2)fail("invalid_safari_v4_fuel_rate");return {...result,fuelRateVersion:a.fuelRateVersion};}
+ return result;
+}
 export function checkedJungleV4Result(value,validateProfile,validateKeyReceipt){
  const a=statusIn(one(value),["completed","already_completed","too_early","expired","aborted","invalid","unavailable"],"invalid_safari_v4_result"),L=JUNGLE_V4_LIMITS;
  if(a.status==="completed"||a.status==="already_completed"){
@@ -72,6 +77,10 @@ export function createJungleSafariV4Transport({rpc,enabled=false,validateProfile
   async start(value){
    guard();if(!aspect(value))fail("invalid_safari_v4_aspect");
    return invoke("start",{p_aspect:value},checkedJungleV4Start);
+  },
+  async currentStart(value){
+   guard();if(!aspect(value))fail("invalid_safari_v4_aspect");
+   return invoke("current_start",{p_aspect:value},checkedJungleV4CurrentStart);
   },
   async complete(token,events,ticks){
    guard();if(!uuid(token))fail("invalid_safari_v4_token");

@@ -16,8 +16,8 @@ sailingTick(s,1,0,[],[]);assert.equal(s.bankLatch,0);
 s=start();const item={kind:"fuel",...point(.00059,0),taken:false};sailingTick(s,0,0,[],[item]);assert.equal(s.fuel,100);const full=s.fuel;
 sailingTick(s,0,0,[],[item]);assert.ok(s.fuel<full);assert.equal(item.taken,true);
 assert.deepEqual([0,1,2,3].map(fuelPickupForCircuit),[12,6,0,0]);assert.equal(animalLife("hippo",1),ANIMALS.hippo.life*.8);
-function run(policy,photoAllowed=()=>true){
- let s=start(),rocks,pickups,actors,tick=0,impacts=0,fuels=0,films=0,appearances=0,score=0,shots=0;
+function run(policy,photoAllowed=()=>true,fuelRateVersion=1){
+ let s=start();s.fuelRateVersion=fuelRateVersion;let rocks,pickups,actors,tick=0,impacts=0,fuels=0,films=0,appearances=0,score=0,shots=0;
  function spawn(){rocks=rockPattern(s.round%2,s.round%2).map(r=>({...r,...point(r.u,r.lat),hit:false}));pickups=PICKUPS.filter(p=>p.kind!=="fuel"||s.round<2).map(p=>({...p,...point(p.u,p.lat),taken:false}));actors=SPAWNS[s.round%2].map(a=>({...a,born:null,shot:false}));}spawn();
  for(;s.fuel>0&&tick<16000;tick++){
   const [steer,pace]=policy(s,rocks,pickups,tick);
@@ -54,4 +54,7 @@ assert.ok(results.moderate.seconds>=150&&results.moderate.seconds<=250);
 assert.ok(results.accel.seconds<results.neutral.seconds);
 assert.ok(results.skilled.seconds>=240&&results.skilled.seconds<=360&&results.skilled.circuits>=3);
 assert.equal(results.reverse.shots,0);assert.equal(results.reverse.fuels,0);
-console.log(JSON.stringify(results,null,2));
+const faster=Object.fromEntries(Object.entries({neutral,accel,edge,reverse,skilled}).map(([name,policy])=>[name,run(policy,()=>true,2)]));
+for(const k of Object.keys(faster))assert.ok(faster[k].seconds<=results[k].seconds,k+" faster fuel");
+assert.ok(faster.skilled.seconds>=240&&faster.skilled.seconds<=360,"skilled stays near previous target");
+console.log(JSON.stringify({legacy:results,faster},null,2));

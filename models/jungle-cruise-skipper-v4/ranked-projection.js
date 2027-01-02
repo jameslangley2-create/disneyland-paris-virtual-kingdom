@@ -1,8 +1,8 @@
 // Canonical ranked camera projection, mirrored by SQL. This only bounds a
 // plausible aim ray; the live mesh/framing/occlusion test must also pass.
 // It is deliberately independent from frame rate and Babylon render state.
-import {ANIMALS,pathFrame,animalLife} from './route.js?v=build0073';
-import {cameraTiming} from './photo-rules.js?v=build0073';
+import {ANIMALS,pathFrame,animalLife} from './route.js?v=build0074';
+import {cameraTiming} from './photo-rules.js?v=build0074';
 const mag=a=>Math.hypot(...a),norm=a=>{const d=mag(a);return a.map(v=>v/d);};
 const dot=(a,b)=>a.reduce((n,v,i)=>n+v*b[i],0);
 const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];

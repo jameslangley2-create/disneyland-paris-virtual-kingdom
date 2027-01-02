@@ -112,9 +112,10 @@ export function createSafariHippo(scene,{quality=1,id="hippo"}={}){
   // The jaw reaches its display near the photo safari's existing late
   // scoring window, then relaxes as the animal actually sinks. Standalone
   // callers without a normalized encounter phase retain the ambient pose.
-  const phase=Number.isFinite(state.phase)?state.phase:null,yawn=phase===null?Math.pow(Math.max(0,.5+.5*Math.sin(age*1.55-.3)),6):Math.pow(Math.max(0,1-Math.abs(phase-.84)/.18),1.8);
-  jaw.rotation.z=-(.015+.32*yawn)*em;
-  ears.forEach((n,j)=>n.rotation.x=(j?1:-1)*(.12+.25*Math.pow(Math.max(0,Math.sin(age*3+j*1.7)),7)));
+  const phase=Number.isFinite(state.phase)?state.phase:null,yawn=phase===null?Math.pow(Math.max(0,.5+.5*Math.sin(age*1.55-.3)),6):Math.pow(Math.max(0,1-Math.abs(phase-.75)/.20),1.35);
+  jaw.rotation.z=-(.016+.46*yawn)*em;
+  if(phase!==null&&state.water)model.position.y+=.06*yawn*em;
+  ears.forEach((n,j)=>n.rotation.x=(j?1:-1)*(.12+.25*Math.pow(Math.max(0,Math.sin(age*3+j*1.7)),7)+.17*yawn));
   lids.forEach((n,j)=>{const blink=Math.pow(Math.max(0,Math.sin(s*1.3+j*.08)),30);n.scaling.y=1+blink*1.1;n.position.y=1.352-blink*.054;});
   rings.forEach((r,j)=>{const q=(age*.50+j/3)%1,k=.86+q*.52;r.scaling.set(1.36*k,.5,.68*k);r.visibility=(1-q)*em*.9;});
  },dispose(){if(disposed)return;disposed=true;K.dispose();}};

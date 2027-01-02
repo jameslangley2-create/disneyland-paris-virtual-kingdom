@@ -1,7 +1,7 @@
 // Authored river landmarks for the photo safari. These reuse the live Jungle
 // Cruise art kit so tiki shelters, temple stone, canvas tents and savanna rock
 // read at the same density as the live V2 cruise.
-import {CHANNEL_HALF} from "./route.js?v=build0073";
+import {CHANNEL_HALF} from "./route.js?v=build0074";
 
 function yawPlace(kit,placeAt,u,lat){
  const p=placeAt(u,lat);
@@ -112,8 +112,58 @@ function canvasTent(kit,root,x,z,w,length,h,angle){
  kit.box("tent crate",w*.22,.28,.4,.48,.42,.48,mat.wood,tent);
 }
 
+// Larger set pieces that can actually read in the canonical phone chase
+// camera. Every anchor is inland, beyond the existing animal pads. These
+// are 3D scenic props using the approved art kit, not screen-space backdrops.
+function tikiGuardian(kit,placeAt,u,lat,variant=0){
+ const {root}=yawPlace(kit,placeAt,u,lat),m=kit.mat;
+ const wood=kit.material("island-guardian-ochre-"+variant,"#bf7f3d",.04,.035),teal=kit.material("island-guardian-turquoise-"+variant,"#328d87",.045,.05),red=kit.material("island-guardian-crimson-"+variant,"#b24a31",.04,.035),gold=kit.material("island-guardian-yellow-"+variant,"#edc46a",.05,.035);
+ wood.diffuseTexture=m.wood.diffuseTexture;
+ kit.cylinder("guardian stone foot",0,.18,0,.36,1.6,1.38,m.rockDark,root,10);
+ kit.cylinder("tall faceted carved idol",0,1.88,0,3.25,1.25,1.34,wood,root,8);
+ kit.ellipsoid("hand-carved brow",0,2.66,-.61,1.2,.35,.27,m.woodDark,root,10);
+ for(const side of [-1,1]){kit.ellipsoid("painted slanted eye",side*.34,2.4,-.65,.47,.28,.24,teal,root,12);kit.ellipsoid("shadowed eye center",side*.34,2.41,-.79,.19,.17,.10,m.woodDark,root,8);kit.ellipsoid("broad cheek carving",side*.38,1.75,-.64,.43,.45,.24,red,root,8);kit.box("headdress slash",side*.61,3.15,-.30,.19,.75,.26,gold,root,side*.22);}
+ kit.ellipsoid("long sculpted nose",0,2.03,-.79,.25,.63,.27,gold,root,10);
+ kit.ellipsoid("carved broad smiling mouth",0,1.32,-.70,.86,.30,.18,m.woodDark,root,12);
+ for(let j=0;j<7;j++)kit.box("carved ivory teeth",(j-3)*.09,1.34,-.815,.064,.10,.07,m.cream,root);
+ for(let j=0;j<3;j++)kit.cylinder("painted carved headband",0,3.3+j*.14,0,.13,1.39+j*.07,1.46+j*.07,j%2?red:teal,root,9);
+ for(let j=0;j<5;j++){const a=(j-2)*.24;kit.box("island crown carved wooden crest",(j-2)*.23,3.75+(2-Math.abs(j-2))*.14,-.02,.23,.72,.36,j%2?teal:gold,root,a);}
+ for(let side of [-1,1]){kit.cylinder("torch timber pole",side*1.5,1.0,-.2,2.0,.14,.12,m.woodDark,root,8);kit.cylinder("woven torch cup",side*1.5,2.02,-.2,.36,.35,.48,m.wood,root,9);kit.ellipsoid("warm torch flame",side*1.5,2.34,-.2,.26,.54,.26,red,root,8);kit.ellipsoid("torch amber flame inner",side*1.5,2.22,-.28,.16,.38,.16,gold,root,8);}
+}
+function templeGateway(kit,placeAt,u,lat){
+ const {root}=yawPlace(kit,placeAt,u,lat),m=kit.mat;
+ const warm=kit.material("weathered-ruin-gold-sandstone","#cabb9b",.035,.02),dark=kit.material("ancient-recessed-stone","#655c69",.018,.012);warm.diffuseTexture=m.stone.diffuseTexture;dark.diffuseTexture=m.rock.diffuseTexture;
+ // Fragmented stepped sanctuary arch, shadowed openings and a tall relief.
+ for(let i=0;i<3;i++)kit.box("ancient platform terrace",0,.16+i*.25,.28,6.8-i*.45,.23,4.1-i*.50,i%2?m.stoneLight:m.stone,root);
+ for(const side of [-1,1]){
+  for(let j=0;j<6;j++){const w=.92-j*.035;kit.box("ruin jamb ashlar",side*1.39,.87+j*.62,-.71,w,.59,1.02, j%2?warm:m.stone,root);kit.box("carved horizontal mortar relief",side*1.39,.62+j*.62,-1.25,.94,.075,.06,dark,root);}
+  for(let j=0;j<5;j++)kit.box("broken wing blocks",side*(2.35+j*.10),.87+j*.47,.62,1.2,.44,1.9,j%2?m.stone:warm,root);
+  templeColumn(kit,root,side*2.60,-1.05,3.1-side*.21);
+ }
+ for(let j=0;j<4;j++)kit.box("corbelled gateway roof",0,4.27+j*.34,.12,5.0-j*.52,.29,2.9-j*.36,j%2?m.stone:warm,root);
+ kit.box("deep temple opening",0,2.4,.30,1.7,2.9,.10,dark,root);
+ kit.ellipsoid("giant weathered carved head",0,5.03,-1.26,1.72,1.76,.64,warm,root,14);
+ for(const side of [-1,1]){kit.ellipsoid("guardian closed eyelid",side*.46,5.18,-1.61,.45,.13,.14,dark,root,9);kit.ellipsoid("guardian sculpted eyebrow",side*.41,5.38,-1.53,.53,.13,.15,m.stoneLight,root,9);}
+ kit.ellipsoid("guardian nose",0,4.94,-1.72,.30,.52,.25,warm,root,10);kit.ellipsoid("guardian subtle smile",0,4.60,-1.62,.59,.09,.12,dark,root,10);
+ for(let j=0;j<5;j++){const x=(j-2)*.72;kit.vine([[x,5.64,-.62],[x+.16,4.8,-.98],[x-.10,4.05,-1.15],[x+.1,3.35,-1.10]],{leafSize:.26,parent:root});}
+ for(let j=0;j<4;j++){kit.box("crumbling step",0,.16+j*.15,-2.1-j*.19,2.1+j*.15,.15,.4,j%2?m.stone:warm,root);}
+}
+function fieldShelter(kit,placeAt,u,lat){
+ const {root}=yawPlace(kit,placeAt,u,lat),m=kit.mat;
+ const canvas=kit.material("sun-worn-khaki-canvas","#d5bb85",.025,.025),seam=kit.material("canvas-sewn-seams","#9e835c",.018,.02);canvas.diffuseTexture=m.thatch.diffuseTexture;canvas.backFaceCulling=false;
+ const W=4.6,D=3.9,H=3.2;
+ for(const s of [-1,1]){const pos=[],ix=[],uv=[];for(let j=0;j<=8;j++)for(let k=0;k<=5;k++){const z=-D/2+j*D/8,t=k/5,x=s*(.04+t*W/2),y=H-(H-.45)*t-.10*Math.sin(t*Math.PI)*Math.cos(j*1.4);pos.push(x,y,z);uv.push(t,j/8);if(j&&k){let a=j*6+k;ix.push(a-7,a-1,a-6,a-6,a-1,a);}}kit.custom("seamed draped expedition canvas",pos,ix,canvas,root,uv);kit.tube("tent canvas edge",[[s*.04,H,-D/2],[s*W/2,.45,-D/2]],.035,seam,root,{sides:6});}
+ kit.tube("tent ridgepole",[[0,H,-D/2-.18],[0,H,D/2+.18]],.085,m.woodDark,root,{sides:8});
+ for(const z of [-D/2,D/2])kit.cylinder("expedition tent pole",0,H*.5,z,H,.12,.10,m.woodDark,root,8);
+ kit.box("safari luggage chest",-.8,.34,-1.4,.85,.66,.64,m.woodDark,root);kit.box("safari canvas satchel",.8,.25,-1.67,.65,.45,.34,m.cream,root);
+ for(const s of [-1,1]){kit.tube("guy rope",[[s*W/2,.5,-D/2],[s*(W/2+.7),.08,-D/2-.6]],.025,m.rope,root,{sides:6});}
+ kit.box("field expedition folding table",1.05,.70,-2.5,1.05,.11,.73,m.woodLight,root);kit.box("field log book",1.1,.77,-2.5,.38,.055,.46,m.cream,root);
+}
 export function dressSafariLandmarks(kit,placeAt,{coarse=false,rng=Math.random}={}){
  const compact=coarse||kit.low;
+ tikiGuardian(kit,placeAt,.095,12.0,0);tikiGuardian(kit,placeAt,.132,-11.8,1);
+ templeGateway(kit,placeAt,.279,13.3);templeGateway(kit,placeAt,.318,-13.5);
+ fieldShelter(kit,placeAt,.872,11.8);fieldShelter(kit,placeAt,.930,-12.8);
 
  {
   const hut=yawPlace(kit,placeAt,.045,-7.7);
@@ -222,7 +272,8 @@ export function dressSafariLandmarks(kit,placeAt,{coarse=false,rng=Math.random}=
   for(let u=.79;u<=1.05;u+=compact?.018:.01){
    for(const side of [-1,1]){
     const q=placeAt(u,side*(CHANNEL_HALF+5.4+rng()*1.6));
-    kit.hardwood(q.x,q.z,1.05+rng()*.28,{y:q.y,canopy:1.2});
+    // Acacia silhouettes now supplied by the savanna bank module; keep
+    // the original ground props only, avoiding a conflicting generic forest.
     if(!compact||rng()>.35)kit.rock(q.x+side*.6,q.y+.2,q.z,.7+rng()*.4,{moss:false});
    }
   }

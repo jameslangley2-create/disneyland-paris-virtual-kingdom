@@ -1,4 +1,5 @@
-import {createJungleSafariV4Transport} from "./jungle-safari-v4-transport.js?v=build0073";
+import {createSafariLeaderboardTransport} from "./jungle-safari-v4-leaderboard.js?v=build0074";
+import {createJungleSafariV4Transport} from "./jungle-safari-v4-transport.js?v=build0074";
 import {validJungleV2RewardCoins} from "../models/jungle-cruise/rewards-v2.js?v=build0068";
 import {createParkQuestTransport} from "./park-quest-transport.js?v=welcome0067";
 import {createFireworksMagicTransport} from "./fireworks-magic-transport.js?v=magic1";
@@ -232,6 +233,7 @@ export function createAccountController({
   const operation=queue.then(work);queue=operation.catch(()=>{});return operation;
  }
  const jungleV4=createJungleSafariV4Transport({rpc,enabled:()=>!!profile&&!!session&&!recovery&&!transition&&!disposed,validateProfile:checkedProfile,validateKeyReceipt:checkedDailyKeyReceipt});
+ const jungleV4Board=createSafariLeaderboardTransport({rpc,enabled:()=>!!profile&&!!session&&!recovery&&!transition&&!disposed});
  const fireworksV6=createFireworksV6Transport({rpc,enabled:()=>!!profile&&!!session&&!recovery&&!transition&&!disposed,validateProfile:checkedProfile});
  const fireworksV7=createFireworksV7Transport({rpc,enabled:()=>!!profile&&!!session&&!recovery&&!transition&&!disposed,validateProfile:checkedProfile});
  const fireworksMagic=createFireworksMagicTransport({rpc,enabled:()=>!!profile&&!!session&&!recovery&&!transition&&!disposed});
@@ -526,7 +528,7 @@ export function createAccountController({
  const openLogin=()=>open('login'),openRegister=()=>open('register');
  function dispose(){disposed=true;resetState();subscription?.unsubscribe();dialog?.element.remove();trigger?.removeEventListener('click',openLogin);registerTrigger?.removeEventListener('click',openRegister);}
  trigger?.addEventListener('click',openLogin);registerTrigger?.addEventListener('click',openRegister);
- return {bootstrap,open,openLogin,openRegister,close,signOut,loadProfile,saveProfile,saveFavoritePins,saveTradeOfferPins,economy,visitFortune,visitDragon,caseysBuyFood,caseysChallengeProgress,caseysChallengeStart,caseysChallengeFinish,caseysChallengeAbort,rideStart,rideComplete,rideAbort,jungleStart,jungleComplete,jungleAbort,jungleLeaderboard,jungleV2Status,jungleV3Status,jungleV3Start,jungleV3Complete,jungleV3Abort,jungleV4Status:jungleV4.status,jungleV4Start:jungleV4.start,jungleV4Complete:jungleV4.complete,jungleV4Abort:jungleV4.abort,jungleV2Start,jungleV2Complete,jungleV2Abort,jungleV2Leaderboard,fireworksStart,fireworksComplete,fireworksAbort,fireworksLeaderboard,fireworksPerfectLeaderboard,fireworksProgress,fireworksV6,fireworksV7,fireworksMagic,parkQuest,fireworksChest,piratesTreasureProgress,piratesTreasureOpen,hiddenMickeyProgress,hiddenMickeyRecord,setLocked,dispose,
+ return {bootstrap,open,openLogin,openRegister,close,signOut,loadProfile,saveProfile,saveFavoritePins,saveTradeOfferPins,economy,visitFortune,visitDragon,caseysBuyFood,caseysChallengeProgress,caseysChallengeStart,caseysChallengeFinish,caseysChallengeAbort,rideStart,rideComplete,rideAbort,jungleStart,jungleComplete,jungleAbort,jungleLeaderboard,jungleV2Status,jungleV3Status,jungleV3Start,jungleV3Complete,jungleV3Abort,jungleV4Status:jungleV4.status,jungleV4Start:jungleV4.start,jungleV4CurrentStart:jungleV4.currentStart,jungleV4Leaderboard:jungleV4Board.load,jungleV4Complete:jungleV4.complete,jungleV4Abort:jungleV4.abort,jungleV2Start,jungleV2Complete,jungleV2Abort,jungleV2Leaderboard,fireworksStart,fireworksComplete,fireworksAbort,fireworksLeaderboard,fireworksPerfectLeaderboard,fireworksProgress,fireworksV6,fireworksV7,fireworksMagic,parkQuest,fireworksChest,piratesTreasureProgress,piratesTreasureOpen,hiddenMickeyProgress,hiddenMickeyRecord,setLocked,dispose,
   // For UI-less tests and custom embedding; same validation and restrictions.
   login:(email,password)=>submit('login',{email,password}),register:(email,password)=>submit('register',{email,password}),requestReset:email=>submit('reset',{email}),updatePassword:password=>submit('recovery',{password}),
   get message(){return message;},get client(){return client;},get session(){return recovery?null:session;},get profile(){return profile&&structuredClone(profile);},get configured(){return configured;},get status(){return status();}};

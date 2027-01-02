@@ -110,8 +110,8 @@ import {room as lobbyRoom,roomSpawn,lobbyReturn,lobbyEntry,lobbyBlocks,lobbyEntr
 import { finishEsplanade } from "./esplanade-materials.js?v=newsrear1";
 import {getLanyardVisible,setLanyardVisible} from "./models/guest/rigged/actor.js?v=1";
 import {createExplorer,prepareClassic} from "./avatar.js?v=welcome0067";
-import {parkNews,recentParkNews,phoebeReleaseDialogue} from "./models/esplanade/park-news.js?v=build0073";
-import {pavilionClock,newsPoster,standards} from "./models/esplanade/details.js?v=build0073";
+import {parkNews,recentParkNews,phoebeReleaseDialogue} from "./models/esplanade/park-news.js?v=build0074";
+import {pavilionClock,newsPoster,standards} from "./models/esplanade/details.js?v=build0074";
 import {amongFlowers} from "./models/esplanade/court.js";
 import {buildAdvertisingBoards,advertisingBlocks,advertisingCameraRadius} from "./models/esplanade/advertising.js?v=roof-portals1";
 import {buildFountain,fountainRadius} from "./models/esplanade/fontaine.js?v=arrival-hotel-0051";
@@ -134,8 +134,8 @@ import {renderCaseysMenu,purchaseGuestHotDog,createCaseysEating} from "./models/
 import {caseysPin,caseysAttendant,purchaseCaseysPin} from "./models/caseys/attendant.js?v=caseysfood1";
 import {createWorldMusic,inMusicArea} from "./audio/room-music.js?v=station-immersion1";
 import {onlineConfig} from "./online/config.js?v=social-profile1";
-import {createAccountController} from "./online/account.js?v=build0073";
-import {chooseJungleSafariRoute} from "./models/jungle-cruise-skipper-v4/routing.js?v=build0073";
+import {createAccountController} from "./online/account.js?v=build0074";
+import {chooseJungleSafariRoute} from "./models/jungle-cruise-skipper-v4/routing.js?v=build0074";
 import {settleRideReceipt} from "./online/ride-reward-client.js?v=1";
 import {localGuestPreviewAllowed,canEnterPark,entryGateView} from "./online/entry-gate.js?v=1";
 import {createSocialPresence,socialZone} from "./online/social-presence.js?v=welcome0067";
@@ -2029,11 +2029,12 @@ async function openJungle(){
   const onOpen=()=>{releaseAllControls();jumpQueued=false;heading=null;verticalVelocity=0;multiplayer?.update({visible:false});el("game-shell").classList.add("jungle-open");};
   const onClose=()=>{el("game-shell").classList.remove("jungle-open");releaseAllControls();canvas.focus({preventScroll:true});};
   if(route.version===4){
-   const {createPhotoSafariPark}=await import("./models/jungle-cruise-skipper-v4/park.js?v=build0073");
+   const {createPhotoSafariPark}=await import("./models/jungle-cruise-skipper-v4/park.js?v=build0074");
    if(!canPlayJungle())return;
    if(!jungleV4UI)jungleV4UI=createPhotoSafariPark({host:el("game-shell"),appearance:()=>({...state.avatar,lanyardVisible:getLanyardVisible()}),
     ranked:()=>onlineMode&&!previewV4,client:account?.client||null,
-    start:aspect=>onlineCall(()=>account.jungleV4Start(aspect)),
+    start:aspect=>onlineCall(()=>account.jungleV4CurrentStart(aspect)),
+    leaderboard:period=>onlineCall(()=>account.jungleV4Leaderboard(period)),
     finish:async(token,events,ticks)=>{const r=await onlineCall(()=>account.jungleV4Complete(token,events,ticks));if(r.profile)acceptProfile(r.profile);return r;},
     abort:token=>onlineCall(()=>account.jungleV4Abort(token)),onOpen,onClose});
    jungleUI=jungleV4UI;

@@ -5,10 +5,12 @@ import {createWildlifeA} from "../jungle-cruise/wildlife-v2-a.js";
 import {createWildlifeB,wildlifeBSpecies} from "../jungle-cruise/wildlife-v2-b.js";
 import {createJungleArtKit} from "../jungle-cruise/scenery-v2-helpers.js";
 
-import {createSafariHippo} from "./hippo-hero.js?v=build0073";
+import {createSafariHippo} from "./hippo-hero.js?v=build0074";
 
 const LIVE_A=new Set(["elephant","hippo","crocodile"]);
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+// Smooth, phase-locked performance beats rather than random frame-time poses.
+const beat=(p,c,w)=>smooth(1-Math.abs(p-c)/w);
 const smooth=(v)=>{v=clamp(v,0,1);return v*v*(3-2*v);};
 // All motion is cosmetic: the authoritative spawn anchor, scoring phase,
 // actor life, collision dimensions and species' hit radius remain unchanged.
@@ -79,8 +81,9 @@ function extraAnimal(scene,species,quality){
    K.ellipsoid("monkey hand",.07,-.34,side*.02,.085,.055,.065,face,arm,10);
    for(let finger=0;finger<3;finger++)K.ellipsoid("monkey finger",.11,-.36,side*.02+(finger-1)*.026,.046,.022,.018,face,arm,6);
   }
+  joints.legs=[];
   for(const side of [-1,1]){
-   const leg=K.node("monkey-leg",body);leg.position.set(-.08,.32,side*.09);
+   const leg=K.markDynamic(K.node("monkey-leg",body));leg.position.set(-.08,.32,side*.09);joints.legs.push(leg);
    K.tube("monkey thigh",[[0,0,0],[-.02,-.14,side*.02],[.03,-.26,side*.02]],.052,fur,leg,{radii:[.064,.052,.044],sides:10});
    K.ellipsoid("monkey foot",.07,-.28,side*.02,.13,.042,.075,face,leg,10);
   }
@@ -150,20 +153,27 @@ function extraAnimal(scene,species,quality){
    // Do not inflate/deflate an animal. Its articulated pose stays life-size.
    body.scaling.setAll(1);
    body.position.y=0;
-   const motion=state.moving===true?1:0;
+   const motion=state.moving===true?1:0,p=state.phase??.5,display=beat(p,.67,.17),arrival=beat(p,.09,.11),leave=beat(p,.95,.07);
    if(species==="monkey"){
-    body.position.y+=(Math.sin(s*2.2)*.03)*emerge;
-    if(joints.head)joints.head.rotation.y=Math.sin(s*1.4)*.18*emerge;
-    if(joints.armR)joints.armR.rotation.x=(-.2+Math.sin(s*(motion?7.1:3.1))*(motion?.62:.45))*emerge;
-    if(joints.armL){joints.armL.rotation.x=motion?Math.sin(s*7.1+Math.PI)*.42:0;joints.armL.rotation.z=Math.sin(s*2.4)*.12*emerge;}
-    if(joints.tail)joints.tail.rotation.y=Math.sin(s*2.0)*.28*emerge;
+    // Leap, balanced landing and a readable asymmetric overhead reach.
+    const reach=beat(p,.45,.15),spring=Math.max(arrival,leave),gait=Math.sin(s*7.1);
+    body.position.y=.018*Math.sin(s*2.2)-.035*display;
+    joints.head.rotation.y=.18*Math.sin(s*1.4)+.22*display;
+    joints.head.rotation.z=.12*reach-.14*arrival;
+    joints.armR.rotation.z=1.55*reach+1.1*spring+.28*display;
+    joints.armL.rotation.z=.30*reach+1.0*spring+.16*display;
+    joints.armR.rotation.x=-.32*reach-.34*spring+.12*gait*motion;
+    joints.armL.rotation.x=.34*spring-.13*gait*motion;
+    joints.legs.forEach((leg,i)=>{leg.rotation.z=-.72*spring+.13*display+(i?1:-1)*.26*gait*motion;});
+    joints.tail.rotation.y=Math.sin(s*2)*.28;
+    joints.tail.rotation.z=.37*spring-.23*reach;
    }else if(species==="rhino"){
-    if(joints.head){joints.head.rotation.z=Math.sin(s*1.3)*.05*emerge;joints.head.rotation.y=Math.sin(s*.8)*.08*emerge;}
+    if(joints.head){joints.head.rotation.z=-.20*beat(p,.38,.16)+.17*display+.03*Math.sin(s*1.3);joints.head.rotation.y=.21*display+.05*Math.sin(s*.8);}
     joints.legs?.forEach((leg,i)=>{leg.rotation.z=Math.sin(s*(motion?6.1:1.6)+i*Math.PI*.65)*(motion?.21:.04)*emerge;});
     if(joints.tail)joints.tail.rotation.y=Math.sin(s*2.6)*.22*emerge;
    }else{
-    if(joints.head){joints.head.position.y=.34+Math.sin(s*1.8)*.06*emerge;joints.head.rotation.y=Math.sin(s*1.1)*.2*emerge;}
-    if(joints.tongue)joints.tongue.scaling.x=.4+Math.max(0,Math.sin(s*6))*emerge;
+    if(joints.head){const sway=.19*Math.sin(p*Math.PI*5)*beat(p,.55,.36);joints.head.position.y=.34+.10*display; joints.head.rotation.y=sway+.15*display; joints.head.rotation.z=.16*display-.14*arrival;}
+    if(joints.tongue){const flick=beat(p,.43,.05)+beat(p,.56,.04)+beat(p,.75,.05); joints.tongue.scaling.x=.03+.97*flick; joints.tongue.setEnabled(flick>.04);}
    }
   },
   dispose(){if(disposed)return;disposed=true;root.dispose(false,false);K.dispose();}
@@ -174,7 +184,14 @@ export function buildAnimal(scene,species,{quality=1,id="animal"}={}){
  const live=species==="hippo"?createSafariHippo(scene,{quality,id}):LIVE_A.has(species)?createWildlifeA(scene,species,{quality,id}):wildlifeBSpecies.includes(species)?createWildlifeB(scene,species,{quality,id}):extraAnimal(scene,species,quality);
  const water=species==="hippo"||species==="crocodile";
  const nodes=live.root.getChildTransformNodes(true),model=nodes.find(n=>n.name==="wildlife-pose-root"||n.name==="pose"||n.name===`animated original ${species} sculpt`||n.name==="hero hippopotamus sculpt");
- const head=species==="toucan"?live.root.getChildTransformNodes(false).find(n=>n.name==="toucan head"):null;
+ const rig=live.root.getChildTransformNodes(false);
+ const named=n=>rig.find(q=>q.name===n),namedAll=n=>rig.filter(q=>q.name===n);
+ const head=named(species==="toucan"?"toucan head":species==="flamingo"?"flamingo head":"articulated-head");
+ const trunk=named("articulated elephant trunk"),ears=namedAll("animating elephant ear"),mouth=named("elephant expressive smiling mouth");
+ const crocJaw=named("small animated crocodile lower jaw"),crocTail=named("sinuous crocodile tail root");
+ const flamingoLegs=namedAll("long slender flamingo leg"),birdWings=namedAll(species==="toucan"?"toucan independent folding wing":"flamingo folded wing");
+ const catTail=rig.find(n=>n.parent===model&&/tail/i.test(n.name));
+ const catLegs=rig.filter(n=>/^articulated-leg-/.test(n.name));
  const baseX=model?.position.x||0,baseZ=model?.position.z||0,baseYaw=model?.rotation.y||0;
  const elephantLegs=species==="elephant"?live.root.getChildTransformNodes(false).filter(n=>n.name==="articulated continuous weight-bearing elephant leg"):[];
  return {
@@ -218,6 +235,39 @@ export function buildAnimal(scene,species,{quality=1,id="animal"}={}){
      model.position.z+=.035*gait*travel;model.rotation.y+=retreat*1.8;
      if(species==="elephant"&&moving)elephantLegs.forEach((leg,i)=>{leg.rotation.z=.18*Math.sin(time*7.3+i*Math.PI*.6);});
     }
+   }
+   // One or two species-specific poses during the existing encounter.
+   // These manipulate only sculpt children, never ranked actor transforms.
+   const p=pose.phase,show=beat(p,.68,.21),notice=beat(p,.36,.14),depart=beat(p,.94,.075);
+   if(active&&species==="elephant"&&trunk){
+    // Rotate the continuous dynamically rebuilt trunk about its anatomical
+    // attachment, not world origin: it remains joined to the face.
+    const a=.48*show+.12*notice,c=Math.cos(a),s=Math.sin(a);
+    trunk.rotation.z=a;trunk.position.x=1.095-(1.095*c-1.855*s);trunk.position.y=1.855-(1.095*s+1.855*c);
+    ears.forEach((ear,i)=>{let side=i?1:-1;ear.rotation.y+=side*.37*show;ear.rotation.x+=side*.12*notice;});
+    if(mouth)mouth.scaling.y=.25+.60*show;
+   }else if(active&&species==="crocodile"){
+    if(crocJaw)crocJaw.rotation.z=-(.025+.45*show)*emerge;
+    if(crocTail)crocTail.rotation.y+=.25*Math.sin(p*26)*Math.max(1-enter,retreat);
+   }else if(active&&(species==="lion"||species==="hyena")&&head){
+    if(species==="lion"){
+     head.rotation.y=.34*notice-.23*show;head.rotation.z=.17*show-.07*notice;
+     if(catTail)catTail.rotation.z+=.34*show;
+    }else{
+     head.rotation.y=.38*notice-.28*show;head.rotation.z=-.18*notice+.07*show;
+     if(catTail)catTail.rotation.y+=.34*Math.sin(p*35);
+     if(model)model.position.y-=.04*show;
+    }
+    if(!moving&&catLegs[0])catLegs[0].rotation.z+=.10*notice;
+   }else if(active&&species==="flamingo"&&head){
+    const step= Math.sin(p*24)*Math.max(1-enter,retreat);
+    flamingoLegs.forEach((leg,i)=>{leg.rotation.z=(i?1:-1)*.23*step+(i===1?.17*notice:0);});
+    head.rotation.z=-.16*notice+.12*show;head.rotation.y=.35*show;
+    birdWings.forEach((w,i)=>{w.rotation.x=(i?1:-1)*.45*show;w.rotation.y=(i?1:-1)*.20*show;});
+   }else if(active&&species==="toucan"){
+    const wingBeat=Math.sin(p*90);
+    birdWings.forEach((w,i)=>{let side=i?1:-1;w.rotation.x=side*(.76*wingBeat*Math.max(1-enter,retreat)+.24*show);w.rotation.y=side*.21*show;});
+    if(head)head.rotation.z+=.20*notice-.12*show;
    }
    // Preserve existing enabled-root photo selection API and exact life end.
    live.root.setEnabled(active&&(water?emerge>.015:true));

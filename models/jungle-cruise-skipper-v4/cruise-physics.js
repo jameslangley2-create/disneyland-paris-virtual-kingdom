@@ -1,7 +1,9 @@
 // V4 deterministic fixed-step sailing. This is mirrored by the server replay.
 // No countdown: fuel is the sole normal ending condition.
-import {clamp,STEER_LIMIT,pathFrame} from "./route.js?v=build0073";
+import {clamp,STEER_LIMIT,pathFrame} from "./route.js?v=build0074";
 export const CRUISE=Object.freeze({dt:.05,startFuel:90,maxFuel:100,startFilm:10,impactFuel:10,stunTicks:14,recoveryTicks:12,drift:.0118,accelerate:.018,reverse:-.009,driftDrain:.50,accelDrain:.95,reverseDrain:.65,steerSpeed:3.4,recoverySpeed:4.5,filmPickup:5});
+// Version 1 remains exact for any previously issued V4 token. Rate 2 changes moving fuel only.
+export const FUEL_RATES=Object.freeze({1:Object.freeze({driftDrain:.50,accelDrain:.95,reverseDrain:.65}),2:Object.freeze({driftDrain:.56,accelDrain:1.064,reverseDrain:.728})});
 export const fuelPickupForCircuit=rd=>rd===0?12:rd===1?6:0;
 export const point=(u,lat)=>{const f=pathFrame(u);return {x:f.x+f.nx*lat,z:f.z+f.nz*lat};};
 export function resetSailing(s){s.stun=0;s.recovery=0;s.recoveryDir=0;s.bankLatch=0;s.impactSerial=0;s.speed=0;}
@@ -16,7 +18,8 @@ export function sailingTick(s,steer,pace,rocks,pickups){
  if(!bank)s.bankLatch=0;
  const actualPace=pace<0&&s.u<=.00001?0:pace;
  const velocity=actualPace<0?c.reverse:actualPace>0?c.accelerate:c.drift;
- const drain=actualPace<0?c.reverseDrain:actualPace>0?c.accelDrain:c.driftDrain;
+ const rate=FUEL_RATES[s.fuelRateVersion===2?2:1];
+ const drain=actualPace<0?rate.reverseDrain:actualPace>0?rate.accelDrain:rate.driftDrain;
  const u=clamp(s.u+velocity*c.dt,0,1.001);
  s.fuel=Math.max(0,s.fuel-drain*c.dt);
  const p=point(u,lat);
