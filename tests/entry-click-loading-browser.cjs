@@ -54,7 +54,7 @@ for(const [id,options] of Object.entries({mobile:{viewport:{width:390,height:844
   assert.equal(await page.evaluate(()=>window.__qaAuthClientCount),1);assert.equal(await page.evaluate(()=>__entryQA.onlineProfile.coins),765);
   await page.evaluate(()=>{const {world}=__entryQA;world.camera.inertialAlphaOffset=0;world.camera.inertialBetaOffset=0;});
   assert.equal(await page.evaluate(()=>__entryQA.state.avatar.name),'Synthetic Entry QA');
-  const info=await page.evaluate(()=>{const {world,state,blocksWalking}=__entryQA;return {coins:state.coins,position:world.player.position.asArray(),closed:!world.village,wall:!!world.scene.getTransformNodeByName('disney-village-closed-entrance'),old:world.scene.transformNodes.filter(m=>/disney-village-(architecture|route)|rock-cafe|resort-village-landmark/.test(m.name)).map(m=>m.name),gate:!!world.admission,hotel:!!world.hasHotel,blocked:blocksWalking(40,122),approach:blocksWalking(37.5,122),stages:window.__loadingStages};});
+  const info=await page.evaluate(()=>{const {world,state,blocksWalking}=__entryQA;return {coins:state.coins,position:world.player.position.asArray(),closed:!world.village,wall:!!world.scene.getTransformNodeByName('disney-village-closed-entrance'),old:world.scene.transformNodes.filter(m=>/disney-village-(architecture|route)/.test(m.name)).map(m=>m.name),gate:!!world.admission,hotel:!!world.hasHotel,blocked:blocksWalking(40,122),approach:blocksWalking(37.5,122),stages:window.__loadingStages};});
   assert(info.closed&&info.wall&&info.gate&&info.hotel&&info.blocked&&!info.approach);assert.equal(info.coins,765);assert.deepEqual(info.old,[]);assert(info.position[0]===0&&info.position[2]===123);
   assert(!info.stages.some(x=>x.phase==='auth'||x.phase==='profile'||x.phase==='boot'));const stages=info.stages.filter(x=>x.phase==='entry').map(x=>x.value);assert([24,43,62,79,92,96].every(n=>stages.includes(n)));assert.equal(graphicsRequests,2);info.entryStyle=entryStyle;
   await shot('esplanade-entry');
@@ -62,7 +62,7 @@ for(const [id,options] of Object.entries({mobile:{viewport:{width:390,height:844
   const wallFrame=await page.evaluate(()=>{const {world}=__entryQA,c=world.camera;const prior=world.scene.getFrameId();world.player.position.set(33.5,0,122);c.target.set(36,1.5,122);c.alpha=Math.PI-.12;c.beta=1.35;c.radius=11;c.inertialAlphaOffset=c.inertialBetaOffset=c.inertialRadiusOffset=0;return prior;});
   await page.waitForFunction(n=>__entryQA.world.scene.getFrameId()>n+3,wallFrame,{timeout:90000});
   await shot('disney-village-closure');
-  assert(!requests.some(u=>/\/models\/rock-cafe\/|\/models\/disney-village\/(route|village)\.js|landmarks\.glb/.test(u)),'closed Village asset downloaded');
+  assert(!requests.some(u=>/\/models\/disney-village\/(route|village)\.js/.test(u)),'closed Village road asset downloaded');
   // Actual keyboard/virtual joystick input cannot cross the boundary, and
   // the same path remains available for returning to the Esplanade.
   await page.evaluate(()=>{const {world}=__entryQA;world.player.position.set(37,0,122);world.camera.alpha=Math.PI;world.camera.inertialAlphaOffset=0;});

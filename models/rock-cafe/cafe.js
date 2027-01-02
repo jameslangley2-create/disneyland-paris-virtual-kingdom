@@ -1,6 +1,7 @@
 // Future Virtual Kingdom venue teaser. This is not a real-world opening announcement.
 // Front faces local -Z. This placement is a closed scenic teaser outside the courtyard.
 import {loadExplorer} from '../../avatar.js?v=arrival-hotel-0051';
+import {isLowMemoryScene} from '../graphics/low-memory-textures.js?v=1';
 export const scenicPlacement={x:55,z:104,yaw:Math.PI/2};
 export const footprint={halfW:7.7,halfD:4.9,frontHoarding:{halfW:7.1,halfD:.50,z:-6.12}};
 const palette={
@@ -27,8 +28,12 @@ export async function buildRockCafe(scene,shadows,{x=0,z=0,yaw=0}={}){
       if(shadows&&!['glass','bulb'].includes(key))shadows.addShadowCaster(mesh);
     }
     function print(name,w,h,draw){
-      const t=new B.DynamicTexture(name,{width:w,height:h},scene,false);t.anisotropicFilteringLevel=4;
-      const c=t.getContext();draw(c,w,h);t.update();
+      // Retain exact original print artwork on desktop; size the distant scenic
+      // signs for low-memory/coarse-pointer devices without changing their geometry.
+      const compact=isLowMemoryScene(scene)||!!globalThis.window?.matchMedia?.('(pointer: coarse)')?.matches;
+      const ratio=compact?Math.min(1,512/Math.max(w,h)):1,tw=Math.round(w*ratio),th=Math.round(h*ratio);
+      const t=new B.DynamicTexture(name,{width:tw,height:th},scene,false);t.anisotropicFilteringLevel=compact?1:4;
+      const c=t.getContext();c.save();c.scale(tw/w,th/h);draw(c,w,h);c.restore();t.update();
       const m=new B.StandardMaterial(name+'-material',scene);m.diffuseTexture=t;m.emissiveTexture=t;m.emissiveColor=new B.Color3(.20,.15,.09);m.specularColor=new B.Color3(.06,.06,.06);m.backFaceCulling=false;return m;
     }
     function sign(name,x,y,z,w,h,m){

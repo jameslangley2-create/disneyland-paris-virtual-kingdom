@@ -72,7 +72,7 @@ import {castleApproachBlocks,castlePlazaBeds,castlePlazaBenches,castleBridge} fr
 import {buildLandscapeGround,buildLandscapeBelts,landscapeCameraRadius} from "./models/park-landscape/landscape.js?v=castle-north1";
 import {buildPerimeter,atBoundary} from "./perimeter.js?v=arrival-hotel-0051";
 import {villageStreet,villageBuildings,villageBenches,villageBlocks,villageCameraRadius} from "./models/disney-village/layout.js?v=2";
-import { resortBackdrop } from "./resort.js?v=arrival-hotel-0051";
+import { resortBackdrop } from "./resort.js?v=village0066";
 import { lanterns } from "./daylight.js?v=2";
 import { daylightSky } from "./park-sky.js?v=1";
 import { buildGardens } from "./gardens.js?v=park04";
@@ -109,8 +109,8 @@ import {room as lobbyRoom,roomSpawn,lobbyReturn,lobbyEntry,lobbyBlocks,lobbyEntr
 import { finishEsplanade } from "./esplanade-materials.js?v=iosfront1";
 import {getLanyardVisible,setLanyardVisible} from "./models/guest/rigged/actor.js?v=1";
 import {createExplorer,prepareClassic} from "./avatar.js?v=magic-authentic1";
-import {parkNews,recentParkNews,phoebeReleaseDialogue} from "./models/esplanade/park-news.js?v=rooftop0065";
-import {pavilionClock,newsPoster,standards} from "./models/esplanade/details.js?v=rooftop0065";
+import {parkNews,recentParkNews,phoebeReleaseDialogue} from "./models/esplanade/park-news.js?v=village0066";
+import {pavilionClock,newsPoster,standards} from "./models/esplanade/details.js?v=village0066";
 import {amongFlowers} from "./models/esplanade/court.js";
 import {buildAdvertisingBoards,advertisingBlocks,advertisingCameraRadius} from "./models/esplanade/advertising.js?v=roof-portals1";
 import {buildFountain,fountainRadius} from "./models/esplanade/fontaine.js?v=arrival-hotel-0051";
@@ -990,7 +990,7 @@ async function makeScene() {
    // Formal themed walls frame the courtyard but keep the southern approach open.
    const wallStone=applySurface(mat(scene,"hub-perimeter-stone","#fff3d9"),scene,"hub-perimeter-stonework","#e6b1a2","stone",3,2);
    const wallTrim=mat(scene,"hub-perimeter-trim","#e2af53"),wallIron=mat(scene,"hub-perimeter-iron","#18615e");
-   // Disabled Village is not allocated or downloaded as scene geometry.
+   // The disabled playable Village street/buildings are not allocated or downloaded.
    if(disneyVillageOpen)try{
      const [{buildDisneyVillage},{buildVillageRoute}]=await Promise.all([import("./models/disney-village/village.js?v=staged2"),import("./models/disney-village/route.js?v=1")]);
      const architecture=buildDisneyVillage(scene,shadows),route=buildVillageRoute(scene,shadows);
