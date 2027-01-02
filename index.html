@@ -8,6 +8,11 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <link rel="manifest" href="./park.webmanifest">
   <meta name="description" content="Explore Disneyland Paris Virtual Kingdom, a browser-based 3D park world.">
+  <script>
+    if (new URLSearchParams(location.search).get("gfxDemo") === "1") {
+      location.replace("./gfx-demo.html" + location.search);
+    }
+  </script>
   <title>Disneyland Paris Virtual Kingdom</title>
   <link rel="preload" as="image" href="./ui/portal/welcome.webp">
   <link rel="stylesheet" href="./style.css?v=shophello1">
