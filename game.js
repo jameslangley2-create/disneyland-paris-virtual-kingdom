@@ -2033,7 +2033,7 @@ async function openJungle(){
    });
    jungleUI=jungleV2UI;
   }else if(mode?.enabled!==false){
-   const {createPhotoSafariPark}=await import("./models/jungle-cruise-skipper/park.js?v=safari-prod33");
+   const {createPhotoSafariPark}=await import("./models/jungle-cruise-skipper/park.js?v=safari-prod34");
    if(!canPlayJungle())return;
    if(!jungleV2UI)jungleV2UI=createPhotoSafariPark({host:el("game-shell"),appearance:()=>({...state.avatar,lanyardVisible:getLanyardVisible()}),ranked:()=>onlineMode,client:account?.client||null,
     start:()=>onlineCall(()=>account.jungleSafariStart()),

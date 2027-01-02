@@ -163,13 +163,14 @@ export function buildAnimal(scene,species,{quality=1,id="animal"}={}){
    const appear=Math.min(1,phase/.14);
    const vanish=phase>.9?(1-phase)/.1:1;
    const emerge=Math.max(0,Math.min(appear,vanish));
-   // Live Jungle Cruise already sinks the hippo and crocodile. This sculpt's
-   // torso still rides above the chase-camera waterline, so drop the hippo
-   // model only and leave the ripple root on the surface.
+   // Live Jungle Cruise sinks these sculpts for its isometric camera. The
+   // chase camera needs a smaller extra drop so the hippo keeps its eyes,
+   // ears and back above the water, and the crocodile sits with its legs
+   // under the surface. Ripples stay on the water.
    live.update(time*1000,{emerge,ageMs:time*1000,visible:emerge>.02,water:species==="hippo"||species==="crocodile"});
-   if(species==="hippo"){
-    const model=live.root.getChildTransformNodes(false).find(node=>/hippo sculpt/i.test(node.name));
-    if(model)model.position.y-=.38*emerge;
+   if(species==="hippo"||species==="crocodile"){
+    const model=live.root.getChildTransformNodes(false).find(node=>node.name===`animated original ${species} sculpt`);
+    if(model)model.position.y-=(species==="hippo"?.16:.18)*emerge;
    }
    live.root.setEnabled(emerge>.02);
   },
