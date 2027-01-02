@@ -4,7 +4,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#102018;font-family:Ge
 [hidden]{display:none!important}
 #skipper-root,#skipper-canvas{width:100%;height:100%;display:block}
 .skipper-ui{position:absolute;inset:0;pointer-events:none}
-.skipper-ui button,.skipper-menu,.safari-hud,.end-panel,.pause-panel,.help-panel,.debug-bar,.skipper-controls,.skipper-top,.coop-toggle{pointer-events:auto}
+.skipper-ui button,.skipper-menu,.safari-hud,.end-panel,.pause-panel,.help-panel,.debug-bar,.skipper-controls,.skipper-top,.coop-toggle,.coop-lobby,.coop-join,.coop-join input{pointer-events:auto}
 .skipper-top{position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:flex-start;padding:calc(12px + env(safe-area-inset-top)) 16px 12px;background:linear-gradient(#102018cc,transparent)}
 .skipper-top small{letter-spacing:.16em;color:#d7c48a;font:11px/1.2 system-ui,sans-serif}
 .skipper-top h1{margin:2px 0 0;font-size:22px;font-weight:normal}
@@ -23,7 +23,9 @@ html,body{margin:0;height:100%;overflow:hidden;background:#102018;font-family:Ge
 .kicker{margin:0;letter-spacing:.16em;font:11px system-ui,sans-serif;color:#d7c48a}
 .note{font:13px/1.45 system-ui,sans-serif;color:#d5c7a4}
 .skipper-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
-.coop-toggle{display:flex;gap:8px;align-items:center;margin-top:10px;font:13px system-ui,sans-serif}
+.coop-toggle,.coop-join{display:flex;gap:8px;align-items:center;margin-top:10px;font:13px system-ui,sans-serif}
+.coop-lobby{margin-top:14px;padding-top:10px;border-top:1px solid #d7c48a44}
+.coop-join input{width:5.5em;min-height:40px;border-radius:8px;border:1px solid #d7c48a;background:#102018;color:#f4e6c4;padding:6px 8px;font:700 16px system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase}
 .skipper-controls{position:absolute;left:0;right:0;bottom:calc(12px + env(safe-area-inset-bottom));display:flex;justify-content:center;gap:10px;padding:0 10px}
 .skipper-controls button{min-width:72px;min-height:56px;font-size:18px;touch-action:none}
 .help-panel ul{margin:8px 0 0;padding-left:18px;font:14px/1.45 system-ui,sans-serif}

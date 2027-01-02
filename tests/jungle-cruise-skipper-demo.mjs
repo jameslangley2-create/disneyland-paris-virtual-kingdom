@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import {REWARD_CONFIG,medalForScore,scoreShot} from "../models/jungle-cruise-skipper/rewards.js";
+import {makeRoomCode,normalizeRoomCode} from "../models/jungle-cruise-skipper/coop.js";
+import {bankHeight} from "../models/jungle-cruise-skipper/world.js";
 import {ANIMALS,PICKUPS,ROCK_PATTERNS,ROUND_COUNT,SCENES,SPAWNS,animalLife,pathFrame,samplePath,sceneAt,shotRating,timingScore} from "../models/jungle-cruise-skipper/route.js";
 
 assert.equal(ROUND_COUNT,2);
@@ -8,6 +10,12 @@ assert.equal(ROCK_PATTERNS.length,4);
 assert.equal(SPAWNS.length,2);
 assert.equal(SPAWNS[0].length,10);
 assert.equal(SPAWNS[1].length,10);
+assert.ok(Math.abs(SPAWNS[0].find(item=>item.species==="monkey").u-.11)>.02);
+assert.ok(SPAWNS[0].find(item=>item.species==="snake").lat< -6.4);
+for(const spawn of SPAWNS.flat()){
+ if(spawn.species==="hippo"||spawn.species==="crocodile")assert.ok(Math.abs(spawn.lat)>=4.2&&Math.abs(spawn.lat)<6.2);
+ else assert.ok(Math.abs(spawn.lat)>6.2&&Math.abs(spawn.lat)<7.0);
+}
 assert.deepEqual(Object.keys(ANIMALS).sort(),["crocodile","elephant","flamingo","hippo","hyena","lion","monkey","rhino","snake","toucan"]);
 assert.ok(ANIMALS.monkey.value>ANIMALS.flamingo.value);
 assert.ok(ANIMALS.elephant.value>ANIMALS.lion.value);
@@ -31,6 +39,11 @@ assert.equal(medalForScore(100).coins,50);
 assert.equal(medalForScore(5000).coins,100);
 assert.equal(medalForScore(9000).coins,150);
 assert.equal(medalForScore(14000).coins,200);
+assert.equal(normalizeRoomCode("ab12"),"AB12");
+assert.equal(normalizeRoomCode("no"),"");
+assert.equal(makeRoomCode().length,4);
+assert.ok(bankHeight(8)>bankHeight(6.2));
+assert.equal(bankHeight(0),-0.02);
 const late=scoreShot({species:"hippo",phase:timingScore("hippo",.86),center:.95,value:ANIMALS.hippo.value});
 const early=scoreShot({species:"hippo",phase:timingScore("hippo",.2),center:.4,value:ANIMALS.hippo.value});
 assert.ok(late.points>early.points);

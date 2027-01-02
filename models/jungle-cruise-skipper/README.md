@@ -22,7 +22,9 @@ Medals pay 50 / 100 / 150 / 200 Park Coins. Ranked park play uses `vk_jungle_saf
 
 ## Co-op
 
-`coop.js` can host a steer/photo room over the park Supabase client, or BroadcastChannel on the standalone page. Room matchmaking UI is still a stub: the menu toggle splits local controls, and online rooms are not yet a finished lobby.
+The menu can host or join a 4-character room. One player steers and the other photographs. The steer client simulates the boat and animals and broadcasts state. The photo client sends shots. Both clients keep the same score and album.
+
+Park rooms use the signed-in Supabase realtime client on the existing private topic `vk:world:park`, with the 4-character room code in each safari message. The live backend already authorizes that topic, so this branch does not add or apply a realtime migration. The standalone demo uses BroadcastChannel so two tabs on one computer can share a room, and joins the park topic when a signed-in client is present. Each ranked player starts and completes their own receipt, so both wallets can be paid after the migration is applied. This branch does not apply that migration.
 
 ## Controls
 

@@ -54,42 +54,45 @@ export const PICKUPS=[
 // Fixed spots. Round 2 uses the second list and shorter animal lives.
 export const SPAWNS=[
  [
-  {id:"r1-toucan",species:"toucan",u:.06,lat:-5.3},
-  {id:"r1-monkey",species:"monkey",u:.12,lat:5.5},
-  {id:"r1-snake",species:"snake",u:.18,lat:-5.1},
-  {id:"r1-croc",species:"crocodile",u:.24,lat:2.8},
-  {id:"r1-flamingo",species:"flamingo",u:.31,lat:-5.4},
-  {id:"r1-hippo",species:"hippo",u:.43,lat:1.6},
-  {id:"r1-elephant",species:"elephant",u:.50,lat:-5.6},
-  {id:"r1-hyena",species:"hyena",u:.63,lat:5.3},
-  {id:"r1-lion",species:"lion",u:.82,lat:-5.5},
-  {id:"r1-rhino",species:"rhino",u:.90,lat:5.4}
+  {id:"r1-toucan",species:"toucan",u:.068,lat:-6.62},
+  {id:"r1-monkey",species:"monkey",u:.148,lat:6.68},
+  {id:"r1-snake",species:"snake",u:.175,lat:-6.58},
+  {id:"r1-croc",species:"crocodile",u:.24,lat:4.25},
+  {id:"r1-flamingo",species:"flamingo",u:.31,lat:-6.7},
+  {id:"r1-hippo",species:"hippo",u:.43,lat:4.35},
+  {id:"r1-elephant",species:"elephant",u:.50,lat:-6.85},
+  {id:"r1-hyena",species:"hyena",u:.63,lat:6.72},
+  {id:"r1-lion",species:"lion",u:.82,lat:-6.78},
+  {id:"r1-rhino",species:"rhino",u:.90,lat:6.88}
  ],
  [
-  {id:"r2-monkey",species:"monkey",u:.05,lat:5.2},
-  {id:"r2-snake",species:"snake",u:.11,lat:-5.4},
-  {id:"r2-toucan",species:"toucan",u:.17,lat:5.5},
-  {id:"r2-flamingo",species:"flamingo",u:.23,lat:-5.2},
-  {id:"r2-croc",species:"crocodile",u:.29,lat:-2.6},
-  {id:"r2-elephant",species:"elephant",u:.41,lat:5.7},
-  {id:"r2-hippo",species:"hippo",u:.49,lat:-1.8},
-  {id:"r2-lion",species:"lion",u:.62,lat:5.4},
-  {id:"r2-hyena",species:"hyena",u:.78,lat:-5.3},
-  {id:"r2-rhino",species:"rhino",u:.88,lat:-5.5}
+  {id:"r2-monkey",species:"monkey",u:.055,lat:6.7},
+  {id:"r2-snake",species:"snake",u:.128,lat:-6.6},
+  {id:"r2-toucan",species:"toucan",u:.17,lat:6.74},
+  {id:"r2-flamingo",species:"flamingo",u:.23,lat:-6.68},
+  {id:"r2-croc",species:"crocodile",u:.29,lat:-4.25},
+  {id:"r2-elephant",species:"elephant",u:.41,lat:6.86},
+  {id:"r2-hippo",species:"hippo",u:.49,lat:-4.35},
+  {id:"r2-lion",species:"lion",u:.62,lat:6.76},
+  {id:"r2-hyena",species:"hyena",u:.78,lat:-6.7},
+  {id:"r2-rhino",species:"rhino",u:.88,lat:-6.84}
  ]
 ];
 
 export const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 
 export function samplePath(u){
- const pts=PATH_POINTS,n=pts.length-1,t=clamp(u,0,1)*n,i=Math.min(n-1,Math.floor(t)),f=t-i;
+ const pts=PATH_POINTS,n=pts.length-1;
+ if(u<0){const dx=pts[1][0]-pts[0][0],dz=pts[1][1]-pts[0][1];return {x:pts[0][0]+dx*u*n,z:pts[0][1]+dz*u*n};}
+ if(u>1){const dx=pts[n][0]-pts[n-1][0],dz=pts[n][1]-pts[n-1][1];return {x:pts[n][0]+dx*(u-1)*n,z:pts[n][1]+dz*(u-1)*n};}
+ const t=u*n,i=Math.min(n-1,Math.floor(t)),f=t-i;
  const p0=pts[Math.max(0,i-1)],p1=pts[i],p2=pts[i+1],p3=pts[Math.min(n,i+2)];
  const cr=(a,b,c,d)=>.5*((2*b)+(-a+c)*f+(2*a-5*b+4*c-d)*f*f+(-a+3*b-3*c+d)*f*f*f);
  return {x:cr(p0[0],p1[0],p2[0],p3[0]),z:cr(p0[1],p1[1],p2[1],p3[1])};
 }
 
 export function pathFrame(u){
- const a=samplePath(clamp(u-.004,0,1)),b=samplePath(clamp(u+.004,0,1));
+ const a=samplePath(u-.004),b=samplePath(u+.004);
  let tx=b.x-a.x,tz=b.z-a.z;const len=Math.hypot(tx,tz)||1;tx/=len;tz/=len;
  return {x:(a.x+b.x)/2,z:(a.z+b.z)/2,tx,tz,nx:-tz,nz:tx,yaw:Math.atan2(tx,tz)};
 }
