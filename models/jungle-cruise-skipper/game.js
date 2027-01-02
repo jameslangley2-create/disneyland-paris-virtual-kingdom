@@ -1,9 +1,9 @@
-import {createSafariWorld} from "./world.js?v=56";
+import {createSafariWorld} from "./world.js?v=57";
 
-import {buildAnimal,smokePuff} from "./animals.js?v=30";
+import {buildAnimal,smokePuff} from "./animals.js?v=31";
 import {loadSafariLook,makeSafariAvatar,prepareSafariStudio} from "./avatar-adapter.js";
 import {REWARD_CONFIG,medalForScore,readDemoSave,scoreShot,writeDemoSave} from "./rewards.js";
-import {ANIMALS,CHANNEL_HALF,ROUND_COUNT,SPAWNS,STEER_LIMIT,animalLife,clamp,pathFrame,sceneAt,shotRating,timingScore} from "./route.js?v=16";
+import {ANIMALS,CHANNEL_HALF,ROUND_COUNT,SPAWNS,STEER_LIMIT,animalLife,clamp,pathFrame,sceneAt,shotRating,timingScore} from "./route.js?v=17";
 import {createSafariCoop,makeRoomCode,normalizeRoomCode} from "./coop.js?v=30";
 
 const SAVE=readDemoSave();
@@ -58,7 +58,7 @@ export async function startSkipperDemo(host,options={}){
     <h2>Photo safari</h2>
     <p>The boat drifts downriver on its own. Steer around rocks, reverse to hang back for a shot, and tap animals at the right moment. Fuel and film float in the channel. Two rounds: the second is faster, with new animal spots.</p>
     <p class="note">Medals pay 50 / 100 / 150 / 200 Park Coins. Solo practice on this page does not change the wallet. A ranked park cruise pays through the existing receipt.</p>
-    <div class="coop-lobby">
+    <div class="coop-lobby" hidden>
      <p class="kicker">ONLINE CO-OP</p>
      <p class="note">One player steers. The other photographs. Both see the same cruise and both receive the medal.</p>
      <div class="skipper-actions">
@@ -76,6 +76,7 @@ export async function startSkipperDemo(host,options={}){
     <div class="skipper-actions">
      <button type="button" data-act="start">Start safari</button>
      <button type="button" data-act="howto">How to play</button>
+     <button type="button" data-act="park" hidden>Return to park</button>
     </div>
    </div>
    <div class="skipper-controls" hidden>
@@ -93,6 +94,7 @@ export async function startSkipperDemo(host,options={}){
     <div class="skipper-actions">
      <button type="button" data-act="again">Cruise again</button>
      <button type="button" data-act="menu">Back to menu</button>
+     <button type="button" data-act="park" hidden>Return to park</button>
     </div>
    </div>
    <div class="pause-panel" hidden>
@@ -101,6 +103,7 @@ export async function startSkipperDemo(host,options={}){
     <div class="skipper-actions">
      <button type="button" data-act="resume">Resume</button>
      <button type="button" data-act="menu">Menu</button>
+     <button type="button" data-act="park" hidden>Return to park</button>
     </div>
    </div>
    <div class="help-panel" hidden>
@@ -190,6 +193,7 @@ export async function startSkipperDemo(host,options={}){
  function showMenu(){
   state.mode="menu";state.paused=false;
   ui.menu.hidden=false;ui.hud.hidden=true;ui.controls.hidden=true;ui.end.hidden=true;ui.pause.hidden=true;ui.help.hidden=true;ui.finder.hidden=true;ui.coop.hidden=true;
+  host.querySelectorAll("[data-act=park]").forEach(button=>{button.hidden=!options.park;});
   clearActors();
  }
 
@@ -229,6 +233,7 @@ export async function startSkipperDemo(host,options={}){
   const medal=medalForScore(state.score);
   SAVE.cruises+=1;SAVE.best=Math.max(SAVE.best,state.score);writeDemoSave(SAVE);
   ui.hud.hidden=true;ui.controls.hidden=true;ui.finder.hidden=true;ui.end.hidden=false;ui.coop.hidden=true;
+  host.querySelectorAll("[data-act=park]").forEach(button=>{button.hidden=!options.park;});
   world.followCamera.snap=true;world.followCamera(boat.root);world.render();
   if(state.role==="steer")coop?.send({kind:"end",reason,score:state.score,events:state.events,album:state.album.map(shot=>({id:shot.id,species:shot.species,name:shot.name,rating:shot.rating,points:shot.points,thumb:shot.thumb}))});
   host.querySelector("[data-end=title]").textContent=reason==="fuel"?"Out of fuel":"Safari album";
@@ -511,9 +516,10 @@ export async function startSkipperDemo(host,options={}){
    startCruise();
   }
   else if(act==="menu"){coop?.close();coop=null;state.role="solo";state.partner=false;showMenu();}
+  else if(act==="park"){coop?.close();coop=null;options.onExit?.();}
   else if(act==="howto"){ui.help.hidden=false;}
   else if(act==="close-help")ui.help.hidden=true;
-  else if(act==="pause"&&state.mode==="play"){state.paused=true;ui.pause.hidden=false;}
+  else if(act==="pause"&&state.mode==="play"){state.paused=true;ui.pause.hidden=false;host.querySelectorAll("[data-act=park]").forEach(button=>{button.hidden=!options.park;});}
   else if(act==="resume"){state.paused=false;ui.pause.hidden=true;}
   else if(act==="finish-debug"){state.score=Math.max(state.score,9000);endCruise("finish");}
  });

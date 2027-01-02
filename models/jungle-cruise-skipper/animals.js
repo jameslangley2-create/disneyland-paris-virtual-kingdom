@@ -156,9 +156,6 @@ function extraAnimal(scene,species,quality){
 
 export function buildAnimal(scene,species,{quality=1,id="animal"}={}){
  const live=LIVE_A.has(species)?createWildlifeA(scene,species,{quality,id}):wildlifeBSpecies.includes(species)?createWildlifeB(scene,species,{quality,id}):extraAnimal(scene,species,quality);
- if(species==="hippo")live.root.scaling.setAll(1.12);
- if(species==="crocodile")live.root.scaling.setAll(1.18);
- if(species==="elephant")live.root.scaling.setAll(1.08);
  return {
   root:live.root,
   live,
@@ -166,12 +163,8 @@ export function buildAnimal(scene,species,{quality=1,id="animal"}={}){
    const appear=Math.min(1,phase/.14);
    const vanish=phase>.9?(1-phase)/.1:1;
    const emerge=Math.max(0,Math.min(appear,vanish));
+   // Live Jungle Cruise already sinks the hippo and crocodile to the waterline.
    live.update(time*1000,{emerge,ageMs:time*1000,visible:emerge>.02,water:species==="hippo"||species==="crocodile"});
-   const sculpt=live.root.getChildren?.().find(node=>String(node.name||"").includes("sculpt"));
-   // Keep the live swim pose, then lift just enough for this chase camera to
-   // read the head, eyes, ears, nostrils and jaw above the waterline.
-   if(sculpt&&species==="hippo")sculpt.position.y=-.58+.22*emerge;
-   if(sculpt&&species==="crocodile")sculpt.position.y=-.10+.08*emerge;
    live.root.setEnabled(emerge>.02);
   },
   dispose(){live.dispose();}

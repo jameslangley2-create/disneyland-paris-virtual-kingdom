@@ -1,4 +1,4 @@
-import {CHANNEL_HALF,PICKUPS,SPAWNS,pathFrame,rockPattern} from "./route.js?v=16";
+import {CHANNEL_HALF,PICKUPS,SPAWNS,pathFrame,rockPattern} from "./route.js?v=17";
 import {createJungleArtKit,seededRandom} from "../jungle-cruise/scenery-v2-helpers.js";
 import {createPropA} from "../jungle-cruise/wildlife-v2-a.js";
 import {buildSafariBoat} from "../jungle-cruise/boat-v2.js";
@@ -136,7 +136,7 @@ export function createSafariWorld(canvas,{quality=1,look=null,studio=null,makeAv
     under.push(x,y+.025,z);underUv.push(x*.31,z*.31);
     // Keep a readable shore lip, then bring the live understory carpet in early
     // so the chase camera never sees a bare dirt field behind the plants.
-    const alpha=biome==="savanna"?Math.min(.55,Math.max(0,(d-1.15)/2.6)):biome==="temple"?Math.min(.36,Math.max(0,(d-1.05)/2.4)):Math.min(1,Math.max(0,(d-1.05)/2.2));
+    const alpha=biome==="savanna"?Math.min(.78,Math.max(0,(d-.72)/1.9)):biome==="temple"?Math.min(.7,Math.max(0,(d-.7)/1.8)):Math.min(1,Math.max(0,(d-.82)/1.7));
     if(biome==="savanna")underColors.push(.98*shade,.86*shade,.5*shade,alpha*alpha*(3-2*alpha));
     else underColors.push(.86*shade,.94*shade,.78*shade,alpha*alpha*(3-2*alpha));
     if(j&&i){
@@ -203,25 +203,28 @@ export function createSafariWorld(canvas,{quality=1,look=null,studio=null,makeAv
    {
     const lip=CHANNEL_HALF+.42+rng()*.62;
     if(savanna){
-     plantAt(u,side,lip,(coarse?.70:.58)+rng()*.28,"grass");
-     if(!coarse||tick%2===0)plantAt(u+(rng()-.5)*step,side,lip+.55,(coarse?.64:.54)+rng()*.22,"grass");
+     plantAt(u,side,lip,(coarse?.92:.84)+rng()*.28,"grass");
+     plantAt(u+(rng()-.5)*step,side,lip+.55,(coarse?.86:.78)+rng()*.24,"grass");
+     if(tick%2===0)plantAt(u,side,lip+1.05,(coarse?.80:.74)+rng()*.22,"grass");
     }else if(temple){
      const q=placeAt(u,side*lip);
-     kit.rock(q.x,q.y+.1,q.z,.30+rng()*.34,{height:.36,moss:true});
-     plantAt(u,side,lip+.28,(coarse?.70:.58)+rng()*.26,tick%3===0?"fern":"monstera");
+     kit.rock(q.x,q.y+.1,q.z,.34+rng()*.38,{height:.36,moss:true});
+     plantAt(u,side,lip+.22,(coarse?.96:.88)+rng()*.28,tick%3===0?"fern":"monstera");
+     plantAt(u+(rng()-.5)*step*.5,side,lip+.7,(coarse?.88:.80)+rng()*.24,tick%2===0?"fern":"monstera");
     }else{
-     plantAt(u,side,lip,(coarse?.72:.62)+rng()*.28,tick%5===0?"fern":tick%2===0?"monstera":"grass");
+     plantAt(u,side,lip,(coarse?1.02:.94)+rng()*.3,tick%5===0?"fern":tick%2===0?"monstera":"grass");
      if(tick%2===0){
-      const s=.28+rng()*.40;
+      const s=.32+rng()*.42;
       kit.rock(f.x+f.nx*side*lip,bankHeight(lip)+s*.14,f.z+f.nz*side*lip,s,{height:.38+rng()*.18,width:.78+rng()*.4,depth:.64,moss:tick%5!==0});
      }
-     if(!coarse||tick%2===0)plantAt(u+(rng()-.5)*step*.6,side,lip+.48,(coarse?.66:.58)+rng()*.24,tick%3===0?"banana":"monstera");
+     plantAt(u+(rng()-.5)*step*.6,side,lip+.52,(coarse?.94:.86)+rng()*.26,tick%3===0?"banana":"monstera");
+     if(!coarse||tick%2===0)plantAt(u,side,lip+1.05,(coarse?.86:.80)+rng()*.22,tick%4===0?"fern":"monstera");
     }
    }
    if(!savanna&&!temple){
-    plantAt(u+(rng()-.5)*step,side,CHANNEL_HALF+1.55+rng()*2.4,(coarse?.86:.74)+rng()*.42,tick%7===0?"fern":tick%3===0?"banana":"monstera");
-    plantAt(u,side,CHANNEL_HALF+3.3+rng()*2.6,(coarse?.80:.70)+rng()*.40,tick%4===0?"banana":"monstera");
-    if(!coarse||tick%2===0)plantAt(u+(rng()-.5)*step,side,CHANNEL_HALF+5.2+rng()*2.4,(coarse?.74:.66)+rng()*.36,tick%5===0?"fern":"monstera");
+    plantAt(u+(rng()-.5)*step,side,CHANNEL_HALF+1.55+rng()*2.4,(coarse?1.05:.96)+rng()*.4,tick%7===0?"fern":tick%3===0?"banana":"monstera");
+    plantAt(u,side,CHANNEL_HALF+3.3+rng()*2.6,(coarse?1.00:.92)+rng()*.38,tick%4===0?"banana":"monstera");
+    plantAt(u+(rng()-.5)*step,side,CHANNEL_HALF+5.2+rng()*2.4,(coarse?.92:.86)+rng()*.34,tick%5===0?"fern":"monstera");
     if(tick%(coarse?3:2)===0){
      const bush=CHANNEL_HALF+3.6+rng()*2.8;
      if(clearOfAnimals(u,side*bush)){
@@ -237,8 +240,9 @@ export function createSafariWorld(canvas,{quality=1,look=null,studio=null,makeAv
     }
    }
    if(temple){
-    plantAt(u+(rng()-.5)*step,side,CHANNEL_HALF+1.45+rng()*2.2,(coarse?.74:.64)+rng()*.32,tick%3===0?"fern":"monstera");
-    if(!coarse||tick%2===0)plantAt(u,side,CHANNEL_HALF+3.4+rng()*2.2,(coarse?.68:.58)+rng()*.28,"fern");
+    plantAt(u+(rng()-.5)*step,side,CHANNEL_HALF+1.45+rng()*2.2,(coarse?1.00:.92)+rng()*.32,tick%3===0?"fern":"monstera");
+    plantAt(u,side,CHANNEL_HALF+3.4+rng()*2.2,(coarse?.92:.84)+rng()*.28,"fern");
+    if(tick%2===0)plantAt(u+(rng()-.5)*step,side,CHANNEL_HALF+2.3+rng()*1.4,(coarse?.86:.80)+rng()*.22,"monstera");
     if(tick%2===0){
      const lat=CHANNEL_HALF+1.15+rng()*2.4,q=placeAt(u,side*lat);
      kit.rock(q.x,q.y+.14,q.z,.40+rng()*.46,{moss:true});
@@ -250,11 +254,11 @@ export function createSafariWorld(canvas,{quality=1,look=null,studio=null,makeAv
     }
    }
    if(savanna){
-    plantAt(u,side,CHANNEL_HALF+.78+rng()*.55,(coarse?.72:.62)+rng()*.24,"grass");
-    plantAt(u+(rng()-.5)*step,side,CHANNEL_HALF+1.55+rng()*1.3,(coarse?.76:.66)+rng()*.24,"grass");
-    plantAt(u,side,CHANNEL_HALF+2.9+rng()*1.8,(coarse?.78:.68)+rng()*.26,"grass");
-    plantAt(u,side,CHANNEL_HALF+4.6+rng()*2.0,(coarse?.74:.64)+rng()*.24,"grass");
-    if(!coarse||tick%2===0)plantAt(u+(rng()-.5)*step,side,CHANNEL_HALF+6.2+rng()*1.8,(coarse?.70:.60)+rng()*.22,"grass");
+    plantAt(u,side,CHANNEL_HALF+.78+rng()*.55,(coarse?.96:.88)+rng()*.26,"grass");
+    plantAt(u+(rng()-.5)*step,side,CHANNEL_HALF+1.55+rng()*1.3,(coarse?1.00:.92)+rng()*.26,"grass");
+    plantAt(u,side,CHANNEL_HALF+2.9+rng()*1.8,(coarse?1.02:.94)+rng()*.26,"grass");
+    plantAt(u,side,CHANNEL_HALF+4.6+rng()*2.0,(coarse?.96:.88)+rng()*.24,"grass");
+    plantAt(u+(rng()-.5)*step,side,CHANNEL_HALF+6.2+rng()*1.8,(coarse?.90:.84)+rng()*.22,"grass");
     if(tick%2===0){
      const lat=CHANNEL_HALF+1.0+rng()*1.5,q=placeAt(u,side*lat);
      kit.rock(q.x,q.y+.14,q.z,.42+rng()*.40,{moss:false});
