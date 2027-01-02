@@ -63,12 +63,14 @@ export function stepKart(kart, input, dt, track, race) {
 
   const near = track.nearest(kart.x, kart.z, kart.hint);
   kart.hint = near.index;
-  const onRoad = Math.abs(near.lat) < near.sample.w + 1.4;
+  const onSidewalk = near.sample.tag === "sidewalk" && near.lat < -(near.sample.w - 0.4) && near.lat > -(near.sample.w + 4.2);
+  const onRamp = race.warpsOpen && near.sample.tag === "warp3" && near.lat > near.sample.w && near.lat < near.sample.w + 8;
+  const onRoad = Math.abs(near.lat) < near.sample.w + 1.4 || onSidewalk || onRamp;
   const grip = kart.drift > 0 ? 0.045 : onRoad ? 0.16 : 0.07;
 
   if (kart.stun <= 0 && !kart.finished && race.phase === "race") {
     const want = kart.input.throttle;
-    const max = topSpeed(kart) * (onRoad ? 1 : 0.62);
+    const max = topSpeed(kart) * (onRoad ? (onSidewalk || onRamp ? 1.06 : 1) : 0.62);
     if (want > 0) kart.speed += (max - kart.speed) * Math.min(1, dt * (kart.boost > 0 ? 3.2 : 1.7));
     else kart.speed += (0 - kart.speed) * Math.min(1, dt * 0.8);
     if (kart.input.brake > 0) kart.speed -= kart.input.brake * 28 * dt;
@@ -118,7 +120,7 @@ export function stepKart(kart, input, dt, track, race) {
   }
 
   // Soft walls. The road can be left, but the canyon and cave push back.
-  const limit = ground.sample.w + (ground.sample.cave ? 1.1 : 3.4);
+  const limit = ground.sample.w + (ground.sample.cave ? 1.1 : ground.sample.tag === "sidewalk" ? 4.4 : 3.4);
   kart.bump = false;
   if (Math.abs(ground.lat) > limit) {
     const push = Math.sign(ground.lat) * (Math.abs(ground.lat) - limit);

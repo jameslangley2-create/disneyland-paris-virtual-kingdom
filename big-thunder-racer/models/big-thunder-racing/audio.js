@@ -245,6 +245,11 @@ export function createAudio() {
       } else if (kind === "boost") {
         noise(0.28, 0.08, now, 900, "highpass");
         sweep(180, 720, 0.26, "sawtooth", 0.08, now);
+      } else if (kind === "whistle") {
+        tone(622, 0.28, "triangle", 0.14, now);
+        tone(784, 0.32, "sine", 0.1, now);
+        tone(622, 0.18, "triangle", 0.08, now + 0.22);
+        noise(0.18, 0.04, now, 2400, "highpass");
       } else if (kind === "hit") {
         noise(0.14, 0.1, now, 280, "lowpass");
         sweep(220, 70, 0.16, "square", 0.12, now);
