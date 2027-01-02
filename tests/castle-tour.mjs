@@ -1,3 +1,4 @@
+import {facingRoomExit} from "../models/shops/exit-prompt.js";
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {galleryStairReturn,dragonWestReturn,castleRearReturn} from '../models/castle/ground-layout.js';
@@ -52,7 +53,7 @@ console.log('PASS connected rooms',galleryPoints.length,'gallery points;',cavern
 const src=readFileSync(new URL('../game.js',import.meta.url),'utf8');
 const start=src.indexOf('function currentCastlePortal()'),end=src.indexOf('castlePortalButton?.addEventListener',start);
 assert(start>0&&end>start);
-const run=new Function('assert','castleTourAction','castleExteriorReturn','castleGallerySpawn','castleUpstairsReturn','dragonWestReturn','castleRearReturn','nearCastleGalleryRearExit','dragonCavernSpawn','castleGalleryCameraRadius','dragonCavernCameraRadius',`
+const run=new Function('assert','castleTourAction','castleExteriorReturn','castleGallerySpawn','castleUpstairsReturn','dragonWestReturn','castleRearReturn','nearCastleGalleryRearExit','dragonCavernSpawn','castleGalleryCameraRadius','dragonCavernCameraRadius','facingRoomExit',`
  const node=(x=0,z=0)=>({x,y:0,z,set(x,y,z){this.x=x;this.y=y;this.z=z;}});
  const button=()=>({classList:{add(){}}});
  const root=()=>({enabled:false,setEnabled(v){this.enabled=v}});
@@ -62,19 +63,20 @@ const run=new Function('assert','castleTourAction','castleExteriorReturn','castl
  const state={gateOpened:true,coins:777},BABYLON={Scene:{FOGMODE_NONE:0},Color4};
  let seated=null,coveredCamera=null,jumpQueued=false,heading=null,verticalVelocity=0,castleVistaLift=0,castleVistaActive=false;
  const castlePortalButton=button(),castleExitButton=button(),canvas={focus(){}};
- const showToast=()=>{},releaseAllControls=()=>{},worldControlsAvailable=()=>true,standUp=()=>true;
+ const showToast=()=>{},releaseAllControls=()=>{},worldControlsAvailable=()=>true,standUp=()=>true,claimDragonVisit=async()=>{};
+ const atRoomExit=id=>facingRoomExit(id,world.player.position,world.player.rotation.y);
  ${src.slice(start,end)}
  const tour=world.castleTour,p=world.player.position,c=world.camera;
  assert.equal(visitCastleRoom('cavern'),false,'dragon not accessible from the stairs');state.gateOpened=false;assert.equal(visitCastleRoom('gallery'),false);state.gateOpened=true;
  assert.equal(visitCastleRoom('gallery'),true);assert.equal(tour.active,'gallery');assert(tour.gallery.root.enabled);assert.equal(p.x,castleGallerySpawn.x);assert.equal(world.scene.fogMode,0);assert(lights[0].intensity<.746&&!sky.enabled);
  assert.equal(visitCastleRoom('cavern'),false,'no gallery-to-cavern route');
- p.set(310,0,15.3);assert(visitCastleRoom('outdoor'));assert.equal(p.x,castleUpstairsReturn.x);assert.equal(p.z,castleUpstairsReturn.z);
- p.set(4.4,0,-77.15);assert(visitCastleRoom('gallery'));p.set(325,0,-10.5);assert(visitCastleRoom('outdoor'));assert.equal(p.z,castleRearReturn.z);
+ p.set(310,0,15.3);world.player.rotation.y=Math.PI;assert.equal(currentCastlePortal(),null);world.player.rotation.y=0;assert.equal(currentCastlePortal(),"outdoor");assert(visitCastleRoom('outdoor'));assert.equal(p.x,castleUpstairsReturn.x);assert.equal(p.z,castleUpstairsReturn.z);
+ p.set(4.4,0,-77.15);assert(visitCastleRoom('gallery'));p.set(325,0,-10.5);world.player.rotation.y=-Math.PI/2;assert.equal(currentCastlePortal(),null);world.player.rotation.y=Math.PI/2;assert.equal(currentCastlePortal(),"outdoor");assert(visitCastleRoom('outdoor'));assert.equal(p.z,castleRearReturn.z);
  p.set(14,0,-69.4);const old=tour.buildCavern;tour.buildCavern=()=>{throw Error('fixture asset failure')};assert.equal(visitCastleRoom('cavern'),false);assert.equal(tour.active,null);tour.buildCavern=old;
  assert(visitCastleRoom('cavern'));assert(tour.cavern.root.enabled);assert.equal(p.x,dragonCavernSpawn.x);assert(lights[0].intensity<.3&&lights[1].intensity<.15);
  p.set(365,0,13.1);assert(visitCastleRoom('outdoor'));assert.equal(p.x,dragonWestReturn.x);assert.equal(p.z,dragonWestReturn.z);assert(!tour.gallery.root.enabled&&!tour.cavern.root.enabled);assert.equal(tour.active,null);assert.equal(world.scene.fogMode,2);assert.equal(lights[0].intensity,.746);assert.equal(lights[1].intensity,1.06);assert(sky.enabled);assert.equal(world.scene.clearColor.r,.67);assert.equal(c.radius,13);assert.equal(c.lowerRadiusLimit,7);assert.equal(state.coins,777);
  assert.deepEqual(made,{gallery:1,cavern:1});
 
  `);
-run(assert,castleTourAction,castleExteriorReturn,castleGallerySpawn,galleryStairReturn,dragonWestReturn,castleRearReturn,nearCastleGalleryRearExit,dragonCavernSpawn,castleGalleryCameraRadius,dragonCavernCameraRadius);
+run(assert,castleTourAction,castleExteriorReturn,castleGallerySpawn,galleryStairReturn,dragonWestReturn,castleRearReturn,nearCastleGalleryRearExit,dragonCavernSpawn,castleGalleryCameraRadius,dragonCavernCameraRadius,facingRoomExit);
 console.log('PASS castle tour gate guards, portals, safe room spawns, lazy reuse, failure recovery, camera restoration, map captions and unchanged wallet');

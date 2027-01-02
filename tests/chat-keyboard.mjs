@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';
+import {visibleChatRect} from '../online/chat-keyboard.js';
+const full={top:0,left:0,bottom:844,right:390,width:390,height:844};
+assert.deepEqual(visibleChatRect(full,{width:390,height:844,viewport:{width:390,height:480,offsetTop:0,offsetLeft:0}}),{top:0,left:0,bottom:364,width:390,height:480});
+assert.deepEqual(visibleChatRect(full,{width:390,height:844,viewport:{width:330,height:410,offsetTop:65,offsetLeft:18}}),{top:65,left:18,bottom:369,width:330,height:410});
+assert.deepEqual(visibleChatRect(full,{width:390,height:430}),{top:0,left:0,bottom:414,width:390,height:430});
+assert.deepEqual(visibleChatRect({...full,bottom:430,height:430},{width:390,height:430,viewport:{width:390,height:430}}),{top:0,left:0,bottom:0,width:390,height:430});
+assert.deepEqual(visibleChatRect(full,{width:390,height:844,viewport:{width:390,height:844},keyboard:{left:0,right:390,top:440,height:404}}),{top:0,left:0,bottom:404,width:390,height:440});
+assert.deepEqual(visibleChatRect({...full,top:-60,bottom:784},{width:390,height:844,viewport:{width:390,height:400,offsetTop:0}}),{top:60,left:0,bottom:384,width:390,height:400});
+console.log('PASS visual/layout viewport intersection, panned offsets, fullscreen keyboard geometry and resize fallback');

@@ -1,6 +1,6 @@
 // Social card data never grants ownership or privileges. Only catalogue art
 // and fixed shapes use markup. Names, chat and receipt fields are plain text.
-import {pinCatalog,pinById,pinArtwork} from '../models/pins/catalogue.js?v=outfit-knight-0049';
+import {pinCatalog,pinById,pinArtwork} from '../models/pins/catalogue.js?v=magic-authentic1';
 import {isRetiredPin} from '../models/pins/buyable-collection.js?v=pin-retirement1';
 const el=(tag,cls,text)=>{
  const n=document.createElement(tag);n.className=cls;

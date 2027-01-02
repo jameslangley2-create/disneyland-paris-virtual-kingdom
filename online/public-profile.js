@@ -1,8 +1,8 @@
 // The server sends only the public character sheet; this client additionally
 // strips every field not part of that allowlist, even if an RPC response changes.
-import {normalizeLanyard} from "../models/pins/lanyard-selection.js?v=1";
+import {normalizeLanyard} from "../models/pins/lanyard-selection.js?v=magic-authentic1";
 import {publicNickname} from "./multiplayer.js?v=character-master1";
-import {normalizePeerAppearance} from "./peer-avatar.js?v=lanyard-utility1";
+import {normalizePeerAppearance} from "./peer-avatar.js?v=peer-resident1";
 const idOK=value=>typeof value==="string"&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
 export function normalizePublicCharacter(input,expectedId){
  if(input?.status!=="ok"||!idOK(expectedId)||!idOK(input.id)||input.id.toLowerCase()!==expectedId.toLowerCase())return null;

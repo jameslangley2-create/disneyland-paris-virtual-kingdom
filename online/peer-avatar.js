@@ -1,6 +1,7 @@
+import {applyFireworksMagicPose} from "../models/magic/fireworks-magic.js?v=magic1";
 // Only cosmetic, allowlisted fields leave the authenticated profile.
 // No private identifiers, external assets, mesh URLs, or account data enter a rig.
-import {createExplorer} from "../avatar.js?v=lanyard-utility1";
+import {createExplorer} from "../avatar.js?v=magic-authentic1";
 import {clothing} from "../wardrobe.js?v=outfit-knight-0049";
 import {FACE_PRESET_IDS,normalizeFacePreset} from "../models/guest/face-presets.js?v=1";
 const options={
@@ -33,9 +34,44 @@ export function normalizePeerAppearance(a={}){
 // A nearby peer shares the same articulated mesh/wardrobe as the local guest.
 // Farther guests use the same authored model with the existing simpler detail
 // level. Never instantiate an exaggerated primitive/capsule proxy.
-export function createPeerAvatar(scene,appearance,onPick,{studio=null,highDetail=true,groundAt=()=>0,favoritePins=[]}={}){
+// Only world remotes have a fixed advertised outfit between packets. Hidden
+// wardrobe geometry is redundant there: retain the complete selected rig,
+// including all joints, and recreate it on an actual appearance change.
+// Character previews keep the editable wardrobe path unchanged.
+export function releaseInactivePeerWardrobe(parts,scene,before){
+ const meshes=parts.root.getChildMeshes();
+ const hidden=meshes.filter(m=>!m.isEnabled(false)&&!m.name.startsWith('collector-')&&m.getChildren().length===0);
+ const removed=new Set(hidden);
+ // The rig's pose code retains all pivots/bones; materials are shared with
+ // visible pieces and are disposed by the normal whole-peer ownership path.
+ if(parts.meshes){for(let i=parts.meshes.length-1;i>=0;i--)if(removed.has(parts.meshes[i]))parts.meshes.splice(i,1);}
+ for(const mesh of hidden)mesh.dispose(false,false);
+ // Only dispose resources *created by this peer* which cannot be used by
+ // a retained mesh. Keep every shared scene material/texture intact and
+ // leave the rig's skeletons available to the animator.
+ // Never collect internal skeletal/morph textures just because they are
+ // not exposed through a material sampler.
+ const used=new Set();
+ const add=m=>{if(!m||used.has(m))return;used.add(m);for(const sub of m.subMaterials||[])add(sub);};
+ for(const mesh of scene.meshes)add(mesh.material);
+ const retiredTextures=new Set();
+ for(const resource of [...scene.materials]){
+  if(!before.materials.has(resource)&&!used.has(resource)){
+   for(const texture of resource.getActiveTextures?.()||[])retiredTextures.add(texture);
+   resource.dispose(false,false);
+  }
+ }
+ const textureRefs=new Set();
+ for(const resource of [...scene.materials,...(scene.multiMaterials||[])])
+  for(const texture of resource.getActiveTextures?.()||[])textureRefs.add(texture);
+ for(const texture of [...scene.textures])
+  if(!before.textures.has(texture)&&!textureRefs.has(texture)&&
+   (retiredTextures.has(texture)||/^guest-skin-(plain|freckles)$/.test(texture.name)))texture.dispose();
+ return hidden.length;
+}
+export function createPeerAvatar(scene,appearance,onPick,{studio=null,highDetail=true,groundAt=()=>0,favoritePins=[],fixedAppearance=false}={}){
  const B=BABYLON,root=new B.TransformNode("online-guest-detailed",scene);
- root.metadata={remoteAvatar:true,highDetail};
+ root.metadata={remoteAvatar:true,highDetail,fixedAppearance};
  let look=normalizePeerAppearance(appearance),parts=null,owned=null,action=null,disposed=false,previous=null;
  const groups=["materials","textures","skeletons","lights"];
  function clear(){
@@ -47,6 +83,7 @@ export function createPeerAvatar(scene,appearance,onPick,{studio=null,highDetail
   const before=Object.fromEntries(groups.map(k=>[k,new Set(scene[k])]));
   try{
    parts=createExplorer(scene,root,look,!highDetail,studio,{lanyard:true,lanyardVisible:true,favoritePins});
+   if(fixedAppearance)releaseInactivePeerWardrobe(parts,scene,before);
    owned=Object.fromEntries(groups.map(k=>[k,scene[k].filter(r=>!before[k].has(r))]));
    if(onPick){action=new B.ActionManager(scene);action.registerAction(new B.ExecuteCodeAction(B.ActionManager.OnPickTrigger,onPick));for(const m of root.getChildMeshes()){m.isPickable=true;m.actionManager=action;}}
   }catch(e){
@@ -60,7 +97,7 @@ export function createPeerAvatar(scene,appearance,onPick,{studio=null,highDetail
   const normalized=normalizePeerAppearance(next);
   if(JSON.stringify(normalized)===JSON.stringify(look))return;
   const footwearChanged=look.shoes!==normalized.shoes;look=normalized;
-  if(!highDetail&&footwearChanged){clear();build();}else parts.apply(look);
+  if(fixedAppearance||!highDetail&&footwearChanged){clear();build();}else parts.apply(look);
  }
  function step(dt,moving,waving,seatHeight=null){
   if(disposed)return;
@@ -72,5 +109,5 @@ export function createPeerAvatar(scene,appearance,onPick,{studio=null,highDetail
  }
  function dispose(){if(disposed)return;disposed=true;clear();root.dispose(false,false);}
  function setFavoritePins(ids){favoritePins=Array.isArray(ids)?ids.slice(0,5):[];parts?.setLanyardPins?.(favoritePins);}
- return {root,applyLook,step,dispose,highDetail,setFavoritePins};
+ return {root,applyLook,step,magicPose:(elapsed,reduced)=>{if(!disposed&&parts)applyFireworksMagicPose(parts,elapsed,reduced);},dispose,highDetail,setFavoritePins};
 }

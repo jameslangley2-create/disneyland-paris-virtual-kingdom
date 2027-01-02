@@ -8,7 +8,10 @@ function created(scene,before){return Object.fromEntries(keys.map(k=>[k,(scene[k
 function remove(scene,owned,root){
  // Remove casters and references before deleting mesh buffers. Only meshes
  // owned by this room are touched; avatars and outdoor models are preserved.
- const gone=new Set(owned.meshes);
+ // A deferred bespoke mesh can finish after the synchronous ownership
+ // snapshot. Its parent is exclusive; remove shadow/light references too.
+ // Materials created by its shared asset cache remain deliberately unowned.
+ const gone=new Set([...owned.meshes,...(root?.getChildMeshes?.()||[])]);
  for(const l of scene.lights||[]){
   const generator=l.getShadowGenerator?.();
   for(const m of gone)generator?.removeShadowCaster?.(m,false);

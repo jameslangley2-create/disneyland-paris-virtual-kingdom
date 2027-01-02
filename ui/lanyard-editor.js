@@ -1,7 +1,7 @@
 // Mobile-first private editor. A slot click, followed by a pin click, is an
 // explicit selection; displaying a pin for trade never transfers ownership.
-import {pinById,pinArtwork} from '../models/pins/catalogue.js?v=outfit-knight-0049';
-import {LANYARD_LIMITS,eligibleLanyardPins,normalizeLanyard,selectLanyardSlot} from '../models/pins/lanyard-selection.js?v=1';
+import {pinById,pinArtwork} from '../models/pins/catalogue.js?v=magic-authentic1';
+import {LANYARD_LIMITS,eligibleLanyardPins,normalizeLanyard,selectLanyardSlot} from '../models/pins/lanyard-selection.js?v=magic-authentic1';
 const make=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text)n.textContent=text;return n;};
 const button=(cls,label,fn)=>{const n=make('button',cls,label);n.type='button';n.addEventListener('click',fn);return n;};
 const art=id=>{const n=make('span','vkln-art');const pin=pinById(id);if(pin)n.innerHTML=pinArtwork(pin,'small');return n;};

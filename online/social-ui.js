@@ -1,5 +1,6 @@
-import {createPinTrading} from "./pin-trading.js?v=parkchat1";
-import {guestCard,createMyCard} from "./community.js?v=2";
+import {createChatKeyboard} from "./chat-keyboard.js?v=chat-keyboard1";
+import {createPinTrading} from "./pin-trading.js?v=magic-authentic1";
+import {guestCard,createMyCard} from "./community.js?v=magic-authentic1";
 import {createSpeech} from "./speech.js?v=1";
 import {roomLabel} from "./friend-travel.js?v=1";
 // PostgreSQL validates free-text, room, rate limits, and block/report rules.
@@ -42,8 +43,9 @@ export function createSocialUI({host,tradeAction,getPins,getOwnedPins=getPins,se
   const previewMark=el("span","vk-inline-label","Park"),search=el("input","vk-social-inline-input"),submit=el("button","vk-social-inline-send","Send"),previewStatus=el("small","vk-social-preview-status","Connecting…");
   search.type="text";search.maxLength=CHAT_MAX_LENGTH;search.placeholder="Message the whole park";search.setAttribute("aria-label","Park chat message");search.autocomplete="off";search.autocapitalize="sentences";search.enterKeyHint="send";search.spellcheck=true;search.id="vk-social-inline-message";
   submit.type="submit";submit.disabled=true;submit.setAttribute("aria-label","Send park chat message");previewStatus.setAttribute("aria-live","polite");
+  const done=button("Done","vk-social-inline-done",()=>{search.blur();submit.blur();done.blur();keyboard.reset();if(!mode)onLeaveComposer();},"Hide keyboard and keep draft");done.hidden=true;
   const inlineFeedback=el("div","vk-social-inline-feedback");inlineFeedback.setAttribute("role","status");inlineFeedback.setAttribute("aria-live","polite");inlineFeedback.id="vk-social-inline-feedback";search.setAttribute("aria-describedby",inlineFeedback.id);
-  preview.append(previewMark,search,previewStatus,submit,inlineFeedback);
+  preview.append(previewMark,search,previewStatus,submit,done,inlineFeedback);
   const social=button("", "vk-social-launch",()=>mode?close():openChat(),"Social");
   const chatBadge=el("span","vk-social-badge"),friendBadge=el("span","vk-social-badge");
   chatBadge.hidden=friendBadge.hidden=true;
@@ -136,9 +138,7 @@ export function createSocialUI({host,tradeAction,getPins,getOwnedPins=getPins,se
     previewStatus.textContent=chatConnection.state!=="online"?chatConnection.state==="connecting"?"Connecting…":chatConnection.state==="reconnecting"?"Reconnecting…":"Chat offline":unread?unread+" new":"Park chat";
     preview.title="Send filtered park chat";
   }
-  const viewport=globalThis.window?.visualViewport;
-  function updateKeyboardInset(){const focused=document.activeElement===search;const inset=focused&&viewport?Math.max(0,Math.round(window.innerHeight-viewport.height-viewport.offsetTop)):0;wrapper.style.setProperty("--vk-chat-keyboard-inset",inset+"px");}
-  viewport?.addEventListener("resize",updateKeyboardInset);viewport?.addEventListener("scroll",updateKeyboardInset);
+  const keyboard=createChatKeyboard({wrapper,composer:preview,input:search,send:submit,done,onDismiss:()=>{if(!mode)onLeaveComposer();}});
   let noticeTimer;
   function chatNotice(message){
     clearTimeout(noticeTimer);inlineFeedback.textContent=message;
@@ -148,8 +148,8 @@ export function createSocialUI({host,tradeAction,getPins,getOwnedPins=getPins,se
   }
   function refreshChatInputs(){submit.disabled=!enabled||chatConnection.state!=="online"||!chatConnection.zone||!chatText(search.value)||pending.has("chat");}
   search.addEventListener("input",()=>{chatNotice("");refreshChatInputs();});
-  search.addEventListener("focus",()=>{onTyping(true);updateKeyboardInset();if(chatConnection.state!=="online")chatNotice("Chat is disconnected or connecting. You may type a draft, then send when connected.");});
-  search.addEventListener("blur",()=>{onTyping(false);updateKeyboardInset();});
+  search.addEventListener("focus",()=>{onTyping(true);keyboard.schedule();if(chatConnection.state!=="online")chatNotice("Chat is disconnected or connecting. You may type a draft, then send when connected.");});
+  search.addEventListener("blur",()=>{onTyping(false);keyboard.schedule();});
   search.addEventListener("keydown",e=>{if(e.key==="Escape"){e.preventDefault();e.stopPropagation();search.blur();if(!mode)onLeaveComposer();}else if(e.key==="Enter"&&e.isComposing){e.preventDefault();e.stopPropagation();}});
   preview.addEventListener("submit",async event=>{
     event.preventDefault();if(event.isComposing)return;
@@ -417,7 +417,7 @@ export function createSocialUI({host,tradeAction,getPins,getOwnedPins=getPins,se
     renderTradingChat();
     if(next==="card")myCard.show();
     if(next==="chat"){unread=0;refreshBadges();renderChat(true);}else if(next==="friends")renderFriends(true);
-    panel.focus({preventScroll:true});return true;
+    panel.focus({preventScroll:true});keyboard.schedule();return true;
   }
   function openChat(){return open("chat");}
   function openFriends(){clearPeerFavorites();clearPlaces();selectedPeer=null;activeTab="online";return open("friends");}
@@ -428,7 +428,7 @@ export function createSocialUI({host,tradeAction,getPins,getOwnedPins=getPins,se
     search.placeholder="Message the whole park";
     clearPeerFavorites();clearPlaces();myCard.reset();wrapper.classList.remove("vk-show-card");mode=null;trading.draw();delete wrapper.dataset.mode;panel.hidden=true;wrapper.classList.remove("is-open");social.setAttribute("aria-expanded","false");onClose();
     if(lastFocus?.isConnected&&(wrapper.contains(lastFocus)||rail.contains(lastFocus)))lastFocus.focus({preventScroll:true});
-    lastFocus=null;
+    lastFocus=null;keyboard.schedule();
   }
   function setRooftopHost(next=null){
     if(rooftopHost===next)return;
@@ -437,7 +437,7 @@ export function createSocialUI({host,tradeAction,getPins,getOwnedPins=getPins,se
     rooftopHost=next;
     wrapper.classList.toggle("vk-social-rooftop",!!next);
     if(next){wrapper.inert=false;rail.classList.remove("vk-social-dock");wrapper.prepend(rail);next.append(wrapper);context.children[1].textContent="Park chat";}
-    else{wrapper.inert=priorRooftopInert;if(dock){rail.classList.add("vk-social-dock");dock.append(rail);}host.append(wrapper);context.children[1].textContent="Park chat";}
+    else{wrapper.inert=priorRooftopInert;if(dock){rail.classList.add("vk-social-dock");dock.append(rail);}host.append(wrapper);context.children[1].textContent="Park chat";}keyboard.schedule();
   }
   function setConnection(status={}){
     const next={state:typeof status.state==="string"?status.state:"offline",zone:typeof status.zone==="string"?status.zone:null};
@@ -464,7 +464,7 @@ export function createSocialUI({host,tradeAction,getPins,getOwnedPins=getPins,se
   function setEnabled(value){
     const next=!!value;if(next===enabled)return;
     if(!next){friendRows.clear();friendList.replaceChildren();previousOnline.clear();notified.clear();speech.clear();clearPlaces();revision++;close();trading.reset();self=null;peers=[];directory=[];messages=[];friends=[];latest.clear();started=false;recovering=false;resumeZone=null;unread=0;reports.clear();pending.clear();chatSignature=friendsSignature="";refreshBadges();search.value="";search.blur();chatRevision++;chatConnection={state:"connecting",zone:null};chatNotice("");addInput.value="";codeDisplay.value="";codeArea.open=false;selectedPeer=null;activeTab="online";refreshChatInputs();addButton.disabled=true;say("");}
-    enabled=next;wrapper.hidden=!enabled;rail.hidden=!enabled;if(dock)dock.classList.toggle("vk-social-enabled",enabled);refreshChatInputs();
+    enabled=next;wrapper.hidden=!enabled;rail.hidden=!enabled;if(dock)dock.classList.toggle("vk-social-enabled",enabled);refreshChatInputs();if(!enabled)keyboard.reset();else keyboard.schedule();
   }
   function setData(update={}){
     if(Object.hasOwn(update,"self")){
@@ -500,7 +500,7 @@ export function createSocialUI({host,tradeAction,getPins,getOwnedPins=getPins,se
     if(!mode)return;
     if(e.key==="Escape"){e.preventDefault();e.stopPropagation();close();return;}
     if(e.key==="Tab"){
-      const controls=[...panel.querySelectorAll("button:not(:disabled),input:not(:disabled),select:not(:disabled),summary"),...(mode==="chat"?[search,submit].filter(n=>!n.disabled):[])].filter(n=>n.getClientRects().length);
+      const controls=[...panel.querySelectorAll("button:not(:disabled),input:not(:disabled),select:not(:disabled),summary"),...(mode==="chat"?[search,submit,done].filter(n=>!n.disabled&&!n.hidden):[])].filter(n=>n.getClientRects().length);
       if(!controls.length)return;
       const first=controls[0],last=controls.at(-1);
       if(e.shiftKey&&(document.activeElement===first||document.activeElement===panel)){e.preventDefault();last.focus();}
@@ -511,5 +511,5 @@ export function createSocialUI({host,tradeAction,getPins,getOwnedPins=getPins,se
   for(const type of ["pointerdown","pointerup","click","touchstart","touchmove","wheel"]){
     wrapper.addEventListener(type,e=>e.stopPropagation(),{passive:true});rail.addEventListener(type,e=>e.stopPropagation(),{passive:true});
   }
-  return {setEnabled,setConnection,setData,projectSpeech:speech.project,refreshInventory:()=>trading.draw(),setRooftopHost,isTyping:()=>enabled&&document.activeElement===search,openFriends,openChat,showPeer,focusPeerMenu:()=>{if(mode==="friends")(friendList.querySelector(".vk-social-character-button:not(:disabled)")||panel).focus({preventScroll:true});},close,isOpen:()=>mode!==null,destroy(){close();setEnabled(false);viewport?.removeEventListener("resize",updateKeyboardInset);viewport?.removeEventListener("scroll",updateKeyboardInset);rail.remove();wrapper.remove();}};
+  return {setEnabled,setConnection,setData,projectSpeech:speech.project,refreshInventory:()=>trading.draw(),setRooftopHost,isTyping:()=>enabled&&(document.activeElement===search||keyboard.isEditing()),isMobileComposerFocused:()=>enabled&&keyboard.isMobileFocused(),openFriends,openChat,showPeer,focusPeerMenu:()=>{if(mode==="friends")(friendList.querySelector(".vk-social-character-button:not(:disabled)")||panel).focus({preventScroll:true});},close,isOpen:()=>mode!==null,destroy(){close();setEnabled(false);keyboard.dispose();rail.remove();wrapper.remove();}};
 }
