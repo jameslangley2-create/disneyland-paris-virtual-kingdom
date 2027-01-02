@@ -1,5 +1,6 @@
 import {buildLandmarks,prepareLandmarks} from "./models/resort-landmarks/landmarks.js?v=arrival-hotel-0051";
-import {disneyVillageOpen} from "./models/disney-village/closure.js?v=arrival-hotel-0051";
+import {closedTeaserLandmarks,closedTeaserCafe} from './models/disney-village/teaser-layout.js?v=1';
+import {disneyVillageOpen} from "./models/disney-village/closure.js?v=teasers1";
 import {villageRock,villageGate} from "./models/disney-village/layout.js?v=1";
 // The restored pre-road skyline is decorative only, so preload its original combined authored asset.
 // Never load Village road/buildings here; those remain controlled by disneyVillageOpen.
@@ -60,10 +61,11 @@ export function resortBackdrop(scene,villageOpen=false,villageClosed=false){
     for(let i=0;i<27;i++){
       const z=44+4.65*i;
       if(villageOpen&&s===1&&z>=70)continue; // keep the walkable village free of old horizon trees/hills
-      oval(mist,s*(86+6*Math.cos(i)),0,z,44,18+11*Math.cos(i*1.7),29);
+      const nearTeaser=villageClosed&&z>85&&z<148;
+      oval(mist,s*((nearTeaser?105:86)+6*Math.cos(i)),0,z,44,18+11*Math.cos(i*1.7),29);
       // Keep a sightline through the exterior tree belt to the closed café.
       // The actual Esplanade wall, gardens and collision footprint are unchanged.
-      if(s===1&&(Math.abs(z-104)<12||(villageClosed&&Math.abs(z-villageGate.z)<villageGate.halfD+7.6)))continue;
+      if((villageClosed&&z>87&&z<148)||(s===1&&!villageClosed&&Math.abs(z-104)<12))continue;
       const h=6+2*Math.sin(i*4.3+s);
       oval(i%3?pine:lime,s*(47+Math.sin(i)*2),1.5,z,10,h,10);
       tower(i%2?pine:lime,s*52,5,z,h*1.85,4.5,.08,9);
@@ -104,6 +106,11 @@ export function resortBackdrop(scene,villageOpen=false,villageClosed=false){
   for(const y of [18.35,24.45])tower(blue,wx,y,wz,.49,8.52,8.52,32);
   tower(rose,wx,25.4,wz,1.65,8.75,.15,32);
   tower(gold,wx,26.65,wz,1.25,.19,.14);
+  const dawFallback=flush("fallback-daw"),dawSigns=fallbackSigns.slice();
+  function relocate(parts,oldX,oldZ,p){
+    const c=Math.cos(p.yaw),s=Math.sin(p.yaw);
+    for(const mesh of parts){const x=mesh.position.x-oldX,z=mesh.position.z-oldZ;mesh.position.x=p.x+c*x+s*z;mesh.position.z=p.z-s*x+c*z;mesh.rotation.y+=p.yaw;}
+  }
   // Show the exact original scenic Village composition behind the retained closure.
   // This is not the separately playable Village street and has no access.
   if(!villageOpen){
@@ -120,7 +127,12 @@ export function resortBackdrop(scene,villageOpen=false,villageClosed=false){
   block(rose,34,10.05,160,20,3,1.5);
   marquee("disney-village","DISNEY VILLAGE",34,10.06,159.2,19.5,2.53,0);
   }
-  const fallback=flush("fallback-landmark");
+  const villageFallback=flush("fallback-village");
+  if(villageClosed){
+    relocate([...dawFallback,...dawSigns],-34,160,closedTeaserLandmarks.daw);
+    relocate([...villageFallback,...fallbackSigns.slice(dawSigns.length)],34,166,closedTeaserLandmarks.village);
+  }
+  const fallback=[...dawFallback,...villageFallback];
   const bx=46,bz=184;
   const globe=add(M.CreateSphere("aerostat",{diameter:12,segments:24},scene),ivory,bx,23,bz);
   globe.scaling.y=1.06;
@@ -140,8 +152,8 @@ export function resortBackdrop(scene,villageOpen=false,villageClosed=false){
   line(ink,[bx,14,bz],[bx,0,bz],.075);
   flush("balloon");
   // Closed future restaurant on the eastern resort skyline; no shop/portal.
-  import("./models/rock-cafe/cafe.js?v=village0066").then(({buildRockCafe,scenicPlacement})=>{if(!scene.isDisposed)buildRockCafe(scene,null,villageOpen?villageRock:scenicPlacement);}).catch(error=>console.warn("Scenic café unavailable",error));
-  buildLandmarks(scene,undefined,{includeVillage:!villageOpen}).then(root=>{
+  import("./models/rock-cafe/cafe.js?v=village0066").then(({buildRockCafe,scenicPlacement})=>{if(!scene.isDisposed)buildRockCafe(scene,null,villageOpen?villageRock:villageClosed?closedTeaserCafe:scenicPlacement);}).catch(error=>console.warn("Scenic café unavailable",error));
+  buildLandmarks(scene,villageClosed?closedTeaserLandmarks:undefined,{includeVillage:!villageOpen}).then(root=>{
     if(!root||scene.isDisposed)return;
     for(const mesh of fallback)mesh.dispose(false,false);
     for(const sign of fallbackSigns)sign.dispose(false,true);

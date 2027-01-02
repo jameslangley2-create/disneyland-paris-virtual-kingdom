@@ -54,7 +54,7 @@ try{
     assert((await page.locator("#line").innerText()).includes("Esplanade"));
     await page.locator("#goodbye").click();
     await page.waitForFunction(()=>scene.activeCamera.name==="third-person-camera");
-    await page.evaluate(()=>{player.position.set(20,0,113);scene.activeCamera.alpha=Math.PI;});
+    await page.evaluate(()=>{player.position.set(0,0,136);scene.activeCamera.alpha=-Math.PI/2;});
     await page.locator("#read-news").click();
     await page.locator("#board-close").click();
     await page.waitForFunction(()=>scene.activeCamera.name==="third-person-camera");

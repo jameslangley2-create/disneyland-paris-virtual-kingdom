@@ -2,11 +2,11 @@ import assert from 'node:assert/strict';
 import {atBoundary} from '../perimeter.js';
 import {parkBoundaryBlocks} from '../models/main-street/park-boundary.js';
 import {villageBuildings,villageGate,villageStreet,villageBlocks,villagePlanters,villageBenches,villageLamps,villageCameraRadius} from '../models/disney-village/layout.js';
-import {gardenFootprints,gardenFixtures,hubBenches,promenadeBenches,promenadeBoxes,promenadeCircles,boxBlocks,circleBlocks} from '../park-collision.js';
+import {gardenFootprints,gardenFixtures,hubBenches,promenadeBenches,promenadeBoxes,promenadeCircles,boxBlocks,circleBlocks,parkNewsBoardBlocks} from '../park-collision.js';
 const blocked=(x,z)=>atBoundary(x,z,true)||parkBoundaryBlocks(x,z)||villageBlocks(x,z)||
  [...gardenFootprints,...hubBenches,...promenadeBenches,...promenadeBoxes].some(b=>boxBlocks(b,x,z))||
  [...gardenFixtures,...promenadeCircles].some(b=>circleBlocks(b,x,z))||
- (Math.abs(x-27)<.73&&Math.abs(z-113)<5.58);
+ parkNewsBoardBlocks(x,z);
 for(let x=0;x<=123.5;x+=.25)assert(!blocked(x,122),'continuous village route '+x);
 assert(atBoundary(41,122,false),'fallback gate remains closed');
 for(const b of villageBuildings){assert(villageBlocks(b.x,b.z),b.name+' closed');assert(!blocked(b.x,121),b.name+' visible approach');}

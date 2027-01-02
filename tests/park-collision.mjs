@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {hubBenches,promenadeBenches,gardenFootprints,gardenFixtures,promenadeBoxes,promenadeCircles,boxBlocks,circleBlocks,nearestSeat,seatPosition,standPosition,localPoint,worldPoint} from '../park-collision.js';
+import {hubBenches,promenadeBenches,gardenFootprints,gardenFixtures,promenadeBoxes,promenadeCircles,boxBlocks,circleBlocks,parkNewsBoardBlocks,nearestSeat,seatPosition,standPosition,localPoint,worldPoint} from '../park-collision.js';
 import {townSquareBlocks,bandstand,bandstandSteps,flagGarden,cityHall,hallPorch,hallApproach,townLamps} from '../models/town-square/layout.js';
 import {atBoundary} from '../perimeter.js';
 import {amongFlowers} from '../models/esplanade/court.js';
@@ -7,7 +7,7 @@ import {pond,floral,sideBeds,parterres,hotel,admissionPosts,admissionLanes,gateL
 const benches=[...hubBenches,...promenadeBenches];
 const blocked=(x,z)=>atBoundary(x,z)||townSquareBlocks(x,z)||amongFlowers(x,z)||fantasiaBlocks(x,z)||Math.hypot(x,z-112)<7+.35||
   boxBlocks({x:27,z:91,halfW:1.94,halfD:3.28},x,z)||
-  (Math.abs(x-27)<.73&&Math.abs(z-113)<5.58)||
+  parkNewsBoardBlocks(x,z)||
   (x>-32.9&&x<-21.05&&Math.abs(z-113)<8.45)||
   (x>=-21.05&&x<-20.75&&Math.abs(z-113)<2.05)||
   (x>=-21.05&&x<-19.8&&z>108.6&&z<111.8)||

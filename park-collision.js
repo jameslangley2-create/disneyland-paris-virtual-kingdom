@@ -1,6 +1,12 @@
 // Reusable ground-plane footprints and bench transforms. The visual builders
 // and navigation use the same positions; no invisible coarse world boxes.
 export const playerRadius=.34;
+// One shared rear gazette footprint, reader reach and normal camera guard.
+// The old side board is deliberately absent; this fits the former giant sign.
+export const parkNewsBoard=Object.freeze({x:0,z:142.25,yaw:Math.PI,scale:1.12,halfW:6.75,halfD:.81,faceOffset:.47,interactionRadius:9.5,top:10.88});
+export function parkNewsBoardBlocks(x,z,pad=.34){return boxBlocks(parkNewsBoard,x,z,pad);}
+export function parkNewsBoardInRange(p){return !!p&&p.z<=parkNewsBoard.z+.1&&Math.hypot(p.x-parkNewsBoard.x,p.z-parkNewsBoard.z)<parkNewsBoard.interactionRadius;}
+export function parkNewsBoardCameraRadius(x,z,alpha,beta,desired,targetY=1.5){if(z+desired<parkNewsBoard.z-1.5||Math.abs(x)>desired+parkNewsBoard.halfW)return desired;for(let r=.65;r<=desired;r+=.18){const wx=x+r*Math.cos(alpha)*Math.sin(beta),wz=z+r*Math.sin(alpha)*Math.sin(beta),wy=targetY+r*Math.cos(beta);if(wy<parkNewsBoard.top+.25&&parkNewsBoardBlocks(wx,wz,.20))return Math.max(.65,r-.40);}return desired;}
 export const hubBenches=[];
 export const promenadeBenches=[];
 export const gardenBoxes=[];
@@ -13,7 +19,7 @@ for(const side of [-1,1]){
   for(const z of [57,68,78])gardenBoxes.push({x:side*27,z,w:5.4,d:4.3,tree:true});
   for(const z of [96,128])gardenBoxes.push({x:side*33.9,z,w:4.6,d:4.6,tree:true});
   for(const z of [64,83,111,136])gardenBoxes.push({x:side*37.6,z,w:3.1,d:7.1});
-  for(const x of [9,20,30])gardenBoxes.push({x:side*x,z:139,w:7.5,d:2.8});
+  for(const x of [9,20,30]){if(side===1&&x===30){gardenBoxes.push({x:32.7,z:140.2,w:2.0,d:1.9},{x:35.1,z:140.2,w:1.9,d:1.9});}else gardenBoxes.push({x:side*x,z:139,w:7.5,d:2.8});}
   gardenBoxes.push({x:side*21,z:132,w:5,d:2.5});
   if(side<0)gardenBoxes.push({x:-21,z:91,w:5,d:2.5});
 }

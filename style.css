@@ -545,3 +545,14 @@
 .shop-greeting[data-side=left]::after{left:auto;right:-8px;transform:rotate(-45deg)}
 .shop-greeting[data-side=right]::after{left:-8px;transform:rotate(135deg)}
 @media(max-width:380px){.shop-greeting{max-width:calc(50vw - 44px);padding:7px 9px;font-size:13px}}
+
+/* Private Magical Shuttle arrival: cinematic only, no gameplay HUD clutter. */
+#game-shell.shuttle-arriving > :is(.topbar,.toolbar,.touch-controls,.mini-map-toggle,.mini-map-open,#screen-tools,.vk-social-compose,.vk-social-panel,.toast,.hotel-lobby-action,.bench-action,.enter-park,.guest-services,.read-news,.visit-shop,.park-guide-action){opacity:0!important;visibility:hidden!important;pointer-events:none!important}
+#game-shell.shuttle-arriving > [inert]:not(#splash-screen):not(#loading):not(#character-creator){visibility:hidden!important;pointer-events:none!important}
+.shuttle-arrival-overlay{position:absolute;inset:0;z-index:13;pointer-events:none;--shuttle-caption:1;color:#fff3da;font-family:inherit}
+.shuttle-arrival-overlay .shuttle-arrival-caption{position:absolute;left:clamp(18px,4vw,64px);bottom:calc(30px + env(safe-area-inset-bottom));opacity:var(--shuttle-caption);text-shadow:0 2px 12px #091527,0 1px 3px #091527;display:grid;gap:6px}
+.shuttle-arrival-caption small{font-size:11px;letter-spacing:.22em;font-weight:700;color:#f7d787}
+.shuttle-arrival-caption strong{font-size:clamp(18px,3vw,32px);font-family:Georgia,serif;font-weight:600}
+.shuttle-arrival-skip{position:absolute;top:calc(16px + env(safe-area-inset-top));right:calc(15px + env(safe-area-inset-right));pointer-events:auto;min-height:42px;padding:10px 15px;border:1px solid #e8c77b90;border-radius:25px;background:rgba(14,25,44,.80);color:#fff2d8;font-family:inherit;font-size:13px;font-weight:600;cursor:pointer;box-shadow:0 3px 10px #0003}
+.shuttle-arrival-skip:focus-visible{outline:2px solid #f9d88b;outline-offset:3px}.shuttle-arrival-skip span{font-size:18px;color:#e8c77b;margin-left:4px}
+@media(prefers-reduced-motion:no-preference){#game-shell:not(.shuttle-arriving)>.toolbar,#game-shell:not(.shuttle-arriving)>.touch-controls,#game-shell:not(.shuttle-arriving)>.topbar{transition:opacity .34s ease}}

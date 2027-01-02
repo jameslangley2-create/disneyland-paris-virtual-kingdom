@@ -74,12 +74,10 @@ export function finishCourt(scene,mesh,compact){
     shade(side*18,126,1.13,1.13,.54);
     for(const z of [92,108,132])shade(side*34,z,1.13,1.13,.51);
     shade(-20.45,113+side*4.98,.86,.79,.54);
-    shade(27,113+side*4.8,1.08,1.03,.59);
   }
   shade(-27,113,8.05,11.93,.66);
   shade(-22.1,113,2.18,9.41,.25);
   shade(27,91,8.49,9.45,.47);
-  shade(26.45,112.2,2,7.55,.21);
   map.update(false);
   const xyz=mesh.getVerticesData(B.VertexBuffer.PositionKind),uv=[];
   for(let i=0;i<xyz.length;i+=3)uv.push(.5+xyz[i]/72,.5+xyz[i+2]/52);

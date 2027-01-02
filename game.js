@@ -4,10 +4,11 @@ import {renderMagicSection,updateMagicCooldown} from "./ui/lanyard-magic.js?v=ma
 import {createApproachStream,createArrivalStream,approachProfile} from "./models/graphics/approach-stream.js?v=vista60";
 import {createShopGreeting} from "./ui/shop-greeting.js?v=1";
 import {fullscreenOnEntry} from "./ui/portal/fullscreen.js?v=compact1";
-import {disneyVillageOpen,buildVillageClosure} from "./models/disney-village/closure.js?v=arrival-hotel-0051";
+import {disneyVillageOpen,buildVillageClosure,buildAdventureWorldClosure} from "./models/disney-village/closure.js?v=teasers1";
+import {buildMagicalShuttle,buildShuttleArrivalStation,createShuttleArrival,shuttleBlocks,shuttleStationBlocks,shuttleRouteClear,shuttleCameraRadius} from "./models/esplanade/magical-shuttle.js?v=shuttle003-sweep1";
 import {entryStage,showEntryLoading,hideEntryLoading} from "./ui/portal/entry-loading.js?v=entry-click1";
 import {consumeEntrySession} from "./ui/portal/entry-session.js?v=entry-click1";
-import {beginVirtualTexture,compactPosterURL,isLowMemoryScene} from "./models/graphics/low-memory-textures.js?v=1";
+import {beginVirtualTexture,isLowMemoryScene} from "./models/graphics/low-memory-textures.js?v=1";
 import {buildSmallWorldDistrict} from "./models/small-world/builder.js?v=garden-rail-combined1";
 import {createSmallWorldRide,SMALL_WORLD_DURATION} from "./models/small-world/ride.js?v=sw7hero";
 import {nearSmallWorldBoarding} from "./models/small-world/layout.js?v=station-immersion1";
@@ -70,13 +71,13 @@ import {castleFutureApproaches,castleFutureApproachContains,castleFutureApproach
 import {buildCastlePlaza} from "./models/castle/plaza.js?v=castle-north1";
 import {castleApproachBlocks,castlePlazaBeds,castlePlazaBenches,castleBridge} from "./models/castle/plaza-layout.js?v=castle-garden-rail-0055";
 import {buildLandscapeGround,buildLandscapeBelts,landscapeCameraRadius} from "./models/park-landscape/landscape.js?v=castle-north1";
-import {buildPerimeter,atBoundary} from "./perimeter.js?v=arrival-hotel-0051";
+import {buildPerimeter,atBoundary} from "./perimeter.js?v=teasers1";
 import {villageStreet,villageBuildings,villageBenches,villageBlocks,villageCameraRadius} from "./models/disney-village/layout.js?v=2";
-import { resortBackdrop } from "./resort.js?v=village0066";
+import { resortBackdrop } from "./resort.js?v=teasers1";
 import { lanterns } from "./daylight.js?v=2";
 import { daylightSky } from "./park-sky.js?v=1";
-import { buildGardens } from "./gardens.js?v=park04";
-import {hubBenches,promenadeBenches,gardenFootprints,gardenFixtures,promenadeBoxes,promenadeCircles,promenadeLampLayout,boxBlocks,circleBlocks,nearestSeat,seatPosition,standPosition,worldPoint} from "./park-collision.js?v=station-immersion2";
+import { buildGardens } from "./gardens.js?v=newsrear1";
+import {hubBenches,promenadeBenches,gardenFootprints,gardenFixtures,promenadeBoxes,promenadeCircles,promenadeLampLayout,boxBlocks,circleBlocks,nearestSeat,seatPosition,standPosition,worldPoint,parkNewsBoard,parkNewsBoardBlocks,parkNewsBoardInRange,parkNewsBoardCameraRadius} from "./park-collision.js?v=newsrear1";
 import {buildFantasiaGardens} from "./models/fantasia-gardens/gardens.js?v=staged2";
 import {pond,floral,hotelApron,gardenApproachPaths,sideGalleryPaths,sideBeds,parterres,streamGardens,viewGazebos,hotel,admissionPosts,admissionLanes,gateLeafBlocks,station,stationBlocks,stationPlaza,stationPlazaEdge,stationPlazaPlanters,stationPlazaBlocks,gardenBlocks,admissionBlocks,atAdmission,gardenCameraRadius} from "./models/fantasia-gardens/layout.js?v=arrival2";
 import {buildAdmission} from "./models/admission/admission.js?v=arrival2";
@@ -106,11 +107,11 @@ import {townSquare,bandstand,flagGarden,cityHall,hallApproach,townSquareBlocks} 
 import {buildHotel,prepareHotel} from "./models/fantasia-hotel/hotel.js?v=arrival-hotel-0051";
 import {buildHotelLobby,buildLobbyEntrance} from "./models/hotel-lobby/lobby.js?v=staged2";
 import {room as lobbyRoom,roomSpawn,lobbyReturn,lobbyEntry,lobbyBlocks,lobbyEntryBlocks,nearLobbyEntry,nearLobbyExit,indoorCameraRadius,drawLobbyMap} from "./models/hotel-lobby/layout.js?v=map2";
-import { finishEsplanade } from "./esplanade-materials.js?v=iosfront1";
+import { finishEsplanade } from "./esplanade-materials.js?v=newsrear1";
 import {getLanyardVisible,setLanyardVisible} from "./models/guest/rigged/actor.js?v=1";
 import {createExplorer,prepareClassic} from "./avatar.js?v=welcome0067";
-import {parkNews,recentParkNews,phoebeReleaseDialogue} from "./models/esplanade/park-news.js?v=build0070";
-import {pavilionClock,newsPoster,standards} from "./models/esplanade/details.js?v=build0070";
+import {parkNews,recentParkNews,phoebeReleaseDialogue} from "./models/esplanade/park-news.js?v=build0071";
+import {pavilionClock,newsPoster,standards} from "./models/esplanade/details.js?v=build0071";
 import {amongFlowers} from "./models/esplanade/court.js";
 import {buildAdvertisingBoards,advertisingBlocks,advertisingCameraRadius} from "./models/esplanade/advertising.js?v=roof-portals1";
 import {buildFountain,fountainRadius} from "./models/esplanade/fontaine.js?v=arrival-hotel-0051";
@@ -318,6 +319,7 @@ const originalDetails={};
 const newAccountAvatar={...state.avatar};
 let parkQuestPanel=null;
 let accountSuspended=false,account=null,onlineMode=false,onlineProfile=null,onlineUserId=null,worldEntered=false,multiplayer=null,socialUI=null,characterProfile=null,publicCharacterProfile=null;
+let shuttleArrival=null,shuttleCoach=null,shuttlePlayed=false;
 let hiddenMickey=null,railroadJourney=null,railroadUI=null;
 let activePanelType=null,accountStatus="guest",candidateUserId=null,profileLoading=false,profileLoadPromise=null;
 const accountQueue=createOperationQueue(),pendingClaims=new Set(),claimRetry=new Map();
@@ -471,12 +473,23 @@ function openCreator(mode="both",slot){if(caseysChallengeActive())return;
 }
 function enterWorld(){
   if(!canEnterPark(onlineMode,{account,profile:onlineProfile,candidateUserId,suspended:accountSuspended,studio:studioRequested,localPreview:localGuestPreview}))return;
-  worldEntered=true;startOnlineWorld();
+  const firstEntry=!worldEntered;worldEntered=true;startOnlineWorld();
   setTurn(false);creator.classList.add("hidden");disposeAvatarPreview();
   el("touch-controls").classList.remove("hidden");
   canvas.focus({preventScroll:true});
   updateEntranceMusic(.05);
+  if(firstEntry)beginMagicalShuttleArrival();
 }
+function beginMagicalShuttleArrival(){
+  if(shuttlePlayed||studioRequested||!world.hasGardens||!world.scene.getMeshByName("arrival-hub"))return;
+  shuttlePlayed=true;try{if(sessionStorage.getItem("vk-shuttle-arrival-v3")==="1")return;sessionStorage.setItem("vk-shuttle-arrival-v3","1");}catch{}
+  if(prefs.motion||window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches||graphicsContextLost||graphicsRecovered||engine.getCaps().maxTextureSize<1024||!shuttleRouteClear(blocksWalking))return;
+  const compact=safeGraphics()||!!window.matchMedia?.("(pointer: coarse)")?.matches||engine.getCaps().maxTextureSize<2048;const station=world.scene.getTransformNodeByName("magical-shuttle-arrival-station");if(!station)return;
+  try{shuttleCoach=buildMagicalShuttle(BABYLON,world.scene,{compact,station});releaseAllControls();heading=null;verticalVelocity=0;multiplayer?.update({visible:false});
+    shuttleArrival=createShuttleArrival(BABYLON,world,shuttleCoach,{canvas,shell:el("game-shell"),compact,onFinish:(reason,boom)=>{releaseAllControls();heading=null;verticalVelocity=0;if(reason==='complete'&&boom.radius<boom.desired-.04)landscapeBoom={desired:boom.desired,last:boom.radius,lower:boom.lower,upper:boom.upper};canvas.focus({preventScroll:true});}});
+  }catch(error){shuttleArrival?.finish("fallback");shuttleArrival=null;shuttleCoach?.dispose();shuttleCoach=null;world.player.position.set(0,0,123);world.player.rotation.y=Math.PI;world.scene.activeCamera=world.camera;el("game-shell").classList.remove("shuttle-arriving");console.warn("Magical Shuttle arrival skipped",error);}
+}
+function disposeMagicalShuttle(reason="leave"){shuttleArrival?.finish(reason);shuttleArrival=null;shuttleCoach?.dispose();shuttleCoach=null;}
 let previewMotion=null;
 function setTurn(on){
   turning=on;
@@ -763,7 +776,7 @@ async function makeScene() {
   try{
   {
   // Arrival Hub — a broad, welcoming courtyard and the start of the arrival sequence.
-  const hubIron=mat(scene,"hub-iron","#263d42"),hubBorder=mat(scene,"hub-border","#e9bb85"),hubBlue=mat(scene,"hub-blue","#294c9c");
+  const hubIron=mat(scene,"hub-iron","#263d42"),hubBorder=mat(scene,"hub-border","#e9bb85");
   const hubOuter=BABYLON.MeshBuilder.CreateGround("arrival-hub-outer-court",{width:88,height:66},scene);hubOuter.position.set(0,.018,112);hubOuter.material=grass;
   const arrivalHubSurface=BABYLON.MeshBuilder.CreateGround("arrival-hub",{width:78,height:58},scene);arrivalHubSurface.position.set(0,.035,112);arrivalHubSurface.material=paving;
   const hubInset=BABYLON.MeshBuilder.CreateGround("arrival-hub-inner-stone",{width:72,height:52},scene);hubInset.position.set(0,.045,112);hubInset.material=paving;
@@ -970,8 +983,8 @@ async function makeScene() {
     if(interaction?.kind==="host")employee.head.rotation.y=-.04;
     else if(atServiceHatch(p))employee.head.rotation.y=BABYLON.Scalar.Clamp(Math.atan2(113-p.z,p.x+22.4),-.58,.58);
   });
-  // Interactive in-world news board opposite Guest Services.
-  const newsRoot=new BABYLON.TransformNode("park-news-board",scene);newsRoot.position.set(27,0,113);newsRoot.rotation.y=-Math.PI/2;
+  // The same interactive gazette now occupies the rear-centre former welcome sign spot.
+  const newsRoot=new BABYLON.TransformNode("park-news-board",scene);newsRoot.position.set(parkNewsBoard.x,0,parkNewsBoard.z);newsRoot.rotation.y=parkNewsBoard.yaw;newsRoot.scaling.setAll(parkNewsBoard.scale);
   const newsPosts=mat(scene,"news-board-posts","#49372e"),newsFrame=mat(scene,"news-board-frame","#c59a55"),newsBack=mat(scene,"news-board-back","#23384d");
   for(const x of [-4.8,4.8]){const post=BABYLON.MeshBuilder.CreateBox("news-board-post",{width:.45,height:7.8,depth:.55},scene);post.position.set(x,3.9,0);post.material=newsPosts;post.parent=newsRoot;}
   const newsPanel=BABYLON.MeshBuilder.CreateBox("news-board-panel",{width:10.2,height:5.8,depth:.45},scene);newsPanel.position.y=5.5;newsPanel.material=newsBack;newsPanel.parent=newsRoot;
@@ -980,6 +993,7 @@ async function makeScene() {
   newsScreen.isPickable=true;newsScreen.actionManager=new BABYLON.ActionManager(scene);
   newsScreen.actionManager.registerAction(new BABYLON.ExecuteCodeAction(BABYLON.ActionManager.OnPickTrigger,()=>beginInteraction("news")));
   const newsCanopy=BABYLON.MeshBuilder.CreateBox("news-board-canopy",{width:11.2,height:.45,depth:1.2},scene);newsCanopy.position.set(0,8.8,0);newsCanopy.material=newsFrame;newsCanopy.parent=newsRoot;
+  const newsFooting=BABYLON.MeshBuilder.CreateBox("news-board-stone-footing",{width:12.0,height:.16,depth:1.35},scene);newsFooting.position.y=.06;newsFooting.material=serviceCream;newsFooting.parent=newsRoot;
   const hubLampMat=mat(scene,"hub-lamp-metal","#263d42"),hubGlow=mat(scene,"hub-lamp-glass","#f8e4ad");hubGlow.emissiveColor=new BABYLON.Color3(.8,.62,.3);
   lanterns(scene,shadows,hubLampMat,hubBronze,hubGlow);
   // Esplanade promenade: a landscaped transition from the social plaza to the park gates.
@@ -1006,34 +1020,14 @@ async function makeScene() {
    let villageHoarding=null;
    if(!disneyVillageOpen)try{villageHoarding=buildVillageClosure(scene,shadows,{compact});}
    catch(error){scene.getTransformNodeByName("disney-village-closed-entrance")?.dispose(false,true);console.warn("Village hoarding unavailable; retaining solid perimeter",error);}
-   buildPerimeter(scene,shadows,wallStone,serviceCream,wallIron,wallTrim,dark,sconceGlass,!!village,!!villageHoarding);
-const welcomeSignRoot=new BABYLON.TransformNode("esplanade-welcome-sign",scene);welcomeSignRoot.position.set(0,0,142.82);
-const welcomeBacking=BABYLON.MeshBuilder.CreateBox("esplanade-welcome-backing",{width:29,height:11.1,depth:.75},scene);welcomeBacking.position.y=8.2;welcomeBacking.material=hubBlue;welcomeBacking.parent=welcomeSignRoot;
-for(const x of [-14.8,14.8]){const support=BABYLON.MeshBuilder.CreateBox("esplanade-welcome-support",{width:.9,height:13.82,depth:1.1},scene);support.position.set(x,6.91,0);support.material=wallTrim;support.parent=welcomeSignRoot;}
-const welcomeFace=BABYLON.MeshBuilder.CreatePlane("esplanade-welcome-face",{width:28,height:10.483},scene);welcomeFace.position.set(0,8.2,-.42);welcomeFace.parent=welcomeSignRoot;
-welcomeFace.isPickable=true;
-welcomeFace.actionManager=new BABYLON.ActionManager(scene);
-welcomeFace.actionManager.registerAction(new BABYLON.ExecuteCodeAction(BABYLON.ActionManager.OnPickTrigger,()=>beginInteraction("welcome")));
-// Use the upper illustrated part of the title art, excluding its menu buttons.
-// The plane faces -Z; Babylon's standard bottom-left UV origin needs no U flip.
-const welcomeTex=new BABYLON.Texture(compactPosterURL("./park-title.webp",scene),scene,isLowMemoryScene(scene),true,isLowMemoryScene(scene)?BABYLON.Texture.BILINEAR_SAMPLINGMODE:BABYLON.Texture.TRILINEAR_SAMPLINGMODE);
-welcomeTex.wrapU=welcomeTex.wrapV=BABYLON.Texture.CLAMP_ADDRESSMODE;
-welcomeTex.vScale=626/941;welcomeTex.vOffset=1-welcomeTex.vScale;
-const welcomeMat=new BABYLON.StandardMaterial("esplanade-welcome-material",scene);
-welcomeMat.disableLighting=true;welcomeMat.emissiveTexture=welcomeTex;
-welcomeFace.material=welcomeMat;
-for(const side of [-1,1]){
-  for(const [x,y,w,h] of [[0,8.2+side*5.34,28.6,.16],[side*14.2,8.2,.16,10.6]]){
-    const trim=BABYLON.MeshBuilder.CreateBox("poster-gilding",{width:w,height:h,depth:.16},scene);
-    trim.position.set(x,y,-.44);trim.material=gold;trim.parent=welcomeSignRoot;
-  }
-  const cap=BABYLON.MeshBuilder.CreateSphere("poster-finial",{diameter:.84,segments:10},scene);
-  cap.position.set(side*14.8,14.03,0);cap.material=gold;cap.parent=welcomeSignRoot;
-}
+   let adventureWorldHoarding=null;
+   if(!disneyVillageOpen)try{adventureWorldHoarding=buildAdventureWorldClosure(scene,shadows,{compact});}
+   catch(error){console.warn("Adventure World hoarding unavailable; retaining solid perimeter",error);}
+   buildPerimeter(scene,shadows,wallStone,serviceCream,wallIron,wallTrim,dark,sconceGlass,!!village,!!adventureWorldHoarding,!!villageHoarding);
    resortBackdrop(scene,!!village,!disneyVillageOpen);
    try{advertising=arrivalStream.add("advertising",()=>buildAdvertisingBoards(scene,shadows));}catch(error){scene.getTransformNodeByName("esplanade-advertising-board")?.dispose(false,true);console.warn("Park advertisement unavailable",error);}
    buildGardens(scene,shadows,hubIron,hubBronze,dark,hubBorder);
-   benches.push(...hubBenches);hasGardens=true;
+   benches.push(...hubBenches);hasGardens=true;try{arrivalStream.add("shuttleStation",()=>buildShuttleArrivalStation(BABYLON,scene,{compact}).root);}catch(error){console.warn("Coach arrival station unavailable; retaining normal park entry",error);}
    standards(scene,shadows,hubIron,gold);
   }
   }catch(error){console.error("Arrival Hub scenery section:",error);}
@@ -1585,6 +1579,7 @@ function startGameMode(wantsOnline){
   displayAccountStatus();
 }
 function stopOnlineWorld(){
+  disposeMagicalShuttle("session-end");
   if(activePanelType==="park-quest")hidePanel();else parkQuestPanel?.close();
   railroadJourney?.cancel();railroadUI?.close();
   hiddenMickey?.close({restoreFocus:false});
@@ -2259,6 +2254,8 @@ function talkToParkGuide(guide=nearbyParkGuide()){
   beginInteraction("guide",guide);
 }
 function insideHubObstacle(x,z){
+  if(shuttleCoach&&!shuttleArrival?.active&&shuttleBlocks(x,z))return true;
+  if(z>120&&x>23&&world.scene.getTransformNodeByName("magical-shuttle-arrival-station")&&shuttleStationBlocks(x,z))return true;
   if(world.fantasylandRoom?.railroadStation&&railroadPavilionBlocks(x,z))return true;
   if(world.admission&&world.fantasyland&&!world.fantasylandRoom?.railroadStation&&railroadStationBlocks("main-street",x,z))return true;
   if(world.advertising&&advertisingBlocks(x,z))return true;
@@ -2266,7 +2263,7 @@ function insideHubObstacle(x,z){
   // The outer stone basin is seven units in radius. Leave a small body margin.
   if(Math.hypot(x,z-112)<fountainRadius+.35||amongFlowers(x,z))return true;
   if(boxBlocks({x:cart.x,z:cart.z,halfW:cart.halfX,halfD:cart.halfZ},x,z))return true;
-  if(Math.abs(x-27)<.73&&Math.abs(z-113)<5.58)return true;
+  if(parkNewsBoardBlocks(x,z))return true;
   // Ground footprints for solid scenery omitted from the original checks.
   if(world.hasFantasia&&gardenBlocks(x,z))return true;
   if(world.hasHotel&&admissionBlocks(x,z))return true;
@@ -2828,8 +2825,8 @@ function drawZoneMap(canvas,zoom=1,mini=false){
   ctx.fillStyle="#29483d";ctx.fillRect(0,0,w,h);
   for(let i=0;i<50;i++){const x=-41+(i*17%83),z=-59+(i*29%205);dot(x,z,.3,"#3d6249","#3d6249");}
   // VMK-inspired Esplanade: social hub, services, quests, pins and central fountain.
-   block(0,112,78,58,"#b6a98f","#e1d3b7");block(0,112,72,52,"#c7baa1","#e8dcc6");dot(0,112,6.2,"#5d9ab0","#e2c77f");block(-27,113,9,15,"#c98e87");block(27,113,2,10,"#c59a55");block(cart.x,cart.z,cart.halfX*2,cart.halfZ*2,"#c59a55");
-   if(!mini)label("ESPLANADE",0,137,13,"#fff1d5",4);label(mini?"SERVICES":"GUEST SERVICES",-27,103,9);label("NEWS",27,103,9);label(mini?"PINS":"PIN TRADING",cart.x,cart.z-5,9);if(world.village)label(mini?"VILLAGE":"TO DISNEY VILLAGE",43,122,9,"#fff1d5",2);else if(!mini)label("VILLAGE CLOSED",31,122,8,"#fff1d5",2);
+   block(0,112,78,58,"#b6a98f","#e1d3b7");block(0,112,72,52,"#c7baa1","#e8dcc6");dot(0,112,6.2,"#5d9ab0","#e2c77f");block(-27,113,9,15,"#c98e87");block(parkNewsBoard.x,parkNewsBoard.z,parkNewsBoard.halfW*2,parkNewsBoard.halfD*2,"#c59a55");block(cart.x,cart.z,cart.halfX*2,cart.halfZ*2,"#c59a55");
+   if(!mini)label("ESPLANADE",0,137,13,"#fff1d5",4);label(mini?"SERVICES":"GUEST SERVICES",-27,103,9);label("NEWS",0,140,9);label(mini?"PINS":"PIN TRADING",cart.x,cart.z-5,9);if(world.village)label(mini?"VILLAGE":"TO DISNEY VILLAGE",43,122,9,"#fff1d5",2);else if(!mini){label("ADVENTURE WORLD CLOSED",30,122,8,"#fff1d5",2);label("DISNEY VILLAGE CLOSED",-29,128,8,"#fff1d5",2);}
    block(0,67,72,36,"#c7baa1","#e8dcc6");
    for(const path of gardenApproachPaths)line(path,"#b29c86",7.65);
    for(const path of sideGalleryPaths)line(path,"#d0b99b",3.03);
@@ -3305,12 +3302,13 @@ async function readEsmeraldaFortune(){
  }catch(_){if(interaction===a&&!a.closing)byId("line").textContent="My crystal is resting. Please try again in a moment.";}
  finally{fortunePending=false;if(interaction===a&&!a.closing)replies[1].disabled=false;}
 }
-function beginInteraction(kind,guide=null){if(caseysChallengeActive())return;
+function beginInteraction(kind,guide=null){if(caseysChallengeActive()||shuttleArrival?.active)return;
+  if(kind==="news"&&(indoorRoom()||!parkNewsBoardInRange(world.player.position)))return;
   if(admissionScan||jungleUI?.isOpen()||snowWhiteSession||fireworksUI?.isOpen()||seated||interaction||meetGreets?.active||previewEngine||!ui.panel.classList.contains("hidden"))return;
   releaseAllControls();jumpQueued=false;
   const B=BABYLON,c=world.camera;
   const view=new B.ArcRotateCamera("interaction",c.alpha,c.beta,c.radius,c.target.clone(),world.scene);
-  view.minZ=.045;view.fov=c.fov;
+  view.minZ=.045;view.fov=c.fov;if(kind==="news"){view.fovMode=B.Camera.FOVMODE_HORIZONTAL_FIXED;const aspect=engine.getRenderWidth()/Math.max(1,engine.getRenderHeight());view.fov=c.fovMode===B.Camera.FOVMODE_HORIZONTAL_FIXED?c.fov:2*Math.atan(Math.tan(c.fov/2)*aspect);}
   c.detachControl();
   c.inertialAlphaOffset=c.inertialBetaOffset=c.inertialRadiusOffset=0;
   world.scene.activeCamera=view;
@@ -3332,12 +3330,11 @@ function beginInteraction(kind,guide=null){if(caseysChallengeActive())return;
   byId("welcome-quest-reward")?.classList.add("hidden");
   replies[2].textContent=guide?(guide.admissionStaff&&!state.gateOpened?"Help me enter the park":"Where should I go now?"):"Tell me about the park";
   if(guide?.fortune)refreshFortuneOffer();else{byId("hotel-pin-offer")?.classList.add("hidden");if(shopForGuide(guide))replies[1].textContent="Browse Shop";if(guide?.anniversaryHost)replies[2].textContent="Tell me about the anniversary pins";}
-  if(kind!=="host"&&kind!=="guide"){
-    const welcome=kind==="welcome";
-    byId("board-title").textContent=welcome?"Welcome to Virtual Kingdom":"Virtual Kingdom News · Latest updates";
-    const copy=byId("board-copy"),updates=byId("board-updates");copy.classList.toggle("hidden",!welcome);updates?.classList.toggle("hidden",welcome);
-    copy.textContent=welcome?"Meet Phoebe at Guest Services, speak to the Pin Shop cast member or follow the promenade to the park gates.":"";
-    if(updates){updates.replaceChildren();if(!welcome)for(const headline of recentParkNews()){const li=document.createElement("li");li.textContent=headline;updates.append(li);}}
+  if(kind==="news"){
+    byId("board-title").textContent="Virtual Kingdom News · Latest updates";
+    const copy=byId("board-copy"),updates=byId("board-updates");copy.classList.add("hidden");updates?.classList.remove("hidden");
+    copy.textContent="";
+    if(updates){updates.replaceChildren();for(const headline of recentParkNews()){const li=document.createElement("li");li.textContent=headline;updates.append(li);}}
   }
 }
 function leaveInteraction(){
@@ -3364,17 +3361,17 @@ function updateInteraction(dt){
   if(!a)return;
   const {view,kind,closing}=a,B=BABYLON,V=B.Vector3,c=world.camera;
   const aspect=engine.getRenderWidth()/Math.max(1,engine.getRenderHeight());
-  const portrait=aspect<1,host=kind==="host",guide=kind==="guide"?a.guide:null,welcome=kind==="welcome";
+  const portrait=aspect<1,host=kind==="host",guide=kind==="guide"?a.guide:null,news=kind==="news";
   const step=a.instant?1:dt/(closing?.52:.75);
   a.t=Math.max(0,Math.min(1,a.t+(closing?-step:step)));
   const t=a.t*a.t*(3-2*a.t);
-  view.fov=c.fov+(.8-c.fov)*t;
-  const radius=host||guide?(guide?.fortune?(portrait?6.05:4.8):(portrait?4.35:3.86)):Math.max(welcome?22:11,(welcome?15:5.8)/(Math.tan(view.fov/2)*aspect));
+  const startFov=news&&c.fovMode!==B.Camera.FOVMODE_HORIZONTAL_FIXED?2*Math.atan(Math.tan(c.fov/2)*aspect):c.fov;view.fov=startFov+((news?.86:.8)-startFov)*t;
+  const radius=host||guide?(guide?.fortune?(portrait?6.05:4.8):(portrait?4.35:3.86)):Math.max(11.4,5.8*parkNewsBoard.scale/Math.tan(view.fov/2));
   const short=(window.innerHeight||engine.getRenderHeight())<570;
   const eyeLine=guide?.fortune?(portrait?1.96:2.25):portrait?1.96:short?2.03:2.18;
   const aim=host?new V(-22.4,eyeLine,portrait?113:113.22):
-    guide?new V(guide.x,eyeLine,guide.z):new V(welcome?0:26.53,(welcome?8.2:5.55)-radius*.105,welcome?142.4:113);
-  const heading=host?.09:guide?Math.PI/2-guide.yaw:welcome?-Math.PI/2:Math.PI;
+    guide?new V(guide.x,eyeLine,guide.z):new V(parkNewsBoard.x,5.55*parkNewsBoard.scale,parkNewsBoard.z-parkNewsBoard.faceOffset*parkNewsBoard.scale);
+  const heading=host?.09:guide?Math.PI/2-guide.yaw:-Math.PI/2;
   const delta=heading-c.alpha;
   view.setTarget(V.Lerp(c.target,aim,t));
   view.alpha=c.alpha+Math.atan2(Math.sin(delta),Math.cos(delta))*t;
@@ -3613,7 +3610,7 @@ function syncDistrictTransition(){
  }
  return false;
 }
-const worldControlsAvailable=(ignoreRailroad=false)=>(ignoreRailroad||(!railroadJourney?.active&&!railroadUI?.isOpen))&&!hiddenMickey?.isOpen&&!fantasylandStreaming?.busy&&!caseysChallengeActive()&&!caseysEatQueued&&!caseysEating&&!caseysFoodPending&&!admissionScan&&!jungleUI?.isOpen()&&!piratesUI?.isOpen&&!fireworksUI?.isOpen()&&!snowWhiteSession&&!smallWorldSession&&!interaction&&!meetGreets?.active&&!previewEngine&&!settings.open&&!socialUI?.isOpen()&&!socialUI?.isTyping()&&!characterProfile?.isOpen()&&
+const worldControlsAvailable=(ignoreRailroad=false)=>!shuttleArrival?.active&&(ignoreRailroad||(!railroadJourney?.active&&!railroadUI?.isOpen))&&!hiddenMickey?.isOpen&&!fantasylandStreaming?.busy&&!caseysChallengeActive()&&!caseysEatQueued&&!caseysEating&&!caseysFoodPending&&!admissionScan&&!jungleUI?.isOpen()&&!piratesUI?.isOpen&&!fireworksUI?.isOpen()&&!snowWhiteSession&&!smallWorldSession&&!interaction&&!meetGreets?.active&&!previewEngine&&!settings.open&&!socialUI?.isOpen()&&!socialUI?.isTyping()&&!characterProfile?.isOpen()&&
   el("splash-screen").classList.contains("splash-dismissed")&&
   creator.classList.contains("hidden")&&ui.panel.classList.contains("hidden");
 // Railroad transport is a scene-owning journey, not a new multiplayer room.
@@ -3886,7 +3883,7 @@ function releaseAllControls(){
   if(jumpId!==null&&jumpButton.hasPointerCapture?.(jumpId))jumpButton.releasePointerCapture(jumpId);
 }
 window.addEventListener("blur",releaseAllControls);
-document.addEventListener("visibilitychange",()=>{if(document.hidden){releaseAllControls();multiplayer?.update({visible:false});}else if(onlineMode&&account?.session)account.loadProfile().catch(()=>{});});
+document.addEventListener("visibilitychange",()=>{if(document.hidden){shuttleArrival?.finish("background");releaseAllControls();multiplayer?.update({visible:false});}else if(onlineMode&&account?.session)account.loadProfile().catch(()=>{});});
 window.addEventListener("offline",()=>multiplayer?.networkChanged(false));
 window.addEventListener("online",()=>{if(!document.hidden)multiplayer?.networkChanged(true);});
 // A cached page resumes with the same session. Keep its unsent composer draft.
@@ -3947,6 +3944,8 @@ engine.runRenderLoop(()=>{
   const audioDt=Math.min(engine.getDeltaTime()/1000,.25);
   if(previewEngine||!el("splash-screen").classList.contains("splash-dismissed")){if(publicCharacterProfile?.isOpen()||magicLanyardOpen())syncWorldSocial(Math.min(audioDt,.05),false);else if(worldEntered&&previewEngine)multiplayer?.update({visible:false});updateEntranceMusic(audioDt);return;}
   const dt=Math.min(engine.getDeltaTime()/1000,.05);
+  if(shuttleArrival?.active){multiplayer?.update({visible:false});if(!document.hidden&&!graphicsContextLost){if(el("loading")?.classList.contains("hidden"))shuttleArrival.tick(Math.min(engine.getDeltaTime()/1000,.25));world.scene.render();}updateEntranceMusic(audioDt);return;}
+  if(shuttleCoach&&world.player.position.z<86){shuttleCoach.dispose();shuttleCoach=null;}
   if(railroadJourney?.active){multiplayer?.update({visible:false});if(!document.hidden&&!graphicsContextLost&&railroadJourney.state.phase==="riding"){const f=railroadJourney.tick(Math.min(engine.getDeltaTime()/1000,.12));if(f)railroadUI?.frame(f);}updateEntranceMusic(audioDt);return;}
   if(fireworksUI?.isOpen()){
     socialUI?.setRooftopHost?.(fireworksUI.isSocialLobby()?fireworksUI.getSocialHost():null);
@@ -4219,7 +4218,7 @@ engine.runRenderLoop(()=>{
       const desired=landscapeBoom?.desired??c.radius,landscapeLimit=landscapeCameraRadius(p.x,p.z,c.alpha,c.beta,Math.min(desired,available),{village:!!world.village,rear:!!fantasylandStreaming?.loaded,east:!!world.smallWorldRoom?.root});
       const edgeUpper=world.arcades?arcadeEdgeCameraRadius(p.x,p.z,c.alpha,c.beta,available,c.inertialAlphaOffset,c.inertialBetaOffset):available;
       const approachLimit=world.castlePlaza?castleFutureApproachCameraRadius(p.x,p.z,c.alpha,c.beta,landscapeLimit):landscapeLimit;
-      const edgeLimited=edgeUpper<available-.04,limit=Math.min(approachLimit,edgeUpper);
+      const shuttleLimit=p.z>86&&p.x>8?shuttleCameraRadius(p.x,p.z,c.alpha,c.beta,Math.min(desired,available),{coach:!!shuttleCoach,station:!!world.scene.getTransformNodeByName("magical-shuttle-arrival-station"),targetY:c.target.y}):available;const newsLimit=p.z>112?parkNewsBoardCameraRadius(p.x,p.z,c.alpha,c.beta,Math.min(desired,available),c.target.y):available;const edgeLimited=edgeUpper<available-.04,limit=Math.min(approachLimit,edgeUpper,shuttleLimit,newsLimit);
       if(limit<desired-.04||edgeLimited){
         landscapeBoom={desired,last:limit,lower:landscapeBoom?.lower??c.lowerRadiusLimit,upper:baseUpper};
         c.lowerRadiusLimit=Math.min(landscapeBoom.lower,limit);c.upperRadiusLimit=edgeLimited?edgeUpper:baseUpper;c.radius=limit;
@@ -4266,7 +4265,7 @@ engine.runRenderLoop(()=>{
   }
   const benchLabel=seated?"STAND UP · E":seat?.bench?.terrace?"SIT AT TABLE · E":"SIT ON BENCH · E";
   if(benchButton.textContent!==benchLabel)benchButton.textContent=benchLabel;
-  const nearNews=!indoorRoom()&&!seated&&Math.hypot(p.x-27,p.z-113)<12;
+  const nearNews=canMove&&!indoorRoom()&&!seated&&parkNewsBoardInRange(p);
    const nearServices=!indoorRoom()&&!seated&&atServiceHatch(p)&&ui.panel.classList.contains("hidden");
    guestServicesButton.classList.toggle("hidden",!nearServices);
   if(world.parkGuides){
@@ -4336,7 +4335,7 @@ engine.runRenderLoop(()=>{
     nextWorldRenderAt=finished+gap;
   }
 });
-engine.onContextLostObservable?.add(()=>{magicDirector?.dispose();magicDirector=null;railroadJourney?.cancel();hiddenMickey?.close({restoreFocus:false});graphicsRecovered=true;graphicsContextLost=true;multiplayer?.update({visible:false});if(el("loading")?.dataset.phase==="entry")hideEntryLoading();graphicsContextLossEpoch++;try{sessionStorage.setItem("vk-webgl-recovered","1");}catch(_){}releaseAllControls();});
+engine.onContextLostObservable?.add(()=>{disposeMagicalShuttle("context-lost");magicDirector?.dispose();magicDirector=null;railroadJourney?.cancel();hiddenMickey?.close({restoreFocus:false});graphicsRecovered=true;graphicsContextLost=true;multiplayer?.update({visible:false});if(el("loading")?.dataset.phase==="entry")hideEntryLoading();graphicsContextLossEpoch++;try{sessionStorage.setItem("vk-webgl-recovered","1");}catch(_){}releaseAllControls();});
 engine.onContextRestoredObservable?.add(()=>{graphicsRecovered=true;graphicsContextLost=false;world.scene.metadata={...(world.scene.metadata||{}),vkLowMemory:true};if(BABYLON.MaterialFlags)BABYLON.MaterialFlags.BumpTextureEnabled=false;setResolution();world.scene.shadowsEnabled=false;world.scene.markAllMaterialsAsDirty?.(BABYLON.Material.AllDirtyFlag);showToast("Graphics recovered in compatibility mode.");});
 // Keyboard-only mobile layout resizes can fire repeatedly throughout the
 // animation. Keep the existing framebuffer until editing ends, but apply
