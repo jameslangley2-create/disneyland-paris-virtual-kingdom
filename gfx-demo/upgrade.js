@@ -196,9 +196,8 @@ export function applyPost(scene, camera, profile) {
   pipeline.imageProcessing.toneMappingType = BABYLON.ImageProcessingConfiguration.TONEMAPPING_ACES;
   pipeline.imageProcessing.exposure = profile.high ? 1.22 : 1.14;
   pipeline.imageProcessing.contrast = 1.06;
-  pipeline.imageProcessing.vignetteEnabled = profile.high;
-  pipeline.imageProcessing.vignetteWeight = 1.4;
-  pipeline.imageProcessing.vignetteColour = new BABYLON.Color4(0.12, 0.1, 0.08, 0);
+  // Keep live edge detail readable. A vignette darkens facade trim and window frames.
+  pipeline.imageProcessing.vignetteEnabled = false;
   pipeline.sharpenEnabled = profile.high;
   if (pipeline.sharpen) pipeline.sharpen.edgeAmount = 0.22;
   pipeline.chromaticAberrationEnabled = false;

@@ -118,24 +118,41 @@ export function createInteriorSession(scene, camera, interior, post = null) {
         clear: scene.clearColor.clone(),
         fog: scene.fogMode,
         exposure: post?.pipeline?.imageProcessing?.exposure,
+        contrast: post?.pipeline?.imageProcessing?.contrast,
         toneMapping: post?.pipeline?.imageProcessing?.toneMappingEnabled,
         bloom: post?.pipeline?.bloomEnabled,
         sharpen: post?.pipeline?.sharpenEnabled,
+        fxaa: post?.pipeline?.fxaaEnabled,
+        samples: post?.pipeline?.samples,
+        imageProcessing: post?.pipeline?.imageProcessingEnabled,
+        vignette: post?.pipeline?.imageProcessing?.vignetteEnabled,
+        applyByPost: scene.imageProcessingConfiguration.applyByPostProcess,
+        sunDiffuse: sun?.diffuse?.clone?.(),
         environment: scene.environmentIntensity,
       };
-      // Keep the live Emporium materials readable. Outdoor tone mapping stays on.
-      if (post?.pipeline?.imageProcessing) {
-        post.pipeline.imageProcessing.toneMappingEnabled = false;
-        post.pipeline.imageProcessing.exposure = 1;
-      }
+      // Live applies ACES in the scene, not through the demo pipeline. Matching
+      // that path keeps tarot cards, window lettering and shop signs as sharp
+      // as the live Emporium.
       if (post?.pipeline) {
         post.pipeline.bloomEnabled = false;
         post.pipeline.sharpenEnabled = false;
+        post.pipeline.fxaaEnabled = false;
+        post.pipeline.samples = 1;
+        post.pipeline.imageProcessingEnabled = false;
+        if (post.pipeline.imageProcessing) post.pipeline.imageProcessing.vignetteEnabled = false;
       }
+      scene.imageProcessingConfiguration.applyByPostProcess = false;
+      scene.imageProcessingConfiguration.toneMappingEnabled = true;
+      scene.imageProcessingConfiguration.toneMappingType = BABYLON.ImageProcessingConfiguration.TONEMAPPING_ACES;
+      scene.imageProcessingConfiguration.exposure = 1.09;
+      scene.imageProcessingConfiguration.contrast = 0.988;
       // Match the live Emporium indoor levels so cards, signs and NPCs keep
       // the same contrast. Outdoor demo lights are brighter than live.
       scene.environmentIntensity = 0;
-      if (sun) sun.intensity = 1.06 * 0.14;
+      if (sun) {
+        sun.intensity = 1.06 * 0.14;
+        sun.diffuse = new BABYLON.Color3(1, 0.905, 0.76);
+      }
       if (hemi) hemi.intensity = 0.746 * 0.55;
       scene.clearColor = new BABYLON.Color4(0.062, 0.045, 0.09, 1);
       scene.fogMode = BABYLON.Scene.FOGMODE_NONE;
@@ -143,16 +160,23 @@ export function createInteriorSession(scene, camera, interior, post = null) {
     } else if (outdoor) {
       if (sun) sun.intensity = outdoor.sun;
       if (hemi) hemi.intensity = outdoor.hemi;
+      if (sun && outdoor.sunDiffuse) sun.diffuse = outdoor.sunDiffuse;
       scene.clearColor = outdoor.clear;
       scene.fogMode = outdoor.fog;
       scene.getMeshByName("gfx-hdri-sky")?.setEnabled(true);
+      if (outdoor.applyByPost != null) scene.imageProcessingConfiguration.applyByPostProcess = outdoor.applyByPost;
       if (post?.pipeline?.imageProcessing) {
         if (outdoor.exposure != null) post.pipeline.imageProcessing.exposure = outdoor.exposure;
+        if (outdoor.contrast != null) post.pipeline.imageProcessing.contrast = outdoor.contrast;
         if (outdoor.toneMapping != null) post.pipeline.imageProcessing.toneMappingEnabled = outdoor.toneMapping;
+        if (outdoor.vignette != null) post.pipeline.imageProcessing.vignetteEnabled = outdoor.vignette;
       }
       if (post?.pipeline) {
         if (outdoor.bloom != null) post.pipeline.bloomEnabled = outdoor.bloom;
         if (outdoor.sharpen != null) post.pipeline.sharpenEnabled = outdoor.sharpen;
+        if (outdoor.fxaa != null) post.pipeline.fxaaEnabled = outdoor.fxaa;
+        if (outdoor.samples != null) post.pipeline.samples = outdoor.samples;
+        if (outdoor.imageProcessing != null) post.pipeline.imageProcessingEnabled = outdoor.imageProcessing;
       }
       if (outdoor.environment != null) scene.environmentIntensity = outdoor.environment;
       outdoor = null;

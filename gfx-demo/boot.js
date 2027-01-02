@@ -67,6 +67,8 @@ async function main() {
   shadows.filteringQuality = profile.high ? B.ShadowGenerator.QUALITY_HIGH : B.ShadowGenerator.QUALITY_MEDIUM;
   shadows.bias = 0.0008;
   shadows.normalBias = 0.02;
+  // Live shadows stay light enough for facade trim, lamps and shop windows to read.
+  shadows.setDarkness?.(0.105);
   if (profile.cascaded) {
     shadows.lambda = 0.7;
     shadows.stabilizeCascades = true;

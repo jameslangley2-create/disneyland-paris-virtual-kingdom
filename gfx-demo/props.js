@@ -39,6 +39,7 @@ export async function placeStreetProps(scene, shadows, profile, options = {}) {
 
   // Live Main Street already has lamps, benches, planters, bins and trees.
   // Only add the horse tram, which the live street does not include.
-  if (options.additiveOnly !== false) add("tram", 2.90, -16.4, Math.PI, 1);
+  // Yaw 0 keeps the horse toward Town Square so the street cameras see the horse and car.
+  if (options.additiveOnly !== false) add("tram", 2.90, -16.4, 0, 1);
   return placed.length;
 }
