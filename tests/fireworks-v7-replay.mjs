@@ -1,4 +1,4 @@
-import {makeChallenge,replayScore} from '../models/fireworks/rules-v7.js';
+import {makeChallenge,replayScore,validRewardCoins} from '../models/fireworks/rules-v7.js';
 import {pathToFileURL} from 'node:url'; const {PGlite}=await import(process.env.PGLITE_MODULE?pathToFileURL(process.env.PGLITE_MODULE).href:'@electric-sql/pglite'); import fs from 'node:fs';import assert from 'node:assert/strict'; const db=new PGlite(); 
 const base=new URL('../supabase/migrations/',import.meta.url);const migrationName='20261231102800_fireworks_v7_grand_finales.sql';
 try{
@@ -18,7 +18,8 @@ const ch=makeChallenge(seed),perfect=ch.filter(s=>!s.finale||s===ch.find(x=>x.ro
 const novice=perfect.filter((_,i)=>i%5!==0).map((e,i)=>({...e,t:e.t+(i%7-3)*120})).sort((a,b)=>a.t-b.t);
 for(const e of [perfect,novice,[],[perfect[0]],[{kind:'finale',t:76500,type:0}],[{kind:'finale',t:73900,type:0}],[{kind:'finale',t:77500,type:0}]]){
 const js=replayScore(seed,e);const q=(await db.query('select vk_private.fireworks_v7_replay($1,$2::jsonb) result',[seed,JSON.stringify(e)])).rows[0].result;
-for(const k of ['score','hits','flawless','multiplier','streak','maxStreak','roundScores','attemptedIds','perfect','tier','coins'])assert.deepEqual(q[k],js[k],k);
+for(const k of ['score','hits','flawless','multiplier','streak','maxStreak','roundScores','attemptedIds','perfect','tier'])assert.deepEqual(q[k],js[k],k);
+assert(validRewardCoins(js.score,q.coins,1),"historical economy migration receipt");
 }
 let f=ch.find(s=>s.finale),invalids=[[{kind:'finale',t:5000,type:0}],[{kind:'finale',t:f.launch-1,type:0}],[{kind:'finale',t:f.expires+1,type:0}],[{kind:'finale',t:f.target,type:0},{kind:'finale',t:f.target+1,type:0}],[{kind:'hit',id:f.id,t:f.target,type:f.type}],[{kind:'all',t:f.target,type:0}],[{kind:'finale',t:f.target,type:1}]];
 for(const e of invalids){assert.throws(()=>replayScore(seed,e));assert.equal((await db.query('select vk_private.fireworks_v7_replay($1,$2::jsonb) result',[seed,JSON.stringify(e)])).rows[0].result,null);}

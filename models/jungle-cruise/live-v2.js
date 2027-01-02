@@ -1,7 +1,7 @@
 // Adapter for the existing physical Jungle Cruise dock. Each open mounts only
 // one ride engine; closing aborts any unsettled token and restores park controls.
-import {createSafariGame} from './game-v2.js?v=arrival-hotel-0051';
-export function createJungleCruiseV2({host,appearance,studio,makeAvatar,quality,ranked,start,finish,abort,leaderboard,legacyLeaderboard,onOpen,onClose,worldFactory}){
+import {createSafariGame} from './game-v2.js?v=build0068';
+export function createJungleCruiseV2({host,appearance,studio,makeAvatar,quality,ranked,medalRateVersion=()=>1,start,finish,abort,leaderboard,legacyLeaderboard,onOpen,onClose,worldFactory}){
  const root=document.createElement('section');root.className='jc-v2-overlay';root.hidden=true;
  root.setAttribute('role','dialog');root.setAttribute('aria-modal','true');root.setAttribute('aria-label','Jungle Cruise Photo Safari');root.tabIndex=-1;
  const app=document.createElement('main');app.className='jcv2-app';root.append(app);host.append(root);
@@ -20,7 +20,7 @@ export function createJungleCruiseV2({host,appearance,studio,makeAvatar,quality,
     // Allow the new surface to size before allocating its compact 3D engine.
     await new Promise(r=>requestAnimationFrame(r));if(!active||id!==generation)return;
     const canRank=ranked();
-    const mounted=await createSafariGame(app,{appearance:appearance(),studio:studio(),makeAvatar,quality:quality(),...(worldFactory?{worldFactory}:{}),
+    const mounted=await createSafariGame(app,{appearance:appearance(),studio:studio(),makeAvatar,quality:quality(),medalRateVersion:medalRateVersion(),...(worldFactory?{worldFactory}:{}),
      parkSession:{start:()=>canRank?start():Promise.resolve({status:'disabled'}),finish,abort,leaderboard:()=>canRank?leaderboard():Promise.resolve([]),legacyLeaderboard:()=>canRank?legacyLeaderboard():Promise.resolve([]),exit:close}});
     if(!active||id!==generation){mounted.dispose();return;}game=mounted;
    }catch(error){

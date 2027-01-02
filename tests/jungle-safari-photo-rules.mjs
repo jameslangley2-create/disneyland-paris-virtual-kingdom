@@ -1,0 +1,14 @@
+import assert from 'node:assert/strict';
+import {cameraTiming,gradePhoto} from '../models/jungle-cruise-skipper/photo-rules.js';
+const perfect=gradePhoto({value:1280,phase:.4,quality:1,coverage:1,visibility:1});
+assert.deepEqual([perfect.rating,perfect.points],['Flawless',1280]);
+const partial=gradePhoto({value:1280,phase:.4,quality:.85,coverage:.65,visibility:1});
+assert(partial.points>0&&partial.points<perfect.points&&partial.rating==='Good');
+assert.equal(gradePhoto({value:1280,phase:.4,quality:.7,coverage:.18,visibility:1}).points,0);
+assert.equal(gradePhoto({value:1280,phase:.4,quality:1,coverage:1,visibility:0}).points,0);
+assert.equal(gradePhoto({value:1280,phase:.99,quality:1,coverage:1,visibility:1}).points,0);
+assert.equal(gradePhoto({value:1280,phase:.08,quality:1,coverage:1,visibility:1}).points,0);
+assert(cameraTiming(.32)>cameraTiming(.85));
+assert.equal(cameraTiming(0),0);
+assert.equal(cameraTiming(1),0);
+console.log('PASS quick timed photo quality, flawless, partial framing, hidden and expired misses.');

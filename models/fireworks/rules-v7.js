@@ -74,10 +74,17 @@ export function gradeHit(shell,t,type,multiplier=1){
   return {points:0,label:"Oops!",quality:"early"};
 }
 export function rewardTier(score){
-  if(score>=GOLD_SCORE)return {tier:"gold",coins:200};
-  if(score>=SILVER_SCORE)return {tier:"silver",coins:150};
-  if(score>=BRONZE_SCORE)return {tier:"bronze",coins:100};
-  return {tier:"complete",coins:score>0?50:0};
+  if(score>=GOLD_SCORE)return {tier:"gold",coins:100};
+  if(score>=SILVER_SCORE)return {tier:"silver",coins:75};
+  if(score>=BRONZE_SCORE)return {tier:"bronze",coins:50};
+  return {tier:"complete",coins:0};
+}
+// Persisted receipts from previous builds retain their original award. A
+// verified RPC response may belong to a show started before the rebalance;
+// accept only the exact new or historical award for that same score.
+export function validRewardCoins(score,coins,version){
+  const current=rewardTier(score),legacy=current.tier==="gold"?200:current.tier==="silver"?150:current.tier==="bronze"?100:score>0?50:0;
+  return version===1?coins===legacy:version===2?coins===current.coins:version===undefined&&(coins===current.coins||coins===legacy);
 }
 const actionKeys=action=>Object.keys(action).sort().join(",");
 const inWindow=(shell,t,round)=>shell.round===round&&t>=shell.launch&&t<=shell.expires;

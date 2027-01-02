@@ -1,0 +1,44 @@
+# Private Jungle Cruise visual comparison
+
+Visual source: Cursor/Grok PR #4, ae017140b773ab3acbcfad86f4db0bbc5316fdc8. The independent visual checkpoint d9b25a628e5fae6248394bbd15520f4bfc3c4940 is preserved. This candidate integrates the selected Skipper files with exact verified Build0067, and is NOT live. Do not merge or enable ranked without explicit approval and security/QA review.
+
+## Scope
+* Elevated rear-quarter desktop and portrait camera shows river bends, bank vegetation, wildlife and obstacles; compact one-row HUD, touch-idle reticle, scoped Skipper stylesheet loaded in park as well as share page.
+* New spatially batched broad-leaf rainforest, palms and rooted hardwood trees, mossy layered rocks, dense close-shore sculpted vegetation, Hippo Pool rock tableau, ground-contact shade, vines and flower accents. Actual 3D modeled geometry (not screenshot scenery). Preserve original route, landmarks, waterfall and original shader water aesthetic; correct shore UV axis.
+* 20% enlarged visual boat rig (same unscaled gameplay path anchor and hazard/pickup collision thresholds), curved detailed period-canvas canopy, painted timber hull, brass fittings, wheel/real equipped avatar, soft floating contact shadow and textured wake; anatomically contiguous stylised hippo sculpt with submerged lower body and visible waterline. Existing gameplay actor interfaces maintained.
+* Lifecycle: abortable input listeners and simulation interval, dispose WebGL world and co-op resources on exit, safe asynchronous open/close and start-receipt cancellation. Demo fast/debug flags and state hooks do not expose ranked park state. No reward config, route, score formula, SQL or production account changes.
+
+## Local test evidence
+Actual Chromium software WebGL with network locked to local checkout and bundled Babylon.js. Matching synthetic paused Hippo Pool round one / u=.415 / lat zero / same animal pose, full normal simulation vehicle update, no screenshot substitution. Standalone actual tap photo test (score, film, album) and actual title → Gallery → Jungle Dock → Board Safari, compact portrait HUD, steering, return and re-open with disposed old engine, no changes to synthetic coins/items. Original route/animals/reward configuration Node assertions passed. Physical Safari/Android device performance remains unverified; co-op is deferred. Full ranked local native/browser tests are tracked separately below.
+
+Because the original PR retains all world geometry, report resident model counts rather than claiming physical frame rate or reliable instantaneous software draw-call timing. Mobile policy still needs device-level stress test; candidate does not guarantee iPhone stability.
+
+## VMK-style photographic play (second private pass)
+
+Disney's primary patent [US7396281B2, figure 5](https://patentimages.storage.googleapis.com/ea/a6/c0/2cff391a84e86e/US7396281.pdf#page=5) describes wildlife briefly appearing and the need for a quick photograph before it disappears. Contemporary accounts describe framing/centering; the exact original unpublished numeric formula has not been verified. The new game is a faithful gameplay reconstruction, not a claim of exact historic scoring.
+
+* A rectangular movable camera reticle represents the exact image cropped into the album. Mouse move/click or Space; touch drag-to-aim and release fires a single shot, with separate steer/accelerate/reverse buttons. Empty, duplicate, badly clipped, hidden and expired subjects spend one film and earn zero. Partial, obscured, late and small framed subjects earn less; fast, fully framed subjects can earn Flawless.
+* Actual animated mesh bounds are projected into CSS coordinates, including viewport clipping; bounded real ray sampling checks body mesh and solid opaque scene blockers. Hover uses cheap bounds feedback; ray checks are shutter-only. One individual may score once per appearance.
+* 20 appearances across both rounds, all ten wildlife species retained. Staggered pairs overlap. Each species has timed arrival and retreat (hippo rises/submerges, crocodile glides, toucan flies/perches, monkey jumps, snake coils, elephant/rhino/lion/hyena/flamingo emerge and retreat). Larger boat rig retained; wider portrait camera exposes both banks and makes the actual framed hippo possible.
+* Real browser portrait and desktop: simultaneous Hippo + Elephant photos, actual touch drag/release and mouse click, empty/duplicate/late misses, and independent Tiki Toucan, Temple Crocodile, Waterfall Hyena, Savanna Lion capture and retirement. Actual latest Build0067 title→Gallery→Dock→Skipper practice, steering, return and reopen with old engine disposed. Original V2 gate-off fallback retained. No production accounts or data used.
+
+## Ranked safety and remaining verification
+
+New isolated protocol V3 migration `20270102090700_jungle_safari_ranked_v3.sql` adds a dedicated feature flag DEFAULT FALSE. Exact latest Build0067 existing V2 and legacy receipts remain available when V3 is off. Physical park launch is gated; loopback-only private practice preview has no wallet writes.
+
+Server replays 50ms fixed-step controls, boat path, lateral movement, fuel, film, hazards/collectibles, exact terminal tick, individual appearance windows and independently projected canonical aim/viewport envelope. Receipts are locked, idempotent, single-active per user; client cannot submit raw points. The wire includes an integer 0–1000 framing-quality cap, not a points claim; server independently computes canonical aim/time/viewport score and takes the lower bound. Honest partial framing never pays more than the actual frame grade. A dishonest quality cap cannot exceed the canonical server score, but actual mesh occlusion is not cryptographically attested. Never enable before native DB and actual browser parity tests, physical mobile stress checks, and explicit visual/release approval. Full Babylon ray/mesh occlusion cannot be independently proven inside Postgres: conservative canonical projection limits a dishonest client, real client measured framing grade can further lower points, and no hosted enablement has occurred. Co-op remains deferred; rank is solo only.
+
+This private integration uses exact verified base tree c7594a8e1d8c06ce6c052fd8f7cbec3a772a6a2b / live b66b05b8408287a35c2afaa185171de2543a27bb; no Grok PR or live branch changes. Rebase onto the then-current main and repeat verification before release.
+
+## Verification record, final shutter-sync checkpoint
+
+- Exact integrated mobile full-route ranked local PostgreSQL/browser: 18 real touch photographs, both rounds, 2,083 deterministic ticks, 13,462 verified points (Gold), +200 synthetic Park Coins, first pin and shared daily Safari key; received profile, stored receipt, timeline and client score agree. No JS errors. The original user account was never accessed or written.
+- Actual corrected ordinary portrait and desktop full routes previously verified 9,952 and 9,549 points respectively (Silver; +150 each). Native regression also verifies the maximum score 16,360, valid skilled portrait Gold trace, timeouts, malformed/foreign/duplicate/early submissions, single active run, concurrent completion paying once, old V2 completion and shared daily key no duplicate.
+- Actual final raw monkey JPEGs for each round contain the framed subject, not a stale buffer; the shutter synchronously renders before scoring/cropping. Remove inactive Pause and stale shot banner in album/results; album preserves entire frame aspect.
+- Portrait actual main title → castle Gallery → Jungle Dock → Skipper practice → steering → exit → fresh reopen passed. Desktop default gate-off title → Gallery → Dock still opens existing V2, no V3 mounted, no synthetic account changes. Native mesh projection tests validate opaque blockers, clipping and submerged animals.
+- Actual mobile geometry remains approximately 1.05M resident triangles versus PR4 3.75M (~72% reduction); desktop 2.45M versus PR4 23.88M (~90%). Counts are diagnostic, not physical device FPS.
+
+Remaining limitation: the server validates canonical projected envelope and caps player-reported measured grade, not full client mesh/ray occlusion cryptographically. Physical iPhone Safari / Android real hardware performance remains unverified. Feature gate remains FALSE and candidate private.
+
+### Medal economy revision (2 January 2027)
+User-approved medal payout schedule is now Gold 100, Silver 75, Bronze 50, Finish 0. Scoring and thresholds are unchanged. Unreleased V3 had no production receipts. Native real replay checks passed at 13,184 / 9,260 / 4,320 / 780 with corresponding 100 / 75 / 50 / 0 coin receipts, retry idempotency, first-pin/key preservation, positive-score progression, and zero-score handling. Earlier credited amounts above describe prior private test runs only.

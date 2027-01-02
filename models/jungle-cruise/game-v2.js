@@ -1,10 +1,11 @@
+import {jungleV2RewardCopy} from "./rewards-v2.js?v=build0068";
 import {createRun,advanceRun,applyAction,snapshot,previewPhoto,replay,SCENE_LAYOUTS,MAX_DURATION_MS,VIEWFINDER_WIDTH,VIEWFINDER_HEIGHT} from "./rules-v2.js";
 import {prepareSafariAvatar,readSafariLook,safariPreset,appearanceSchema,changeLook,writeSafariLook} from "./avatar-v2.js?v=arrival-hotel-0051";
 import {createSafariWorld,clientToCanonical,canonicalToViewport} from "./world-v2.js?v=arrival-hotel-0051";
 const N=n=>n.toLocaleString("en-GB"),timer=ms=>Math.floor(ms/60000)+":"+String(Math.floor(ms/1000)%60).padStart(2,"0");
 const randomSeed=()=>1+crypto.getRandomValues(new Uint32Array(1))[0]%2147483646;
 const title=s=>s?String(s).replace(/^\w/,c=>c.toUpperCase()):"";
-export async function createSafariGame(host,{appearance,studio:studioOverride,makeAvatar,seed,quality:qualityOverride,now=()=>performance.now(),autoFrame=true,parkSession=null,worldFactory=createSafariWorld}={}){
+export async function createSafariGame(host,{appearance,studio:studioOverride,makeAvatar,seed,quality:qualityOverride,now=()=>performance.now(),autoFrame=true,parkSession=null,medalRateVersion=1,worldFactory=createSafariWorld}={}){
  const compact=qualityOverride??((matchMedia("(pointer:coarse)").matches||/iPhone|iPad|iPod/i.test(navigator.userAgent))?.65:1);
  host.innerHTML=`<header class="safari-header"><div class="brand"><span class="compass">✥</span><img class="skipper-badge" hidden alt="Your selected skipper avatar"><div><small>Virtual Kingdom · Expedition Club</small><h1>Jungle Cruise</h1></div></div><div class="tag">PRIVATE PLAYTEST</div><div class="header-actions"><button data-action="zoom" title="Closer camera" aria-pressed="false">⌕ <span>Closer</span></button><button data-action="pause" disabled>Ⅱ <span>Pause</span></button></div></header>
  <section class="hud" aria-label="Expedition statistics"><div class="score"><small>PHOTO SCORE</small><strong data-hud="score">0</strong></div><div class="meter"><small>FUEL <span data-hud="fuel">100%</span></small><div class="gauge" role="progressbar" aria-label="Fuel" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><i data-hud="fuelbar"></i></div></div><div><small>FILM</small><strong data-hud="film">21</strong></div><div><small>CRUISE</small><strong data-hud="cruise">1 / 3</strong></div><div class="time"><small>TIME LEFT</small><strong data-hud="time">0:00</strong></div></section>
@@ -18,7 +19,7 @@ export async function createSafariGame(host,{appearance,studio:studioOverride,ma
  const live=!!parkSession;
  if(live){
   $('.tag').textContent='PHOTO SAFARI';
-  $('.practice').textContent='Complete a ranked expedition for 50–200 Park Coins according to your verified score. Practice earns no rewards.';
+  $('.practice').textContent='Ranked expedition rewards: '+jungleV2RewardCopy(medalRateVersion);
   action('start').textContent='Start ranked expedition';
   action('appearance').dataset.action='practice';action('practice').textContent='Practice';
   action('inspect').insertAdjacentHTML('beforebegin','<button data-action="scores">High scores</button>');
@@ -83,11 +84,11 @@ export async function createSafariGame(host,{appearance,studio:studioOverride,ma
    if(disposed){if(receipt?.status==='started'&&receipt.token)parkSession.abort(receipt.token).catch(()=>{});return;}
    if(receipt.status==='active'){priorRunToken=receipt.token;statusCard('Earlier expedition active','An earlier ranked safari is still open. Abandon that expedition to start again, or return to your existing session.',[['abandon-prior','Abandon earlier expedition'],['menu','Back']]);return;}
    if(receipt.status!=='started'){
-    const message=receipt.status==='cooldown'?'Please wait '+receipt.remainingSeconds+' seconds before sailing again.':receipt.status==='legacy_active'?'A classic safari is still running. Finish it first, or wait until its session expires.':'Ranked expeditions are currently unavailable. Practice remains available.';
+    const message=receipt.status==='cooldown'?'Please wait '+receipt.remainingSeconds+' seconds before sailing again.':receipt.status==='legacy_active'?'A classic safari is still running. Finish it first, or wait until its session expires.':'Ranked expeditions are currently unavailable. Refresh the park to check for an update; Practice remains available.';
     statusCard('Not ready to sail',message,[['menu','Back']]);return;
    }
    ranked=true;rankedToken=receipt.token;settled=false;reset(receipt.seed);
-  }catch(error){if(!disposed)statusCard('Could not start','The ranked service could not confirm your expedition. Try again or choose Practice.',[['menu','Back']]);return;}
+  }catch(error){if(!disposed)statusCard('Could not start','The ranked service could not confirm your expedition. Refresh the park or choose Practice.',[['menu','Back']]);return;}
   finally{busy=false;if(!disposed)paintHUD();}
   continuePlay();
  }
@@ -144,7 +145,7 @@ export async function createSafariGame(host,{appearance,studio:studioOverride,ma
    if(!['completed','already_completed'].includes(receipt?.status))throw Error('unconfirmed result');
    if(receipt.score!==s.score||receipt.elapsedMs!==s.t||receipt.captured!==s.captured||receipt.photosTaken!==s.photosTaken)throw Error('receipt mismatch');
    settled=true;rankedToken=null;pinWon=receipt.firstPinAwarded===true;
-   resultMessage=receipt.coinsAwarded?('+'+receipt.coinsAwarded+' Park Coins · verified and saved.'):('No coins this time. Your completed ranked expedition was verified.');
+   resultMessage=receipt.coinsAwarded?('+'+receipt.coinsAwarded+' Park Coins · verified and saved.'):('0 Park Coins earned · Reach Bronze to earn coins. Your ranked expedition was verified.');
    if(receipt.keyAwarded===true)resultMessage+=' · +1 Castle Key added to Pinbook.';
    showResults(resultMessage);
   }catch{if(!disposed)showResults('No reward confirmation yet. Retry safely; your expedition can only be paid once.',true);}

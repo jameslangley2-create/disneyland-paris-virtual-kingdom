@@ -22,7 +22,7 @@ import {loadShopRoom,unloadShopRoom,isolateShopMeshes,shopRenderScale} from "./m
 import {createCaseysChallenge} from "./models/caseys/challenge.js?v=1";
 import {planCaseysWalk,stepCaseysWalk,clearCaseysSegment,caseysTerraceRoutes} from "./models/caseys/challenge-walk.js?v=1";
 import {anniversaryDialogue} from "./models/pins/anniversary.js?v=1";
-import {mountPortal} from "./ui/portal/portal.js?v=entry-click1";
+import {mountPortal} from "./ui/portal/portal.js?v=build0068";
 import {createJungleCruise} from "./models/jungle-cruise/game.js?v=treasure-hunt1";
 import {buildJunglePortal,buildJungleDockRoom} from "./models/jungle-cruise/dock.js?v=roof-portals1";
 import {nearDock,dockReturn,jungleDockRoom,jungleDockSpawn,jungleDockExit,jungleRoomBlocks,jungleDockCameraRadius,nearJungleDockExit,nearJungleBoarding,drawJungleDockMap} from "./models/jungle-cruise/dock-layout.js?v=roof-portals1";
@@ -48,7 +48,7 @@ import {buildCastleBoutique} from "./models/castle-boutique/room.js?v=1";
 import {buildBoutiqueEntrance} from "./models/castle-boutique/entrance.js?v=shopfront1";
 import {boutiqueRoom,boutiqueSpawn,boutiqueReturn,nearBoutiqueEntry,nearBoutiqueExit,boutiqueKeeper,boutiqueBlocks,drawBoutiqueMap,nearFireworksStair,atFireworksDoor,fireworksGalleryReturn,nearCastleUpstairs,castleUpstairsReturn} from "./models/castle-boutique/layout.js?v=hall1";
 import {replayScore,FIREWORKS_DURATION} from "./models/fireworks/rules.js?v=legacy";
-import {createCastleFireworksV4} from "./models/fireworks/fireworks-v7.js?v=rooftop0065";
+import {createCastleFireworksV4} from "./models/fireworks/fireworks-v7.js?v=build0068";
 import {SHOW_WALL_DURATION} from "./models/fireworks/timeline-v4.js?v=vmk6slim";
 import {normalizeProgress,completeProgress} from "./models/fireworks/progression.js?v=piratestreasure1";
 import {castleGalleryRoom,castleGallerySpawn,nearCastleGalleryRearExit,dragonCavernRoom,dragonCavernSpawn,castleGalleryBlocks,castleGalleryFloorY,dragonCavernBlocks,castleGalleryCameraRadius,dragonCavernCameraRadius,drawCastleGalleryMap,drawDragonCavernMap} from "./models/castle/interior-layout.js?v=roof-portals1";
@@ -109,8 +109,8 @@ import {room as lobbyRoom,roomSpawn,lobbyReturn,lobbyEntry,lobbyBlocks,lobbyEntr
 import { finishEsplanade } from "./esplanade-materials.js?v=iosfront1";
 import {getLanyardVisible,setLanyardVisible} from "./models/guest/rigged/actor.js?v=1";
 import {createExplorer,prepareClassic} from "./avatar.js?v=welcome0067";
-import {parkNews,recentParkNews,phoebeReleaseDialogue} from "./models/esplanade/park-news.js?v=welcome0067";
-import {pavilionClock,newsPoster,standards} from "./models/esplanade/details.js?v=welcome0067";
+import {parkNews,recentParkNews,phoebeReleaseDialogue} from "./models/esplanade/park-news.js?v=build0068";
+import {pavilionClock,newsPoster,standards} from "./models/esplanade/details.js?v=build0068";
 import {amongFlowers} from "./models/esplanade/court.js";
 import {buildAdvertisingBoards,advertisingBlocks,advertisingCameraRadius} from "./models/esplanade/advertising.js?v=roof-portals1";
 import {buildFountain,fountainRadius} from "./models/esplanade/fontaine.js?v=arrival-hotel-0051";
@@ -133,7 +133,7 @@ import {renderCaseysMenu,purchaseGuestHotDog,createCaseysEating} from "./models/
 import {caseysPin,caseysAttendant,purchaseCaseysPin} from "./models/caseys/attendant.js?v=caseysfood1";
 import {createWorldMusic,inMusicArea} from "./audio/room-music.js?v=station-immersion1";
 import {onlineConfig} from "./online/config.js?v=social-profile1";
-import {createAccountController} from "./online/account.js?v=welcome0067";
+import {createAccountController} from "./online/account.js?v=build0068";
 import {settleRideReceipt} from "./online/ride-reward-client.js?v=1";
 import {localGuestPreviewAllowed,canEnterPark,entryGateView} from "./online/entry-gate.js?v=1";
 import {createSocialPresence,socialZone} from "./online/social-presence.js?v=welcome0067";
@@ -1958,7 +1958,7 @@ const parkGuideButton=document.getElementById("park-guide-action");
 const benchButton=document.getElementById("bench-action");
 const piratesButton=document.getElementById("pirates-action");
 const jungleButton=document.getElementById("jungle-action");
-let jungleUI=null,jungleV2UI=null,jungleLegacyUI=null,jungleSelecting=false;
+let jungleUI=null,jungleV3UI=null,jungleV2UI=null,jungleLegacyUI=null,jungleSelecting=false,jungleMedalRateVersion=1;
 // Nested attractions retain the parent Gallery context for safe same-floor
 // returns while only the active room participates in rendering and presence.
 function galleryPortalReady(){return world.castleTour?.active==="gallery"&&!!world.castleTour.gallery?.root.isEnabled()&&!world.jungleDock?.inside&&!world.pirates?.inside;}
@@ -2020,14 +2020,26 @@ async function openJungle(){
  if(jungleSelecting||!canPlayJungle())return;
  jungleSelecting=true;
  try{
+  const preview=(["127.0.0.1","localhost"].includes(location.hostname)&&new URLSearchParams(location.search).get("skipperPreview")==="1");
+  const v3=onlineMode?await onlineCall(()=>account.jungleV3Status()).catch(()=>({enabled:false})):{enabled:false};
   const mode=onlineMode?await onlineCall(()=>account.jungleV2Status()):{enabled:true};
   if(!canPlayJungle())return;
   const onOpen=()=>{releaseAllControls();jumpQueued=false;heading=null;verticalVelocity=0;multiplayer?.update({visible:false});el("game-shell").classList.add("jungle-open");};
   const onClose=()=>{el("game-shell").classList.remove("jungle-open");releaseAllControls();canvas.focus({preventScroll:true});};
-  if(mode?.enabled){
-   const {createJungleCruiseV2}=await import("./models/jungle-cruise/live-v2.js?v=arrival-hotel-0051");
+  if(preview||v3?.enabled){
+   const {createPhotoSafariPark}=await import("./models/jungle-cruise-skipper/park.js?v=build0068");
    if(!canPlayJungle())return;
-   if(!jungleV2UI)jungleV2UI=createJungleCruiseV2({host:el("game-shell"),ranked:()=>onlineMode,
+   if(!jungleV3UI)jungleV3UI=createPhotoSafariPark({host:el("game-shell"),appearance:()=>({...state.avatar,lanyardVisible:getLanyardVisible()}),
+    ranked:()=>onlineMode&&!preview&&v3?.enabled,client:account?.client||null,
+    start:aspect=>onlineCall(()=>account.jungleV3Start(aspect)),
+    finish:async(token,events,ticks)=>{const r=await onlineCall(()=>account.jungleV3Complete(token,events,ticks));if(r.profile)acceptProfile(r.profile);return r;},
+    abort:token=>onlineCall(()=>account.jungleV3Abort(token)),onOpen,onClose});
+   jungleUI=jungleV3UI;
+  }else if(mode?.enabled){
+   jungleMedalRateVersion=mode.medalRateVersion??1;
+   const {createJungleCruiseV2}=await import("./models/jungle-cruise/live-v2.js?v=build0068");
+   if(!canPlayJungle())return;
+   if(!jungleV2UI)jungleV2UI=createJungleCruiseV2({host:el("game-shell"),ranked:()=>onlineMode,medalRateVersion:()=>jungleMedalRateVersion,
     appearance:()=>({...state.avatar,lanyardVisible:getLanyardVisible()}),studio:()=>studio,quality:()=>(safeGraphics()||window.matchMedia?.("(pointer:coarse)")?.matches)?0.65:1,
     makeAvatar:(sc,actor,look,options)=>createExplorer(sc,actor,look,false,studio,options),
     start:()=>onlineCall(()=>account.jungleV2Start()),

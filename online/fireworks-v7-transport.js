@@ -2,7 +2,7 @@
 // state or network on import. The caller must inject its authenticated RPC
 // function (prefer the existing account controller's epoch-guarded rpc) and
 // explicitly enable this staged protocol only after release approval.
-import {replayScore,validSeed,paletteCount,roundAt,rewardTier,FIREWORKS_MAX_SCORE,FIREWORKS_COUNT,FIREWORKS_DURATION} from '../models/fireworks/rules-v7.js?v=finale7';
+import {replayScore,validSeed,paletteCount,roundAt,rewardTier,validRewardCoins,FIREWORKS_MAX_SCORE,FIREWORKS_COUNT,FIREWORKS_DURATION} from '../models/fireworks/rules-v7.js?v=build0068';
 const WALL=442000,CUTS=Object.freeze(Array.from({length:9},(_,i)=>(i+1)*40000));
 const INTERMISSIONS=Object.freeze(Array.from({length:9},(_,i)=>i%2===1?8000:2000));
 const PHASES=new Set(['waiting','scheduled','playing','break','finished','solo_fallback','left','expired']);
@@ -16,6 +16,8 @@ const uuid=v=>typeof v==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f
 const date=v=>typeof v==='string'&&Number.isFinite(Date.parse(v));
 const score=v=>int(v,0,FIREWORKS_MAX_SCORE);
 const object=v=>!!v&&typeof v==='object'&&!Array.isArray(v);
+const validRate=v=>v===undefined||v===1||v===2;
+const rateField=a=>a.medalRateVersion===undefined?{}:{medalRateVersion:a.medalRateVersion};
 const fail=code=>{throw Error(code);};
 const one=v=>Array.isArray(v)&&v.length===1?v[0]:v;
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
@@ -32,10 +34,10 @@ export function checkedFireworksV7Events(events){
 }
 function checkedPins(v){if(!Array.isArray(v)||v.length>5||new Set(v).size!==v.length||!v.every(x=>PINS.has(x)))fail('invalid_v7_pins');return v.slice();}
 export function checkedFireworksV7Progress(value){const a=one(value);
- if(!object(a)||a.protocolVersion!==7||!score(a.best)||!int(a.legacyBest,0,36000)||typeof a.hasPlayed!=='boolean'||
+ if(!object(a)||a.protocolVersion!==7||!validRate(a.medalRateVersion)||!score(a.best)||!int(a.legacyBest,0,36000)||typeof a.hasPlayed!=='boolean'||
   ![a.shows,a.goldShows,a.keys,a.chestsOpened].every(v=>int(v,0,Number.MAX_SAFE_INTEGER))||a.goldShows>a.shows||a.keys+a.chestsOpened>a.goldShows||
   !int(a.perfectStreak,0,5)||!int(a.hatQualifyingShows,0,5)||!int(a.gamesPlayed,0,Number.MAX_SAFE_INTEGER)||typeof a.championHatOwned!=='boolean'||typeof a.keyEarnedToday!=='boolean'||!date(a.nextKeyAt)||a.magicGoldStreak!==undefined&&!int(a.magicGoldStreak,0,5)||a.fireworksMagicOwned!==undefined&&typeof a.fireworksMagicOwned!=='boolean'||a.magicEnabled!==undefined&&typeof a.magicEnabled!=='boolean')fail('invalid_v7_progress');
- return {protocolVersion:7,...(a.magicGoldStreak!==undefined?{magicGoldStreak:a.magicGoldStreak,fireworksMagicOwned:a.fireworksMagicOwned??false,magicEnabled:a.magicEnabled??false}:{}),best:a.best,legacyBest:a.legacyBest,hasPlayed:a.hasPlayed,shows:a.shows,goldShows:a.goldShows,keys:a.keys,chestsOpened:a.chestsOpened,pins:checkedPins(a.pins),perfectStreak:a.perfectStreak,hatQualifyingShows:a.hatQualifyingShows,gamesPlayed:a.gamesPlayed,championHatOwned:a.championHatOwned,keyEarnedToday:a.keyEarnedToday,nextKeyAt:a.nextKeyAt};
+ return {protocolVersion:7,...rateField(a),...(a.magicGoldStreak!==undefined?{magicGoldStreak:a.magicGoldStreak,fireworksMagicOwned:a.fireworksMagicOwned??false,magicEnabled:a.magicEnabled??false}:{}),best:a.best,legacyBest:a.legacyBest,hasPlayed:a.hasPlayed,shows:a.shows,goldShows:a.goldShows,keys:a.keys,chestsOpened:a.chestsOpened,pins:checkedPins(a.pins),perfectStreak:a.perfectStreak,hatQualifyingShows:a.hatQualifyingShows,gamesPlayed:a.gamesPlayed,championHatOwned:a.championHatOwned,keyEarnedToday:a.keyEarnedToday,nextKeyAt:a.nextKeyAt};
 }
 export function checkedFireworksV7Leaderboard(rows){
  if(!Array.isArray(rows)||rows.length>20)fail('invalid_v7_rankings');const seen=new Set();let prior=FIREWORKS_MAX_SCORE;
@@ -49,7 +51,7 @@ export function checkedFireworksV7Match(value){
  const a=one(value);if(!object(a))fail('invalid_v7_match');
  if(['invalid','active_solo','active_legacy','active_other_version'].includes(a.status))return {status:a.status};
  if(a.status==='cooldown'){if(!int(a.remainingSeconds,1,15))fail('invalid_v7_cooldown');return {status:a.status,remainingSeconds:a.remainingSeconds};}
- if(!PHASES.has(a.status)||a.phase!==a.status||a.protocolVersion!==7||!uuid(a.matchId)||!uuid(a.token)||!date(a.serverNow)||!date(a.joinDeadline)||
+ if(!validRate(a.medalRateVersion)||!PHASES.has(a.status)||a.phase!==a.status||a.protocolVersion!==7||!uuid(a.matchId)||!uuid(a.token)||!date(a.serverNow)||!date(a.joinDeadline)||
   !(a.startsAt===null||date(a.startsAt))||a.startedAt!==a.startsAt||a.durationMs!==FIREWORKS_DURATION||a.wallDurationMs!==WALL||!same(a.cuts,CUTS)||!same(a.intermissions,INTERMISSIONS)||
   !int(a.round,0,9)||!int(a.activeElapsedMs,0,FIREWORKS_DURATION)||!int(a.submittedRound,-1,9)||!score(a.score)||!MEMBER.has(a.ownStatus)||!Array.isArray(a.players)||!int(a.players.length,1,8))fail('invalid_v7_match');
  if(a.startsAt===null?a.seed!==null:!validSeed(a.seed))fail('invalid_v7_seed');
@@ -62,7 +64,7 @@ export function checkedFireworksV7Match(value){
   seen.add(p.id);prior=p.score;return {id:p.id,nickname:name(p.nickname),look:validLook(p.look),score:p.score,status:p.status,submittedRound:p.submittedRound,isSelf:p.isSelf,finished:p.finished,rank:p.rank};
  });
  const self=players.filter(p=>p.isSelf);if(self.length!==1||self[0].score!==a.score||self[0].status!==a.ownStatus||self[0].submittedRound!==a.submittedRound)fail('invalid_v7_self');
- const result={status:a.status,phase:a.phase,protocolVersion:7,matchId:a.matchId,token:a.token,seed:a.seed,startsAt:a.startsAt,startedAt:a.startedAt,serverNow:a.serverNow,joinDeadline:a.joinDeadline,durationMs:FIREWORKS_DURATION,wallDurationMs:WALL,cuts:[...CUTS],intermissions:[...INTERMISSIONS],round:a.round,activeElapsedMs:a.activeElapsedMs,submittedRound:a.submittedRound,score:a.score,ownStatus:a.ownStatus,players,ownEvents};
+ const result={status:a.status,phase:a.phase,protocolVersion:7,...rateField(a),matchId:a.matchId,token:a.token,seed:a.seed,startsAt:a.startsAt,startedAt:a.startedAt,serverNow:a.serverNow,joinDeadline:a.joinDeadline,durationMs:FIREWORKS_DURATION,wallDurationMs:WALL,cuts:[...CUTS],intermissions:[...INTERMISSIONS],round:a.round,activeElapsedMs:a.activeElapsedMs,submittedRound:a.submittedRound,score:a.score,ownStatus:a.ownStatus,players,ownEvents};
  if(a.breakEndsAt!==undefined)result.breakEndsAt=a.breakEndsAt;if(a.breakKind!==undefined)result.breakKind=a.breakKind;
  if(a.checkpointStatus!==undefined){if(!CHECKPOINT.has(a.checkpointStatus))fail('invalid_v7_checkpoint');result.checkpointStatus=a.checkpointStatus;}
  return result;
@@ -85,15 +87,15 @@ export function createFireworksV7Transport({rpc,enabled=false,validateProfile=de
   if(a.match!==undefined){out.match=checkedFireworksV7Match(a.match);out.standings=out.match.players;}
   if(a.status==='too_early'){if(!int(a.remainingSeconds,1,448))fail('invalid_v7_clock');out.remainingSeconds=a.remainingSeconds;}
   if(['completed','already_completed'].includes(a.status)){
-   if(a.protocolVersion!==7||!out.profile||!score(a.score)||!TIERS.has(a.tier)||a.tier!==rewardTier(a.score).tier||a.coinsAwarded!==rewardTier(a.score).coins||typeof a.firstPinAwarded!=='boolean'||typeof a.newBest!=='boolean'||typeof a.keyAwarded!=='boolean'||typeof a.championHatAwarded!=='boolean'||a.magicPinAwarded!==undefined&&typeof a.magicPinAwarded!=='boolean'||!int(a.hits,0,FIREWORKS_COUNT)||!int(a.flawless,0,a.hits)||typeof a.perfect!=='boolean'||a.perfect!==(a.flawless===FIREWORKS_COUNT)||!int(a.maxStreak,0,a.flawless)||!Array.isArray(a.roundScores)||a.roundScores.length!==10||!a.roundScores.every(score)||a.roundScores.reduce((x,y)=>x+y,0)!==a.score||multiplayer&&(!out.match||out.match.score!==a.score||out.match.ownStatus!=='finished'))fail('invalid_v7_reward');
-   return {...out,protocolVersion:7,score:a.score,tier:a.tier,coinsAwarded:a.coinsAwarded,firstPinAwarded:a.firstPinAwarded,leaderboard:checkedFireworksV7Leaderboard(a.leaderboard),newBest:a.newBest,keyAwarded:a.keyAwarded,newPins:checkedPins(a.newPins),...(a.magicPinAwarded!==undefined?{magicPinAwarded:a.magicPinAwarded}:{}),championHatAwarded:a.championHatAwarded,progress:checkedFireworksV7Progress(a.progress),hits:a.hits,flawless:a.flawless,perfect:a.perfect,maxStreak:a.maxStreak,roundScores:a.roundScores.slice()};
+   if(a.protocolVersion!==7||!out.profile||!score(a.score)||!TIERS.has(a.tier)||a.tier!==rewardTier(a.score).tier||!validRewardCoins(a.score,a.coinsAwarded,a.medalRateVersion)||typeof a.firstPinAwarded!=='boolean'||typeof a.newBest!=='boolean'||typeof a.keyAwarded!=='boolean'||typeof a.championHatAwarded!=='boolean'||a.magicPinAwarded!==undefined&&typeof a.magicPinAwarded!=='boolean'||!int(a.hits,0,FIREWORKS_COUNT)||!int(a.flawless,0,a.hits)||typeof a.perfect!=='boolean'||a.perfect!==(a.flawless===FIREWORKS_COUNT)||!int(a.maxStreak,0,a.flawless)||!Array.isArray(a.roundScores)||a.roundScores.length!==10||!a.roundScores.every(score)||a.roundScores.reduce((x,y)=>x+y,0)!==a.score||multiplayer&&(!out.match||out.match.score!==a.score||out.match.ownStatus!=='finished'))fail('invalid_v7_reward');
+   return {...out,protocolVersion:7,score:a.score,tier:a.tier,coinsAwarded:a.coinsAwarded,...(a.medalRateVersion!==undefined?{medalRateVersion:a.medalRateVersion}:{}),firstPinAwarded:a.firstPinAwarded,leaderboard:checkedFireworksV7Leaderboard(a.leaderboard),newBest:a.newBest,keyAwarded:a.keyAwarded,newPins:checkedPins(a.newPins),...(a.magicPinAwarded!==undefined?{magicPinAwarded:a.magicPinAwarded}:{}),championHatAwarded:a.championHatAwarded,progress:checkedFireworksV7Progress(a.progress),hits:a.hits,flawless:a.flawless,perfect:a.perfect,maxStreak:a.maxStreak,roundScores:a.roundScores.slice()};
   }
   return out;
  };
- async function start(){return call('start',{},value=>{const a=one(value);if(!object(a))fail('invalid_v7_start');if(a.status==='active_multiplayer')return {status:a.status,match:checkedFireworksV7Match(a.match)};if(['active_legacy','active_other_version'].includes(a.status))return {status:a.status};if(a.protocolVersion!==7||a.durationMs!==FIREWORKS_DURATION||a.wallDurationMs!==WALL)fail('invalid_v7_version');if(a.status==='cooldown'){if(!int(a.remainingSeconds,1,15))fail('invalid_v7_cooldown');return {status:a.status,remainingSeconds:a.remainingSeconds,protocolVersion:7,durationMs:FIREWORKS_DURATION,wallDurationMs:WALL};}if(!['started','active'].includes(a.status)||!uuid(a.token)||!validSeed(a.seed)||![a.startedAt,a.expiresAt,a.serverNow].every(date))fail('invalid_v7_start');return {status:a.status,token:a.token,seed:a.seed,startedAt:a.startedAt,expiresAt:a.expiresAt,serverNow:a.serverNow,protocolVersion:7,durationMs:FIREWORKS_DURATION,wallDurationMs:WALL};});}
+ async function start(){return call('medal_start',{},value=>{const a=one(value);if(!object(a))fail('invalid_v7_start');if(a.status==='active_multiplayer')return {status:a.status,match:checkedFireworksV7Match(a.match)};if(['active_legacy','active_other_version'].includes(a.status))return {status:a.status};if(!validRate(a.medalRateVersion)||a.protocolVersion!==7||a.durationMs!==FIREWORKS_DURATION||a.wallDurationMs!==WALL)fail('invalid_v7_version');if(a.status==='cooldown'){if(!int(a.remainingSeconds,1,15))fail('invalid_v7_cooldown');return {status:a.status,remainingSeconds:a.remainingSeconds,protocolVersion:7,durationMs:FIREWORKS_DURATION,wallDurationMs:WALL};}if(!['started','active'].includes(a.status)||!uuid(a.token)||!validSeed(a.seed)||![a.startedAt,a.expiresAt,a.serverNow].every(date))fail('invalid_v7_start');return {status:a.status,...rateField(a),token:a.token,seed:a.seed,startedAt:a.startedAt,expiresAt:a.expiresAt,serverNow:a.serverNow,protocolVersion:7,durationMs:FIREWORKS_DURATION,wallDurationMs:WALL};});}
  async function complete(token,events){if(!uuid(token))fail('invalid_v7_token');const replay=checkedFireworksV7Events(events);return call('complete',{p_token:token,p_events:replay},data=>receipt(data,false));}
  async function abort(token){if(!uuid(token))fail('invalid_v7_token');return call('abort',{p_token:token},v=>{const a=one(v);if(!object(a)||!['aborted','already_completed','expired','invalid'].includes(a.status))fail('invalid_v7_abort');return {status:a.status};});}
- async function join(requestId){if(!uuid(requestId))fail('invalid_v7_request');return call('match_join',{p_request_id:requestId},checkedFireworksV7Match);}
+ async function join(requestId){if(!uuid(requestId))fail('invalid_v7_request');return call('medal_match_join',{p_request_id:requestId},checkedFireworksV7Match);}
  async function status(matchId){if(!uuid(matchId))fail('invalid_v7_match_id');return call('match_status',{p_match_id:matchId},v=>{const result=checkedFireworksV7Match(v);if(result.matchId&&result.matchId!==matchId)fail('v7_match_changed');return result;});}
  async function checkpoint(matchId,token,round,events){if(!uuid(matchId)||!uuid(token)||!int(round,0,8))fail('invalid_v7_checkpoint');const replay=checkedFireworksV7Events(events);return call('match_checkpoint',{p_match_id:matchId,p_token:token,p_round:round,p_events:replay},v=>{const result=checkedFireworksV7Match(v);if(result.status!=='invalid'&&(result.matchId!==matchId||result.token!==token||!result.checkpointStatus))fail('v7_match_changed');return result;});}
  async function finish(matchId,token,events){if(!uuid(matchId)||!uuid(token))fail('invalid_v7_match');const replay=checkedFireworksV7Events(events);return call('match_finish',{p_match_id:matchId,p_token:token,p_events:replay},v=>{const result=receipt(v,true);if(result.match&&(result.match.matchId!==matchId||result.match.token!==token))fail('v7_match_changed');return result;});}

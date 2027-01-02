@@ -1,7 +1,8 @@
+import {validJungleV2RewardCoins} from "../models/jungle-cruise/rewards-v2.js?v=build0068";
 import {createParkQuestTransport} from "./park-quest-transport.js?v=welcome0067";
 import {createFireworksMagicTransport} from "./fireworks-magic-transport.js?v=magic1";
 import {normalizeHiddenMickeyReply,validHiddenMickeyId} from '../models/hidden-mickey/protocol.js?v=1';
-import {createFireworksV7Transport} from "./fireworks-v7-transport.js?v=magic1";
+import {createFireworksV7Transport} from "./fireworks-v7-transport.js?v=build0068";
 import {createFireworksV6Transport} from "./fireworks-v6-transport.js?v=remixed-0036";
 import {normalizePiratesTreasureProgress,normalizePiratesTreasureOpening,validPiratesChest} from "../models/pirates-treasure/protocol.js?v=two-chests1";
 // Account UI and authenticated API adapter. This module never reads or writes
@@ -412,15 +413,48 @@ export function createAccountController({
  // V2 ranked safari uses independently versioned receipts and the 83,500-point chart.
  function jungleV2Status(){
   if(!profile)return Promise.reject(Error("profile_required"));
-  return rpc("vk_jungle_v2_status",{},data=>{const a=unwrapRide(data);if(!a||a.protocol!==2||typeof a.enabled!=="boolean")throw Error("invalid_safari_status");return {enabled:a.enabled,protocol:2};});
+  return rpc("vk_jungle_v2_status",{},data=>{const a=unwrapRide(data);if(!a||a.protocol!==2||typeof a.enabled!=="boolean"||a.medalRateVersion!==undefined&&![1,2].includes(a.medalRateVersion))throw Error("invalid_safari_status");return {enabled:a.enabled,protocol:2,...(a.medalRateVersion!==undefined?{medalRateVersion:a.medalRateVersion}:{})};});
+ }
+ // Ranked Skipper V3 is independently gated. The deployed V2 receipt
+ // remains available when the new RPC is absent or the gate is disabled.
+ function jungleV3Status(){
+  if(!profile)return Promise.reject(Error("profile_required"));
+  return rpc("vk_jungle_safari_v3_available",{},data=>{const a=unwrapRide(data);if(typeof a!=="boolean")throw Error("invalid_safari_v3_status");return {enabled:a};},{quiet:true});
+ }
+ function jungleV3Start(aspect){
+  if(!profile||!Number.isFinite(aspect)||aspect<.35||aspect>2.5)return Promise.reject(Error("invalid_safari_v3_aspect"));
+  return rpc("vk_jungle_safari_v3_start",{p_aspect:aspect},data=>{
+   const a=unwrapRide(data);if(!a||!["started","active","cooldown","unavailable","invalid","busy"].includes(a.status))throw Error("invalid_safari_v3_start");
+   if(a.status==="cooldown"){if(!Number.isSafeInteger(a.remainingSeconds)||a.remainingSeconds<1||a.remainingSeconds>10)throw Error("invalid_cooldown");return {status:a.status,remainingSeconds:a.remainingSeconds};}
+   if(a.status==="started"||a.status==="active"){if(a.protocol!==3||!validToken(a.token)||!Number.isFinite(a.aspect)||a.aspect<.35||a.aspect>2.5)throw Error("invalid_safari_v3_token");return {status:a.status,token:a.token,aspect:a.aspect,protocol:3};}
+   return {status:a.status};
+  });
+ }
+ function jungleV3Complete(token,events,ticks){
+  if(!profile||!validToken(token)||!Array.isArray(events)||events.length>2000||!Number.isSafeInteger(ticks)||ticks<1||ticks>14400)return Promise.reject(Error("invalid_safari_v3_replay"));
+  return rpc("vk_jungle_safari_v3_complete",{p_token:token,p_events:events,p_ticks:ticks},data=>{
+   const a=unwrapRide(data);if(!a||!["completed","already_completed","too_early","expired","aborted","invalid","unavailable"].includes(a.status))throw Error("invalid_safari_v3_result");
+   if(["completed","already_completed"].includes(a.status)){
+    if(a.protocol!==3||!Number.isSafeInteger(a.score)||a.score<0||a.score>16360||!Number.isSafeInteger(a.elapsedTicks)||a.elapsedTicks<1||a.elapsedTicks>14400||!Number.isSafeInteger(a.captured)||a.captured<0||a.captured>20||!Number.isSafeInteger(a.photosTaken)||a.photosTaken<a.captured||a.photosTaken>70||typeof a.firstPinAwarded!=="boolean"||typeof a.keyAwarded!=="boolean")throw Error("invalid_safari_v3_reward");
+    const expected=a.score>=12800?100:a.score>=8200?75:a.score>=4200?50:0;
+    if(a.coinsAwarded!==expected||a.score===0&&(a.firstPinAwarded||a.keyAwarded))throw Error("invalid_safari_v3_reward");
+    return {status:a.status,protocol:3,score:a.score,elapsedTicks:a.elapsedTicks,captured:a.captured,photosTaken:a.photosTaken,coinsAwarded:a.coinsAwarded,firstPinAwarded:a.firstPinAwarded,profile:checkedProfile(a.profile),...checkedDailyKeyReceipt(a)};
+   }
+   if(a.status==="too_early"){if(!Number.isSafeInteger(a.remainingSeconds)||a.remainingSeconds<1||a.remainingSeconds>720)throw Error("invalid_safari_v3_time");return {status:a.status,remainingSeconds:a.remainingSeconds};}
+   return {status:a.status};
+  });
+ }
+ function jungleV3Abort(token){
+  if(!profile||!validToken(token))return Promise.reject(Error("invalid_safari_v3_token"));
+  return rpc("vk_jungle_safari_v3_abort",{p_token:token},data=>{const a=unwrapRide(data);if(!a||!["aborted","completed","expired","invalid"].includes(a.status))throw Error("invalid_safari_v3_abort");return {status:a.status};});
  }
  function jungleV2Start(){
   if(!profile)return Promise.reject(Error("profile_required"));
-  return rpc("vk_jungle_v2_start",{},data=>{
+  return rpc("vk_jungle_v2_medal_start",{},data=>{
    const a=unwrapRide(data);if(!a||!["started","active","cooldown","disabled","legacy_active"].includes(a.status))throw Error("invalid_safari_v2_start");
    if(a.status==="cooldown"){if(!Number.isSafeInteger(a.remainingSeconds)||a.remainingSeconds<1||a.remainingSeconds>10)throw Error("invalid_safari_cooldown");return {status:a.status,remainingSeconds:a.remainingSeconds};}
    if(a.status==="disabled"||a.status==="legacy_active")return {status:a.status};
-   if(!validToken(a.token)||!Number.isSafeInteger(a.seed)||a.seed<1||a.seed>2147483646||a.durationMs!==720000||a.protocol!==2)throw Error("invalid_safari_v2_start");return {status:a.status,token:a.token,seed:a.seed,durationMs:a.durationMs,protocol:2};
+   if(!validToken(a.token)||!Number.isSafeInteger(a.seed)||a.seed<1||a.seed>2147483646||a.durationMs!==720000||a.protocol!==2||a.medalRateVersion!==undefined&&![1,2].includes(a.medalRateVersion))throw Error("invalid_safari_v2_start");return {status:a.status,token:a.token,seed:a.seed,durationMs:a.durationMs,protocol:2,...(a.medalRateVersion!==undefined?{medalRateVersion:a.medalRateVersion}:{})};
   });
  }
  function jungleV2Complete(token,events,elapsed){
@@ -428,10 +462,9 @@ export function createAccountController({
   return rpc("vk_jungle_v2_complete",{p_token:token,p_events:events,p_elapsed:elapsed},data=>{
    const a=unwrapRide(data);if(!a||!["completed","already_completed","too_early","expired","aborted","invalid"].includes(a.status))throw Error("invalid_safari_v2_result");
    if(["completed","already_completed"].includes(a.status)){
-    if(a.protocol!==2||!Number.isSafeInteger(a.score)||a.score<0||a.score>83500||!Number.isSafeInteger(a.elapsedMs)||a.elapsedMs<0||a.elapsedMs>720000||a.elapsedMs%50||!Number.isSafeInteger(a.captured)||a.captured<0||a.captured>75||!Number.isSafeInteger(a.photosTaken)||a.photosTaken<a.captured||a.photosTaken>1801||![0,50,100,150,200].includes(a.coinsAwarded)||typeof a.firstPinAwarded!=="boolean")throw Error("invalid_safari_v2_reward");
-    const expected=a.score>=26000?200:a.score>=18600?150:a.score>=11200?100:a.score>0?50:0;
-    if(a.coinsAwarded!==expected||a.score===0&&a.firstPinAwarded)throw Error("invalid_safari_v2_reward");
-    return {status:a.status,protocol:2,score:a.score,elapsedMs:a.elapsedMs,captured:a.captured,photosTaken:a.photosTaken,coinsAwarded:a.coinsAwarded,firstPinAwarded:a.firstPinAwarded,profile:checkedProfile(a.profile),...checkedDailyKeyReceipt(a)};
+    if(a.protocol!==2||!Number.isSafeInteger(a.score)||a.score<0||a.score>83500||!Number.isSafeInteger(a.elapsedMs)||a.elapsedMs<0||a.elapsedMs>720000||a.elapsedMs%50||!Number.isSafeInteger(a.captured)||a.captured<0||a.captured>75||!Number.isSafeInteger(a.photosTaken)||a.photosTaken<a.captured||a.photosTaken>1801||!validJungleV2RewardCoins(a.score,a.coinsAwarded,a.medalRateVersion)||typeof a.firstPinAwarded!=="boolean")throw Error("invalid_safari_v2_reward");
+    if(a.score===0&&a.firstPinAwarded)throw Error("invalid_safari_v2_reward");
+    return {status:a.status,protocol:2,score:a.score,elapsedMs:a.elapsedMs,captured:a.captured,photosTaken:a.photosTaken,coinsAwarded:a.coinsAwarded,...(a.medalRateVersion!==undefined?{medalRateVersion:a.medalRateVersion}:{}),firstPinAwarded:a.firstPinAwarded,profile:checkedProfile(a.profile),...checkedDailyKeyReceipt(a)};
    }
    if(a.status==="too_early"){if(!Number.isSafeInteger(a.remainingSeconds)||a.remainingSeconds<1||a.remainingSeconds>720)throw Error("invalid_safari_v2_time");return {status:a.status,remainingSeconds:a.remainingSeconds};}
    return {status:a.status};
@@ -487,7 +520,7 @@ export function createAccountController({
  const openLogin=()=>open('login'),openRegister=()=>open('register');
  function dispose(){disposed=true;resetState();subscription?.unsubscribe();dialog?.element.remove();trigger?.removeEventListener('click',openLogin);registerTrigger?.removeEventListener('click',openRegister);}
  trigger?.addEventListener('click',openLogin);registerTrigger?.addEventListener('click',openRegister);
- return {bootstrap,open,openLogin,openRegister,close,signOut,loadProfile,saveProfile,saveFavoritePins,saveTradeOfferPins,economy,visitFortune,visitDragon,caseysBuyFood,caseysChallengeProgress,caseysChallengeStart,caseysChallengeFinish,caseysChallengeAbort,rideStart,rideComplete,rideAbort,jungleStart,jungleComplete,jungleAbort,jungleLeaderboard,jungleV2Status,jungleV2Start,jungleV2Complete,jungleV2Abort,jungleV2Leaderboard,fireworksStart,fireworksComplete,fireworksAbort,fireworksLeaderboard,fireworksPerfectLeaderboard,fireworksProgress,fireworksV6,fireworksV7,fireworksMagic,parkQuest,fireworksChest,piratesTreasureProgress,piratesTreasureOpen,hiddenMickeyProgress,hiddenMickeyRecord,setLocked,dispose,
+ return {bootstrap,open,openLogin,openRegister,close,signOut,loadProfile,saveProfile,saveFavoritePins,saveTradeOfferPins,economy,visitFortune,visitDragon,caseysBuyFood,caseysChallengeProgress,caseysChallengeStart,caseysChallengeFinish,caseysChallengeAbort,rideStart,rideComplete,rideAbort,jungleStart,jungleComplete,jungleAbort,jungleLeaderboard,jungleV2Status,jungleV3Status,jungleV3Start,jungleV3Complete,jungleV3Abort,jungleV2Start,jungleV2Complete,jungleV2Abort,jungleV2Leaderboard,fireworksStart,fireworksComplete,fireworksAbort,fireworksLeaderboard,fireworksPerfectLeaderboard,fireworksProgress,fireworksV6,fireworksV7,fireworksMagic,parkQuest,fireworksChest,piratesTreasureProgress,piratesTreasureOpen,hiddenMickeyProgress,hiddenMickeyRecord,setLocked,dispose,
   // For UI-less tests and custom embedding; same validation and restrictions.
   login:(email,password)=>submit('login',{email,password}),register:(email,password)=>submit('register',{email,password}),requestReset:email=>submit('reset',{email}),updatePassword:password=>submit('recovery',{password}),
   get message(){return message;},get client(){return client;},get session(){return recovery?null:session;},get profile(){return profile&&structuredClone(profile);},get configured(){return configured;},get status(){return status();}};

@@ -4,7 +4,7 @@
 // Test does not contact hosted Supabase, real users, or production.
 const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),http=require('node:http');
 const root=path.join(__dirname,'..'),ids=['b8c35000-0000-4000-8000-000000000001','b8c35000-0000-4000-8000-000000000002'],names=['Ruby Guest','Olive Guest'];
-const whitelist={vk_get_profile:[],vk_fireworks_leaderboard:[],...Object.fromEntries(Object.entries({start:[],complete:['p_token','p_events'],abort:['p_token'],progress:[],leaderboard:[],games_played_leaderboard:[],match_join:['p_request_id'],match_status:['p_match_id'],match_checkpoint:['p_match_id','p_token','p_round','p_events'],match_finish:['p_match_id','p_token','p_events'],match_leave:['p_match_id','p_token']}).map(([k,v])=>['vk_fireworks_v7_'+k,v]))};
+const whitelist={vk_get_profile:[],vk_fireworks_leaderboard:[],...Object.fromEntries(Object.entries({medal_start:[],complete:['p_token','p_events'],abort:['p_token'],progress:[],leaderboard:[],games_played_leaderboard:[],medal_match_join:['p_request_id'],match_status:['p_match_id'],match_checkpoint:['p_match_id','p_token','p_round','p_events'],match_finish:['p_match_id','p_token','p_events'],match_leave:['p_match_id','p_token']}).map(([k,v])=>['vk_fireworks_v7_'+k,v]))};
 const media={'.js':'text/javascript','.html':'text/html','.css':'text/css','.wav':'audio/wav','.png':'image/png','.webp':'image/webp','.svg':'image/svg+xml','.json':'application/json','.bin':'application/octet-stream','.glb':'model/gltf-binary'};
 let db,serial=Promise.resolve(),browser;const receipts=[],checkpoints=[],errors=[];
 const first=async(sql,args=[])=>(await db.query(sql,args)).rows[0];
@@ -63,7 +63,7 @@ async function fixtureShift(matchId,wall){
  'grant usage on schema realtime to anon,authenticated'].join(';');
  await db.exec(bootstrap);for(const id of ids)await db.query('insert into auth.users(id,email,created_at,email_confirmed_at) values($1,$2,now(),now())',[id,'synthetic@example.invalid']);
  const migrations=path.join(root,'supabase/migrations');for(const f of fs.readdirSync(migrations).filter(n=>n.endsWith('.sql')).sort())await db.exec(fs.readFileSync(path.join(migrations,f),'utf8'));
- await db.exec('update vk_private.online_settings set fireworks_enabled=true,social_enabled=true,fireworks_v6_enabled=true,fireworks_v7_enabled=true');
+ await db.exec('update vk_private.online_settings set fireworks_enabled=true,social_enabled=true,fireworks_v6_enabled=true,fireworks_v7_enabled=true,minigame_medal_economy_enabled=true');
  for(let i=0;i<2;i++){await as(i);await rpc('vk_save_profile',[JSON.stringify({name:names[i],starter:'park',gender:i?'female':'male',hairStyle:i?'long curls':'classic',face:i?'heart':'angular',skin:i?'#ba7959':'#f1c7a5',eyes:i?'green':'blue',hair:i?'#a8753e':'#503a32'}),[],null]);}
  await new Promise(r=>server.listen(0,'127.0.0.1',r));const url='http://127.0.0.1:'+server.address().port;
  const executable=process.env.CHROMIUM_EXECUTABLE;
