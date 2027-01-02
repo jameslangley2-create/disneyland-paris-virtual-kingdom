@@ -1,4 +1,4 @@
-import {makeTradeOfferBoard} from "./lanyard-editor.js?v=magic-authentic1";
+import {makeTradeOfferBoard} from "./lanyard-editor.js?v=welcome0067";
 // Game-facing profile presentation: state stays in game.js, and all actions delegate.
 import { clothing } from "../wardrobe.js?v=outfit-knight-0049";
 import {PIRATE_HAT_ART} from "../models/guest/pirate-treasure-hat-art.js?v=1";
@@ -15,6 +15,7 @@ const PATHS={
  lanyard:'<path d="M24 13 43 56h14l19-43M40 13l10 25 10-25" fill="none" stroke-width="9"/><rect x="29" y="53" width="42" height="35" rx="8"/><circle cx="50" cy="72" r="7" fill="#182739" stroke="none"/>',
  backpack:'<path d="M50 20C35 9 17 9 8 16v60c14-5 27-4 42 8 15-12 28-13 42-8V16c-9-7-27-7-42 4Z" fill="none" stroke-width="7" stroke-linejoin="round"/><path d="M50 20v64M19 32l12 12-12 12-10-12m52 0h21m-21 13h16" fill="none" stroke-width="6" stroke-linecap="round"/>',
  edit:'<circle cx="38" cy="27" r="15"/><path d="M10 76c0-19 12-29 28-29 10 0 18 4 23 11L38 87H10Z"/><path d="m52 80 24-37 12 9-25 36-14 3Z"/>',
+ quests:'<rect x="22" y="12" width="58" height="76" rx="6" fill="none" stroke-width="7"/><path d="M36 33l6 6 11-15m-17 29 6 6 11-15m-17 25 6 6 11-15m7-25h10m-10 20h10m-10 18h10" fill="none" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>',
  settings:'<circle cx="50" cy="50" r="14" fill="none" stroke-width="8"/><path d="M50 9v15m0 52v15M9 50h15m52 0h15M21 21l11 11m36 36 11 11M21 79l11-11m36-36 11-11" fill="none" stroke-width="10" stroke-linecap="round"/>',
  wardrobe:'<path d="M40 26c0-16 24-16 24-2 0 10-14 12-14 20L9 70q-6 9 5 9h72q11 0 5-9L50 44" fill="none" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>',
  coin:'<circle cx="50" cy="50" r="43" fill="#ba7924"/><circle cx="50" cy="50" r="34" fill="#ffda78" stroke-width="3"/><path d="M50 26l6 15 16 1-12 11 4 16-14-9-14 9 4-16-12-11 16-1Z" fill="#cc923d" stroke-width="2"/>'
@@ -75,7 +76,7 @@ export function thumb(slot,a,empty){
  svg.innerHTML=p;if(empty)svg.classList.add("vkcp-thumb-empty");return svg;
 }
 
-export function createCharacterProfile({host,onPreview,onClose,onEdit,onWardrobe,onSettings,onLanyardToggle,onNavigate,renderPin,readOnly=false}={}){
+export function createCharacterProfile({host,onPreview,onClose,onEdit,onWardrobe,onSettings,onParkQuest,onLanyardToggle,onNavigate,renderPin,readOnly=false}={}){
  if(!host)throw new TypeError("Character profile requires a host");
  let opened=false, priorFocus=null, data={}, destroyed=false,priorInert=false;
  const root=make("section","vkcp"+(readOnly?" vkcp-public":""));root.hidden=true;root.setAttribute("role","dialog");root.setAttribute("aria-modal","true");root.setAttribute("aria-label",readOnly?"Public character profile":"Character profile");
@@ -104,7 +105,7 @@ export function createCharacterProfile({host,onPreview,onClose,onEdit,onWardrobe
  pinSection.append(pinHeading,pinBoard);
  const actions=make("div","vkcp-actions");
  const outfit=button("vkcp-outfit","",()=>action(onWardrobe));outfit.append(icon("wardrobe"),"Edit outfit");
- for(const [label,i,fn] of [["Edit appearance","edit",onEdit],["Settings","settings",onSettings]]){
+ for(const [label,i,fn] of [["Edit appearance","edit",onEdit],["Quest journal","quests",onParkQuest],["Settings","settings",onSettings]]){
   if(!fn)continue;
   const b=button("vkcp-action","",()=>action(fn));b.append(icon(i),make("span","",label));actions.append(b);
  }

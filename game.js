@@ -108,9 +108,9 @@ import {buildHotelLobby,buildLobbyEntrance} from "./models/hotel-lobby/lobby.js?
 import {room as lobbyRoom,roomSpawn,lobbyReturn,lobbyEntry,lobbyBlocks,lobbyEntryBlocks,nearLobbyEntry,nearLobbyExit,indoorCameraRadius,drawLobbyMap} from "./models/hotel-lobby/layout.js?v=map2";
 import { finishEsplanade } from "./esplanade-materials.js?v=iosfront1";
 import {getLanyardVisible,setLanyardVisible} from "./models/guest/rigged/actor.js?v=1";
-import {createExplorer,prepareClassic} from "./avatar.js?v=magic-authentic1";
-import {parkNews,recentParkNews,phoebeReleaseDialogue} from "./models/esplanade/park-news.js?v=village0066";
-import {pavilionClock,newsPoster,standards} from "./models/esplanade/details.js?v=village0066";
+import {createExplorer,prepareClassic} from "./avatar.js?v=welcome0067";
+import {parkNews,recentParkNews,phoebeReleaseDialogue} from "./models/esplanade/park-news.js?v=welcome0067";
+import {pavilionClock,newsPoster,standards} from "./models/esplanade/details.js?v=welcome0067";
 import {amongFlowers} from "./models/esplanade/court.js";
 import {buildAdvertisingBoards,advertisingBlocks,advertisingCameraRadius} from "./models/esplanade/advertising.js?v=roof-portals1";
 import {buildFountain,fountainRadius} from "./models/esplanade/fontaine.js?v=arrival-hotel-0051";
@@ -133,31 +133,32 @@ import {renderCaseysMenu,purchaseGuestHotDog,createCaseysEating} from "./models/
 import {caseysPin,caseysAttendant,purchaseCaseysPin} from "./models/caseys/attendant.js?v=caseysfood1";
 import {createWorldMusic,inMusicArea} from "./audio/room-music.js?v=station-immersion1";
 import {onlineConfig} from "./online/config.js?v=social-profile1";
-import {createAccountController} from "./online/account.js?v=two-chests1";
+import {createAccountController} from "./online/account.js?v=welcome0067";
 import {settleRideReceipt} from "./online/ride-reward-client.js?v=1";
 import {localGuestPreviewAllowed,canEnterPark,entryGateView} from "./online/entry-gate.js?v=1";
-import {createSocialPresence,socialZone} from "./online/social-presence.js?v=peer-resident1";
+import {createSocialPresence,socialZone} from "./online/social-presence.js?v=welcome0067";
 import {buildHiddenMickeyMarkers} from "./models/hidden-mickey/markers.js?v=1";
 import {createHiddenMickeyPractice} from "./models/hidden-mickey/protocol.js?v=1";
 import {createHiddenMickeyCamera} from "./ui/hidden-mickey-camera.js?v=1";
 import {roomForWorld,socialGroundY} from "./online/social-rooms.js?v=station-immersion1";
-import {createPeerAvatar,normalizePeerAppearance} from "./online/peer-avatar.js?v=peer-resident1";
+import {createPeerAvatar,normalizePeerAppearance} from "./online/peer-avatar.js?v=welcome0067";
 import {createFireworksPortraitCache} from "./models/fireworks/portrait-cache-v6.js?v=remixed-0036";
 import {roomLabel,travelRule,freeMeetingPoint} from "./online/friend-travel.js?v=1";
-import {createSocialUI} from "./online/social-ui.js?v=chat-keyboard1";
-import {fetchPublicCharacter} from "./online/public-profile.js?v=peer-resident1";
+import {createSocialUI} from "./online/social-ui.js?v=welcome0067";
+import {fetchPublicCharacter} from "./online/public-profile.js?v=welcome0067";
 import {openLookEditor} from "./ui/look-editor.js?v=magic-authentic1";
-import {createCharacterProfile} from "./ui/character-profile.js?v=magic-authentic1";
+import {createCharacterProfile} from "./ui/character-profile.js?v=welcome0067";
+import {createParkQuestPanel} from "./ui/park-quest.js?v=welcome0067";
 import {FACE_PRESET_IDS,FACE_PRESET_LABELS,normalizeFacePreset} from "./models/guest/face-presets.js?v=1";
 import {createFacePresetPicker} from "./ui/face-preset-picker.js?v=1";
 import {renderShopCatalogue} from "./ui/emporium-shop.js?v=outfit-knight-0049";
 import {catalogueFor,shopForGuide,outdoorShopPoints,defaultShopTab} from "./ui/shop-catalogue.js?v=outfit-knight-0049";
 import {activePinIds,isRetiredPin} from "./models/pins/buyable-collection.js?v=pin-retirement1";
-import {pinById,pinArtwork} from "./models/pins/catalogue.js?v=magic-authentic1";
-import {createLanyardEditor} from "./ui/lanyard-editor.js?v=magic-authentic1";
-import {normalizeLanyard,tradeOfferPin} from "./models/pins/lanyard-selection.js?v=magic-authentic1";
-import {createPinbook} from "./ui/pinbook.js?v=two-chests1";
-import {normalizeProfile,applyAccountEconomy,createOperationQueue} from "./online/progress.js?v=magic-authentic1";
+import {pinById,pinArtwork} from "./models/pins/catalogue.js?v=welcome0067";
+import {createLanyardEditor} from "./ui/lanyard-editor.js?v=welcome0067";
+import {normalizeLanyard,tradeOfferPin} from "./models/pins/lanyard-selection.js?v=welcome0067";
+import {createPinbook} from "./ui/pinbook.js?v=welcome0067";
+import {normalizeProfile,applyAccountEconomy,createOperationQueue} from "./online/progress.js?v=welcome0067";
 import {createMeetGreets,greetingIds} from "./models/meet-greets/meet-greets.js?v=neckseams1";
 import {meetHandlers,meetQueues} from "./models/meet-greets/queues.js?v=parismeets1";
 import {gazebo as meetGazebo} from "./models/meet-greets/encounter-layout.js?v=parismeets1";
@@ -315,6 +316,7 @@ let picked=null,step=0,editing=false,editorMode="both",room=null,facePicker=null
 let framingFace=false,turning=false;
 const originalDetails={};
 const newAccountAvatar={...state.avatar};
+let parkQuestPanel=null;
 let accountSuspended=false,account=null,onlineMode=false,onlineProfile=null,onlineUserId=null,worldEntered=false,multiplayer=null,socialUI=null,characterProfile=null,publicCharacterProfile=null;
 let hiddenMickey=null,railroadJourney=null,railroadUI=null;
 let activePanelType=null,accountStatus="guest",candidateUserId=null,profileLoading=false,profileLoadPromise=null;
@@ -1583,6 +1585,7 @@ function startGameMode(wantsOnline){
   displayAccountStatus();
 }
 function stopOnlineWorld(){
+  if(activePanelType==="park-quest")hidePanel();else parkQuestPanel?.close();
   railroadJourney?.cancel();railroadUI?.close();
   hiddenMickey?.close({restoreFocus:false});
   const current=multiplayer;multiplayer=null;current?.destroy({leave:account?.session?.user?.id===onlineUserId});socialUI?.setEnabled(false);
@@ -2945,8 +2948,8 @@ function openCharacterProfile(){if(caseysChallengeActive())return;
   if(!characterProfile)characterProfile=createCharacterProfile({
     host:el("game-shell"),onPreview:canvas=>initAvatarPreview(canvas),
     onClose:()=>{disposeAvatarPreview();releaseAllControls();jumpQueued=false;el("game-shell").classList.remove("profile-open");el("touch-controls").classList.remove("hidden");canvas.focus({preventScroll:true});},
-    onEdit:()=>openCreator("appearance"),onWardrobe:slot=>openCreator("wardrobe",slot),onSettings:openGameSettings,onLanyardToggle:world.avatarParts?.setLanyard?()=>{setLanyardVisible(!getLanyardVisible());world.avatarParts.setLanyard?.(getLanyardVisible());previewParts?.setLanyard?.(getLanyardVisible());characterProfile.update(characterProfileData());}:null,
-    onNavigate:type=>openPanel(type==="quests"?"quest":type==="character"?"avatar":type),
+    onEdit:()=>openCreator("appearance"),onWardrobe:slot=>openCreator("wardrobe",slot),onSettings:openGameSettings,onParkQuest:()=>openPanel("park-quest"),onLanyardToggle:world.avatarParts?.setLanyard?()=>{setLanyardVisible(!getLanyardVisible());world.avatarParts.setLanyard?.(getLanyardVisible());previewParts?.setLanyard?.(getLanyardVisible());characterProfile.update(characterProfileData());}:null,
+    onNavigate:type=>openPanel(type==="quests"?"park-quest":type==="character"?"avatar":type),
     renderPin:id=>pinById(id)?pinArtwork(pinById(id),"small"):""
   });
   characterProfile.open(characterProfileData());
@@ -3010,10 +3013,11 @@ async function buyShopItem(item){
   if(activePanelType==="shop"&&!ui.panel.classList.contains("hidden")&&state.activeShop===id)showShopCatalogue();
  }
 }
-function openPanel(type){if(railroadUI?.isOpen||railroadJourney?.active)return;if(type==="hidden-mickey"){openHiddenMickeyCamera();return;}if(type==="quest"||caseysChallengeActive()||hiddenMickey?.isOpen)return;
+function openPanel(type){if(railroadUI?.isOpen||railroadJourney?.active)return;if(type==="hidden-mickey"){openHiddenMickeyCamera();return;}if(type==="quest"||type==="park-quest"&&smallWorldSession||caseysChallengeActive()||hiddenMickey?.isOpen)return;
   if(admissionScan||jungleUI?.isOpen()||piratesUI?.isOpen||snowWhiteSession||fireworksUI?.isOpen())return;
   socialUI?.close();characterProfile?.close();
   if(type!=="lanyard"&&lanyardEditor?.isOpen()){lanyardEditor.close();disposeAvatarPreview();}
+  if(type!=="park-quest")parkQuestPanel?.close();
   activePanelType=type;
   if(type==="avatar"){hidePanel();openCharacterProfile();return;}
   releaseAllControls();
@@ -3021,7 +3025,15 @@ function openPanel(type){if(railroadUI?.isOpen||railroadJourney?.active)return;i
   ui.panel.classList.remove("hidden");
   el("game-shell").classList.add("panel-open");
   ui.panel.classList.remove("map-panel","emporium-shop-panel","vmk-shop-panel","pinbook-panel","lanyard-editor-panel");
-  if(type==="shop"){
+  if(type==="park-quest"){
+    ui.panelTitle.textContent="Quest Journal";
+    if(!parkQuestPanel)parkQuestPanel=createParkQuestPanel({host:ui.panelContent,
+      read:()=>onlineMode?onlineCall(()=>account.parkQuest.progress()):Promise.resolve({status:"unavailable",stage:0,ready:false,steps:[],rewardPin:"kingdom-adventurer-quest"}),
+      action:(action,stage)=>action==="continue"?onlineCall(()=>account.parkQuest.action(action,stage)):Promise.reject(Error("Talk to Phoebe")),
+      onProfile:profile=>acceptProfile(profile),onNotify:showToast,
+      isCurrent:()=>accountSuspended?false:onlineMode?(account?.session?.user?.id===onlineUserId?onlineUserId:false):"local-preview"});
+    parkQuestPanel.open();
+  }else if(type==="shop"){
     ui.panel.classList.add("vmk-shop-panel");showShopCatalogue();
   }else if(type==="caseys-food"){
     showCaseysMenu();
@@ -3097,13 +3109,9 @@ toolbar.addEventListener("click",e=>{
 // The follow camera stays parked while a separate camera frames the conversation.
 const byId=id=>document.getElementById(id);
 const conversation=byId("conversation"),reader=byId("board-reader");
-const replies=["guest-treasure-button","guest-quest-button","guest-info-button","guest-hidden-mickey-button","goodbye"].map(byId);
+const replies=["guest-treasure-button","guest-quest-button","guest-info-button","guest-hidden-mickey-button","goodbye","guest-park-quest-button"].map(byId);
 const phoebeDialogue=Object.freeze({
   ...phoebeReleaseDialogue(),
-  treasureLabel:"How do I find pirate treasure?",
-  prizesLabel:"What can I win?",
-  treasure:"Ooh, treasure! You can earn up to four Castle Keys each UK day: score 4,660 in ranked Fireworks, finish a ranked Photo Safari, and ride Snow White and Small World all the way through. Your keys go in Pinbook · Items. The pirate doorway is now upstairs in the castle gallery, beside the Fireworks stairs. Jungle Cruise is on the other side!",
-  prizes:"Pick any two different chests each UK day! Use one key for each chest, and your spare keys stay yours. Normal: 100 coins. Rare: 250 coins and an unowned pin if available, including five exclusive classic short-film designs. Ultra rare: the Pirate Treasure Hat! Already got it? You get the rare prize instead. Good luck!",
   hunt:"Fancy a little challenge? There are twenty Hidden Mickeys tucked away around the park. Open your camera, spot a Mickey and line it up in the viewfinder before pressing the shutter! Photograph ten different Mickeys to unlock Barnyard Concert, and find all twenty for Steamboat Willie. Your photo journal will keep track of them.",
   park:"You’re in the Esplanade! There’s a lovely little pin stall by the fountain. Follow the promenade to the park gates, then Main Street takes you right up to the castle."
 });
@@ -3292,20 +3300,22 @@ function beginInteraction(kind,guide=null){if(caseysChallengeActive())return;
   c.detachControl();
   c.inertialAlphaOffset=c.inertialBetaOffset=c.inertialRadiusOffset=0;
   world.scene.activeCamera=view;
-  interaction={kind,guide,view,t:0,closing:false,ready:false,back:0,treasurePage:0,huntExplained:false,openHiddenMickeyOnClose:false,
+  interaction={kind,guide,view,t:0,closing:false,ready:false,back:0,huntExplained:false,openHiddenMickeyOnClose:false,
     instant:prefs.motion||window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches};
   byId("game-shell").classList.add("interacting");byId("game-shell").classList.toggle("emporium-fortune",!!guide?.fortune);
   byId("speaker").textContent=guide?guide.name:"Phoebe";
   conversation.querySelector(".speech span").textContent=guide?(guide.lobby?"Disneyland Hotel · Reception":(guide.caseys||guide.storybook||guide.emporium||guide.boutique||guide.disneyCo||guide.candy||guide.motors||guide.imports||guide.sirMickeys||guide.meetHandler)?guide.role:"Park Guide · "+guide.role):"Guest Services";
   byId("line").textContent=guide?.anniversaryHost?anniversaryDialogue().greeting:guide?guide.greeting:phoebeDialogue.greeting;
-  // The treasure topic is specific to Phoebe; no NPC offers the Map panel.
-  // Keep map access in the minimap only; leave every guide's utility intact.
-  replies[0].classList.toggle("hidden",kind!=="host");replies[0].disabled=kind!=="host";
-  replies[0].textContent=phoebeDialogue.treasureLabel;
+  // This shared reply is reserved for Casey’s menu; Phoebe no longer
+  // offers a generic pirate treasure topic. The quest chapter is unchanged.
+  replies[0].classList.add("hidden");replies[0].disabled=true;
+  replies[0].textContent="View Casey’s Menu";
   if(guide?.caseys){replies[0].classList.remove("hidden");replies[0].disabled=false;replies[0].textContent="View Casey’s Menu";}
   const hostNews=kind==="host";
   replies[1].classList.toggle("hidden",!guide&&!hostNews);replies[1].disabled=!guide&&!hostNews;replies[1].textContent=guide?guide.moreLabel:hostNews?"What’s new?":"";
   replies[3].classList.toggle("hidden",kind!=="host");replies[3].disabled=kind!=="host";replies[3].textContent="Hidden Mickey Hunt";
+  replies[5].classList.toggle("hidden",kind!=="host");replies[5].disabled=kind!=="host";setPhoebeQuestLabel("A Welcome VK Adventure");
+  byId("welcome-quest-reward")?.classList.add("hidden");
   replies[2].textContent=guide?(guide.admissionStaff&&!state.gateOpened?"Help me enter the park":"Where should I go now?"):"Tell me about the park";
   if(guide?.fortune)refreshFortuneOffer();else{byId("hotel-pin-offer")?.classList.add("hidden");if(shopForGuide(guide))replies[1].textContent="Browse Shop";if(guide?.anniversaryHost)replies[2].textContent="Tell me about the anniversary pins";}
   if(kind!=="host"&&kind!=="guide"){
@@ -3323,6 +3333,7 @@ function leaveInteraction(){
   hidePanel();
 }
 function hidePanel(){
+  parkQuestPanel?.close();
   if(lanyardEditor?.isOpen()){lanyardEditor.close();disposeAvatarPreview();}
   ui.panel.classList.add("hidden");
   el("game-shell").classList.remove("panel-open");
@@ -3389,18 +3400,7 @@ function updateInteraction(dt){
   }
 }
 replies[0].addEventListener("click",()=>{
-  if(interaction?.guide?.caseys&&interaction.ready&&!interaction.closing&&replyAvailable(replies[0])){interaction.back=0;conversation.classList.add("hidden");openPanel("caseys-food");return;}
-  if(interaction?.kind!=="host"||!interaction.ready||interaction.closing||!replyAvailable(replies[0]))return;
-  if(interaction.treasurePage===0){
-    byId("line").textContent=phoebeDialogue.treasure;
-    replies[0].textContent=phoebeDialogue.prizesLabel;interaction.treasurePage=1;
-  }else{
-    byId("line").textContent=phoebeDialogue.prizes;
-    replies[0].textContent=phoebeDialogue.treasureLabel;interaction.treasurePage=0;
-  }
-  // Long explanations can scroll on a small screen. Start at the fresh
-  // dialogue instead of leaving the player at the bottom of the old reply.
-  conversation.scrollTop=0;
+  if(interaction?.guide?.caseys&&interaction.ready&&!interaction.closing&&replyAvailable(replies[0])){interaction.back=0;conversation.classList.add("hidden");openPanel("caseys-food");}
 });
 replies[1].addEventListener("click",()=>{
   if(!interaction||!interaction.ready||interaction.closing||!replyAvailable(replies[1]))return;
@@ -3441,6 +3441,62 @@ replies[3].addEventListener("click",()=>{
  interaction.openHiddenMickeyOnClose=true;leaveInteraction();
 });
 replies[4].addEventListener("click",leaveInteraction);
+// Phoebe starts and awards the adventure. The journal can only continue
+// verified chapters. The server checks recent authenticated Esplanade presence.
+const setPhoebeQuestLabel=label=>{replies[5].textContent=label;replies[5].setAttribute("aria-label",label);};
+const welcomeQuestLines=Object.freeze({
+ 1:"First stop: Casey’s Corner! Buy a hot dog for 50 Park Coins, then open your Quest Journal to continue.",
+ 2:"Next, let’s light up the castle! Finish a ranked Castle Fireworks show with a positive score.",
+ 3:"Two magical stories are waiting for you in Fantasyland: Snow White and It’s a Small World!",
+ 4:"Now for a pirate adventure! Open a treasure chest with one of the keys your rides can earn.",
+ 5:"You’ve done every chapter! Well done! I’ve got a special Mickey Trip Compass pin for you.",
+ 6:"You did it! Your Mickey Trip Compass pin is in your Pinbook. Wear it proudly on your adventures!"
+});
+function clearPhoebeQuestTopic(){
+ const a=interaction;if(a?.kind!=="host")return;
+ a.welcomeQuestView=null;a.welcomeQuestEpoch=(a.welcomeQuestEpoch||0)+1;
+ setPhoebeQuestLabel("A Welcome VK Adventure");replies[5].disabled=false;
+ byId("welcome-quest-reward")?.classList.add("hidden");
+}
+function renderPhoebeQuest(a,quest,claimedNow=false){
+ if(interaction!==a||a.closing)return;
+ a.welcomeQuestView=quest;
+ const line=byId("line"),offer=byId("welcome-quest-reward");
+ offer.classList.add("hidden");
+ if(quest?.status!=="ok"){line.textContent="My adventure journal is resting right now. Please try again in a moment.";setPhoebeQuestLabel("Try A Welcome VK Adventure again");a.welcomeQuestView=null;return;}
+ if(quest.stage===0){line.textContent="Hello, adventurer! Let’s explore the park together. Visit Casey’s, see the fireworks, ride two magical stories and find a pirate treasure. Come back to me when you’re done for a special pin!";setPhoebeQuestLabel("Start A Welcome VK Adventure");}
+ else if(quest.stage===5){line.textContent=welcomeQuestLines[5];setPhoebeQuestLabel("Receive Mickey Trip Compass pin");}
+ else if(quest.stage===6){
+   line.textContent=claimedNow?"Hooray! Here’s your Mickey Trip Compass pin! You’ve completed A Welcome VK Adventure. I knew you could do it!":welcomeQuestLines[6];
+   const pin=pinById("kingdom-adventurer-quest");offer.innerHTML=pinArtwork(pin,"small")+'<div><strong>Mickey Trip Compass</strong><small>Quest Exclusive · Added to your Pinbook</small></div>';offer.classList.remove("hidden");setPhoebeQuestLabel("Open Quest Journal");
+ }else{line.textContent=quest.ready?"Brilliant! That chapter is complete. Open your Quest Journal and continue your adventure.":welcomeQuestLines[quest.stage];setPhoebeQuestLabel("Open Quest Journal");}
+ conversation.scrollTop=0;
+}
+document.getElementById("replies").addEventListener("click",event=>{
+ if(event.target.closest("button")!==replies[5])clearPhoebeQuestTopic();
+},{capture:true});
+replies[5].addEventListener("click",async()=>{
+ const a=interaction;
+ if(a?.kind!=="host"||!a.ready||a.closing||!replyAvailable(replies[5])||!atServiceHatch(world.player.position)||a.welcomeQuestPending)return;
+ const view=a.welcomeQuestView;
+ if(view?.status==="ok"&&view.stage!==0&&view.stage!==5){
+  a.back=5;conversation.classList.add("hidden");openPanel("park-quest");return;
+ }
+ if(!onlineMode||!account?.session){byId("line").textContent="Sign in to begin your own adventure and collect the pin.";return;}
+ const owner=onlineUserId,stamp=(a.welcomeQuestEpoch||0)+1;a.welcomeQuestEpoch=stamp;a.welcomeQuestPending=true;replies[5].disabled=true;
+ const current=()=>interaction===a&&!a.closing&&a.welcomeQuestEpoch===stamp&&onlineMode&&onlineUserId===owner&&!accountSuspended;
+ try{
+  if(!view){const quest=await onlineCall(()=>account.parkQuest.progress());if(current())renderPhoebeQuest(a,quest);}
+  else{
+   const act=view.stage===0?"start":"claim",r=await onlineCall(()=>account.parkQuest.action(act,view.stage));
+   if(!current())return;
+   if(r.status==="not_near_phoebe"){byId("line").textContent="I’m right here! Give your park connection a moment to catch up, then try again beside my counter.";return;}
+   renderPhoebeQuest(a,r.quest,r.status==="claimed");
+   if(r.status==="claimed")showToast("Mickey Trip Compass · Quest Exclusive added to your Pinbook!");
+  }
+ }catch(_){if(current())byId("line").textContent="I couldn’t confirm your adventure just now. Try again; your completed progress is safe.";}
+ finally{a.welcomeQuestPending=false;if(current()){replies[5].disabled=false;replies[5].focus({preventScroll:true});}}
+});
 byId("board-close").addEventListener("click",leaveInteraction);
 function interactionKeys(e){
   if(e.key==="Escape"){
@@ -3862,7 +3918,7 @@ function syncWorldSocial(dt,renderLobby=true){
   return;
  }
  const p=world.player.position,room=roomForWorld(world);
- const visible=onlineMode&&worldEntered&&!meetGreets?.active&&(!interaction||!!room)&&creator.classList.contains("hidden")&&!document.hidden;
+ const visible=onlineMode&&worldEntered&&!meetGreets?.active&&(!interaction||!!room||interaction.kind==="host")&&creator.classList.contains("hidden")&&!document.hidden;
  multiplayer.update({room,gateOpened:state.gateOpened,position:{x:p.x,y:p.y,z:p.z},yaw:world.player.rotation.y,avatar:state.avatar,dt,visible,
   blocksArrival:blocksWalking,moveArrival:room?({x,y,z})=>p.set(x,y,z):null});
  if(seated?.bench.terrace&&terraceSeatLoser(multiplayer.getState().data?.peers,seated.bench,multiplayer.getState().data?.self?.id)){if(standUp())showToast("This chair is taken. Try another seat.");}

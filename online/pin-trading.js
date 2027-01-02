@@ -1,7 +1,7 @@
 // One exchange per person. Only the server's next snapshot can change the
 // offer on screen. No local transfer, speculative confirmations or auto-retry.
-import {pinById} from '../models/pins/catalogue.js?v=magic-authentic1';
-import {eligible,pinIcon as art,pinPreview} from './community.js?v=magic-authentic1';
+import {pinById} from '../models/pins/catalogue.js?v=welcome0067';
+import {eligible,pinIcon as art,pinPreview} from './community.js?v=welcome0067';
 const messages={
  paused:'This guest has paused new trade invitations.',
  busy:'One of you already has a trade in progress.',

@@ -1,0 +1,18 @@
+import assert from 'node:assert/strict';
+import {createParkQuestTransport,normalizeParkQuestProgress} from '../online/park-quest-transport.js';
+import {pinGuideEntries} from '../models/pins/guide.js';
+import {pinbookCategory} from '../ui/pinbook.js';
+import {wearablePin,tradeOfferPin} from '../models/pins/lanyard-selection.js';
+const rewardPin='kingdom-adventurer-quest';
+const data=(stage=0,p=[0,0,0,0],ready=false)=>({status:'ok',stage,ready,rewardPin,steps:[['caseys-hotdog',1],['castle-spark',1],['storybook-journey',2],['pirate-treasure',1]].map(([id,target],i)=>({id,target,progress:p[i]}))});
+const good=data(3,[1,1,1,0]);assert.deepEqual(normalizeParkQuestProgress(good),good);
+for(const malformed of [data(0,[1,0,0,0]),data(1,[0,1,0,0]),data(3,[1,0,0,0]),data(4,[1,1,1,1],true),data(3,[1,1,2,0],false),data(6,[1,1,2,0]),data(5,[1,1,2,1],true),{...good,rewardPin:'fake'}])assert.throws(()=>normalizeParkQuestProgress(malformed));
+let output=good,enabled=true,calls=[];
+const wallet={coins:250,version:1,pins:[rewardPin],ownedItems:[rewardPin]};
+const t=createParkQuestTransport({enabled:()=>enabled,validateProfile:p=>p,rpc:async(name,args,parse,opts)=>{calls.push({name,args,opts});return parse(output);}});
+assert.deepEqual(await t.progress(),good);await assert.rejects(t.action('claim',4));await assert.rejects(t.action('fake',0));assert.equal(calls.length,1);
+output={status:'not_near_phoebe',profile:wallet,quest:data(0)};assert.equal((await t.action('start',0)).status,'not_near_phoebe');
+output={status:'claimed',profile:wallet,quest:data(6,[1,1,2,1])};assert.equal((await t.action('claim',5)).profile.coins,250);assert.deepEqual(calls.at(-1),{name:'vk_park_quest_action',args:{p_action:'claim',p_expected_stage:5},opts:{quiet:true}});
+output={...output,profile:{...wallet,pins:[]}};await assert.rejects(t.action('claim',5));enabled=false;await assert.rejects(t.progress());assert.equal(calls.length,4);
+const e=pinGuideEntries().find(e=>e.id===rewardPin);assert(e);assert.equal(e.name,'Mickey Trip Compass');assert.match(e.source,/108165/);assert.equal(e.availability,'reward');assert(!e.treasureEligible);assert.equal(e.offers.length,0);assert.equal(pinbookCategory(e),'events');assert(wearablePin(e.id));assert(!tradeOfferPin(e.id));
+console.log('PASS welcome quest transport chronology, canonical pin receipt, near-Phoebe result, authentic provenance, reward-only eligibility');

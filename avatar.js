@@ -1,4 +1,4 @@
-import {buildLanyardPins} from "./models/guest/lanyard-pins.js?v=magic-authentic1";
+import {buildLanyardPins} from "./models/guest/lanyard-pins.js?v=welcome0067";
 import {VINTAGE_TEE_STYLE,buildVintageTeePrint} from "./models/guest/vintage-mickey-tee.js?v=1";
 import {FANTASY_TOPS,FANTASY_BOTTOMS,isFantasyHat,isFantasyHardHat} from "./models/sir-mickeys/catalogue.js?v=outfit-knight-0049";
 import {createFantasyCollection} from "./models/guest/fantasyland-collection.js?v=outfit-knight-0049";

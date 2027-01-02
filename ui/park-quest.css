@@ -1,0 +1,136 @@
+/* Quest Journal inherits the full-screen Character/profile visual language.
+   Same twilight castle artwork, deep midnight background, Georgian headings,
+   radial blue/gold item frames, pill controls and warm gold page accents.
+   The existing shared panel is restyled only while this journal is mounted. */
+#panel-backdrop:has(.vkpq-panel){position:absolute;inset:0;background:#06142d;backdrop-filter:none;padding:0;display:block}
+#panel-backdrop:has(.vkpq-panel)>.panel{
+ --gold:#ffda88;--panel:#06142d;
+ position:relative;box-sizing:border-box;width:100%;height:100%;max-height:none;
+ overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;padding:env(safe-area-inset-top) 0 calc(24px + env(safe-area-inset-bottom));
+ border:0;border-radius:0;box-shadow:none;color:#fff6e2;
+ background:linear-gradient(#04133680,transparent 14%,#07133238 26%,#06142ddd 47%,#06142d 65%),url(profile-twilight.webp?v=castle2) center top/max(100%,630px) auto no-repeat,#06142d;
+ scrollbar-width:thin;scrollbar-color:#476086 transparent
+}
+#panel-backdrop:has(.vkpq-panel)>.panel>.eyebrow{display:none}
+#panel-backdrop:has(.vkpq-panel)>.panel>h2{
+ height:56px;display:grid;place-items:center;text-align:center;width:min(100%,740px);
+ padding:0 48px;margin:0 auto;color:#fff6e2;
+ font:bold clamp(23px,6vw,32px)/1.1 Georgia,serif;text-shadow:0 2px 6px #00102b
+}
+#panel-backdrop:has(.vkpq-panel)>.panel>.close{position:absolute;z-index:2;top:calc(6px + env(safe-area-inset-top));left:max(3%,calc((100% - 688px)/2));right:auto;width:44px;height:44px;min-width:44px;min-height:44px;display:grid;place-items:center;border:0;background:none;font-size:0;color:#fff6e2;cursor:pointer}
+#panel-backdrop:has(.vkpq-panel)>.panel>.close:before{content:"";width:13px;height:13px;border-left:4px solid currentColor;border-bottom:4px solid currentColor;transform:rotate(45deg);border-radius:2px;filter:drop-shadow(0 2px 3px #00102b)}
+#panel-backdrop:has(.vkpq-panel)>.panel>.close:focus-visible,.vkpq-panel button:focus-visible{outline:3px solid white;outline-offset:2px}
+.vkpq-panel,.vkpq-panel *{box-sizing:border-box}
+.vkpq-panel{--gold:#ffda88;--ivory:#fff6e2;--muted:#c9dafa;width:min(90%,668px);margin:0 auto;display:grid;gap:10px;color:var(--ivory);font:16px Georgia,serif;text-align:left;min-width:0}
+.vkpq-hero{display:grid;gap:9px;padding:0 0 9px;text-align:center}
+.vkpq-hero-top{display:block}
+.vkpq-hero-intro{display:grid;justify-items:center;gap:3px;text-shadow:0 2px 6px #00102b}
+.vkpq-eyebrow{color:var(--gold);font:bold 12px/1.3 Georgia,serif;letter-spacing:.8px;text-transform:uppercase}
+.vkpq-tagline{display:flex;align-items:center;justify-content:center;gap:10px;margin:0;font:bold clamp(20px,5vw,27px)/1.1 Georgia,serif;text-shadow:0 2px 6px #00102b;color:var(--ivory)}
+.vkpq-tagline:before,.vkpq-tagline:after{content:"";height:2px;width:30px;flex:0 1 30px;background:linear-gradient(90deg,transparent,var(--gold))}
+.vkpq-tagline:after{transform:scaleX(-1)}
+/* Leave the twilight castle visible above the narrative. */
+.vkpq-intro{font:500 13px/1.4 system-ui,sans-serif;color:#fff6e2;margin:clamp(50px,10vw,90px) 0 0;padding:11px 14px;border-radius:14px;border:1px solid #f4cf86b8;background:linear-gradient(#071b40e8,#06142def);box-shadow:inset 0 1px 3px #fff3,0 4px 10px #0007;text-shadow:0 1px 3px #00102b}
+.vkpq-refresh,.vkpq-retry,.vkpq-action{appearance:none;display:flex;align-items:center;justify-content:center;gap:6px;border:1px solid #ffd784;border-radius:40px;background:linear-gradient(#294f88,#081733);box-shadow:inset 0 1px 3px #fff5,0 4px 10px #0007;color:var(--ivory);font:bold 15px/1.2 Georgia,serif;min-height:44px;padding:8px 18px;cursor:pointer;touch-action:manipulation}
+.vkpq-refresh{position:absolute;z-index:2;top:calc(6px + env(safe-area-inset-top));right:max(3%,calc((100% - 688px)/2));min-width:44px;width:44px;height:44px;padding:0;font-size:0}
+.vkpq-refresh svg{width:24px;height:24px;color:var(--gold)}
+.vkpq-refresh:hover,.vkpq-retry:hover,.vkpq-action:hover{filter:brightness(1.16)}
+.vkpq-refresh:disabled,.vkpq-retry:disabled,.vkpq-action:disabled{opacity:.6;filter:none;cursor:default}
+.vkpq-summary{display:flex;align-items:center;gap:12px;padding:0 2px;text-shadow:0 2px 6px #00102b;color:var(--gold);font:bold 14px Georgia,serif}
+.vkpq-summary strong{white-space:nowrap}
+.vkpq-meter{width:100%;height:7px;border-radius:9px;background:#061127;box-shadow:inset 0 0 0 1px #f4cf865c;overflow:hidden}
+.vkpq-meter-fill{display:block;height:100%;border-radius:inherit;background:linear-gradient(#fff0b5,#e8ac4b);box-shadow:0 0 8px #ffb444}
+.vkpq-summary .vkpq-meter{height:9px}
+.vkpq-list{padding:0;margin:0;list-style:none;display:grid;gap:8px}
+.vkpq-quest,.vkpq-home,.vkpq-prize,.vkpq-empty{
+ position:relative;min-width:0;display:grid;grid-template-columns:48px minmax(0,1fr);gap:12px;align-items:center;
+ border:1px solid #f4cf8688;border-radius:16px;
+ background:radial-gradient(ellipse at 50% 0,#253e65ed,#08142af5 92%);
+ box-shadow:0 5px 12px #0006,inset 0 1px 3px #fff3;padding:11px 12px
+}
+.vkpq-quest:before,.vkpq-home:before,.vkpq-prize:before{
+ content:"";position:absolute;pointer-events:none;inset:3px;border:1px solid #ffda8822;border-radius:12px
+}
+.vkpq-quest.vkpq-current,.vkpq-quest.vkpq-ready,.vkpq-home-active{border-color:#f4cf86;background:radial-gradient(ellipse at 50% 0,#335b91,#0a1c3b 92%);box-shadow:0 5px 12px #0008,inset 0 1px 3px #fff5,0 0 12px #ffb44425}
+.vkpq-quest.vkpq-current:before,.vkpq-quest.vkpq-ready:before,.vkpq-home-active:before{border-color:#ffda8866}
+.vkpq-quest.vkpq-locked{border-color:#8396b959;background:radial-gradient(ellipse at 50% 0,#1b2d4dce,#07142ce8 90%)}
+.vkpq-quest.vkpq-complete{border-color:#dfb77388}
+.vkpq-icon,.vkpq-prize-art{display:grid;place-items:center;width:48px;height:48px;border:1px solid #f4cf86;border-radius:21%;background:radial-gradient(ellipse at 50% 0,#324664,#08142a 92%);box-shadow:0 5px 12px #0006,inset 0 1px 3px #fff4;color:var(--gold)}
+.vkpq-icon svg{width:27px;height:27px;filter:drop-shadow(0 2px 3px #061127)}
+.vkpq-locked .vkpq-icon{border-color:#8396b959;color:#bdd3f6;opacity:.62}
+.vkpq-complete .vkpq-icon{color:#ffda88;border-color:#ffda88}
+.vkpq-content{display:grid;min-width:0;gap:4px}
+.vkpq-card-head{display:flex;align-items:baseline;justify-content:space-between;gap:5px;flex-wrap:wrap}
+.vkpq-chapter{font:bold 10px/1.2 Georgia,serif;color:#ffda88;text-transform:uppercase;letter-spacing:.45px}
+.vkpq-state{font:bold 12px/1.2 Georgia,serif;color:#bdd3f6;white-space:nowrap}
+.vkpq-current .vkpq-state,.vkpq-ready .vkpq-state,.vkpq-complete .vkpq-state{color:var(--gold)}
+.vkpq-locked .vkpq-chapter,.vkpq-locked .vkpq-state{color:#a5b9d9}
+.vkpq-title{font:bold clamp(17px,4.6vw,20px)/1.14 Georgia,serif;margin:0;color:var(--ivory);text-shadow:0 2px 6px #00102b;overflow-wrap:anywhere}
+.vkpq-locked .vkpq-title{color:#c0cfe7}
+.vkpq-objective,.vkpq-home-copy p,.vkpq-prize-copy p{font:500 12px/1.4 system-ui,sans-serif;color:#d6e2f7;margin:0;overflow-wrap:anywhere}
+.vkpq-locked .vkpq-objective{color:#aec2df}
+.vkpq-card-progress{display:grid;gap:5px;margin-top:3px}
+.vkpq-progress-text{font:bold 13px/1.15 Georgia,serif;color:var(--gold)}
+.vkpq-content>.vkpq-action{margin-top:5px;width:100%;font-size:16px}
+.vkpq-prize{grid-template-columns:78px minmax(0,1fr);border-color:#f4cf86}
+.vkpq-prize:before{border-color:#ffda885c}
+.vkpq-prize-art{position:relative;width:78px;height:78px;overflow:hidden}
+.vkpq-prize-art svg{width:38px;height:38px}
+.vkpq-prize-art img{width:100%;height:100%;object-fit:contain;padding:5px;position:absolute;opacity:0;filter:drop-shadow(0 3px 3px #0009)}
+.vkpq-prize-art.has-art img{opacity:1}.vkpq-prize-art.has-art svg{visibility:hidden}
+.vkpq-prize-copy,.vkpq-home-copy{min-width:0;display:grid;gap:3px}
+.vkpq-prize-copy strong,.vkpq-home-copy strong,.vkpq-empty strong{font:bold 19px/1.15 Georgia,serif;color:var(--ivory);text-shadow:0 2px 6px #00102b}
+.vkpq-home{grid-template-columns:38px minmax(0,1fr);border-radius:14px}
+.vkpq-home>svg{width:33px;height:33px;color:var(--gold);filter:drop-shadow(0 2px 3px #00102b)}
+.vkpq-home-complete{border-color:#f4cf86}
+.vkpq-note{font:500 12px/1.4 system-ui,sans-serif;color:#bdd3f6;margin:2px 0 0;padding:10px 2px 0;border-top:1px solid #8396b959;text-align:center}
+.vkpq-status{font:500 12px/1.4 system-ui,sans-serif;color:var(--gold);background:#061127;padding:9px 12px;margin:0;border:1px solid #f4cf8688;border-radius:12px;overflow-wrap:anywhere}
+.vkpq-status[hidden]{display:none}
+.vkpq-empty{display:grid;grid-template-columns:1fr;justify-items:start;padding:16px;gap:8px}
+.vkpq-empty p{margin:0;font:500 13px/1.4 system-ui,sans-serif;color:#c9dafa}
+@media(min-width:760px){
+ #panel-backdrop:has(.vkpq-panel)>.panel{background:linear-gradient(#04133680,transparent 20%,#07133244 55%,#06142d 100%),url(profile-twilight.webp?v=castle2) center top/cover no-repeat,#06142d;background-attachment:local}
+ .vkpq-panel{gap:10px}.vkpq-intro{margin-top:70px}
+}
+@media(max-width:480px){
+ .vkpq-panel{gap:8px}.vkpq-hero{gap:8px;padding-bottom:4px}
+ .vkpq-tagline{gap:5px}.vkpq-tagline:before,.vkpq-tagline:after{width:18px;flex-basis:18px}
+ .vkpq-eyebrow{font-size:10px}
+ .vkpq-intro{margin-top:55px;padding:9px 10px;font-size:12px}
+ .vkpq-quest{grid-template-columns:42px minmax(0,1fr);gap:9px;padding:9px 10px}
+ .vkpq-icon{width:42px;height:42px}.vkpq-icon svg{width:24px;height:24px}
+ .vkpq-summary{font-size:13px;gap:8px}
+ .vkpq-prize{grid-template-columns:61px minmax(0,1fr);gap:10px;padding:9px 10px}
+ .vkpq-prize-art{width:61px;height:61px}.vkpq-prize-copy strong,.vkpq-home-copy strong{font-size:17px}
+ .vkpq-home{padding:9px 10px;gap:8px}
+ .vkpq-state{font-size:11px}
+}
+@media(max-width:350px){
+ .vkpq-panel{width:92%}.vkpq-summary{font-size:12px}.vkpq-quest{grid-template-columns:36px minmax(0,1fr);gap:8px;padding:8px}
+ .vkpq-icon{width:36px;height:36px}.vkpq-icon svg{width:21px;height:21px}
+ .vkpq-tagline{font-size:19px}.vkpq-chapter{font-size:9px;letter-spacing:0}
+ .vkpq-prize{grid-template-columns:54px minmax(0,1fr)}.vkpq-prize-art{width:54px;height:54px}
+ .vkpq-title{font-size:17px}.vkpq-intro{margin-top:40px}
+}
+@media(max-height:520px) and (orientation:landscape){
+ #panel-backdrop:has(.vkpq-panel)>.panel>h2{height:48px}
+ .vkpq-intro{margin-top:26px}
+}
+/* Desktop presents an open journal: the chapter itinerary on the left, with
+   Phoebe's return instructions and the collectible on the right. Portrait
+   stays a single reading order using the same ornament and art. */
+@media(min-width:900px) and (min-height:540px){
+ .vkpq-panel{
+  width:min(90%,960px);display:grid;grid-template-columns:minmax(0,1.42fr) minmax(0,1fr);
+  grid-template-areas:"hero hero" "status status" "chapters home" "chapters reward" "chapters note";
+  grid-template-rows:auto auto auto auto 1fr;gap:10px 16px;align-items:start
+ }
+ .vkpq-hero{grid-area:hero;width:min(100%,668px);margin:auto;padding-bottom:0}
+ .vkpq-intro{margin-top:52px}
+ .vkpq-status{grid-area:status}
+ .vkpq-list{grid-area:chapters}
+ .vkpq-home{grid-area:home}
+ .vkpq-prize{grid-area:reward;grid-template-columns:78px minmax(0,1fr)}
+ .vkpq-note{grid-area:note}
+ .vkpq-empty{grid-column:1/-1;grid-row:3}
+}

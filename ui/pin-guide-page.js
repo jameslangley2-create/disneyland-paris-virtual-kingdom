@@ -1,5 +1,5 @@
-import {pinGuideEntries,filterPins,AVAILABILITY} from '../models/pins/guide.js?v=magic-authentic1';
-import {pinArtwork} from '../models/pins/catalogue.js?v=magic-authentic1';
+import {pinGuideEntries,filterPins,AVAILABILITY} from '../models/pins/guide.js?v=welcome0067';
+import {pinArtwork} from '../models/pins/catalogue.js?v=welcome0067';
 const entries=pinGuideEntries(),form=document.getElementById('pin-filters'),grid=document.getElementById('pin-grid'),results=document.getElementById('results'),empty=document.getElementById('empty');
 const node=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
 const currency=n=>n.toLocaleString('en-GB');

@@ -18,8 +18,12 @@ const safariPin=Object.freeze({id:"jungle-cruise-safari-pin",name:"Jungle Cruise
 const safariPinURL=new URL("./jungle-cruise-pin.webp?v=1",import.meta.url).href;
 const caseysChallengePin=Object.freeze({id:"caseys-challenge-pin",name:"Casey’s Hot Dog Champion",subtitle:"Casey’s Corner · 15 completed challenge hot dogs",series:"Main Street Games",rarity:"Game Exclusive",tradeable:false,release:"Casey’s Hot Dog Challenge",source:"Player-supplied pin artwork",acquisition:{kind:"game",location:"Casey’s Corner",unlock:"Successfully complete 15 Hot Dog Challenges (five perfect bites before three misses in each challenge). Each challenge hot dog costs 50 Park Coins. No ordinary meals count."}});
 const caseysChallengeURL=new URL("./caseys-challenge.webp?v=1",import.meta.url).href;
+const kingdomAdventurerPin=Object.freeze({id:"kingdom-adventurer-quest",name:"Mickey Trip Compass",subtitle:"Disneyland Paris · Voyage / Trip Compass · 2015",series:"Disneyland Paris Voyage / Trip Compass",rarity:"Quest Exclusive",tradeable:false,release:"A Welcome VK Adventure",source:"Real Disneyland Paris open-edition pin · 7 March 2015 · PinPics 108165 · Broc’neyland reference photo",artwork:"../../assets/pins/kingdom-adventurer-quest.svg",acquisition:{kind:"quest",location:"Guest Services · Phoebe",unlock:"Begin A Welcome VK Adventure with Phoebe, buy a Casey’s hot dog, finish a ranked Castle Fireworks show with a positive score, ride Snow White and It’s a Small World, open one Pirates Treasure chest, then return to Phoebe to receive the real-world Mickey Trip Compass pin."}});
+const kingdomAdventurerURL=new URL("../../assets/pins/kingdom-adventurer-quest.svg?v=welcome0067",import.meta.url).href;
+
 export const pinCatalog=Object.freeze({
  [fireworksMagicPin.id]:fireworksMagicPin,
+ [kingdomAdventurerPin.id]:kingdomAdventurerPin,
  [mickeyKnightPin.id]:mickeyKnightPin,
  ...anniversaryPinsById,
  ...hiddenMickeyPinsById,
@@ -54,6 +58,7 @@ export function pinById(id){return Object.hasOwn(pinCatalog,id)?pinCatalog[id]:n
 let artSequence=0;
 export function pinArtwork(pin,size=""){
  if(pin.id===fireworksMagicPin.id)return fireworksMagicPinArt(size);
+ if(pin.id===kingdomAdventurerPin.id)return '<div class="pin-art '+(size==="small"?"small":"")+'"><svg viewBox="0 0 100 100" role="img" aria-label="Authentic 2015 Disneyland Paris Mickey Trip Compass collectible pin"><image href="'+kingdomAdventurerURL+'" x="3" y="3" width="94" height="94" preserveAspectRatio="xMidYMid meet"/></svg></div>';
  if(pin.id===mickeyKnightPin.id)return mickeyKnightPinArt(size);
  if(Object.hasOwn(hiddenMickeyPinsById,pin.id))return hiddenMickeyPinArt(pin,size);
  if(Object.hasOwn(anniversaryPinsById,pin.id))return anniversaryPinArt(pin,size);
